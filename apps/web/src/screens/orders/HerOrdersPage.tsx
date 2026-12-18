@@ -11,7 +11,7 @@ import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, 
 import {
   beforeWords,
   GROUP_ORDER,
-  leftWords,
+  isLate,
   groupsOf,
   isCam,
   leadOf,
@@ -135,7 +135,9 @@ export function HerOrdersPage({
                           >
                             <span className="ho-row__text">
                               <b>{titleOf(order)}</b>
-                              <small>{rowLine(order, zone, at)}</small>
+                              <small className={isLate(order, at) ? 'ho-late' : undefined}>
+                                {rowLine(order, zone, at)}
+                              </small>
                             </span>
                             <span className="ho-row__side">
                               {order.step === 'decide' && order.suggestedMinor !== null ? (
@@ -246,14 +248,16 @@ function OrderDetail({
 
   // A made order of hers to do (maquette v4, « Une vidéo à faire »): its time left, its drop, and « pas à temps ».
   const madeToDo = order.step === 'todo' && !cam;
-  const left = order.deliverBy === null ? null : leftWords(order.deliverBy, now);
-  const late = order.deliverBy !== null && left === null;
+  const late = isLate(order, now);
+  // « Je n'y arriverai pas à temps » is asked twice, like « Il n'est pas venu ».
+  const [warning, setWarning] = useState(false);
   const tellLate = async (): Promise<void> => {
     if (sending) return;
     setSending(true);
     setProblem(null);
     try {
       await sayLate(order.id);
+      setWarning(false);
     } catch (error) {
       setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
     } finally {
@@ -293,7 +297,7 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className="ho-muted">
+        <p className={late ? 'ho-muted ho-late' : 'ho-muted'}>
           {order.step === 'decide'
             ? order.answerBy === null
               ? 'Le fan attend ta réponse.'
@@ -452,45 +456,67 @@ function OrderDetail({
       ) : madeToDo ? (
         <>
           {late ? (
-            <p className="nv-note nv-note--danger" role="alert">
+            <p className="nv-note nv-note--warn" role="alert">
               Le délai de livraison est passé : dépose-la dès que tu peux.
             </p>
-          ) : left === null ? null : (
-            <p className="ho-muted">
-              {left.charAt(0).toUpperCase()}
-              {left.slice(1)} pour la livrer.
-            </p>
-          )}
+          ) : null}
           {problem === null ? null : (
             <p className="nv-note nv-note--warn" role="alert">
               {ANSWER_ERRORS[problem]}
             </p>
           )}
-          <div className="ho-acts">
-            <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
-              {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
-            </button>
-            {order.lateTold ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain"
-                disabled={sending}
-                aria-busy={sending}
-                onClick={() => void tellLate()}
-              >
-                Je n’y arriverai pas à temps
+          {warning && !order.lateTold && !late ? (
+            <>
+              <p className="ho-muted ho-fine">
+                L’agence est prévenue tout de suite : elle voit avec toi et avec le fan.
+              </p>
+              <div className="ho-acts">
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={sending}
+                  aria-busy={sending}
+                  onClick={() => void tellLate()}
+                >
+                  Oui, préviens l’agence
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain"
+                  disabled={sending}
+                  onClick={() => {
+                    setWarning(false);
+                  }}
+                >
+                  Annuler
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="ho-acts">
+              <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
+                {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
               </button>
-            )}
-          </div>
+              {order.lateTold || late ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain"
+                  disabled={sending}
+                  onClick={() => {
+                    setWarning(true);
+                  }}
+                >
+                  Je n’y arriverai pas à temps
+                </button>
+              )}
+            </div>
+          )}
           {order.lateTold ? (
             <p className="nv-note" role="status">
               L’agence est prévenue : elle voit avec toi et avec le fan.
             </p>
-          ) : (
-            <p className="ho-muted ho-fine">
-              Ce qu’il demande est juste au-dessus. Déposée, l’agence la lui envoie.
-            </p>
-          )}
+          ) : null}
+          <p className="ho-muted ho-fine">Dépose-la dans Contenu : l’agence la récupère et la lui envoie.</p>
         </>
       ) : said !== null ? (
         <p className="nv-note" role="status">

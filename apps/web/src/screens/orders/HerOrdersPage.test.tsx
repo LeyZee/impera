@@ -199,10 +199,16 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
         <HerOrdersPage selected={VIDEO} onSelect={vi.fn()} onDeposit={onDeposit} now={() => NOW} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText('Encore 2 jours pour la livrer.')).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /Léo/u })).toBeDefined();
+    expect(screen.getAllByText(/· encore 2 jours$/u).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Déposer la vidéo' }));
     expect(onDeposit).toHaveBeenCalledTimes(1);
+    // Asked twice; « Annuler » sends nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Je n’y arriverai pas à temps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(posts).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Je n’y arriverai pas à temps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, préviens l’agence' }));
     expect((await screen.findByRole('status')).textContent).toBe(
       'L’agence est prévenue : elle voit avec toi et avec le fan.',
     );

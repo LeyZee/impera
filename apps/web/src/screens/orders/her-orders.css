@@ -164,6 +164,11 @@
 .ho-row__side .ho-due {
   color: var(--nv-warning);
 }
+/* A made order past its time to deliver: the answer of the line, in amber (it asks an action). */
+.ho-detail .ho-late,
+.ho-row__text .ho-late {
+  color: var(--nv-warning);
+}
 .ho-all {
   align-self: flex-start;
 }

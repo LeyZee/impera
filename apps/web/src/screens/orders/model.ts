@@ -106,12 +106,15 @@ export function leftWords(instant: string, now: Date): string | null {
   return 'moins d’une heure';
 }
 
-/** A made order's time to deliver: « À livrer avant jeudi à 20 h », « En retard »; null without a delay. */
+/** A made order past its time to deliver. */
+export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
+  order.step === 'todo' && order.deliverBy !== null && leftWords(order.deliverBy, now) === null;
+
+/** A made order's time to deliver: « À livrer avant jeudi à 20 h · encore 2 jours », « En retard »; null without. */
 export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): string | null {
   if (order.deliverBy === null) return null;
-  return leftWords(order.deliverBy, now) === null
-    ? 'En retard'
-    : `À livrer ${beforeWords(order.deliverBy, zone, now)}`;
+  const left = leftWords(order.deliverBy, now);
+  return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
 /** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */

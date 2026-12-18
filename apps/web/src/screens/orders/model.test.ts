@@ -85,7 +85,7 @@ describe('her fans’ orders, as her app says them', () => {
       rowLine(order({ step: 'todo', state: 'deposit_paid', format: 'video', deliverBy }), ZONE, NOW);
     expect(due(null)).toBe('Payé, à faire');
     expect(due('2030-03-06T19:00:00.000Z')).toBe(
-      `À livrer ${beforeWords('2030-03-06T19:00:00.000Z', ZONE, NOW)}`,
+      `À livrer ${beforeWords('2030-03-06T19:00:00.000Z', ZONE, NOW)} · encore 2 jours`,
     );
     expect(due('2030-03-04T17:00:00.000Z')).toBe('En retard');
     expect(leftWords('2030-03-06T19:00:00.000Z', NOW)).toBe('encore 2 jours');
