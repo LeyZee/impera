@@ -42,10 +42,18 @@ describe('the tab bar of the phone over a scrolling page (recette design 12/11)'
     expect(computer).toContain('border-right: 1px solid var(--nv-hairline)');
   });
 
-  // Design, 10/12: the save bar of a sheet, a floating glass flattened to a see-through plate, let the page read through.
-  it('keeps a floating glass out of the flattening of the page, with a dense veil', () => {
-    expect(components).toContain('.nv-stage .nv-glass:not(.nv-glass--thick, .nv-glass--float, .nv-float) {');
-    const float = ruleOf(components, 0, '.nv-glass--float');
-    expect(float).toContain('var(--nv-glass-thick)');
+  // Design, 10/12 and 18/12: the save bar of a sheet, flattened to a see-through plate, let the page read through.
+  it('flattens a floating glass of the page onto an opaque surface on a computer, glass on a phone', () => {
+    const selector = '.nv-stage .nv-glass.nv-glass--float:not(.nv-glass--thick, .nv-float)';
+    const computer = ruleOf(components, components.indexOf('@media (min-width: 821px) {'), `  ${selector}`);
+    expect(computer).toContain('background: var(--nv-surface-raised)');
+    expect(computer).not.toContain('backdrop-filter');
+    const phone = ruleOf(
+      components,
+      components.indexOf(`@media (max-width: 820px) {\n  ${selector}`),
+      `  ${selector}`,
+    );
+    expect(phone).toContain('var(--nv-glass-thick)');
+    expect(phone).toMatch(/backdrop-filter: blur/u);
   });
 });

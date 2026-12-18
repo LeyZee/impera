@@ -10,7 +10,7 @@ La nuit chaude, le néon rouge comme seule lumière, Geist pour l'interface, Pla
 
 ## Ce qui change
 
-Le verre et les capsules quittent le contenu et les contrôles de page. Une carte est une surface plate avec un filet d'un pixel ; un contrôle (segment, sélecteur, bouton) est plat, rayon 6 px. Le verre reste pour ce qui flotte au-dessus de la page : menus, fenêtres, info-bulles, barre d'enregistrement (`nv-glass--float`), et au téléphone la barre d'onglets.
+Le verre et les capsules quittent le contenu et les contrôles de page. Une carte est une surface plate avec un filet d'un pixel ; un contrôle (segment, sélecteur, bouton) est plat, rayon 6 px. Le verre reste pour ce qui flotte au-dessus de la page : menus, fenêtres, info-bulles, et au téléphone la barre d'onglets et la barre d'enregistrement. Au PC, une barre qui flotte dans la page (enregistrement d'une fiche) est une plaque opaque, surface relevée, rayon de carte.
 
 ## Une règle par problème
 
@@ -74,7 +74,7 @@ Il n'apparaît que là où il filtre l'écran (Dashboard, Créatrices, Suivi ›
 
 ### Coque
 
-Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, flou épais et voile dense pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche et la feuille « Plus ». Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
+Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, flou épais et voile dense pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
 
 ### Barre d'éditeur
 

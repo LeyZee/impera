@@ -39,6 +39,10 @@
     bottom: calc(var(--nv-above-tabbar) + var(--nv-space-2));
     padding-left: var(--nv-space-3);
   }
+  /* Inside the round capsule, its buttons are round too: a 6 px corner would graze the curve (Design, 18/12). */
+  .cr-savebar .nv-btn {
+    border-radius: var(--nv-radius-full);
+  }
 }
 /* A narrow phone: what waits is read whole; « Tout annuler » stays in the head of the sheet. */
 @media (max-width: 480px) {
