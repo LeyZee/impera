@@ -38,27 +38,22 @@ overrides:
   # newer one is 14 days old.
   glob@14: 14.0.6
   minimatch@11: 11.0.9
+  # cross-spawn 7 (via eslint, foreground-child and @modelcontextprotocol/sdk, a runtime dependency of apps/api) carries
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, three injections on Windows fixed in 7.1.1. Its
+  # 7.1.x releases (28/11 and 29/11/2026) passed the quarantine on 13/12/2026; the three ignore lines are gone.
+  # Pinned exactly (not 7.1.x) so a newer 7.1 cannot enter without its quarantine. Remove once the parents ask
+  # for ^7.1.1.
+  'cross-spawn@7': 7.1.2
+  # Quarantine (14 days) for the tree of vite 8.3.8 (apps/web, and vitest everywhere; fix of GHSA-p4f5-76q4-ffq7): it
+  # asks postcss ^8.5.32, whose 8.5.35 is of 11/12/2026; 8.5.34 (27/11) has passed it. Remove on 25/12/2026, once
+  # 8.5.35 is 14 days old.
+  postcss: 8.5.34
 
 auditConfig:
   ignoreGhsas:
     # braces (via micromatch, in eslint-plugin-boundaries and knip): no patched version exists. Denial of service
     # on deeply nested brace patterns; only our own lint and knip globs reach it, never untrusted input.
     - GHSA-vfj7-8cjw-p6xm
-    # cross-spawn < 7.1.0 (via eslint, foreground-child and @modelcontextprotocol/sdk, a runtime dependency of
-    # apps/api): command injection when spawning Windows batch files. Out of reach: the server runs on Linux, and
-    # nothing in apps or packages uses the SDK's stdio client transport (no StdioClientTransport); adding one before
-    # the fix needs this line gone first. The fix, 7.1.0, is of 28/11/2026 and still in quarantine (14 days): on
-    # 12/12/2026, see the GHSA-w3gc-668g-rf8f line below: the fix to take is now 7.1.1.
-    - GHSA-ghv9-86vm-4v8m
-    # cross-spawn >= 7.0.4 < 7.1.0, published 04/12/2026: argument injection on Windows through backslashes before a
-    # double quote. Same reach and same fix (7.1.0) as the line above: out of reach on Linux, without a stdio
-    # transport; removed with it (see below).
-    - GHSA-m6qr-m48x-3xhh
-    # cross-spawn >= 7.0.0 < 7.1.1, published 04/12/2026: command injection on Windows when the command is not a plain
-    # program name or path. Same reach as the two lines above: out of reach on Linux, without a stdio transport. Its
-    # fix, 7.1.1, is of 04/12/2026 and in quarantine until 18/12/2026: on that day remove the three cross-spawn lines
-    # and add `cross-spawn@7: 7.1.x` (7.1.1 or later) above.
-    - GHSA-w3gc-668g-rf8f
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.
