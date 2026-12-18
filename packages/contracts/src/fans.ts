@@ -65,8 +65,6 @@ export type AgeSignKind = z.infer<typeof AgeSignKindSchema>;
 export const AgeAlertSchema = z
   .object({
     reason: AgeAlertReasonSchema,
-    /** A weak signal's kind (`age_sign` only); absent before it was kept, or for any other reason. */
-    sign: AgeSignKindSchema.exactOptional(),
     conversationId: ConversationIdSchema.exactOptional(),
     /** When he wrote it on the platform; absent when no message raised it (his card, a person). */
     at: z.iso.datetime().exactOptional(),
@@ -122,6 +120,12 @@ export const FanFlagsSchema = z
          * sign, makes it a real doubt; never the other way round. Never with `strong`.
          */
         weak: z.literal(true).exactOptional(),
+        /**
+         * A weak signal's kind, for the chatter's band to say it in words, never his words. Kept here, on the lenient
+         * object, and not in the strict `alert`: an extension or a server that does not know it drops it rather than
+         * refuse his limits (Sécurité, #1302). Gone once the doubt is real.
+         */
+        sign: AgeSignKindSchema.exactOptional(),
         /** What raised it, and where: the card opens the conversation on that message. Never his words. */
         alert: AgeAlertSchema.exactOptional(),
       })

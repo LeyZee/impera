@@ -80,6 +80,8 @@ describe('a complaint in his words (ADR 0186 § 2)', () => {
 describe('an insult in his words (ADR 0186 § 4, « silence après insulte »)', () => {
   it('reads an insult, in the languages a fan writes in', () => {
     expect(insultIn('ta gueule')).toBe(true);
+    expect(insultIn('ferme ta gueule')).toBe(true);
+    expect(insultIn('oh ferme-la !')).toBe(true);
     expect(insultIn('Va te faire foutre')).toBe(true);
     expect(insultIn('t’es vraiment nulle')).toBe(true);
     expect(insultIn('fuck you')).toBe(true);
@@ -91,6 +93,10 @@ describe('an insult in his words (ADR 0186 § 4, « silence après insulte »)',
     expect(insultIn('t’es une bonne salope')).toBe(false);
     expect(insultIn('ma petite chienne')).toBe(false);
     expect(insultIn('t’es nul à ce jeu toi aussi')).toBe(false);
+    // Sécurité, #1302: a door or a shop closed, a laugh in English.
+    expect(insultIn('je ferme la boutique à 19h')).toBe(false);
+    expect(insultIn('ferme la porte, il fait froid')).toBe(false);
+    expect(insultIn('shut up, really?')).toBe(false);
     expect(insultIn('je pars au boulot, à ce soir')).toBe(false);
     expect(insultIn('')).toBe(false);
   });

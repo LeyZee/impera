@@ -98,15 +98,15 @@ export function complaintIn(text: string): boolean {
  * Words of his that insult her, lower case and accents off (the definition's exclusion « silence après insulte »): his
  * silence after them is his, never ours. Read by code in every conversation alike, the AI's and the team's, never by a
  * model. A closed list kept out of the words of dirty talk, where an insult is a game between them: « salope » or
- * « chienne » are not read here.
+ * « chienne » are not read here. « ferme-la » counts only at the very end of his message: « ferme la porte » is not one.
  */
 const INSULTS: readonly RegExp[] = [
   // French.
   /\b(connasse|conasse|pauvre (conne|fille|meuf|tache)|grosse (merde|vache|conne)|sale (conne|merde|menteuse))\b/u,
-  /\b(ta gueule|ferme (la|ta gueule)|va te faire (foutre|voir|enculer)|nique ta (mere|race)|ntm|fdp|fils de pute)\b/u,
+  /\b(ta gueule|ferme[ -]la$|va te faire (foutre|voir|enculer)|nique ta (mere|race)|ntm|fdp|fils de pute)\b/u,
   /\b(t ?es|tu es|vous etes) (vraiment )?(une? )?(conne|nulle|moche|grosse|merde|menteuse|mytho|mythomane|idiote|debile|abrutie)\b/u,
   // English.
-  /\b(fuck (you|off)|piss off|shut up|stupid (bitch|cow)|go to hell)\b/u,
+  /\b(fuck (you|off)|piss off|stupid (bitch|cow)|go to hell)\b/u,
   /\b(you ?re|you are|ur) (so |really )?(an? )?(ugly|fat|stupid|worthless|liar|idiot|loser|joke)\b/u,
   // Spanish and Italian.
   /\b(vete a la mierda|eres (una )?(idiota|estupida|fea|mentirosa)|vaffanculo|sei (una )?(stupida|brutta|bugiarda))\b/u,

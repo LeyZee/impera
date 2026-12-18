@@ -91,7 +91,7 @@ export function standingOf(flags: FanFlags | 'unread', band: DesireBand | null):
         : {
             level: disputed ? 'real' : 'weak',
             at: age.alert?.at === undefined ? null : new Date(age.alert.at),
-            sign: age.alert?.sign ?? null,
+            sign: age.sign ?? null,
           },
   };
 }

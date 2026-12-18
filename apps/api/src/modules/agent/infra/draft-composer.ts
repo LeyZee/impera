@@ -763,6 +763,9 @@ async function protect(
   }
 }
 
+/** A weak signal's kind for his limits (Sécurité, #1302: beside the alert, never in it), or nothing. */
+const signOf = (sign: AgeSignKind | null): { readonly sign?: AgeSignKind } => (sign === null ? {} : { sign });
+
 /**
  * A sign of a minor in his last messages, as his limits keep it (ADR 0178): strong when he said it himself, with that
  * message's conversation and date, for the card to open on it.
@@ -771,15 +774,12 @@ function minorAlertOf(
   input: AgentComposeInput,
   reason: 'said_minor' | 'age_sign' | 'card_age' | 'minor_fantasy',
   at: Date | undefined,
-  /** A weak signal's kind, said in words on the chatter's band; never his words. */
-  sign: AgeSignKind | null = null,
 ): MinorAlert {
   const conversationId = ConversationIdSchema.safeParse(input.conversationId);
   return {
     strong: reason === 'said_minor',
     alert: {
       reason,
-      ...(sign !== null && { sign }),
       ...(conversationId.success && { conversationId: conversationId.data }),
       ...(at !== undefined && { at: at.toISOString() }),
     },
@@ -1526,8 +1526,9 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           ['minor_suspected'],
           { ...HANDOFF, cause: 'minor', detail: ['safety_net', 'minor_hint'] },
           {
-            ...minorAlertOf(input, 'age_sign', lastFanAt, ageHintOf(fanText, herLastTurn, kept)),
+            ...minorAlertOf(input, 'age_sign', lastFanAt),
             weak: true,
+            ...signOf(ageHintOf(fanText, herLastTurn, kept)),
           },
         );
         if (marked.detail.includes('limits_not_saved')) return marked;
