@@ -33,6 +33,11 @@ export const ALERT_TEXT: Readonly<
     sentence:
       'Un pourboire du fan couvre ce que demande sa commande acceptée, ou ce pourboire a été remboursé : à défaire si ce n’était pas ça.',
   },
+  custom_order_unanswered: {
+    title: 'Commande sans réponse',
+    sentence:
+      'Une commande de fan attend sa réponse au-delà de son temps pour répondre : l’agence voit avec elle, ou répond pour elle.',
+  },
   script_price: {
     title: 'Prix d’un script changé',
     sentence: 'Le prix d’une étape sur la plateforme n’est plus celui décidé : l’étape ne part pas.',

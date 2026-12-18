@@ -68,6 +68,10 @@ export const domainEvents = pgTable(
     uniqueIndex('domain_events_shift_not_taken_unique')
       .on(sql`(${t.payload}->>'shiftId')`)
       .where(sql`${t.type} = 'shift_not_taken'`),
+    // A fan's order past her « Temps pour répondre » (audit du 06/12, point 1): told once per order to the agency.
+    uniqueIndex('domain_events_custom_order_unanswered_unique')
+      .on(sql`(${t.payload}->>'orderId')`)
+      .where(sql`${t.type} = 'custom_order_unanswered'`),
     // A departure whose Reveal access was not seen removed (ADR 0166 § 8): one per departure, so that the hourly job seen
     // again publishes nothing more.
     uniqueIndex('domain_events_departure_reveal_open_unique')
