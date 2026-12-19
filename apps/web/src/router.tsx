@@ -643,6 +643,7 @@ const herOrders = createRoute({
       <HerOrdersPage
         selected={commande ?? null}
         onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
+        onDeposit={() => void navigate({ to: '/contenu' })}
       />
     );
   },

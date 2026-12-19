@@ -1,0 +1,7 @@
+# 2026-12-18 — Une vidéo à livrer — done
+Fait : dans Commandes de fans, une commande faite à elle de faire montre son délai (« À livrer avant … · encore 2 jours », puis « En retard » en ambre), ce qu'il demande, « Déposer la vidéo » (son Contenu) et « Je n'y arriverai pas à temps », confirmé en deux temps, qui prévient l'agence une fois (bouton retiré une fois le délai passé) (« L'agence est prévenue »). Le filet prévient aussi l'agence quand le délai de livraison est passé. Alerte « Vidéo en retard », fermée aux chatteurs. Migration 0333 (type d'événement, code d'alerte, index unique par commande).
+Tests : domaine du délai (`delivery.test.ts`), routeur d'alertes, intégration `custom-order-answers` (délai lu, « pas à temps » une fois, 409 avant paiement et pour une cam, 404 pour une autre créatrice) et `custom-order-unanswered` (vidéo en retard prévenue une fois), modèle et page web.
+Décisions : le délai court depuis le paiement, ou depuis son oui quand rien n'est payé d'avance ; sans « Délai de livraison » saisi, rien n'est dû ; la livraison reste marquée par l'agence (« Livrée »).
+Reste : rien sur la part de la modèle des commandes ; captures à valider par Design.
+Dans le même lot (remarque de Design sur #1310) : « C'est fait » n'est proposé et accepté qu'une fois le créneau de la cam fini ; « Il n'est pas venu » reste possible dès la première minute.
+Découvertes : le délai de livraison d'une commande payée court depuis sa dernière modification ; si un jour une écriture touche une commande payée, l'échéance reculerait (remarque de Sécurité).

@@ -96,6 +96,27 @@ export function beforeWords(instant: string, zone: string, now: Date): string {
   return `avant ${word.toLowerCase()} à ${clock}`;
 }
 
+/** How long is left before `instant`: « encore 2 jours », « encore 5 h », « moins d’une heure »; null once past. */
+export function leftWords(instant: string, now: Date): string | null {
+  const left = Date.parse(instant) - now.getTime();
+  if (left <= 0) return null;
+  const hours = Math.floor(left / 3_600_000);
+  if (hours >= 48) return `encore ${String(Math.floor(hours / 24))} jours`;
+  if (hours >= 1) return `encore ${String(hours)} h`;
+  return 'moins d’une heure';
+}
+
+/** A made order past its time to deliver. */
+export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
+  order.step === 'todo' && order.deliverBy !== null && leftWords(order.deliverBy, now) === null;
+
+/** A made order's time to deliver: « À livrer avant jeudi à 20 h · encore 2 jours », « En retard »; null without. */
+export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): string | null {
+  if (order.deliverBy === null) return null;
+  const left = leftWords(order.deliverBy, now);
+  return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
+}
+
 /** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
 export function camWords(instant: string, zone: string, now: Date): string {
   const word = dayWordOf(instant, zone, dayOf(now, zone));
@@ -125,6 +146,18 @@ export function leadOf(
   return cam === undefined ? answers : `${answers} Aujourd’hui : une cam à ${clockAt(cam, zone)}.`;
 }
 
+/** First on top when some are late to deliver: « 2 commandes en retard : dépose-les dès que tu peux. »; else null. */
+export function lateLeadOf(
+  groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
+  now: Date,
+): string | null {
+  const late = groups.todo.filter((order) => isLate(order, now)).length;
+  if (late === 0) return null;
+  return late === 1
+    ? '1 commande en retard : dépose-la dès que tu peux.'
+    : `${String(late)} commandes en retard : dépose-les dès que tu peux.`;
+}
+
 /** The second line of a row: what she must keep in mind for it. */
 export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
   if (order.step === 'decide')
@@ -135,7 +168,8 @@ export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): str
       : `Tu as dit oui à ${euros(order.priceMinor)} · ${isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
   if (order.step === 'todo') {
     if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
-    return isCam(order.format) ? 'Payée · l’heure se cale avec l’agence' : 'Payé, à faire';
+    if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
+    return dueWords(order, zone, now) ?? 'Payé, à faire';
   }
   return order.state === 'delivered' ? 'Faite' : order.state === 'creator_no' ? 'Tu as dit non' : 'Fermée';
 }

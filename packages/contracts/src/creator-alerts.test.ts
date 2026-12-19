@@ -40,6 +40,7 @@ describe('creator alerts (ADR 0150)', () => {
       'shift_not_taken',
       'custom_order_unanswered',
       'custom_order_held',
+      'custom_order_late',
     ]);
     expect(CREATOR_ALERT_FAMILY.uncovered_account).toBe('steering');
     expect(CREATOR_ALERT_FAMILY.shift_not_taken).toBe('steering');
@@ -57,9 +58,10 @@ describe('creator alerts (ADR 0150)', () => {
         'shift_not_taken',
         'custom_order_unanswered',
         'custom_order_held',
+        'custom_order_late',
       ]),
     );
-    expect(CREATOR_ALERT_CODES.filter(isClosedToChatters)).toHaveLength(4);
+    expect(CREATOR_ALERT_CODES.filter(isClosedToChatters)).toHaveLength(5);
   });
 
   it('lets any other alert be muted or switched off for any role', () => {

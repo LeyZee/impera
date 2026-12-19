@@ -488,6 +488,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       (await space('POST', `custom-orders/${theirs.id}/cam-outcome`, 'nora', { outcome: 'no_show' }))
         .statusCode,
     ).toBe(404);
+    expect((await space('POST', `custom-orders/${theirs.id}/late`, 'nora')).statusCode).toBe(404);
   });
 
   it('her cam once started: « C’est fait » closes it, « Il n’est pas venu » frees it, then loses it past her reports', async () => {
@@ -535,7 +536,11 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     const coming = await paidCamAt(new Date(Date.now() + 3_600_000));
     expect((await space(`custom-orders/${coming}/cam-outcome`, { outcome: 'done' })).statusCode).toBe(409);
 
-    const made = await paidCamAt(past);
+    // Still on: not made yet (he may be seen missing, below).
+    const running = await paidCamAt(past);
+    expect((await space(`custom-orders/${running}/cam-outcome`, { outcome: 'done' })).statusCode).toBe(409);
+
+    const made = await paidCamAt(new Date(Date.now() - 40 * 60_000));
     const done = await space(`custom-orders/${made}/cam-outcome`, { outcome: 'done' });
     expect(done.statusCode).toBe(200);
     expect(CreatorCustomOrderSchema.parse(done.json())).toMatchObject({ state: 'delivered', step: 'done' });
@@ -557,5 +562,72 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     ]);
     // Said already: the order is no longer a cam to tell.
     expect((await space(`custom-orders/${made}/cam-outcome`, { outcome: 'no_show' })).statusCode).toBe(409);
+  });
+
+  it('her video to make: due her delivery delay after payment, « pas à temps » told once, never for a cam', async () => {
+    const say = (path: string) =>
+      server.inject({
+        method: 'POST',
+        url: `/v1/creator-space/${path}`,
+        headers: { cookie: cookies.nora, origin: DASHBOARD_ORIGIN },
+      });
+    // Two days to deliver (an invented delay, never the agency's).
+    const grid = CustomPriceGridViewSchema.parse(
+      (await call('GET', `${nora}/custom-prices`, 'owner')).json(),
+    );
+    await call('PUT', `${nora}/custom-prices`, 'owner', {
+      baseVersion: grid.version,
+      grid: { ...grid.grid, delays: { ...grid.grid.delays, deliveryDays: 2 } },
+    });
+    const video = await cardReady(VIDEO);
+    await call('POST', `${nora}/custom-orders/${video}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    // Not hers to do before he pays.
+    expect((await say(`custom-orders/${video}/late`)).statusCode).toBe(409);
+    await call('POST', `${nora}/custom-orders/${video}/advance`, 'owner', { to: 'deposit_paid' });
+    const [paid] = await test.admin.db
+      .select({ at: schema.customOrders.updatedAt })
+      .from(schema.customOrders)
+      .where(eq(schema.customOrders.id, video));
+    if (paid === undefined) throw new Error('no video');
+    const listed = CreatorCustomOrdersSchema.parse(
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/v1/creator-space/custom-orders',
+          headers: { cookie: cookies.nora },
+        })
+      ).json(),
+    ).orders.find((one) => one.id === video);
+    expect(listed).toMatchObject({
+      step: 'todo',
+      lateTold: false,
+      deliverBy: new Date(paid.at.getTime() + 2 * 24 * 3_600_000).toISOString(),
+    });
+
+    const told = await say(`custom-orders/${video}/late`);
+    expect(told.statusCode).toBe(200);
+    expect(CreatorCustomOrderSchema.parse(told.json())).toMatchObject({
+      lateTold: true,
+      state: 'deposit_paid',
+    });
+    // Said again: nothing more.
+    expect((await say(`custom-orders/${video}/late`)).statusCode).toBe(200);
+    const late = await test.admin.db
+      .select({ payload: schema.domainEvents.payload })
+      .from(schema.domainEvents)
+      .where(eq(schema.domainEvents.type, 'custom_order_late'));
+    expect(late.map((row) => row.payload)).toEqual([{ orderId: video, by: 'creator' }]);
+
+    // A cam is never a video to deliver.
+    const cam = await cardReady(CAM);
+    await call('POST', `${nora}/custom-orders/${cam}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    await call('POST', `${nora}/custom-orders/${cam}/advance`, 'owner', { to: 'deposit_paid' });
+    expect((await say(`custom-orders/${cam}/late`)).statusCode).toBe(409);
   });
 });

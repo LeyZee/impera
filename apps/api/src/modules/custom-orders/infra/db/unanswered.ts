@@ -1,7 +1,9 @@
 import {
   ageMutedOf,
   CreatorIdSchema,
+  CustomFormatSchema,
   CustomOrderIdSchema,
+  CustomOrderStateSchema,
   EVENT_PAYLOADS,
   EventIdSchema,
   FanFlagsSchema,
@@ -10,6 +12,7 @@ import {
 } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, withTenant, type Database } from '@impera/db';
 
+import { isOverdue } from '../../domain/delivery';
 import { unansweredOrders } from '../../domain/unanswered';
 
 /**
@@ -76,10 +79,12 @@ async function pauseCams(adminDb: Database, db: Database, now: Date, correlation
 /**
  * `custom_orders.unanswered` (audit des workflows du 06/12, point 1), on the admin connection: every fan's order of a
  * creator not archived that waits for her answer past her « Temps pour répondre » publishes `custom_order_unanswered`
- * once (index `domain_events_custom_order_unanswered_unique`), so a run again publishes nothing new. The alert router
- * (ADR 0150) tells the owner and the managers who follow her; never a chatter. It writes nothing but the outbox: the
- * order stays where it is, a person answers with her or for her. The same run pauses a paid cam with a fan she is no
- * longer pushed towards (`pauseCams`), written under her tenant on `db`. Returns how many were told.
+ * once (index `domain_events_custom_order_unanswered_unique`), and every made order of hers to do past her « Délai de
+ * livraison » publishes `custom_order_late` once (`overdue`, index `domain_events_custom_order_late_unique`, shared
+ * with her own « Je n'y arriverai pas à temps »), so a run again publishes nothing new. The alert router (ADR 0150)
+ * tells the owner and the managers who follow her; never a chatter. It writes nothing but the outbox: the order stays
+ * where it is. The same run pauses a paid cam with a fan she is no longer pushed towards (`pauseCams`), written under
+ * her tenant on `db`. Returns how many were told.
  */
 export function createUnansweredCheck(
   adminDb: Database,
@@ -90,6 +95,9 @@ export function createUnansweredCheck(
   const orders = schema.customOrders;
   const creators = schema.creators;
   const grids = schema.customPriceGrids;
+  // Already told once: never read again, the outbox is not asked every five minutes.
+  const untold = (type: 'custom_order_unanswered' | 'custom_order_late') =>
+    sql`not exists (select 1 from ${schema.domainEvents} e where e.type = ${type} and e.payload->>'orderId' = ${orders.id}::text)`;
   return {
     run: async (now, correlationId) =>
       (await pauseCams(adminDb, db, now, correlationId)) +
@@ -102,39 +110,78 @@ export function createUnansweredCheck(
             and(
               eq(orders.state, 'awaiting_creator'),
               sql`${creators.archivedAt} is null`,
-              // Already told once: never read again, the outbox is not asked every five minutes.
-              sql`not exists (select 1 from ${schema.domainEvents} e where e.type = 'custom_order_unanswered' and e.payload->>'orderId' = ${orders.id}::text)`,
+              untold('custom_order_unanswered'),
             ),
           )
           .orderBy(orders.updatedAt, orders.id);
-        if (waiting.length === 0) return 0;
-        const creatorIds = [...new Set(waiting.map((order) => order.creatorId))];
+        const made = await tx
+          .select({
+            id: orders.id,
+            creatorId: orders.creatorId,
+            state: orders.state,
+            format: orders.format,
+            depositMinor: orders.depositMinor,
+            decidedAt: orders.decidedAt,
+            updatedAt: orders.updatedAt,
+          })
+          .from(orders)
+          .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .where(
+            and(
+              inArray(orders.state, ['deposit_paid', 'creator_yes']),
+              sql`${creators.archivedAt} is null`,
+              untold('custom_order_late'),
+            ),
+          )
+          .orderBy(orders.updatedAt, orders.id);
+        const creatorIds = [...new Set([...waiting, ...made].map((order) => order.creatorId))];
+        if (creatorIds.length === 0) return 0;
         // Her grid in force: the latest version of each.
         const latest = await tx
           .selectDistinctOn([grids.creatorId], { creatorId: grids.creatorId, grid: grids.grid })
           .from(grids)
           .where(inArray(grids.creatorId, creatorIds))
           .orderBy(grids.creatorId, sql`${grids.version} desc`);
-        const answerHoursOf = new Map(
+        const delaysOf = new Map(
           latest.map((row) => {
             const grid = StoredCustomPriceGridSchema.safeParse(row.grid);
-            return [row.creatorId, grid.success ? grid.data.delays.answerHours : null] as const;
+            return [row.creatorId, grid.success ? grid.data.delays : null] as const;
           }),
         );
+        const answerHoursOf = new Map(
+          creatorIds.map((id) => [id, delaysOf.get(id)?.answerHours ?? null] as const),
+        );
+        const overdue = made.filter((order) => {
+          const state = CustomOrderStateSchema.parse(order.state);
+          const format = CustomFormatSchema.safeParse(order.format);
+          return isOverdue(
+            { ...order, state, format: format.success ? format.data : null },
+            delaysOf.get(order.creatorId)?.deliveryDays ?? null,
+            now,
+          );
+        });
+        const told = [
+          ...unansweredOrders(waiting, answerHoursOf, now).map((order) => ({
+            creatorId: order.creatorId,
+            type: 'custom_order_unanswered' as const,
+            payload: EVENT_PAYLOADS.custom_order_unanswered.parse({
+              orderId: CustomOrderIdSchema.parse(order.id),
+            }),
+          })),
+          ...overdue.map((order) => ({
+            creatorId: order.creatorId,
+            type: 'custom_order_late' as const,
+            payload: EVENT_PAYLOADS.custom_order_late.parse({
+              orderId: CustomOrderIdSchema.parse(order.id),
+              by: 'overdue',
+            }),
+          })),
+        ];
         let published = 0;
-        for (const order of unansweredOrders(waiting, answerHoursOf, now)) {
+        for (const event of told) {
           const rows = await tx
             .insert(schema.domainEvents)
-            .values({
-              id: newId(EventIdSchema),
-              creatorId: order.creatorId,
-              type: 'custom_order_unanswered',
-              payload: EVENT_PAYLOADS.custom_order_unanswered.parse({
-                orderId: CustomOrderIdSchema.parse(order.id),
-              }),
-              actor: 'system',
-              correlationId,
-            })
+            .values({ id: newId(EventIdSchema), ...event, actor: 'system', correlationId })
             .onConflictDoNothing()
             .returning({ id: schema.domainEvents.id });
           published += rows.length;
