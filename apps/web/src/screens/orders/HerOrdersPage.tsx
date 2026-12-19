@@ -14,6 +14,7 @@ import {
   isLate,
   groupsOf,
   isCam,
+  lateLeadOf,
   leadOf,
   rowLine,
   STEP_HINTS,
@@ -86,7 +87,14 @@ export function HerOrdersPage({
       ) : (
         <div className="ho-md" data-open={open === null ? undefined : 'true'}>
           <div className="ho-list">
-            <p className="ho-lead">{leadOf(groups, zone, at)}</p>
+            <p className="ho-lead">
+              {lateLeadOf(groups, at) === null ? null : (
+                <>
+                  <span className="ho-warn">{lateLeadOf(groups, at)}</span>{' '}
+                </>
+              )}
+              {leadOf(groups, zone, at)}
+            </p>
             <ol className="ho-pipe" aria-label="Où en sont tes commandes">
               {CREATOR_ORDER_STEPS.map((step) => (
                 <li key={step}>
@@ -135,7 +143,7 @@ export function HerOrdersPage({
                           >
                             <span className="ho-row__text">
                               <b>{titleOf(order)}</b>
-                              <small className={isLate(order, at) ? 'ho-late' : undefined}>
+                              <small className={isLate(order, at) ? 'ho-warn' : undefined}>
                                 {rowLine(order, zone, at)}
                               </small>
                             </span>
@@ -144,7 +152,7 @@ export function HerOrdersPage({
                                 <b className="ho-num">{euros(order.suggestedMinor)}</b>
                               ) : null}
                               {order.answerBy === null ? null : (
-                                <small className="ho-due">{beforeWords(order.answerBy, zone, at)}</small>
+                                <small className="ho-warn">{beforeWords(order.answerBy, zone, at)}</small>
                               )}
                             </span>
                           </button>
@@ -297,7 +305,7 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className={late ? 'ho-muted ho-late' : 'ho-muted'}>
+        <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
           {order.step === 'decide'
             ? order.answerBy === null
               ? 'Le fan attend ta réponse.'

@@ -146,6 +146,18 @@ export function leadOf(
   return cam === undefined ? answers : `${answers} Aujourd’hui : une cam à ${clockAt(cam, zone)}.`;
 }
 
+/** First on top when some are late to deliver: « 2 commandes en retard : dépose-les dès que tu peux. »; else null. */
+export function lateLeadOf(
+  groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
+  now: Date,
+): string | null {
+  const late = groups.todo.filter((order) => isLate(order, now)).length;
+  if (late === 0) return null;
+  return late === 1
+    ? '1 commande en retard : dépose-la dès que tu peux.'
+    : `${String(late)} commandes en retard : dépose-les dès que tu peux.`;
+}
+
 /** The second line of a row: what she must keep in mind for it. */
 export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
   if (order.step === 'decide')

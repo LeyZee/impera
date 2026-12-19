@@ -161,12 +161,8 @@
   gap: var(--nv-space-1);
   white-space: nowrap;
 }
-.ho-row__side .ho-due {
-  color: var(--nv-warning);
-}
-/* A made order past its time to deliver: the answer of the line, in amber (it asks an action). */
-.ho-detail .ho-late,
-.ho-row__text .ho-late {
+/* What asks her an action now, in amber: a limit to answer, an order late to deliver. */
+.ho-page .ho-warn {
   color: var(--nv-warning);
 }
 .ho-all {
