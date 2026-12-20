@@ -1,4 +1,11 @@
-import type { FanFlags, FanSign, TimeWasterGroup, TimeWasterSetting } from '@impera/contracts';
+import type {
+  FanFlags,
+  FanSign,
+  ProofRefusalSetting,
+  TimeWasterDormantSetting,
+  TimeWasterGroup,
+  TimeWasterSetting,
+} from '@impera/contracts';
 
 import {
   fanStanding,
@@ -10,7 +17,6 @@ import {
   nextLocalTime,
   slowedReplyAt,
   timeWasterLevel,
-  TIRESOME_WINDOW_DAYS,
   type TimeWasterLevel,
 } from '../../agent';
 import type { StoredScriptRun } from '../domain/ports';
@@ -27,6 +33,10 @@ export interface TimeWasterRead {
   /** His group for the measure of the rule is drawn from him, the same in each of his conversations (§ E 20). */
   readonly fanId: string;
   readonly setting: TimeWasterSetting | undefined;
+  /** Her « dormant » time-waster (ADR 0135 § B), set by the owner; absent, nobody is « dormant ». */
+  readonly dormant?: TimeWasterDormantSetting | undefined;
+  /** Her refusal of a proof after his doubts, set by the owner; absent, his doubts never decide his standing. */
+  readonly proofRefusal?: ProofRefusalSetting | undefined;
   readonly flags: FanFlags | null;
   readonly careOpen: boolean;
   readonly firstMessageAt: Date | null;
@@ -59,7 +69,6 @@ export const DEFAULT_TIME_ZONE = 'Europe/Paris';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const TIRESOME_WINDOW_MS = TIRESOME_WINDOW_DAYS * DAY_MS;
 
 /** His proofs asked before this message, ever (method § 10.25.1). */
 export function proofAsksOf(read: Pick<TimeWasterRead, 'fanSigns'>): number {
@@ -89,6 +98,7 @@ export function standingOf(read: Omit<TimeWasterRead, 'flags' | 'careOpen' | 'hi
     setting === undefined
       ? undefined
       : { minUnenteredScripts: setting.minUnenteredScripts, provenHours: setting.provenHours },
+    read.proofRefusal,
   );
 }
 
@@ -104,7 +114,8 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
     standing,
     unenteredScripts: read.unboughtRuns,
     minUnenteredScripts: setting.minUnenteredScripts,
-    distinctSigns: tiresomeSigns(read).size,
+    distinctSigns: read.dormant === undefined ? 0 : tiresomeSigns(read, read.dormant.windowDays).size,
+    ...(read.dormant !== undefined && { dormant: read.dormant }),
     protectedFan:
       read.careOpen ||
       flags.fragile === true ||
@@ -134,12 +145,7 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
   return { level, until, group };
 }
 
-/** From when the signs count (ADR 0135, 14 days). */
-function signsSince(now: Date): Date {
-  return new Date(now.getTime() - TIRESOME_WINDOW_MS);
-}
-
-/** Every sign journaled is read: his proofs asked count since the start (§ 10.25.1), the others over 14 days. */
+/** Every sign journaled is read: his proofs asked count since the start, the others over her window. */
 export const ALL_SIGNS_SINCE = new Date(0);
 
 /** A purchase promised is broken once this old with nothing bought (Charles, 27/11). */
@@ -149,12 +155,12 @@ const REPEATED_SIGNS: ReadonlySet<FanSign> = new Set(['contact_insistence', 'pur
 const REPEATS = 2;
 
 /**
- * The different signs of a tiresome fan in the last 14 days, since his last apology (Charles, 27/11): an apology
+ * The different signs of a tiresome fan in her window of days, since his last apology (Charles, 27/11): an apology
  * starts them again, which brings him back to « slowed ». A contact asked for and a purchase promised and not kept
  * count from the second; he left a script just after its paid step, never having bought, is read in his runs.
  */
-function tiresomeSigns(read: TimeWasterRead): Set<string> {
-  const window = signsSince(read.now).getTime();
+function tiresomeSigns(read: TimeWasterRead, windowDays: number): Set<string> {
+  const window = read.now.getTime() - windowDays * DAY_MS;
   const apology = read.fanSigns.findLast(({ sign }) => sign === 'apologised')?.at.getTime() ?? 0;
   const since = Math.max(window, apology);
   // An apology starts them again, and a proof asked is never a sign by itself (§ 10.25.1 counts those).

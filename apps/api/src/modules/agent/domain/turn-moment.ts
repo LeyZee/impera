@@ -1,4 +1,4 @@
-import type { FanAvailabilityRecord, FanTier } from '@impera/contracts';
+import type { FanAvailabilityRecord, FanTier, FreeSextingSetting } from '@impera/contracts';
 
 import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from './availability';
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
@@ -91,6 +91,8 @@ export function availabilityTurnOf(facts: {
   readonly scriptsBought: number;
   readonly sexAllowed: boolean;
   readonly fanTier: FanTier | null | undefined;
+  /** Her sexting without a sale, set by the owner; absent, off. */
+  readonly freeSexting?: FreeSextingSetting | undefined;
   readonly random: () => number;
   /** Active selling (ADR 0196): her settings and the share of his card known. Absent, off: the gate of ADR 0103. */
   readonly active?:
@@ -126,6 +128,7 @@ export function availabilityTurnOf(facts: {
     availability === undefined || brief === undefined
       ? undefined
       : freeSextingTurn({
+          setting: facts.freeSexting,
           record: facts.previous?.freeSexting ?? null,
           sessionAt: availability.hotAt,
           scriptsBought: facts.scriptsBought,

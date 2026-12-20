@@ -115,13 +115,17 @@ describe('timeWasterWait (ADR 0135 § 6)', () => {
   });
 
   describe('the truly tiresome one (Charles, 27/11)', () => {
-    const tripled = { ...base, unboughtRuns: 3 };
+    // Invented values: the agency's own are her setting, never in the repository.
+    const dormant = { scriptsFactor: 2, minSigns: 2, windowDays: 10 };
+    const tripled = { ...base, dormant, unboughtRuns: 2 };
     const sign = (s: TimeWasterRead['fanSigns'][number]['sign'], iso: string) => ({ sign: s, at: at(iso) });
 
-    it('answers rarely with three times the scripts refused and two different signs', () => {
+    it('answers rarely past her multiple of scripts refused and her count of different signs', () => {
       const fanSigns = [sign('haggles', '2026-11-24T10:00:00Z'), sign('pressure', '2026-11-25T10:00:00Z')];
       expect(timeWasterWait({ ...tripled, fanSigns })?.level).toBe('dormant');
-      expect(timeWasterWait({ ...base, unboughtRuns: 2, fanSigns })?.level).toBe('slowed');
+      expect(timeWasterWait({ ...tripled, unboughtRuns: 1, fanSigns })?.level).toBe('slowed');
+      // Without her setting, nobody is « dormant ».
+      expect(timeWasterWait({ ...base, unboughtRuns: 9, fanSigns })?.level).toBe('slowed');
       expect(timeWasterWait({ ...tripled, fanSigns: fanSigns.slice(0, 1) })?.level).toBe('slowed');
     });
 
@@ -151,7 +155,7 @@ describe('timeWasterWait (ADR 0135 § 6)', () => {
       );
     });
 
-    it('brings him back to slowed when he apologises, and forgets signs older than 14 days', () => {
+    it('brings him back to slowed when he apologises, and forgets signs older than her window', () => {
       const fanSigns = [
         sign('haggles', '2026-11-24T10:00:00Z'),
         sign('pressure', '2026-11-25T10:00:00Z'),
@@ -176,14 +180,23 @@ describe('one reading of where he stands (ADR 0135, method § 10.25.1)', () => {
     expect(standingOf({ ...base, setting: undefined })).toBe('new');
   });
 
-  it('makes a time-waster of his third doubt never having paid, even without her rule, but never counts it as a sign', () => {
-    const doubting = { ...base, unboughtRuns: 0, fanSigns: asked(2) };
-    expect(proofAsksOf(doubting)).toBe(2);
+  it('makes a time-waster past her count of doubts never having paid, even without her rule, but never counts it as a sign', () => {
+    // An invented count: the agency's own is her setting.
+    const doubting = { ...base, unboughtRuns: 0, fanSigns: asked(3), proofRefusal: { asksBefore: 3 } };
+    expect(proofAsksOf(doubting)).toBe(3);
     expect(standingOf({ ...doubting, setting: undefined })).toBe('proven_time_waster');
+    expect(standingOf({ ...doubting, setting: undefined, proofRefusal: undefined })).toBe('new');
     expect(timeWasterWait({ ...doubting, setting: undefined })).toBeNull();
     expect(timeWasterWait(doubting)?.level).toBe('slowed');
     // Many proofs asked by a fan otherwise tiresome: one kind, never the two signs « endormi » asks.
-    expect(timeWasterWait({ ...base, unboughtRuns: 9, fanSigns: asked(6) })?.level).toBe('slowed');
+    expect(
+      timeWasterWait({
+        ...base,
+        dormant: { scriptsFactor: 2, minSigns: 2, windowDays: 10 },
+        unboughtRuns: 9,
+        fanSigns: asked(6),
+      })?.level,
+    ).toBe('slowed');
   });
 });
 

@@ -73,11 +73,19 @@ describe('where he stands with her (ADR 0135, guide 26/11)', () => {
     expect(proofAnswer('proven_time_waster', 3)).toBe('sulk');
   });
 
-  it('makes a time-waster at once of his third doubt when he never paid, without any rule set', () => {
-    expect(fanStanding(facts({ spentCents: 0, unenteredScripts: 0, proofAsksBefore: 2 }))).toBe(
-      'proven_time_waster',
-    );
-    expect(fanStanding(facts({ spentCents: 0, unenteredScripts: 0, proofAsksBefore: 1 }))).toBe('new');
-    expect(fanStanding(facts({ spentCents: 500, proofAsksBefore: 5 }))).toBe('payer');
+  it('makes a time-waster at once past her count of doubts when he never paid, without any rule set', () => {
+    // An invented count: the agency's own is a setting, never in the repository.
+    const proof = { asksBefore: 3 };
+    expect(
+      fanStanding(facts({ spentCents: 0, unenteredScripts: 0, proofAsksBefore: 3 }), undefined, proof),
+    ).toBe('proven_time_waster');
+    expect(
+      fanStanding(facts({ spentCents: 0, unenteredScripts: 0, proofAsksBefore: 2 }), undefined, proof),
+    ).toBe('new');
+    expect(fanStanding(facts({ spentCents: 500, proofAsksBefore: 9 }), undefined, proof)).toBe('payer');
+  });
+
+  it('never decides it from his doubts without her setting', () => {
+    expect(fanStanding(facts({ spentCents: 0, unenteredScripts: 0, proofAsksBefore: 9 }))).toBe('new');
   });
 });

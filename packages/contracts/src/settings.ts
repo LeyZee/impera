@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { BurnedFansSettingSchema } from './burned-fans';
 import { LlmRoleSchema } from './enums';
+import { FREE_SEXTING_SESSIONS_KEPT } from './fan-availability';
 import { FanWishesSettingSchema } from './fan-wishes';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
 import { ScriptTextsSettingSchema } from './script-texts';
@@ -82,6 +83,47 @@ export const TimeWasterSettingSchema = z.object({
 });
 export type TimeWasterSetting = z.infer<typeof TimeWasterSettingSchema>;
 
+/**
+ * The truly tiresome time-waster, « dormant » (ADR 0135 § B, Charles 27/11), set by the owner: no value in the
+ * repository; absent, nobody is « dormant », a time-waster stays « slowed ». Kept apart from her rule so that saving
+ * the rule on its screen never drops it.
+ */
+export const TimeWasterDormantSettingSchema = z.object({
+  /** He refused this many times her count of scripts for a time-waster (`minUnenteredScripts`). */
+  scriptsFactor: z.number().int().min(1).max(20),
+  /** And this many different signs of a tiresome fan in the window. */
+  minSigns: z.number().int().min(1).max(20),
+  /** The window, in days, over which his signs count. */
+  windowDays: z.number().int().min(1).max(90),
+});
+export type TimeWasterDormantSetting = z.infer<typeof TimeWasterDormantSettingSchema>;
+
+/**
+ * The sexting without a sale (Charles 26/11, ADR 0098 amendement du 26/11), set by the owner: no value in the
+ * repository; absent, no hot session ever goes without a sale.
+ */
+export const FreeSextingSettingSchema = z.object({
+  /** Scripts he bought (one paid step at least) before a session may go without a sale, his tier aside. */
+  minScriptsBought: z.number().int().min(1).max(50),
+  /** The chance, in percent, that a hot session of an eligible fan is drawn without a sale. */
+  chancePercent: z.number().int().min(1).max(100),
+  /** After this many sessions without a sale and no purchase since the first of them, no new one. */
+  lapseSessions: z.number().int().min(1).max(FREE_SEXTING_SESSIONS_KEPT),
+  /** Past this many days after the last of them with still no purchase, the advantage is lost. */
+  lapseDays: z.number().int().min(1).max(365),
+});
+export type FreeSextingSetting = z.infer<typeof FreeSextingSettingSchema>;
+
+/**
+ * His doubts after a proof that she is real (method of the agency), set by the owner: no value in the repository;
+ * absent, his proofs asked never make him a time-waster by themselves.
+ */
+export const ProofRefusalSettingSchema = z.object({
+  /** Proofs asked before this message past which, never having paid, he gets no more and is a time-waster at once. */
+  asksBefore: z.number().int().min(1).max(20),
+});
+export type ProofRefusalSetting = z.infer<typeof ProofRefusalSettingSchema>;
+
 /** Créatrices › (elle) › Compte › Time waster: her rule, `null` to remove it (ADR 0135 § 1). */
 export const TimeWasterBodySchema = z.strictObject({ settings: TimeWasterSettingSchema.nullable() });
 export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
@@ -115,6 +157,12 @@ export const CreatorSettingsSchema = z.object({
   fanTiers: FanTiersSettingSchema.prefault({}),
   /** Her time-waster rule (ADR 0135), set by the owner or a manager; absent, nobody is a time-waster. */
   timeWaster: TimeWasterSettingSchema.optional(),
+  /** Her « dormant » time-waster (ADR 0135 § B), set by the owner; absent, nobody is « dormant ». */
+  timeWasterDormant: TimeWasterDormantSettingSchema.optional(),
+  /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
+  freeSexting: FreeSextingSettingSchema.optional(),
+  /** Her refusal of a proof after his doubts, set by the owner; absent, off. */
+  proofRefusal: ProofRefusalSettingSchema.optional(),
   /** Her « fans brûlés » rule (ADR 0186), set by the owner; absent, nothing is counted. */
   burnedFans: BurnedFansSettingSchema.optional(),
   /** The staircase of her scripts' paid steps (ADR 0098, avenant du 27/11/2026), set by the owner; empty, all off. */

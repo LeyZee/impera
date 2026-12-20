@@ -51,13 +51,7 @@ export { withoutOrders } from './domain/injection';
 export { safetySigns } from './domain/safety-net';
 export { declaredAdultAge } from './domain/sexualization';
 export { fanStanding, type FanStanding } from './domain/standing';
-export {
-  slowedReplyAt,
-  timeWasterLevel,
-  inControlGroup,
-  TIRESOME_WINDOW_DAYS,
-  type TimeWasterLevel,
-} from './domain/attention';
+export { slowedReplyAt, timeWasterLevel, inControlGroup, type TimeWasterLevel } from './domain/attention';
 export { bubbleDelays } from './domain/bubbles';
 /** @public */
 export { offerDecision, offerSignals, type OfferContext, type OfferLimits } from './domain/policy';

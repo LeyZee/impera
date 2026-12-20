@@ -26,16 +26,37 @@ describe('timeWasterLevel (ADR 0135, Charles 26/11 and 27/11)', () => {
     expect(timeWasterLevel({ ...free, standing: 'proven_time_waster' })).toBe('slowed');
   });
 
-  it('answers rarely only three times the scripts refused and two different signs', () => {
-    const tiresome = { ...free, standing: 'time_waster' as const, unenteredScripts: 3, distinctSigns: 2 };
+  // Invented values: the agency's own are a setting, never in the repository.
+  const dormant = { scriptsFactor: 4, minSigns: 3 };
+
+  it('answers rarely only past her multiple of scripts refused and her count of different signs', () => {
+    const tiresome = {
+      ...free,
+      dormant,
+      standing: 'time_waster' as const,
+      unenteredScripts: 4,
+      distinctSigns: 3,
+    };
     expect(timeWasterLevel(tiresome)).toBe('dormant');
-    expect(timeWasterLevel({ ...tiresome, unenteredScripts: 2 })).toBe('slowed');
-    expect(timeWasterLevel({ ...tiresome, distinctSigns: 1 })).toBe('slowed');
-    expect(timeWasterLevel({ ...tiresome, minUnenteredScripts: 2, unenteredScripts: 5 })).toBe('slowed');
+    expect(timeWasterLevel({ ...tiresome, unenteredScripts: 3 })).toBe('slowed');
+    expect(timeWasterLevel({ ...tiresome, distinctSigns: 2 })).toBe('slowed');
+    expect(timeWasterLevel({ ...tiresome, minUnenteredScripts: 2, unenteredScripts: 7 })).toBe('slowed');
+  });
+
+  it('never makes anyone dormant without her setting', () => {
+    expect(
+      timeWasterLevel({ ...free, standing: 'time_waster', unenteredScripts: 40, distinctSigns: 9 }),
+    ).toBe('slowed');
   });
 
   it('brings the tiresome one back to slowed when he apologises', () => {
-    const tiresome = { ...free, standing: 'time_waster' as const, unenteredScripts: 3, distinctSigns: 2 };
+    const tiresome = {
+      ...free,
+      dormant,
+      standing: 'time_waster' as const,
+      unenteredScripts: 4,
+      distinctSigns: 3,
+    };
     expect(timeWasterLevel({ ...tiresome, apologised: true })).toBe('slowed');
   });
 

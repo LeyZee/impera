@@ -10,6 +10,8 @@ import type {
   FanSign,
   FanTier,
   StaircaseSetting,
+  FreeSextingSetting,
+  ProofRefusalSetting,
   HandoffCause,
   Language,
   AgeSignKind,
@@ -214,6 +216,10 @@ export interface AgentComposeInput {
     readonly biggestPurchaseMinor?: number | null;
     /** The agency's staircase settings for her (ADR 0098, avenant du 27/11/2026); absent, only the strict rise. */
     readonly staircase?: StaircaseSetting;
+    /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
+    readonly freeSexting?: FreeSextingSetting;
+    /** Her refusal of a proof after his doubts, set by the owner; absent, off. */
+    readonly proofRefusal?: ProofRefusalSetting;
     /**
      * Her meeting tiers (guide 26/11), read by `conversations` with his figures: his tier when he asks to see her, and
      * whether her close-only words are open to him. Absent, he never goes past the second.
@@ -1707,6 +1713,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         ...(input.meeting !== undefined && { meeting: input.meeting }),
         ...(deps.random !== undefined && { random: deps.random }),
         ...(input.fan.tier !== undefined && { fanTier: input.fan.tier }),
+        ...(input.fan.freeSexting !== undefined && { freeSexting: input.fan.freeSexting }),
+        ...(input.fan.proofRefusal !== undefined && { proofRefusal: input.fan.proofRefusal }),
         ...(input.herRecent !== undefined && { herRecent: input.herRecent }),
         saleTrouble: {
           seen: input.saleTrouble ?? NO_SALE_TROUBLE,
