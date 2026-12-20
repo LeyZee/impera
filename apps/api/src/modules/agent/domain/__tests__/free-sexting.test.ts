@@ -8,7 +8,7 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms);
 const lucky = () => 0;
 const unlucky = () => 0.99;
 // Invented values: the agency's own are her setting, never in the repository.
-const SETTING = { minScriptsBought: 4, chancePercent: 30, lapseSessions: 2, lapseDays: 25 };
+const SETTING = { minScriptsBought: 4, chancePercent: 30, lapseSessions: 3, lapseDays: 25 };
 const LAPSE_MS = SETTING.lapseDays * DAY;
 
 const NEW_SESSION: FreeSextingInput = {
@@ -82,8 +82,12 @@ describe('the sexting without a sale (Charles 26/11)', () => {
     });
   });
 
-  it('stops when he stops buying: waits after two sessions unpaid, lost past the span', () => {
-    const two = { sessionAt: ago(3 * DAY), noSale: false, noSaleSessions: [ago(10 * DAY), ago(5 * DAY)] };
+  it('stops when he stops buying: waits after her count of sessions unpaid, lost past her span', () => {
+    const two = {
+      sessionAt: ago(3 * DAY),
+      noSale: false,
+      noSaleSessions: [ago(12 * DAY), ago(10 * DAY), ago(5 * DAY)],
+    };
     const facts = { setting: SETTING, scriptsBought: SETTING.minScriptsBought, record: two, now: NOW };
     expect(freeSextingStanding({ ...facts, lastSpentAt: ago(20 * DAY) })).toBe('awaiting_purchase');
     expect(freeSextingStanding({ ...facts, lastSpentAt: null })).toBe('awaiting_purchase');
@@ -91,7 +95,7 @@ describe('the sexting without a sale (Charles 26/11)', () => {
     expect(freeSextingStanding({ ...facts, lastSpentAt: ago(7 * DAY) })).toBe('eligible');
     const old = {
       ...two,
-      noSaleSessions: [ago(LAPSE_MS + 9 * DAY), ago(LAPSE_MS)],
+      noSaleSessions: [ago(LAPSE_MS + 9 * DAY), ago(LAPSE_MS + 5 * DAY), ago(LAPSE_MS)],
     };
     expect(freeSextingStanding({ ...facts, record: old, lastSpentAt: null })).toBe('lapsed');
     expect(freeSextingTurn({ ...NEW_SESSION, record: old, lastSpentAt: null }).noSale).toBe(false);

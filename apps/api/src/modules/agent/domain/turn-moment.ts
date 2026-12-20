@@ -1,4 +1,4 @@
-import type { FanAvailabilityRecord, FanTier, FreeSextingSetting } from '@impera/contracts';
+import type { FanAvailabilityRecord, FanTier, FreeSextingSetting, WorkTeaseSetting } from '@impera/contracts';
 
 import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from './availability';
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
@@ -93,6 +93,8 @@ export function availabilityTurnOf(facts: {
   readonly fanTier: FanTier | null | undefined;
   /** Her sexting without a sale, set by the owner; absent, off. */
   readonly freeSexting?: FreeSextingSetting | undefined;
+  /** Her exception « au travail », set by the owner; absent, off. */
+  readonly workTease?: WorkTeaseSetting | undefined;
   readonly random: () => number;
   /** Active selling (ADR 0196): her settings and the share of his card known. Absent, off: the gate of ADR 0103. */
   readonly active?:
@@ -115,11 +117,14 @@ export function availabilityTurnOf(facts: {
     availability === undefined || brief === undefined
       ? undefined
       : workTeaseTurn({
+          setting: facts.workTease,
           previous: facts.previous?.workTease ?? null,
           now: situation.now,
           signals: brief.desireSignals ?? [],
           scriptsBought: facts.scriptsBought,
-          heWroteFirst: heWroteFirst(facts.history.map(datedOf), situation.now),
+          heWroteFirst:
+            facts.workTease !== undefined &&
+            heWroteFirst(facts.history.map(datedOf), situation.now, facts.workTease.wroteFirstGapHours),
           bites: sexualizes(brief, facts.fanText),
           allowed: facts.sexAllowed,
         });

@@ -114,7 +114,7 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
     standing,
     unenteredScripts: read.unboughtRuns,
     minUnenteredScripts: setting.minUnenteredScripts,
-    distinctSigns: read.dormant === undefined ? 0 : tiresomeSigns(read, read.dormant.windowDays).size,
+    distinctSigns: read.dormant === undefined ? 0 : tiresomeSigns(read, read.dormant).size,
     ...(read.dormant !== undefined && { dormant: read.dormant }),
     protectedFan:
       read.careOpen ||
@@ -148,19 +148,19 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
 /** Every sign journaled is read: his proofs asked count since the start, the others over her window. */
 export const ALL_SIGNS_SINCE = new Date(0);
 
-/** A purchase promised is broken once this old with nothing bought (Charles, 27/11). */
-const PROMISE_KEPT_WITHIN_MS = 48 * HOUR_MS;
-/** Signs that count only when seen this many times (Charles, 27/11: twice or more). */
+/** Signs that count only when seen her count of times (Charles, 27/11). */
 const REPEATED_SIGNS: ReadonlySet<FanSign> = new Set(['contact_insistence', 'purchase_promise']);
-const REPEATS = 2;
 
 /**
  * The different signs of a tiresome fan in her window of days, since his last apology (Charles, 27/11): an apology
  * starts them again, which brings him back to « slowed ». A contact asked for and a purchase promised and not kept
- * count from the second; he left a script just after its paid step, never having bought, is read in his runs.
+ * count from her count of repeats; he left a script just after its paid step, never having bought, is read in his runs.
  */
-function tiresomeSigns(read: TimeWasterRead, windowDays: number): Set<string> {
-  const window = read.now.getTime() - windowDays * DAY_MS;
+function tiresomeSigns(
+  read: TimeWasterRead,
+  dormant: Pick<TimeWasterDormantSetting, 'windowDays' | 'repeats' | 'promiseKeptHours'>,
+): Set<string> {
+  const window = read.now.getTime() - dormant.windowDays * DAY_MS;
   const apology = read.fanSigns.findLast(({ sign }) => sign === 'apologised')?.at.getTime() ?? 0;
   const since = Math.max(window, apology);
   // An apology starts them again, and a proof asked is never a sign by itself (§ 10.25.1 counts those).
@@ -170,12 +170,13 @@ function tiresomeSigns(read: TimeWasterRead, windowDays: number): Set<string> {
   const counts = new Map<FanSign, number>();
   for (const { sign, at } of seen) {
     // A promise counts once it is broken: old enough, and nothing bought since.
-    if (sign === 'purchase_promise' && read.now.getTime() - at.getTime() < PROMISE_KEPT_WITHIN_MS) continue;
+    if (sign === 'purchase_promise' && read.now.getTime() - at.getTime() < dormant.promiseKeptHours * HOUR_MS)
+      continue;
     counts.set(sign, (counts.get(sign) ?? 0) + 1);
   }
   const signs = new Set<string>(
     [...counts]
-      .filter(([sign, count]) => !REPEATED_SIGNS.has(sign) || count >= REPEATS)
+      .filter(([sign, count]) => !REPEATED_SIGNS.has(sign) || count >= dormant.repeats)
       .map(([sign]) => sign),
   );
   const left = read.stalledRuns.some(

@@ -11,6 +11,7 @@ import {
   type TimeWasterDormantSetting,
   type FreeSextingSetting,
   type ProofRefusalSetting,
+  type WorkTeaseSetting,
 } from '@impera/contracts';
 import { eq, schema, sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
@@ -65,6 +66,8 @@ export interface AgentRules {
   readonly timeWasterDormant?: TimeWasterDormantSetting;
   /** Her sexting without a sale (Charles 26/11); absent, off. */
   readonly freeSexting?: FreeSextingSetting;
+  /** Her exception « au travail » (Charles 26/11); absent, off. */
+  readonly workTease?: WorkTeaseSetting;
   /** Her refusal of a proof after his doubts; absent, off. */
   readonly proofRefusal?: ProofRefusalSetting;
 }
@@ -73,12 +76,13 @@ export interface AgentRules {
 export function agentRulesOf(settings: unknown): AgentRules {
   const parsed = CreatorSettingsSchema.safeParse(settings ?? {});
   if (!parsed.success) return {};
-  const { timeWaster, meetingTiers, timeWasterDormant, freeSexting, proofRefusal } = parsed.data;
+  const { timeWaster, meetingTiers, timeWasterDormant, freeSexting, workTease, proofRefusal } = parsed.data;
   return {
     ...(timeWaster !== undefined && { timeWaster }),
     ...(meetingTiers !== undefined && { meetingTiers }),
     ...(timeWasterDormant !== undefined && { timeWasterDormant }),
     ...(freeSexting !== undefined && { freeSexting }),
+    ...(workTease !== undefined && { workTease }),
     ...(proofRefusal !== undefined && { proofRefusal }),
   };
 }

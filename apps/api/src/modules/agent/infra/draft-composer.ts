@@ -12,6 +12,7 @@ import type {
   StaircaseSetting,
   FreeSextingSetting,
   ProofRefusalSetting,
+  WorkTeaseSetting,
   HandoffCause,
   Language,
   AgeSignKind,
@@ -218,6 +219,8 @@ export interface AgentComposeInput {
     readonly staircase?: StaircaseSetting;
     /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
     readonly freeSexting?: FreeSextingSetting;
+    /** Her exception « au travail » (Charles 26/11), set by the owner; absent, off. */
+    readonly workTease?: WorkTeaseSetting;
     /** Her refusal of a proof after his doubts, set by the owner; absent, off. */
     readonly proofRefusal?: ProofRefusalSetting;
     /**
@@ -1714,6 +1717,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         ...(deps.random !== undefined && { random: deps.random }),
         ...(input.fan.tier !== undefined && { fanTier: input.fan.tier }),
         ...(input.fan.freeSexting !== undefined && { freeSexting: input.fan.freeSexting }),
+        ...(input.fan.workTease !== undefined && { workTease: input.fan.workTease }),
         ...(input.fan.proofRefusal !== undefined && { proofRefusal: input.fan.proofRefusal }),
         ...(input.herRecent !== undefined && { herRecent: input.herRecent }),
         saleTrouble: {

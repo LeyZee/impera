@@ -95,6 +95,10 @@ export const TimeWasterDormantSettingSchema = z.object({
   minSigns: z.number().int().min(1).max(20),
   /** The window, in days, over which his signs count. */
   windowDays: z.number().int().min(1).max(90),
+  /** A contact asked for and a purchase promised count as a sign only when seen this many times. */
+  repeats: z.number().int().min(1).max(10),
+  /** A purchase promised counts as broken once this many hours old with nothing bought. */
+  promiseKeptHours: z.number().int().min(1).max(720),
 });
 export type TimeWasterDormantSetting = z.infer<typeof TimeWasterDormantSettingSchema>;
 
@@ -113,6 +117,22 @@ export const FreeSextingSettingSchema = z.object({
   lapseDays: z.number().int().min(1).max(365),
 });
 export type FreeSextingSetting = z.infer<typeof FreeSextingSettingSchema>;
+
+/**
+ * The exception « au travail » (Charles 26/11, ADR 0098 amendement du 26/11), set by the owner: no value in the
+ * repository; absent, a fan at work never gets it.
+ */
+export const WorkTeaseSettingSchema = z.object({
+  /** Scripts he bought (one paid step at least) before she may warm him up at his work. */
+  minScriptsBought: z.number().int().min(1).max(50),
+  /** At most one work tease per fan in this many days, counted from the start of the last one. */
+  cooldownDays: z.number().int().min(1).max(365),
+  /** How long one work tease lasts once started, in hours. */
+  sessionHours: z.number().int().min(1).max(48),
+  /** He wrote by himself: her last message before his is at least this many hours old, or there is none. */
+  wroteFirstGapHours: z.number().int().min(1).max(72),
+});
+export type WorkTeaseSetting = z.infer<typeof WorkTeaseSettingSchema>;
 
 /**
  * His doubts after a proof that she is real (method of the agency), set by the owner: no value in the repository;
@@ -161,6 +181,8 @@ export const CreatorSettingsSchema = z.object({
   timeWasterDormant: TimeWasterDormantSettingSchema.optional(),
   /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
   freeSexting: FreeSextingSettingSchema.optional(),
+  /** Her exception « au travail » (Charles 26/11), set by the owner; absent, off. */
+  workTease: WorkTeaseSettingSchema.optional(),
   /** Her refusal of a proof after his doubts, set by the owner; absent, off. */
   proofRefusal: ProofRefusalSettingSchema.optional(),
   /** Her « fans brûlés » rule (ADR 0186), set by the owner; absent, nothing is counted. */

@@ -268,6 +268,7 @@ export function decideTurn(
     sexAllowed,
     fanTier: input.fanTier,
     ...(input.freeSexting !== undefined && { freeSexting: input.freeSexting }),
+    ...(input.workTease !== undefined && { workTease: input.workTease }),
     random: input.random ?? Math.random,
     // Active selling (ADR 0196): only with her settings entered.
     ...(input.offer?.limits.activeSelling !== undefined && {

@@ -12,6 +12,7 @@ import type {
   TimeWasterDormantSetting,
   FreeSextingSetting,
   ProofRefusalSetting,
+  WorkTeaseSetting,
   MeetingTierSettings,
   MeetingReason,
   AfterSaleType,
@@ -879,6 +880,8 @@ interface FanStats {
   readonly timeWasterDormant?: TimeWasterDormantSetting;
   /** Her sexting without a sale (Charles 26/11), as the owner set it; absent, off. */
   readonly freeSexting?: FreeSextingSetting;
+  /** Her exception « au travail » (Charles 26/11), as the owner set it; absent, off. */
+  readonly workTease?: WorkTeaseSetting;
   /** Her refusal of a proof after his doubts, as the owner set it; absent, his doubts never decide his standing. */
   readonly proofRefusal?: ProofRefusalSetting;
   /**

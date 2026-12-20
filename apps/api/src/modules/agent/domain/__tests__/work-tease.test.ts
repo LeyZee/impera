@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HE_WROTE_FIRST_GAP_MS,
-  heWroteFirst,
-  WORK_TEASE_COOLDOWN_MS,
-  WORK_TEASE_MIN_SCRIPTS_BOUGHT,
-  WORK_TEASE_SESSION_MS,
-  workTeaseTurn,
-  type WorkTeaseInput,
-} from '../work-tease';
+import { heWroteFirst, workTeaseTurn, type WorkTeaseInput } from '../work-tease';
 
 const NOW = new Date('2026-11-26T10:00:00Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
+const HOUR = 60 * 60_000;
+// Invented values: the agency's own are her setting, never in the repository.
+const SETTING = { minScriptsBought: 3, cooldownDays: 9, sessionHours: 5, wroteFirstGapHours: 4 };
+const WORK_TEASE_COOLDOWN_MS = SETTING.cooldownDays * 24 * HOUR;
+const WORK_TEASE_SESSION_MS = SETTING.sessionHours * HOUR;
+const HE_WROTE_FIRST_GAP_MS = SETTING.wroteFirstGapHours * HOUR;
 
 const START: WorkTeaseInput = {
+  setting: SETTING,
   previous: null,
   now: NOW,
   signals: ['busy_now'],
-  scriptsBought: WORK_TEASE_MIN_SCRIPTS_BOUGHT,
+  scriptsBought: SETTING.minScriptsBought,
   heWroteFirst: true,
   bites: false,
   allowed: true,
@@ -34,7 +33,7 @@ describe('the exception « au travail » (Charles 26/11)', () => {
   });
 
   it('never starts for a fan with too few scripts, who did not write first, not at work, or not allowed', () => {
-    expect(workTeaseTurn({ ...START, scriptsBought: WORK_TEASE_MIN_SCRIPTS_BOUGHT - 1 }).phase).toBe('none');
+    expect(workTeaseTurn({ ...START, scriptsBought: SETTING.minScriptsBought - 1 }).phase).toBe('none');
     expect(workTeaseTurn({ ...START, heWroteFirst: false }).phase).toBe('none');
     expect(workTeaseTurn({ ...START, signals: ['alone'] }).phase).toBe('none');
     expect(workTeaseTurn({ ...START, allowed: false }).phase).toBe('none');
@@ -75,12 +74,27 @@ describe('he wrote by himself', () => {
   const him = (at: Date) => ({ fromFan: true, at });
 
   it('when nothing of hers comes before, or hers is old', () => {
-    expect(heWroteFirst([him(NOW)], NOW)).toBe(true);
-    expect(heWroteFirst([her(ago(HE_WROTE_FIRST_GAP_MS + 60_000)), him(ago(60_000))], NOW)).toBe(true);
+    expect(heWroteFirst([him(NOW)], NOW, SETTING.wroteFirstGapHours)).toBe(true);
+    expect(
+      heWroteFirst(
+        [her(ago(HE_WROTE_FIRST_GAP_MS + 60_000)), him(ago(60_000))],
+        NOW,
+        SETTING.wroteFirstGapHours,
+      ),
+    ).toBe(true);
   });
 
   it('not when he answers a message she just wrote', () => {
-    expect(heWroteFirst([her(ago(10 * 60_000)), him(ago(60_000))], NOW)).toBe(false);
-    expect(heWroteFirst([{ fromFan: false }, him(NOW)], NOW)).toBe(false);
+    expect(heWroteFirst([her(ago(10 * 60_000)), him(ago(60_000))], NOW, SETTING.wroteFirstGapHours)).toBe(
+      false,
+    );
+    expect(heWroteFirst([{ fromFan: false }, him(NOW)], NOW, SETTING.wroteFirstGapHours)).toBe(false);
+  });
+
+  it('never without her setting', () => {
+    expect(workTeaseTurn({ ...START, setting: undefined, scriptsBought: 50 })).toEqual({
+      phase: 'none',
+      record: null,
+    });
   });
 });

@@ -13,6 +13,7 @@ import type {
   OpenCustomOrder,
   ProofRefusalSetting,
   VoiceExamplePair,
+  WorkTeaseSetting,
 } from '@impera/contracts';
 import type {
   AgencyStyleText,
@@ -251,6 +252,8 @@ export interface ComposeTurnInput {
   readonly fanTier?: FanTier | null;
   /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
   readonly freeSexting?: FreeSextingSetting;
+  /** Her exception « au travail » (Charles 26/11), set by the owner; absent, off. */
+  readonly workTease?: WorkTeaseSetting;
   /** Her refusal of a proof after his doubts, set by the owner; absent, his doubts never make him a time-waster. */
   readonly proofRefusal?: ProofRefusalSetting;
   /**

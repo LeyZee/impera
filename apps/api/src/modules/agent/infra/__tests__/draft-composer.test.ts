@@ -4980,6 +4980,14 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
 
   describe('the exception « au travail »', () => {
     const atWork: Brief = { ...HOT, desireSignals: ['busy_now', 'explicit_language'] };
+    // Invented values: the agency's own are her setting, never in the repository.
+    const withWork = (input: AgentComposeInput): AgentComposeInput => ({
+      ...input,
+      fan: {
+        ...input.fan,
+        workTease: { minScriptsBought: 1, cooldownDays: 9, sessionHours: 5, wroteFirstGapHours: 4 },
+      },
+    });
 
     it('teases a faithful fan who writes from his work, sends no step, and keeps the date per fan', async () => {
       const { draftComposer, seen } = composer(
@@ -4988,7 +4996,7 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(FAITHFUL, never),
       );
-      const result = await draftComposer.compose(free(INPUT));
+      const result = await draftComposer.compose(withWork(free(INPUT)));
       expect(seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
       expect(hints(seen).some((hint) => hint.startsWith('il lui écrit de lui-même depuis son travail'))).toBe(
         true,
@@ -5011,7 +5019,7 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(FAITHFUL, never),
       );
-      await draftComposer.compose({ ...INPUT, fanAvailability: live });
+      await draftComposer.compose(withWork({ ...INPUT, fanAvailability: live }));
       expect(seen.voiceInputs?.[0]?.scriptStep?.kind).toBe('paid');
       expect(hints(seen).some((hint) => hint.startsWith('il a mordu à son jeu depuis son travail'))).toBe(
         true,
@@ -5025,7 +5033,7 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(PACK_SOURCE, never),
       );
-      const result = await draftComposer.compose(free(INPUT));
+      const result = await draftComposer.compose(withWork(free(INPUT)));
       expect(seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
       expect(hints(seen).some((hint) => hint.includes('travail'))).toBe(false);
       expect(result.fanAvailability?.workTease).toBeUndefined();
