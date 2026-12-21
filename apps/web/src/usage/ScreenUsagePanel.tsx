@@ -6,6 +6,7 @@ import { clearScreenUsage, screenUsageQuery, setScreenUsage } from './api';
 import { readUsage, screenName } from './screens';
 import './usage.css';
 
+import { Switch } from '@/shell/Switch';
 import { Panel, PanelSection } from '@/shell/layout';
 
 const dayOf = (day: string): string =>
@@ -39,15 +40,12 @@ export function ScreenUsagePanel(): JSX.Element {
       actions={
         <label className="scru-switch">
           <span>{enabled ? 'Compté' : 'Arrêté'}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="nv-switch"
-            aria-label="Compter les écrans que j’ouvre"
+          <Switch
+            label="Compter les écrans que j’ouvre"
             checked={enabled}
             disabled={data === undefined || toggle.isPending}
-            onChange={(event) => {
-              toggle.mutate({ enabled: event.target.checked });
+            onChange={(next) => {
+              toggle.mutate({ enabled: next });
             }}
           />
         </label>

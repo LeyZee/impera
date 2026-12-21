@@ -8,6 +8,7 @@ import { Empty } from './Empty';
 import { Icon } from './Icon';
 import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
+import { Switch } from './Switch';
 import { ICONS, type IconName } from './icons';
 
 import './vitrine.css';
@@ -114,15 +115,7 @@ export function Vitrine(): JSX.Element {
         <div className="dsv-frame dsv-frame--pad">
           <AppearanceChoice />
           <label className="dsv-row">
-            <input
-              type="checkbox"
-              role="switch"
-              className="nv-switch"
-              checked={on}
-              onChange={(event) => {
-                setOn(event.target.checked);
-              }}
-            />
+            <Switch checked={on} onChange={setOn} />
             Interrupteur {on ? 'allumé' : 'éteint'}
           </label>
           <label className="nv-field">
