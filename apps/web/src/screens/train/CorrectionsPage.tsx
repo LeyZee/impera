@@ -12,7 +12,6 @@ import { correctionsHeadline, REASON_COLOURS, wordDiff, type DiffPart } from './
 
 import { useCreators } from '@/creators/api';
 import { CutsSection } from '@/lyah/cuts/CutsSection';
-import { Select } from '@/shell/Select';
 import { Donut, useLit } from '@/shell/figures/figures';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -21,19 +20,19 @@ import './corrections/corrections.css';
 /**
  * Lyah › À relire (ex Entraîner › Corrections, trou béant 12, recette du 21/11): the drafts a human refused or retouched in her real
  * conversations, by reason, what the agent wrote beside what left. The owner's alone (ADR 0092 § 8). Read only: what
- * to change goes through the Playground and her persona. One creator at a time: the one the menu's selector is set on
- * (ADR 0134 § 3), or on « Toutes » the one picked here, as Trafic does.
+ * to change goes through the Playground and her persona. One creator at a time: the one the address names or the
+ * menu's selector is set on (ADR 0134 § 3), or on « Toutes » the first, which the selector then says, as Diffusion ›
+ * Liens does: never a second selector here.
  */
 export function CorrectionsPage({
   scoped = null,
 }: {
-  /** The creator the menu's selector is set on, or null on « Toutes »: the page then asks which one. */
+  /** The creator named or set in the menu's selector, or null on « Toutes »: the first is shown. */
   scoped?: string | null;
 }): JSX.Element {
   const creators = useCreators();
-  const [picked, setPicked] = useState<string | null>(null);
   const list = creators.data ?? [];
-  const creatorId = scoped ?? picked ?? list[0]?.id ?? null;
+  const creatorId = scoped ?? list[0]?.id ?? null;
 
   if (creators.isPending)
     return (
@@ -57,16 +56,6 @@ export function CorrectionsPage({
     );
   return (
     <div className="co-page">
-      {scoped === null && list.length > 1 ? (
-        <div className="co-creator">
-          <Select<string>
-            ariaLabel="Créatrice"
-            value={creatorId}
-            options={list.map((one) => ({ value: one.id, label: one.displayName }))}
-            onChange={setPicked}
-          />
-        </div>
-      ) : null}
       <CreatorCorrections
         key={creatorId}
         creatorId={creatorId}

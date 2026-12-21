@@ -1,4 +1,10 @@
-import type { ContentIdeaList, CreatorOverview, CreatorRhythm, CreatorTodoCount } from '@impera/contracts';
+import type {
+  ContentIdeaList,
+  CreatorOverview,
+  CreatorRhythm,
+  CreatorTodoCount,
+  SessionState,
+} from '@impera/contracts';
 
 import type { CreatorSheet } from '../search';
 
@@ -89,9 +95,20 @@ export interface ApercuLyahRow {
   readonly tone: 'warn' | 'bad' | null;
 }
 
+/** Her Reveal session in words. */
+const REVEAL_SESSION: Readonly<
+  Record<SessionState, { readonly value: string; readonly tone: ApercuLyahRow['tone'] }>
+> = {
+  none: { value: 'Jamais reliée', tone: 'warn' },
+  valid: { value: 'Session à jour', tone: null },
+  warning: { value: 'Session bientôt expirée', tone: 'warn' },
+  expired: { value: 'Session expirée', tone: 'bad' },
+};
+
 /** Her mode as set, whether a persona is active, and her Reveal session. */
 export function apercuLyahRows(card: CreatorOverview, hasPersona: boolean): readonly ApercuLyahRow[] {
-  const expired = card.expiredSessions.includes('reveal');
+  // « À jour » only when the server says so: never linked is said as such, and an older server claims nothing.
+  const session = card.expiredSessions.includes('reveal') ? 'expired' : card.revealSession;
   return [
     {
       key: 'mode',
@@ -108,8 +125,7 @@ export function apercuLyahRows(card: CreatorOverview, hasPersona: boolean): read
     {
       key: 'reveal',
       label: 'Reveal',
-      value: expired ? 'Session expirée' : 'Session à jour',
-      tone: expired ? 'bad' : null,
+      ...(session === null ? { value: 'Inconnue', tone: null } : REVEAL_SESSION[session]),
     },
   ];
 }

@@ -9,6 +9,8 @@ import {
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
+  TeamMemberIdSchema,
   UserIdSchema,
   type CreatorId,
   type PlatformAccountId,
@@ -95,6 +97,32 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     }
   }
 
+  /** A line of the platform's register, sold by a chatter of the platform; `null`, by nobody. */
+  async function sale(id: string, chatter: string | null, at: Date, gross: number, refund = false) {
+    await test.admin.db.insert(schema.platformSales).values({
+      id: newId(SalesLineIdSchema),
+      creatorId,
+      platformAccountId: accountId,
+      platform: 'reveal',
+      platformSaleId: id,
+      event: refund ? 'refund' : 'sale',
+      saleType: 'ppv',
+      status: refund ? 'refunded' : 'paid',
+      occurredAt: at,
+      platformModelId: 'model_test_01',
+      platformChatterId: chatter,
+      platformFanId: 'fan_test_buyer',
+      currency: 'EUR',
+      grossInclVatMinor: gross,
+      grossExclVatMinor: gross,
+      netMinor: gross,
+      agencyMinor: 0,
+      creatorMinor: gross,
+      position: `${id}_${refund ? 'r' : 's'}`,
+      inputsHash: `hash_${id}_${refund ? 'r' : 's'}`,
+    });
+  }
+
   async function aiCall(at: Date, costMicroUsd: number) {
     await test.admin.db.insert(schema.llmCalls).values({
       id: newId(LlmCallIdSchema),
@@ -150,7 +178,8 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     // Tonight: Lyah answered and sold; a minute ago, so inside the night whatever the hour.
     await fan('fan_test_buyer', [
       ['fan', ago(3 * MINUTE)],
-      ['ai', ago(2 * MINUTE), 1234],
+      // Bought too, but the register below is the one source: this price is in no figure (Charles, 21/12).
+      ['ai', ago(2 * MINUTE), 777],
       ['ai', ago(1 * MINUTE)],
     ]);
     // A fan waiting for more than half an hour, nothing under way.
@@ -158,12 +187,12 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     // Three days ago: a sale and AI calls of another night, never counted.
     await fan('fan_test_old', [
       ['fan', ago(3 * DAY)],
-      ['ai', ago(3 * DAY - MINUTE), 999],
+      ['ai', ago(3 * DAY - MINUTE)],
     ]);
     // A person answered a fan tonight, and Lyah handed a conversation over for a meeting asked.
     await fan('fan_test_human', [
       ['fan', ago(20 * MINUTE)],
-      ['human', ago(19 * MINUTE), 500],
+      ['human', ago(19 * MINUTE)],
     ]);
     const [handed] = await test.admin.db
       .select({ id: schema.conversations.id })
@@ -197,6 +226,38 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
       correlationId: 'corr_test_takeover',
       createdAt: ago(19 * MINUTE),
     });
+    // The register: Lyah's account and a chatter's linked by the owner, one nobody linked, and sales of nobody.
+    const chatter = await createOwner(app.auth, app.db.db, {
+      email: 'chatter@example.test',
+      name: 'chatter',
+      password: PASSWORD,
+    });
+    await test.admin.db
+      .update(schema.user)
+      .set({ role: 'operator' })
+      .where(eq(schema.user.id, chatter.userId));
+    const memberId = newId(TeamMemberIdSchema);
+    await test.admin.db.insert(schema.teamMembers).values({
+      id: memberId,
+      userId: chatter.userId,
+      teamRole: 'chatter',
+      firstName: 'Prénom',
+      lastName: 'Inventé',
+      displayName: 'Théo',
+      country: 'BJ',
+      timeZone: 'Africa/Porto-Novo',
+      joinedOn: '2026-10-01',
+    });
+    await test.admin.db.insert(schema.salesFeedChatters).values([
+      { platform: 'reveal', platformChatterId: 'chatter_lyah', kind: 'agent' },
+      { platform: 'reveal', platformChatterId: 'chatter_theo', kind: 'member', memberId },
+    ]);
+    await sale('sale_tonight', 'chatter_lyah', ago(2 * MINUTE), 1500);
+    await sale('sale_tonight', 'chatter_lyah', ago(MINUTE), 266, true);
+    await sale('sale_old', 'chatter_lyah', ago(3 * DAY - MINUTE), 999);
+    await sale('sale_theo', 'chatter_theo', ago(2 * MINUTE), 500);
+    await sale('sale_unlinked', 'chatter_unknown', ago(2 * MINUTE), 300);
+    await sale('sale_nobody', null, ago(2 * MINUTE), 400);
     await aiCall(ago(2 * MINUTE), 33_000);
     await aiCall(ago(3 * DAY), 500_000);
   });

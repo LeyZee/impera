@@ -31,3 +31,12 @@ Négatives :
 - **Objets tolérants et stricts listés à la main, table des éléments écartés relus ensuite** (brouillon #794) : plus lourd, une migration et une relecture de plus ; la remise à un humain couvre le besoin.
 - **Tout tolérer** : un champ utilisé qui change passerait en silence.
 - **Garder tout strict** : une seule conversation arrête la lecture de toutes.
+
+## Avenant du 21/12/2026 : l'ordre de la liste vérifié, un champ inutilisé jamais bloquant
+
+Reveal a refait son dashboard et ajouté des tris à sa messagerie. La vérification qui a suivi a montré deux faiblesses ; Charles a choisi de les corriger le 21/12/2026 (« La synchro et l'écart des virements », sur carte).
+
+6. **L'ordre de la liste est vérifié, jamais supposé.** Le relevé finit avec la page qui contient la première conversation plus ancienne que le dernier passage. Dès qu'une conversation arrive après une plus ancienne (à une minute près), l'ordre n'est plus sûr : le relevé continue jusqu'à dix pages, quoi qu'elles contiennent, et les propriétaires reçoivent l'alerte « Lecture de Reveal », une fois. Avant, il s'arrêtait à la première conversation ancienne et les suivantes étaient ratées sans rien dire.
+7. **Un champ que rien ne lit ne bloque plus rien** (précise les points 1 et 2). Le schéma le garde, marqué `unread`, pour documenter la forme observée ; absent ou changé, il se lit comme absent, sans alerte. Un champ dont un nouveau code a besoin perd cette marque : le compilateur l'exige.
+
+Limites : au-delà de dix pages d'une liste sans ordre, une conversation peut encore être ratée, mais l'alerte est partie. Un ordre qui change seulement après la page où le relevé s'arrête (plus de vingt fans en attente placés d'abord) ne se voit pas ; les messages récents des fans en attente sont alors lus quand même. Un champ ajouté à l'intérieur d'un bloc que rien ne lit n'est pas signalé.

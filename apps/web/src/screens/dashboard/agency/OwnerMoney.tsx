@@ -13,7 +13,7 @@ import { firstDrawn } from './AgencyInsights';
 import { objectiveEuros, wholeEuros } from './Objectives';
 import { cumulative, type MoneyThird, type Pace } from './owner';
 import { comparable, shortDate } from './period';
-import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
+import { dayLabel, euros, eurosAlike, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
 
 import { readoutNext, readoutStep, useReadoutRelease } from '@/shell/figures/readout';
 import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figures/tip';
@@ -298,6 +298,7 @@ export function Split({
     creator: previous.creatorMinor,
     rest: Math.max(0, previous.revenueMinor - previous.agencyMinor - previous.creatorMinor),
   };
+  const amount = eurosAlike(thirds.map((third) => third.cents));
   const notes: Record<MoneyThird['key'], string> = {
     agency: 'Ce que la plateforme verse à l’agence, son propre chiffre.',
     creator: 'Ce que la plateforme verse aux créatrices, son propre chiffre.',
@@ -338,7 +339,7 @@ export function Split({
         {thirds.map((third) => (
           <li key={third.key} tabIndex={0} {...tip.bind(tipOf(third), { inside: true, still: true })}>
             <span className="nv-key" data-part={third.key} aria-hidden="true" />
-            {third.label} <b>{euros(third.cents)}</b> {String(third.share)}&nbsp;%
+            {third.label} <b>{amount(third.cents)}</b> {String(third.share)}&nbsp;%
           </li>
         ))}
       </ul>

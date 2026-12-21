@@ -10,6 +10,7 @@ import { z } from 'zod';
 import type { LyahOverviewFacts, LyahOverviewReader } from '../../domain/lyah-overview';
 
 import { lyahFactsOf } from './lyah-today-reader';
+import { registerSales } from './register-sales';
 
 const count = z.union([z.number(), z.string()]).transform(Number).pipe(z.number().int().nonnegative());
 const timestamp = z.union([z.date(), z.string()]).transform((value) => new Date(value));
@@ -26,7 +27,7 @@ async function rows<T>(tx: Transaction, schema: z.ZodType<T>, query: ReturnType<
 
 /**
  * Lyah › Aperçu (`GET /v1/lyah/overview`): one creator at a time, inside her tenant and with the reader's team scope.
- * The period's facts are the card's own query; then her nights (sales of the AI's paid messages, AI cost, the cap's
+ * The period's facts are the card's own query; then her nights (the register's sales of her account, AI cost, the cap's
  * handoffs), why she handed over, the AI against the people per conversation, and the AI calls of the last 24 hours.
  */
 export function createLyahOverviewReader(db: Database): LyahOverviewReader {
@@ -53,13 +54,11 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
         const sales = await rows(
           tx,
           z.object({ night: timestamp, eur: count, usd: count }),
-          sql`select ${night('m.platform_created_at')} as night,
-                     coalesce(sum(m.price_minor) filter (where m.currency = 'EUR'), 0) as eur,
-                     coalesce(sum(m.price_minor) filter (where m.currency = 'USD'), 0) as usd
-                from messages m
-               where m.creator_id = ${creatorId}::uuid and m.direction = 'outbound' and m.author = 'ai'
-                 and m.is_paid and m.price_minor > 0
-                 and m.platform_created_at >= ${nightsAt}::timestamptz and m.platform_created_at < ${toAt}::timestamptz
+          sql`select ${night('s.occurred_at')} as night,
+                     coalesce(sum(s.minor) filter (where s.currency = 'EUR'), 0) as eur,
+                     coalesce(sum(s.minor) filter (where s.currency = 'USD'), 0) as usd
+                from (${registerSales(creatorId, nightsAt, toAt)}) s
+               where s.side = 'ai'
                group by 1`,
         );
         const costs = await rows(
@@ -91,14 +90,20 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
         );
         const sides = await rows(
           tx,
-          z.object({ author: z.enum(['ai', 'human']), conversations: count, eur: count, usd: count }),
-          sql`select m.author, count(distinct m.conversation_id) as conversations,
-                     coalesce(sum(m.price_minor) filter (where m.is_paid and m.currency = 'EUR'), 0) as eur,
-                     coalesce(sum(m.price_minor) filter (where m.is_paid and m.currency = 'USD'), 0) as usd
+          z.object({ author: z.enum(['ai', 'human']), conversations: count }),
+          sql`select m.author, count(distinct m.conversation_id) as conversations
                 from messages m
                where m.creator_id = ${creatorId}::uuid and m.direction = 'outbound' and m.author in ('ai', 'human')
                  and m.platform_created_at >= ${fromAt}::timestamptz and m.platform_created_at < ${toAt}::timestamptz
                group by m.author`,
+        );
+        const sold = await rows(
+          tx,
+          z.object({ side: z.enum(['ai', 'human']), eur: count, usd: count }),
+          sql`select s.side, coalesce(sum(s.minor) filter (where s.currency = 'EUR'), 0) as eur,
+                     coalesce(sum(s.minor) filter (where s.currency = 'USD'), 0) as usd
+                from (${registerSales(creatorId, fromAt, toAt)}) s
+               group by s.side`,
         );
         const hours = await rows(
           tx,
@@ -152,11 +157,11 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
         for (const row of caps) nightOf(row.night).capHit = true;
 
         const side = (author: 'ai' | 'human') => {
-          const row = sides.find((one) => one.author === author);
+          const sales = sold.find((one) => one.side === author);
           return {
-            conversations: row?.conversations ?? 0,
-            salesEurMinor: row?.eur ?? 0,
-            salesUsdMinor: row?.usd ?? 0,
+            conversations: sides.find((one) => one.author === author)?.conversations ?? 0,
+            salesEurMinor: sales?.eur ?? 0,
+            salesUsdMinor: sales?.usd ?? 0,
           };
         };
         return {
