@@ -1,25 +1,25 @@
 /* « Les écrans que tu ouvres » (ADR 0200), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
-.su-body {
+.scru-body {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--nv-space-3);
 }
-.su-text,
-.su-lead {
+.scru-text,
+.scru-lead {
   margin: 0;
   max-width: 68ch;
 }
-.su-text {
+.scru-text {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-.su-text--warn {
+.scru-text--warn {
   color: var(--nv-warning);
   font-weight: 600;
 }
-.su-switch {
+.scru-switch {
   display: inline-flex;
   align-items: center;
   gap: var(--nv-space-2);
@@ -27,7 +27,7 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
-.su-list {
+.scru-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   column-gap: var(--nv-space-6);
@@ -35,7 +35,7 @@
   padding: 0;
   list-style: none;
 }
-.su-list li {
+.scru-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,16 +43,20 @@
   min-height: 36px;
   font-size: var(--nv-text-footnote);
 }
-.su-count {
+.scru-count {
   color: var(--nv-ink-faint);
   font-variant-numeric: tabular-nums;
 }
-.su-clear {
+.scru-clear {
   align-self: flex-start;
 }
-.su-ask {
+.scru-ask {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
+}
+/* The folds start where the text does; the brick's own inset is for a fold in a plate of its own. */
+.scru-body > .nv-disclosure > summary {
+  padding-inline: 0;
 }

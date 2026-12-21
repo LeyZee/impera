@@ -37,7 +37,7 @@ export function ScreenUsagePanel(): JSX.Element {
       title="Les écrans que tu ouvres"
       eyebrow="Toi seul"
       actions={
-        <label className="su-switch">
+        <label className="scru-switch">
           <span>{enabled ? 'Compté' : 'Arrêté'}</span>
           <input
             type="checkbox"
@@ -54,8 +54,8 @@ export function ScreenUsagePanel(): JSX.Element {
       }
     >
       <PanelSection>
-        <div className="su-body">
-          <p className="su-text">
+        <div className="scru-body">
+          <p className="scru-text">
             Impera compte tes ouvertures par écran et par jour, rien d’autre : ni l’heure, ni la durée, ni ton
             appareil. Tu es seul à les lire. Tout s’efface après {SCREEN_USAGE_KEPT_DAYS} jours.
           </p>
@@ -63,7 +63,7 @@ export function ScreenUsagePanel(): JSX.Element {
             <Counts {...readUsage(data)} since={data.since} screens={data.screens} />
           )}
           {data === undefined || data.since === null ? null : asked ? (
-            <div className="su-ask" role="group" aria-label="Effacer ce qui a été compté">
+            <div className="scru-ask" role="group" aria-label="Effacer ce qui a été compté">
               <span>Tout effacer et repartir de zéro ?</span>
               <button
                 type="button"
@@ -88,7 +88,7 @@ export function ScreenUsagePanel(): JSX.Element {
           ) : (
             <button
               type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm su-clear"
+              className="nv-btn nv-btn--soft nv-btn--sm scru-clear"
               onClick={() => {
                 setAsked(true);
               }}
@@ -97,7 +97,7 @@ export function ScreenUsagePanel(): JSX.Element {
             </button>
           )}
           {failed ? (
-            <p className="su-text su-text--warn" role="alert">
+            <p className="scru-text scru-text--warn" role="alert">
               {usage.isError
                 ? 'Le compte ne s’affiche pas : le serveur ne répond pas.'
                 : 'Rien n’a changé : le serveur ne répond pas. Réessaie dans un instant.'}
@@ -120,14 +120,14 @@ function Counts({
 }): JSX.Element {
   return (
     <>
-      <p className="su-lead">
+      <p className="scru-lead">
         {screens.length} écran{screens.length > 1 ? 's' : ''} ouvert{screens.length > 1 ? 's' : ''} sur{' '}
         {COUNTED_SCREENS.length} depuis le {dayOf(since)}
         {daysLeft > 0 ? `. Encore ${String(daysLeft)} jour${daysLeft > 1 ? 's' : ''} avant de juger.` : '.'}
       </p>
       <details className="nv-disclosure">
         <summary>Jamais ouverts ({never.length})</summary>
-        <ul className="su-list">
+        <ul className="scru-list">
           {never.map((screen) => (
             <li key={screen}>{screenName(screen)}</li>
           ))}
@@ -135,11 +135,11 @@ function Counts({
       </details>
       <details className="nv-disclosure">
         <summary>Ouverts ({screens.length})</summary>
-        <ul className="su-list">
+        <ul className="scru-list">
           {screens.map(({ screen, opens }) => (
             <li key={screen}>
               {screenName(screen)}
-              <span className="su-count">{opens} fois</span>
+              <span className="scru-count">{opens} fois</span>
             </li>
           ))}
         </ul>
