@@ -15,6 +15,7 @@ import {
   withDiscountAsked,
   withHints,
   withinCursor,
+  asksHim,
   withoutEmojiIfDue,
   type TurnReading,
 } from '../turn-briefs';
@@ -202,6 +203,36 @@ describe('the brief as code reshapes it', () => {
       'légère',
       QUESTION_STREAK_HINT,
     ]);
-    expect(withoutEmojiIfDue(READ, asking.slice(0, 6), DEFAULT_GUARD_SETTINGS)).toBe(READ);
+    expect(withoutEmojiIfDue(READ, asking.slice(2, 8), DEFAULT_GUARD_SETTINGS).toneHints).toEqual([
+      'légère',
+      QUESTION_STREAK_HINT,
+    ]);
+    const telling = [{ from: 'creator' as const, text: 'Moi je sors du taf' }, ...asking.slice(1, 6)];
+    expect(withoutEmojiIfDue(READ, telling, DEFAULT_GUARD_SETTINGS)).toBe(READ);
+  });
+
+  it('counts her questions written without a question mark in her streak', () => {
+    const asking = [
+      { from: 'creator' as const, text: 'Merci beau gosse 😏\nc’est quoi qui t’a plu' },
+      { from: 'fan' as const, text: 'Ton sourire' },
+      { from: 'creator' as const, text: 'Grenoble c’est juste à côté... t’as quel âge toi' },
+      { from: 'fan' as const, text: '34' },
+      { from: 'creator' as const, text: '34... tu te sens déjà vieux ou pas' },
+      { from: 'fan' as const, text: 'Un peu' },
+    ];
+    expect(withoutEmojiIfDue(READ, asking, DEFAULT_GUARD_SETTINGS).toneHints).toContain(QUESTION_STREAK_HINT);
+  });
+
+  it.each([
+    ['c’est quoi qui t’a plu', true],
+    ['qu’est-ce qui te tente le plus', true],
+    ['et toi ta soirée', true],
+    ['neuf ans de plus que moi, tu te sens vieux ou pas', true],
+    ['tu fais quoi', true],
+    ['moi je suis posée avec mon chat', false],
+    ['tu vas me faire fondre si tu continues', false],
+    ['merci, ça me fait plaisir 😌', false],
+  ])('reads « %s » as asking him: %s', (bubble, asks) => {
+    expect(asksHim(bubble)).toBe(asks);
   });
 });

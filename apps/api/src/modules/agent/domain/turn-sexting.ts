@@ -293,7 +293,10 @@ export function sextingMomentOf(facts: {
     !facts.hasScriptStep &&
     gaugeDue(herMessagesInRun);
   const noFreeFinish = offScriptSale;
-  const preparesSale = offScript && !noSale && !holdsBack && facts.salesOpen === true;
+  // Preparing a sale needs something to show: with no script in her catalogue, « s'il demande à voir, elle dit oui »
+  // promises a media that never comes (audit du 21/12: no script in production).
+  const somethingToShow = (scriptsIn?.catalogue.length ?? 0) > 0;
+  const preparesSale = offScript && !noSale && !holdsBack && facts.salesOpen === true && somethingToShow;
   // Between two steps, the sexting feeds on what he has in front of him (Charles 26/11 at 22:47): the last step he can
   // see, offered or bought, never a paid step still locked.
   const currentStepSheet =
