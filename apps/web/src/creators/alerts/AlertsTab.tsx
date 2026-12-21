@@ -22,6 +22,7 @@ import {
   withMode,
 } from './model';
 
+import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
 
 import './alerts.css';
@@ -296,12 +297,7 @@ function ModeIcon({ mode }: { mode: CreatorAlertMode }): JSX.Element {
 }
 
 function LockIcon(): JSX.Element {
-  return (
-    <svg {...SVG} className="ca-icon ca-icon--lock">
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  );
+  return <Icon name="locked" className="ca-icon--lock" />;
 }
 
 function FamilyIcon({ family }: { family: CreatorAlertFamily }): JSX.Element {

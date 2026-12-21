@@ -66,7 +66,7 @@
 .cl-card__title {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   flex: 1;
 }
@@ -93,7 +93,7 @@
 .cl-card__mode {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -178,20 +178,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   margin: 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
 /* Neutral: a step to come is no warning, the amber is kept for « À traiter » (H-10). */
 .cl-card__setup-label {
-  margin-inline-end: 4px;
+  margin-inline-end: var(--nv-space-1);
   color: var(--nv-ink-muted);
   font-weight: 600;
 }
 .cl-card__step {
   position: relative;
-  padding: 4px 12px;
+  padding: var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   background: var(--nv-fill-soft);
   color: var(--nv-ink);

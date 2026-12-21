@@ -36,7 +36,7 @@
 .iv-cat {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
 }
@@ -66,9 +66,9 @@
 .iv-shoot {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
 }
 .iv-label {
@@ -91,7 +91,7 @@
 .iv-signal {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding-top: var(--nv-space-3);
   border-top: 1px solid var(--nv-hairline);
   font-size: var(--nv-text-footnote);
@@ -191,7 +191,7 @@
 .iv-paste__head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 
 @media (max-width: 520px) {

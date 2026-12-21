@@ -168,7 +168,6 @@
     min-height: 44px;
     padding: 0 var(--nv-space-4);
     border: 1px solid var(--nv-hairline);
-    border-radius: var(--nv-radius-full);
     white-space: nowrap;
   }
   .ly-nav__item[aria-current='location'] {

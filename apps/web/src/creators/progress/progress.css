@@ -16,7 +16,7 @@
   color: var(--nv-ink);
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .pg-band__key {
   margin: calc(var(--nv-space-2) * -1) 0 0;
@@ -42,9 +42,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-2) 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
 }
 .pg-day[data-today] {
   background: color-mix(in srgb, var(--nv-series-1) 10%, transparent);
@@ -55,7 +55,7 @@
 .pg-day__name {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-day[data-today] .pg-day__name {
   color: var(--nv-ink);
@@ -63,7 +63,7 @@
 .pg-day__count {
   color: var(--nv-ink);
   font-size: var(--nv-text-footnote);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-day[data-held] .pg-day__count {
   color: var(--nv-series-1);
@@ -82,7 +82,7 @@
 .pg-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .pg-row__top {
   display: flex;
@@ -94,9 +94,9 @@
 .pg-row__label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--nv-space-2);
   color: var(--nv-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-row__words {
   color: var(--nv-ink-muted);
@@ -104,7 +104,7 @@
 
 @media (max-width: 720px) {
   .pg-days {
-    gap: 2px;
+    gap: var(--nv-space-1);
   }
   .pg-day {
     --nv-donut-size: 38px;

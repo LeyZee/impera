@@ -25,8 +25,8 @@
   place-items: center;
   background: var(--nv-fill-track);
   color: var(--nv-ink-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--nv-text-caption);
+  font-weight: 600;
   line-height: 1;
 }
 /* On the chosen chip (ink on void), her initial keeps its disc: the void's colour, her letter in ink (EXT-03). */

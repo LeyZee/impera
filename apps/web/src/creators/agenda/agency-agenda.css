@@ -19,8 +19,8 @@
 
 .aa-notice {
   margin: 0;
-  padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink);
 }
@@ -69,13 +69,13 @@
   display: flex;
   align-items: flex-start;
   gap: var(--nv-space-3);
-  padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border-radius: var(--nv-radius-card);
 }
 .aa-row__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
   flex: 1;
 }
@@ -109,8 +109,8 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-caption);
   font-weight: 600;

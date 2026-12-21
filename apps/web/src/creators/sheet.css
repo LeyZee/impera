@@ -20,7 +20,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-10);
+  gap: var(--nv-space-8);
 }
 .cr-account__card {
   min-width: 0;
@@ -111,6 +111,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
+}
+/* A page of its own before, a part of this one now: the room at its foot is the page's alone. */
+.cr-week .ps-page,
+.ly-group .ps-page {
+  padding-bottom: 0;
 }
 .cr-week__body {
   padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-4);

@@ -43,6 +43,7 @@ import { CategoryMark } from '@/screens/agenda/category';
 import { taskProblems, type TaskDraft } from '@/screens/agenda/draft';
 import { CATEGORY_EMOJIS } from '@/screens/content/model';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/screens/agenda/agenda.css';
 import '@/screens/team/team.css';
@@ -131,7 +132,7 @@ export function AgendaSection({
               setWeek(addDays(week, -7));
             }}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <span className="aa-week__label nv-num" aria-live="polite">
             {week === thisWeek ? 'Cette semaine · ' : ''}
@@ -145,7 +146,7 @@ export function AgendaSection({
               setWeek(addDays(week, 7));
             }}
           >
-            ›
+            <Icon name="next" />
           </button>
           {week === thisWeek ? null : (
             <button
@@ -256,7 +257,7 @@ function Row({
         {followed.detail === null ? null : <span className="aa-row__detail nv-num">{followed.detail}</span>}
       </div>
       <span className="aa-pill" data-standing={followed.standing}>
-        {followed.standing === 'done' ? <span aria-hidden="true">✓ </span> : null}
+        {followed.standing === 'done' ? <Icon name="done" /> : null}
         {followed.label}
       </span>
     </li>
