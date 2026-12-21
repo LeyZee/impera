@@ -91,6 +91,40 @@
     padding-left: 0;
   }
 }
+/* « Voir les N autres » and the paperwork apart (avis d'agence, 21/12): folded, never dropped. */
+.inb__more {
+  align-self: flex-start;
+  color: var(--nv-ink-muted);
+}
+.inb__chores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+}
+.inb__chores-head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.inb__chores-count {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+.inb__chores-head:hover {
+  color: var(--nv-ink);
+}
+.inb__chores-head .inb__go {
+  margin-left: auto;
+}
 .inb__aside {
   display: flex;
   align-items: center;

@@ -4,7 +4,15 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { snooze, snoozesQuery, unsnooze } from './api';
-import { inboxGroups, inboxLines, laterChoices, LEVEL_WORDS, shownLines, type InboxLine } from './model';
+import {
+  inboxFold,
+  inboxGroups,
+  inboxLines,
+  laterChoices,
+  LEVEL_WORDS,
+  shownLines,
+  type InboxLine,
+} from './model';
 import './inbox.css';
 
 import { lengthOf } from '@/scheduling/time';
@@ -36,6 +44,8 @@ export function Inbox({
   quiet: boolean;
 }): JSX.Element | null {
   const now = useNow();
+  const [all, setAll] = useState(false);
+  const [paperwork, setPaperwork] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
@@ -58,10 +68,22 @@ export function Inbox({
   // The one neon of the screen: the first urgent line (Design).
   const neonKey = shown.find((line) => line.level === 'urgent')?.key;
 
+  const { first, more, chores } = inboxFold(shown);
+  const line = (one: InboxLine): JSX.Element => (
+    <Line
+      key={one.key}
+      line={one}
+      neon={one.key === neonKey}
+      canAnswer={forOwner}
+      creators={creators}
+      messages={written}
+    />
+  );
+
   return (
     <div className="inb">
       {unread ? <FansUnread onRetry={waiting.retry} /> : null}
-      {inboxGroups(shown).map((group) => (
+      {inboxGroups(all ? [...first, ...more] : first).map((group) => (
         <section key={group.level} className="inb__group" aria-label={LEVEL_WORDS[group.level].name}>
           <h3 className="nv-eyebrow inb__level" data-level={group.level}>
             <span className="inb__level-dot" aria-hidden="true" />
@@ -70,20 +92,38 @@ export function Inbox({
               <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
             )}
           </h3>
-          <ul className="db-todo__list inb__list">
-            {group.lines.map((line) => (
-              <Line
-                key={line.key}
-                line={line}
-                neon={line.key === neonKey}
-                canAnswer={forOwner}
-                creators={creators}
-                messages={written}
-              />
-            ))}
-          </ul>
+          <ul className="db-todo__list inb__list">{group.lines.map(line)}</ul>
         </section>
       ))}
+      {more.length === 0 ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain nv-btn--sm inb__more"
+          aria-expanded={all}
+          onClick={() => {
+            setAll((was) => !was);
+          }}
+        >
+          {all ? 'Voir moins' : more.length === 1 ? 'Voir l’autre' : `Voir les ${String(more.length)} autres`}
+        </button>
+      )}
+      {chores.length === 0 ? null : (
+        <section className="inb__chores" aria-label="Administratif">
+          <button
+            type="button"
+            className="inb__chores-head"
+            aria-expanded={paperwork}
+            onClick={() => {
+              setPaperwork((was) => !was);
+            }}
+          >
+            <span className="nv-eyebrow">Administratif</span>
+            <span className="inb__chores-count nv-num">{chores.length}</span>
+            <Chevron className={paperwork ? 'db-todo__go inb__go inb__go--open' : 'db-todo__go inb__go'} />
+          </button>
+          {paperwork ? <ul className="db-todo__list inb__list">{chores.map(line)}</ul> : null}
+        </section>
+      )}
       {aside.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
     </div>
   );

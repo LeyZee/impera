@@ -112,6 +112,47 @@ export function shownLines(
   return lines.filter((line) => line.level === 'urgent' || !aside.has(line.key));
 }
 
+/**
+ * The agency's paperwork (avis d'agence, Charles 21/12): VAT, shares at Reveal, the first transfer, backups, documents,
+ * a gone member's access, sales held aside. Real, but not the business of the day: folded under the list, apart, unless
+ * it is urgent, since an urgent line is never hidden (ADR 0188 § 4).
+ */
+const CHORE_PREFIXES: readonly string[] = [
+  'vat',
+  'share',
+  'first-payout',
+  'backup',
+  'paper-',
+  'departure-reveal',
+  'sales-quarantine-',
+];
+
+export function isChore(line: InboxLine): boolean {
+  return (
+    line.kind === 'todo' &&
+    line.level !== 'urgent' &&
+    CHORE_PREFIXES.some((prefix) => line.item.key.startsWith(prefix))
+  );
+}
+
+/** How many lines the list shows before « Voir les N autres »: three, or every urgent one if there are more. */
+export const INBOX_FIRST = 3;
+
+/**
+ * The list cut for the eye (avis d'agence, 21/12): the first lines, then the rest behind one tap, and the paperwork
+ * apart. Every urgent line is among the first; nothing is dropped, only folded.
+ */
+export function inboxFold(lines: readonly InboxLine[]): {
+  readonly first: readonly InboxLine[];
+  readonly more: readonly InboxLine[];
+  readonly chores: readonly InboxLine[];
+} {
+  const chores = lines.filter(isChore);
+  const rest = lines.filter((line) => !isChore(line));
+  const cut = Math.max(INBOX_FIRST, rest.filter((line) => line.level === 'urgent').length);
+  return { first: rest.slice(0, cut), more: rest.slice(cut), chores };
+}
+
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */
 export function inboxCount(lines: readonly InboxLine[]): number {
   return lines.filter((line) => line.level !== 'later').length;

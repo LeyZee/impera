@@ -1,7 +1,15 @@
 import { CreatorIdSchema, CreatorTodoSchema, type CreatorTodo } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { inboxGroups, inboxLines, laterChoices, levelOfTone, shownLines, type InboxSources } from './model';
+import {
+  inboxFold,
+  inboxGroups,
+  inboxLines,
+  laterChoices,
+  levelOfTone,
+  shownLines,
+  type InboxSources,
+} from './model';
 
 import type { TodoItem } from '@/screens/dashboard/todo';
 
@@ -111,5 +119,39 @@ describe('« À toi » (ADR 0188)', () => {
     ]);
     for (const choice of laterChoices(morning))
       expect(choice.until.getTime() - morning.getTime()).toBeLessThanOrEqual(3 * 86_400_000);
+  });
+});
+
+describe('« À toi » cut for the eye (avis d’agence, 21/12)', () => {
+  it('shows three lines first, folds the rest, and puts the paperwork apart', () => {
+    const lines = inboxLines({
+      ...NONE,
+      todos: [
+        todo('reports-gaps', 'warn'),
+        todo('vat', 'warn'),
+        todo('copy-a', 'warn'),
+        todo('backup', 'neutral'),
+        todo('reports-plain', 'neutral'),
+        todo('late-1', 'warn'),
+      ],
+    });
+    const { first, more, chores } = inboxFold(lines);
+    expect(first.map((line) => line.key)).toEqual(['reports-gaps', 'copy-a', 'late-1']);
+    expect(more.map((line) => line.key)).toEqual(['reports-plain']);
+    expect(chores.map((line) => line.key)).toEqual(['vat', 'backup']);
+  });
+
+  it('never folds an urgent line, paperwork or not, however many there are', () => {
+    const lines = inboxLines({
+      ...NONE,
+      fans: [fan('1', 'bad', 3), fan('2', 'bad', 4), fan('3', 'warn', 5)],
+      todos: [todo('paper-0', 'danger'), todo('reports-gaps', 'warn')],
+    });
+    const { first, more, chores } = inboxFold(lines);
+    expect(first.every((line) => line.level === 'urgent')).toBe(true);
+    expect(first).toHaveLength(4);
+    expect(first.some((line) => line.key === 'paper-0')).toBe(true);
+    expect(more.map((line) => line.key)).toEqual(['reports-gaps']);
+    expect(chores).toEqual([]);
   });
 });
