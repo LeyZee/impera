@@ -119,7 +119,6 @@ export function TodoCard({
   );
 }
 
-/** The regime of the file's day, as the list of regimes gives it; `null` without one. */
 /** One line of « À faire »: a mark, what and when, and the chip that says the gesture. A button or a link. */
 function Line({
   index,
