@@ -104,7 +104,7 @@ export function InvoicesPage({
   const chosenName = memberId === undefined ? null : nameOf(memberId);
 
   return (
-    <Page>
+    <Page className="py-page">
       <PageHeader
         eyebrow="Paie"
         title="Factures"

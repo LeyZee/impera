@@ -863,6 +863,17 @@
   padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-3);
 }
 
+/* Paie's five tabs: a card's title at one size, a step under the page's. */
+.py-page .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* A title beside a control stands on its middle. */
+.py-page .nv-panel__head:has(.nv-h2):not(:has(> div > .nv-eyebrow)) {
+  align-items: center;
+}
+
 /* ── Tiers typed in a dialog: a row per tier, its fields side by side ── */
 .py-tierform {
   display: flex;
@@ -898,6 +909,9 @@
 }
 .py-tierrow--head > :last-child {
   grid-column: span 2;
+}
+.py-tierrow__label {
+  display: none;
 }
 .py-tierrow__field,
 .py-money {
@@ -939,6 +953,25 @@
   }
   .py-tierrow--head.py-tierrow--wide {
     display: none;
+  }
+  .py-tierrow--wide {
+    align-items: end;
+  }
+  .py-tierrow__label {
+    display: block;
+    margin-bottom: var(--nv-space-1);
+    color: var(--nv-ink-faint);
+    font-size: var(--nv-text-caption);
+    line-height: var(--nv-text-caption-leading);
+    font-weight: 600;
+  }
+  .py-tierrow--wide .py-tierrow__suffix {
+    top: auto;
+    bottom: calc(var(--nv-target-min) / 2);
+    transform: translateY(50%);
+  }
+  .py-tierrows:has(.py-tierrow--wide) {
+    gap: var(--nv-space-4);
   }
 }
 

@@ -190,7 +190,7 @@ export function ServicesSection({
       <section className="sv-page">
         {load.isForbidden || load.error.isSessionExpired ? (
           <div className="nv-plate sv-next">
-            <p className="sv-lead">
+            <p className="nv-h3 sv-lead">
               {load.isForbidden ? 'Seul le propriétaire règle les modèles IA' : 'Ta session a expiré'}
             </p>
             <p className="sv-muted">{load.error.message}</p>
@@ -226,7 +226,7 @@ export function ServicesSection({
         <div className="sv-next__head">
           <span className="sv-dot" data-dot={nextDot} />
           <div className="sv-next__text">
-            <p className="sv-lead">{leadOf(next, services)}</p>
+            <p className="nv-h3 sv-lead">{leadOf(next, services)}</p>
             <p className="sv-muted">{next.detail}</p>
           </div>
           <NextButton next={next} onOpen={open} />
@@ -498,7 +498,8 @@ function NextButton({
   return (
     <button
       type="button"
-      className="nv-btn nv-btn--neon"
+      // The voices are optional, « plus tard » included: only a service Lyah needs calls in neon.
+      className={provider === 'elevenlabs' ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
       onClick={() => {
         onOpen(provider, next.kind === 'replace_key');
       }}

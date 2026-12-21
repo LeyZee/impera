@@ -125,7 +125,7 @@ export function EntriesPage({
   );
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {/* The screen's one neon, in the card it adds to, named for what it adds (recette visuelle 16/11, GES-13): never

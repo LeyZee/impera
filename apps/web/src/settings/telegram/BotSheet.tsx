@@ -156,13 +156,13 @@ function CreateStep({ onNext }: { onNext: () => void }): JSX.Element {
         </li>
         <li>
           <div>
-            <span>Puis un identifiant, qui doit finir par « bot » :</span>
+            <span>Puis un identifiant, qui doit finir par «&nbsp;bot&nbsp;» :</span>
             {username === null ? (
               <span className="tg-hint">Il se propose ici une fois le nom écrit.</span>
             ) : (
               <CopyChip value={username} />
             )}
-            <span className="tg-hint">S’il est déjà pris, ajoute des chiffres avant « _bot ».</span>
+            <span className="tg-hint">S’il est déjà pris, ajoute des chiffres avant «&nbsp;_bot&nbsp;».</span>
           </div>
         </li>
         <li>

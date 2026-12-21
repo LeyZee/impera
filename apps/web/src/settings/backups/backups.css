@@ -70,9 +70,6 @@
 .bk-strip:hover {
   transform: translateY(-1px);
 }
-.bk-strip > .bk-dot {
-  margin-top: var(--nv-space-1);
-}
 .bk-strip__body {
   min-width: 0;
   display: flex;

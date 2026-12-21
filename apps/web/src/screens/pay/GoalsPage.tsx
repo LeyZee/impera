@@ -97,7 +97,7 @@ export function GoalsPage({
 
   if (period === null && down !== null)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="nv-enter">
@@ -108,7 +108,7 @@ export function GoalsPage({
     );
   if (period === null || (data === undefined && !read.isError))
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel>
@@ -122,7 +122,7 @@ export function GoalsPage({
     );
   if (data === undefined)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel eyebrow="Objectif collectif">
@@ -143,7 +143,7 @@ export function GoalsPage({
   const goal = data.collectiveGoal;
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {/* Without a goal, the card is named after its subject and says it once (GES-18). */}

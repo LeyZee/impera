@@ -439,7 +439,7 @@ function PeriodView({
 
   if (period === null && down !== null)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="nv-enter">
@@ -450,7 +450,7 @@ function PeriodView({
     );
   if (period === null || (data === undefined && !read.isError)) {
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="py-sum">
@@ -465,7 +465,7 @@ function PeriodView({
   }
   if (data === undefined) {
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel>
@@ -487,7 +487,7 @@ function PeriodView({
     pickable.length > 0 && chosen.length === pickable.filter((one) => !sending.has(one.id)).length;
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {firstPayout === null ? null : <FirstPayoutCard gaps={firstPayout} />}

@@ -56,9 +56,11 @@ export function BackupsSection(): JSX.Element {
         data-tone={copy.tone}
         aria-labelledby="bk-copy-title"
       >
-        <StateDot tone={copy.tone} />
         <div className="bk-strip__body">
-          <p className="bk-eyebrow">Sauvegarde de chaque nuit</p>
+          <div className="bk-card__head">
+            <StateDot tone={copy.tone} />
+            <p className="bk-eyebrow">Sauvegarde de chaque nuit</p>
+          </div>
           <h2 ref={copyTitle} id="bk-copy-title" className="nv-h2 bk-strip__title" tabIndex={-1}>
             {copy.title}
           </h2>

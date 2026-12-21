@@ -107,9 +107,9 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
   const missing = <span className="bf-missing">À remplir</span>;
   return (
     <>
-      <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>
+      <div className="nv-note nv-note--warn nv-enter" style={{ '--nv-i': 1 }}>
         <div className="bf-setup">
-          <p className="rp-notice__title">
+          <p className="nv-note__title">
             Aucune facture ne part tant que ces réglages ne sont pas enregistrés
           </p>
           <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
@@ -182,8 +182,8 @@ function Cards({
   return (
     <>
       {isReady(settings) ? null : (
-        <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>
-          <p className="rp-notice__title">Aucune facture ne part</p>
+        <div className="nv-note nv-note--warn nv-enter" style={{ '--nv-i': 1 }}>
+          <p className="nv-note__title">Aucune facture ne part</p>
           <p className="rp-notice__text">
             La désignation de la prestation manque : sans elle, un relevé validé reste sans facture.
           </p>

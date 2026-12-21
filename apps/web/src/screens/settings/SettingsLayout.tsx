@@ -206,8 +206,8 @@ export function SettingsLayout(): JSX.Element {
                 ),
               })}
           title={open?.label ?? 'Réglages'}
-          // An unknown address has no lead: « les réglages de toute l'agence » would contradict its title.
-          {...(lost ? {} : { lead: 'Les réglages de toute l’agence.' })}
+          // A section says its own first sentence: this one is the list's.
+          {...(open === null ? { lead: 'Les réglages de toute l’agence.' } : {})}
         />
       )}
       {wide ? (
