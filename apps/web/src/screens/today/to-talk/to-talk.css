@@ -31,7 +31,7 @@
   flex-direction: column;
   gap: var(--nv-space-1);
 }
-.tt-group__title {
+.tt-group__title.nv-h3 {
   margin: var(--nv-space-2) 0 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
