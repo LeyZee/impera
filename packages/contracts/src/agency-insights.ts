@@ -342,6 +342,27 @@ export const AgencyInsightsSchema = z.strictObject({
       delayDays: count.nullable(),
     }),
   ),
+  /**
+   * The refunds that arrived in the period, by their own day whatever their sale's, the latest first (ADR 0092,
+   * amendment of 22/12/2026): what the platform may take off its next payout. Read as `refundList`: never by the MCP
+   * (ADR 0144), never a fan. The amounts are null for dollars while no rate is known.
+   */
+  refundsArrived: z.array(
+    z.strictObject({
+      /** When the fan was refunded. */
+      refundedAt: z.iso.datetime(),
+      creatorId: CreatorIdSchema,
+      kind: AgencySaleKindSchema,
+      /** What the fan got back, VAT included, in euro cents. */
+      amountMinor: count.nullable(),
+      /** What it takes back of the agency's part and of hers, in euro cents. */
+      agencyMinor: count.nullable(),
+      creatorMinor: count.nullable(),
+      seller: DashboardSalesSellerSchema,
+      /** Its sale's day: before `from`, the figures of an earlier period carry it; null when not in the register. */
+      saleDay: z.iso.date().nullable(),
+    }),
+  ),
   /** Refunds of the period whose sale is older than the register: counted in no figure (CRM-02's note). */
   refundsWithoutSale: count,
   /** On a calendar month, its revenue objectives (ADR 0092 § 6); null for any other period. */
