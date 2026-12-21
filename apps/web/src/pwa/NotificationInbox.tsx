@@ -11,6 +11,7 @@ import {
   familyCounts,
   headline,
   inboxQuery,
+  isUrgent,
   linesOf,
   type InboxFamily,
 } from './inbox';
@@ -108,6 +109,7 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
                       className="nv-inbox__item"
                       href={line.url}
                       data-family={family}
+                      data-urgent={isUrgent(item.reason) ? '' : undefined}
                       onClick={(event) => {
                         event.preventDefault();
                         void router.navigate({ href: line.url });

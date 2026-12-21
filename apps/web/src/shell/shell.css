@@ -2718,10 +2718,15 @@ label.nv-notif__row {
 .nv-inbox [data-family='alert'] {
   --nv-inbox-hue: var(--nv-series-3);
 }
+/* The agency's in the agent's violet (Design, #1317): a meaning token, far from the sales' gold, never a status. */
 .nv-inbox [data-family='agency'] {
-  --nv-inbox-hue: var(--nv-warning);
+  --nv-inbox-hue: var(--nv-mean-lyah);
 }
 .nv-inbox [data-family='safety'] {
+  --nv-inbox-hue: var(--nv-danger);
+}
+/* An urgent line takes the urgency's red, whatever its family. */
+.nv-inbox [data-family][data-urgent] {
   --nv-inbox-hue: var(--nv-danger);
 }
 .nv-inbox__head {

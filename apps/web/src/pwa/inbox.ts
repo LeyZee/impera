@@ -102,6 +102,16 @@ export function byDay(
   return days;
 }
 
+/**
+ * An urgent one, counted in its family but red on its line (Design, #1317): « Urgent » must not be the only word that
+ * tells it from the ordinary.
+ */
+export const isUrgent = (reason: NotificationReason): boolean => reason === 'agency_urgent';
+
+/** A safety or urgent one is never grouped: each opens its own conversation, where someone must step in (Sécurité). */
+export const standsAlone = (reason: NotificationReason): boolean =>
+  FAMILY_OF[reason] === 'safety' || isUrgent(reason);
+
 /** One line of a day: a notification, or several with the same title said once with their number. */
 export interface InboxLine {
   /** The newest of them: its id, its time, its title. */
@@ -115,13 +125,14 @@ export interface InboxLine {
 
 /**
  * A day's notifications, the same title said once with how many (audit UI du 21/12, A2: eleven « Lyah attend un
- * humain » in a row read as a bug). Lines keep the place of their newest, so the day still reads newest first.
+ * humain » in a row read as a bug), never a safety nor an urgent one. Lines keep the place of their newest, so the day still reads
+ * newest first.
  */
 export function linesOf(items: readonly NotificationInboxItem[]): readonly InboxLine[] {
   const byTitle = new Map<string, NotificationInboxItem[]>();
   const order: string[] = [];
   for (const item of items) {
-    const key = `${item.reason}\u0000${item.title}`;
+    const key = standsAlone(item.reason) ? item.id : `${item.reason}\u0000${item.title}`;
     const same = byTitle.get(key);
     if (same === undefined) {
       byTitle.set(key, [item]);
@@ -185,7 +196,7 @@ export const FAMILY_ICON = {
   day: 'today',
   team: 'team',
   alert: 'bell',
-  agency: 'dashboard',
+  agency: 'agency',
   safety: 'shield',
 } as const satisfies Readonly<Record<InboxFamily, NavIconName>>;
 

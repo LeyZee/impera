@@ -104,4 +104,25 @@ describe('« Tes notifications »', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]?.url).toBe('/agenda');
   });
+
+  it('never groups the safety ones: each opens its own conversation', () => {
+    const relay = (id: number, url: string) => ({
+      ...item(id, '2026-11-21T10:00:00Z', false, 'safety_alert'),
+      title: 'Démo · Relais de sécurité',
+      url,
+    });
+    const lines = linesOf([relay(1, '/suivi?conversation=a'), relay(2, '/suivi?conversation=b')]);
+    expect(lines.map((line) => [line.count, line.url])).toEqual([
+      [1, '/suivi?conversation=a'],
+      [1, '/suivi?conversation=b'],
+    ]);
+  });
+
+  it('never groups the urgent ones of the agency either', () => {
+    const urgent = (id: number) => ({
+      ...item(id, '2026-11-21T10:00:00Z', false, 'agency_urgent'),
+      title: 'Urgent · Sécurité',
+    });
+    expect(linesOf([urgent(1), urgent(2)]).map((line) => line.count)).toEqual([1, 1]);
+  });
 });
