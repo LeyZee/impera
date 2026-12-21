@@ -7,7 +7,7 @@ import { CountUp } from '../parts';
 import { Delta } from './AgencyInsights';
 import type { Pace } from './owner';
 import { figuresOf, type Figure, type Unread, type Verdict } from './verdict';
-import { euros, frNumber } from './view';
+import { eurosAlike, frNumber } from './view';
 
 import { Meter, Spark } from '@/shell/figures/figures';
 
@@ -41,7 +41,6 @@ const SPARK: Readonly<Record<Figure['key'], string>> = {
   sales: 'var(--nv-data-1)',
 };
 
-const formatEuros = (cents: number): string => euros(Math.round(cents));
 const formatCount = (count: number): string => frNumber(Math.round(count));
 
 /**
@@ -50,10 +49,13 @@ const formatCount = (count: number): string => frNumber(Math.round(count));
  */
 function FigureTile({
   figure,
+  amount,
   unread,
   onOpen,
 }: {
   figure: Figure;
+  /** Writes its euros as the tiles beside it do. */
+  amount: (cents: number) => string;
   unread: Unread | null;
   onOpen?: () => void;
 }): JSX.Element {
@@ -82,7 +84,7 @@ function FigureTile({
       <CountUp
         className="ovw-fig__value"
         value={value}
-        format={figure.cents === null ? formatCount : formatEuros}
+        format={figure.cents === null ? formatCount : (cents) => amount(Math.round(cents))}
       />
       <span className="ovw-fig__sub">
         <Delta current={value} previous={figure.previous} />
@@ -132,12 +134,15 @@ export function Figures({
   /** Sales the revenue does not count yet, the owner's to mend; null when all is counted or for anyone else. */
   unread: Unread | null;
 }): JSX.Element {
+  const figures = figuresOf(insights, pace);
+  const amount = eurosAlike(figures.flatMap((figure) => (figure.cents === null ? [] : [figure.cents])));
   return (
     <div className="ovw-figs" role="group" aria-label="Les chiffres de la période">
-      {figuresOf(insights, pace).map((figure) => (
+      {figures.map((figure) => (
         <FigureTile
           key={figure.key}
           figure={figure}
+          amount={amount}
           unread={figure.key === 'revenue' ? unread : null}
           {...(onOpen === undefined ? {} : { onOpen })}
         />

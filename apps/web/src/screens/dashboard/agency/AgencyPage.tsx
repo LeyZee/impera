@@ -71,7 +71,7 @@ import { AgencySetupBlock } from '@/setup/SetupBlocks';
 import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
-import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';
+import { WeekLine, WeekReadyCard } from '@/weekly-review/WeekReadyCard';
 
 /** Small line icons of the folded cards, drawn in the menu's stroke. */
 function Icon({ d }: { d: string }): JSX.Element {
@@ -274,7 +274,11 @@ export function AgencyPage({
             <Comparable.Provider value={comparable(ready)}>
               <Settled.Provider value={conclusionWait(ready) === null}>
                 {ready.totals.current.revenueMinor > 0 ? (
-                  <Card area="split" title={`Où vont les ${euros(ready.totals.current.revenueMinor)}`}>
+                  <Card
+                    area="split"
+                    title={`Où vont les ${euros(ready.totals.current.revenueMinor)}`}
+                    sub="En part du chiffre d’affaires, TVA comprise"
+                  >
                     <Split insights={ready} thirds={moneyThirds(ready.totals.current, several)} tip={tip} />
                   </Card>
                 ) : null}
@@ -399,7 +403,10 @@ export function AgencyPage({
           )}
         </div>
         {/* « Équipe » in one line (Charles, 06/12): who is on post, after the figures, before the agent. */}
-        <TeamLine />
+        <div className="ovw-lines" style={{ gridArea: 'team' }}>
+          <TeamLine />
+          {forOwner ? <WeekLine /> : null}
+        </div>
         {view.status === 'live' ? (
           <div className="ovw-agent" style={{ gridArea: 'agent' }}>
             <AgencyStrip agency={view.data.agency} opensSettings={forOwner} />

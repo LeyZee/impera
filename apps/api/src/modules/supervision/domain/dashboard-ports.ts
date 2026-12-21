@@ -7,6 +7,7 @@ import type {
   LiveRateReading,
   Platform,
   SalesTotals,
+  SessionState,
   TeamMemberId,
   TeamScope,
   UserId,
@@ -196,6 +197,8 @@ export interface CreatorOverviewFacts {
   readonly hasActivePersona: boolean;
   /** The platforms where a session of one of her accounts expired (recette REV-05). */
   readonly expiredSessions: readonly Platform[];
+  /** Her Reveal session, read over her accounts there (`revealSessionOf`). */
+  readonly revealSession: SessionState;
   /**
    * Her scripts the agent may offer (ADR 0161), by when they play, as « Mise en route » counts them; `null` for a scope
    * of one's own, which does not read them (RLS).

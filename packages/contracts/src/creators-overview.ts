@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AgentHoursNowSchema } from './agent-hours';
 import { DropCategorySchema } from './content-drops';
 import { AgentModeSchema, AgentStatusSchema, ResumeModeSchema } from './dashboard';
-import { PlatformSchema } from './enums';
+import { PlatformSchema, SessionStateSchema } from './enums';
 import { CreatorIdSchema, TeamMemberIdSchema } from './ids';
 
 /**
@@ -78,6 +78,11 @@ export const CreatorOverviewSchema = z.object({
    * until the session is captured again from the extension. Every reader gets it; empty from an older server.
    */
   expiredSessions: z.array(PlatformSchema).default([]),
+  /**
+   * Her Reveal session as the connector knows it: `none` when it was never linked, which is no session « à jour »
+   * (audit des dashboards, 21/12). Its state alone, never the session. `null` from an older server: nothing is claimed.
+   */
+  revealSession: SessionStateSchema.nullable().default(null),
   /**
    * What her agent actually does now, decided by the server (`agentStatusOf`, recette 27/11 G18): her header, her card
    * and the menu's pill say it, never the mode alone. `null` from an older server: the mode is said then.

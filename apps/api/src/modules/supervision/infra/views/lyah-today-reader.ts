@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import type { LyahCreatorFacts, LyahTodayReader } from '../../domain/lyah-today';
 
+import { registerSales } from './register-sales';
+
 const count = z.union([z.number(), z.string()]).transform(Number).pipe(z.number().int().nonnegative());
 const FactsSchema = z.array(
   z.object({
@@ -18,8 +20,8 @@ const STATEMENT_TIMEOUT = '15s';
 
 /**
  * « Lyah aujourd'hui » (`GET /v1/dashboard/lyah`): one creator at a time, inside her tenant and with the reader's team
- * scope, one statement. Over the window: the conversations where the AI wrote, her paid messages written by the AI and
- * bought (dated by their sending, as the Dashboard's best fans), her AI calls' exact cost; and now, the fans waiting
+ * scope, one statement. Over the window: the conversations where the AI wrote, what the register says her account sold
+ * (`registerSales`, refunds off), her AI calls' exact cost; and now, the fans waiting
  * for an answer for more than 30 minutes with nothing under way (the Dashboard's « Sans réponse » net, P3-11).
  */
 export function createLyahTodayReader(db: Database): LyahTodayReader {
@@ -50,16 +52,10 @@ export async function lyahFactsOf(
         where m.creator_id = ${creatorId}::uuid and m.direction = 'outbound' and m.author = 'ai'
           and m.platform_created_at >= ${fromAt}::timestamptz
           and m.platform_created_at < ${toAt}::timestamptz) as conversations,
-      (select coalesce(sum(m.price_minor), 0) from messages m
-        where m.creator_id = ${creatorId}::uuid and m.direction = 'outbound' and m.author = 'ai'
-          and m.is_paid and m.price_minor > 0 and m.currency = 'EUR'
-          and m.platform_created_at >= ${fromAt}::timestamptz
-          and m.platform_created_at < ${toAt}::timestamptz) as sales_eur_minor,
-      (select coalesce(sum(m.price_minor), 0) from messages m
-        where m.creator_id = ${creatorId}::uuid and m.direction = 'outbound' and m.author = 'ai'
-          and m.is_paid and m.price_minor > 0 and m.currency = 'USD'
-          and m.platform_created_at >= ${fromAt}::timestamptz
-          and m.platform_created_at < ${toAt}::timestamptz) as sales_usd_minor,
+      (select coalesce(sum(s.minor), 0) from (${registerSales(creatorId, fromAt, toAt)}) s
+        where s.side = 'ai' and s.currency = 'EUR') as sales_eur_minor,
+      (select coalesce(sum(s.minor), 0) from (${registerSales(creatorId, fromAt, toAt)}) s
+        where s.side = 'ai' and s.currency = 'USD') as sales_usd_minor,
       (select count(*) from conversations c
         where c.creator_id = ${creatorId}::uuid
           and c.state in ('idle', 'pending', 'drafting')

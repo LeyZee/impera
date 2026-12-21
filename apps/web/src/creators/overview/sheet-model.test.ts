@@ -15,6 +15,7 @@ const card = (over: Partial<CreatorOverview> = {}): CreatorOverview => ({
   resumesAs: 'copilot',
   hasActivePersona: true,
   expiredSessions: [],
+  revealSession: 'valid',
   agentStatus: null,
   sales: null,
   onShift: [],
@@ -76,6 +77,19 @@ describe('« Lyah pour elle » on her Aperçu', () => {
     ).toEqual([
       ['Arrêt pour toutes', null],
       ['Aucune active', 'warn'],
+      ['Session expirée', 'bad'],
+    ]);
+  });
+
+  it('never says a session never linked is up to date, and claims nothing an older server does not say', () => {
+    const reveal = (over: Partial<CreatorOverview>) =>
+      apercuLyahRows(card(over), true)
+        .filter((row) => row.key === 'reveal')
+        .map((row) => [row.value, row.tone]);
+    expect(reveal({ revealSession: 'none' })).toEqual([['Jamais reliée', 'warn']]);
+    expect(reveal({ revealSession: 'warning' })).toEqual([['Session bientôt expirée', 'warn']]);
+    expect(reveal({ revealSession: null })).toEqual([['Inconnue', null]]);
+    expect(reveal({ revealSession: null, expiredSessions: ['reveal'] })).toEqual([
       ['Session expirée', 'bad'],
     ]);
   });
