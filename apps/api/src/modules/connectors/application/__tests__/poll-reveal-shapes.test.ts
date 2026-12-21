@@ -369,3 +369,132 @@ describe('the poll against Reveal, a shape that changed in part (L09-07)', () =>
     expect(account().consecutiveErrors).toBe(1);
   });
 });
+
+/** The page of the list put in the order `sort` gives: FakeReveal's twelve conversations fit in one. */
+const reordered =
+  (sort: (items: z.infer<typeof ItemLike>[]) => z.infer<typeof ItemLike>[]) =>
+  (body: Json): Json => ({ ...body, data: sort(z.array(ItemLike).parse(body['data'])) });
+
+/** The list cut into pages of `size`, each named by its cursor, whatever the page asked for. */
+function pagesOf(fake: FakeReveal, size: number, order: (body: Json) => Json) {
+  const asked: number[] = [];
+  const fetch: RevealFetch = async (url, init) => {
+    if (!listPage(url)) return fake.fetch(url, init);
+    const address = new URL(url);
+    const from = Number(address.searchParams.get('cursor') ?? '0');
+    address.searchParams.delete('cursor');
+    const response = await fake.fetch(address.toString(), init);
+    const body = order(JsonSchema.parse(JSON.parse(await response.text())));
+    const data = z.array(ItemLike).parse(body['data']);
+    asked.push(from);
+    const hasNextPage = from + size < data.length;
+    return {
+      status: response.status,
+      headers: response.headers,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            data: data.slice(from, from + size),
+            pageInfo: { hasNextPage, endCursor: hasNextPage ? String(from + size) : null },
+          }),
+        ),
+    };
+  };
+  return { fetch, asked };
+}
+
+/** An older conversation, one with a message, put on top of the others. */
+const oldestFirst = reordered((items) => {
+  const oldest = items.findLast((item) => item['lastMessage'] !== undefined && item['lastMessage'] !== null);
+  return oldest === undefined ? items : [oldest, ...items.filter((item) => item !== oldest)];
+});
+
+describe('the poll against Reveal, a list in another order (ADR 0191, 21/12/2026)', () => {
+  const coucous = THREE.map((id) => `coucou ${id}`);
+
+  it('reads the messages behind an older conversation put on top, and tells the owners once', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const { run, ingested, drifts, toldPlaces, account } = setup(
+      fake,
+      tampered(fake, listPage, oldestFirst),
+      lastPoll,
+    );
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(coucous);
+    expect(account().consecutiveErrors).toBe(0);
+    expect(toldPlaces()).toEqual(['conversations.list:(order)']);
+    await run();
+    expect(drifts()).toHaveLength(1);
+  });
+
+  it('goes on past a page with nothing new once the order is lost', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const { fetch, asked } = pagesOf(
+      fake,
+      4,
+      reordered((items) => items.toReversed()),
+    );
+    const { run, ingested } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(coucous);
+    expect(asked).toEqual([0, 4, 8]);
+  });
+
+  it('stops at the first page that holds an older conversation while the order holds, and tells nothing', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const { fetch, asked } = pagesOf(fake, 4, (body) => body);
+    const { run, ingested, drifts } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(coucous);
+    expect(asked).toEqual([0]);
+    expect(drifts()).toEqual([]);
+  });
+
+  it('reads no more than ten pages of a list out of order', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const { fetch, asked } = pagesOf(fake, 2, (body) => {
+      const data = z.array(ItemLike).parse(oldestFirst(body)['data']);
+      return { ...body, data: [...data, ...data] };
+    });
+    await setup(fake, fetch, lastPoll).run();
+    expect(asked).toHaveLength(10);
+  });
+});
+
+describe('the poll against Reveal, a field nothing reads gone or changed (ADR 0191, 21/12/2026)', () => {
+  it('reads on, silently, when the list and her profile lose what Impera never uses', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const without = (object: unknown, ...keys: string[]): Json =>
+      Object.fromEntries(Object.entries(JsonSchema.parse(object)).filter(([key]) => !keys.includes(key)));
+    const list = eachItem(
+      () => true,
+      (item) => ({
+        ...without(item, 'model', 'modelCreatorNote'),
+        conversation: { ...without(item['conversation'], 'isTeamPinned'), assignedInbox: 'principale' },
+      }),
+    );
+    const listed = tampered(fake, listPage, list);
+    const fetch: RevealFetch = async (url, init) => {
+      const response = await listed(url, init);
+      if (!/\/models\/[^/?]+$/u.test(url)) return response;
+      const body = without(JSON.parse(await response.text()), 'currentRevenue', 'payoutOnHold');
+      return { ...response, text: () => Promise.resolve(JSON.stringify(body)) };
+    };
+    const { run, ingested, handoffs, drifts, account } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(THREE.map((id) => `coucou ${id}`));
+    expect(handoffs).toEqual([]);
+    expect(drifts()).toEqual([]);
+    expect(account().consecutiveErrors).toBe(0);
+  });
+});

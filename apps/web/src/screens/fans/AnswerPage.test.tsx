@@ -129,6 +129,17 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
     expect(lines[1]?.querySelector('.fa-creator')?.textContent).toBe('Léa · ');
   });
 
+  it('puts whom nobody answers above one Lyah is on who waits longer (audit du 21/12)', async () => {
+    const [nico, tom] = BUSY.items;
+    serve({ ...BUSY, items: [{ ...tom, waitingSince: ago(240) }, nico] });
+    show();
+    const lines = await screen.findAllByRole('button', { name: /: ouvrir sa conversation$/u });
+    expect(lines.map((line) => line.getAttribute('aria-label'))).toEqual([
+      'nico.r : ouvrir sa conversation',
+      'tom_bzh : ouvrir sa conversation',
+    ]);
+  });
+
   it('cuts the agent off on the creator of the line', async () => {
     const calls = serve(BUSY);
     show();

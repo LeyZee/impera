@@ -12,6 +12,7 @@ import {
   dayStacks,
   deltaText,
   euros,
+  eurosAlike,
   hourLabel,
   hoursLabel,
   kindLead,
@@ -253,5 +254,12 @@ describe('moneyShares', () => {
       moneyShares({ ...figures, netMinor: 8_000, agencyMinor: 3_000, creatorMinor: 5_000 }).ofNet,
     ).toEqual({ creator: 62.5, agency: 37.5 });
     expect(figures.agencyMinor).toBe(2_490);
+  });
+});
+
+describe('figures read side by side (audit des dashboards, 21/12)', () => {
+  it('say their cents all or none', () => {
+    expect([54_100, 90_183].map(eurosAlike([54_100, 90_183]))).toEqual(['541,00\u00a0€', '901,83\u00a0€']);
+    expect([54_100, 90_200].map(eurosAlike([54_100, 90_200]))).toEqual(['541\u00a0€', '902\u00a0€']);
   });
 });

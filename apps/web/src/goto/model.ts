@@ -6,6 +6,8 @@ import {
   type TeamMember,
 } from '@impera/contracts';
 
+import { gotoPlaces, type GotoPlace } from './places';
+
 import type { NavItem } from '@/shell/nav';
 
 /**
@@ -113,6 +115,34 @@ export const pageRow = (item: NavItem): GotoRow => ({
   page: item,
 });
 
+const placeRow = (place: GotoPlace): GotoRow => ({
+  key: place.key,
+  kind: 'page',
+  label: place.label,
+  detail: place.detail,
+  href: place.href,
+  memberId: null,
+  page: place.page,
+});
+
+/** From this many letters, a page also answers to its other words: one or two would bring up half the app. */
+const WORDS_FROM = 3;
+
+/**
+ * The pages for what is typed: the menu's entries, then the screens inside them, by name first (one that starts with it
+ * before one that holds it), then those that answer to another word (« facture », « taux »).
+ */
+function pageRows(typed: string, sources: GotoSources): GotoRow[] {
+  const places = gotoPlaces(sources.viewer, sources.pages, sources.creators);
+  const named = matching([...sources.pages.map(pageRow), ...places.map(placeRow)], (row) => row.label, typed);
+  if (typed.length < WORDS_FROM) return named;
+  const found = new Set(named.map((row) => row.key));
+  const answering = places.filter(
+    (place) => !found.has(place.key) && place.words.some((word) => folded(word).startsWith(typed)),
+  );
+  return [...named, ...answering.map(placeRow)];
+}
+
 /** A fan opens on her conversation when there is one, otherwise on the creator's fans. */
 function fanRow(fan: FanGotoItem, creators: readonly CreatorSummary[]): GotoRow {
   const creator = creators.find((one) => one.id === fan.creatorId)?.displayName;
@@ -208,7 +238,7 @@ export function gotoGroups(
       matching(sources.members, (m) => m.displayName, typed).map(memberRow),
       opened.has('member'),
     ),
-    group('page', matching(sources.pages, (p) => p.label, typed).map(pageRow), opened.has('page')),
+    group('page', pageRows(typed, sources), opened.has('page')),
     group('viewAs', viewAs, opened.has('viewAs')),
   ].filter((one): one is GotoGroup => one !== null);
 }
