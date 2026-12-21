@@ -298,14 +298,20 @@ describe('a frank sexting with no script running (écarts vs vrais chatteurs, 03
   ];
   const momentOf = (
     brief: TurnReading,
-    more: { payer?: boolean; noSale?: boolean; salesOpen?: boolean; history?: typeof OFF_HISTORY } = {},
+    more: {
+      payer?: boolean;
+      noSale?: boolean;
+      salesOpen?: boolean;
+      history?: typeof OFF_HISTORY;
+      catalogue?: ScriptsInput['catalogue'];
+    } = {},
   ) =>
     sextingMomentOf({
       brief,
       fanText: 'je suis dur',
       history: more.history ?? OFF_HISTORY,
       situation: { ...SITUATION, spentCents: 0 },
-      scriptsIn: NO_RUN,
+      scriptsIn: more.catalogue === undefined ? NO_RUN : { ...NO_RUN, catalogue: more.catalogue },
       scripts: undefined,
       run: { ...runOf(brief), storedRun: null, hisMessagesSinceBought: undefined },
       heat: 90,
@@ -347,6 +353,8 @@ describe('a frank sexting with no script running (écarts vs vrais chatteurs, 03
     expect(momentOf(CRUDE)).toMatchObject({ noFreeFinish: true, preparesSale: true });
     expect(momentOf(CRUDE, { payer: true })).toMatchObject({ noFreeFinish: false, preparesSale: true });
     expect(momentOf(CRUDE, { salesOpen: false }).preparesSale).toBe(false);
+    // Nothing in her catalogue: no sale to prepare, nothing promised to show.
+    expect(momentOf(CRUDE, { catalogue: [] }).preparesSale).toBe(false);
     expect(momentOf(CRUDE, { noSale: true })).toMatchObject({ noFreeFinish: false, preparesSale: false });
     // Words that are not frank: no sexting open, nothing of it.
     expect(momentOf({ ...HOT, intent: 'small_talk', desireSignals: [] })).toMatchObject({

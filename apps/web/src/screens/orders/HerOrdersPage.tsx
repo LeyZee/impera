@@ -7,12 +7,14 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, useHerOrders } from './api';
+import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, useHerOrders } from './api';
 import {
   beforeWords,
   GROUP_ORDER,
+  isLate,
   groupsOf,
   isCam,
+  lateLeadOf,
   leadOf,
   rowLine,
   STEP_HINTS,
@@ -51,10 +53,13 @@ function StepIcon({ step }: { step: CreatorOrderStep }): JSX.Element {
 export function HerOrdersPage({
   selected,
   onSelect,
+  onDeposit = () => undefined,
   now = () => new Date(),
 }: {
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
+  /** « Déposer la vidéo »: her Contenu, where she drops it. */
+  onDeposit?: () => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -82,7 +87,14 @@ export function HerOrdersPage({
       ) : (
         <div className="ho-md" data-open={open === null ? undefined : 'true'}>
           <div className="ho-list">
-            <p className="ho-lead">{leadOf(groups, zone, at)}</p>
+            <p className="ho-lead">
+              {lateLeadOf(groups, at) === null ? null : (
+                <>
+                  <span className="ho-warn">{lateLeadOf(groups, at)}</span>{' '}
+                </>
+              )}
+              {leadOf(groups, zone, at)}
+            </p>
             <ol className="ho-pipe" aria-label="Où en sont tes commandes">
               {CREATOR_ORDER_STEPS.map((step) => (
                 <li key={step}>
@@ -131,14 +143,16 @@ export function HerOrdersPage({
                           >
                             <span className="ho-row__text">
                               <b>{titleOf(order)}</b>
-                              <small>{rowLine(order, zone, at)}</small>
+                              <small className={isLate(order, at) ? 'ho-warn' : undefined}>
+                                {rowLine(order, zone, at)}
+                              </small>
                             </span>
                             <span className="ho-row__side">
                               {order.step === 'decide' && order.suggestedMinor !== null ? (
                                 <b className="ho-num">{euros(order.suggestedMinor)}</b>
                               ) : null}
                               {order.answerBy === null ? null : (
-                                <small className="ho-due">{beforeWords(order.answerBy, zone, at)}</small>
+                                <small className="ho-warn">{beforeWords(order.answerBy, zone, at)}</small>
                               )}
                             </span>
                           </button>
@@ -170,6 +184,7 @@ export function HerOrdersPage({
               onBack={() => {
                 onSelect(null);
               }}
+              onDeposit={onDeposit}
             />
           )}
         </div>
@@ -196,11 +211,13 @@ function OrderDetail({
   zone,
   now,
   onBack,
+  onDeposit,
 }: {
   order: CreatorCustomOrder;
   zone: string;
   now: Date;
   onBack: () => void;
+  onDeposit: () => void;
 }): JSX.Element {
   const id = useId();
   const queryClient = useQueryClient();
@@ -216,6 +233,8 @@ function OrderDetail({
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
     order.step === 'todo' && order.cam !== null && Date.parse(order.cam.startsAt) <= now.getTime();
+  // « C'est fait » once its slot is over; « Il n'est pas venu » from its first minute.
+  const camOver = order.cam !== null && Date.parse(order.cam.endsAt) <= now.getTime();
   // « Il n'est pas venu » is heavy (never refunded, the cam goes back to the agency): asked twice, in the card.
   const [confirming, setConfirming] = useState(false);
   const [said, setSaid] = useState<keyof typeof SAID | null>(null);
@@ -227,6 +246,26 @@ function OrderDetail({
       const after = await sayCamOutcome(order.id, { outcome: told });
       setSaid(told === 'done' ? 'done' : after.state === 'cancelled' ? 'lost' : 'no_show');
       setConfirming(false);
+    } catch (error) {
+      setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
+    } finally {
+      setSending(false);
+      await queryClient.invalidateQueries({ queryKey: HER_ORDERS_KEY });
+    }
+  };
+
+  // A made order of hers to do (maquette v4, « Une vidéo à faire »): its time left, its drop, and « pas à temps ».
+  const madeToDo = order.step === 'todo' && !cam;
+  const late = isLate(order, now);
+  // « Je n'y arriverai pas à temps » is asked twice, like « Il n'est pas venu ».
+  const [warning, setWarning] = useState(false);
+  const tellLate = async (): Promise<void> => {
+    if (sending) return;
+    setSending(true);
+    setProblem(null);
+    try {
+      await sayLate(order.id);
+      setWarning(false);
     } catch (error) {
       setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
     } finally {
@@ -266,7 +305,7 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className="ho-muted">
+        <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
           {order.step === 'decide'
             ? order.answerBy === null
               ? 'Le fan attend ta réponse.'
@@ -358,7 +397,11 @@ function OrderDetail({
         </>
       ) : camStarted && said === null ? (
         <>
-          <p className="ho-muted">Ta cam a commencé. Quand elle est finie, dis-le ici.</p>
+          <p className="ho-muted">
+            {camOver
+              ? 'Ta cam est finie : dis-le ici.'
+              : 'Ta cam a commencé. Quand elle est finie, dis-le ici.'}
+          </p>
           {problem === null ? null : (
             <p className="nv-note nv-note--warn" role="alert">
               {ANSWER_ERRORS[problem]}
@@ -394,15 +437,17 @@ function OrderDetail({
             </>
           ) : (
             <div className="ho-acts">
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={sending}
-                aria-busy={sending}
-                onClick={() => void outcome('done')}
-              >
-                C’est fait
-              </button>
+              {camOver ? (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={sending}
+                  aria-busy={sending}
+                  onClick={() => void outcome('done')}
+                >
+                  C’est fait
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="nv-btn nv-btn--plain"
@@ -415,6 +460,71 @@ function OrderDetail({
               </button>
             </div>
           )}
+        </>
+      ) : madeToDo ? (
+        <>
+          {late ? (
+            <p className="nv-note nv-note--warn" role="alert">
+              Le délai de livraison est passé : dépose-la dès que tu peux.
+            </p>
+          ) : null}
+          {problem === null ? null : (
+            <p className="nv-note nv-note--warn" role="alert">
+              {ANSWER_ERRORS[problem]}
+            </p>
+          )}
+          {warning && !order.lateTold && !late ? (
+            <>
+              <p className="ho-muted ho-fine">
+                L’agence est prévenue tout de suite : elle voit avec toi et avec le fan.
+              </p>
+              <div className="ho-acts">
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={sending}
+                  aria-busy={sending}
+                  onClick={() => void tellLate()}
+                >
+                  Oui, préviens l’agence
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain"
+                  disabled={sending}
+                  onClick={() => {
+                    setWarning(false);
+                  }}
+                >
+                  Annuler
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="ho-acts">
+              <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
+                {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
+              </button>
+              {order.lateTold || late ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain"
+                  disabled={sending}
+                  onClick={() => {
+                    setWarning(true);
+                  }}
+                >
+                  Je n’y arriverai pas à temps
+                </button>
+              )}
+            </div>
+          )}
+          {order.lateTold ? (
+            <p className="nv-note" role="status">
+              L’agence est prévenue : elle voit avec toi et avec le fan.
+            </p>
+          ) : null}
+          <p className="ho-muted ho-fine">Dépose-la dans Contenu : l’agence la récupère et la lui envoie.</p>
         </>
       ) : said !== null ? (
         <p className="nv-note" role="status">

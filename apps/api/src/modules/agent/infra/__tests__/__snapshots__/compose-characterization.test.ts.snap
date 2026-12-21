@@ -3469,7 +3469,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
       "factsProposed": [],
       "intent": "flirt",
       "kycMissing": [],
-      "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur lui avec une question ouverte, née de ce qu’il vient de dire. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
+      "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur ce qu’il vient de dire, à sa façon : une taquinerie, une confidence ou une question ouverte, pas toujours une question. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
       "risks": [],
       "sentiment": "positive",
       "toneHints": [
@@ -3493,7 +3493,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "factsProposed": [],
         "intent": "flirt",
         "kycMissing": [],
-        "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur lui avec une question ouverte, née de ce qu’il vient de dire. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
+        "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur ce qu’il vient de dire, à sa façon : une taquinerie, une confidence ou une question ouverte, pas toujours une question. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
         "risks": [],
         "sentiment": "positive",
         "toneHints": [
@@ -3566,7 +3566,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "factsProposed": [],
         "intent": "flirt",
         "kycMissing": [],
-        "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur lui avec une question ouverte, née de ce qu’il vient de dire. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
+        "replyBrief": "Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur ce qu’il vient de dire, à sa façon : une taquinerie, une confidence ou une question ouverte, pas toujours une question. S’il dit ou demande autre chose dans le même message, elle y répond aussi.",
         "risks": [],
         "sentiment": "positive",
         "toneHints": [

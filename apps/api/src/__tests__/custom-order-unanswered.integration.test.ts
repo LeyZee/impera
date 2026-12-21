@@ -31,6 +31,8 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
     archived: newId(CustomOrderIdSchema),
     camKept: newId(CustomOrderIdSchema),
     camPaused: newId(CustomOrderIdSchema),
+    videoLate: newId(CustomOrderIdSchema),
+    videoOnTime: newId(CustomOrderIdSchema),
   };
 
   beforeAll(async () => {
@@ -48,14 +50,14 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
           timezone: 'Europe/Paris',
           archivedAt,
         });
-      const grid = (answerHours: number) => {
+      const grid = (answerHours: number, deliveryDays: number | null = null) => {
         const empty = emptyCustomPriceGrid();
-        return { ...empty, delays: { ...empty.delays, answerHours } };
+        return { ...empty, delays: { ...empty.delays, answerHours, deliveryDays } };
       };
       // Her grid in force is the latest version: the older one would let every order wait.
       await tx.insert(schema.customPriceGrids).values([
         { creatorId: nora, version: 1, grid: grid(99) },
-        { creatorId: nora, version: 2, grid: grid(2) },
+        { creatorId: nora, version: 2, grid: grid(2, 1) },
         { creatorId: zoe, version: 1, grid: grid(2) },
       ]);
       const orders: {
@@ -71,6 +73,9 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         { id: ids.gathering, creatorId: nora, state: 'gathering', updatedAt: '2026-11-27T06:00:00Z' },
         { id: ids.noGrid, creatorId: lea, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
         { id: ids.archived, creatorId: zoe, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+        // Two paid videos to make in one day: one past it, one still in time.
+        { id: ids.videoLate, creatorId: nora, state: 'deposit_paid', updatedAt: '2026-11-26T10:00:00Z' },
+        { id: ids.videoOnTime, creatorId: nora, state: 'deposit_paid', updatedAt: '2026-11-27T11:00:00Z' },
         // Two paid cams to come: a fan with a weak signal only keeps his; a real doubt pauses it (Charles 18/12).
         {
           id: ids.camKept,
@@ -130,8 +135,8 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
 
   it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
     const check = createUnansweredCheck(test.admin.db, test.app.db);
-    // The late order, and the paused cam.
-    expect(await check.run(now, 'corr-1')).toBe(2);
+    // The late order, the paused cam, and the video past its delivery.
+    expect(await check.run(now, 'corr-1')).toBe(3);
     expect(await check.run(now, 'corr-2')).toBe(0);
     const events = await withAdmin(test.admin.db, (tx) =>
       tx
@@ -158,6 +163,16 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .where(eq(schema.domainEvents.type, 'custom_order_held')),
     );
     expect(held).toEqual([{ payload: { orderId: ids.camPaused, why: 'paused' } }]);
+  });
+
+  it('tells once a paid video past her « Délai de livraison », not one still in time', async () => {
+    const late = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ creatorId: schema.domainEvents.creatorId, payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_late')),
+    );
+    expect(late).toEqual([{ creatorId: nora, payload: { orderId: ids.videoLate, by: 'overdue' } }]);
   });
 
   it('pauses and tells again a slot the agency places again while the fan is still out of reach', async () => {

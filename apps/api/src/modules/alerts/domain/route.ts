@@ -64,6 +64,7 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
   custom_order_deposit: 'Acompte reconnu seul',
   custom_order_unanswered: 'Commande sans réponse',
   custom_order_held: 'Cam à reprendre',
+  custom_order_late: 'Vidéo en retard',
   script_price: 'Prix d’un script changé',
   scripts_exhausted: 'Plus de script pour ce fan',
   her_alerts: 'Alerte',
@@ -84,6 +85,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   custom_order_unanswered:
     'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : vois avec elle.',
   custom_order_held: 'Une cam payée revient à l’agence : ouvre ses commandes.',
+  custom_order_late: 'Une vidéo sur mesure ne sera pas livrée à temps : vois avec elle.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
@@ -151,7 +153,12 @@ export function herWordsNotice(): PushMessage {
 /** Where the notification opens: the planning for a créneau or a shift nobody holds, the conversation otherwise. */
 function urlOf(code: CreatorAlertCode, conversationId: string | null): string {
   if (code === 'uncovered_account' || code === 'shift_not_taken') return '/equipe/planning';
-  if (code === 'custom_order_deposit' || code === 'custom_order_unanswered' || code === 'custom_order_held')
+  if (
+    code === 'custom_order_deposit' ||
+    code === 'custom_order_unanswered' ||
+    code === 'custom_order_held' ||
+    code === 'custom_order_late'
+  )
     return '/creatrices';
   return conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`;
 }

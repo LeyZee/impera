@@ -38,6 +38,11 @@ export const ALERT_TEXT: Readonly<
     sentence:
       'Une cam payée revient à l’agence : mise en pause, fan absent (un autre créneau sans remboursement) ou perdue après ses reports.',
   },
+  custom_order_late: {
+    title: 'Vidéo en retard',
+    sentence:
+      'Une vidéo sur mesure ne sera pas livrée à temps, dit par elle ou délai de livraison passé : l’agence voit avec elle.',
+  },
   custom_order_unanswered: {
     title: 'Commande sans réponse',
     sentence:

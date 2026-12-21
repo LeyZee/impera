@@ -7,7 +7,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { agencyLines, byGroup, creatorLines, memberLines, nextOf, progressOf } from './model';
+import { agencyLines, byGroup, creatorLines, memberLines, nextInGroups, nextOf, progressOf } from './model';
 
 const ANNA = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
 const THEO = TeamMemberIdSchema.parse('0192f3a0-0000-7000-8000-0000000000d1');
@@ -77,6 +77,16 @@ describe('« Mise en route » words', () => {
     expect(byGroup(lines)).toHaveLength(lines.length);
     const members = memberLines(THEO, [{ key: 'extension', state: 'todo', note: null }]);
     expect(byGroup(members)).toEqual(members);
+  });
+
+  it('names the same next step on her card as on her sheet: the first of its groups’ order (audit UI 21/12)', () => {
+    // The server's order puts a « Contenu » step before a « Son compte » one: the sheet reads groups first.
+    const lines = creatorLines(ANNA, [
+      { key: 'media_described', state: 'todo', note: null },
+      { key: 'night_alerts', state: 'todo', note: null },
+    ]);
+    expect(nextOf(lines)?.key).toBe('media_described');
+    expect(nextInGroups(lines)?.key).toBe('night_alerts');
   });
 
   it('asks to launch the reliability check, and to follow the guide for the extension', () => {

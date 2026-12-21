@@ -1,9 +1,10 @@
-import type {
-  AfterSaleType,
-  BriefIntent,
-  CustomOrderReading,
-  ObjectionKind,
-  ScriptAfterMediaTrigger,
+import {
+  normaliseWords,
+  type AfterSaleType,
+  type BriefIntent,
+  type CustomOrderReading,
+  type ObjectionKind,
+  type ScriptAfterMediaTrigger,
 } from '@impera/contracts';
 
 import { CARE_BRIEF, CARE_TONE_HINTS } from './care';
@@ -116,6 +117,23 @@ export function withHints<B extends ShapedBrief>(brief: B, hints: readonly strin
  */
 const QUESTION_STREAK_MAX = 3;
 
+/** A question word anywhere in a clause, or a clause that ends the way a spoken question does (« … ou pas », « … quoi »). */
+const ASKS_IN_CLAUSE =
+  /\b(?:qu est ce|est ce que|c est quoi|comment|pourquoi|combien|quel|quelle|quels|quelles)\b|\bou pas$|\bquoi$|^et toi\b/u;
+
+/**
+ * Whether one of her bubbles asks him something. Her questions often go without « ? » (« c'est quoi qui t'a plu », « t'as
+ * quel âge toi »), as her prompt itself shows: read on the words too, or her streak of questions is never seen (20 paires
+ * du 18/12, a question in nearly every answer).
+ */
+export function asksHim(bubble: string): boolean {
+  if (bubble.includes('?')) return true;
+  return bubble
+    .split(/[.!…,;\n]+/u)
+    .map(normaliseWords)
+    .some((clause) => clause !== '' && ASKS_IN_CLAUSE.test(clause));
+}
+
 /**
  * The brief with `NO_EMOJI_HINT` when her emoji streak is reached, so the guard never asks a paid rewrite for it, and
  * with `QUESTION_STREAK_HINT` when her last answers all asked him something.
@@ -127,9 +145,7 @@ export function withoutEmojiIfDue<B extends ShapedBrief>(
 ): B {
   const turns = previousTurnsOf(history.map((turn) => ({ fromFan: turn.from === 'fan', text: turn.text })));
   const asked = turns.slice(-QUESTION_STREAK_MAX);
-  const questioning =
-    asked.length === QUESTION_STREAK_MAX &&
-    asked.every((turn) => turn.some((bubble) => bubble.includes('?')));
+  const questioning = asked.length === QUESTION_STREAK_MAX && asked.every((turn) => turn.some(asksHim));
   const hints = [
     ...(emojiStreakReached(turns, settings.emojiStreakMax ?? DEFAULT_EMOJI_STREAK_MAX)
       ? [NO_EMOJI_HINT]

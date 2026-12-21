@@ -1,7 +1,7 @@
 import { CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { beforeWords, groupsOf, leadOf, rowLine, titleOf } from './model';
+import { beforeWords, groupsOf, lateLeadOf, leadOf, leftWords, rowLine, titleOf } from './model';
 
 /* Invented fans, prices and hours, never a real creator's (ADR 0010). */
 const ZONE = 'Europe/Paris';
@@ -24,6 +24,8 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     fanSpentMinor: 0,
     answerBy: null,
     cam: null,
+    deliverBy: null,
+    lateTold: false,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -76,5 +78,33 @@ describe('her fans’ orders, as her app says them', () => {
       'Payée · l’heure se cale avec l’agence',
     );
     expect(rowLine(order({ step: 'done', state: 'creator_no' }), ZONE, NOW)).toBe('Tu as dit non');
+  });
+
+  it('counts down a made order to deliver, then says it late', () => {
+    const due = (deliverBy: string | null) =>
+      rowLine(order({ step: 'todo', state: 'deposit_paid', format: 'video', deliverBy }), ZONE, NOW);
+    expect(due(null)).toBe('Payé, à faire');
+    expect(due('2030-03-06T19:00:00.000Z')).toBe(
+      `À livrer ${beforeWords('2030-03-06T19:00:00.000Z', ZONE, NOW)} · encore 2 jours`,
+    );
+    expect(due('2030-03-04T17:00:00.000Z')).toBe('En retard');
+    expect(leftWords('2030-03-06T19:00:00.000Z', NOW)).toBe('encore 2 jours');
+    expect(leftWords('2030-03-04T23:30:00.000Z', NOW)).toBe('encore 5 h');
+    expect(leftWords('2030-03-04T18:20:00.000Z', NOW)).toBe('moins d’une heure');
+    expect(leftWords('2030-03-04T17:00:00.000Z', NOW)).toBeNull();
+  });
+
+  it('says first, on top, the orders late to deliver', () => {
+    const late = (n: number) => ({
+      decide: [],
+      payment: [],
+      todo: Array.from({ length: n }, () =>
+        order({ step: 'todo', state: 'deposit_paid', deliverBy: '2030-03-04T17:00:00.000Z' }),
+      ),
+      done: [],
+    });
+    expect(lateLeadOf(late(0), NOW)).toBeNull();
+    expect(lateLeadOf(late(1), NOW)).toBe('1 commande en retard : dépose-la dès que tu peux.');
+    expect(lateLeadOf(late(2), NOW)).toBe('2 commandes en retard : dépose-les dès que tu peux.');
   });
 });
