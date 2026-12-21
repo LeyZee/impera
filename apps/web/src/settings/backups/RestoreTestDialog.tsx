@@ -403,7 +403,7 @@ function CheckFields({
       <Field
         id={`${id}-sha256`}
         label="Empreinte de la sauvegarde"
-        hint={'La ligne « export sha256 » : 64\u00a0caractères.'}
+        hint={'La ligne «\u00a0export sha256\u00a0» : 64\u00a0caractères.'}
         problem={problems.sha256}
       >
         <input
@@ -456,7 +456,7 @@ function CheckFields({
           hint={
             Number.isInteger(seconds) && seconds > 0
               ? `En secondes : ${durationOf(seconds)}.`
-              : 'En secondes (« restored in … s »).'
+              : 'En secondes («\u00a0restored in … s\u00a0»).'
           }
           problem={problems.durationSeconds}
         >

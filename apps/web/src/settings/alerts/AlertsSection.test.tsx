@@ -297,7 +297,7 @@ describe('her own alerts', () => {
     });
     renderSection();
     fireEvent.click(within(await line('Vidéo perso')).getByRole('button', { name: 'Modifier' }));
-    const form = screen.getByRole('form', { name: 'Modifier « Vidéo perso »' });
+    const form = screen.getByRole('form', { name: 'Modifier «\u00a0Vidéo perso\u00a0»' });
     const save = within(form).getByRole('button', { name: 'Enregistrer' });
     // Nothing changed yet: nothing to save.
     expect(save).toHaveProperty('disabled', true);
@@ -344,7 +344,7 @@ describe('her own alerts', () => {
     serve(BASE);
     renderSection();
     fireEvent.click(within(await line('Vidéo perso')).getByRole('button', { name: 'Modifier' }));
-    expect(screen.getByRole('form', { name: 'Modifier « Vidéo perso »' })).toBeTruthy();
+    expect(screen.getByRole('form', { name: 'Modifier «\u00a0Vidéo perso\u00a0»' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Nouvelle alerte' })).toBeNull();
   });
 
@@ -459,7 +459,7 @@ describe('the system’s alerts', () => {
     });
     renderSection();
     fireEvent.click(within(await line('Vidéo perso')).getByRole('button', { name: 'Modifier' }));
-    const form = screen.getByRole('form', { name: 'Modifier « Vidéo perso »' });
+    const form = screen.getByRole('form', { name: 'Modifier «\u00a0Vidéo perso\u00a0»' });
     const run = within(form).getByRole('button', { name: 'Tester' });
     // Nothing to try on yet.
     expect(run).toHaveProperty('disabled', true);
@@ -473,7 +473,7 @@ describe('the system’s alerts', () => {
     await waitFor(() => {
       expect(status.textContent).toContain('Elle sonnerait, et mettrait Lyah en pause pour ce fan.');
     });
-    expect(status.textContent).toContain('Mot-clé trouvé : « custom ».');
+    expect(status.textContent).toContain('Mot-clé trouvé : «\u00a0custom\u00a0».');
     expect(status.textContent).toContain('Lyah ne reconnaît pas la situation de la phrase.');
     expect(calls.find((call) => call.url === '/v1/alerts/test')?.body).toEqual({
       creatorId: NORA,
@@ -499,7 +499,7 @@ describe('the system’s alerts', () => {
     });
     renderSection();
     fireEvent.click(within(await line('Vidéo perso')).getByRole('button', { name: 'Modifier' }));
-    const form = screen.getByRole('form', { name: 'Modifier « Vidéo perso »' });
+    const form = screen.getByRole('form', { name: 'Modifier «\u00a0Vidéo perso\u00a0»' });
     const readers = within(form).getByRole('radiogroup', { name: 'Avec la persona active de' });
     expect(within(readers).getByRole('radio', { name: 'Nora Vidal' }).getAttribute('aria-checked')).toBe(
       'true',
@@ -536,7 +536,7 @@ describe('the system’s alerts', () => {
     serve({ ...BASE, 'POST /v1/alerts/test': () => answer });
     renderSection();
     fireEvent.click(within(await line('Vidéo perso')).getByRole('button', { name: 'Modifier' }));
-    const form = screen.getByRole('form', { name: 'Modifier « Vidéo perso »' });
+    const form = screen.getByRole('form', { name: 'Modifier «\u00a0Vidéo perso\u00a0»' });
     fireEvent.change(within(form).getByLabelText('Message d’un fan'), { target: { value: 'bonjour' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Tester' }));
     await waitFor(() => {
@@ -555,7 +555,7 @@ describe('the system’s alerts', () => {
   });
 });
 
-describe('« Chatteur pas là » (ADR 0094, lot b)', () => {
+describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
   const delayLine = async (): Promise<HTMLElement> => {
     const title = await screen.findByText('Chatteur pas là', { selector: '.al-line__name' });
     const item = title.closest('li');
@@ -662,7 +662,7 @@ describe('« Chatteur pas là » (ADR 0094, lot b)', () => {
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minSales: 7 }]);
   });
 
-  it('stops the signal on « Ne plus prévenir », and says when the server does not answer', async () => {
+  it('stops the signal on «\u00a0Ne plus prévenir\u00a0», and says when the server does not answer', async () => {
     let put: Reply = { status: 503 };
     const calls = serve({
       ...BASE,
@@ -688,7 +688,7 @@ describe('« Chatteur pas là » (ADR 0094, lot b)', () => {
   });
 });
 
-describe('« Reconnexion Reveal » (décision du 27/11/2026)', () => {
+describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
   const reminderLine = async (): Promise<HTMLElement> => {
     const title = await screen.findByText('Reconnexion Reveal', { selector: '.al-line__name' });
     const item = title.closest('li');

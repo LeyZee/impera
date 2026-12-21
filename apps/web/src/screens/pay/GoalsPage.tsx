@@ -387,7 +387,9 @@ function TiersPanel({
         {tiers.length === 0 ? (
           <p className="py-quiet">
             Pas de prime de palier sur cette quinzaine.{' '}
-            {owner ? '« Nouveaux paliers » partent d’une quinzaine qui n’a pas encore commencé.' : ''}
+            {owner
+              ? '«\u00a0Nouveaux paliers\u00a0» partent d’une quinzaine qui n’a pas encore commencé.'
+              : ''}
           </p>
         ) : (
           <ul className="py-tiers">

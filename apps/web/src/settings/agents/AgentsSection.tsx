@@ -83,7 +83,7 @@ function scopeText(creatorId: CreatorId | null, creators: readonly CreatorSummar
 
 /** « Ventes » et « Chiffres et état » : the reads in a sentence, in the screen's words. */
 export function readsSentence(capabilities: readonly McpCapability[]): string {
-  const names = capabilities.map((one) => `« ${capabilityLabel(one)} »`);
+  const names = capabilities.map((one) => `«\u00a0${capabilityLabel(one)}\u00a0»`);
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} et ${names[names.length - 1] ?? ''}`;
 }

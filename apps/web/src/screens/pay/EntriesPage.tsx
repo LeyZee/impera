@@ -371,7 +371,7 @@ function EntryItem({
           ) : null}
         </p>
         <p className="py-entry__why">
-          « {row.reason} »{notes.length === 0 ? '' : ` · ${notes.join(' · ')}`}
+          «&nbsp;{row.reason}&nbsp;»{notes.length === 0 ? '' : ` · ${notes.join(' · ')}`}
         </p>
         <p className="py-entry__by">{by}</p>
       </div>

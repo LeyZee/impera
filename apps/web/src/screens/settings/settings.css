@@ -18,11 +18,11 @@
   display: grid;
   min-width: 0;
 }
-.rgl-list__group {
+.rgl-list > .rgl-list__group {
   padding-inline: var(--nv-space-3);
   margin-bottom: var(--nv-space-3);
 }
-.rgl-list__items + .rgl-list__group {
+.rgl-list > .rgl-list__items + .rgl-list__group {
   margin-top: var(--nv-space-4);
 }
 .rgl-list__items {
@@ -109,11 +109,11 @@
     position: static;
   }
   /* On the page's own edge, its title's: no card around them. */
-  .rgl-list__group,
+  .rgl-list > .rgl-list__group,
   .rgl-list__item {
     padding-inline: 0;
   }
-  .rgl-list__group {
+  .rgl-list > .rgl-list__group {
     margin-bottom: 0;
   }
   .rgl-list__items {

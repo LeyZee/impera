@@ -686,7 +686,8 @@ export function MyDaysCard(): JSX.Element | null {
         <DayBars bars={fortnightBars(figures, currency)} currency={currency} tip={tip} tall />
         {hasOtherCurrency(figures, currency) ? (
           <p className="mf-note">
-            En {currency} seulement : tes ventes dans une autre devise sont dans « Mes ventes lues ».
+            En {currency} seulement : tes ventes dans une autre devise sont dans «&nbsp;Mes ventes
+            lues&nbsp;».
           </p>
         ) : null}
       </div>
