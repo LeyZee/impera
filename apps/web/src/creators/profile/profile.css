@@ -2,9 +2,9 @@
  * Créatrices › Profil (ADR 0071): one plate as wide as the form it opens, so that « Renommer » never makes it jump, and
  * as wide as every sheet of hers: the page's column (COH-02).
  */
-.cr-profile {
+.ps-panel.cr-profile {
   width: 100%;
-  padding-top: 20px;
+  padding-top: var(--nv-plate-pad);
   gap: var(--nv-space-3);
 }
 
@@ -59,4 +59,12 @@
 .cr-tint__choice:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
+}
+
+/* What is set now, then its gesture right beside it, on a phone too: never alone in the middle of the card. */
+.cr-profile .ps-head__actions {
+  justify-content: flex-start;
+}
+.cr-profile .ps-head__actions > .nv-btn {
+  flex: 0 0 auto;
 }

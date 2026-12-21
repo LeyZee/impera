@@ -60,9 +60,12 @@
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.sx-nav__item:hover {
-  background: var(--nv-plate-hover);
-  color: var(--nv-ink);
+/* A finger leaves no hover behind it: one chip lit at a time on a phone. */
+@media (hover: hover) {
+  .sx-nav__item:hover {
+    background: var(--nv-plate-hover);
+    color: var(--nv-ink);
+  }
 }
 .sx-nav__item:active {
   background: var(--nv-plate-hover);

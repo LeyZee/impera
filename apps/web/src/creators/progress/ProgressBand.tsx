@@ -2,7 +2,7 @@ import type { CreatorId } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { useCreatorProgress } from './api';
-import { progressOf, type ProgressView } from './model';
+import { isQuiet, progressOf, type ProgressView } from './model';
 import './progress.css';
 
 import { Donut, Meter } from '@/shell/figures/figures';
@@ -25,9 +25,8 @@ export function ProgressBand({
   const progress = useCreatorProgress(creatorId, week).data;
   if (progress === undefined) return null;
   const view = progressOf(progress);
-  // Nothing asked, nothing done: the line above says it; seven empty rings would only repeat it (audit du 21/12).
-  const quiet =
-    view.rows.length === 0 && view.days.every((day) => day.asked === 0 && day.done === 0 && day.extra === 0);
+  // Nothing asked, nothing done: the line alone says it, no empty rings.
+  const quiet = isQuiet(view);
   return (
     <section className="nv-plate pg-band nv-enter" aria-labelledby="pg-band-title">
       <div className="pg-band__head">

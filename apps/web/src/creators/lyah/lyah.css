@@ -3,27 +3,14 @@
  * (sections/). Prefixed `ly-`.
  */
 
-.ly-body {
-  min-width: 0;
+.ly-version {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-4);
+  gap: var(--nv-space-3);
 }
-/* A section saved outside her versions, nothing waiting in them: their head and the legend of the strict rules rest. */
-.ly-body--apart > .ly-legend,
-.ly-body--apart > .ps-page > .ps-head {
+.ly-version[hidden] {
   display: none;
 }
-.ly-legend {
-  margin: 0;
-  max-width: 75ch;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-faint);
-}
-
 .ly-group {
   display: flex;
   flex-direction: column;

@@ -132,7 +132,9 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
       <PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" part="agent" />,
     );
     expect(await screen.findByText('Faire connaissance')).toBeDefined();
-    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    // Her version and its save, on one line: nothing changed, nothing to save (Design, 21/12).
+    expect(screen.getByText('Version 0.2.0')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Enregistrer une version' })).toHaveProperty('disabled', true);
     expect(screen.queryByLabelText('Surnom')).toBeNull();
     expect(screen.queryByText('Te prévenir quand')).toBeNull();
     expect(screen.queryByText(/Délai avant de répondre/u)).toBeNull();
@@ -327,7 +329,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
     await waitFor(() => {
       expect(fake.mock.calls.filter(([url]) => url === `/v1/creators/${CREATOR}/persona`)).toHaveLength(2);
     });
-    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    expect(screen.getByRole('switch', { name: /Découper ses messages/u })).toBeDefined();
     expect(screen.queryByLabelText('Passions')).toBeNull();
   });
 

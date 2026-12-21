@@ -56,6 +56,34 @@
   gap: var(--nv-space-3);
   flex: none;
 }
+/* Lyah: her version, its date and its save on one line under the section's title; what a save changes, folded. */
+.ps-head--line {
+  padding-block: var(--nv-space-3) var(--nv-space-1);
+  gap: var(--nv-space-1);
+}
+.ps-head--line > .ps-head__top {
+  align-items: center;
+}
+.ps-head--line .ps-head__meta {
+  margin: 0;
+}
+.ps-head__note {
+  margin-inline: calc(-1 * var(--nv-space-3));
+}
+.ps-head__note > summary {
+  justify-content: flex-start;
+  min-height: 32px;
+  padding-inline: var(--nv-space-3);
+}
+.ps-head__note .nv-disclosure__title {
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.ps-head__note > p {
+  max-width: 75ch;
+  padding: 0 var(--nv-space-3) var(--nv-space-3);
+}
 /* While loading: the shapes of the page, breathing, so nothing jumps when it arrives. */
 .ps-skeleton {
   min-height: 150px;
@@ -781,6 +809,20 @@
   }
   .ps-head__actions > .nv-btn {
     flex: 1 1 100%;
+  }
+  /* One line on a phone too: the version on the left, its save on the right. */
+  .ps-head--line > .ps-head__top {
+    flex-wrap: wrap;
+    gap: var(--nv-space-2);
+  }
+  .ps-head--line .ps-head__who {
+    flex: 1 1 116px;
+  }
+  .ps-head--line .ps-head__actions {
+    flex-basis: auto;
+  }
+  .ps-head--line .ps-head__actions > .nv-btn {
+    flex: 0 0 auto;
   }
 }
 @media (max-width: 820px) {

@@ -100,8 +100,6 @@
   align-items: center;
   gap: var(--nv-space-3);
   margin: 0;
-  font-size: var(--nv-text-headline);
-  font-weight: 600;
 }
 .ca-family-icon {
   display: inline-grid;
@@ -190,8 +188,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--nv-space-2);
-  height: 44px;
-  border-radius: var(--nv-radius-full);
+  height: 34px;
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -223,9 +221,9 @@
   justify-content: center;
   gap: var(--nv-space-2);
   width: 132px;
-  height: 44px;
+  height: 34px;
   margin: 0;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -234,14 +232,7 @@
 
 /* The design system's segmented control, three icons wide; the thumb slides under the choice. */
 .ca-seg {
-  position: relative;
   width: 132px;
-  background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
-  border-radius: var(--nv-radius-full);
-}
-.ca-seg .nv-seg__thumb {
-  border-radius: var(--nv-radius-full);
-  box-shadow: inset 0 1px 0 var(--nv-glass-edge);
 }
 .ca-seg__opt {
   display: inline-grid;
@@ -384,4 +375,10 @@
   .ca-line__always {
     grid-column: auto;
   }
+}
+
+/* The title of a card stands as far from its top as from its side, as on every card. */
+.ps-panel.ca-head,
+.ps-panel.ca-card {
+  padding-top: var(--nv-plate-pad);
 }

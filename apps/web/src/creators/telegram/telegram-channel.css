@@ -7,7 +7,7 @@
 
 .tc-warnings {
   display: grid;
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -260,7 +260,7 @@
     order: 3;
     flex: none;
   }
-  .tc-page .tc-warnings {
+  .tc-page .nv-note {
     order: 4;
   }
   .tc-setting--select > div:last-child {

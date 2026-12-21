@@ -10,13 +10,12 @@
   flex-direction: column;
   gap: var(--nv-space-1);
 }
-/* The answer of the band, in strong ink: how many days she held her essentials. */
+/* The answer of the band under its title, a calm sentence: how many days she held her essentials. */
 .pg-band__line {
   margin: 0;
-  color: var(--nv-ink);
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
 }
 .pg-band__key {
   margin: calc(var(--nv-space-2) * -1) 0 0;

@@ -237,13 +237,14 @@ function ChannelForm({
           </span>
         </div>
         {warnings.length > 0 && !changed ? (
-          <ul className="tc-warnings" aria-label="Ce qui empêche les posts de partir">
-            {warnings.map((warning) => (
-              <li key={warning} className="tc-warning">
-                {WARNING_TEXT[warning]}
-              </li>
-            ))}
-          </ul>
+          <div className="nv-note nv-note--warn">
+            <p className="nv-note__title">Aucun post ne part pour l’instant</p>
+            <ul className="tc-warnings" aria-label="Ce qui empêche les posts de partir">
+              {warnings.map((warning) => (
+                <li key={warning}>{WARNING_TEXT[warning]}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {problem?.expired === true ? <SignInAgain /> : null}
         {reauth ? (

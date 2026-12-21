@@ -31,11 +31,6 @@
   gap: var(--nv-space-2);
   padding: var(--nv-plate-pad);
 }
-.aa-empty__title {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-}
 
 .aa-summary {
   margin: 0;

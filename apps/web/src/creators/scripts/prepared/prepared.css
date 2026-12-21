@@ -374,7 +374,7 @@
 }
 .se-price--tier {
   font-size: var(--nv-text-title-2);
-  color: var(--nv-sale);
+  color: var(--nv-ink);
 }
 .se-price-sep {
   color: var(--nv-ink-faint);
@@ -794,12 +794,10 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-3) 20px;
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-glass-thick);
-  backdrop-filter: blur(var(--nv-blur-regular)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--nv-blur-regular)) saturate(180%);
-  box-shadow: var(--nv-shadow-float);
+  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-3) var(--nv-plate-pad);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
 .se-actions__state {
   display: inline-flex;
@@ -1363,7 +1361,7 @@ body {
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
 .se-moment__opt[aria-checked='true'] svg {
-  color: var(--nv-sale);
+  color: var(--nv-ink);
 }
 /* Day and night: the sun and the moon side by side, tight. */
 .se-moment__both {
@@ -1516,6 +1514,11 @@ body {
 .se-media__remove:focus-visible {
   opacity: 1;
 }
+/* Its × holds the corner on a touch screen, and on hover: the « ! » stands on the other one. */
+.se-media__one .se-tile__flag {
+  right: auto;
+  left: 6px;
+}
 @media (hover: none) {
   .se-media__remove,
   .se-tile .se-sharp {
@@ -1560,6 +1563,9 @@ body {
   color: var(--nv-ink-faint);
   cursor: default;
 }
+.se-kv:has(> .se-stepper) {
+  align-items: center;
+}
 .se-kv--price {
   align-items: center;
   gap: var(--nv-space-2);
@@ -1599,11 +1605,11 @@ body {
   align-items: center;
   height: var(--nv-pill-info);
   padding: 0 var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
-  color: var(--nv-sale);
-  background: color-mix(in srgb, var(--nv-sale) 14%, transparent);
+  color: var(--nv-ink);
+  background: var(--nv-fill-soft);
 }
 .se-chip-price.is-free {
   color: var(--nv-ink-muted);
@@ -1729,8 +1735,9 @@ body {
   }
 }
 @media (max-width: 820px) {
+  /* At the foot of the script, never over the prices of its paths. */
   .se-actions {
-    bottom: calc(14px + 64px + 10px + env(safe-area-inset-bottom, 0px));
+    position: static;
   }
 }
 

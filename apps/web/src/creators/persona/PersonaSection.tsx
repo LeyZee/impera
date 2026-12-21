@@ -76,6 +76,8 @@ import './persona.css';
  * groups (audit des onglets, maquette validée le 10/12). `objections` is null for anyone but the owner.
  */
 export interface AgentBlocks {
+  /** What saves them all, as one version: her active version, « Enregistrer une version », the versions before. */
+  readonly head: ReactNode;
   readonly strategy: (which: StrategyKey) => ReactNode;
   readonly objections: ReactNode;
   readonly followUps: ReactNode;
@@ -102,6 +104,7 @@ export function PersonaSection({
   timezone,
   creatorName = null,
   onDirty = ignore,
+  onChanged = ignore,
 }: {
   /** Which part of her persona this tab edits. */
   part?: TabId;
@@ -124,6 +127,8 @@ export function PersonaSection({
   creatorName?: string | null;
   /** Told whether the draft holds changes not saved, so that leaving the page can ask first. Must be stable. */
   onDirty?: (dirty: boolean) => void;
+  /** Told which fields those are, by their path (`agent.rules.never_says`). Must be stable. */
+  onChanged?: (paths: readonly string[]) => void;
 }): JSX.Element {
   const { load, reload } = usePersona(creatorId, creatorName);
   /** Said once a save went through, until the next edit. */
@@ -167,6 +172,7 @@ export function PersonaSection({
       open={open}
       onOpen={setOpen}
       onDirty={onDirty}
+      onChanged={onChanged}
       onEdit={() => {
         setNotice(null);
       }}
@@ -222,6 +228,7 @@ function Editor({
   open,
   onOpen,
   onDirty,
+  onChanged,
   onEdit,
   onSaved,
   onActivated,
@@ -242,6 +249,7 @@ function Editor({
   open: ReadonlySet<PanelKey>;
   onOpen: (open: ReadonlySet<PanelKey>) => void;
   onDirty: (dirty: boolean) => void;
+  onChanged: (paths: readonly string[]) => void;
   onEdit: () => void;
   onSaved: (version: PersonaVersionSummary) => void;
   onActivated: (version: string) => void;
@@ -310,6 +318,9 @@ function Editor({
   useEffect(() => {
     onDirty(dirty);
   }, [dirty, onDirty]);
+  useEffect(() => {
+    onChanged(changed);
+  }, [changed, onChanged]);
   useEffect(
     () => () => {
       onDirty(false);
@@ -490,7 +501,8 @@ function Editor({
       ? 'Ajoute d’abord une créatrice pour enregistrer sa persona.'
       : issues.length > 0
         ? 'Corrige d’abord les champs signalés.'
-        : changed.length === 0 && !converted
+        : // Her sheet alone says what a conversion moved, and may be saved for it; Lyah has nothing to save unchanged.
+          changed.length === 0 && (tab === 'agent' || !converted)
           ? 'Rien à enregistrer pour l’instant.'
           : null;
   const reset = (): void => {
@@ -520,7 +532,66 @@ function Editor({
       </fieldset>
     </FormContext.Provider>
   );
+  const versioned = (
+    <>
+      <Head
+        part={tab}
+        headRef={headRef}
+        draft={draft}
+        ready={ready}
+        known={creatorId !== null}
+        readOnly={!canSave}
+        issues={issues}
+        quiet={quiet}
+        converted={converted}
+        completion={completion}
+        changes={changed.length}
+        saving={saving}
+        blocked={blocked}
+        canActivate={canSave && changed.length === 0 && ready.versions[0]?.isActive === false}
+        canImport={canSave && creatorId !== null && changed.length === 0}
+        imported={changed.length > 0 ? imported : null}
+        moved={moved}
+        upcoming={upcoming}
+        notice={notice}
+        problem={problem}
+        onSave={() => {
+          void save();
+        }}
+        onActivate={() => {
+          ask(ready.versions[0]);
+        }}
+        onReload={onReload}
+        onReset={reset}
+        onImport={(file) => {
+          void importFile(file);
+        }}
+        onShowPanel={(panel) => {
+          show(`sheet.${panel}`);
+        }}
+        onShow={show}
+      />
+      {ready.source === 'api' ? (
+        <Versions versions={ready.versions} canActivate={canSave} busy={saving} onActivate={ask} />
+      ) : null}
+      {activating === null ? null : (
+        <ActivationDialog
+          version={activating.version.version}
+          active={ready.versions.find((v) => v.isActive)?.version ?? null}
+          password={activating.password}
+          busy={saving}
+          onActivate={() => {
+            void activate(activating.version);
+          }}
+          onCancel={() => {
+            setActivating(null);
+          }}
+        />
+      )}
+    </>
+  );
   const blocks: AgentBlocks = {
+    head: versioned,
     strategy: (which) => inForm(<StrategyFold which={which} bare {...agentProps('strategies')} />),
     // An agency method (ADR 0090 § B): the owner's alone, the others never receive it.
     objections: isOwner ? inForm(<ObjectionRepliesTab bare {...agentProps('objection_replies')} />) : null,
@@ -533,43 +604,7 @@ function Editor({
   return (
     <FormContext.Provider value={form}>
       <section className="ps-page">
-        <Head
-          part={tab}
-          headRef={headRef}
-          draft={draft}
-          ready={ready}
-          known={creatorId !== null}
-          readOnly={!canSave}
-          issues={issues}
-          quiet={quiet}
-          converted={converted}
-          completion={completion}
-          changes={changed.length}
-          saving={saving}
-          blocked={blocked}
-          canActivate={canSave && changed.length === 0 && ready.versions[0]?.isActive === false}
-          canImport={canSave && creatorId !== null && changed.length === 0}
-          imported={changed.length > 0 ? imported : null}
-          moved={moved}
-          upcoming={upcoming}
-          notice={notice}
-          problem={problem}
-          onSave={() => {
-            void save();
-          }}
-          onActivate={() => {
-            ask(ready.versions[0]);
-          }}
-          onReload={onReload}
-          onReset={reset}
-          onImport={(file) => {
-            void importFile(file);
-          }}
-          onShowPanel={(panel) => {
-            show(`sheet.${panel}`);
-          }}
-          onShow={show}
-        />
+        {tab === 'agent' && agentLayout !== undefined ? null : versioned}
         {foreign === null ? null : (
           <div className="nv-confirm" role="alertdialog" aria-labelledby="ps-foreign-text">
             <p id="ps-foreign-text">
@@ -596,23 +631,6 @@ function Editor({
               </button>
             </div>
           </div>
-        )}
-        {ready.source === 'api' ? (
-          <Versions versions={ready.versions} canActivate={canSave} busy={saving} onActivate={ask} />
-        ) : null}
-        {activating === null ? null : (
-          <ActivationDialog
-            version={activating.version.version}
-            active={ready.versions.find((v) => v.isActive)?.version ?? null}
-            password={activating.password}
-            busy={saving}
-            onActivate={() => {
-              void activate(activating.version);
-            }}
-            onCancel={() => {
-              setActivating(null);
-            }}
-          />
         )}
         {tab === 'sheet' && creatorId !== null && readsCorrections ? (
           <CorrectionsPanel
@@ -871,13 +889,11 @@ function Head({
     moved.moves.length > 0 && (moved.file === null ? converted : imported !== null && changes > 0);
 
   return (
-    <div className="nv-plate ps-head" ref={headRef}>
+    <div className={part === 'agent' ? 'nv-plate ps-head ps-head--line' : 'nv-plate ps-head'} ref={headRef}>
       <div className="ps-head__top">
         <div className="ps-head__who">
-          {/* In the onglet Lyah, the head is that of what is versioned with her persona, not of her sheet. */}
-          {part === 'agent' ? (
-            <h2 className="nv-h2 ps-title">Réglages versionnés avec sa persona</h2>
-          ) : (
+          {/* In the onglet Lyah the section names itself above: one line here, her version and its save. */}
+          {part === 'agent' ? null : (
             <h2 className="nv-h2 ps-title" data-placeholder={name === '' ? 'true' : undefined}>
               {name === '' ? 'Surnom à remplir' : name}
             </h2>
@@ -995,7 +1011,16 @@ function Head({
       )}
       {part === 'sheet' && showMoves ? <Moves moved={moved} upcoming={upcoming} onShow={onShow} /> : null}
       {part === 'sheet' ? <Completion completion={completion} onShowPanel={onShowPanel} /> : null}
-      {readOnly ? null : (
+      {readOnly ? null : part === 'agent' ? (
+        <details className="nv-disclosure ps-head__note">
+          <summary>
+            <span className="nv-disclosure__title">Ce qu’enregistrer change</span>
+          </summary>
+          <p className="ps-muted" id="ps-save-note">
+            {noteOf(ready, known, upcoming)}
+          </p>
+        </details>
+      ) : (
         <p className="ps-muted" id="ps-save-note">
           {noteOf(ready, known, upcoming)}
         </p>

@@ -35,9 +35,6 @@
 }
 .wp-title {
   margin: 0;
-  font-family: var(--nv-font-display);
-  font-weight: 600;
-  font-size: var(--nv-text-headline);
 }
 /* « À relire »: amber, a gesture awaited; never red, which says an emergency. */
 .wp-state {

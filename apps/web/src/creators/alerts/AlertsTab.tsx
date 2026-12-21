@@ -87,9 +87,9 @@ export function AlertsTab({
   return (
     <div className="ca-page">
       <section className="nv-plate ps-panel ca-head" aria-labelledby="ca-title">
-        <h3 className="nv-h3 ca-head__title" id="ca-title">
+        <h2 className="nv-h2 ca-head__title" id="ca-title">
           Ses alertes
-        </h3>
+        </h2>
         <p className="ps-lead ca-head__lead">
           Qui est prévenu quand il se passe quelque chose chez {creatorName} : toi, le manager qui la suit, le
           chatteur en shift sur elle. Elle ne voit pas cet onglet.
@@ -120,9 +120,9 @@ export function AlertsTab({
         >
           <header className="ca-card__head">
             <FamilyIcon family={group.family} />
-            <h4 className="ca-card__title" id={`ca-family-${group.family}`}>
+            <h3 className="nv-h3 ca-card__title" id={`ca-family-${group.family}`}>
               {FAMILY_TITLES[group.family]}
-            </h4>
+            </h3>
             <div className="ca-card__roles" aria-hidden="true">
               {CREATOR_ALERT_ROLES.map((role) => (
                 <span key={role}>{ROLE_LABELS[role]}</span>
