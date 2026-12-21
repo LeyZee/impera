@@ -51,6 +51,8 @@ Propriétaire : toute l'agence, « À toi » en tête du Dashboard (l'entrée Da
 - **Lot 2** : les lignes composées par le serveur (`GET /v1/inbox`, chaque module branché comme une source par le composition root), « Confier », « Je m'en occupe », la sonnerie par niveau et l'écran verrouillé générique, les sortes nouvelles (commandes et cam côté modèle, script à recopier, extension, mise en route complète, expiration de session de Lyah).
 - **Lot 3** : le menu (compteurs Équipe, Paie et le point de Réglages retirés), « Tes notifications » devenu l'historique de la boîte, « À toi » en page entière avec l'état « Rien ne t'attend », la boîte du chatteur et de la modèle, l'écran « Ce qui sonne ».
 
+- **Avenant du 21/12/2026** (avis d'agence, demandé par Charles) : la liste se lit d'un coup d'œil. Elle montre ses 3 premières lignes, ou toutes les urgentes s'il y en a plus, puis « Voir les N autres » ; une seule ligne de plus reste montrée. Le ménage administratif qui n'est pas urgent (TVA, part chez Reveal, premier versement, papiers, accès d'un membre parti) passe dans un bloc « Administratif » replié sous la liste ; une sauvegarde qui échoue et des ventes absentes du chiffre restent dans la liste. Un repli qui cache une ligne « Aujourd'hui » porte son point ambre. Rien n'est retiré, tout est seulement replié, et une ligne urgente n'est jamais repliée (`inboxFold`, `apps/web/src/inbox/model.ts`).
+
 ## Conséquences
 
 - Positives : une seule réponse à « qu'est-ce qui m'attend ? », une seule forme à apprendre, un seul endroit où ajouter une sorte.
