@@ -478,3 +478,6 @@ export const nextOf = (lines: readonly SetupLine[]): SetupLine | undefined =>
   lines.find((line) => line.warning) ??
   lines.find((line) => line.state === 'todo') ??
   lines.find((line) => line.state === 'waiting');
+
+/** The next step as « Mise en route » shows it, its lines in their groups' order: the same on a card as on a sheet. */
+export const nextInGroups = (lines: readonly SetupLine[]): SetupLine | undefined => nextOf(byGroup(lines));
