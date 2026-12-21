@@ -2,6 +2,7 @@ import { CreatorIdSchema, CreatorTodoSchema, type CreatorTodo } from '@impera/co
 import { describe, expect, it } from 'vitest';
 
 import {
+  hidesToday,
   inboxFold,
   inboxGroups,
   inboxLines,
@@ -130,7 +131,7 @@ describe('« À toi » cut for the eye (avis d’agence, 21/12)', () => {
         todo('reports-gaps', 'warn'),
         todo('vat', 'warn'),
         todo('copy-a', 'warn'),
-        todo('backup', 'neutral'),
+        todo('share', 'neutral'),
         todo('reports-plain', 'neutral'),
         todo('late-1', 'warn'),
       ],
@@ -138,7 +139,23 @@ describe('« À toi » cut for the eye (avis d’agence, 21/12)', () => {
     const { first, more, chores } = inboxFold(lines);
     expect(first.map((line) => line.key)).toEqual(['reports-gaps', 'copy-a', 'late-1']);
     expect(more.map((line) => line.key)).toEqual(['reports-plain']);
-    expect(chores.map((line) => line.key)).toEqual(['vat', 'backup']);
+    expect(chores.map((line) => line.key)).toEqual(['vat', 'share']);
+  });
+
+  it('never takes a failed backup or sales left out of the figure for paperwork (Design, 21/12)', () => {
+    const lines = inboxLines({
+      ...NONE,
+      todos: [todo('sales-quarantine-0', 'warn'), todo('backup', 'warn'), todo('vat', 'warn')],
+    });
+    const { first, chores } = inboxFold(lines);
+    expect(first.map((line) => line.key)).toEqual(['sales-quarantine-0', 'backup']);
+    expect(chores.map((line) => line.key)).toEqual(['vat']);
+  });
+
+  it('says whether a fold hides a line due today', () => {
+    const of = (tone: 'warn' | 'neutral') => inboxLines({ ...NONE, todos: [todo('vat', tone)] });
+    expect(hidesToday(of('warn'))).toBe(true);
+    expect(hidesToday(of('neutral'))).toBe(false);
   });
 
   it('never folds an urgent line, paperwork or not, however many there are', () => {
