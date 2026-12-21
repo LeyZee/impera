@@ -104,19 +104,6 @@ export function sinceLabel(from: string): string {
   return `${hour >= EVENING ? 'cette nuit, ' : ''}depuis ${String(hour)} h`;
 }
 
-/**
- * The night's figures the lights do not already say: the conversations she held, what her AI cost. Her sales and what
- * they bring back for one euro of AI are the lights « Vend » and « Rentable », not said twice.
- */
-export function nightFigures(today: LyahToday): { readonly label: string; readonly value: string }[] {
-  // An empty night says so in its sentence: two zeros under it say nothing more (Design 10/12).
-  if (today.conversations === 0 && today.aiCostMinor === 0) return [];
-  return [
-    { label: 'Conversations', value: frNumber(today.conversations) },
-    { label: 'Coût IA', value: euros(today.aiCostMinor) },
-  ];
-}
-
 export interface NightVerdict {
   /** `null`: a grey dot (she is paused, nothing to judge). */
   readonly tone: DashboardTone | null;

@@ -37,15 +37,15 @@ export type InboxLine =
     };
 
 /**
- * Each level's name, and only what is true today beside it: the ringing by level and the morning summary come with
- * lot 2, and a line never promises what the code does not do (Design, 11/12).
+ * What a line says of its level (« Le canal », 22/12): the word at its right for what is urgent or due today, and for
+ * the rest a quiet line under a title that has none. A line never promises what the code does not do (Design, 11/12).
  */
 export const LEVEL_WORDS: Readonly<
-  Record<InboxLevel, { readonly name: string; readonly hint: string | null }>
+  Record<InboxLevel, { readonly word: string | null; readonly hint: string | null }>
 > = {
-  urgent: { name: 'Urgent', hint: null },
-  today: { name: 'Aujourd’hui', hint: 'avant ce soir' },
-  later: { name: 'Quand tu peux', hint: null },
+  urgent: { word: 'Urgent', hint: null },
+  today: { word: 'Aujourd’hui', hint: null },
+  later: { word: null, hint: 'quand tu peux' },
 };
 
 /** Red is urgent, amber is before tonight, plain waits for the morning (ADR 0188 § 2). */
@@ -156,15 +156,6 @@ export function hidesToday(lines: readonly InboxLine[]): boolean {
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */
 export function inboxCount(lines: readonly InboxLine[]): number {
   return lines.filter((line) => line.level !== 'later').length;
-}
-
-/** The lines by level, the empty levels left out. */
-export function inboxGroups(
-  lines: readonly InboxLine[],
-): { readonly level: InboxLevel; readonly lines: readonly InboxLine[] }[] {
-  return ORDER.map((level) => ({ level, lines: lines.filter((line) => line.level === level) })).filter(
-    (group) => group.lines.length > 0,
-  );
 }
 
 export interface LaterChoice {

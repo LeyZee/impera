@@ -633,24 +633,6 @@
   width: var(--nv-space-5);
   height: var(--nv-space-5);
 }
-/* The day's AI budget (PIL-27): medallion, title and lines, action on the right (ADM-26). */
-.db-agency {
-  --_c: var(--nv-ink-muted);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--nv-space-3);
-  align-items: center;
-  padding: var(--nv-space-3) var(--nv-plate-pad);
-}
-.db-agency[data-tone='warn'] {
-  --_c: var(--nv-warning);
-}
-.db-agency[data-tone='bad'] {
-  --_c: var(--nv-danger);
-}
-.db-agency[data-tone='ok'] {
-  --_c: var(--nv-success);
-}
 
 /*
  * « À faire » (pilotage 12/11, W3): one card for what waits on the reader. A line each, its dot says how pressing
@@ -827,52 +809,6 @@ div.db-fan {
 .db-more:hover {
   color: var(--nv-ink);
 }
-/* The agency's part of her Dashboard (reco 18, PRO-10): quiet lines, said once, apart from her agent's health. */
-.db-agency__body {
-  display: grid;
-  gap: var(--nv-space-1);
-  min-width: 0;
-}
-.db-agency__line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(64px, 120px);
-  align-items: center;
-  column-gap: var(--nv-space-3);
-  row-gap: 2px;
-  min-width: 0;
-}
-.db-agency__label {
-  min-width: 0;
-  font-size: var(--nv-text-body);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--nv-ink);
-  overflow-wrap: anywhere;
-}
-.db-agency[data-tone='warn'] .db-agency__label {
-  color: var(--nv-warning);
-}
-.db-agency[data-tone='bad'] .db-agency__label {
-  color: var(--nv-danger);
-}
-.db-agency__value {
-  color: var(--nv-ink);
-  white-space: nowrap;
-}
-.db-agency__sub {
-  grid-column: 1 / -1;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-@media (max-width: 520px) {
-  .db-agency__line {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .db-agency__gauge {
-    grid-column: 1 / -1;
-  }
-}
 /* Another creator's urgencies, on her chip: red, they are urgencies (DASH-03). */
 .db-creators__grave {
   margin-left: var(--nv-space-2);
@@ -888,15 +824,6 @@ div.db-fan {
   /* The bar's counts' own colours: the neon is the red of the urgencies. */
   color: var(--nv-on-neon);
   background: var(--nv-neon-solid);
-}
-@media (max-width: 560px) {
-  .db-agency {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .db-banner__go {
-    grid-column: 2;
-    justify-self: start;
-  }
 }
 /*
  * One neon on the Dashboard, the agent's sales curve (DASH-20): the fans' path fills in the data colour, fainter step
@@ -975,29 +902,5 @@ div.db-fan {
 @media (prefers-reduced-motion: reduce) {
   .db-orb-beat {
     animation: none;
-  }
-}
-
-/* « À faire » in « À toi » beside the month on the owner's Dashboard (maquette, Design 05/12): one line per subject, its
-   first detail on one line; no plate of its own, the column is the plate. */
-@media (min-width: 1025px) {
-  [data-beside='month'] .db-todo {
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-  }
-  [data-beside='month'] .db-todo__where,
-  [data-beside='month'] .db-todo__who,
-  [data-beside='month'] .db-todo__detail ~ .db-todo__detail {
-    display: none;
-  }
-  [data-beside='month'] .db-todo__row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  [data-beside='month'] .db-todo__detail {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }

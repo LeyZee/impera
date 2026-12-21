@@ -11,7 +11,7 @@ function line(name: string, lyah: LyahWord): CreatorLine {
     revenueMinor: 0,
     previousRevenueMinor: 0,
     objective: null,
-    lyah,
+    lyah: { ...lyah, kind: lyah.tone === 'ok' ? 'on' : 'idle', does: lyah.text },
     waiting: null,
   };
 }

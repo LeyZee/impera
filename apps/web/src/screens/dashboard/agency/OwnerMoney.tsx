@@ -11,12 +11,12 @@ import {
 
 import { firstDrawn } from './AgencyInsights';
 import { objectiveEuros, wholeEuros } from './Objectives';
-import { cumulative, type MoneyThird, type Pace } from './owner';
+import { cumulative, type Pace } from './owner';
 import { comparable, shortDate } from './period';
-import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
+import { dayLabel, euros, hoursLabel, shortDay, shortEuros } from './view';
 
 import { readoutNext, readoutStep, useReadoutRelease } from '@/shell/figures/readout';
-import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figures/tip';
+import { useFloatingTip, type TipContent } from '@/shell/figures/tip';
 
 /*
  * « L'argent » on the owner's Dashboard (maquette du 27/11, D1 and D2 of the audit): one figure, the period's revenue,
@@ -280,68 +280,4 @@ function lastDayOf(from: string, days: number): string {
   const day = new Date(`${from}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days - 1);
   return day.toISOString().slice(0, 10);
-}
-
-/** Where the period's money goes, one bar that makes 100: the agency, the creators, the platform and the VAT. */
-export function Split({
-  insights,
-  thirds,
-  tip,
-}: {
-  insights: AgencyInsights;
-  thirds: readonly MoneyThird[];
-  tip: FloatingTip;
-}): JSX.Element {
-  const { current, previous } = insights.totals;
-  const before: Record<MoneyThird['key'], number> = {
-    agency: previous.agencyMinor,
-    creator: previous.creatorMinor,
-    rest: Math.max(0, previous.revenueMinor - previous.agencyMinor - previous.creatorMinor),
-  };
-  const notes: Record<MoneyThird['key'], string> = {
-    agency: 'Ce que la plateforme verse à l’agence, son propre chiffre.',
-    creator: 'Ce que la plateforme verse aux créatrices, son propre chiffre.',
-    rest: 'La TVA payée par les fans, reversée à l’État, et la commission que garde la plateforme.',
-  };
-  const tipOf = (third: MoneyThird): ReturnType<typeof moneyTip> =>
-    moneyTip({
-      title: third.label,
-      cents: third.cents,
-      previousCents: before[third.key],
-      revenueMinor: current.revenueMinor,
-      netMinor: null,
-      text: notes[third.key],
-      revenueShare: third.share,
-    });
-  return (
-    <div className="own-split">
-      <div
-        className="own-split__bar"
-        role="img"
-        aria-label={thirds
-          .map((one) => `${one.label} ${euros(one.cents)}, ${String(one.share)} %`)
-          .join(' ; ')}
-      >
-        {thirds.map((third) =>
-          third.cents <= 0 ? null : (
-            <span
-              key={third.key}
-              className="own-split__part"
-              data-part={third.key}
-              style={{ flexGrow: third.cents }}
-              {...tip.bind(tipOf(third), { inside: true, still: true })}
-            />
-          ),
-        )}
-      </div>
-      <ul className="nv-keys own-split__keys">
-        {thirds.map((third) => (
-          <li key={third.key} tabIndex={0} {...tip.bind(tipOf(third), { inside: true, still: true })}>
-            <span className="nv-key" data-part={third.key} aria-hidden="true" />
-            {third.label} <b>{euros(third.cents)}</b> {String(third.share)}&nbsp;%
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }

@@ -1,0 +1,421 @@
+/*
+ * The owner's Dashboard as « Le canal » draws it (maquette validée par Charles le 22/12, docs/design/nuit-pro.md): one
+ * lit place, the month's curve; everything else flat, on the page's grid.
+ */
+/* Every card a gap apart: the page reads as one board. The guides fold to their mark at the end of the title's row. */
+.ovw {
+  gap: var(--nv-card-gap);
+}
+@media (min-width: 1025px) {
+  .ovw > .nv-page__head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .ovw .nv-page__guides:not([open]) {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: end;
+    width: auto;
+    margin: 0;
+  }
+  .ovw .nv-page__guides:not([open]) > summary::after {
+    display: none;
+  }
+  .ovw .nv-page__guides:not([open]) > summary > :not(.nv-page__guides-icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.cnl-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--nv-card-gap);
+}
+/* Nothing waits: the month takes the whole width. */
+.cnl-top:not(:has(> .ovw-todo .own-todo__body > *)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cnl-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--nv-card-gap);
+}
+
+/* ── The hero: the figure in ink on its own ground, the facts at its right, the curve under them. */
+.cnl-hero {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.cnl-hero__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nv-space-6);
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-3);
+  color: var(--nv-ink-muted);
+}
+.cnl-hero__figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cnl-hero__value {
+  font-size: var(--nv-text-hero);
+  line-height: var(--nv-text-hero-leading);
+  letter-spacing: var(--nv-text-hero-tracking);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--nv-ink);
+}
+.cnl-hero__facts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--nv-space-2);
+  text-align: right;
+}
+.cnl-hero__facts p {
+  margin: 0;
+}
+.cnl-hero__facts b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cnl-hero__goal {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.cnl-hero__goal .nv-meter {
+  width: 120px;
+}
+.cnl-hero__unread {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  color: inherit;
+  text-decoration: none;
+}
+.cnl-hero__unread:hover {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cnl-hero__note {
+  margin: 0;
+  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 var(--nv-plate-pad);
+  color: var(--nv-ink-muted);
+}
+.cnl-today__name {
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.cnl-today b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+
+/* ── Lyah across the page: her name is the one serif of the content (nuit-pro.md, « Le canal »). */
+.cnl-lyah {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-6);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
+}
+.cnl-lyah__name {
+  margin: 0;
+}
+.cnl-lyah__sign {
+  font-family: var(--nv-font-serif);
+  font-size: var(--nv-text-large-title);
+  line-height: var(--nv-text-large-title-leading);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--nv-agent);
+}
+.cnl-lyah__text {
+  flex: 1;
+  min-width: 0;
+}
+.cnl-lyah__text p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.cnl-lyah__title {
+  font-weight: 500;
+}
+.cnl-lyah__detail {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cnl-lyah__acts {
+  display: flex;
+  flex: none;
+  gap: var(--nv-space-3);
+}
+
+/* ── An amount and its parts: a thin bar, then a line each. */
+.cnl-money__bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-bottom: var(--nv-space-2);
+}
+.cnl-money__part {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 2px;
+  background: var(--_c);
+}
+.cnl-money__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cnl-money__line {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 32px;
+  border-radius: var(--nv-radius-control);
+  font-size: var(--nv-text-callout);
+  cursor: default;
+}
+.cnl-money__line:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.cnl-money__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--_c);
+}
+.cnl-money__label {
+  flex: 1;
+  min-width: 0;
+}
+.cnl-money__line b {
+  font-weight: 600;
+}
+.cnl-money__share {
+  min-width: 44px;
+  text-align: right;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-money__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-callout);
+}
+
+/* ── What the agency runs now: one strip of doors. */
+.cnl-now {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.cnl-now__title {
+  display: none;
+}
+.cnl-now__door {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-width: 0;
+  padding: var(--nv-space-4) var(--nv-plate-pad);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+}
+.cnl-now__door + .cnl-now__door {
+  border-inline-start: 1px solid var(--nv-hairline);
+}
+:is(a, button).cnl-now__door {
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+:is(a, button).cnl-now__door:hover {
+  background: var(--nv-plate-hover);
+}
+.cnl-now__door:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.cnl-now__door > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.cnl-now__door[aria-expanded='true'] > .nv-icon {
+  transform: rotate(180deg);
+}
+.cnl-now__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cnl-now__name {
+  font-size: var(--nv-text-callout);
+  font-weight: 500;
+}
+.cnl-now__state {
+  overflow: hidden;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-now__state[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.cnl-now__state[data-tone='bad'] {
+  color: var(--nv-danger);
+}
+
+/* ── Pour creuser: folded lines in two columns, the one opened takes the whole width. */
+.cnl-dig {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--nv-space-10);
+}
+.cnl-dig__item {
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.cnl-dig__item[open] {
+  grid-column: 1 / -1;
+}
+.cnl-dig .cnl-dig__item > summary {
+  min-height: 46px;
+  padding: 0 var(--nv-space-2) 0 0;
+  border-radius: var(--nv-radius-control);
+}
+.cnl-dig__item .nv-disclosure__title {
+  flex: none;
+  width: 200px;
+  font-weight: 500;
+}
+.cnl-dig__item .nv-disclosure__sum {
+  text-align: start;
+  color: var(--nv-ink-muted);
+}
+.cnl-dig__body {
+  padding: var(--nv-space-2) 0 var(--nv-space-5);
+}
+/* The card is the plate: what a fold holds has none of its own. */
+.cnl-dig__body > .nv-plate {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.cnl-quiet {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+
+@media (max-width: 1024px) {
+  .cnl-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .cnl-hero__head {
+    flex-direction: column;
+    gap: var(--nv-space-1);
+  }
+  .cnl-hero__facts {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .cnl-hero__goal .nv-meter {
+    width: 150px;
+  }
+  /* Said on its own row under the hero (`TodayRow`). */
+  .cnl-hero__today {
+    display: none;
+  }
+  .cnl-lyah {
+    flex-wrap: wrap;
+    gap: var(--nv-space-4);
+  }
+  .cnl-lyah__acts {
+    flex-basis: 100%;
+  }
+  .cnl-lyah__acts .nv-btn {
+    flex: 1;
+    min-height: 48px;
+  }
+  /* The menu's Lyah is one tap away: the band keeps the gesture alone when there is one. */
+  .cnl-lyah__open:not(:only-child) {
+    display: none;
+  }
+  .cnl-money__line {
+    min-height: 40px;
+  }
+  .cnl-now {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    padding: var(--nv-space-4) var(--nv-plate-pad) var(--nv-space-2);
+  }
+  .cnl-now__title {
+    display: block;
+    margin: 0;
+  }
+  .cnl-now__door {
+    min-height: 52px;
+    padding: 0;
+  }
+  .cnl-now__door + .cnl-now__door {
+    border-inline-start: 0;
+    border-top: 1px solid var(--nv-hairline);
+  }
+  .cnl-now__text {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nv-space-3);
+  }
+  .cnl-dig {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cnl-dig .cnl-dig__item > summary {
+    min-height: 52px;
+  }
+  .cnl-dig__item .nv-disclosure__title {
+    width: auto;
+  }
+  .cnl-dig__item .nv-disclosure__sum {
+    text-align: end;
+  }
+}

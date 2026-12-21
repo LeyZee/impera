@@ -1,38 +1,18 @@
 /*
- * « À toi » (ADR 0188, lot 1): one list by level, in the column beside the month. The rows are those of « À faire »
- * (`db-todo__*`); here only the level headings, « Plus tard » and what opens under a line. No bar on the left; red is
- * urgent, amber before tonight, plain the rest. One neon: the first urgent line.
+ * « À toi » (ADR 0188, lot 1): one list, urgent first, beside the month. The rows are those of « À faire »
+ * (`db-todo__*`); here only the level's word, « Plus tard » and what opens under a line. No bar on the left, no light:
+ * red is urgent, amber before tonight, plain the rest.
  */
 .inb {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.inb__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.inb__level {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-}
-.inb__level[data-level='urgent'] {
-  color: var(--nv-danger);
-}
-.inb__level[data-level='today'] {
-  color: var(--nv-warning);
-}
 .inb__level-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-}
-.inb__hint {
-  font-weight: 400;
-  color: var(--nv-ink-faint);
 }
 .inb__line {
   display: flex;
@@ -54,21 +34,72 @@
 .inb__go--open {
   transform: rotate(90deg);
 }
-/* The first urgent line holds the screen's one neon: its title, which inherits the line's ink. */
-.inb__item[data-neon] {
-  color: var(--nv-neon-ink);
+/* The level in a word at the line's right: urgent is a flat red, never a glow; due today, plain amber words. */
+.inb__when {
+  padding: var(--nv-space-1) var(--nv-space-2);
+  border-radius: var(--nv-radius-xs);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 600;
+  color: var(--nv-warning);
 }
-.inb__later {
-  flex: none;
-  min-height: 44px;
-  color: var(--nv-ink-faint);
+.inb__when[data-level='urgent'] {
+  color: var(--nv-void);
+  background: var(--nv-danger);
+}
+/* « Plus tard » takes the chevron's place: under the pointer or the keyboard, always under a finger. */
+.inb__line {
+  position: relative;
+}
+.inb__line .inb__later {
+  position: absolute;
+  inset-block-start: calc(50% - 17px);
+  inset-inline-end: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+  background: none;
+  box-shadow: none;
+}
+.inb__line .inb__later:hover {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
+@media (hover: hover) {
+  .inb__line:not(:hover, :focus-within) .inb__later {
+    opacity: 0;
+  }
+}
+.inb__line[data-later]:is(:hover, :focus-within) .db-todo__go {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .inb__line[data-later] .db-todo__go {
+    visibility: hidden;
+  }
+}
+/* The card is narrow beside the month: a line says its title and one detail, and the whole of it is the way in. */
+.inb :is(.db-todo__dot, .db-todo__where, .db-todo__who, .db-todo__detail ~ .db-todo__detail) {
+  display: none;
+}
+.inb .db-todo__row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.inb .db-todo__detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.inb .db-todo__go {
+  grid-column: 3;
+  margin-top: 0;
 }
 .inb__menu {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
-  padding: 0 var(--nv-space-3) var(--nv-space-2) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+  padding: 0 var(--nv-space-3) var(--nv-space-2) var(--nv-space-3);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
@@ -82,7 +113,7 @@
 }
 .inb__inside {
   min-width: 0;
-  padding: 0 0 var(--nv-space-3) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+  padding: 0 0 var(--nv-space-3) var(--nv-space-3);
 }
 /* On a phone what opens takes the line's whole width: the indent would push it past the plate. */
 @media (max-width: 720px) {

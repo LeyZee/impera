@@ -9,7 +9,6 @@ import type { JSX, ReactNode } from 'react';
 export interface DigItem {
   readonly key: string;
   readonly title: string;
-  readonly icon: ReactNode;
   /** The answer without opening, one line; null when the card has nothing to say yet. */
   readonly answer: string | null;
   /** What the quiet line says while the card has nothing to say. */
@@ -32,14 +31,14 @@ export function Dig({
   return (
     <>
       {speaking.length === 0 ? null : (
-        <div className="nv-plate own-dig">
+        <div className="cnl-dig">
           {speaking.map((item) => {
             const open = opened.has(item.key);
             return (
               <details
                 key={item.key}
                 id={`creuser-${item.key}`}
-                className="nv-disclosure own-dig__item"
+                className="nv-disclosure cnl-dig__item"
                 open={open}
                 onToggle={(event) => {
                   const now = event.currentTarget.open;
@@ -47,23 +46,17 @@ export function Dig({
                 }}
               >
                 <summary>
-                  <span className="own-dig__icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span className="own-dig__text">
-                    <span className="nv-disclosure__title">{item.title}</span>
-                    <span className="own-dig__answer-m">{item.answer}</span>
-                  </span>
-                  <span className="nv-disclosure__sum own-dig__answer">{item.answer}</span>
+                  <span className="nv-disclosure__title">{item.title}</span>
+                  <span className="nv-disclosure__sum">{item.answer}</span>
                 </summary>
-                {open ? <div className="own-dig__body">{item.body()}</div> : null}
+                {open ? <div className="cnl-dig__body">{item.body()}</div> : null}
               </details>
             );
           })}
         </div>
       )}
       {silent.length === 0 ? null : (
-        <p className="own-quiet">
+        <p className="cnl-quiet">
           {/* One sentence, one face (L01-41). */}
           Se montreront quand ils auront de quoi dire : {silent.map((item) => item.silent).join(', ')}.
         </p>
