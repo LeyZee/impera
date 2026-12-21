@@ -28,7 +28,7 @@
   padding-bottom: 0;
 }
 .mca-row > .nv-dot {
-  margin-top: 7px;
+  margin-top: var(--nv-space-2);
 }
 .mca-row__name {
   margin: 0;
@@ -36,7 +36,7 @@
   overflow-wrap: anywhere;
 }
 .mca-row__meta {
-  margin: 2px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
@@ -102,7 +102,7 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
-  margin: 0 0 2px;
+  margin: 0 0 var(--nv-space-1);
 }
 .mca-group__sensitive {
   color: var(--nv-warning);
@@ -127,7 +127,7 @@
   min-width: 0;
   display: block;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   font-family: var(--nv-font-mono, ui-monospace, monospace);
   font-size: var(--nv-text-footnote);
   overflow-wrap: anywhere;

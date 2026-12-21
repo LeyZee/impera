@@ -116,12 +116,10 @@ export function EntriesPage({
           : 'Un malus, toujours avec son motif. Les primes et les ajustements sont donnés par le propriétaire.'
       }
       tabs={<PayNav user={user} period={period} />}
-      actions={
-        <>
-          {period === null ? null : (
-            <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
-          )}
-        </>
+      controls={
+        period === null ? undefined : (
+          <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
+        )
       }
     />
   );

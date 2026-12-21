@@ -1,0 +1,7 @@
+# 2026-12-21 — Refonte Nuit pro, lot 8 : Paie et Réglages — refonte
+Fait : la période de Paie se lit au même endroit que sur le Dashboard, à gauche sous le titre et les onglets (Quinzaine, Primes et malus, Objectifs, Factures). Réglages : sur PC, ses quatre groupes sont des onglets comme partout, et les écrans du groupe une liste à gauche de celui qui est ouvert ; au téléphone, la liste des groupes puis l'écran seul avec son retour, jamais deux barres qui défilent. Les adresses ne changent pas. Un titre de carte est un cran sous celui de son écran. Facturation : l'ambre reste au seul avertissement, ce qui manque est dit à l'encre, et la case blanche du logo n'apparaît qu'avec un logo. Un état vide dans une carte s'aligne sur son texte. Icônes dessinées à la main et flèches tapées au clavier remplacées par le dictionnaire ; espaces, graisses et rayons aux jetons de Nuit pro.
+Pas fait : `my-figures.css` et les écrans du chatteur (lot 9) ; les pictogrammes des moyens de versement restent dessinés (pas d'équivalent au dictionnaire).
+Décisions : aucune nouvelle (ADR 0179). Réglages en onglets de groupes : constat de l'audit du 21/12, forme donnée par Design.
+Découvertes : le rayon de `.nv-note` (brique commune) dépasse celui des cartes ; à passer dans la brique, extension à republier.
+Candidats à suppression : aucun.
+Vérifié : tests web de Paie, Réglages et de la coque ; captures Nuit et Jour, PC et téléphone, de 17 vues sur la pile de recette inventée, et 5 fenêtres ouvertes.

@@ -19,6 +19,7 @@ import { GUIDES, isDashboardProvider, type DashboardProvider } from './guide';
 import { checkedAgo, dotOf, dotOfNext, leadOf, shortStateOf, verifyNotice } from './view';
 
 import './services.css';
+import { Icon } from '@/shell/Icon';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /** The list refreshes on its own: a key revoked while the page is open turns red without a reload. */
@@ -490,7 +491,7 @@ function NextButton({
   if (next.kind === 'top_up') {
     return guide.topUpUrl === null ? null : (
       <a className="nv-btn nv-btn--neon" href={guide.topUpUrl} target="_blank" rel="noreferrer">
-        Recharger ↗
+        Recharger <Icon name="openOutside" size={16} />
       </a>
     );
   }

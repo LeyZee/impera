@@ -93,6 +93,13 @@
   background: var(--nv-warning);
 }
 
+/* A finger on a wide screen keeps its 44 px. */
+@media (pointer: coarse) {
+  .sx-nav__item {
+    min-height: 44px;
+  }
+}
+
 /* Phone and narrow windows: the list becomes a row of chips held under the tabs, that scrolls sideways and shows it
    does (the last chip is cut by the fade). */
 @media (max-width: 1023px) {

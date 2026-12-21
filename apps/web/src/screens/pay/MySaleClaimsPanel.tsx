@@ -80,9 +80,6 @@ export function MySaleClaimsPanel(): JSX.Element | null {
               setAsking(true);
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="py-claims__icon">
-              <path d="M8 2.5 9.6 6l3.9.4-2.9 2.6.8 3.8L8 10.9l-3.4 1.9.8-3.8L2.5 6.4 6.4 6z" />
-            </svg>
             Signaler un shift
           </button>
           {blocked === null ? null : <p className="tm-hint">{blocked}</p>}

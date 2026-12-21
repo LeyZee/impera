@@ -10,6 +10,7 @@ import { Reauth } from './Reauth';
 import { addBot, fetchOverview, listen, replaceToken } from './api';
 import { initials, knownChatIds, looksLikeToken, newChats, suggestedUsername } from './model';
 
+import { Icon } from '@/shell/Icon';
 import { Empty } from '@/shell/states';
 
 /** `add`: the three steps. `listen`: make a known bot admin of one more channel (step 3). `replace`: a new token. */
@@ -71,9 +72,7 @@ export function BotSheet({
           </ol>
         )}
         <button type="button" className="nv-close" aria-label="Fermer" onClick={onClose}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
+          <Icon name="close" />
         </button>
       </div>
       {step === 1 ? (
@@ -176,7 +175,7 @@ function CreateStep({ onNext }: { onNext: () => void }): JSX.Element {
       </ol>
       <div className="tg-sheet__actions">
         <a className="nv-btn nv-btn--soft" href="https://t.me/BotFather" target="_blank" rel="noreferrer">
-          Ouvrir @BotFather ↗
+          Ouvrir @BotFather <Icon name="openOutside" size={16} />
         </a>
         <span className="tg-grow" />
         <button type="button" className="nv-btn nv-btn--neon" onClick={onNext}>
@@ -322,7 +321,9 @@ function TokenStep({
           <span>{check.message}</span>
         ) : (
           <>
-            <span className="tg-ok">✓</span>
+            <span className="tg-ok">
+              <Icon name="done" size={16} />
+            </span>
             <span>
               <b>{check.bot.displayName}</b> <span className="tg-hint tg-mono">@{check.bot.username}</span>
               <br />
@@ -448,7 +449,7 @@ function ListenStep({
           target="_blank"
           rel="noreferrer"
         >
-          Ouvrir dans Telegram ↗
+          Ouvrir dans Telegram <Icon name="openOutside" size={16} />
         </a>
         <span className="tg-grow" />
         <button type="button" className="nv-btn nv-btn--neon" disabled={found.length === 0} onClick={onDone}>

@@ -12,7 +12,7 @@ import { useState, type JSX } from 'react';
 import { GoalDialog, TiersDialog } from './GoalForms';
 import { PayNav } from './PayNav';
 import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, usePayNames, useShownPeriod } from './data';
-import { Gauge, GoalTicks, Loading, LockIcon, PeriodArrows, Unreachable } from './parts';
+import { Gauge, GoalTicks, Loading, PeriodArrows, Unreachable } from './parts';
 
 import { usePayPeriod } from '@/payroll/api';
 import {
@@ -39,6 +39,7 @@ import { LevelsPanel } from '@/rewards/LevelsPanel';
 import '@/scheduling/scheduling.css';
 import { longDay } from '@/scheduling/time';
 import '@/screens/team/team.css';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -90,7 +91,7 @@ export function GoalsPage({
       tabs={<PayNav user={user} period={period} />}
       {...(period === null
         ? {}
-        : { actions: <PeriodArrows period={period} current={current} onPeriod={onPeriod} named /> })}
+        : { controls: <PeriodArrows period={period} current={current} onPeriod={onPeriod} named /> })}
     />
   );
 
@@ -201,7 +202,7 @@ export function GoalsPage({
                   </p>
                 ) : (
                   <p className="py-quiet py-lock">
-                    <LockIcon />
+                    <Icon name="locked" />
                     <span>
                       Close{zone === null ? '' : ` le ${momentAt(closing.closedAt, zone)}`} : l’objectif de
                       cette quinzaine ne change plus.

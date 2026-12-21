@@ -22,6 +22,7 @@ import { DayField } from '@/scheduling/DayField';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { inputOf, minuteOfInput } from '@/scheduling/time';
 import { backupStatusQuery } from '@/screens/dashboard/backups';
+import { Icon } from '@/shell/Icon';
 
 const STEP_TITLES = ['Compte rendu', 'Vérifier'] as const;
 
@@ -214,9 +215,7 @@ export function RestoreTestDialog({ onClose }: { onClose: () => void }): JSX.Ele
             )}
           </div>
           <button type="button" className="nv-close" aria-label="Fermer" disabled={busy} onClick={close}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
+            <Icon name="close" />
           </button>
         </header>
 

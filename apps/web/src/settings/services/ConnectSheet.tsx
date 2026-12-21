@@ -8,6 +8,7 @@ import { connectKey, ReauthRequired, saveSettings, showError, type ShownError } 
 import { GUIDES, type DashboardProvider } from './guide';
 import { nextAfter, normalizeKey } from './view';
 
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 
 /** After the password, the key field is new and empty: the message says to paste the key again. */
@@ -30,19 +31,7 @@ interface ConnectSheetProps {
   readonly onFinish: (next: DashboardProvider | null) => void;
 }
 
-const CHECK = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
+const CHECK = <Icon name="done" />;
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -197,9 +186,7 @@ export function ConnectSheet({
       disabled={isBusy}
       onClick={close}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="m4 4 8 8M12 4l-8 8" />
-      </svg>
+      <Icon name="close" />
     </button>
   );
 
@@ -252,7 +239,8 @@ export function ConnectSheet({
         ) : null}
         {isReplace ? (
           <a className="nv-btn sv-btn--quiet" href={guide.console.url} target="_blank" rel="noreferrer">
-            L’ancienne clé ne sert plus : supprime-la chez {guide.vendor} ↗
+            L’ancienne clé ne sert plus : supprime-la chez {guide.vendor}{' '}
+            <Icon name="openOutside" size={16} />
           </a>
         ) : null}
         <div className="sv-foot">
@@ -327,7 +315,7 @@ export function ConnectSheet({
                   setIsConsoleOpening(true);
                 }}
               >
-                {guide.console.label} ↗
+                {guide.console.label} <Icon name="openOutside" size={16} />
               </a>
             </div>
           ) : null}

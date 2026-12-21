@@ -71,7 +71,7 @@
   transform: translateY(-1px);
 }
 .bk-strip > .bk-dot {
-  margin-top: 4px;
+  margin-top: var(--nv-space-1);
 }
 .bk-strip__body {
   min-width: 0;
@@ -116,7 +116,7 @@
 .bk-validity {
   margin: 0;
   align-self: flex-start;
-  padding: 4px 12px;
+  padding: var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -197,12 +197,12 @@
   }
 }
 .bk-dialog {
-  --_radius: var(--nv-radius-xl);
+  --_radius: var(--nv-radius-card);
   width: 100%;
   max-width: 540px;
   max-height: calc(100% - 8px);
   overflow: auto;
-  border-radius: var(--nv-radius-xl);
+  border-radius: var(--nv-radius-card);
   padding: var(--nv-space-5);
   display: flex;
   flex-direction: column;
@@ -250,7 +250,7 @@
 .bk-progress li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   transition: color var(--nv-dur-slow) var(--nv-ease-out);
 }
 .bk-progress__num {
@@ -284,7 +284,7 @@
 .bk-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .bk-field .nv-field__control {

@@ -67,7 +67,7 @@
   font-size: var(--nv-text-hero);
   line-height: var(--nv-text-hero-leading);
   letter-spacing: var(--nv-text-hero-tracking);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 /* A long amount (« 266 331,73 € ») shrinks to the width it has, and its block takes the whole row. */
@@ -103,7 +103,7 @@
 .py-fig {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .py-fig__label {
@@ -121,7 +121,7 @@
   gap: var(--nv-space-2);
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 680;
+  font-weight: 600;
   white-space: nowrap;
 }
 .py-fig__note {
@@ -132,17 +132,17 @@
   text-wrap: pretty;
 }
 .py-fig .nv-gauge {
-  margin: 4px 0 2px;
+  margin: var(--nv-space-1) 0 var(--nv-space-1);
 }
 
 /* The split of the sales: the design system's bar and legend (`nv-split`, `nv-legend`), the legend on one line. */
 .py-salesplit {
-  margin: 4px 0 2px;
+  margin: var(--nv-space-1) 0 var(--nv-space-1);
 }
 .py-legend {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 2px var(--nv-space-3);
+  gap: var(--nv-space-1) var(--nv-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -152,7 +152,7 @@
 @media (max-width: 640px) {
   .py-fold.nv-disclosure > summary {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: var(--nv-space-1);
   }
   .py-fold .nv-disclosure__title {
     flex: 1;
@@ -172,7 +172,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--nv-space-4);
-  padding: var(--nv-space-1) 14px var(--nv-space-2);
+  padding: var(--nv-space-1) var(--nv-space-4) var(--nv-space-2);
 }
 
 /* ── The members of the period ── */
@@ -311,7 +311,7 @@
   justify-content: space-between;
   gap: var(--nv-space-3);
   padding: var(--nv-space-4) var(--nv-space-5);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
@@ -329,7 +329,7 @@
 }
 .py-account {
   padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-2);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -340,11 +340,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px var(--nv-space-2);
+  gap: var(--nv-space-1) var(--nv-space-2);
   margin: 0 0 var(--nv-space-2);
 }
 .py-account__name {
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-account__where {
   color: var(--nv-ink-faint);
@@ -374,7 +374,7 @@
   align-items: baseline;
   gap: var(--nv-space-3);
   min-height: 30px;
-  padding: 4px 0;
+  padding: var(--nv-space-1) 0;
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
 }
@@ -407,7 +407,7 @@
 .py-flow > li.py-flow__end .py-flow__label,
 .py-flow > li.py-flow__end .py-flow__amount {
   color: var(--nv-ink);
-  font-weight: 680;
+  font-weight: 600;
 }
 .py-flow > li.py-flow__end::before {
   background: var(--nv-ink);
@@ -434,8 +434,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--nv-space-3);
-  padding: 9px var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-2) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .py-lines > div:hover {
@@ -477,7 +477,7 @@
 .py-lines .py-lines__total dd {
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .py-lines .py-lines__carry dd,
 .py-lines .py-lines__carry dt > span {
@@ -485,7 +485,7 @@
 }
 .py-lines .py-lines__pay dt,
 .py-lines .py-lines__pay dd {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .py-dialog__foot {
@@ -501,7 +501,7 @@
 .py-rules {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px var(--nv-space-4);
+  gap: var(--nv-space-2) var(--nv-space-4);
   margin: 0;
   padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-3);
   font-size: var(--nv-text-footnote);
@@ -536,7 +536,7 @@
 }
 .py-form textarea.nv-field__control {
   min-height: 72px;
-  padding-top: 10px;
+  padding-top: var(--nv-space-3);
   resize: none;
 }
 .py-chiprow {
@@ -556,7 +556,7 @@
 .py-recap {
   margin: 0;
   padding: var(--nv-space-4) var(--nv-space-5);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   font-size: var(--nv-text-callout);
@@ -564,7 +564,7 @@
   text-wrap: pretty;
 }
 .py-recap b {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* ── Relevés: the periods ── */
@@ -589,7 +589,7 @@
   margin-inline: calc(-1 * var(--nv-space-3));
   padding: var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: none;
   color: inherit;
   font: inherit;
@@ -599,7 +599,7 @@
 .py-period__name {
   display: block;
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-period__sub {
   display: block;
@@ -614,7 +614,7 @@
   align-items: flex-end;
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
-  font-weight: 680;
+  font-weight: 600;
   white-space: nowrap;
 }
 .py-period__amount small {
@@ -636,12 +636,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-1) var(--nv-space-2);
-  margin-bottom: 2px;
+  margin-bottom: var(--nv-space-1);
 }
 .py-period__go {
   width: 8px;
   height: 8px;
-  margin-right: 4px;
+  margin-right: var(--nv-space-1);
   border-right: 1.5px solid var(--nv-ink-faint);
   border-bottom: 1.5px solid var(--nv-ink-faint);
   transform: rotate(-45deg);
@@ -675,7 +675,7 @@
   align-items: start;
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -685,7 +685,7 @@
 .py-entry__main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .py-entry__who {
@@ -694,7 +694,7 @@
   align-items: center;
   gap: var(--nv-space-2);
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-entry__why {
   margin: 0;
@@ -717,7 +717,7 @@
 .py-entry__amount {
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
-  font-weight: 680;
+  font-weight: 600;
   white-space: nowrap;
 }
 .py-entry[data-cancelled='true'] {
@@ -761,7 +761,7 @@
   margin: 0;
   font-size: var(--nv-text-title-1);
   line-height: var(--nv-text-title-1-leading);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .py-goal__value small {
@@ -797,7 +797,7 @@
   content: '';
   width: 1.5px;
   height: 6px;
-  margin-bottom: 2px;
+  margin-bottom: var(--nv-space-1);
   background: var(--nv-ink-faint);
 }
 .py-ticks li[data-reached='true'] {
@@ -818,9 +818,9 @@
 .py-tier {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   transition:
@@ -841,7 +841,7 @@
   margin: 0;
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 680;
+  font-weight: 600;
 }
 .py-tier__at {
   margin: 0;
@@ -910,7 +910,7 @@
 .py-tierrow__field:has(.py-tierrow__suffix) .nv-field__control,
 .py-money .nv-field__control {
   width: 100%;
-  padding-right: 30px;
+  padding-right: var(--nv-space-8);
 }
 .py-tierrow__suffix,
 .py-money__sign {
@@ -1002,7 +1002,7 @@
 .py-hold__link:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-  border-radius: var(--nv-radius-xs);
+  border-radius: var(--nv-radius-control);
 }
 .py-mehero__top {
   display: flex;
@@ -1016,7 +1016,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
@@ -1026,7 +1026,7 @@
 }
 .py-left__title {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-left__text {
   margin: 0;
@@ -1057,7 +1057,7 @@
   display: block;
   height: var(--py-h, 18px);
   width: var(--py-w, 100%);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: py-breathe var(--nv-dur-breathe) var(--nv-ease-in-out) infinite alternate;
 }
@@ -1121,7 +1121,7 @@
 .py-member__open:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-  border-radius: var(--nv-radius-xs);
+  border-radius: var(--nv-radius-control);
 }
 
 /* A statement opened: its name and amount on top, its gestures at the bottom, only the path of the money scrolls in
@@ -1188,7 +1188,7 @@
 
 /* Commissions: the period the hero's amount is for, beside its stage. */
 .py-mehero__period {
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-mehero__top {
   justify-content: flex-start;
@@ -1227,13 +1227,13 @@
   align-items: start;
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .py-held__main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .py-held__who {
@@ -1263,7 +1263,7 @@
 }
 .py-held__amount {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .py-held__acts {
   display: flex;
@@ -1450,7 +1450,7 @@
 .py-give__counts {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1567,15 +1567,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2) var(--nv-space-3);
-}
-.py-claims__icon {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 /* One shift a line (Design, #1026): its day and hours first, never cut; the tick on the one chosen. */
 .py-claims__when {

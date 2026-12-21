@@ -161,11 +161,7 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
         action="Remplir"
         onChange={onStart}
       >
-        <div className="bf-paper bf-paper--logo">
-          <p className="bf-paper__none">
-            Facultatif : sans logo, la facture imprime la raison sociale seule.
-          </p>
-        </div>
+        <p className="tm-hint">Facultatif : sans logo, la facture imprime la raison sociale seule.</p>
       </Card>
     </>
   );
@@ -265,14 +261,16 @@ function Cards({
           onChange(CARDS.logo);
         }}
       >
-        <div className="bf-paper bf-paper--logo">
-          {logo === null ? (
-            <p className="bf-paper__none">Aucun logo : la facture imprime la raison sociale seule.</p>
-          ) : (
-            <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
-          )}
-        </div>
-        {logo === null ? null : <p className="tm-hint nv-num">{logoLine(logo)}</p>}
+        {logo === null ? (
+          <p className="tm-hint">Aucun logo : la facture imprime la raison sociale seule.</p>
+        ) : (
+          <>
+            <div className="bf-paper bf-paper--logo">
+              <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
+            </div>
+            <p className="tm-hint nv-num">{logoLine(logo)}</p>
+          </>
+        )}
         {warning === null ? null : <p className="tm-warn">{warning}</p>}
       </Card>
       <LegalCards

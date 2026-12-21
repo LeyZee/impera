@@ -8,11 +8,11 @@
   padding: var(--nv-plate-pad);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--nv-space-4);
 }
 .aib-card__head {
   display: flex;
-  gap: 14px;
+  gap: var(--nv-space-4);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -21,21 +21,21 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 
 .aib-figures {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .aib-figure {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border-radius: var(--nv-radius-md, 14px);
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-4) var(--nv-space-4);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 4%, transparent);
 }
 .aib-figure dt {
@@ -45,7 +45,7 @@
 .aib-figure dd {
   margin: 0;
   font-size: var(--nv-text-title-2);
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .aib-figure__note {
@@ -71,10 +71,10 @@
 }
 .aib-amount__input.nv-field__control {
   height: 56px;
-  padding-right: 48px;
+  padding-right: var(--nv-space-12);
   font-size: var(--nv-text-title-2);
   line-height: 1;
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .aib-amount__sign {
@@ -93,8 +93,8 @@
 
 .aib-consequence {
   margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--nv-radius-sm, 10px);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-footnote);
 }
 .aib-consequence[data-tone='warn'] {
@@ -121,7 +121,7 @@
     bottom: calc(1px - var(--nv-plate-pad));
     z-index: 1;
     margin: 0 calc(1px - var(--nv-plate-pad)) calc(1px - var(--nv-plate-pad));
-    border-radius: 0 0 calc(var(--nv-radius-lg) - 1px) calc(var(--nv-radius-lg) - 1px);
+    border-radius: 0 0 calc(var(--nv-radius-card) - 1px) calc(var(--nv-radius-card) - 1px);
     padding: var(--nv-space-3) var(--nv-plate-pad) var(--nv-plate-pad);
     background: var(--nv-glass-thick);
     backdrop-filter: blur(18px) saturate(1.4);
