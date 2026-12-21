@@ -133,7 +133,7 @@ describe('useCountScreens (ADR 0200)', () => {
   });
 });
 
-describe('« Les écrans que tu ouvres »', () => {
+describe('« Tes écrans ouverts »', () => {
   const panel = () =>
     render(
       <QueryClientProvider client={new QueryClient()}>
