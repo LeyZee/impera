@@ -139,7 +139,7 @@ describe('createAlertTester (P4-01)', () => {
     const off = tester({ hasKey: false });
     const unreachable = await off.tester.test({ creatorId: LINA, alert, message: 'une vidéo perso ?' });
     expect(unreachable).toMatchObject({ keywords: ['vidéo perso'], phraseMatched: null });
-    expect(unreachable.reason).toContain('Réglages › Modèles IA');
+    expect(unreachable.reason).toContain('Réglages › Modèles et budget');
     expect(off.inputs).toHaveLength(0);
 
     const failed = await tester({ fails: 'all_models_failed' }).tester.test({

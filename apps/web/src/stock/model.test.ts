@@ -134,7 +134,7 @@ describe('a coffre without a rhythm (recette L02-11)', () => {
     const headline = headlineOf(stock, NOW);
     expect(headline.tone).toBe('warn');
     expect(headline.title).toBe('Aucun rythme réglé');
-    expect(headline.lead).toContain('onglet Tournage');
+    expect(headline.lead).toContain('onglet Semaine');
     expect(headline.lead).toContain('Rien en stock');
     expect(paceOf(category({ category: 'feed_video', mode: 'bonus' }), false)).toBe('Rythme à régler');
   });

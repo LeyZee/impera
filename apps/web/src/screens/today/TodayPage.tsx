@@ -410,9 +410,9 @@ function Hero({
           <Link
             to="/suivi"
             className={`nv-btn ${report.kind === 'due' || toTake || !suiviCalls ? 'nv-btn--soft' : 'nv-btn--neon'}`}
-            aria-label={waiting === 0 ? 'Ouvrir Suivi' : `Ouvrir Suivi, ${String(waiting)} à traiter`}
+            aria-label={waiting === 0 ? 'Ouvrir Messages' : `Ouvrir Messages, ${String(waiting)} à traiter`}
           >
-            Ouvrir Suivi
+            Ouvrir Messages
             {waiting === 0 ? null : (
               <span className="td-suivi__count nv-num" aria-hidden="true">
                 {waiting} à traiter
@@ -518,11 +518,11 @@ function noteOf(state: Exclude<DayState, { kind: 'none' | 'later' }>, zone: stri
   const { shift } = state;
   switch (state.kind) {
     case 'on':
-      return 'Les passations qu’on te confie arrivent dans Suivi.';
+      return 'Les passations qu’on te confie arrivent dans Messages.';
     case 'ended':
-      return 'Ton shift est fini. Les passations qu’on t’a confiées restent dans Suivi.';
+      return 'Ton shift est fini. Les passations qu’on t’a confiées restent dans Messages.';
     case 'soon':
-      return `Ton shift commence à ${clockAt(shift.startsAt, zone)}. Les passations qu’on te confie arrivent dans Suivi.`;
+      return `Ton shift commence à ${clockAt(shift.startsAt, zone)}. Les passations qu’on te confie arrivent dans Messages.`;
   }
 }
 

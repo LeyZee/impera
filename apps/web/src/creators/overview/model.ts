@@ -86,10 +86,17 @@ export function requestOf(
 
 /**
  * « 3, dont 1 urgent » from « À traiter » (the same count as Suivi): the line's label already says « À traiter », its
- * value does not say it twice (recette 11/11, ADM-12).
+ * value does not say it twice (recette 11/11, ADM-12). With nothing to decide but fans who wait for an answer, it
+ * says them: never « Rien » beside a menu that counts them (audit des dashboards, 21/12).
  */
-export function todosOf(count: CreatorTodoCount | undefined): { readonly text: string; readonly tone: Tone } {
-  if (count === undefined || count.todos === 0) return { text: 'Rien', tone: 'calm' };
+export function todosOf(
+  count: CreatorTodoCount | undefined,
+  unanswered = 0,
+): { readonly text: string; readonly tone: Tone } {
+  if (count === undefined || count.todos === 0) {
+    if (unanswered === 0) return { text: 'Rien', tone: 'calm' };
+    return { text: `${String(unanswered)} ${unanswered > 1 ? 'fans' : 'fan'} sans réponse`, tone: 'warn' };
+  }
   const text = String(count.todos);
   if (count.grave === 0) return { text, tone: 'warn' };
   return { text: `${text}, dont ${String(count.grave)} urgent${count.grave > 1 ? 's' : ''}`, tone: 'bad' };

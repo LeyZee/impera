@@ -44,12 +44,15 @@ export function creatorLinesOf({
   overview,
   creators,
   todos,
+  unanswered = () => 0,
   now,
 }: {
   insights: Pick<AgencyInsights, 'creators' | 'byCreator' | 'objectives'>;
   overview: readonly CreatorOverview[] | undefined;
   creators: readonly CreatorSummary[] | undefined;
   todos: readonly CreatorTodo[] | undefined;
+  /** Her fans « sans réponse », as the menu counts them. */
+  unanswered?: (creatorId: string) => number;
   now: Date;
 }): CreatorLine[] {
   const names = new Map(insights.creators.map((one) => [one.creatorId, one.name] as const));
@@ -77,7 +80,15 @@ export function creatorLinesOf({
           : shortWord(
               agentStateOf(card, summary?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, now),
             ),
-      waiting: todos === undefined ? null : todos.filter((todo) => todo.creatorId === one.creatorId).length,
+      // The two counts overlap (a fan to answer may already be a line to handle): the larger, never their sum, and
+      // never 0 while fans wait (audit des dashboards, 21/12).
+      waiting:
+        todos === undefined
+          ? null
+          : Math.max(
+              todos.filter((todo) => todo.creatorId === one.creatorId).length,
+              unanswered(one.creatorId),
+            ),
     };
   });
 }

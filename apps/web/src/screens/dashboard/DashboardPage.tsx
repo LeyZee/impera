@@ -26,6 +26,7 @@ import { useAgentModeWriter } from '@/agent/write';
 import { CreatorFace } from '@/creators/CreatorFace';
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
+import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -275,6 +276,7 @@ function Loaded({
   agency: AgencyView | undefined;
 }): JSX.Element {
   const tip = useFloatingTip();
+  const waiting = useWaiting(opensTracking);
   const sales = data.sales?.[period] ?? null;
   // With several creators the chips above name her: the header does not say her name a second time (DASH-03).
   const creators = useCreators().data;
@@ -325,6 +327,7 @@ function Loaded({
       tip={tip}
       globalStop={globalStop}
       opensSettings={forOwner}
+      unanswered={unansweredOf(waiting.data, creatorId)}
     />
   );
   return (

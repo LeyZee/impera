@@ -250,7 +250,7 @@ describe('DashboardPage on the server’s data', () => {
       body: apiDashboard({ todos: [{ ...draft, tone: 'warn', kind: 'awaiting_approval' }] }),
     });
     renderDashboard();
-    fireEvent.click(await screen.findByRole('button', { name: 'À valider dans Suivi : Kévin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'À valider : Kévin' }));
     await waitFor(() => {
       expect(location()).toBe(`/suivi?conversation=${draft.conversationId}`);
     });
@@ -276,7 +276,7 @@ describe('DashboardPage on the server’s data', () => {
     await waitFor(() => {
       expect(headline()).toBe('L’IA qui écrit attend sa clé');
     });
-    expect(screen.getByText(/^Le propriétaire la pose dans Réglages › Modèles IA\./u)).toBeDefined();
+    expect(screen.getByText(/^Le propriétaire la pose dans Réglages › Modèles et budget\./u)).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Poser la clé' })).toBeNull();
   });
 
