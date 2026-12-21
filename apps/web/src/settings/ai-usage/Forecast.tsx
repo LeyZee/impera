@@ -37,7 +37,7 @@ const LINE_NOTES: Readonly<Record<AiSpendLine, string>> = {
   telegram: 'les posts de son canal',
   instagram: 'réponses aux commentaires et veille',
   playground: 'vos essais et les tests de qualité',
-  other: 'les « Essai réel » des Réglages',
+  other: 'les «\u00a0Essai réel\u00a0» des Réglages',
 };
 
 /**

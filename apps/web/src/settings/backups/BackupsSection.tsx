@@ -118,8 +118,8 @@ export function BackupsSection(): JSX.Element {
               diffèrent.
             </li>
             <li>
-              Tu le colles dans « Noter un essai ». Impera le rapproche d’une sauvegarde réussie, et refuse
-              une empreinte qu’il ne connaît pas.
+              Tu le colles dans «&nbsp;Noter un essai&nbsp;». Impera le rapproche d’une sauvegarde réussie, et
+              refuse une empreinte qu’il ne connaît pas.
             </li>
           </ol>
         </details>

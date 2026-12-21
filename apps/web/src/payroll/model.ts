@@ -612,12 +612,12 @@ export function totalsOf(statement: CommissionStatement, you: boolean, payLabelO
   for (const bonus of statement.bonuses)
     rows.push({
       label: 'Prime',
-      note: `« ${bonus.reason} »`,
+      note: `«\u00a0${bonus.reason}\u00a0»`,
       amount: signed(bonus.amountMinor),
       kind: 'line',
     });
   if (statement.penaltiesMinor > 0 || statement.penaltiesRequestedMinor > 0) {
-    const reasons = statement.penalties.map((penalty) => `« ${penalty.reason} »`).join(' · ');
+    const reasons = statement.penalties.map((penalty) => `«\u00a0${penalty.reason}\u00a0»`).join(' · ');
     const capped =
       statement.penaltiesMinor < statement.penaltiesRequestedMinor
         ? `${amountText(statement.penaltiesRequestedMinor, 'EUR')} demandés, plafonnés à ${you ? 'ta' : 'sa'} part plus ${you ? 'tes' : 'ses'} primes : le reste (${amountText(statement.penaltiesRequestedMinor - statement.penaltiesMinor, 'EUR')}) est abandonné, il n’est pas reporté`
@@ -640,7 +640,7 @@ export function totalsOf(statement: CommissionStatement, you: boolean, payLabelO
   for (const adjustment of statement.adjustments)
     rows.push({
       label: 'Ajustement',
-      note: `« ${adjustment.reason} »`,
+      note: `«\u00a0${adjustment.reason}\u00a0»`,
       amount: signed(adjustment.amountMinor),
       kind: adjustment.amountMinor < 0 ? 'minus' : 'line',
     });
@@ -1196,7 +1196,7 @@ function paidAfterTwoCarries(statement: CommissionStatement, ended: boolean): st
 function writtenOffLine(statement: CommissionStatement, ended: boolean): string {
   const owed = amountText(-statement.writtenOffMinor, 'EUR');
   if (statement.status !== 'draft')
-    return `Relevé final sous zéro : les ${owed} encore dus à l’agence sont abandonnés (« Solde abandonné »), rien n’est reporté.`;
+    return `Relevé final sous zéro : les ${owed} encore dus à l’agence sont abandonnés («\u00a0Solde abandonné\u00a0»), rien n’est reporté.`;
   return ended
     ? `Relevé final sous zéro : les ${owed} encore dus à l’agence seront abandonnés une fois le relevé validé, rien ne sera reporté.`
     : `Relevé final sous zéro à ce jour : si la quinzaine finit ainsi, les ${owed} encore dus à l’agence seraient abandonnés.`;

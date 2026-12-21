@@ -352,7 +352,7 @@ function ArchivePanel({ years }: { years: Years }): JSX.Element {
         <About summary="Le PDF de chaque facture et de chaque avoir de la période.">
           Le PDF de chaque facture, facture rectificative et avoir émis sur la période, sous son numéro.
           Dedans, manifeste.csv liste chaque document avec son empreinte, ou la raison de son absence. Une
-          ligne « hébergeurs injoignables » n’abîme rien : relance l’export.
+          ligne «&nbsp;hébergeurs injoignables&nbsp;» n’abîme rien : relance l’export.
         </About>
         <RangeForm
           name="archive"

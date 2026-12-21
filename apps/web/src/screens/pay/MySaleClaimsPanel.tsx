@@ -239,7 +239,7 @@ function ClaimDialog({
             rows={3}
             maxLength={CLAIM_NOTE_MAX}
             value={note}
-            placeholder="Le fan au pseudo en « m », je l’ai chauffé tout le shift, il a acheté le pack juste après."
+            placeholder="Le fan au pseudo en «&nbsp;m&nbsp;», je l’ai chauffé tout le shift, il a acheté le pack juste après."
             onChange={(event) => {
               setNote(event.target.value);
             }}
@@ -302,7 +302,7 @@ function WithdrawDialog({
     <Dialog
       className="py-dialog"
       title="Retirer ton signalement ?"
-      lead={`${claimShiftLine(claim.shift, zone)}. Il reste au journal, marqué « Retiré ».`}
+      lead={`${claimShiftLine(claim.shift, zone)}. Il reste au journal, marqué «\u00a0Retiré\u00a0».`}
       busy={busy}
       onClose={onClose}
     >

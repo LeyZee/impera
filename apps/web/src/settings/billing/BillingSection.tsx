@@ -107,15 +107,11 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
   const missing = <span className="bf-missing">À remplir</span>;
   return (
     <>
-      <div className="nv-note nv-note--warn nv-enter" style={{ '--nv-i': 1 }}>
-        <div className="bf-setup">
-          <p className="nv-note__title">
-            Aucune facture ne part tant que ces réglages ne sont pas enregistrés
-          </p>
-          <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
-            Remplir les réglages
-          </button>
-        </div>
+      <div className="nv-note nv-note--warn bf-setup nv-enter" style={{ '--nv-i': 1 }}>
+        <p className="nv-note__title">Aucune facture ne part tant que ces réglages ne sont pas enregistrés</p>
+        <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
+          Remplir les réglages
+        </button>
       </div>
       <Card
         index={1}
