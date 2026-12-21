@@ -13,6 +13,7 @@
   --_shore: rgba(255, 150, 170, 0.35);
   --_out: #5a434b;
   --_words: #d9c9ce;
+  container-type: inline-size;
   position: relative;
   margin: 0;
   overflow: hidden;
@@ -153,7 +154,10 @@
   }
 }
 
+/* The lit figure is larger than any other of its page: its own scale, whoever writes over the water. */
 .quay__words {
+  --quay-figure: 68px;
+  --quay-figure-long: 56px;
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -180,15 +184,15 @@
 }
 .quay__mark {
   position: absolute;
-  width: 0;
-  border-left: 1px solid var(--nv-ink-faint);
+  width: 1px;
+  background: var(--nv-ink-faint);
   pointer-events: none;
 }
 .quay__mark::before {
   content: '';
   position: absolute;
   top: -6px;
-  left: -7px;
+  left: -6px;
   width: 12px;
   height: 12px;
   border: 3px solid var(--nv-ink);
@@ -234,6 +238,12 @@
   border-radius: 0;
 }
 
+@container (max-width: 720px) {
+  .quay__words {
+    --quay-figure: 52px;
+    --quay-figure-long: 34px;
+  }
+}
 @media (max-width: 720px) {
   .quay__words {
     padding: var(--nv-space-4) var(--nv-space-4) 0;

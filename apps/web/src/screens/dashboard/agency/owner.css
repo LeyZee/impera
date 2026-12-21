@@ -224,6 +224,16 @@
   background: none;
   box-shadow: none;
 }
+/* Inside a card that is the plate already: its lines run from one of its margins to the other. */
+.own-dig--flush {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.own-dig--flush > .own-dig__item > summary,
+.own-dig--flush > .own-dig__item > .own-dig__body {
+  padding-inline: 0;
+}
 .own-quiet {
   margin: 0 4px;
   font-size: var(--nv-text-footnote);

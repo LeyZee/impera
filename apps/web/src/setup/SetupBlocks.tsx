@@ -5,12 +5,26 @@ import { SetupCard } from './SetupCard';
 import { useAgencySetup, useCreatorSetups, useMemberSetups } from './api';
 import { agencyLines, creatorLines, memberLines } from './model';
 
-/** Her « Mise en route » on top of her sheet, the owner's; gone once all is done, or while the read fails. */
-export function CreatorSetupBlock({ creatorId }: { creatorId: CreatorId }): JSX.Element | null {
+/** Her « Mise en route » at the foot of her Aperçu, the owner's; gone once all is done, or while the read fails. */
+export function CreatorSetupBlock({
+  creatorId,
+  open,
+  onToggle,
+}: {
+  creatorId: CreatorId;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+}): JSX.Element | null {
   const setups = useCreatorSetups(true);
   const setup = setups.data?.find((one) => one.creatorId === creatorId);
   if (setup === undefined || isSetupComplete(setup.steps)) return null;
-  return <SetupCard lines={creatorLines(creatorId, setup.steps)} label="Mise en route de la créatrice" />;
+  return (
+    <SetupCard
+      lines={creatorLines(creatorId, setup.steps)}
+      label="Mise en route de la créatrice"
+      slim={{ open, onToggle }}
+    />
+  );
 }
 
 /**

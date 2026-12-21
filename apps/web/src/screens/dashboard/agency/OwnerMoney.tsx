@@ -25,7 +25,7 @@ import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figur
  * that makes 100, and the change against the period compared. Every figure here is said once on the screen.
  */
 
-interface Point {
+export interface Point {
   readonly key: string;
   readonly title: string;
   readonly brief: string;
@@ -36,7 +36,7 @@ interface Point {
 }
 
 /** The period's points from the register's first day, one per day, or one per hour when the period is one day. */
-function pointsOf(insights: AgencyInsights): Point[] {
+export function pointsOf(insights: AgencyInsights): Point[] {
   const oneDay = insights.from === insights.to;
   const raw = oneDay
     ? insights.hourly.map((hour) => ({
@@ -56,7 +56,7 @@ function pointsOf(insights: AgencyInsights): Point[] {
 }
 
 /** The period compared, day for day, as a running total; nothing when the register does not reach back to it. */
-function comparedTotals(insights: AgencyInsights, length: number): number[] | null {
+export function comparedTotals(insights: AgencyInsights, length: number): number[] | null {
   if (insights.from === insights.to || !comparable(insights)) return null;
   const first = firstDrawn(insights);
   const before = insights.previousDays.slice(first, first + length).map((one) => one.revenueMinor);

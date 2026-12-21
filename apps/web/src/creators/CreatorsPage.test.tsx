@@ -12,6 +12,8 @@ import { parsePersonaYaml } from './persona/source';
 import { SCRIPT, viewOf } from './scripts/prepared/fixtures';
 import { CREATOR_GONE } from './search';
 
+import { AGENCY_WEEK } from '@/screens/dashboard/agency/fixture';
+
 /** A version stored at format 2: the draft is the version itself, nothing moved (ADR 0079 § 5). */
 const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });
 
@@ -80,6 +82,9 @@ const card = (creator: typeof ANNA) =>
       }
     : { creatorId: creator.id, mode: 'stop', sales: null, onShift: [], requests: { open: 0, next: null } };
 
+/** Her week as the register tells it: one creator, whoever the test calls. */
+const HER_WEEK = { ...AGENCY_WEEK, creators: AGENCY_WEEK.creators.slice(0, 1) };
+
 /** The creators the list answers (`null`: the list fails), each with the demo persona as her stored one. */
 async function serve(creators: readonly (typeof ANNA)[] | null): Promise<void> {
   const persona = await parsePersonaYaml(demoYaml);
@@ -124,6 +129,8 @@ async function serve(creators: readonly (typeof ANNA)[] | null): Promise<void> {
           alerts: [],
         });
       }
+      // Her month in the register, on her Aperçu: hers alone.
+      if (url.startsWith('/v1/dashboard/agency?')) return json(HER_WEEK);
       return json({}, 404);
     }),
   );
@@ -522,18 +529,26 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Aperçu', 'Fans', 'Lyah', 'Contenu', 'Semaine', 'Persona', 'Compte']);
-    // Aperçu: what waits on her (the Dashboard's rows), Lyah, her fortnight, who is on shift, her week.
-    const todo = await screen.findByRole('region', { name: /À traiter/u });
-    expect(within(todo).getByText('3 conversations à traiter, dont 1 urgente')).toBeDefined();
-    expect(within(todo).getByText('🎥 Feed · Vidéo short en retard')).toBeDefined();
-    // Lyah for her: what her header does not say, her mode, her persona, her Reveal session.
-    expect([...document.querySelectorAll('.ap-rows__row')].map((row) => row.textContent)).toEqual([
-      'ModeCopilote',
-      'PersonaActive',
-      'RevealSession à jour',
+    // Aperçu: her month, what waits on her, her figures, then Lyah, who answers and her week (maquette du 21/12).
+    expect(await screen.findByRole('region', { name: 'Son chiffre d’affaires' })).toBeDefined();
+    expect(screen.getByText('1 846 €', { selector: '.ap-month__figure' })).toBeDefined();
+    const todo = screen.getByRole('region', { name: 'À traiter' });
+    expect(within(todo).getByText('3 conversations à traiter')).toBeDefined();
+    expect(within(todo).getAllByText('Urgent')).toHaveLength(1);
+    expect(within(todo).getByText(/^🎥 Feed · Vidéo short en retard$/u)).toBeDefined();
+    expect([...document.querySelectorAll('.fst dt')].map((one) => one.textContent)).toEqual([
+      'Sa part',
+      'Part de l’agence',
+      'Ventes',
+      'Abonnés actifs',
     ]);
-    expect(screen.getByText('1 846,50 €', { selector: '.ap-figure' })).toBeDefined();
-    expect(screen.getByText('Théo', { selector: '.ap-shift__name' })).toBeDefined();
+    expect([...document.querySelectorAll('.ap-grid h2')].map((title) => title.textContent)).toEqual([
+      'Lyah',
+      'Qui répond à ses fans',
+      'Sa semaine',
+    ]);
+    expect(screen.getByRole('link', { name: 'Ouvrir ses réglages' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Pour creuser' })).toBeDefined();
     // Semaine: one page, her week open, the rest folded.
     fireEvent.click(within(views).getByRole('link', { name: 'Semaine' }));
     await waitFor(() => {
@@ -593,8 +608,9 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Aperçu', 'Fans', 'Contenu', 'Semaine', 'Persona']);
-    // Charles, 12/12: the manager reads her fortnight too.
-    expect(await screen.findByText('1 846,50 €', { selector: '.ap-figure' })).toBeDefined();
+    // The manager reads her money and the agency's part too (Charles, 12/12 and 21/12), not the settings.
+    expect(await screen.findByText('Part de l’agence')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Ouvrir ses réglages' })).toBeNull();
     // No « Mise en route »: the owner's.
     expect(screen.queryByRole('region', { name: 'Mise en route de la créatrice' })).toBeNull();
     // Structures and her made-to-measure prices are the owner's; a manager reads her orders and the envies.
@@ -845,6 +861,39 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
   });
 });
 
+describe('one page per creator (« Oui, une seule page », Charles, 21/12)', () => {
+  it('leads the Dashboard’s address of a creator to her page, for the owner and a manager', async () => {
+    for (const user of [owner, manager]) {
+      await serve([ANNA]);
+      const router = renderAt(user, `/?creatrice=${ANNA.id}`);
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/creatrices');
+        expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
+      });
+      cleanup();
+    }
+  });
+
+  it('says « Pas encore de vente » in the place of her month while the register holds none', async () => {
+    await serve([ANNA]);
+    const answered = vi.mocked(fetch).getMockImplementation();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url.startsWith('/v1/dashboard/agency?'))
+          return Promise.resolve(new Response(JSON.stringify({ ...HER_WEEK, registerSince: null })));
+        if (answered === undefined) throw new Error('serve() answers first');
+        return answered(url, init);
+      }),
+    );
+    renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
+    expect(await screen.findByText('Pas encore de vente')).toBeDefined();
+    // No row of zeros under it.
+    expect(document.querySelector('.fst')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pour creuser' })).toBeNull();
+  });
+});
+
 describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
   const step = (key: string, state: 'done' | 'todo' | 'waiting', note: unknown = null) => ({
     key,
@@ -913,6 +962,9 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     const card = await screen.findByRole('region', { name: 'Mise en route de la créatrice' });
     expect(within(card).getByText('9 sur 10')).toBeDefined();
+    // One line at the foot of the page, until it is unfolded (maquette du 21/12).
+    expect(within(card).queryAllByRole('listitem')).toHaveLength(0);
+    fireEvent.click(within(card).getByRole('button', { name: /^Mise en route/u }));
     expect(within(card).getByText('Les règles de paie de ses comptes')).toBeDefined();
     expect(
       within(card).getByRole('link', { name: 'Régler : Les règles de paie de ses comptes' }),
@@ -920,7 +972,6 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     expect(
       within(card).getByText('1 compte sur 2 · Sans elles, les rapports de fin de shift sont refusés.'),
     ).toBeDefined();
-    fireEvent.click(within(card).getByRole('button', { name: 'Tout voir' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Voir les 9 étapes faites' }));
     // Ten steps under their groups' names (Design, #1213), which are not steps.
     expect(within(card).getAllByRole('listitem')).toHaveLength(10);

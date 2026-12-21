@@ -19,7 +19,7 @@ import {
 import { useEffect, useEffectEvent, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
-import { scopeTo, scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
+import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
 import { CreatorsPage } from './creators/CreatorsPage';
 import { useCreators } from './creators/api';
 import {
@@ -52,7 +52,6 @@ import { AgencyPage } from './screens/dashboard/agency/AgencyPage';
 import {
   agencySelectionOf,
   agencySearch,
-  agentPeriodOf,
   dashboardSearch,
   parseDashboardSearch,
   periodOf,
@@ -205,61 +204,45 @@ const dashboard = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: parseDashboardSearch,
+  // A creator has one page, her sheet (ADR 0200): for the accounts that open it, an address that names her on the
+  // Dashboard leads there. The Dashboard is the whole agency, whatever the selector is set on.
+  beforeLoad: ({ context, search }) => {
+    if (search.creatrice === undefined || !scopesCreators(context.user)) return;
+    const creator = CreatorIdSchema.safeParse(search.creatrice);
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: '/creatrices',
+      search: creatorsSearch('overview', creator.success ? creator.data : null),
+      replace: true,
+    });
+  },
   component: function Dashboard() {
     const { user } = rootRoute.useRouteContext();
     const search = dashboard.useSearch();
     const navigate = dashboard.useNavigate();
     // A link that names her opens her Dashboard, and she is followed from then on (recette 05/11, PRO-28).
     const agency = scopesCreators(user);
-    // Recette navigation 27/11 (A1, choix de Charles : « le filtre ne bouge plus ») : for the accounts with the selector, a
-    // link or a line that names her opens her Dashboard by the address alone; the selector keeps what was chosen, and
-    // the way back returns to the agency's.
     useEffect(() => {
       if (search.creatrice === undefined || agency) return;
       followCreator(search.creatrice);
     }, [search, agency]);
     const rail = railOf(user);
-    const scoped = useScopedCreator(agency);
-    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them, or on
-    // the creator the selector is set on.
+    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them.
     if (agency) {
       const selection = agencySelectionOf(search);
-      const openCreator = (id: string): void => {
-        void navigate({ search: { ...agencySearch(selection), creatrice: id } });
-      };
-      const shown = search.creatrice ?? scoped ?? undefined;
-      if (shown === undefined) {
-        return (
-          <AgencyPage
-            selection={selection}
-            onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
-            onCreator={openCreator}
-            forOwner={user.role === 'owner'}
-            reviewsReports={canOpen(rail, '/equipe')}
-            opensTracking={canOpen(rail, '/suivi')}
-            canAddCreator={user.role === 'owner'}
-          />
-        );
-      }
       return (
-        <DashboardPage
-          period={agentPeriodOf(selection)}
-          onPeriod={() => undefined}
-          onCreator={openCreator}
+        <AgencyPage
+          selection={selection}
+          onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
+          onCreator={(id) => {
+            const creator = CreatorIdSchema.safeParse(id);
+            if (creator.success)
+              void navigate({ to: '/creatrices', search: creatorsSearch('overview', creator.data) });
+          }}
           forOwner={user.role === 'owner'}
           reviewsReports={canOpen(rail, '/equipe')}
           opensTracking={canOpen(rail, '/suivi')}
           canAddCreator={user.role === 'owner'}
-          asked={shown}
-          agency={{
-            selection,
-            onSelection: (next) => void navigate({ search: agencySearch(next), replace: true }),
-            onAgency: () => {
-              scopeTo(null);
-              if (search.creatrice !== undefined) void navigate({ search: agencySearch(selection) });
-            },
-            canOpenSettings: user.role === 'owner',
-          }}
         />
       );
     }
