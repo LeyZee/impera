@@ -1,6 +1,7 @@
 import {
   GuardCodeSchema,
   HandoffCauseSchema,
+  LyahCutKindSchema,
   type LyahCut,
   type LyahCutCount,
   type LyahCutKind,
@@ -42,6 +43,9 @@ const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text
  * said as it is: never hidden, so a new one is seen.
  */
 export function cutCodeLabel(code: string): string {
+  // A cut may carry its own kind among its codes (« handoff »): said as the kind, never as the machine word (audit UI 21/12).
+  const kind = LyahCutKindSchema.safeParse(code);
+  if (kind.success) return CUT_KIND_LABELS[kind.data];
   const cause = HandoffCauseSchema.safeParse(code);
   if (cause.success) return CAUSE_LABELS[cause.data];
   const guard = GuardCodeSchema.safeParse(code);
