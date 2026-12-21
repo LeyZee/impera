@@ -103,12 +103,16 @@
   flex: none;
   color: var(--nv-warning);
 }
-.inb__chores > summary {
-  padding-inline: var(--nv-space-3);
+/* Wider than the list by its inner space, so the opened fold does not clip the rings of its dots. */
+.inb__chores {
   margin-inline: calc(-1 * var(--nv-space-3));
 }
-.inb__chores > .nv-disclosure__body {
-  padding-inline: 0;
+.inb > .inb__chores > summary {
+  padding-inline: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+}
+.inb > .inb__chores > .nv-disclosure__body {
+  padding-inline: var(--nv-space-3);
 }
 /* The hairline parts the paperwork from the list above it; alone under the title, there is nothing to part. */
 .inb__chores:not(:first-child) {

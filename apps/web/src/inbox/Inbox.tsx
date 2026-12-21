@@ -105,7 +105,7 @@ export function Inbox({
           }}
         >
           {!all && hidesToday(more) ? <TodayDot /> : null}
-          {all ? 'Voir moins' : more.length === 1 ? 'Voir l’autre' : `Voir les ${String(more.length)} autres`}
+          {all ? 'Voir moins' : `Voir les ${String(more.length)} autres`}
         </button>
       )}
       {chores.length === 0 ? null : (
