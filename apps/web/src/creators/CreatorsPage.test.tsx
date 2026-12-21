@@ -60,6 +60,7 @@ const card = (creator: typeof ANNA) =>
     ? {
         creatorId: creator.id,
         mode: 'copilot',
+        revealSession: 'valid',
         sales: {
           from: '2026-11-16',
           to: '2026-11-20',

@@ -23,7 +23,7 @@ import { CAUSE_LABELS } from '@/agent/causes';
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { useLyahCuts } from '@/lyah/cuts/api';
-import { cutCodeLines, judgedText } from '@/lyah/cuts/model';
+import { creatorToJudge, cutCodeLines, judgedText } from '@/lyah/cuts/model';
 import { lyahLinesOf, type CreatorLine } from '@/screens/dashboard/agency/creator-lines';
 import {
   moodOf,
@@ -380,13 +380,18 @@ function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
     );
   const lines = cutCodeLines(cuts.data.byCode);
   const most = Math.max(1, ...lines.map((one) => one.cuts));
+  const toJudge = creatorToJudge(cuts.data.cuts, new Date());
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
       <div className="lyo-card__head">
         <h2 className="nv-h3" id="lyo-cuts-title">
           Ses coupures, par garde
         </h2>
-        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go">
+        <Link
+          to="/lyah/a-relire"
+          search={toJudge === null ? {} : { creatrice: toJudge }}
+          className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go"
+        >
           Juger dans À relire
           <Icon name="next" />
         </Link>

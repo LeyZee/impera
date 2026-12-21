@@ -12,7 +12,7 @@ export function TeamLine(): JSX.Element | null {
   const onDuty = useOnDuty(true);
   if (onDuty.data === undefined) return null;
   return (
-    <section className="nv-plate ovw-team" data-area="team" style={{ gridArea: 'team' }} aria-label="Équipe">
+    <section className="nv-plate ovw-team" aria-label="Équipe">
       <span className="ovw-team__title">Équipe</span>
       <span className="ovw-team__line">{teamLine(onDuty.data)}</span>
       <Link to="/equipe/planning" className="ovw-more nv-tap">

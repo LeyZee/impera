@@ -64,6 +64,27 @@ export function cutsOf(cuts: readonly LyahCut[], creatorId: string): LyahCut[] {
   return cuts.filter((cut) => cut.creatorId === creatorId);
 }
 
+/** What À relire lists, whatever the period read on Aperçu. */
+const JUDGED_OVER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whom « Juger dans À relire » opens: the creator with the most cuts left to judge over the days À relire lists, the
+ * first met on a tie; one whose cuts are all judged when none is left; `null` when nothing is listed there. Without
+ * it the link opened on the first creator, who may have none (audit des dashboards, 21/12).
+ */
+export function creatorToJudge(
+  cuts: readonly Pick<LyahCut, 'creatorId' | 'at' | 'verdict'>[],
+  now: Date,
+): LyahCut['creatorId'] | null {
+  const listed = cuts.filter((cut) => now.getTime() - Date.parse(cut.at) < JUDGED_OVER_MS);
+  const left = new Map<LyahCut['creatorId'], number>();
+  for (const cut of listed)
+    left.set(cut.creatorId, (left.get(cut.creatorId) ?? 0) + (cut.verdict === null ? 1 : 0));
+  let most: { readonly id: LyahCut['creatorId']; readonly count: number } | null = null;
+  for (const [id, count] of left) if (most === null || count > most.count) most = { id, count };
+  return most?.id ?? null;
+}
+
 /**
  * The counts by guard for Lyah › Aperçu: the codes most cut first, the dumb share said where the owner judged some.
  * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again.

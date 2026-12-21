@@ -221,6 +221,8 @@ describe('GET /v1/dashboard/creators, the cards of the list of Créatrices', () 
     expect(list.map((card) => card.creatorId).toSorted()).toEqual([nora, lina].toSorted());
     const card = list.find((one) => one.creatorId === nora);
     expect(card?.mode).toBe('copilot');
+    // Her account was never given a session: said, never « à jour » (audit du 21/12).
+    expect(card?.revealSession).toBe('none');
     expect(card?.sales).toMatchObject({ sales: 1, refunds: 0, revenueMinor: 1200, usdLeftOut: false });
     expect(card?.onShift?.map((one) => [one.memberId, one.name])).toEqual([[theo, 'Théo']]);
     expect(card?.requests).toEqual({
@@ -231,7 +233,12 @@ describe('GET /v1/dashboard/creators, the cards of the list of Créatrices', () 
     expect(JSON.stringify(list)).not.toMatch(/fan_test_01/u);
 
     const other = list.find((one) => one.creatorId === lina);
-    expect(other).toMatchObject({ sales: null, onShift: [], requests: { open: 0, next: null } });
+    expect(other).toMatchObject({
+      revealSession: 'none',
+      sales: null,
+      onShift: [],
+      requests: { open: 0, next: null },
+    });
   });
 
   it('gives an active manager his creators only, archived ones left out', async () => {

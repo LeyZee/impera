@@ -40,3 +40,5 @@ La recette de la navigation (L07) a montré qu'on se perd : pour retrouver une c
 - Une nouvelle section d'API n'est pas visible en « Voir comme » tant qu'on ne l'ajoute pas à la liste ; le balayage des routes (`view-as.integration.test.ts`) le vérifie, et refuse toute écriture au nom du membre ni sur ses données.
 - Le membre vu n'est pas prévenu : c'est une décision de Charles du 04/12, à revoir avec lui seulement.
 - Migration `view_as_sessions` et `view_as_settings`, RLS forcée, droits refaits de zéro pour le rôle de service (lecture, ajout, mise à jour de colonnes).
+
+> Avenant du 21/12/2026 (audit des dashboards) : « Aller à… » cherche aussi les sous-onglets, les pages de Réglages, les parties de la fiche de chaque créatrice et les pages hors menu, par leur nom et, dès trois lettres, par d'autres mots (« taux », « trafic »). La liste vient de `goto/places.ts` et ne dépasse jamais ce que les gardes de route laissent ouvrir au rôle.
