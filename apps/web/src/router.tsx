@@ -56,6 +56,7 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
+import { ManagerPage } from './screens/dashboard/manager/ManagerPage';
 import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
 import { MyAccountPage } from './screens/me/MyAccountPage';
@@ -227,7 +228,17 @@ const dashboard = createRoute({
       followCreator(search.creatrice);
     }, [search, agency]);
     const rail = railOf(user);
-    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them.
+    // An active manager opens on who answers and who waits, the owner on the agency's month (« Ok maquette », 21/12).
+    if (agency && user.role !== 'owner') {
+      return (
+        <ManagerPage
+          userId={user.id}
+          reviewsReports={canOpen(rail, '/equipe')}
+          opensTracking={canOpen(rail, '/suivi')}
+        />
+      );
+    }
+    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): his Dashboard opens on them.
     if (agency) {
       const selection = agencySelectionOf(search);
       return (
@@ -239,10 +250,10 @@ const dashboard = createRoute({
             if (creator.success)
               void navigate({ to: '/creatrices', search: creatorsSearch('overview', creator.data) });
           }}
-          forOwner={user.role === 'owner'}
+          forOwner
           reviewsReports={canOpen(rail, '/equipe')}
           opensTracking={canOpen(rail, '/suivi')}
-          canAddCreator={user.role === 'owner'}
+          canAddCreator
         />
       );
     }
