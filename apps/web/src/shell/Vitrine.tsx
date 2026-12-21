@@ -8,6 +8,7 @@ import { Empty } from './Empty';
 import { Icon } from './Icon';
 import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
+import { Quay } from './figures/quay/Quay';
 import { ICONS, type IconName } from './icons';
 
 import './vitrine.css';
@@ -19,6 +20,14 @@ const TINTS: readonly { readonly tint: CreatorTint | null; readonly name: string
   ...CREATOR_TINT_NAMES.map((name, index) => ({ tint: index + 1, name })),
   { tint: null, name: 'Sans teinte' },
 ];
+
+/** An invented month, and the one before it, day by day. */
+const MONTH = [12, 40, 40, 85, 130, 152, 210, 214, 260, 330, 338, 402, 455, 470].map((total, i) => ({
+  key: String(i),
+  title: `Jour ${String(i + 1)}`,
+  total,
+}));
+const MONTH_BEFORE = [20, 32, 60, 71, 90, 130, 170, 190, 202, 240, 290, 300, 344, 390];
 
 const STATES: readonly EditorState[] = ['saved', 'dirty', 'saving', 'error'];
 const TEXT_SIZES = ['metric', 'title-1', 'title-2', 'headline', 'body', 'footnote', 'caption'] as const;
@@ -200,6 +209,40 @@ export function Vitrine(): JSX.Element {
           ))}
           <NetLogo platform="x" small dim />
         </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-quay">
+        <h2 id="dsv-quay" className="nv-h2">
+          Le canal : l’endroit éclairé d’un écran
+        </h2>
+        {(['neon', 'agent'] as const).map((tone) => (
+          <Quay
+            key={tone}
+            tone={tone}
+            label="Exemple de cumul"
+            steps={MONTH}
+            before={MONTH_BEFORE}
+            format={(total) => String(total)}
+            names={{ now: 'ce mois', before: 'le mois d’avant' }}
+            axis={['Jour 1', 'Jour 14']}
+          >
+            <p className="dsv-sample" data-size="metric">
+              470
+            </p>
+          </Quay>
+        ))}
+        <Quay
+          label="Rien de vendu"
+          steps={MONTH.slice(0, 2).map((step) => ({ ...step, total: 0 }))}
+          before={null}
+          format={(total) => String(total)}
+          names={{ now: 'ce mois', before: 'le mois d’avant' }}
+          axis={['Jour 1']}
+        >
+          <p className="dsv-sample" data-size="metric">
+            0
+          </p>
+        </Quay>
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-icons">
