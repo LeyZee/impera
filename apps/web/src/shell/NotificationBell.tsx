@@ -1,40 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, type JSX } from 'react';
 
 import { NavIcon } from './NavIcon';
+import { markNotificationsSeen, unseenLabel, useUnseenNotifications } from './unseen-notifications';
 
 import { inboxQuery } from '@/pwa/inbox';
 
-/** Where this browser keeps when the account last opened its notifications: what came after is new. */
-const SEEN_KEY = 'impera.notifications.seen';
-
-function seenAt(): number {
-  const kept = Number(localStorage.getItem(SEEN_KEY));
-  return Number.isFinite(kept) ? kept : 0;
-}
-
-/** How many of the kept notifications came after the last visit to the page. */
-export function unseen(items: readonly { readonly at: string }[], seen: number): number {
-  return items.filter((item) => Date.parse(item.at) > seen).length;
-}
-
 /**
  * The bell of the menu on a computer (L07-15), beside the brand (maquette du 10/12): the notifications have a place of
- * their own in the shell, lit on their page, with what came since the last visit on its corner. The phone keeps them in « Plus » or Moi.
+ * their own in the shell, lit on their page, with what came since the last visit on its corner. The phone, which has
+ * no bell, counts them on Moi.
  */
 export function NotificationBell({ open }: { open: boolean }): JSX.Element {
   const inbox = useQuery(inboxQuery);
-  const [seen, setSeen] = useState(seenAt);
+  const news = useUnseenNotifications();
   // On the page, everything there is seen.
   useEffect(() => {
-    if (!open) return;
-    const now = Date.now();
-    localStorage.setItem(SEEN_KEY, String(now));
-    setSeen(now);
+    if (open) markNotificationsSeen();
   }, [open, inbox.data]);
-  const count = open ? 0 : unseen(inbox.data?.items ?? [], seen);
-  const label = `${String(count)} ${count > 1 ? 'nouvelles notifications' : 'nouvelle notification'}`;
+  const count = open ? 0 : news;
+  const label = unseenLabel(count);
   return (
     <Link
       to="/notifications"

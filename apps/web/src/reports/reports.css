@@ -608,6 +608,13 @@
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
 }
+/* Under his estimated commission, the gross it comes from is a detail. */
+.rp-figures__row[data-under] .rp-figures__value {
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  letter-spacing: normal;
+  font-weight: 500;
+}
 .rp-mine__pay {
   display: inline-flex;
   align-items: center;

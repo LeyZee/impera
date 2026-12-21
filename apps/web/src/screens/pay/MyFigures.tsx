@@ -33,7 +33,7 @@ import {
   type DayBar,
   type HeatCell,
 } from '@/payroll/my-figures';
-import { useReports } from '@/reports/api';
+import { useEstimatedCommission, useReports } from '@/reports/api';
 import { amountText, periodLine, periodSums } from '@/reports/model';
 import { Medal } from '@/rewards/Medal';
 import { tierMedals } from '@/rewards/metals';
@@ -267,6 +267,12 @@ export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX
   const tip = useFloatingTip();
   // His own reports only: a manager's list holds the team's (the card is the reader's).
   const myReports = useReports(current, current !== null && !manager).data;
+  // Sales he reported that wait for the agency: not in the gain yet, said beside it so that the big figure never reads
+  // as all he made, and no comparison on a fortnight half counted (recette 27/11, G8).
+  const submitted = (myReports?.reports ?? []).filter(
+    (one) => !manager && one.period === current && one.correctsId === null && one.status === 'submitted',
+  );
+  const coming = useEstimatedCommission(submitted);
   if (figures === undefined || !hasFortnight(figures, period)) return null;
   const currency = figuresCurrency(figures);
   const statement = period?.statements[0];
@@ -274,13 +280,7 @@ export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX
   const tiers = manager ? [] : tiersOf(period);
   const net = netIn(figures.nets, currency);
   const sales = figures.days.reduce((sum, day) => sum + day.sales, 0);
-  // Sales he reported that wait for the agency: not in the gain yet, said beside it so that the big figure never reads
-  // as all he made, and no comparison on a fortnight half counted (recette 27/11, G8).
-  const waiting = manager
-    ? []
-    : periodSums(
-        (myReports?.reports ?? []).filter((one) => one.period === current && one.correctsId === null),
-      ).filter((sum) => sum.waiting > 0);
+  const waiting = periodSums(submitted);
   const reports = figures.days.reduce((sum, day) => sum + day.reports, 0);
   return (
     <Panel
@@ -341,8 +341,9 @@ export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX
             <Change change={fortnightChange(figures, currency)} />
           ) : (
             <p className="mf-figure__waiting nv-num">
-              + {waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes
-              déclarées (brut) en attente de validation : ton gain montera avec elles.
+              {coming === null
+                ? `+ ${waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes déclarées (brut) en attente de validation : ton gain montera avec elles.`
+                : `+ ${amountText(coming, 'EUR')} de commission estimée, en attente de validation.`}
             </p>
           )}
           {recordToday(figures) ? (

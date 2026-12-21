@@ -141,6 +141,10 @@
   flex: none;
   margin-left: auto;
 }
+/* Moi's news: the phone's alone, the bell says them on a computer. */
+.nv-rail__news {
+  display: none;
+}
 /* A sales read stopped (recette L08-D02): a still red dot at Réglages' row end, on the icon's corner without labels. */
 .nv-rail__alarm {
   flex: none;
@@ -1977,6 +1981,9 @@
     /* Over the icon's corner: an opaque ground, so the drawing never shows through the figure. */
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
     box-shadow: var(--nv-shadow-cutout);
+  }
+  .nv-rail__news {
+    display: contents;
   }
   /* The open tab: its label in ink and its icon in neon, no ground (Nuit pro). */
   .nv-rail__item:hover:not([aria-current='page']) {

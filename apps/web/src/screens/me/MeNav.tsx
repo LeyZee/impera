@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { playsTheGame } from '@/rewards/api';
 import { SubNav } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
+import { unseenLabel, useUnseenNotifications } from '@/shell/unseen-notifications';
 
 /** Who reads Moi, as its tabs need it: the same flags the screens already pass. */
 export interface MeReader {
@@ -45,8 +46,12 @@ export const meReaderOf = (user: Me): MeReader => ({
   member: !awaitsTeamRecord(user),
 });
 
-/** `lit`: the tab a page under it lights, its address being none of them (his calendar's link, under Compte). */
+/**
+ * Compte carries what is new in the notifications, which it leads to: the number of the bell, and of Moi on a phone.
+ * `lit`: the tab a page under it lights, its address being none of them (his calendar's link, under Compte).
+ */
 export function MeNav({ lit, ...reader }: MeReader & { readonly lit?: ScreenPath }): JSX.Element {
+  const news = useUnseenNotifications();
   return (
     <SubNav
       label="Moi"
@@ -54,6 +59,7 @@ export function MeNav({ lit, ...reader }: MeReader & { readonly lit?: ScreenPath
         to,
         label: screenLabel(to),
         ...(to === lit ? { current: true } : {}),
+        ...(to === '/moi/compte' && news > 0 ? { count: news, countLabel: unseenLabel(news) } : {}),
       }))}
     />
   );
