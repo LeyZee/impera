@@ -49,14 +49,16 @@ export function WeekReadyCard(): JSX.Element | null {
 }
 
 /**
- * « Ta semaine » in one quiet line at the foot of the Aperçu, whenever the card above announces nothing: the page is
- * otherwise reached only from that card, while the hour that makes the first week is set on the page itself (audit des
+ * « Ta semaine » in one quiet line at the foot of the Aperçu, whenever the card above announces nothing, or its week
+ * could not be read: the page is otherwise reached only from that card, while the hour that makes the first week is set on the page itself (audit des
  * dashboards, 21/12). The Dashboard's head stays unchanged (ADR 0194 § 5).
  */
 export function WeekLine(): JSX.Element | null {
   const weeks = useReviewWeeks();
   const settings = useReviewSettings();
-  if (weeks.isPending || settings.isPending || announced(weeks.data) !== null) return null;
+  const week = announced(weeks.data);
+  const review = useWeekReview(week);
+  if (weeks.isPending || settings.isPending || (week !== null && !review.isError)) return null;
   return (
     <section className="nv-plate ovw-team" aria-label="Ta semaine">
       <span className="ovw-team__title">Ta semaine</span>

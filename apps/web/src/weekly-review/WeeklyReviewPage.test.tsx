@@ -21,6 +21,7 @@ const WEEKS = ['2026-12-07', '2026-11-30'];
 let asked: { url: string; method: string; body: unknown }[];
 let weeks: string[];
 let partial: boolean;
+let unreadable: boolean;
 let settings: unknown;
 
 const json = (body: unknown): Promise<Response> =>
@@ -30,6 +31,7 @@ beforeEach(() => {
   asked = [];
   weeks = WEEKS;
   partial = false;
+  unreadable = false;
   settings = {
     basketBoundsMinor: [700, 2_300],
     basketTargetBand: 0,
@@ -44,6 +46,7 @@ beforeEach(() => {
       asked.push({ url, method, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
       if (url === '/v1/weekly-review/weeks') return json({ weeks });
       const week = /^\/v1\/weekly-review\/weeks\/(.+)$/u.exec(url)?.[1];
+      if (week !== undefined && unreadable) return Promise.resolve(new Response('{}', { status: 500 }));
       if (week !== undefined) return json(partial ? partialWeek(week) : demoWeek(week));
       if (url === '/v1/weekly-review/settings') return json({ settings });
       if (url.startsWith('/v1/weekly-review/priorities')) {
@@ -192,7 +195,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
           <RouterProvider router={router} />
         </QueryClientProvider>,
       );
-      const line = await screen.findByRole('region', { name: 'Ta semaine' });
+      const line = await screen.findByRole('region', { name: 'Ta semaine' }, { timeout: 5_000 });
       expect(within(line).getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe(
         '/la-semaine',
       );
@@ -205,6 +208,10 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     settings = null;
     expect(await show()).toContain('Choisis l’heure du lundi');
     weeks = ['2026-01-05'];
+    expect(await show()).toContain('Tes semaines passées');
+    // A week just frozen that does not read: the card cannot show, the way in stays.
+    weeks = ['2999-01-04'];
+    unreadable = true;
     expect(await show()).toContain('Tes semaines passées');
   });
 

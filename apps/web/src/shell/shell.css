@@ -1482,8 +1482,13 @@
    never moves for what sits beside or under it. */
 .nv-page__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--nv-space-4);
+}
+/* The « ? » takes a column only where there is one: an empty column would keep its gap, and hold the buttons off the
+   page's right edge. */
+.nv-page__head:has(> .nv-page__help) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .nv-page__title {
   grid-column: 1;
@@ -1988,6 +1993,9 @@
   }
   /* A phone: the title alone, the tabs right under it at a fixed place, the buttons after them. */
   .nv-page__head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nv-page__head:has(> .nv-page__help) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .nv-page__actions {
