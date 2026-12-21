@@ -76,7 +76,7 @@ export const LyahOverviewQuerySchema = z.strictObject({ period: LyahPeriodSchema
 export const LyahSideSchema = z.strictObject({
   /** Conversations where this side wrote at least once over the range: the fans it was active with. */
   conversations: count,
-  /** Paid messages of this side bought over the range, dated by their sending. */
+  /** Sales the platform's register gives this side's account over the range. */
   sales: count,
   salesEurMinor: count,
 });

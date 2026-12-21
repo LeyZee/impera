@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { GuidesBeside } from '@/help/beside';
+import { useGuidesBeside } from '@/help/beside';
 import { cn } from '@/lib/utils';
 import { isScreenName } from '@/shell/nav';
 import { Empty } from '@/shell/states';
@@ -93,6 +93,7 @@ export function PageHeader({
   const bySection =
     section !== null && tabs !== undefined && typeof title === 'string' && isScreenName(title);
   const heading = bySection ? section : title;
+  const guides = useGuidesBeside();
   const above = bySection ? eyebrowBeside(eyebrow, section) : eyebrow;
   return (
     <header className="nv-page__head" data-tabs={tabs === undefined ? undefined : ''}>
@@ -102,9 +103,10 @@ export function PageHeader({
         {lead === undefined ? null : <p className="nv-page__lead">{lead}</p>}
       </div>
       {actions === undefined ? null : <div className="nv-page__actions">{actions}</div>}
+      {guides?.button}
       {controls === undefined ? null : <div className="nv-page__controls">{controls}</div>}
       {tabs === undefined ? null : <div className="nv-page__tabs">{tabs}</div>}
-      <GuidesBeside />
+      {guides?.panel}
     </header>
   );
 }

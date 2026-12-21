@@ -1,5 +1,5 @@
 import { railKindOf, type Me } from '@impera/contracts';
-import { createContext, useContext, useMemo, type JSX, type ReactNode } from 'react';
+import { createContext, useContext, useId, useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import { french, Guide } from './Guide';
 import { HELP, type HelpAudience, type HelpGuide } from './guides';
@@ -91,28 +91,42 @@ export function GuidesBesideProvider({
 }
 
 /**
- * Under a page's title: one quiet line, « Pas à pas », that names the screen's guides; opened, the guides, each
- * folded. A screen read every day keeps its content where it was. Nothing outside the shell or on a screen without one.
+ * A page's guides (Nuit pro § header, audit des dashboards du 21/12): a « ? » among the header's actions, never a line
+ * that pushes the content of a screen read every day; pressed, « Pas à pas » opens under the header, each guide folded,
+ * and closes on the same button or on another screen. `null` outside the shell or on a screen without a guide.
  */
-export function GuidesBeside(): JSX.Element | null {
+export function useGuidesBeside(): {
+  readonly button: JSX.Element;
+  readonly panel: JSX.Element | null;
+} | null {
   const beside = useContext(BesideContext);
+  const id = useId();
+  // What is open is this screen's own: another screen's guides start closed.
+  const [openFor, setOpenFor] = useState<Beside | null>(null);
   if (beside === null) return null;
-  return (
-    <details className="nv-disclosure nv-page__guides">
-      <summary>
-        <span className="nv-page__guides-icon" aria-hidden="true">
-          <NavIcon name="help" />
-        </span>
-        <span className="nv-disclosure__title">Pas à pas</span>
-        <span className="nv-disclosure__sum">
-          {beside.guides.map((guide) => french(guide.title)).join(' · ')}
-        </span>
-      </summary>
-      <div className="nv-disclosure__body nv-page__guides-list">
+  const isOpen = openFor === beside;
+  return {
+    button: (
+      <button
+        type="button"
+        className="nv-btn nv-btn--plain nv-page__help"
+        aria-label="Pas à pas"
+        title={`Pas à pas : ${beside.guides.map((guide) => french(guide.title)).join(' · ')}`}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? id : undefined}
+        onClick={() => {
+          setOpenFor(isOpen ? null : beside);
+        }}
+      >
+        <NavIcon name="help" />
+      </button>
+    ),
+    panel: isOpen ? (
+      <section id={id} className="nv-page__guides" aria-label="Pas à pas">
         {beside.guides.map((guide) => (
           <Guide key={guide.id} guide={guide} colour={beside.colour} />
         ))}
-      </div>
-    </details>
-  );
+      </section>
+    ) : null,
+  };
 }

@@ -10,6 +10,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { WeekLine } from './WeekReadyCard';
 import { WeeklyReviewPage } from './WeeklyReviewPage';
 
 import { DEMO_CREATORS, DEMO_MEMBERS, demoWeek, partialWeek } from '@/test/weekly-review';
@@ -174,6 +175,37 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
       (one) => one.method === 'PUT' && one.url === '/v1/weekly-review/priorities/2026-12-14',
     );
     expect(saved?.body).toMatchObject({ priorities: [{ text: 'Caler la paie' }] });
+  });
+
+  it('is reached from one quiet line of the Aperçu while no week was just frozen (audit du 21/12)', async () => {
+    const show = async (): Promise<string> => {
+      const root = createRootRoute();
+      const router = createRouter({
+        routeTree: root.addChildren([
+          createRoute({ getParentRoute: () => root, path: '/', component: WeekLine }),
+          createRoute({ getParentRoute: () => root, path: '/la-semaine' }),
+        ]),
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      });
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+      const line = await screen.findByRole('region', { name: 'Ta semaine' });
+      expect(within(line).getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe(
+        '/la-semaine',
+      );
+      const text = line.textContent;
+      cleanup();
+      return text;
+    };
+    weeks = [];
+    expect(await show()).toContain('Ton premier bilan arrive lundi');
+    settings = null;
+    expect(await show()).toContain('Choisis l’heure du lundi');
+    weeks = ['2026-01-05'];
+    expect(await show()).toContain('Tes semaines passées');
   });
 
   it('before the first Monday, says when the week comes and opens the settings without an hour', async () => {

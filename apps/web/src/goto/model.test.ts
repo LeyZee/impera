@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { flatRows, folded, gotoGroups, viewableMembers, type GotoSources } from './model';
 
-import type { NavItem } from '@/shell/nav';
+import { railOf, type NavItem } from '@/shell/nav';
 
 /* Invented accounts and fans: no real data (ADR 0010). */
 const OWNER: Me = {
@@ -150,6 +150,53 @@ describe('« Aller à… »', () => {
     expect(asManager.find((g) => g.kind === 'viewAs')).toBeUndefined();
     const asOwner = flatRows(gotoGroups('ma', sources())).filter((row) => row.kind === 'viewAs');
     expect(asOwner.map((row) => row.label)).toEqual(['Voir comme Marc Essai']);
+  });
+
+  describe('finds the screens inside the menu’s entries (audit des dashboards, 21/12)', () => {
+    const rail = (viewer: Me): NavItem[] => {
+      const { items, settings } = railOf(viewer);
+      return [...items, ...(settings === null ? [] : [settings])];
+    };
+    const found = (typed: string, viewer: Me = OWNER): string[] =>
+      gotoGroups(typed, sources({ viewer, members: [], pages: rail(viewer) }), new Set(['page']))
+        .filter((group) => group.kind === 'page')
+        .flatMap((group) => group.rows)
+        .map((row) => `${row.label}|${row.detail ?? ''}|${row.href ?? ''}`);
+
+    it('by their name, with where they are', () => {
+      expect(found('facture')).toEqual([
+        'Factures|Paie|/paie/factures',
+        'Facturation|Réglages|/reglages/facturation',
+      ]);
+      expect(found('rapport')).toEqual(['Rapports|Équipe|/equipe/rapports']);
+    });
+
+    it('by another word, once three letters are typed', () => {
+      expect(found('taux')).toContain('Règles de paie|Réglages|/reglages/regles-de-paie');
+      expect(found('trafic')).toEqual(['Liens|Diffusion|/publications/liens']);
+      expect(found('mot de passe')).toEqual(['Mot de passe et appareils||/reglages/securite']);
+      expect(found('bilan')).toEqual(['Ta semaine||/la-semaine']);
+      expect(found('mc')).toEqual([]);
+    });
+
+    it('opens a part of each creator’s sheet', () => {
+      expect(found('persona')).toEqual(
+        creators.map((one) => `Persona|${one.displayName}|/creatrices?onglet=persona&creatrice=${one.id}`),
+      );
+    });
+
+    it('never offers a manager what the route would refuse him', () => {
+      expect(found('facturation', MANAGER)).toEqual([]);
+      expect(found('taux', MANAGER)).toEqual([]);
+      expect(found('consommation', MANAGER)).toEqual([]);
+      expect(found('exports', MANAGER)).toEqual([]);
+      expect(found('ta semaine', MANAGER)).toEqual([]);
+      expect(found('facture', MANAGER)).toEqual([
+        'Factures|Paie|/paie/factures',
+        'Mes factures|Moi|/moi/factures',
+      ]);
+      expect(found('mot de passe', MANAGER)).toEqual(['Mot de passe et appareils||/moi/compte']);
+    });
   });
 
   it('shows the recents, then the pages, when nothing is typed', () => {

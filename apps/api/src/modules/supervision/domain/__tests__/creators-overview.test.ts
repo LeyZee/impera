@@ -8,7 +8,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { creatorOverview, fortnightDays } from '../creators-overview';
+import { creatorOverview, fortnightDays, revealSessionOf } from '../creators-overview';
 import type { CreatorOverviewFacts } from '../dashboard-ports';
 
 // Everything below is invented (ADR 0010).
@@ -27,6 +27,7 @@ const facts = (patch: Partial<CreatorOverviewFacts> = {}): CreatorOverviewFacts 
   autoConversations: 0,
   hasActivePersona: true,
   expiredSessions: [],
+  revealSession: 'valid',
   scripts: { day: 1, night: 1 },
   requests: [],
   names: new Map([
@@ -113,6 +114,14 @@ describe('the cards of the list of Créatrices', () => {
     expect(at({}).expiredSessions).toEqual([]);
     expect(at({ expiredSessions: ['reveal'] }).expiredSessions).toEqual(['reveal']);
     expect(at({ scope: 'self', expiredSessions: ['reveal'] }).expiredSessions).toEqual(['reveal']);
+  });
+
+  it('says a Reveal session never linked as such, and the gravest state over her accounts (audit du 21/12)', () => {
+    expect(revealSessionOf([])).toBe('none');
+    expect(revealSessionOf(['none'])).toBe('none');
+    expect(revealSessionOf(['none', 'valid'])).toBe('valid');
+    expect(revealSessionOf(['valid', 'warning'])).toBe('warning');
+    expect(revealSessionOf(['valid', 'expired', 'warning'])).toBe('expired');
   });
 
   it('cuts her fortnight as pay does, in her zone', () => {
@@ -207,6 +216,7 @@ describe('the cards of the list of Créatrices', () => {
       resumesAs: 'copilot',
       hasActivePersona: true,
       expiredSessions: [],
+      revealSession: 'valid',
       agentStatus: 'stopped',
       sales: null,
       onShift: null,

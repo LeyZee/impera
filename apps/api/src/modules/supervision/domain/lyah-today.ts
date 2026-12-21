@@ -23,7 +23,7 @@ const HOUR_MS = 3_600_000;
 export interface LyahCreatorFacts {
   /** Conversations where the AI sent at least one message. */
   readonly conversations: number;
-  /** Her paid messages written by the AI and bought, by currency, in cents. */
+  /** What the platform's register gives the agent's account, refunds off, by currency, in cents. */
   readonly salesEurMinor: number;
   readonly salesUsdMinor: number;
   /** Fans whose last message waits for an answer for more than 30 minutes, nothing under way (the Dashboard's net). */

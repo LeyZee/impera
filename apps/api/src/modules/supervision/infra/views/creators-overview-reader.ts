@@ -1,7 +1,8 @@
-import { agentHoursNow, DropCategorySchema, PlatformSchema } from '@impera/contracts';
+import { agentHoursNow, DropCategorySchema, PlatformSchema, SessionStateSchema } from '@impera/contracts';
 import { sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
+import { revealSessionOf } from '../../domain/creators-overview';
 import type { CreatorOverviewView } from '../../domain/dashboard-ports';
 
 import { herHours } from './her-hours';
@@ -63,15 +64,22 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
             )
           ).rows,
         );
-        const expired = z.array(z.object({ platform: PlatformSchema })).parse(
-          (
-            await tx.execute(
-              sql`select distinct platform from platform_accounts
-                    where creator_id = ${creatorId}::uuid and session_state = 'expired'`,
-            )
-          ).rows,
+        const sessions = z
+          .array(z.object({ platform: PlatformSchema, session_state: SessionStateSchema }))
+          .parse(
+            (
+              await tx.execute(
+                sql`select distinct platform, session_state from platform_accounts
+                    where creator_id = ${creatorId}::uuid`,
+              )
+            ).rows,
+          );
+        const expiredSessions = sessions
+          .filter((row) => row.session_state === 'expired')
+          .map((row) => row.platform);
+        const revealSession = revealSessionOf(
+          sessions.filter((row) => row.platform === 'reveal').map((row) => row.session_state),
         );
-        const expiredSessions = expired.map((row) => row.platform);
         const switches = {
           global: stopped.some((s) => s.scope === 'global' && s.active),
           creator: stopped.some((s) => s.scope === 'creator' && s.active),
@@ -90,6 +98,7 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
             autoConversations: counts?.auto ?? 0,
             hasActivePersona: counts?.persona ?? false,
             expiredSessions,
+            revealSession,
             // Her scripts are the agency's to read (RLS `team_read`): unknown here, never « none ».
             scripts: null,
             requests: [],
@@ -132,6 +141,7 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
           autoConversations: counts?.auto ?? 0,
           hasActivePersona: counts?.persona ?? false,
           expiredSessions,
+          revealSession,
           scripts: scripts ?? { day: 0, night: 0 },
           requests: requests.map((row) => ({ category: row.category, dueOn: row.due_on })),
           names: new Map(members.map((row) => [row.id, row.display_name] as const)),

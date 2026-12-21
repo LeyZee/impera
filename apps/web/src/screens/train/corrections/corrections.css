@@ -4,9 +4,6 @@
   flex-direction: column;
   gap: var(--nv-space-3);
 }
-.co-creator {
-  max-width: 320px;
-}
 .co-lead {
   margin: 0;
   color: var(--nv-ink-muted);

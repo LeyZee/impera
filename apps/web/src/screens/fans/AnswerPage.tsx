@@ -4,7 +4,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { FANS_ERRORS, fansErrorKind, useWaiting } from './api';
 import './fans.css';
-import { verdictOf } from './model';
+import { byUrgency, verdictOf } from './model';
 import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
 
 import { useCreators } from '@/creators/api';
@@ -24,8 +24,8 @@ export interface Open {
 
 /**
  * « À répondre » (écran des fans, maquette validée le 27/11), in place of Suivi for the owner and an active manager:
- * across every creator they follow, the fans who wait for an answer, then those the agent does not answer, who waits
- * longest first, each line with her name and the capsule. A line opens his conversation beside the list, with a link to
+ * across every creator they follow, those who wait and whom nobody answers, then those Lyah or a human is on, then
+ * those the agent does not answer, who waits longest first in each, each line with her name and the capsule. A line opens his conversation beside the list, with a link to
  * all her fans. Empty when all is well, and it says why. Read only: one answers in Reveal.
  */
 export function AnswerPage({
@@ -51,7 +51,7 @@ export function AnswerPage({
   const open = opened === undefined ? own : opened;
   const setOpen = onOpen ?? setOwn;
   const page = waiting.data;
-  const items = page?.items ?? [];
+  const items = byUrgency(page?.items ?? [], now);
   const nameOf = (creatorId: string): string =>
     creators.data?.find((one) => one.id === creatorId)?.displayName ?? 'Sa créatrice';
   const verdict = page === undefined ? null : verdictOf(page, now);

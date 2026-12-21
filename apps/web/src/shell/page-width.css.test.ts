@@ -142,7 +142,9 @@ describe('the page’s header (COH-01)', () => {
 
   it('puts the tabs under the title on a phone, before the buttons', () => {
     const phone = shell.slice(shell.indexOf('@media (max-width: 820px) {'));
-    expect(rule(phone, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\);/u);
+    // The « ? » of the screen's guides alone stands beside the title (audit du 21/12).
+    expect(rule(phone, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\) auto;/u);
+    expect(rule(phone, '.nv-page__actions')).toMatch(/grid-column: 1 \/ -1;/u);
     expect(rule(phone, '.nv-page__actions')).toMatch(/grid-row: 3;/u);
   });
 });
