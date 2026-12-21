@@ -40,6 +40,7 @@ import { tierMedals } from '@/rewards/metals';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
 import { Chevron, CountUp } from '@/screens/dashboard/parts';
+import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Panel } from '@/shell/layout';
@@ -152,9 +153,7 @@ function Change({ change }: { change: number | null }): JSX.Element | null {
     <p className="mf-change">
       {change === 0 ? null : (
         <>
-          <svg className="mf-arrow" data-up={change > 0} viewBox="0 0 12 12" aria-hidden="true">
-            <path d={change > 0 ? 'M6 2l4.5 7h-9z' : 'M6 10l4.5-7h-9z'} />
-          </svg>
+          <Icon name={change > 0 ? 'up' : 'down'} size={16} className="mf-arrow" />
           <b className="nv-num">{changeText(change)}</b>{' '}
         </>
       )}

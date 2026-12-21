@@ -192,7 +192,8 @@ export function MyPlanningPage({
   });
 
   return (
-    <Page width="narrow">
+    // The team's grid takes the page: a column a day holds a name. His own shifts keep the reading column.
+    <Page width={team ? 'wide' : 'narrow'}>
       <PageHeader
         title="Planning"
         lead={

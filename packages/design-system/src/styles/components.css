@@ -1493,7 +1493,7 @@
   gap: var(--nv-space-1);
   margin: 0;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
   color: var(--nv-ink);
   font-size: var(--nv-text-footnote);

@@ -124,7 +124,14 @@ export function MyReportsCard({
   const without = made.length - paying.length;
 
   return (
-    <Panel className="rp-mine nv-enter" eyebrow={`Mes rapports · quinzaine ${periodLine(period)}`}>
+    <Panel
+      className="rp-mine nv-enter"
+      eyebrow={
+        <>
+          Mes rapports <span className="rp-mine__period">quinzaine {periodLine(period)}</span>
+        </>
+      }
+    >
       <div className="rp-sec">
         {sums.length === 0 && without > 0 ? (
           <p className="rp-mine__empty">

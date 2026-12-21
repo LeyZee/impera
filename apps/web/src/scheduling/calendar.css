@@ -18,7 +18,7 @@
 .cal-agent {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-width: 0;
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
@@ -103,7 +103,7 @@
   top: 5px;
   right: 6px;
   z-index: 1;
-  padding: 1px 8px;
+  padding: 1px var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   /* The soft violet the contrast test measures, laid on a surface so that it hides what is under it. */
   background: linear-gradient(var(--nv-agent-soft) 0 0), var(--nv-surface-raised);
@@ -123,7 +123,7 @@
   align-items: flex-start;
   justify-content: center;
   min-height: 40px;
-  padding: 4px 8px;
+  padding: var(--nv-space-1) var(--nv-space-2);
   border-radius: var(--nv-radius-sm);
   background: var(--nv-agent-soft);
   color: var(--nv-agent);
@@ -156,7 +156,7 @@
   flex-direction: row;
   align-items: center;
   min-height: 0;
-  padding: 1px 8px;
+  padding: 1px var(--nv-space-2);
 }
 /* A créneau ahead with nobody, for a reader who cannot fill it: dashed, neutral, no amber. */
 .cal-free {
@@ -164,7 +164,7 @@
   display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 4px 8px;
+  padding: var(--nv-space-1) var(--nv-space-2);
   border: 1px dashed color-mix(in srgb, var(--nv-ink-faint) 55%, transparent);
   border-radius: var(--nv-radius-sm);
   color: var(--nv-ink-faint);
@@ -207,12 +207,12 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-height: 32px;
   margin: 0;
-  padding: 0 12px 0 12px;
+  padding: 0 var(--nv-space-3) 0 var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink);
@@ -254,13 +254,13 @@
 .cal-legend__key {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 /* The month's key: a few marks as a day draws them, then what one stands for (GES-12). */
 .cal-marks-key {
   display: inline-flex;
   flex: none;
-  gap: 4px;
+  gap: var(--nv-space-1);
   width: 48px;
 }
 .cal-marks-key > i {
@@ -273,7 +273,7 @@
 /* The month: seven columns, six weeks; a day is a button that opens it below. */
 .cal-month {
   display: grid;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-2) var(--nv-space-3) var(--nv-space-3);
   transition: opacity var(--nv-dur-base) var(--nv-ease-out);
 }
@@ -291,7 +291,7 @@
 .cal-month__week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .cal-month__dayname {
   padding: var(--nv-space-2) 0;
@@ -310,13 +310,13 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-width: 0;
   min-height: 76px;
   margin: 0;
-  padding: 8px 8px;
+  padding: var(--nv-space-2) var(--nv-space-2);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: transparent;
   color: var(--nv-ink);
   font: inherit;
@@ -339,7 +339,7 @@
   align-self: flex-start;
   min-width: 26px;
   height: 26px;
-  padding: 0 4px;
+  padding: 0 var(--nv-space-1);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -358,12 +358,12 @@
 .cal-day__marks {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .cal-day__line {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .cal-day__creator {
   flex: none;
@@ -425,7 +425,7 @@
 }
 .cal-detail__slots {
   display: grid;
-  gap: 4px;
+  gap: var(--nv-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -434,7 +434,7 @@
   display: grid;
   grid-template-columns: 7.5em minmax(0, 1fr);
   gap: var(--nv-space-3);
-  padding: 8px 0;
+  padding: var(--nv-space-2) 0;
   border-top: 1px solid var(--nv-hairline);
   font-size: var(--nv-text-footnote);
 }
@@ -542,7 +542,7 @@
 .cal-load__name {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -566,7 +566,7 @@
 }
 .cal-cover__one {
   display: grid;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .cal-cover__name {
   margin: 0;
@@ -575,7 +575,7 @@
 }
 .cal-cover__bar {
   display: flex;
-  gap: 4px;
+  gap: var(--nv-space-1);
   height: 10px;
 }
 .cal-cover__bar > i,
@@ -607,7 +607,7 @@
 .cal-cover__words {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px var(--nv-space-4);
+  gap: var(--nv-space-1) var(--nv-space-4);
   margin: 0;
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
@@ -616,7 +616,7 @@
 .cal-cover__word {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .cal-cover__word > i {
   display: inline-block;
@@ -630,8 +630,8 @@
   }
   .cal-day {
     min-height: 64px;
-    padding: 4px 4px;
-    gap: 4px;
+    padding: var(--nv-space-1) var(--nv-space-1);
+    gap: var(--nv-space-1);
   }
   .cal-day__num {
     align-self: center;
@@ -643,7 +643,7 @@
     display: none;
   }
   .cal-day__line {
-    gap: 4px;
+    gap: var(--nv-space-1);
   }
   /* A chip is one line on a phone, its hours at the right: the agent's tag sits on its top edge, clear of them. */
   .cal-tag,

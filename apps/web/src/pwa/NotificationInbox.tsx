@@ -19,7 +19,7 @@ import {
 import { NavIcon } from '@/shell/NavIcon';
 import { useLit } from '@/shell/figures/figures';
 import { Panel, PanelSection } from '@/shell/layout';
-import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
  * « Tes notifications » (trou 9 du 21/11): the last seven days of the account, the ones kept without ringing included,
@@ -56,16 +56,16 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
     <Panel eyebrow="Tes 7 derniers jours" className="nv-inbox">
       <div className="nv-inbox__body" data-lit={litFamily ?? undefined}>
         <PanelSection className="nv-inbox__head">
-          <p className="nv-inbox__answer">
-            <span className="nv-inbox__big">{answer.big}</span>
-            {answer.small === null ? null : <span className="nv-inbox__small">{answer.small}</span>}
-          </p>
           {items.length === 0 ? (
-            <p className="nv-notif__hint">
+            <Empty title={answer.big}>
               Quand Impera te préviendra de quelque chose, ça restera ici une semaine.
-            </p>
+            </Empty>
           ) : (
             <>
+              <p className="nv-inbox__answer">
+                <span className="nv-inbox__big">{answer.big}</span>
+                {answer.small === null ? null : <span className="nv-inbox__small">{answer.small}</span>}
+              </p>
               <div className="nv-inbox__bar" aria-hidden="true">
                 {counts.map((c, index) => (
                   <span

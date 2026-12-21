@@ -869,6 +869,12 @@
   line-height: var(--nv-text-headline-leading);
   letter-spacing: var(--nv-text-headline-tracking);
 }
+/* His own page: a card's one name is its title, in ink. */
+.py-me .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
 /* A title beside a control stands on its middle. */
 .py-page .nv-panel__head:has(.nv-h2):not(:has(> div > .nv-eyebrow)) {
   align-items: center;
@@ -978,6 +984,7 @@
 /* ── Commissions (chatter) ── */
 .py-me {
   display: grid;
+  align-content: start;
   gap: var(--nv-space-4);
 }
 @media (min-width: 1100px) {

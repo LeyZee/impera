@@ -1448,6 +1448,18 @@
 .nv-page[data-width='narrow'] {
   --_page-width: var(--nv-page-narrow);
 }
+/* On a narrow page a card's title is a step under its group's, as in Réglages. */
+.nv-page[data-width='narrow'] .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* A card's one name is its title, in ink. */
+.nv-page[data-width='narrow'] .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
 /* Every block keeps to the column, on the title's left edge; the header too, so its tabs never pass the column's
    right edge. A screen sets no width of its own on a page-level block (recette visuelle 16/11, COH-02). */
 .nv-page > * {
@@ -2756,10 +2768,10 @@ label.nv-notif__row {
   margin: 0;
 }
 .nv-inbox__big {
-  font-family: var(--nv-font-display);
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .nv-inbox__small {
@@ -2951,12 +2963,6 @@ label.nv-notif__row {
 }
 .nv-inbox__big {
   text-wrap: balance;
-}
-@media (max-width: 640px) {
-  .nv-inbox__big {
-    font-size: var(--nv-text-metric);
-    line-height: var(--nv-text-metric-leading);
-  }
 }
 
 /* The screen's guides under its title (demande de Charles du 21/11) : one quiet line, « Pas à pas », on a row of

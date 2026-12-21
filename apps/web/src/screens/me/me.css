@@ -54,7 +54,7 @@
 }
 /* The facts start where the panel's title does, on a phone as on a computer. */
 .me-profile .tm-facts > div {
-  padding-inline: 24px;
+  padding-inline: var(--nv-space-6);
 }
 /* « Flou des médias » (SC-04 lot c4): its row on the panel's inset, its icon under the panel's text. */
 .me-prefs .nv-more__blur {
@@ -86,7 +86,7 @@
   gap: var(--nv-space-3);
   min-height: 52px;
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   color: var(--nv-ink);
   text-decoration: none;
   transition:
@@ -108,7 +108,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .me-her__text b {
