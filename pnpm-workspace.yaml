@@ -48,6 +48,8 @@ overrides:
   # asks postcss ^8.5.32, whose 8.5.35 is of 11/12/2026; 8.5.34 (27/11) has passed it. Remove on 25/12/2026, once
   # 8.5.35 is 14 days old.
   postcss: 8.5.34
+  # Pin the patched version of parse5 for jsdom until the parent requires at least 8.1.1.
+  'parse5@8': 8.1.1
 
 auditConfig:
   ignoreGhsas:

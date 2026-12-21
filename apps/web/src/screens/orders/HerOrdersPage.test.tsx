@@ -19,6 +19,8 @@ const base = {
   fanSpentMinor: 0,
   answerBy: null,
   cam: null,
+  deliverBy: null,
+  lateTold: false,
   createdAt: NOW.toISOString(),
   updatedAt: NOW.toISOString(),
 } as const;
@@ -142,6 +144,8 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
       </QueryClientProvider>,
     );
     // Heavy: asked twice in the card, and « Annuler » sends nothing.
+    // Over at 20:25: « C'est fait » is offered.
+    expect(await screen.findByRole('button', { name: 'C’est fait' })).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: 'Il n’est pas venu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(later).toHaveLength(0);
@@ -158,5 +162,57 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
       body: { outcome: 'no_show' },
     });
     expect(posts).toHaveLength(0);
+  });
+
+  it('counts down her video to make, opens her drop, and tells the agency once she cannot make it', async () => {
+    const VIDEO = CustomOrderIdSchema.parse('0192f3a0-0000-7000-8000-000000000003');
+    let told = false;
+    const posts: string[] = [];
+    const video = (): CreatorCustomOrder => ({
+      ...base,
+      id: VIDEO,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 3,
+      details: { what: 'Un message pour son anniversaire' },
+      priceMinor: 5000,
+      depositMinor: 2500,
+      deliverBy: '2030-03-06T18:00:00.000Z',
+      lateTold: told,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push(url);
+          told = true;
+          return Promise.resolve(new Response(JSON.stringify(video())));
+        }
+        return Promise.resolve(new Response(JSON.stringify({ orders: [video()] })));
+      }),
+    );
+    const onDeposit = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={VIDEO} onSelect={vi.fn()} onDeposit={onDeposit} now={() => NOW} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: /Léo/u })).toBeDefined();
+    expect(screen.getAllByText(/· encore 2 jours$/u).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Déposer la vidéo' }));
+    expect(onDeposit).toHaveBeenCalledTimes(1);
+    // Asked twice; « Annuler » sends nothing.
+    fireEvent.click(screen.getByRole('button', { name: 'Je n’y arriverai pas à temps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(posts).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Je n’y arriverai pas à temps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, préviens l’agence' }));
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'L’agence est prévenue : elle voit avec toi et avec le fan.',
+    );
+    expect(posts).toEqual([`/v1/creator-space/custom-orders/${VIDEO}/late`]);
+    expect(screen.queryByRole('button', { name: 'Je n’y arriverai pas à temps' })).toBeNull();
   });
 });

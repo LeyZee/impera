@@ -149,10 +149,11 @@ export const FLIRT_HINT =
 /**
  * He compliments or flirts and nothing sexual opens: code writes what she does, not the brain, whose own words kept
  * reading a stranger's compliment as him going too fast (« tu vises direct », Charles 20/11). She knows it, plays with
- * it, thanks him, then bounces on him with an open question; anything else he said is answered too.
+ * it, thanks him, then bounces on what he said, a question only now and then (« c'est quoi qui t'a plu » every time read
+ * as a mould, 20 paires du 18/12); anything else he said is answered too.
  */
 export const COMPLIMENT_BRIEF =
-  'Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur lui avec une question ouverte, née de ce qu’il vient de dire. S’il dit ou demande autre chose dans le même message, elle y répond aussi.';
+  'Il lui fait un compliment ou la drague, sans rien de sexuel. Elle le reçoit avec assurance et jeu, comme une fille qui sait qu’elle plaît et que ça amuse, et elle le remercie. Puis elle rebondit sur ce qu’il vient de dire, à sa façon : une taquinerie, une confidence ou une question ouverte, pas toujours une question. S’il dit ou demande autre chose dans le même message, elle y répond aussi.';
 export const COMPLIMENT_TONE_HINTS = ['assurée', 'joueuse', 'chaleureuse'] as const;
 
 /** He is hot and sexualizes, only his availability is unknown: she makes sure in passing, once (ADR 0103 § 13). */

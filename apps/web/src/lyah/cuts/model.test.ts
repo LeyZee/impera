@@ -1,6 +1,7 @@
+import { CreatorIdSchema, type LyahCutVerdict } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { cutCodeLabel, cutCodeLines, judgedText } from './model';
+import { creatorToJudge, cutCodeLabel, cutCodeLines, judgedText } from './model';
 
 describe('a cut’s codes in words (ADR 0193 § 2)', () => {
   it('says a cause, a guard, a sign and a limit in words, and an unknown code as it is', () => {
@@ -9,6 +10,11 @@ describe('a cut’s codes in words (ADR 0193 § 2)', () => {
     expect(cutCodeLabel('minor_hint')).toBe('Signe faible d’âge');
     expect(cutCodeLabel('salesFrozen')).toBe('Ventes gelées');
     expect(cutCodeLabel('brand_new_code')).toBe('brand_new_code');
+  });
+
+  it('says a cut’s own kind in words when the reader lists it among its codes (audit UI 21/12)', () => {
+    expect(cutCodeLabel('handoff')).toBe('Passée à un humain');
+    expect(cutCodeLabel('retry')).toBe('Réponse réécrite');
   });
 
   it('keeps the most cut codes, at most the asked count', () => {
@@ -27,5 +33,31 @@ describe('a cut’s codes in words (ADR 0193 § 2)', () => {
     expect(judgedText({ dumb: 0, right: 0 })).toBeNull();
     expect(judgedText({ dumb: 0, right: 1 })).toBe('0 bête sur 1 jugée');
     expect(judgedText({ dumb: 2, right: 1 })).toBe('2 bêtes sur 3 jugées');
+  });
+});
+
+describe('whom « Juger dans À relire » opens (audit des dashboards, 21/12)', () => {
+  const NORA = CreatorIdSchema.parse('0199f2a0-0000-7000-8000-000000000001');
+  const LINA = CreatorIdSchema.parse('0199f2a0-0000-7000-8000-000000000002');
+  const NOW = new Date('2026-12-21T12:00:00Z');
+  const cut = (
+    creatorId: typeof NORA,
+    verdict: LyahCutVerdict | null = null,
+    at = '2026-12-20T12:00:00Z',
+  ) => ({
+    creatorId,
+    verdict,
+    at,
+  });
+
+  it('is the creator with the most cuts left to judge, not the most recent nor the first listed', () => {
+    expect(creatorToJudge([cut(NORA), cut(LINA), cut(LINA)], NOW)).toBe(LINA);
+    expect(creatorToJudge([cut(LINA, 'dumb'), cut(LINA, 'right'), cut(NORA)], NOW)).toBe(NORA);
+  });
+
+  it('keeps one whose cuts are all judged, and names nobody when À relire lists none', () => {
+    expect(creatorToJudge([cut(LINA, 'dumb')], NOW)).toBe(LINA);
+    expect(creatorToJudge([cut(NORA, null, '2026-12-01T12:00:00Z')], NOW)).toBeNull();
+    expect(creatorToJudge([], NOW)).toBeNull();
   });
 });

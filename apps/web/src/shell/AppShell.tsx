@@ -19,8 +19,8 @@ import { Avatar, type AvatarKind } from './Avatar';
 import { CreatorScope, scopesCreators } from './CreatorScope';
 import { MediaBlurToggle } from './MediaBlurToggle';
 import { NavIcon } from './NavIcon';
-import { NotificationBell } from './NotificationBell';
-import { RailCount } from './RailCount';
+import { NotificationBell, UnseenCount } from './NotificationBell';
+import { RailCount, useTeamCount } from './RailCount';
 import { RevealCutMark } from './RevealCutMark';
 import { keepTabInside } from './focus';
 import { SectionTitleProvider } from './layout';
@@ -439,6 +439,8 @@ export function RailNav({
     if (icon !== null) playOnce(icon, 'is-playing');
   };
 
+  // A count leads to what it counts (audit du 21/12): with reports to decide, Équipe opens on them, not on its Planning.
+  const reportsWait = useTeamCount(rail.items.some(({ to }) => to === '/equipe')) > 0;
   // Lyah's row says her state under her name on a computer (maquette du 10/12): only on a rail that reads her mode.
   const readsLyah = rail.items.some(({ to }) => to === '/');
   const hasLyah = readsLyah && rail.items.some(({ to }) => to === '/lyah');
@@ -447,7 +449,7 @@ export function RailNav({
   const link = (item: NavItem, phoneOnly = false): JSX.Element => (
     <Link
       key={item.to}
-      to={item.to}
+      to={item.to === '/equipe' && reportsWait ? '/equipe/rapports' : item.to}
       // Créatrices opens on the creator the selector is set on: there the address is the choice (ADR 0134 § 3), on the
       // tab of her sheet left open last on this device (ADR 0149 § 2).
       {...(item.to === '/creatrices' && scoped !== null
@@ -548,6 +550,7 @@ export function RailNav({
             {more.map((item) => (
               <RailCount key={item.to} section={item.to} kind={rail.kind} />
             ))}
+            {account === undefined ? null : <UnseenCount open={current === '/notifications'} />}
           </span>
         </button>
       )}
@@ -576,6 +579,7 @@ export function RailNav({
           current={current}
           onSignOut={onSignOut}
           account={account}
+          reportsWait={reportsWait}
           onClose={() => {
             setIsMoreOpen(false);
             moreRef.current?.focus({ preventScroll: true });
@@ -595,12 +599,15 @@ export function MoreSheet({
   current,
   onSignOut,
   account,
+  reportsWait,
   onClose,
 }: {
   items: readonly NavItem[];
   current: string | null;
   onSignOut?: (() => void) | undefined;
   account?: Account | undefined;
+  /** Reports to decide: Équipe opens on them. */
+  reportsWait: boolean;
   onClose: () => void;
 }): JSX.Element {
   const sheet = useRef<HTMLDivElement>(null);
@@ -623,8 +630,8 @@ export function MoreSheet({
     };
   }, []);
 
-  // Moi among the tabs holds the account, its appearance, notifications, security and way out: the sheet does not say
-  // them a second time under it (L07-16).
+  // Moi among the tabs holds the account, its appearance, security and way out: the sheet does not say them a second
+  // time under it (L07-16). The notifications stay, with what is new: « Plus » announces them (audit du 21/12).
   const inMoi = items.some((item) => item.to === '/moi');
   const own = inMoi ? undefined : account;
   const out = inMoi ? undefined : onSignOut;
@@ -646,7 +653,7 @@ export function MoreSheet({
         {items.map((item, index) => (
           <Link
             key={item.to}
-            to={item.to}
+            to={item.to === '/equipe' && reportsWait ? '/equipe/rapports' : item.to}
             className="nv-more__item nv-enter"
             style={{ '--nv-i': index + 1 }}
             aria-current={item.to === current ? 'page' : undefined}
@@ -677,7 +684,7 @@ export function MoreSheet({
             <MediaBlurToggle variant="sheet" />
           </div>
         ) : null}
-        {own === undefined ? null : (
+        {account === undefined ? null : (
           <Link
             to="/notifications"
             className="nv-more__item nv-enter"
@@ -686,6 +693,7 @@ export function MoreSheet({
           >
             <NavIcon name="bell" />
             Notifications
+            <UnseenCount open={current === '/notifications'} />
           </Link>
         )}
         {own === undefined ? null : (

@@ -125,6 +125,13 @@ describe('the page’s header (COH-01)', () => {
     expect(tabs).toMatch(/border-bottom: 1px solid var\(--nv-hairline\);/u);
   });
 
+  it('gives the « ? » a column only where there is one, so that the buttons touch the right edge without it', () => {
+    expect(rule(shell, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\) auto;/u);
+    expect(rule(shell, '.nv-page__head:has(> .nv-page__help)')).toMatch(
+      /grid-template-columns: minmax\(0, 1fr\) auto auto;/u,
+    );
+  });
+
   it('keeps the title at one height: the eyebrow’s line kept when empty, a way back held to that line', () => {
     expect(rule(shell, '.nv-page__title:not(:has(> .nv-eyebrow))')).toMatch(
       /padding-top: var\(--nv-text-footnote-leading\);/u,
@@ -143,6 +150,11 @@ describe('the page’s header (COH-01)', () => {
   it('puts the tabs under the title on a phone, before the buttons', () => {
     const phone = shell.slice(shell.indexOf('@media (max-width: 820px) {'));
     expect(rule(phone, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\);/u);
+    // The « ? » of the screen's guides alone stands beside the title (audit du 21/12).
+    expect(rule(phone, '.nv-page__head:has(> .nv-page__help)')).toMatch(
+      /grid-template-columns: minmax\(0, 1fr\) auto;/u,
+    );
+    expect(rule(phone, '.nv-page__actions')).toMatch(/grid-column: 1 \/ -1;/u);
     expect(rule(phone, '.nv-page__actions')).toMatch(/grid-row: 3;/u);
   });
 });

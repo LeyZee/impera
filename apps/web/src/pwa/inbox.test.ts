@@ -1,7 +1,7 @@
 import { NOTIFICATION_REASONS, type NotificationInboxItem } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { byDay, FAMILY_OF, familyCounts, headline } from './inbox';
+import { byDay, FAMILY_OF, familyCounts, headline, linesOf } from './inbox';
 
 const item = (
   id: number,
@@ -68,5 +68,61 @@ describe('« Tes notifications »', () => {
 
   it('gives every reason a family', () => {
     expect(Object.keys(FAMILY_OF).sort()).toEqual([...NOTIFICATION_REASONS].sort());
+  });
+
+  it('files what the agency raises apart from the alerts that Messages › Alertes lists', () => {
+    expect(FAMILY_OF.creator_alert).toBe('alert');
+    expect(FAMILY_OF.agent_stopped).toBe('alert');
+    expect(FAMILY_OF.agency_alert).toBe('agency');
+    expect(FAMILY_OF.agency_urgent).toBe('agency');
+  });
+
+  it('says the same notification once with how many, at the place of its newest', () => {
+    const same = (id: number, url: string, quiet = false) => ({
+      ...item(id, '2026-11-21T10:00:00Z', quiet, 'agency_alert'),
+      title: 'Démo · Lyah attend un humain',
+      url,
+    });
+    const lines = linesOf([
+      same(1, '/suivi?conversation=a'),
+      item(2, '2026-11-21T09:00:00Z'),
+      same(3, '/suivi?conversation=b', true),
+      same(4, '/suivi?conversation=c'),
+    ]);
+    expect(lines.map((line) => [line.item.title, line.count, line.url, line.quiet])).toEqual([
+      ['Démo · Lyah attend un humain', 3, '/suivi', true],
+      ['n2', 1, '/agenda', false],
+    ]);
+    expect(lines[0]?.item.id).toBe(same(1, '').id);
+  });
+
+  it('keeps the page of the same notifications when they all open it', () => {
+    const lines = linesOf([
+      item(1, '2026-11-21T10:00:00Z'),
+      { ...item(2, '2026-11-21T09:00:00Z'), title: 'n1' },
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.url).toBe('/agenda');
+  });
+
+  it('never groups the safety ones: each opens its own conversation', () => {
+    const relay = (id: number, url: string) => ({
+      ...item(id, '2026-11-21T10:00:00Z', false, 'safety_alert'),
+      title: 'Démo · Relais de sécurité',
+      url,
+    });
+    const lines = linesOf([relay(1, '/suivi?conversation=a'), relay(2, '/suivi?conversation=b')]);
+    expect(lines.map((line) => [line.count, line.url])).toEqual([
+      [1, '/suivi?conversation=a'],
+      [1, '/suivi?conversation=b'],
+    ]);
+  });
+
+  it('never groups the urgent ones of the agency either', () => {
+    const urgent = (id: number) => ({
+      ...item(id, '2026-11-21T10:00:00Z', false, 'agency_urgent'),
+      title: 'Urgent · Sécurité',
+    });
+    expect(linesOf([urgent(1), urgent(2)]).map((line) => line.count)).toEqual([1, 1]);
   });
 });

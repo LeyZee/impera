@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const { Inbox } = await import('./Inbox');
+const todoCard = await import('@/screens/dashboard/TodoCard');
 
 const MESSAGE = {
   id: '00000000-0000-4000-8000-0000000000e1',
@@ -31,6 +32,7 @@ const MESSAGE = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Fans waiting for a person (`GET /v1/dashboard/todos`), none grave: one line sums them up. */
@@ -129,4 +131,32 @@ it('names the fans nobody answers in the words of Messages, never « t’attende
     await screen.findByRole('button', { name: /2 fans sans personne pour leur répondre/u }),
   ).toBeTruthy();
   expect(screen.queryByText(/t’attendent/u)).toBeNull();
+});
+
+it('folds the paperwork apart: closed at first, its count said, open in one tap (avis d’agence, 21/12)', async () => {
+  vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({
+    items: ['reports-gaps', 'late-1', 'copy-a', 'late-2', 'copy-b', 'vat', 'share'].map((key) => ({
+      key,
+      tone: 'warn' as const,
+      title: `Ligne ${key}`,
+      detail: [],
+      to: null,
+      where: '',
+      members: [],
+      more: false,
+    })),
+    written: [],
+  });
+  serve();
+  show();
+  expect(await screen.findByText('Ligne copy-a')).toBeTruthy();
+  expect(screen.queryByText('Ligne late-2')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Voir les 2 autres/u }));
+  expect(screen.getByText('Ligne late-2')).toBeTruthy();
+  const paperwork = screen.getByText('Administratif').closest('details');
+  expect(paperwork?.open).toBe(false);
+  expect(paperwork?.querySelector('summary')?.textContent).toBe('Administratif2');
+  expect(paperwork?.querySelector('summary [aria-label="Avant ce soir"]')).toBeTruthy();
+  fireEvent.click(screen.getByText('Administratif'));
+  expect(paperwork?.open).toBe(true);
 });

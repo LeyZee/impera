@@ -352,6 +352,7 @@ export const EVENT_TYPES = [
   'custom_order_deposit_refunded',
   'custom_order_unanswered',
   'custom_order_held',
+  'custom_order_late',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -906,6 +907,15 @@ export const EVENT_PAYLOADS = {
     why: z.enum(['paused', 'no_show', 'lost']),
   }),
   /**
+   * A made video will not be delivered in time (maquette « Commandes de fans » v4, « Une vidéo à faire »): she says so
+   * in her app (`creator`), or the sweep finds it past her « Délai de livraison » (`overdue`). Once per order; neither
+   * the fan nor an amount.
+   */
+  custom_order_late: z.strictObject({
+    orderId: CustomOrderIdSchema,
+    by: z.enum(['creator', 'overdue']),
+  }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -1054,6 +1064,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('custom_order_deposit_refunded'),
   typedEvent('custom_order_unanswered'),
   typedEvent('custom_order_held'),
+  typedEvent('custom_order_late'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

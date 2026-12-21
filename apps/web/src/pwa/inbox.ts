@@ -23,8 +23,13 @@ export const inboxQuery = {
   },
 } as const;
 
-/** Five families, one colour each (labelled, never colour alone): what a notification is about, for the eye. */
-export type InboxFamily = 'money' | 'day' | 'team' | 'alert' | 'safety';
+/**
+ * Six families, one colour each (labelled, never colour alone): what a notification is about, for the eye. « Alertes »
+ * are the ones Messages › Alertes lists, the alerts of her creators that rang; what the agency raises (Lyah waits for
+ * a human, the IA cap, a backup late…) is « Agence », never counted as an alert that screen would not show (audit UI
+ * du 21/12, A1).
+ */
+export type InboxFamily = 'money' | 'day' | 'team' | 'alert' | 'agency' | 'safety';
 
 export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   sale: 'money',
@@ -40,8 +45,8 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   agent_stopped: 'alert',
   owner_change: 'safety',
   decision: 'day',
-  agency_alert: 'alert',
-  agency_urgent: 'alert',
+  agency_alert: 'agency',
+  agency_urgent: 'agency',
   payout_change: 'safety',
   own_cam_start: 'day',
 };
@@ -51,11 +56,12 @@ export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {
   day: 'Ta journée',
   team: 'Équipe',
   alert: 'Alertes',
+  agency: 'Agence',
   safety: 'Sécurité',
 };
 
 /** The order of the legend: the money first, the safety last but red. */
-export const FAMILY_ORDER: readonly InboxFamily[] = ['money', 'day', 'team', 'alert', 'safety'];
+export const FAMILY_ORDER: readonly InboxFamily[] = ['money', 'day', 'team', 'alert', 'agency', 'safety'];
 
 export interface InboxDay {
   readonly key: string;
@@ -94,6 +100,54 @@ export function byDay(
     days.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1), items: [item] });
   }
   return days;
+}
+
+/**
+ * An urgent one, counted in its family but red on its line (Design, #1317): « Urgent » must not be the only word that
+ * tells it from the ordinary.
+ */
+export const isUrgent = (reason: NotificationReason): boolean => reason === 'agency_urgent';
+
+/** A safety or urgent one is never grouped: each opens its own conversation, where someone must step in (Sécurité). */
+export const standsAlone = (reason: NotificationReason): boolean =>
+  FAMILY_OF[reason] === 'safety' || isUrgent(reason);
+
+/** One line of a day: a notification, or several with the same title said once with their number. */
+export interface InboxLine {
+  /** The newest of them: its id, its time, its title. */
+  readonly item: NotificationInboxItem;
+  readonly count: number;
+  /** Where the line goes: the newest's page when they all open the same, else that page without its query. */
+  readonly url: string;
+  /** Any of them kept without ringing. */
+  readonly quiet: boolean;
+}
+
+/**
+ * A day's notifications, the same title said once with how many (audit UI du 21/12, A2: eleven « Lyah attend un
+ * humain » in a row read as a bug), never a safety nor an urgent one. Lines keep the place of their newest, so the day still reads
+ * newest first.
+ */
+export function linesOf(items: readonly NotificationInboxItem[]): readonly InboxLine[] {
+  const byTitle = new Map<string, NotificationInboxItem[]>();
+  const order: string[] = [];
+  for (const item of items) {
+    const key = standsAlone(item.reason) ? item.id : `${item.reason}\u0000${item.title}`;
+    const same = byTitle.get(key);
+    if (same === undefined) {
+      byTitle.set(key, [item]);
+      order.push(key);
+    } else same.push(item);
+  }
+  return order.flatMap((key) => {
+    const same = byTitle.get(key) ?? [];
+    const [first] = same;
+    if (first === undefined) return [];
+    const url = same.every((one) => one.url === first.url)
+      ? first.url
+      : (first.url.split('?')[0] ?? first.url);
+    return [{ item: first, count: same.length, url, quiet: same.some((one) => one.quiet) }];
+  });
 }
 
 /** How many of each family, in the legend's order, the empty ones left out. */
@@ -142,6 +196,7 @@ export const FAMILY_ICON = {
   day: 'today',
   team: 'team',
   alert: 'bell',
+  agency: 'agency',
   safety: 'shield',
 } as const satisfies Readonly<Record<InboxFamily, NavIconName>>;
 

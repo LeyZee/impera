@@ -1,6 +1,7 @@
 import {
   GuardCodeSchema,
   HandoffCauseSchema,
+  LyahCutKindSchema,
   type LyahCut,
   type LyahCutCount,
   type LyahCutKind,
@@ -42,6 +43,9 @@ const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text
  * said as it is: never hidden, so a new one is seen.
  */
 export function cutCodeLabel(code: string): string {
+  // A cut may carry its own kind among its codes (« handoff »): said as the kind, never as the machine word (audit UI 21/12).
+  const kind = LyahCutKindSchema.safeParse(code);
+  if (kind.success) return CUT_KIND_LABELS[kind.data];
   const cause = HandoffCauseSchema.safeParse(code);
   if (cause.success) return CAUSE_LABELS[cause.data];
   const guard = GuardCodeSchema.safeParse(code);
@@ -58,6 +62,27 @@ export function cutCodesText(cut: Pick<LyahCut, 'codes'>): string {
 /** The cuts of one creator, the most recent first as the server lists them. */
 export function cutsOf(cuts: readonly LyahCut[], creatorId: string): LyahCut[] {
   return cuts.filter((cut) => cut.creatorId === creatorId);
+}
+
+/** What À relire lists, whatever the period read on Aperçu. */
+const JUDGED_OVER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whom « Juger dans À relire » opens: the creator with the most cuts left to judge over the days À relire lists, the
+ * first met on a tie; one whose cuts are all judged when none is left; `null` when nothing is listed there. Without
+ * it the link opened on the first creator, who may have none (audit des dashboards, 21/12).
+ */
+export function creatorToJudge(
+  cuts: readonly Pick<LyahCut, 'creatorId' | 'at' | 'verdict'>[],
+  now: Date,
+): LyahCut['creatorId'] | null {
+  const listed = cuts.filter((cut) => now.getTime() - Date.parse(cut.at) < JUDGED_OVER_MS);
+  const left = new Map<LyahCut['creatorId'], number>();
+  for (const cut of listed)
+    left.set(cut.creatorId, (left.get(cut.creatorId) ?? 0) + (cut.verdict === null ? 1 : 0));
+  let most: { readonly id: LyahCut['creatorId']; readonly count: number } | null = null;
+  for (const [id, count] of left) if (most === null || count > most.count) most = { id, count };
+  return most?.id ?? null;
 }
 
 /**

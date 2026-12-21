@@ -11,6 +11,7 @@ import {
   CustomOrderCardSchema,
   creatorOrderStep,
   CustomOrderStateSchema,
+  CustomFormatSchema,
   type CreatorCustomOrder,
   type CreatorId,
   type CustomOrderId,
@@ -31,6 +32,8 @@ import {
   type Database,
   type Transaction,
 } from '@impera/db';
+
+import { deliverByOf, todoSince } from '../../domain/delivery';
 
 import {
   decideOrder,
@@ -67,7 +70,17 @@ export interface CreatorOrderStore {
     body: CamOutcomeBody,
     now: Date,
   ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
+  /** « Je n'y arriverai pas à temps »: a made order of hers to do, told to the agency once. */
+  late(
+    userId: UserId,
+    ip: string,
+    orderId: CustomOrderId,
+    now: Date,
+  ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
 }
+
+/** Her delays that her app shows: her « Temps pour répondre » and her « Délai de livraison ». */
+type ShownDelays = Pick<CustomPriceGrid['delays'], 'answerHours' | 'deliveryDays'> | null;
 
 /** Her creator, read in her account: a `creator` session linked to exactly one creator, or `NotACreatorAccount`. */
 const creatorOf = (db: Database, userId: UserId): Promise<CreatorId> =>
@@ -99,9 +112,14 @@ async function rows(tx: Transaction, creatorId: CreatorId, now: Date, orderId?: 
       depositMinor: customOrders.depositMinor,
       camStartsAt: customOrders.camStartsAt,
       camEndsAt: customOrders.camEndsAt,
+      decidedAt: customOrders.decidedAt,
       createdAt: customOrders.createdAt,
       updatedAt: customOrders.updatedAt,
       spent,
+      lateTold: sql<boolean>`exists (
+        select 1 from ${domainEvents} e
+        where e.type = 'custom_order_late' and e.payload->>'orderId' = ${customOrders.id}::text
+      )`,
     })
     .from(customOrders)
     .innerJoin(fans, eq(fans.id, customOrders.fanId))
@@ -123,8 +141,20 @@ async function rows(tx: Transaction, creatorId: CreatorId, now: Date, orderId?: 
 type Row = Awaited<ReturnType<typeof rows>>[number];
 
 /** A row as her app reads it: his Instagram only once a cam is paid in full, nothing of the agency's. */
-function viewOf(row: Row, answerHours: number | null): CreatorCustomOrder {
+function viewOf(row: Row, delays: ShownDelays): CreatorCustomOrder {
   const state = CustomOrderStateSchema.parse(row.state);
+  const answerHours = delays?.answerHours ?? null;
+  const format = CustomFormatSchema.safeParse(row.format);
+  const deliverBy = deliverByOf(
+    {
+      state,
+      format: format.success ? format.data : null,
+      depositMinor: row.depositMinor,
+      decidedAt: row.decidedAt,
+      updatedAt: row.updatedAt,
+    },
+    delays?.deliveryDays ?? null,
+  );
   const parsed = CustomDetailsSchema.safeParse(row.details);
   const { instagram, ...rest } = parsed.success ? parsed.data : {};
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
@@ -150,16 +180,13 @@ function viewOf(row: Row, answerHours: number | null): CreatorCustomOrder {
       row.camStartsAt === null || row.camEndsAt === null
         ? null
         : { startsAt: row.camStartsAt.toISOString(), endsAt: row.camEndsAt.toISOString() },
+    deliverBy: deliverBy?.toISOString() ?? null,
+    lateTold: row.lateTold,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
 }
 
-/**
- * Her orders in her app: her creator read in her account, then her rows under her tenant (the table stays closed to
- * a creator account's own RLS: what she sees is chosen here, field by field). Her answer goes through the same move as
- * the owner's, audited as hers.
- */
 /**
  * « Le soir de la cam » (maquette « Commandes de fans » v4): a paid cam whose slot has started. `done` closes it as
  * made. `no_show` is never refunded (Charles 06/12/2026): the slot is freed and the agency told to place another while
@@ -179,6 +206,7 @@ async function cameOrNot(
     .select({
       state: customOrders.state,
       startsAt: customOrders.camStartsAt,
+      endsAt: customOrders.camEndsAt,
       noShows: customOrders.camNoShows,
     })
     .from(customOrders)
@@ -188,6 +216,9 @@ async function cameOrNot(
   const from = CustomOrderStateSchema.parse(before.state);
   // Only a paid cam with its slot, once it has started: never before, never one the agency still has to place.
   if (from !== 'deposit_paid' || before.startsAt === null || before.startsAt > now)
+    return { kind: 'refused', state: from };
+  // Made only once its slot is over (Design, 18/12/2026); he may be seen missing from its first minute.
+  if (outcome === 'done' && before.endsAt !== null && before.endsAt > now)
     return { kind: 'refused', state: from };
   if (outcome === 'done')
     return moveOrder(tx, agenda, creatorId, orderId, 'delivered', actor, {}, { camOutcome: 'done' });
@@ -228,23 +259,85 @@ async function cameOrNot(
   return { kind: 'moved', order: agencyViewOf(after) };
 }
 
+/**
+ * « Je n'y arriverai pas à temps » (maquette « Commandes de fans » v4, § 3): a made order of hers to do (not a cam,
+ * paid, or from her yes when paid at delivery). The agency is told once (`custom_order_late`, index unique per
+ * order): said again, nothing more. Nothing moves in the order; audited as hers.
+ */
+async function tellLate(
+  tx: Transaction,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+  actor: { userId: UserId; ip: string },
+): Promise<CustomOrderMove> {
+  const [before] = await tx
+    .select({
+      state: customOrders.state,
+      format: customOrders.format,
+      depositMinor: customOrders.depositMinor,
+      decidedAt: customOrders.decidedAt,
+      updatedAt: customOrders.updatedAt,
+    })
+    .from(customOrders)
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)))
+    .for('update');
+  if (before === undefined) return { kind: 'not_found' };
+  const state = CustomOrderStateSchema.parse(before.state);
+  const format = CustomFormatSchema.safeParse(before.format);
+  if (todoSince({ ...before, state, format: format.success ? format.data : null }) === null)
+    return { kind: 'refused', state };
+  const told = await tx
+    .insert(domainEvents)
+    .values({
+      id: newId(EventIdSchema),
+      creatorId,
+      type: 'custom_order_late',
+      payload: EVENT_PAYLOADS.custom_order_late.parse({
+        orderId: CustomOrderIdSchema.parse(orderId),
+        by: 'creator',
+      }),
+      actor: 'human',
+      correlationId: newId(EventIdSchema),
+    })
+    .onConflictDoNothing()
+    .returning({ id: domainEvents.id });
+  if (told.length > 0)
+    await tx.insert(auditLog).values({
+      id: newId(AuditEntryIdSchema),
+      userId: actor.userId,
+      action: 'custom_order.late_told',
+      entity: 'custom_order',
+      entityId: orderId,
+      ip: actor.ip,
+      details: { state },
+    });
+  const after = await one(tx, creatorId, orderId);
+  if (after === undefined) throw new Error('custom order vanished after « pas à temps »');
+  return { kind: 'moved', order: agencyViewOf(after) };
+}
+
+/**
+ * Her orders in her app: her creator read in her account, then her rows under her tenant (the table stays closed to
+ * a creator account's own RLS: what she sees is chosen here, field by field). Her answer goes through the same move as
+ * the owner's, audited as hers.
+ */
 export function createCreatorOrderStore(
   db: Database,
   agenda: CamAgenda,
   gridOf: (creatorId: CreatorId) => Promise<CustomPriceGrid | null>,
 ): CreatorOrderStore {
-  const answerHoursOf = async (creatorId: CreatorId): Promise<number | null> =>
-    (await gridOf(creatorId))?.delays.answerHours ?? null;
+  const delaysOf = async (creatorId: CreatorId): Promise<ShownDelays> =>
+    (await gridOf(creatorId))?.delays ?? null;
   return {
     list: async (userId, now) => {
       const creatorId = await creatorOf(db, userId);
-      const hours = await answerHoursOf(creatorId);
+      const delays = await delaysOf(creatorId);
       const found = await withTenant(db, creatorId, (tx) => rows(tx, creatorId, now));
-      return found.map((row) => viewOf(row, hours));
+      return found.map((row) => viewOf(row, delays));
     },
     decide: async (userId, ip, orderId, body, now) => {
       const creatorId = await creatorOf(db, userId);
-      const hours = await answerHoursOf(creatorId);
+      const delays = await delaysOf(creatorId);
       return withTenant(db, creatorId, async (tx) => {
         const move = await decideOrder(
           tx,
@@ -256,7 +349,7 @@ export function createCreatorOrderStore(
           { by: 'creator' },
         );
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
-        return { move, order: row === undefined ? null : viewOf(row, hours) };
+        return { move, order: row === undefined ? null : viewOf(row, delays) };
       });
     },
     camOutcome: async (userId, ip, orderId, body, now) => {
@@ -274,7 +367,16 @@ export function createCreatorOrderStore(
           now,
         );
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
-        return { move, order: row === undefined ? null : viewOf(row, grid?.delays.answerHours ?? null) };
+        return { move, order: row === undefined ? null : viewOf(row, grid?.delays ?? null) };
+      });
+    },
+    late: async (userId, ip, orderId, now) => {
+      const creatorId = await creatorOf(db, userId);
+      const delays = await delaysOf(creatorId);
+      return withTenant(db, creatorId, async (tx) => {
+        const move = await tellLate(tx, creatorId, orderId, { userId, ip });
+        const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
+        return { move, order: row === undefined ? null : viewOf(row, delays) };
       });
     },
   };

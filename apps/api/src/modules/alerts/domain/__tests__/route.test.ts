@@ -96,6 +96,19 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     expect(said('lost').body).toContain('perdue');
   });
 
+  it('tells the agency of a video that will be late, never a chatter by default', () => {
+    expect(modesFor('custom_order_late', [])).toEqual({
+      owner: 'deliver',
+      manager: 'deliver',
+      chatter_on_shift: 'off',
+    });
+    expect(alertMessage('custom_order_late', 'Nora', null, false)).toMatchObject({
+      title: 'Nora · Vidéo en retard',
+      body: 'Une vidéo sur mesure ne sera pas livrée à temps : vois avec elle.',
+      url: '/creatrices',
+    });
+  });
+
   it('takes, for an alert of the agency, the loudest choice of her creators', () => {
     const quiet = creatorAlertLines([
       { alertCode: 'ai_budget', role: 'owner', mode: 'off' },

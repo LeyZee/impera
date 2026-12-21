@@ -33,7 +33,8 @@ export type NavIconName =
   | 'help'
   | 'lyah'
   | 'week'
-  | 'figures';
+  | 'figures'
+  | 'agency';
 
 const PEOPLE = (
   <>
@@ -159,6 +160,16 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
       <circle cx="12" cy="12" r="9.5" />
       <circle className="nav-head" cx="12" cy="10" r="3" />
       <path className="nav-body" d="M6.6 18.6c1.2-2 3.1-3.1 5.4-3.1s4.2 1.1 5.4 3.1" />
+    </>
+  ),
+  // What the agency raises (« Tes notifications », audit UI du 21/12): its house, a building of floors, never a marker
+  // of the menu.
+  agency: (
+    <>
+      <path d="M6 21.5V4.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17z" />
+      <path d="M6 12H4a1.5 1.5 0 0 0-1.5 1.5v6.5A1.5 1.5 0 0 0 4 21.5h2" />
+      <path d="M18 9h2a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-2" />
+      <path d="M10 6.5h4M10 10.5h4M10 14.5h4M10 18.5h4" />
     </>
   ),
   bell: (

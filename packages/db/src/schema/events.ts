@@ -72,6 +72,10 @@ export const domainEvents = pgTable(
     uniqueIndex('domain_events_custom_order_unanswered_unique')
       .on(sql`(${t.payload}->>'orderId')`)
       .where(sql`${t.type} = 'custom_order_unanswered'`),
+    // A made video that will be late (maquette « Commandes de fans » v4, § 3): told once per order, by her or the sweep.
+    uniqueIndex('domain_events_custom_order_late_unique')
+      .on(sql`(${t.payload}->>'orderId')`)
+      .where(sql`${t.type} = 'custom_order_late'`),
     // A departure whose Reveal access was not seen removed (ADR 0166 § 8): one per departure, so that the hourly job seen
     // again publishes nothing more.
     uniqueIndex('domain_events_departure_reveal_open_unique')

@@ -1485,6 +1485,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--nv-space-4);
 }
+/* The « ? » takes a column only where there is one: an empty column would keep its gap, and hold the buttons off the
+   page's right edge. */
+.nv-page__head:has(> .nv-page__help) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
 .nv-page__title {
   grid-column: 1;
   grid-row: 1;
@@ -1990,8 +1995,11 @@
   .nv-page__head {
     grid-template-columns: minmax(0, 1fr);
   }
+  .nv-page__head:has(> .nv-page__help) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .nv-page__actions {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 3;
     justify-content: flex-start;
     margin-top: 16px;
@@ -2705,7 +2713,7 @@ label.nv-notif__row {
   stroke-dasharray: 3 3;
 }
 
-/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the five families, then each line by day. */
+/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the six families, then each line by day. */
 .nv-inbox [data-family='money'] {
   --nv-inbox-hue: var(--nv-sale);
 }
@@ -2718,7 +2726,15 @@ label.nv-notif__row {
 .nv-inbox [data-family='alert'] {
   --nv-inbox-hue: var(--nv-series-3);
 }
+/* The agency's in the agent's violet (Design, #1317): a meaning token, far from the sales' gold, never a status. */
+.nv-inbox [data-family='agency'] {
+  --nv-inbox-hue: var(--nv-mean-lyah);
+}
 .nv-inbox [data-family='safety'] {
+  --nv-inbox-hue: var(--nv-danger);
+}
+/* An urgent line takes the urgency's red, whatever its family. */
+.nv-inbox [data-family][data-urgent] {
   --nv-inbox-hue: var(--nv-danger);
 }
 .nv-inbox__head {
@@ -2822,6 +2838,7 @@ label.nv-notif__row {
 .nv-inbox__body[data-lit='day'] [data-family='day'],
 .nv-inbox__body[data-lit='team'] [data-family='team'],
 .nv-inbox__body[data-lit='alert'] [data-family='alert'],
+.nv-inbox__body[data-lit='agency'] [data-family='agency'],
 .nv-inbox__body[data-lit='safety'] [data-family='safety'] {
   opacity: 1;
 }
@@ -2878,6 +2895,11 @@ label.nv-notif__row {
   color: var(--nv-ink-muted);
   font-size: 12px;
 }
+/* The same notification said once (audit UI du 21/12, A2): how many times, the newest's time on the right. */
+.nv-inbox__count {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
 .nv-inbox__time {
   flex: none;
   color: var(--nv-ink-faint);
@@ -2928,35 +2950,41 @@ label.nv-notif__row {
   }
 }
 
-/* The screen's guides under its title (demande de Charles du 21/11) : one quiet line, « Pas à pas », on a row of
-   its own; opened, the guides, each folded. Everything keeps to the page's column (recette Design du 26/11): the line's
-   14 px inset and the body's are pulled back, here only, so « Pas à pas » stands under the title's first letter and
-   the guides take the width of the screen's cards; the names of the guides follow the words, the chevron after them. */
+/* The screen's guides (demande de Charles du 21/11; Nuit pro, audit du 21/12): a « ? » at the end of the title's row,
+   after the screen's own buttons, on a phone too; pressed, the guides open under the header, each folded. */
+.nv-page__help.nv-btn {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: end;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+  color: var(--nv-ink-muted);
+}
+.nv-page__help .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+.nv-page__help[aria-expanded='true'] {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
 .nv-page__guides {
   grid-column: 1 / -1;
-  grid-row: 4;
-  margin-top: 12px;
-}
-.nv-page__guides > summary {
-  margin-inline: -14px;
-}
-.nv-page__guides .nv-disclosure__sum {
-  flex: 0 1 auto;
-  text-align: left;
-}
-.nv-page__guides-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--nv-ink-faint);
-}
-.nv-page__guides-icon svg {
-  width: 16px;
-  height: 16px;
-}
-.nv-page__guides-list.nv-disclosure__body {
+  grid-row: 5;
   display: grid;
-  gap: 8px;
-  padding: 8px 0 0;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-3);
+}
+@media (max-width: 820px) {
+  .nv-page__help.nv-btn {
+    grid-column: 2;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
 }
 /* Running: one ripple at each read of Reveal (27/11/2026), nothing in between. */
 .nv-rail__beat {
