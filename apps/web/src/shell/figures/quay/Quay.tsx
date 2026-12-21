@@ -13,7 +13,14 @@ import {
 import { readoutNext, readoutStep, useReadoutRelease } from '../readout';
 import { useFloatingTip, type TipContent } from '../tip';
 
-import { QUAY_PHONE, QUAY_SHAPES, quayDrawing, quayStreaks, type QuayDrawing, type QuayShape } from './geometry';
+import {
+  QUAY_PHONE,
+  QUAY_SHAPES,
+  quayDrawing,
+  quayStreaks,
+  type QuayDrawing,
+  type QuayShape,
+} from './geometry';
 import './quay.css';
 
 /** One step of the running total: a day, a night, an hour. */

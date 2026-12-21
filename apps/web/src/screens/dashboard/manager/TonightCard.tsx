@@ -70,8 +70,8 @@ export function TonightCard({
           <p className="mg-tonight__when nv-num">
             {momentWord(now, zone)}, {clockAt(now, zone)}
           </p>
-          <h2 id="mg-tonight" className="nv-h2 mg-tonight__title">
-            {tonightTitle(tonight, zone)}
+          <h2 id="mg-tonight" className="nv-h2">
+            <span className="mg-tonight__answer">{tonightTitle(tonight, zone)}</span>
           </h2>
         </div>
         {hole === undefined ? null : (

@@ -82,7 +82,8 @@ section.mg-tonight {
   font-size: var(--nv-text-body);
   color: var(--nv-ink-muted);
 }
-.mg-tonight .mg-tonight__title {
+.mg-tonight__answer {
+  display: block;
   font-size: var(--nv-text-large-title);
   font-weight: 600;
   line-height: 1.2;
@@ -294,7 +295,7 @@ a.mg-row:focus-visible,
   .mg-fans {
     order: -1;
   }
-  .mg-tonight .mg-tonight__title {
+  .mg-tonight__answer {
     font-size: var(--nv-text-title-2);
   }
   .mg-tonight__head {
