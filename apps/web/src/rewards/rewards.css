@@ -295,7 +295,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.rw-reveal__alsohead {
+/* Above .nv-eyebrow, whose ink follows the theme: the reveal is dark in Day too (audit UI 21/12). */
+.rw-reveal .rw-reveal__alsohead {
   color: var(--rw-also-faint);
   animation: rw-fade 300ms ease-out 1500ms both;
 }

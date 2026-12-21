@@ -23,7 +23,7 @@ import { todosAcrossQuery } from '@/screens/tracking/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { SetupLink } from '@/setup/SetupCard';
 import { useCreatorSetups } from '@/setup/api';
-import { creatorLines, nextOf, progressOf } from '@/setup/model';
+import { creatorLines, nextInGroups, progressOf } from '@/setup/model';
 
 /**
  * The list of Créatrices (« ok liste-créatrices », Charles, 06/11): one card per creator, what the agency needs to know
@@ -205,7 +205,8 @@ function Setup({ setup }: { setup: CreatorSetup | undefined }): JSX.Element | nu
   if (setup === undefined || isSetupComplete(setup.steps)) return null;
   const lines = creatorLines(setup.creatorId, setup.steps);
   const { done, total } = progressOf(lines);
-  const next = nextOf(lines);
+  // In its groups' order, as her sheet's « Mise en route » reads it: both name the same next step (audit UI 21/12).
+  const next = nextInGroups(lines);
   return (
     <p className="cl-card__setup">
       <span className="cl-card__setup-label">Mise en route</span>

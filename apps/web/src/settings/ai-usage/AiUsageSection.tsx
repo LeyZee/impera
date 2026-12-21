@@ -420,13 +420,12 @@ function Spend({
   const used = PROVIDERS.filter((_, p) => columns.some((column) => (column.parts[p] ?? 0) > 0));
   const anyCovered = columns.some((column) => column.coveredEur > 0);
   if (max <= 0) {
+    // Calls that cost nothing are still calls: « aucun appel » beside « 70 appels » read as a bug (audit UI 21/12).
+    const called = columns.some((column) => column.calls > 0);
+    const when = span === 'hours' ? 'aujourd’hui pour l’instant' : 'ces 30 derniers jours';
     return (
       <div className="nv-plate ins-daily">
-        <p className="ins-empty">
-          {span === 'hours'
-            ? 'Aucun appel aujourd’hui pour l’instant.'
-            : 'Aucun appel ces 30 derniers jours.'}
-        </p>
+        <p className="ins-empty">{called ? `Rien de facturé ${when}.` : `Aucun appel ${when}.`}</p>
       </div>
     );
   }

@@ -11,6 +11,11 @@ describe('a cut’s codes in words (ADR 0193 § 2)', () => {
     expect(cutCodeLabel('brand_new_code')).toBe('brand_new_code');
   });
 
+  it('says a cut’s own kind in words when the reader lists it among its codes (audit UI 21/12)', () => {
+    expect(cutCodeLabel('handoff')).toBe('Passée à un humain');
+    expect(cutCodeLabel('retry')).toBe('Réponse réécrite');
+  });
+
   it('keeps the most cut codes, at most the asked count', () => {
     const lines = cutCodeLines(
       [
