@@ -4,7 +4,7 @@
 .td-todo__sub {
   white-space: normal;
 }
-/* « Ouvrir Suivi » carries what waits there, as a pill inside the button. */
+/* « Ouvrir Messages » carries what waits there, as a pill inside the button. */
 .td-suivi__count {
   display: inline-flex;
   align-items: center;

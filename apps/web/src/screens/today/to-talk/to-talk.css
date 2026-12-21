@@ -12,8 +12,11 @@
   justify-content: space-between;
   gap: var(--nv-space-3);
 }
-.tt-head .nv-h2 {
+.tt-head .nv-h3 {
   margin: 0;
+}
+.tt-head__order {
+  flex: none;
 }
 .tt-hint,
 .tt-empty {
@@ -28,9 +31,11 @@
   flex-direction: column;
   gap: var(--nv-space-1);
 }
-.tt-group__title.nv-h3 {
+.tt-group__title {
   margin: var(--nv-space-2) 0 0;
   color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
 }
 .tt-list {
   display: flex;
@@ -59,8 +64,8 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  padding: var(--nv-space-1) var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
+  padding: 0 var(--nv-space-2);
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-caption);
   font-weight: 600;
   white-space: nowrap;
@@ -149,7 +154,7 @@
 }
 .tt-lead {
   display: grid;
-  gap: var(--nv-space-1);
+  gap: var(--nv-space-2);
   padding: var(--nv-space-4);
   border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
@@ -172,7 +177,6 @@
 }
 .tt-lead__go {
   justify-self: start;
-  margin-top: var(--nv-space-2);
 }
 
 /* On a phone: the wait under the name, the same button on the right of every line. */
