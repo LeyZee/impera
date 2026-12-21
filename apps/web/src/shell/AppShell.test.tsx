@@ -1109,7 +1109,7 @@ describe('the width of each section without tabs', () => {
   it.each([
     // Two columns on a computer: who to talk to, his figures beside (Charles, 21/11).
     ['/aujourdhui', 'Aujourd’hui', 'wide', chatter],
-    ['/planning', 'Planning', 'narrow', chatter],
+    ['/planning', 'Planning', 'wide', chatter],
     ['/notifications', 'Notifications', 'narrow', chatter],
     ['/aide/installer', 'Installer Impera', 'narrow', chatter],
     ['/aide/extension', 'Installer l’extension', 'narrow', chatter],
@@ -1281,7 +1281,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/paie/factures', 'Paie', 'Factures', 'wide', owner],
     ['/paie/exports', 'Paie', 'Exports', 'wide', owner],
     // Moi in the names of 06/12: one Compte for everyone, his profile at the head of his Dossier.
-    ['/moi/bilan', 'Moi', 'Mon bilan', 'wide', manager],
+    ['/moi/bilan', 'Moi', 'Mon bilan', 'narrow', manager],
     ['/moi/dossier', 'Moi', 'Dossier', 'narrow', manager],
     ['/moi/factures', 'Moi', 'Mes factures', 'narrow', manager],
     // His calendar's link opens from Compte, which it lights.

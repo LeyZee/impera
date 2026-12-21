@@ -96,17 +96,14 @@
 .po-methods__row {
   margin-top: var(--nv-space-2);
 }
-/* sc-option carries the tile; only the way's colour on its pictogram and on the chosen edge stays here. */
+/* sc-option carries the tile and its chosen state; only the way's colour on its pictogram stays here. */
 .po-method .po-icon {
   flex: none;
   color: var(--_c);
 }
-.sc-option.po-method[aria-checked='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--_c);
-}
 .po-pair {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--nv-space-3);
 }
 .po-optional {

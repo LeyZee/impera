@@ -41,9 +41,6 @@
 .mf-dot[data-kind='tier'] {
   background: var(--mf-tier);
 }
-.mf-dot[data-kind='record'] {
-  background: var(--mf-record);
-}
 .mf-sec {
   display: flex;
   flex-direction: column;

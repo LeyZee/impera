@@ -802,6 +802,9 @@ button.sc-duty__one:active {
   /* The day as one list: a créneau gone by and empty is an empty box, and a shift's « suite » follows the shift itself
      on the line above. Neither says anything here (recette visuelle 16/11, GES-05). */
   .sc-slot:has(> .sc-slot__gone),
+  .sc-slot:has(> .sc-chip[data-carried='true']):not(
+      :has(> .sc-chip:not([data-carried='true']), > .cal-tag, > .cal-alone)
+    ),
   .sc-slot > .sc-chip[data-carried='true'] {
     display: none;
   }

@@ -58,8 +58,10 @@
 .cal-chip:active {
   transform: none;
 }
-.cal-chip[data-mine='true'] .sc-chip__name {
-  font-weight: 600;
+/* The reader's own shifts stand out of the team's: a fuller tint, a whole edge. */
+.cal-chip[data-mine='true']:not(.cal-chip--cont, [data-phase='past']) {
+  background: color-mix(in srgb, var(--sc-color) 38%, var(--nv-surface-raised));
+  box-shadow: inset 0 0 0 1.5px var(--sc-color);
 }
 /* A shift across two créneaux of the same day is read once, in the first: the next says it goes on, greyed, without
    its hours again, so that it never reads as a second shift (recette 05/11, CHAT-15). */
@@ -453,6 +455,9 @@
 }
 
 /* The switches above the calendar: two groups, a hairline between them so that they never read as one. */
+.sc-stack[data-reading] {
+  max-width: var(--nv-page-narrow);
+}
 .cal-bar {
   display: flex;
   flex-wrap: wrap;
@@ -471,21 +476,10 @@
   stroke-width: 1.5;
   stroke-linecap: round;
 }
-.cal-bar > .tm-choices + .tm-choices {
-  padding-left: var(--nv-space-6);
-  border-left: 1px solid var(--nv-hairline);
-}
 /* The calendar of « L’équipe » (or its notice) starts clear of the chips above it, never touching them. */
 .sc-stack > .cal-bar ~ .nv-panel,
 .sc-stack > .cal-bar ~ .sc-mine {
   margin-top: var(--nv-space-4);
-}
-/* On a phone the two groups may take a line each: no hairline left hanging at the start of the second. */
-@media (max-width: 520px) {
-  .cal-bar > .tm-choices + .tm-choices {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 /* On « À pourvoir », label and hours fill a narrow column: the tag sits on its top edge, as on a phone, clear of both. */

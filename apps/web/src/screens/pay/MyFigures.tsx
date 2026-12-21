@@ -55,7 +55,7 @@ import { Panel } from '@/shell/layout';
  */
 
 /** A card's name with the dot of what it counts. */
-function Named({ kind, children }: { kind: 'sales' | 'tier' | 'record'; children: string }): JSX.Element {
+function Named({ kind, children }: { kind: 'sales' | 'tier'; children: string }): JSX.Element {
   return (
     <>
       <i className="mf-dot" data-kind={kind} aria-hidden="true" />
@@ -572,7 +572,7 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
       ? 0
       : netIn(figures.days.find((day) => day.day === figures.today)?.nets ?? [], bestDay.currency);
   return (
-    <Panel className="nv-enter mf" eyebrow={<Named kind="record">Mes records</Named>}>
+    <Panel className="nv-enter mf" eyebrow="Mes records">
       <div className="mf-sec mf-records">
         {bestDay === null ? null : (
           <div

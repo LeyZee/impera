@@ -478,8 +478,9 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-/* The period beside a card's name: quieter than it, on its own line when both do not hold on one. */
+/* The period under a card's name, quieter than it. */
 .rp-mine__period {
+  display: block;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   font-weight: 400;

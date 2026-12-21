@@ -124,11 +124,14 @@
   flex: none;
   display: grid;
 }
+.tc-case:has(> .tc-case__empty) {
+  padding: var(--nv-plate-pad);
+}
 .tc-case__empty {
   /* One alignment on every screen, at the left like the other cards (Design, 16/11). */
   flex: 1 0 100%;
   margin: 0;
-  padding: var(--nv-space-2) var(--nv-space-3) 20px;
+  padding: 0;
   color: var(--nv-ink-faint);
   font-size: var(--nv-text-callout);
   text-align: left;

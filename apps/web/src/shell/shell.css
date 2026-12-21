@@ -2449,9 +2449,6 @@
   margin: 0;
   color: var(--nv-ink);
 }
-.nv-notif__state[data-state='denied'] {
-  color: var(--nv-warning);
-}
 .nv-notif__state[data-state='reading'] {
   color: var(--nv-ink-faint);
 }
