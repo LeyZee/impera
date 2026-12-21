@@ -8,13 +8,16 @@ import { Field } from '../persona/fields';
 import { burnSettingKey, saveBurnSetting, useBurnSetting } from './api';
 import { BURN_FIELDS, burnSettingOf, burnTextsOf, type BurnTexts } from './model';
 
+import { Failure, SkeletonCard } from '@/shell/states';
+
 /**
  * Créatrices › Compte › Fans brûlés (ADR 0186), the owner's alone: the four numbers of the rule he validated on
  * 27/11. Empty, nothing is counted and the Dashboard says to set them here.
  */
-export function BurnedFansSection({ creatorId }: { creatorId: CreatorId }): JSX.Element | null {
+export function BurnedFansSection({ creatorId }: { creatorId: CreatorId }): JSX.Element {
   const read = useBurnSetting(creatorId);
-  if (read.data === undefined) return null;
+  if (read.data === undefined)
+    return read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard />;
   return <BurnForm key={creatorId} creatorId={creatorId} initial={burnTextsOf(read.data.setting)} />;
 }
 

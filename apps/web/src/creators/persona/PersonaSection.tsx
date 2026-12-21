@@ -94,6 +94,7 @@ export function PersonaSection({
   part = 'sheet',
   agentLayout,
   onElsewhere = ignore,
+  onReveal = ignore,
   creatorId,
   canSave,
   isOwner = false,
@@ -108,6 +109,8 @@ export function PersonaSection({
   agentLayout?: (blocks: AgentBlocks) => ReactNode;
   /** A field to fix lives in the other part: the page opens that tab. */
   onElsewhere?: (part: TabId) => void;
+  /** A field to fix lives in a section of the layout that is hidden: the layout shows it (its id). */
+  onReveal?: (section: string) => void;
   /** Null while no creator is known: the example shows, nothing can be saved. */
   creatorId: string | null;
   /** The owner and the creator herself save versions; chatters read. */
@@ -160,6 +163,7 @@ export function PersonaSection({
       tab={part}
       agentLayout={agentLayout}
       onElsewhere={onElsewhere}
+      onReveal={onReveal}
       open={open}
       onOpen={setOpen}
       onDirty={onDirty}
@@ -214,6 +218,7 @@ function Editor({
   tab,
   agentLayout,
   onElsewhere,
+  onReveal,
   open,
   onOpen,
   onDirty,
@@ -233,6 +238,7 @@ function Editor({
   tab: TabId;
   agentLayout: ((blocks: AgentBlocks) => ReactNode) | undefined;
   onElsewhere: (part: TabId) => void;
+  onReveal: (section: string) => void;
   open: ReadonlySet<PanelKey>;
   onOpen: (open: ReadonlySet<PanelKey>) => void;
   onDirty: (dirty: boolean) => void;
@@ -332,6 +338,12 @@ function Editor({
     });
     const place =
       target ?? panelRef.current?.querySelector<HTMLElement>(`[data-panel="${panelOf(focusField) ?? ''}"]`);
+    const hidden = place?.closest<HTMLElement>('section[hidden]');
+    if (hidden !== undefined && hidden !== null) {
+      // Its section first: the field is brought into view at the next pass, once it shows.
+      onReveal(hidden.id);
+      return;
+    }
     if (place !== undefined && place !== null) {
       place.closest('details')?.setAttribute('open', '');
       place.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -340,7 +352,7 @@ function Editor({
       control?.focus({ preventScroll: true });
     }
     setFocusField(null);
-  }, [focusField, open]);
+  }, [focusField, open, agentLayout, onReveal]);
 
   const change = (next: (current: Draft) => Draft): void => {
     setDraft(next);

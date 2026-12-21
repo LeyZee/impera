@@ -25,6 +25,9 @@ export function ProgressBand({
   const progress = useCreatorProgress(creatorId, week).data;
   if (progress === undefined) return null;
   const view = progressOf(progress);
+  // Nothing asked, nothing done: the line above says it; seven empty rings would only repeat it (audit du 21/12).
+  const quiet =
+    view.rows.length === 0 && view.days.every((day) => day.asked === 0 && day.done === 0 && day.extra === 0);
   return (
     <section className="nv-plate pg-band nv-enter" aria-labelledby="pg-band-title">
       <div className="pg-band__head">
@@ -33,29 +36,33 @@ export function ProgressBand({
         </h2>
         <p className="pg-band__line">{view.line}</p>
       </div>
-      <ProgressDays days={view.days} />
-      <p className="pg-band__key">L’anneau : ses essentiels du jour. +N : ce qu’elle a fait en bonus.</p>
-      {view.rows.length === 0 ? (
-        <p className="pg-band__none">Pas de semaine de tournage validée pour ces jours.</p>
-      ) : (
-        <div className="pg-rows">
-          {view.rows.map((row) => (
-            <div key={row.key} className="pg-row">
-              <div className="pg-row__top">
-                <span className="pg-row__label">
-                  <span className="nv-key" style={{ '--_c': ROW_COLOUR[row.key] }} aria-hidden="true" />
-                  {row.label}
-                </span>
-                <span className="pg-row__words nv-num">{row.words}</span>
-              </div>
-              <Meter
-                percent={row.percent}
-                colour={ROW_COLOUR[row.key]}
-                label={`${row.label} : ${row.words}`}
-              />
+      {quiet ? null : (
+        <>
+          <ProgressDays days={view.days} />
+          <p className="pg-band__key">L’anneau : ses essentiels du jour. +N : ce qu’elle a fait en bonus.</p>
+          {view.rows.length === 0 ? (
+            <p className="pg-band__none">Pas de semaine de tournage validée pour ces jours.</p>
+          ) : (
+            <div className="pg-rows">
+              {view.rows.map((row) => (
+                <div key={row.key} className="pg-row">
+                  <div className="pg-row__top">
+                    <span className="pg-row__label">
+                      <span className="nv-key" style={{ '--_c': ROW_COLOUR[row.key] }} aria-hidden="true" />
+                      {row.label}
+                    </span>
+                    <span className="pg-row__words nv-num">{row.words}</span>
+                  </div>
+                  <Meter
+                    percent={row.percent}
+                    colour={ROW_COLOUR[row.key]}
+                    label={`${row.label} : ${row.words}`}
+                  />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </section>
   );
