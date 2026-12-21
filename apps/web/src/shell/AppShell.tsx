@@ -50,6 +50,7 @@ import { ReopenProvider } from '@/reports/reopen';
 import { RewardOwedNotice } from '@/rewards/RewardOwedNotice';
 import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
 import { showsTheMascotSwitch } from '@/shell/mascot/where';
+import { useCountScreens } from '@/usage/useCountScreens';
 import { ViewAsBanner } from '@/view-as/ViewAsBanner';
 import { READ_ONLY_EVENT } from '@/view-as/read-only';
 
@@ -98,6 +99,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   const creatorSheet = useRememberedSheet(creatorSheets) ?? creatorSheets[0] ?? 'persona';
   // A member's record takes the zone of the phone at each opening (recette CHT-01): his screens speak his hour.
   useFollowDeviceZone(user);
+  useCountScreens(user);
   const account = useMemo(
     () => ({
       name: user.name,

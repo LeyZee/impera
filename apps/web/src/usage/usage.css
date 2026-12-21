@@ -1,0 +1,58 @@
+/* « Les écrans que tu ouvres » (ADR 0200), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
+.su-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--nv-space-3);
+}
+.su-text,
+.su-lead {
+  margin: 0;
+  max-width: 68ch;
+}
+.su-text {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.su-text--warn {
+  color: var(--nv-warning);
+  font-weight: 600;
+}
+.su-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 44px;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.su-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: var(--nv-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.su-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 36px;
+  font-size: var(--nv-text-footnote);
+}
+.su-count {
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.su-clear {
+  align-self: flex-start;
+}
+.su-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
