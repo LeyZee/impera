@@ -15,8 +15,15 @@ export const RevealMediaTypeSchema = z.enum(['photo', 'video', 'audio']);
 /* ---------------------------------------------------------------------------------------------------------------
  * Wire shapes, observed on 2026-11-10. Strict, read tolerantly (`client.ts`, `readTolerant`, L09-07): a field Reveal
  * adds is left out and told once; a field in use that is missing or changed fails the parse, and the connector raises a
- * typed error instead of swallowing it (fake-reveal.md, `shape_changed`).
+ * typed error instead of swallowing it (fake-reveal.md, `shape_changed`); a field nothing reads is marked `unread`.
  * ------------------------------------------------------------------------------------------------------------ */
+
+/**
+ * A field Reveal sends that nothing here reads (ADR 0191, amendment of 21/12/2026): documented with the shape observed,
+ * but gone or changed it reads as absent, silently, and never stops a read. A field put to use loses this mark: the
+ * compiler then refuses to read it as sure, and its absence is `shape_changed` again.
+ */
+const unread = <T extends z.ZodType>(shape: T) => shape.optional().catch(undefined);
 
 /** The last page's cursor is `null` or, since 2026-11-15, an empty string: both read as `null`. */
 const PageInfoSchema = z.strictObject({
@@ -28,23 +35,27 @@ const PageInfoSchema = z.strictObject({
 });
 
 const page = <T extends z.ZodType>(item: T) =>
-  z.strictObject({ data: z.array(item), pageInfo: PageInfoSchema, totalCount: z.number().int().min(0) });
+  z.strictObject({
+    data: z.array(item),
+    pageInfo: PageInfoSchema,
+    totalCount: unread(z.number().int().min(0)),
+  });
 
 const WireMediaSchema = z.strictObject({
   id,
   blurhash: z.string(),
   isHls: z.boolean().optional(),
   createdAt: iso,
-  updatedAt: iso,
+  updatedAt: unread(iso),
   url: z.string(),
   smallUrl: z.string(),
-  mediumUrl: z.string(),
-  largeUrl: z.string(),
+  mediumUrl: unread(z.string()),
+  largeUrl: unread(z.string()),
   thumbnailUrl: z.string().optional(),
   type: RevealMediaTypeSchema,
-  isArchived: z.boolean(),
+  isArchived: unread(z.boolean()),
   moderationStatus: z.string().optional(),
-  modelId: id,
+  modelId: unread(id),
   name: z.string().nullable().optional(),
   durationSeconds: z.number().nullable().optional(),
   /** Set on a file the fan sent. */
@@ -54,34 +65,34 @@ export type RevealWireMedia = z.infer<typeof WireMediaSchema>;
 
 const WireVaultMediaSchema = WireMediaSchema.extend({
   /** Relative to the `memberId` asked for, e.g. `paid`. */
-  status: z.array(z.string()),
+  status: unread(z.array(z.string())),
   sentForFree: z.boolean(),
   description: z.string().nullable(),
   suggestedMinPrice: z.number().int().nullable(),
   suggestedMaxPrice: z.number().int().nullable(),
-  tags: z.array(z.unknown()),
+  tags: unread(z.array(z.unknown())),
 });
 
 const WireConversationSchema = z.strictObject({
   id,
   modelIsUnread: z.boolean(),
-  memberIsUnread: z.boolean(),
+  memberIsUnread: unread(z.boolean()),
   /** Absent on most conversations since 2026-11-15. */
   memberLastReadAt: iso.nullable().optional(),
-  isBlockedByModel: z.boolean(),
-  isPinned: z.boolean(),
+  isBlockedByModel: unread(z.boolean()),
+  isPinned: unread(z.boolean()),
   pinnedAt: iso.nullable().optional(),
-  isExcludedFromMassDM: z.boolean(),
-  isTeamPinned: z.boolean(),
+  isExcludedFromMassDM: unread(z.boolean()),
+  isTeamPinned: unread(z.boolean()),
   teamPinnedAt: iso.nullable().optional(),
-  assignedInbox: z.number().int(),
+  assignedInbox: unread(z.number().int()),
   lastMessageAt: iso.nullable(),
   createdAt: iso,
-  updatedAt: iso,
+  updatedAt: unread(iso),
   /** Absent on a conversation without any message (2026-11-15). */
   lastMessageId: id.nullable().optional(),
-  memberId: id,
-  modelId: id,
+  memberId: unread(id),
+  modelId: unread(id),
   /** « Note client ». */
   note: z.string().optional(),
   memberFirstname: z.string().optional(),
@@ -90,42 +101,42 @@ const WireConversationSchema = z.strictObject({
 
 const WireMemberSchema = z.strictObject({
   id,
-  authorMessageId: z.string(),
-  createdAt: iso,
-  updatedAt: iso,
-  vipUntil: iso.nullable(),
+  authorMessageId: unread(z.string()),
+  createdAt: unread(iso),
+  updatedAt: unread(iso),
+  vipUntil: unread(iso.nullable()),
   userName: z.string(),
   avatarUrl: z.string().optional(),
-  userId: id,
+  userId: unread(id),
   cardVerifiedAt: iso.optional(),
 });
 
 const WireModelSummarySchema = z.strictObject({
-  id,
-  avatarUrl: z.string(),
-  bannerUrl: z.string(),
-  avatarThumbUrl: z.string(),
-  bannerPreviewUrl: z.string(),
-  displayName: z.string(),
-  description: z.string(),
-  userName: z.string(),
-  incomingMediaPrice: z.number().int(),
-  isVisible: z.boolean(),
-  engagementPopupMessage: z.string(),
-  isAI: z.boolean(),
-  requireCardVerificationForFreeSubscription: z.boolean(),
-  isOfficialAccount: z.boolean(),
+  id: unread(id),
+  avatarUrl: unread(z.string()),
+  bannerUrl: unread(z.string()),
+  avatarThumbUrl: unread(z.string()),
+  bannerPreviewUrl: unread(z.string()),
+  displayName: unread(z.string()),
+  description: unread(z.string()),
+  userName: unread(z.string()),
+  incomingMediaPrice: unread(z.number().int()),
+  isVisible: unread(z.boolean()),
+  engagementPopupMessage: unread(z.string()),
+  isAI: unread(z.boolean()),
+  requireCardVerificationForFreeSubscription: unread(z.boolean()),
+  isOfficialAccount: unread(z.boolean()),
 });
 
 const WireMessageCoreSchema = z.strictObject({
   id,
   bundleId: id.optional(),
   createdAt: iso,
-  updatedAt: iso,
-  isUnread: z.boolean(),
+  updatedAt: unread(iso),
+  isUnread: unread(z.boolean()),
   content: z.string(),
   /** `default` and `tips` seen. */
-  type: z.string(),
+  type: unread(z.string()),
   /** Set on a message deleted on Reveal (2026-11-16), absent otherwise: such a message is never read by us. */
   deletedAt: iso.optional(),
   /** Set on a fan's answer to one of her stories (2026-11-16), absent otherwise; the story itself is `storyReply`. */
@@ -153,22 +164,22 @@ const WireConversationItemSchema = z.strictObject({
     .strictObject({ member: WireMemberSchema.optional(), model: WireModelSummarySchema.optional() })
     .optional(),
   lastMessage: WireMessageCoreSchema.nullable().optional(),
-  lastMessageHasMedia: z.boolean(),
+  lastMessageHasMedia: unread(z.boolean()),
   member: WireMemberSchema,
-  model: WireModelSummarySchema,
-  memberTotalSpent: z.number().int().min(0),
-  memberLastSeenAt: iso.nullable(),
+  model: unread(WireModelSummarySchema),
+  memberTotalSpent: unread(z.number().int().min(0)),
+  memberLastSeenAt: unread(iso.nullable()),
   /** « Note du modèle », one per model, copied into every item. */
-  modelCreatorNote: z.string(),
-  isExcludedFromMassDM: z.boolean(),
+  modelCreatorNote: unread(z.string()),
+  isExcludedFromMassDM: unread(z.boolean()),
 });
 
 const WireBundleSchema = z.strictObject({
   id,
-  createdAt: iso,
-  updatedAt: iso,
+  createdAt: unread(iso),
+  updatedAt: unread(iso),
   price: z.number().int().min(0),
-  type: z.string(),
+  type: unread(z.string()),
   /** Absent while locked. */
   isPaid: z.boolean().optional(),
   /** Present once bought: links the message to `/transactions`. */
@@ -176,8 +187,8 @@ const WireBundleSchema = z.strictObject({
   /** A time-limited discount on a paid media (2026-11-16), as on a script step: both or neither. Read, never applied by us. */
   discountedPrice: z.number().int().min(0).optional(),
   discountDurationMinutes: z.number().int().min(0).optional(),
-  modelId: id,
-  memberId: id,
+  modelId: unread(id),
+  memberId: unread(id),
 });
 
 const WireMessageItemSchema = z.strictObject({
@@ -193,8 +204,8 @@ const WireMessageItemSchema = z.strictObject({
     .optional(),
   /** `memberId` is set only when the fan wrote; the team side carries a display name only. */
   authorMessage: z.strictObject({ displayName: z.string(), memberId: id.optional() }),
-  reactions: z.array(z.unknown()),
-  replyTo: z.unknown().nullable(),
+  reactions: unread(z.array(z.unknown())),
+  replyTo: unread(z.unknown().nullable()),
   storyReply: z.unknown().nullable(),
 });
 export type RevealWireMessageItem = z.infer<typeof WireMessageItemSchema>;
@@ -219,8 +230,8 @@ const WireBuyRateSchema = z.strictObject({
 const WireScriptItemSchema = z.strictObject({
   script: z.strictObject({
     id,
-    createdAt: iso,
-    updatedAt: iso,
+    createdAt: unread(iso),
+    updatedAt: unread(iso),
     name: z.string(),
     content: z.string(),
     /** Absent on a step without a price. */
@@ -229,7 +240,7 @@ const WireScriptItemSchema = z.strictObject({
     discountedPrice: z.number().int().min(0).optional(),
     discountDurationMinutes: z.number().int().min(0).optional(),
   }),
-  tags: z.array(z.unknown()),
+  tags: unread(z.array(z.unknown())),
   medias: z.array(WireMediaSchema),
   teasingMedia: WireMediaSchema.optional(),
   teasingMedias: z.array(WireMediaSchema),
@@ -343,14 +354,14 @@ export const REVEAL_ENDPOINTS = {
     shape: z.strictObject({
       memberCreatedAt: iso,
       firstSubscriptionAt: iso.nullable(),
-      tipsTotal: z.number().int(),
-      messagesTotal: z.number().int(),
+      tipsTotal: unread(z.number().int()),
+      messagesTotal: unread(z.number().int()),
       totalSpent: z.number().int(),
-      boudoirItemTotal: z.number().int(),
-      incomingMessageTotal: z.number().int(),
+      boudoirItemTotal: unread(z.number().int()),
+      incomingMessageTotal: unread(z.number().int()),
       lastPaidAt: iso.nullable(),
-      highestPurchase: z.number().int(),
-      subscriptionPeriodicity: z.string().nullable(),
+      highestPurchase: unread(z.number().int()),
+      subscriptionPeriodicity: unread(z.string().nullable()),
       subscriptionExpireAt: iso.nullable(),
       autoRenew: z.boolean(),
       /** No longer sent since 2026-11-15. */
@@ -385,41 +396,41 @@ export const REVEAL_ENDPOINTS = {
     path: '/models/:id',
     shape: z.strictObject({
       id,
-      authorMessageId: z.string(),
-      createdAt: iso,
-      updatedAt: iso,
-      avatarUrl: z.string(),
-      bannerUrl: z.string(),
-      displayName: z.string(),
+      authorMessageId: unread(z.string()),
+      createdAt: unread(iso),
+      updatedAt: unread(iso),
+      avatarUrl: unread(z.string()),
+      bannerUrl: unread(z.string()),
+      displayName: unread(z.string()),
       description: z.string(),
-      commission: z.number(),
+      commission: unread(z.number()),
       welcomeMessage: z.string(),
-      welcomeMessageDelaySeconds: z.number().int(),
-      welcomeSkipIfFanWritesFirst: z.boolean(),
-      agencyId: id,
-      userId: id,
-      userName: z.string(),
-      status: z.string(),
-      incomingMediaPrice: z.number().int(),
-      isVisible: z.boolean(),
-      affiliationCode: z.string(),
-      age: z.number().int(),
-      mym: z.string().nullable(),
-      currentRevenue: z.number().int(),
-      engagementPopupMessage: z.string(),
-      termsSignatureLink: z.string().nullable(),
-      termsAcceptedAt: iso.nullable(),
-      isAI: z.boolean(),
-      isWhitelistedForMediaVerification: z.boolean(),
-      isSuggested: z.boolean(),
-      payoutOnHold: z.boolean(),
-      requireCardVerificationForFreeSubscription: z.boolean(),
-      inboxCount: z.number().int(),
-      selectedInboxes: z.array(z.unknown()),
+      welcomeMessageDelaySeconds: unread(z.number().int()),
+      welcomeSkipIfFanWritesFirst: unread(z.boolean()),
+      agencyId: unread(id),
+      userId: unread(id),
+      userName: unread(z.string()),
+      status: unread(z.string()),
+      incomingMediaPrice: unread(z.number().int()),
+      isVisible: unread(z.boolean()),
+      affiliationCode: unread(z.string()),
+      age: unread(z.number().int()),
+      mym: unread(z.string().nullable()),
+      currentRevenue: unread(z.number().int()),
+      engagementPopupMessage: unread(z.string()),
+      termsSignatureLink: unread(z.string().nullable()),
+      termsAcceptedAt: unread(iso.nullable()),
+      isAI: unread(z.boolean()),
+      isWhitelistedForMediaVerification: unread(z.boolean()),
+      isSuggested: unread(z.boolean()),
+      payoutOnHold: unread(z.boolean()),
+      requireCardVerificationForFreeSubscription: unread(z.boolean()),
+      inboxCount: unread(z.number().int()),
+      selectedInboxes: unread(z.array(z.unknown())),
       /** « Note du modèle » (L11). */
       creatorNote: z.string(),
       expirationReminderMessage: z.string(),
-      expirationReminderDaysBefore: z.number().int(),
+      expirationReminderDaysBefore: unread(z.number().int()),
     }),
   },
   'scripts.list': { method: 'GET', path: '/scripts/model/:id', shape: page(WireScriptItemSchema) },

@@ -4,7 +4,16 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { snooze, snoozesQuery, unsnooze } from './api';
-import { inboxGroups, inboxLines, laterChoices, LEVEL_WORDS, shownLines, type InboxLine } from './model';
+import {
+  hidesToday,
+  inboxFold,
+  inboxGroups,
+  inboxLines,
+  laterChoices,
+  LEVEL_WORDS,
+  shownLines,
+  type InboxLine,
+} from './model';
 import './inbox.css';
 
 import { lengthOf } from '@/scheduling/time';
@@ -36,6 +45,7 @@ export function Inbox({
   quiet: boolean;
 }): JSX.Element | null {
   const now = useNow();
+  const [all, setAll] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
@@ -58,10 +68,22 @@ export function Inbox({
   // The one neon of the screen: the first urgent line (Design).
   const neonKey = shown.find((line) => line.level === 'urgent')?.key;
 
+  const { first, more, chores } = inboxFold(shown);
+  const line = (one: InboxLine): JSX.Element => (
+    <Line
+      key={one.key}
+      line={one}
+      neon={one.key === neonKey}
+      canAnswer={forOwner}
+      creators={creators}
+      messages={written}
+    />
+  );
+
   return (
     <div className="inb">
       {unread ? <FansUnread onRetry={waiting.retry} /> : null}
-      {inboxGroups(shown).map((group) => (
+      {inboxGroups(all ? [...first, ...more] : first).map((group) => (
         <section key={group.level} className="inb__group" aria-label={LEVEL_WORDS[group.level].name}>
           <h3 className="nv-eyebrow inb__level" data-level={group.level}>
             <span className="inb__level-dot" aria-hidden="true" />
@@ -70,23 +92,42 @@ export function Inbox({
               <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
             )}
           </h3>
-          <ul className="db-todo__list inb__list">
-            {group.lines.map((line) => (
-              <Line
-                key={line.key}
-                line={line}
-                neon={line.key === neonKey}
-                canAnswer={forOwner}
-                creators={creators}
-                messages={written}
-              />
-            ))}
-          </ul>
+          <ul className="db-todo__list inb__list">{group.lines.map(line)}</ul>
         </section>
       ))}
+      {more.length === 0 ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain nv-btn--sm inb__more"
+          aria-expanded={all}
+          onClick={() => {
+            setAll((was) => !was);
+          }}
+        >
+          {!all && hidesToday(more) ? <TodayDot /> : null}
+          {all ? 'Voir moins' : `Voir les ${String(more.length)} autres`}
+        </button>
+      )}
+      {chores.length === 0 ? null : (
+        <details className="nv-disclosure inb__chores">
+          <summary>
+            {hidesToday(chores) ? <TodayDot /> : null}
+            <span className="nv-disclosure__title">Administratif</span>
+            <span className="nv-disclosure__sum nv-num">{chores.length}</span>
+          </summary>
+          <div className="nv-disclosure__body">
+            <ul className="db-todo__list inb__list">{chores.map(line)}</ul>
+          </div>
+        </details>
+      )}
       {aside.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
     </div>
   );
+}
+
+/** What a closed fold hides is due today: said by the dot of « Aujourd'hui », and named to a screen reader. */
+function TodayDot(): JSX.Element {
+  return <span className="inb__level-dot inb__due" role="img" aria-label="Avant ce soir" />;
 }
 
 const TONE = { urgent: 'danger', today: 'warn', later: 'neutral' } as const;

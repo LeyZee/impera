@@ -117,6 +117,15 @@ const FILE_FAILURES: Record<VaultFileFailure, ConnectorError['code']> = {
 };
 /** A cursor that never ends is a bug or a changed API: stop rather than loop. */
 const MAX_PAGES = 500;
+/**
+ * How many pages of the conversation list are read when it does not come most recent first (ADR 0191, amendment of
+ * 21/12/2026): past the client's 200 last conversations, a read a minute would weigh on Reveal's window.
+ */
+const UNORDERED_PAGES = 10;
+/** Two conversations moving during the read may cross: under this, the list still counts as in order. */
+const ORDER_SLACK_MS = 60_000;
+/** The place told when the list no longer comes most recent first. */
+const LIST_ORDER_PLACE = 'conversations.list:(order)';
 /** How far back a fan's file is looked for (ADR 0199): the messages since her last answer, never his whole history. */
 const FAN_MEDIA_PAGES = 5;
 /** Her automations are read again past this age (ADR 0110): two calls, not one per conversation read. */
@@ -322,19 +331,38 @@ export class RevealApiConnector implements PlatformConnector {
     return 'valid';
   }
 
-  /** Most recent first, pages read while their last conversation moved after `since` (spec § 4). */
+  /**
+   * The conversations that moved after `since` (spec § 4). Reveal lists them most recent first, so the read ends with the
+   * page that holds the first older one; but the order is checked, never trusted: once a conversation comes after an
+   * older one, the read goes on for `UNORDERED_PAGES` pages, whatever they hold, and the owners are told.
+   */
   async listConversations(opts: { since?: Date; limit?: number }): Promise<ConversationSnapshot[]> {
     const snapshots: ConversationSnapshot[] = [];
-    await this.conversationPages((item) => {
-      const snapshot = snapshotOf(item);
-      // A conversation with no message yet (a new subscriber, `lastMessageAt: null`) has nothing to read, wherever
-      // Reveal sorts it: passed over, never taken for the end of what moved (grande recette 04/12, where one at the top
-      // ended the read and the poll still moved on).
-      if (snapshot.lastMessageAt === null && opts.since !== undefined) return true;
-      if (!isAfter(snapshot.lastMessageAt, opts.since)) return false;
-      snapshots.push(snapshot);
-      return opts.limit === undefined || snapshots.length < opts.limit;
-    });
+    let previous: number | null = null;
+    const list = { inOrder: true, reachedOlder: false };
+    await this.conversationPages(
+      (item) => {
+        const snapshot = snapshotOf(item);
+        // A conversation with no message yet (a new subscriber, `lastMessageAt: null`) has nothing to read, wherever
+        // Reveal sorts it: passed over, never taken for the end of what moved (grande recette 04/12, where one at the top
+        // ended the read and the poll still moved on).
+        if (snapshot.lastMessageAt === null && opts.since !== undefined) return true;
+        if (snapshot.lastMessageAt !== null) {
+          const at = Date.parse(snapshot.lastMessageAt);
+          if (previous !== null && at > previous + ORDER_SLACK_MS) list.inOrder = false;
+          previous = at;
+        }
+        if (!isAfter(snapshot.lastMessageAt, opts.since)) {
+          list.reachedOlder = true;
+          return true;
+        }
+        snapshots.push(snapshot);
+        return opts.limit === undefined || snapshots.length < opts.limit;
+      },
+      (pagesRead) =>
+        list.inOrder ? !list.reachedOlder : opts.since === undefined || pagesRead < UNORDERED_PAGES,
+    );
+    if (!list.inOrder) this.unknownFields.add(LIST_ORDER_PLACE);
     return snapshots;
   }
 
@@ -996,14 +1024,15 @@ export class RevealApiConnector implements PlatformConnector {
     this.lastSendIn.set(conversationId, at);
   }
 
-  /** Walks the conversation list, most recent first, while `keep` says so; remembers each fan's conversation. */
   /**
-   * The list read page by page, each item on its own (L09-07): an item that no longer fits is passed over and kept for
+   * Walks the conversation list while `keep` says so and, at the end of each page, `goOn`; remembers each fan's
+   * conversation. The list read page by page, each item on its own (L09-07): an item that no longer fits is passed over and kept for
    * `takeReadIssues`, the others read. A page where most items no longer fit is `shape_changed`: then the shape of the
    * list itself changed, and the breaker stops the read.
    */
   private async conversationPages(
     keep: (item: RevealAnswer<'conversations.list'>['data'][number]) => boolean,
+    goOn: (pagesRead: number) => boolean = () => true,
   ): Promise<void> {
     const client = this.session();
     const itemShape = REVEAL_ENDPOINTS['conversations.get'].shape;
@@ -1036,6 +1065,7 @@ export class RevealApiConnector implements PlatformConnector {
         if (!keep(read.data)) return;
       }
       if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) return;
+      if (!goOn(pages + 1)) return;
       cursor = page.pageInfo.endCursor;
     }
   }

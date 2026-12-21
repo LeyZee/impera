@@ -112,6 +112,47 @@ export function shownLines(
   return lines.filter((line) => line.level === 'urgent' || !aside.has(line.key));
 }
 
+/**
+ * The agency's paperwork (avis d'agence, Charles 21/12): VAT, shares at Reveal, the first transfer, documents, a
+ * gone member's access. Real, but not the business of the day: folded under the list, apart, unless it is urgent, since
+ * an urgent line is never hidden (ADR 0188 § 4). A backup that fails and sales left out of the figure are no paperwork:
+ * they stay in the list (Design, 21/12).
+ */
+const CHORE_PREFIXES: readonly string[] = ['vat', 'share', 'first-payout', 'paper-', 'departure-reveal'];
+
+export function isChore(line: InboxLine): boolean {
+  return (
+    line.kind === 'todo' &&
+    line.level !== 'urgent' &&
+    CHORE_PREFIXES.some((prefix) => line.item.key.startsWith(prefix))
+  );
+}
+
+/** How many lines the list shows before « Voir les N autres »: three, or every urgent one if there are more. */
+export const INBOX_FIRST = 3;
+
+/**
+ * The list cut for the eye (avis d'agence, 21/12): the first lines, then the rest behind one tap, and the paperwork
+ * apart. Every urgent line is among the first; nothing is dropped, only folded.
+ */
+export function inboxFold(lines: readonly InboxLine[]): {
+  readonly first: readonly InboxLine[];
+  readonly more: readonly InboxLine[];
+  readonly chores: readonly InboxLine[];
+} {
+  const chores = lines.filter(isChore);
+  const rest = lines.filter((line) => !isChore(line));
+  const least = Math.max(INBOX_FIRST, rest.filter((line) => line.level === 'urgent').length);
+  // A single line left over is shown: « Voir l'autre » would take the very place of what it hides (Design, 21/12).
+  const cut = rest.length === least + 1 ? rest.length : least;
+  return { first: rest.slice(0, cut), more: rest.slice(cut), chores };
+}
+
+/** Whether a fold hides a line due today: its head then carries the amber dot, so folding never lowers the level. */
+export function hidesToday(lines: readonly InboxLine[]): boolean {
+  return lines.some((line) => line.level === 'today');
+}
+
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */
 export function inboxCount(lines: readonly InboxLine[]): number {
   return lines.filter((line) => line.level !== 'later').length;

@@ -523,7 +523,7 @@ describe('FakeReveal over HTTP: list → conversation → send → read again', 
       ENDPOINTS['messages.list'].shape,
       await get(`/conversations/${target}/messages?take=10`),
     );
-    expect(after.totalCount).toBe(before.totalCount + 1);
+    expect(after.totalCount).toBe((before.totalCount ?? 0) + 1);
     expect(after.data[0]?.message).toMatchObject({ id: sent.id, content: 'Réponse du bot' });
   });
 });
