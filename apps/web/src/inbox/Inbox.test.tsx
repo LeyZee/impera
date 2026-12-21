@@ -135,7 +135,7 @@ it('names the fans nobody answers in the words of Messages, never « t’attende
 
 it('folds the paperwork apart: closed at first, its count said, open in one tap (avis d’agence, 21/12)', async () => {
   vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({
-    items: ['reports-gaps', 'late-1', 'copy-a', 'late-2', 'vat', 'backup'].map((key) => ({
+    items: ['reports-gaps', 'late-1', 'copy-a', 'late-2', 'copy-b', 'vat', 'share'].map((key) => ({
       key,
       tone: 'warn' as const,
       title: `Ligne ${key}`,
@@ -151,11 +151,12 @@ it('folds the paperwork apart: closed at first, its count said, open in one tap 
   show();
   expect(await screen.findByText('Ligne copy-a')).toBeTruthy();
   expect(screen.queryByText('Ligne late-2')).toBeNull();
-  expect(screen.queryByText('Ligne vat')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Voir l’autre' }));
+  fireEvent.click(screen.getByRole('button', { name: /Voir les 2 autres/u }));
   expect(screen.getByText('Ligne late-2')).toBeTruthy();
-  const paperwork = screen.getByRole('button', { name: /Administratif/u });
-  expect(paperwork.textContent).toContain('2');
-  fireEvent.click(paperwork);
-  expect(screen.getByText('Ligne vat')).toBeTruthy();
+  const paperwork = screen.getByText('Administratif').closest('details');
+  expect(paperwork?.open).toBe(false);
+  expect(paperwork?.querySelector('summary')?.textContent).toBe('Administratif2');
+  expect(paperwork?.querySelector('summary [aria-label="Avant ce soir"]')).toBeTruthy();
+  fireEvent.click(screen.getByText('Administratif'));
+  expect(paperwork?.open).toBe(true);
 });

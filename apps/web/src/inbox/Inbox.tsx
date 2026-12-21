@@ -5,6 +5,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { snooze, snoozesQuery, unsnooze } from './api';
 import {
+  hidesToday,
   inboxFold,
   inboxGroups,
   inboxLines,
@@ -45,7 +46,6 @@ export function Inbox({
 }): JSX.Element | null {
   const now = useNow();
   const [all, setAll] = useState(false);
-  const [paperwork, setPaperwork] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
@@ -104,29 +104,30 @@ export function Inbox({
             setAll((was) => !was);
           }}
         >
-          {all ? 'Voir moins' : more.length === 1 ? 'Voir l’autre' : `Voir les ${String(more.length)} autres`}
+          {!all && hidesToday(more) ? <TodayDot /> : null}
+          {all ? 'Voir moins' : `Voir les ${String(more.length)} autres`}
         </button>
       )}
       {chores.length === 0 ? null : (
-        <section className="inb__chores" aria-label="Administratif">
-          <button
-            type="button"
-            className="inb__chores-head"
-            aria-expanded={paperwork}
-            onClick={() => {
-              setPaperwork((was) => !was);
-            }}
-          >
-            <span className="nv-eyebrow">Administratif</span>
-            <span className="inb__chores-count nv-num">{chores.length}</span>
-            <Chevron className={paperwork ? 'db-todo__go inb__go inb__go--open' : 'db-todo__go inb__go'} />
-          </button>
-          {paperwork ? <ul className="db-todo__list inb__list">{chores.map(line)}</ul> : null}
-        </section>
+        <details className="nv-disclosure inb__chores">
+          <summary>
+            {hidesToday(chores) ? <TodayDot /> : null}
+            <span className="nv-disclosure__title">Administratif</span>
+            <span className="nv-disclosure__sum nv-num">{chores.length}</span>
+          </summary>
+          <div className="nv-disclosure__body">
+            <ul className="db-todo__list inb__list">{chores.map(line)}</ul>
+          </div>
+        </details>
       )}
       {aside.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
     </div>
   );
+}
+
+/** What a closed fold hides is due today: said by the dot of « Aujourd'hui », and named to a screen reader. */
+function TodayDot(): JSX.Element {
+  return <span className="inb__level-dot inb__due" role="img" aria-label="Avant ce soir" />;
 }
 
 const TONE = { urgent: 'danger', today: 'warn', later: 'neutral' } as const;

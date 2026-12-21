@@ -4,4 +4,5 @@ Pas fait : les points 1, 2, 3, 4 et 6 de l'avis viennent dans leurs propres PR.
 Décisions : avenant du 21/12 à l'ADR 0188 (rien n'est retiré, seulement replié ; l'urgent ne se replie jamais).
 Découvertes : aucune.
 Candidats à suppression : aucun.
-Vérifié : pnpm check, tests de apps/web/src/inbox et screens/dashboard.
+Relecture Design du 21/12 : une seule ligne en trop reste montrée ; une sauvegarde qui échoue et des ventes absentes du chiffre restent dans la liste ; un repli qui cache une ligne « Aujourd'hui » porte son point ambre ; « Administratif » prend la brique `nv-disclosure`.
+Vérifié : pnpm check, tests de apps/web/src/inbox, captures Nuit et Jour, PC et téléphone.

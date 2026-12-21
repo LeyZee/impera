@@ -2,6 +2,7 @@ import { CreatorIdSchema, CreatorTodoSchema, type CreatorTodo } from '@impera/co
 import { describe, expect, it } from 'vitest';
 
 import {
+  hidesToday,
   inboxFold,
   inboxGroups,
   inboxLines,
@@ -130,28 +131,55 @@ describe('« À toi » cut for the eye (avis d’agence, 21/12)', () => {
         todo('reports-gaps', 'warn'),
         todo('vat', 'warn'),
         todo('copy-a', 'warn'),
-        todo('backup', 'neutral'),
+        todo('share', 'neutral'),
         todo('reports-plain', 'neutral'),
         todo('late-1', 'warn'),
+        todo('copy-b', 'neutral'),
       ],
     });
     const { first, more, chores } = inboxFold(lines);
     expect(first.map((line) => line.key)).toEqual(['reports-gaps', 'copy-a', 'late-1']);
-    expect(more.map((line) => line.key)).toEqual(['reports-plain']);
-    expect(chores.map((line) => line.key)).toEqual(['vat', 'backup']);
+    expect(more.map((line) => line.key)).toEqual(['reports-plain', 'copy-b']);
+    expect(chores.map((line) => line.key)).toEqual(['vat', 'share']);
+  });
+
+  it('never takes a failed backup or sales left out of the figure for paperwork (Design, 21/12)', () => {
+    const lines = inboxLines({
+      ...NONE,
+      todos: [todo('sales-quarantine-0', 'warn'), todo('backup', 'warn'), todo('vat', 'warn')],
+    });
+    const { first, chores } = inboxFold(lines);
+    expect(first.map((line) => line.key)).toEqual(['sales-quarantine-0', 'backup']);
+    expect(chores.map((line) => line.key)).toEqual(['vat']);
+  });
+
+  it('shows the one line left over instead of folding it alone', () => {
+    const lines = inboxLines({
+      ...NONE,
+      todos: ['late-1', 'late-2', 'copy-a', 'copy-b'].map((key) => todo(key, 'warn')),
+    });
+    const { first, more } = inboxFold(lines);
+    expect(first).toHaveLength(4);
+    expect(more).toEqual([]);
+  });
+
+  it('says whether a fold hides a line due today', () => {
+    const of = (tone: 'warn' | 'neutral') => inboxLines({ ...NONE, todos: [todo('vat', tone)] });
+    expect(hidesToday(of('warn'))).toBe(true);
+    expect(hidesToday(of('neutral'))).toBe(false);
   });
 
   it('never folds an urgent line, paperwork or not, however many there are', () => {
     const lines = inboxLines({
       ...NONE,
       fans: [fan('1', 'bad', 3), fan('2', 'bad', 4), fan('3', 'warn', 5)],
-      todos: [todo('paper-0', 'danger'), todo('reports-gaps', 'warn')],
+      todos: [todo('paper-0', 'danger'), todo('reports-gaps', 'warn'), todo('copy-a', 'warn')],
     });
     const { first, more, chores } = inboxFold(lines);
     expect(first.every((line) => line.level === 'urgent')).toBe(true);
     expect(first).toHaveLength(4);
     expect(first.some((line) => line.key === 'paper-0')).toBe(true);
-    expect(more.map((line) => line.key)).toEqual(['reports-gaps']);
+    expect(more.map((line) => line.key)).toEqual(['reports-gaps', 'copy-a']);
     expect(chores).toEqual([]);
   });
 });

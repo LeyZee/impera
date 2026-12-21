@@ -92,38 +92,32 @@
   }
 }
 /* « Voir les N autres » and the paperwork apart (avis d'agence, 21/12): folded, never dropped. */
-.inb__more {
+/* Their words line up with the list; only the pressed fill runs past it. */
+.inb > .inb__more {
   align-self: flex-start;
+  padding-inline: var(--nv-space-3);
+  margin-inline-start: calc(-1 * var(--nv-space-3));
   color: var(--nv-ink-muted);
 }
+.inb__due {
+  flex: none;
+  color: var(--nv-warning);
+}
+/* Wider than the list by its inner space, so the opened fold does not clip the rings of its dots. */
 .inb__chores {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  padding-top: var(--nv-space-3);
+  margin-inline: calc(-1 * var(--nv-space-3));
+}
+.inb > .inb__chores > summary {
+  padding-inline: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+}
+.inb > .inb__chores > .nv-disclosure__body {
+  padding-inline: var(--nv-space-3);
+}
+/* The hairline parts the paperwork from the list above it; alone under the title, there is nothing to part. */
+.inb__chores:not(:first-child) {
+  padding-top: var(--nv-space-2);
   border-top: 1px solid var(--nv-hairline);
-}
-.inb__chores-head {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--nv-ink-muted);
-  cursor: pointer;
-}
-.inb__chores-count {
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-}
-.inb__chores-head:hover {
-  color: var(--nv-ink);
-}
-.inb__chores-head .inb__go {
-  margin-left: auto;
 }
 .inb__aside {
   display: flex;

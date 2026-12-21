@@ -113,19 +113,12 @@ export function shownLines(
 }
 
 /**
- * The agency's paperwork (avis d'agence, Charles 21/12): VAT, shares at Reveal, the first transfer, backups, documents,
- * a gone member's access, sales held aside. Real, but not the business of the day: folded under the list, apart, unless
- * it is urgent, since an urgent line is never hidden (ADR 0188 § 4).
+ * The agency's paperwork (avis d'agence, Charles 21/12): VAT, shares at Reveal, the first transfer, documents, a
+ * gone member's access. Real, but not the business of the day: folded under the list, apart, unless it is urgent, since
+ * an urgent line is never hidden (ADR 0188 § 4). A backup that fails and sales left out of the figure are no paperwork:
+ * they stay in the list (Design, 21/12).
  */
-const CHORE_PREFIXES: readonly string[] = [
-  'vat',
-  'share',
-  'first-payout',
-  'backup',
-  'paper-',
-  'departure-reveal',
-  'sales-quarantine-',
-];
+const CHORE_PREFIXES: readonly string[] = ['vat', 'share', 'first-payout', 'paper-', 'departure-reveal'];
 
 export function isChore(line: InboxLine): boolean {
   return (
@@ -149,8 +142,15 @@ export function inboxFold(lines: readonly InboxLine[]): {
 } {
   const chores = lines.filter(isChore);
   const rest = lines.filter((line) => !isChore(line));
-  const cut = Math.max(INBOX_FIRST, rest.filter((line) => line.level === 'urgent').length);
+  const least = Math.max(INBOX_FIRST, rest.filter((line) => line.level === 'urgent').length);
+  // A single line left over is shown: « Voir l'autre » would take the very place of what it hides (Design, 21/12).
+  const cut = rest.length === least + 1 ? rest.length : least;
   return { first: rest.slice(0, cut), more: rest.slice(cut), chores };
+}
+
+/** Whether a fold hides a line due today: its head then carries the amber dot, so folding never lowers the level. */
+export function hidesToday(lines: readonly InboxLine[]): boolean {
+  return lines.some((line) => line.level === 'today');
 }
 
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */
