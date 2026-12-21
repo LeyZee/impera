@@ -2705,7 +2705,7 @@ label.nv-notif__row {
   stroke-dasharray: 3 3;
 }
 
-/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the five families, then each line by day. */
+/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the six families, then each line by day. */
 .nv-inbox [data-family='money'] {
   --nv-inbox-hue: var(--nv-sale);
 }
@@ -2717,6 +2717,9 @@ label.nv-notif__row {
 }
 .nv-inbox [data-family='alert'] {
   --nv-inbox-hue: var(--nv-series-3);
+}
+.nv-inbox [data-family='agency'] {
+  --nv-inbox-hue: var(--nv-warning);
 }
 .nv-inbox [data-family='safety'] {
   --nv-inbox-hue: var(--nv-danger);
@@ -2822,6 +2825,7 @@ label.nv-notif__row {
 .nv-inbox__body[data-lit='day'] [data-family='day'],
 .nv-inbox__body[data-lit='team'] [data-family='team'],
 .nv-inbox__body[data-lit='alert'] [data-family='alert'],
+.nv-inbox__body[data-lit='agency'] [data-family='agency'],
 .nv-inbox__body[data-lit='safety'] [data-family='safety'] {
   opacity: 1;
 }
@@ -2877,6 +2881,11 @@ label.nv-notif__row {
   background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
   font-size: 12px;
+}
+/* The same notification said once (audit UI du 21/12, A2): how many times, the newest's time on the right. */
+.nv-inbox__count {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
 }
 .nv-inbox__time {
   flex: none;

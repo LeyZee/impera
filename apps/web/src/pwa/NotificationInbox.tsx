@@ -11,6 +11,7 @@ import {
   familyCounts,
   headline,
   inboxQuery,
+  linesOf,
   type InboxFamily,
 } from './inbox';
 
@@ -98,17 +99,18 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
         {days.map((day) => (
           <PanelSection key={day.key} label={day.label} className="nv-inbox__day">
             <ul className="nv-inbox__list">
-              {day.items.map((item, index) => {
+              {linesOf(day.items).map((line, index) => {
+                const { item } = line;
                 const family = FAMILY_OF[item.reason];
                 return (
                   <li key={item.id} style={{ '--nv-i': index }}>
                     <a
                       className="nv-inbox__item"
-                      href={item.url}
+                      href={line.url}
                       data-family={family}
                       onClick={(event) => {
                         event.preventDefault();
-                        void router.navigate({ href: item.url });
+                        void router.navigate({ href: line.url });
                       }}
                     >
                       <span className="nv-inbox__icon" title={FAMILY_WORDS[family]}>
@@ -116,7 +118,10 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
                       </span>
                       <span className="nv-inbox__text">
                         <span className="nv-inbox__title">{item.title}</span>
-                        {item.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
+                        {line.count > 1 ? (
+                          <span className="nv-inbox__count nv-num">{`${String(line.count)} fois`}</span>
+                        ) : null}
+                        {line.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
                       </span>
                       <time className="nv-inbox__time nv-num" dateTime={item.at}>
                         {clockOfInstant(item.at)}
