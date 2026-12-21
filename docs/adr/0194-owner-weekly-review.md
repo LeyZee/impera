@@ -81,3 +81,7 @@ Les seuils, les bornes de tranche, le nombre de lignes et de priorités sont des
 - **Un PDF** : possible plus tard pour archiver la semaine ou la partager, pas nécessaire pour la lire.
 - **Le recalcul à la demande, sans instantané** : une semaine passée changerait sous les yeux, et la comparaison au fil des semaines perdrait son sens.
 - **Un rapport séparé pour les coupures de Lyah** : il est absorbé dans la rubrique Lyah, pour garder une seule lecture.
+
+> Avenant du 21/12/2026 (audit des dashboards) : « Ta semaine » n'était accessible que par la carte du lundi, alors que l'heure qui fait naître la première semaine se règle dans la page. Quand la carte n'annonce rien, une ligne discrète au pied de l'Aperçu y mène, et « Aller à… » la trouve. La tête du Dashboard ne change pas.
+
+> Avenant du 21/12/2026 (choix de Charles, « Le registre des ventes ») : dans « Lyah face à l'équipe » (§ 2, point 6), comme sur la carte « Lyah aujourd'hui » et dans Lyah › Aperçu, les ventes de Lyah et de l'équipe sont celles que le registre de la plateforme attribue à leur compte, remboursements déduits, et non plus les messages payants achetés. Une vente sans vendeur, ou d'un vendeur que personne n'a relié, n'est à aucun des deux. La paie ne change pas.

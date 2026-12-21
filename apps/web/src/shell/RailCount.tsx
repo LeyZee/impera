@@ -46,10 +46,15 @@ function SuiviCount(): JSX.Element | null {
   return <Count count={count} label={plural(count, 'conversation à traiter', 'conversations à traiter')} />;
 }
 
-function TeamCount(): JSX.Element | null {
-  const open = useReports(null);
+/** The reports the reader decides now; `enabled` false for a menu without Équipe. */
+export function useTeamCount(enabled = true): number {
+  const open = useReports(null, enabled);
   const now = useNow();
-  const count = (open.data?.reports ?? []).filter((one) => awaitsDecision(one, now)).length;
+  return enabled ? (open.data?.reports ?? []).filter((one) => awaitsDecision(one, now)).length : 0;
+}
+
+function TeamCount(): JSX.Element | null {
+  const count = useTeamCount();
   return <Count count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
 }
 

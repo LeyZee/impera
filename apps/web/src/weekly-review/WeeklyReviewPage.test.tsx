@@ -10,6 +10,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { WeekLine } from './WeekReadyCard';
 import { WeeklyReviewPage } from './WeeklyReviewPage';
 
 import { DEMO_CREATORS, DEMO_MEMBERS, demoWeek, partialWeek } from '@/test/weekly-review';
@@ -20,6 +21,7 @@ const WEEKS = ['2026-12-07', '2026-11-30'];
 let asked: { url: string; method: string; body: unknown }[];
 let weeks: string[];
 let partial: boolean;
+let unreadable: boolean;
 let settings: unknown;
 
 const json = (body: unknown): Promise<Response> =>
@@ -29,6 +31,7 @@ beforeEach(() => {
   asked = [];
   weeks = WEEKS;
   partial = false;
+  unreadable = false;
   settings = {
     basketBoundsMinor: [700, 2_300],
     basketTargetBand: 0,
@@ -43,6 +46,7 @@ beforeEach(() => {
       asked.push({ url, method, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
       if (url === '/v1/weekly-review/weeks') return json({ weeks });
       const week = /^\/v1\/weekly-review\/weeks\/(.+)$/u.exec(url)?.[1];
+      if (week !== undefined && unreadable) return Promise.resolve(new Response('{}', { status: 500 }));
       if (week !== undefined) return json(partial ? partialWeek(week) : demoWeek(week));
       if (url === '/v1/weekly-review/settings') return json({ settings });
       if (url.startsWith('/v1/weekly-review/priorities')) {
@@ -174,6 +178,41 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
       (one) => one.method === 'PUT' && one.url === '/v1/weekly-review/priorities/2026-12-14',
     );
     expect(saved?.body).toMatchObject({ priorities: [{ text: 'Caler la paie' }] });
+  });
+
+  it('is reached from one quiet line of the Aperçu while no week was just frozen (audit du 21/12)', async () => {
+    const show = async (): Promise<string> => {
+      const root = createRootRoute();
+      const router = createRouter({
+        routeTree: root.addChildren([
+          createRoute({ getParentRoute: () => root, path: '/', component: WeekLine }),
+          createRoute({ getParentRoute: () => root, path: '/la-semaine' }),
+        ]),
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      });
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+      const line = await screen.findByRole('region', { name: 'Ta semaine' }, { timeout: 5_000 });
+      expect(within(line).getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe(
+        '/la-semaine',
+      );
+      const text = line.textContent;
+      cleanup();
+      return text;
+    };
+    weeks = [];
+    expect(await show()).toContain('Ton premier bilan arrive lundi');
+    settings = null;
+    expect(await show()).toContain('Choisis l’heure du lundi');
+    weeks = ['2026-01-05'];
+    expect(await show()).toContain('Tes semaines passées');
+    // A week just frozen that does not read: the card cannot show, the way in stays.
+    weeks = ['2999-01-04'];
+    unreadable = true;
+    expect(await show()).toContain('Tes semaines passées');
   });
 
   it('before the first Monday, says when the week comes and opens the settings without an hour', async () => {

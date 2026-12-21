@@ -6,6 +6,7 @@ import {
   type CreatorOverview,
   type CreatorOverviewRequests,
   type ResumeMode,
+  type SessionState,
   type TeamMemberId,
 } from '@impera/contracts';
 
@@ -39,6 +40,14 @@ export function creatorAgentStatus(facts: CreatorOverviewFacts): AgentStatus {
   });
 }
 
+/**
+ * Her Reveal session over her accounts there: an expired one first, since something of hers no longer answers (as
+ * `expiredSessions` says it), then one that ends soon, then a live one; `none` with no account, or none ever linked.
+ */
+export function revealSessionOf(states: readonly SessionState[]): SessionState {
+  return (['expired', 'warning', 'valid'] as const).find((state) => states.includes(state)) ?? 'none';
+}
+
 export function creatorOverview(input: {
   readonly creatorId: CreatorId;
   readonly facts: CreatorOverviewFacts;
@@ -59,6 +68,7 @@ export function creatorOverview(input: {
     hasActivePersona: facts.hasActivePersona,
     // Every reader is told: nothing is read or sent there until the session is captured again (recette REV-05).
     expiredSessions: [...facts.expiredSessions],
+    revealSession: facts.revealSession,
     // What runs, said once for her header, her card and the menu's pill (recette 27/11, G18).
     agentStatus: creatorAgentStatus(facts),
   };

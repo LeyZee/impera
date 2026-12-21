@@ -1,10 +1,10 @@
-import type { BillingRegime, InvoiceListItem, Me } from '@impera/contracts';
+import type { InvoiceListItem, Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
 
-import { useBillingRegimes, useContractorFile, useContractTexts } from '@/contractors/api';
-import { fileToDos, profileToDo, regimeInForce, type FileToDo } from '@/contractors/model';
+import type { FileToDo } from '@/contractors/model';
+import { useFileToDos } from '@/contractors/useFileToDos';
 import { useInvoices } from '@/invoices/api';
 import { deadlineText, kindLabel, periodText } from '@/invoices/model';
 import { reportToDos, type MyReports } from '@/reports/MyReports';
@@ -39,9 +39,7 @@ export function TodoCard({
 }): JSX.Element | null {
   const members = useMembers();
   const me = members.data?.find((member) => member.userId === user.id) ?? null;
-  const file = useContractorFile(me?.id ?? null);
-  const regimes = useBillingRegimes();
-  const texts = useContractTexts();
+  const { toDos: fromFile } = useFileToDos(me?.id ?? null);
   // His own, named: the server scopes a chatter to himself, but an owner or an active manager would get everyone's.
   const pending = useInvoices(me === null ? null : { acceptance: ['pending'], memberId: me.id });
   const timeZone = useSchedulingSettings().data?.timeZone ?? null;
@@ -57,15 +55,6 @@ export function TodoCard({
   const accounts = new Map((list?.accounts ?? []).map((account) => [account.id, account]));
   const toDo = list === undefined ? [] : reportToDos(list, heroShiftId, now);
   const invoices = timeZone === null ? [] : (pending.data?.documents ?? []);
-  // An empty file first, even before a regime is assigned: it is what holds his invoices back (CHA-09).
-  const empty = file.data === undefined ? null : profileToDo(file.data);
-  const fromFile = [
-    ...(empty === null ? [] : [empty]),
-    ...(file.data === undefined || regimes.data === undefined
-      ? []
-      : // The texts, once read, join the documents: a texts' read that fails never hides the rest.
-        fileToDos(file.data, regimeOf(file.data, regimes.data.regimes), texts.data?.texts ?? [])),
-  ];
   if (toDo.length + invoices.length + fromFile.length === 0 && !unlinked) return null;
 
   let index = 0;
@@ -128,15 +117,6 @@ export function TodoCard({
       </ul>
     </Panel>
   );
-}
-
-/** The regime of the file's day, as the list of regimes gives it; `null` without one. */
-function regimeOf(
-  file: Parameters<typeof regimeInForce>[0],
-  regimes: readonly BillingRegime[],
-): BillingRegime | null {
-  const assigned = regimeInForce(file);
-  return assigned === null ? null : (regimes.find((regime) => regime.id === assigned.regimeId) ?? null);
 }
 
 /** One line of « À faire »: a mark, what and when, and the chip that says the gesture. A button or a link. */

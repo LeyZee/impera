@@ -478,6 +478,11 @@
     align-self: start;
     margin-top: calc(var(--nv-text-footnote-leading) + var(--nv-space-1));
   }
+  /* The « ? » on the agent's line: 36 px beside a button of 32. */
+  .ovw > .nv-page__head > .nv-page__help {
+    align-self: start;
+    margin-top: calc(var(--nv-text-footnote-leading) + 2px);
+  }
 }
 .ovw-card__head {
   display: flex;
@@ -747,6 +752,11 @@
   color: var(--nv-ink-faint);
 }
 /* « Équipe » in one line (Charles, 06/12): its name, who is on post, the way to the planning. */
+.ovw-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
 .ovw-team {
   display: flex;
   align-items: center;

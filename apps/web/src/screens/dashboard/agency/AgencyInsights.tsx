@@ -495,7 +495,7 @@ function MoneySplit({
                 <span className="ins-money__key" data-part={part.key} aria-hidden="true" />
                 <span className="ins-money__label">{part.label}</span>
                 <span className="ins-money__value">{euros(part.cents)}</span>
-                <span className="ins-money__share">{String(shares.ofRevenue[part.key])}&nbsp;%</span>
+                <span className="ins-money__share">{String(shares.ofRevenue[part.key])}&nbsp;% du total</span>
               </li>
             ))}
           </ul>

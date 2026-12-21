@@ -173,6 +173,20 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(field().textContent).toContain('Léa');
   });
 
+  it('names on Lyah › À relire the creator its address names, else the first, and leaves the address on a choice', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/lyah/a-relire';
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Léa');
+    cleanup();
+    at.search = { creatrice: ANA.id };
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Ana');
+    fireEvent.click(field());
+    fireEvent.click(screen.getByRole('option', { name: 'Léa' }));
+    expect(at.navigate).toHaveBeenCalledWith({ to: '/lyah/a-relire', search: {}, replace: true });
+  });
+
   it('counts a creator no longer listed as « Toutes », and shows nothing before any creator', () => {
     at.creators = [LEA];
     act(() => {
