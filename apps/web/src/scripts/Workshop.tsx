@@ -272,7 +272,7 @@ export function Workshop({
           }}
         />
         <span className="st-wbar__state" data-state={state.tone} aria-live="polite">
-          <span className="ps-dot" data-dot={state.tone === 'warn' ? 'warn' : 'ok'} />
+          <span className="ps-dot" data-dot={state.tone === 'ok' ? 'ok' : 'warn'} />
           {state.text}
         </span>
         {basedOn === null ? null : (

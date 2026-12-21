@@ -666,7 +666,6 @@ function Editor({
         </div>
         <SaveBar
           show={canSave && changed.length > 0 && !headOnScreen}
-          warn={issues.length > 0}
           text={
             issues.length > 0
               ? `${plural(issues.length, 'champ', 'champs')} à corriger`
@@ -876,8 +875,9 @@ function Head({
           : changes > 0
             ? blocked === null
               ? {
-                  dot: 'ok',
-                  text: `${plural(changes, 'modification', 'modifications')}, prête à enregistrer`,
+                  // Not saved yet: amber, as its point in the list of sections (Design, lot 6).
+                  dot: 'warn',
+                  text: `${plural(changes, 'modification, prête', 'modifications, prêtes')} à enregistrer`,
                 }
               : { dot: 'idle', text: `${plural(changes, 'modification', 'modifications')} : ${blocked}` }
             : notice !== null
@@ -911,8 +911,11 @@ function Head({
                   {current?.isActive === true ? 'Active' : 'Pas encore active'}
                 </span>
                 {/* Her newest stored version: an imported draft carries its own number and date until saved. */}
-                <span>Version {ready.persona.meta.version}</span>
-                <span aria-hidden="true">·</span>
+                <span className="ps-head__version">
+                  Version {ready.persona.meta.version}
+                  {/* With the version: a wrapped line never opens on the separator. */}
+                  <span aria-hidden="true"> ·</span>
+                </span>
                 <span>{created}</span>
               </>
             )}

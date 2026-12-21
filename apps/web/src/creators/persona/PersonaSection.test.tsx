@@ -281,7 +281,9 @@ describe('Créatrices › Persona, recette 28/10', () => {
     expect(screen.queryByText('Aucune modification')).toBeNull();
     expect(screen.queryByText(/Tout est décrit/u)).toBeNull();
     fireEvent.change(name, { target: { value: 'Elenaa' } });
-    expect(screen.getByText('1 modification, prête à enregistrer')).toBeDefined();
+    const pending = screen.getByText('1 modification, prête à enregistrer');
+    // Amber until it is saved, as the point beside its section in the list.
+    expect(pending.previousElementSibling?.getAttribute('data-dot')).toBe('warn');
   });
 
   it('says the agent writes with her active version, and nothing without one (recette G4)', async () => {
@@ -593,7 +595,7 @@ describe('Créatrices › Persona, « Importer un fichier »', () => {
     // The head still says her stored version, and nothing was sent.
     expect(screen.getByText('Version 0.2.0')).toBeDefined();
     // Her nickname, and the file's own number and date: the fields the file changes.
-    expect(screen.getByText(/^\d+ modifications, prête à enregistrer$/u)).toBeDefined();
+    expect(screen.getByText(/^\d+ modifications, prêtes à enregistrer$/u)).toBeDefined();
     expect(fake.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
     // What waits on screen is never replaced by a file: « Tout annuler » first.
     expect(screen.queryByRole('button', { name: 'Importer un fichier' })).toBeNull();

@@ -108,6 +108,9 @@
   min-width: 0;
   flex: 1 1 260px;
 }
+.ps-head__version {
+  white-space: nowrap;
+}
 /* Under her name, in retreat: the number and the date are Geist with tabular figures, never the code face. */
 .ps-head__meta {
   margin: var(--nv-space-1) 0 0;

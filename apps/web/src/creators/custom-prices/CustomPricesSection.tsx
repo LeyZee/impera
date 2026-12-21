@@ -406,7 +406,6 @@ function GridSheet({
 
       <SaveBar
         show={dirty && !headSeen}
-        warn={read.grid === null}
         text={changeText}
         saveLabel="Enregistrer"
         saving={saving}

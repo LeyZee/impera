@@ -191,7 +191,7 @@ function ChannelForm({
       : pending.text !== null
         ? { dot: pending.wrong ? 'warn' : 'idle', text: pending.text }
         : changed
-          ? { dot: 'ok', text: 'Modifié, prêt à enregistrer' }
+          ? { dot: 'warn', text: 'Modifié, prêt à enregistrer' }
           : notice !== null
             ? { dot: 'ok', text: notice }
             : stored.saved
@@ -510,7 +510,6 @@ function ChannelForm({
       </div>
       <SaveBar
         show={dirty && !headOnScreen}
-        warn={pending.wrong || times.unreadable}
         text={state.text}
         saveLabel="Enregistrer"
         saving={saving}
