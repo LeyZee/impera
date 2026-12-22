@@ -13,9 +13,12 @@ import { sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
 import {
+  refundsArrived,
   refundsListed,
   refundsOfDay,
   salesTotals,
+  type RefundArrived,
+  type RefundLine,
   type RefundListed,
   type TotalsLine,
 } from '../../domain/sales-totals';
@@ -88,6 +91,32 @@ function lineOf(row: z.infer<typeof RowSchema>): TotalsLine {
   };
 }
 
+/** A creator's refunds whose own instant is from `start` to `end`, each with its sale's instant when it is recorded. */
+async function refundLinesOf(
+  tx: Transaction,
+  creatorId: CreatorId,
+  start: Date,
+  end: Date,
+): Promise<RefundLine[]> {
+  const result = await tx.execute(sql`
+    select l.platform, l.platform_sale_id, l.event, l.sale_type, l.platform_account_id, l.occurred_at, l.currency,
+           l.gross_incl_vat_minor, l.gross_excl_vat_minor, l.net_minor, l.agency_minor, l.creator_minor,
+           ${lineChatter} as platform_chatter_id, c.kind, c.member_id, s.occurred_at as sale_occurred_at
+      from platform_sales l
+      left join platform_sales s
+        on l.event = 'refund' and s.event = 'sale' and s.platform = l.platform and s.platform_sale_id = l.platform_sale_id
+           and s.creator_id = l.creator_id
+      left join sales_feed_chatters c on c.platform = l.platform and c.platform_chatter_id = ${lineChatter}
+     where l.creator_id = ${creatorId}
+       and l.event = 'refund'
+       and l.occurred_at >= ${start}
+       and l.occurred_at < ${end}`);
+  return result.rows.map((row) => {
+    const parsed = RefundRowSchema.parse(row);
+    return { ...lineOf(parsed), saleOccurredAt: parsed.sale_occurred_at };
+  });
+}
+
 /**
  * @public
  * The sales totals of CRM-04 (`salesTotals`), read in the caller's transaction through the connectors' `index.ts`:
@@ -130,26 +159,7 @@ export const salesFeedTotals = {
     // A day padded on each side for the zones: `refundsOfDay` keeps the refunds of the day exactly.
     const start = new Date(Date.parse(`${query.day}T00:00:00Z`) - DAY_MS);
     const end = new Date(Date.parse(`${query.day}T00:00:00Z`) + 2 * DAY_MS);
-    const result = await tx.execute(sql`
-      select l.platform, l.platform_sale_id, l.event, l.sale_type, l.platform_account_id, l.occurred_at, l.currency,
-             l.gross_incl_vat_minor, l.gross_excl_vat_minor, l.net_minor, l.agency_minor, l.creator_minor,
-             ${lineChatter} as platform_chatter_id, c.kind, c.member_id, s.occurred_at as sale_occurred_at
-        from platform_sales l
-        left join platform_sales s
-          on l.event = 'refund' and s.event = 'sale' and s.platform = l.platform and s.platform_sale_id = l.platform_sale_id
-             and s.creator_id = l.creator_id
-        left join sales_feed_chatters c on c.platform = l.platform and c.platform_chatter_id = ${lineChatter}
-       where l.creator_id = ${query.creatorId}
-         and l.event = 'refund'
-         and l.occurred_at >= ${start}
-         and l.occurred_at < ${end}`);
-    return refundsOfDay(
-      result.rows.map((row) => {
-        const parsed = RefundRowSchema.parse(row);
-        return { ...lineOf(parsed), saleOccurredAt: parsed.sale_occurred_at };
-      }),
-      query.day,
-    );
+    return refundsOfDay(await refundLinesOf(tx, query.creatorId, start, end), query.day);
   },
 
   /**
@@ -183,6 +193,21 @@ export const salesFeedTotals = {
       }),
       { from: query.from, to: query.to },
     );
+  },
+
+  /**
+   * The refunds that arrived from `from` to `to`, one by one, each on its own day whatever its sale's (ADR 0092,
+   * amendment of 22/12/2026), with the parts it takes back. The latest first. In the caller's transaction, as
+   * `totalsOf`: the Dashboard reads it under the creator's tenant.
+   */
+  refundsArrivedOf: async (tx: Transaction, query: SalesTotalsQuery): Promise<RefundArrived[]> => {
+    // A day padded on each side for the zones: `refundsArrived` keeps the days exactly.
+    const start = new Date(Date.parse(`${query.from}T00:00:00Z`) - DAY_MS);
+    const end = new Date(Date.parse(`${query.to}T00:00:00Z`) + 2 * DAY_MS);
+    return refundsArrived(await refundLinesOf(tx, query.creatorId, start, end), {
+      from: query.from,
+      to: query.to,
+    });
   },
 
   /**
