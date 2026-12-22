@@ -5,7 +5,7 @@ import { byGroup, nextOf, progressOf, type SetupLine, type SetupTarget } from '.
 import './setup.css';
 
 import { accountCardId, creatorsSearch } from '@/creators/search';
-import { dashboardSearch } from '@/screens/dashboard/logic';
+import { Icon } from '@/shell/Icon';
 
 /**
  * « Mise en route » (pilotage plan W1): one card, the count and the next step at a glance; « Tout voir » unfolds every
@@ -14,58 +14,93 @@ import { dashboardSearch } from '@/screens/dashboard/logic';
 export function SetupCard({
   lines: given,
   label,
+  slim,
 }: {
   lines: readonly SetupLine[];
   label: string;
+  /**
+   * One line at the foot of a page that says what comes next elsewhere (her Aperçu, 21/12): the count and its meter,
+   * nothing under them until it is unfolded, by its own chevron or by the page.
+   */
+  slim?: { readonly open: boolean; readonly onToggle: (open: boolean) => void };
 }): JSX.Element {
   // Grouped steps read in their groups' order, the next one included (Design, #1213).
   const lines = byGroup(given);
-  const [open, setOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
+  const open = slim?.open ?? unfolded;
+  const toggle = (): void => {
+    if (slim === undefined) setUnfolded(!open);
+    else slim.onToggle(!open);
+  };
   const [showDone, setShowDone] = useState(false);
   const listId = useId();
   const { done, total } = progressOf(lines);
   const left = lines.filter((line) => line.state !== 'done');
   const finished = lines.filter((line) => line.state === 'done');
   const next = nextOf(lines);
+  const meter = (
+    <div
+      className="su-meter"
+      role="progressbar"
+      aria-label="Étapes faites"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+    >
+      <span
+        className="su-meter__fill"
+        style={{ inlineSize: `${String(total === 0 ? 0 : (done / total) * 100)}%` }}
+      />
+    </div>
+  );
   return (
-    <section className="nv-plate su-card nv-enter" aria-label={label}>
-      <header className="su-head">
-        <p className="su-title">Mise en route</p>
-        <p className="su-count nv-num">
-          {done} sur {total}
-        </p>
+    <section
+      className={`nv-plate su-card nv-enter${slim === undefined ? '' : ' su-card--slim'}`}
+      aria-label={label}
+      id={slim === undefined ? undefined : 'mise-en-route'}
+    >
+      {slim === undefined ? (
+        <>
+          <header className="su-head">
+            <p className="su-title">Mise en route</p>
+            <p className="su-count nv-num">
+              {done} sur {total}
+            </p>
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm su-toggle"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={toggle}
+            >
+              {open ? 'Replier' : 'Tout voir'}
+            </button>
+          </header>
+          {meter}
+        </>
+      ) : (
         <button
           type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm su-toggle"
+          className="su-slim"
           aria-expanded={open}
           aria-controls={listId}
-          onClick={() => {
-            setOpen((shown) => !shown);
-          }}
+          onClick={toggle}
         >
-          {open ? 'Replier' : 'Tout voir'}
+          <span className="su-title">Mise en route</span>
+          {meter}
+          <span className="su-count nv-num">
+            {done} sur {total}
+          </span>
+          <Icon name="next" className="su-slim__go" />
         </button>
-      </header>
-      <div
-        className="su-meter"
-        role="progressbar"
-        aria-label="Étapes faites"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-      >
-        <span
-          className="su-meter__fill"
-          style={{ inlineSize: `${String(total === 0 ? 0 : (done / total) * 100)}%` }}
-        />
-      </div>
+      )}
       <ul className="su-list" id={listId}>
         {open ? (
           <>
             <Grouped lines={left} />
             {showDone ? <Grouped lines={finished} /> : null}
           </>
-        ) : next === undefined ? null : (
+        ) : next === undefined || slim !== undefined ? null : (
           <Step line={next} lead />
         )}
       </ul>
@@ -155,7 +190,7 @@ function Go({ target, line }: { target: SetupTarget; line: SetupLine }): JSX.Ele
   );
 }
 
-/** The link to where a step is done: her sheet, her Dashboard, or a page of the CRM. */
+/** The link to where a step is done: her sheet, or a page of the CRM. */
 export function SetupLink({
   target,
   className,
@@ -186,8 +221,8 @@ export function SetupLink({
     case 'dashboard':
       return (
         <Link
-          to="/"
-          search={dashboardSearch('day', target.creatorId)}
+          to="/creatrices"
+          search={creatorsSearch('overview', target.creatorId)}
           className={className}
           aria-label={label}
         >

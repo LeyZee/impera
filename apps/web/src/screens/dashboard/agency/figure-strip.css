@@ -1,0 +1,33 @@
+/* Four figures, one strip; two by two on a phone. */
+.fst {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-space-4);
+  margin: 0;
+  padding: var(--nv-plate-pad);
+}
+.fst dt {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.fst dd {
+  margin: 0;
+}
+.fst__figure {
+  margin: 0;
+  font-size: var(--nv-text-metric);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--nv-ink);
+}
+.fst__note {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+@media (max-width: 720px) {
+  .fst {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--nv-space-5);
+  }
+}

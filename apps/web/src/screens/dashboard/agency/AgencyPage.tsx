@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type JSX, type ReactNode } from 'react';
+import { useState, type JSX } from 'react';
 
 import { AgencyStrip } from '../AgencyStrip';
 import { NoCreator } from '../DashboardPage';
@@ -8,20 +8,9 @@ import { Section } from '../parts';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
 
-import {
-  AgencyInsightsPanel,
-  Comparable,
-  Figures,
-  Hours,
-  Refunds,
-  Ring,
-  Sellers,
-  Settled,
-  Subscribers,
-} from './AgencyInsights';
-import { BurnedFansCard } from './BurnedFans';
+import { AgencyInsightsPanel, Comparable, Ring, Settled } from './AgencyInsights';
 import { CreatorsTable, LyahChip } from './CreatorsTable';
-import { Dig, type DigItem } from './Dig';
+import { Dig } from './Dig';
 import { LyahTodayCard } from './LyahTodayCard';
 import { objectiveEuros } from './Objectives';
 import { ObjectivesCard } from './Objectives';
@@ -29,32 +18,12 @@ import { Card, Figures as FigureTiles, PeriodControls, VerdictTitle } from './Ov
 import { Split, TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
-import { DependencyCard, TrafficCard } from './Steering';
 import { TeamLine } from './TeamLine';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahToday } from './api';
-import { burnedLine } from './burned';
 import { creatorLinesOf, lyahSummaryOf } from './creator-lines';
-import {
-  creatorsLine,
-  dependencyLine,
-  detailLine,
-  hoursLine,
-  moneyThirds,
-  paceOf,
-  refundsLine,
-  sellersLine,
-  subscribersLine,
-  todayAndYesterday,
-  trafficLine,
-} from './owner';
-import {
-  againstText,
-  comparable,
-  conclusionWait,
-  readName,
-  TOO_YOUNG_TO_CONCLUDE,
-  type AgencySelection,
-} from './period';
+import { digItems } from './dig-items';
+import { creatorsLine, moneyThirds, paceOf, todayAndYesterday } from './owner';
+import { againstText, comparable, conclusionWait, readName, type AgencySelection } from './period';
 import { unreadOf, verdictOf } from './verdict';
 import { euros, frNumber, kindLead, ringSlices } from './view';
 import './owner.css';
@@ -71,33 +40,6 @@ import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 import { WeekLine, WeekReadyCard } from '@/weekly-review/WeekReadyCard';
-
-/** Small line icons of the folded cards, drawn in the menu's stroke. */
-function Icon({ d }: { d: string }): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={d} />
-    </svg>
-  );
-}
-
-const ICONS = {
-  sellers: 'M8 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 20c1-3 3-5 6-5s5 2 6 5M15 8h6M15 12h6M15 16h4',
-  traffic: 'M4 5h16l-6 7v6l-4 2v-8z',
-  fans: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
-  hours: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
-  subscribers: 'M10 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM3 21c1.3-4 4-6 7-6M18 14v6M15 17h6',
-  refunds: 'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',
-  detail: 'M4 6h16M4 12h16M4 18h10',
-  burned: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z',
-} as const;
 
 /**
  * The Dashboard of the owner and of an active manager while the menu's selector is on « Toutes » (ADR 0078, ADR 0134
@@ -463,113 +405,4 @@ function contextLine(
   if (pace !== null) parts.push(`objectif du mois ${objectiveEuros(pace.goalMinor)}`);
   const line = parts.join(' · ');
   return line.charAt(0).toUpperCase() + line.slice(1);
-}
-
-/** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
-function digItems({
-  insights,
-  steering,
-  burned,
-  opensTracking,
-  tip,
-}: {
-  insights: NonNullable<ReturnType<typeof useAgencyInsights>['data']>;
-  steering: ReturnType<typeof useAgencySteering>['data'];
-  burned: ReturnType<typeof useBurnedFans>['data'];
-  opensTracking: boolean;
-  tip: ReturnType<typeof useFloatingTip>;
-}): DigItem[] {
-  const icon = (key: keyof typeof ICONS): ReactNode => <Icon d={ICONS[key]} />;
-  const items: DigItem[] = [
-    {
-      key: 'sellers',
-      title: 'Qui a vendu',
-      icon: icon('sellers'),
-      answer: sellersLine(insights),
-      silent: 'qui a vendu',
-      body: () => <Sellers insights={insights} tip={tip} />,
-    },
-  ];
-  if (steering !== undefined && steering.creators.length > 0) {
-    items.push(
-      {
-        key: 'traffic',
-        title: 'Du trafic à l’argent',
-        icon: icon('traffic'),
-        answer: trafficLine(steering.traffic),
-        silent: 'du trafic à l’argent',
-        body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
-      },
-      {
-        key: 'fans',
-        title: 'Gros fans',
-        icon: icon('fans'),
-        answer: dependencyLine(steering.dependency),
-        silent: 'les gros fans',
-        body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
-      },
-    );
-  }
-  items.push(
-    {
-      key: 'hours',
-      title: 'Quand ça vend',
-      icon: icon('hours'),
-      // Too few sales to say when it sells (ADR 0092 § 5): the card waits, named in the quiet line (D5).
-      answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
-      // Why it waits, as `conclusionWait` says it: too few sales, or a register too young (L01-09).
-      silent:
-        conclusionWait(insights) === TOO_YOUNG_TO_CONCLUDE
-          ? 'quand ça vend (pas encore assez de recul)'
-          : 'quand ça vend (pas encore assez de ventes)',
-      body: () => <Hours insights={insights} tip={tip} />,
-    },
-    {
-      key: 'subscribers',
-      title: 'Les abonnés',
-      icon: icon('subscribers'),
-      answer: subscribersLine(insights.subscribers),
-      silent: 'les abonnés (en attente des statistiques de Reveal)',
-      body: () => (
-        <Comparable.Provider value>
-          <Settled.Provider value>
-            <Subscribers insights={insights} tip={tip} />
-          </Settled.Provider>
-        </Comparable.Provider>
-      ),
-    },
-    {
-      key: 'refunds',
-      title: 'Les remboursements',
-      icon: icon('refunds'),
-      answer: refundsLine(insights),
-      silent: '',
-      body: () => <Refunds insights={insights} />,
-    },
-    {
-      key: 'detail',
-      title: 'Le détail de l’argent',
-      icon: icon('detail'),
-      answer: insights.totals.current.revenueMinor > 0 ? detailLine(insights.totals.current) : null,
-      silent: '',
-      body: () => (
-        <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
-      ),
-    },
-    {
-      // The AI and the team on the same rule (ADR 0186); quiet while no rule is set or no acquired fan was followed.
-      key: 'burned',
-      title: 'Fans brûlés',
-      icon: icon('burned'),
-      answer: burnedLine(burned),
-      // Only a read that answered may say « règle à saisir »: a failed or pending one names nothing (Design, #1176).
-      silent:
-        burned === undefined
-          ? ''
-          : 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
-      body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
-    },
-  );
-  // A card with nothing to say and nothing worth naming (no refund, no sale) is left out of the quiet line too.
-  return items.filter((item) => item.answer !== null || item.silent !== '');
 }

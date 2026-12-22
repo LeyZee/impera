@@ -11,8 +11,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DashboardPage } from '../DashboardPage';
-
 import { AgencyPage } from './AgencyPage';
 import { AGENCY_WEEK, LINA } from './fixture';
 import { STEERING } from './steering-fixture';
@@ -279,50 +277,6 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     const budget = await screen.findByRole('complementary', { name: 'Budget IA du jour, toutes créatrices' });
     const figures = await screen.findByRole('group', { name: 'Les chiffres de la période' });
     expect(figures.compareDocumentPosition(budget) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('puts her agent first on a creator’s Dashboard, her figures under it, nothing of the agency’s (PIL-01, PIL-04)', async () => {
-    serve();
-    show(() => (
-      <DashboardPage
-        period="week"
-        onPeriod={() => undefined}
-        forOwner
-        agency={{
-          selection: { unit: 'week' },
-          onSelection: () => undefined,
-          onAgency: () => undefined,
-          canOpenSettings: true,
-        }}
-      />
-    ));
-    const figures = await screen.findByRole('heading', { name: /Les chiffres de/u });
-    const hero = document.querySelector('.db-hero');
-    if (hero === null) throw new Error('hero');
-    expect(hero.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText(/Budget IA du jour/u)).toBeNull();
-  });
-
-  it('puts her figures first on a creator’s Dashboard, one period control, no second sales panel', async () => {
-    serve();
-    show(() => (
-      <DashboardPage
-        period="week"
-        onPeriod={() => undefined}
-        forOwner
-        agency={{
-          selection: { unit: 'week' },
-          onSelection: () => undefined,
-          onAgency: () => undefined,
-          canOpenSettings: true,
-        }}
-      />
-    ));
-    expect(await screen.findByRole('heading', { name: /Les chiffres de/u })).toBeTruthy();
-    // Whose it is reads in the header: the chips are gone, the menu's selector chooses (ADR 0134 § 3).
-    expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
-    expect(screen.getAllByRole('radiogroup', { name: 'Période' })).toHaveLength(1);
-    expect(screen.queryByRole('heading', { name: /Ventes lues chez/u })).toBeNull();
   });
 
   it('says the money first, then folds the rest on lines that already answer (maquette du 27/11)', async () => {

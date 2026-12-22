@@ -97,7 +97,7 @@ describe('AgentPill', () => {
     expect(pill.dataset['tone']).toBe('unknown');
     expect(pill.querySelector('.nv-dot--live')).toBeNull();
     expect(pill.title).toBe(
-      'Lyah : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Voir le Dashboard.',
+      'Lyah : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Ouvrir le détail.',
     );
   });
 
@@ -118,7 +118,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Voir le Dashboard.',
+        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.',
       );
     });
     expect(pill.textContent).toBe('Reveal coupé');
@@ -140,7 +140,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Lyah : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Voir le Dashboard.',
+        'Lyah : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Ouvrir le détail.',
       );
     });
   });
@@ -188,7 +188,7 @@ describe('AgentPill', () => {
         expect(pill.querySelector('.nv-rail__agent-mode')?.textContent).toBe('Copilote');
       });
       expect(pill.querySelector('.nv-rail__agent-label')?.textContent).toBe('Léa');
-      expect(pill.getAttribute('aria-label')).toBe('Lyah : Léa · Copilote. Le changer sur le Dashboard.');
+      expect(pill.getAttribute('aria-label')).toBe('Lyah : Léa · Copilote. Ouvrir pour le changer.');
     } finally {
       localStorage.clear();
     }
@@ -289,7 +289,7 @@ describe('AgentPill', () => {
     expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
     expect(pill.getAttribute('aria-label')).toMatch(
-      /^Lyah : Lyah indisponible depuis 14\sh\s05, un humain répond\. Voir le Dashboard\.$/u,
+      /^Lyah : Lyah indisponible depuis 14\sh\s05, un humain répond\. Ouvrir le détail\.$/u,
     );
   });
 
@@ -356,7 +356,7 @@ describe('AgentPill', () => {
     });
     const pill = await renderPill();
     await waitFor(() => {
-      expect(pill.title).toBe('Lyah : Copilote. Reveal est lu avec du retard. Voir le Dashboard.');
+      expect(pill.title).toBe('Lyah : Copilote. Reveal est lu avec du retard. Ouvrir le détail.');
     });
     expect(pill.textContent).toBe('Reveal en retard');
     expect(pill.dataset['tone']).toBe('warn');

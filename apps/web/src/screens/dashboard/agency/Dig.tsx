@@ -9,7 +9,8 @@ import type { JSX, ReactNode } from 'react';
 export interface DigItem {
   readonly key: string;
   readonly title: string;
-  readonly icon: ReactNode;
+  /** Drawn at the head of its line; a page that reads without them gives none. */
+  readonly icon?: ReactNode | undefined;
   /** The answer without opening, one line; null when the card has nothing to say yet. */
   readonly answer: string | null;
   /** What the quiet line says while the card has nothing to say. */
@@ -21,10 +22,13 @@ export function Dig({
   items,
   opened,
   onToggle,
+  flush = false,
 }: {
   items: readonly DigItem[];
   opened: ReadonlySet<string>;
   onToggle: (key: string, open: boolean) => void;
+  /** Drawn inside a card that is its plate. */
+  flush?: boolean;
 }): JSX.Element | null {
   const speaking = items.filter((item) => item.answer !== null);
   const silent = items.filter((item) => item.answer === null);
@@ -32,7 +36,7 @@ export function Dig({
   return (
     <>
       {speaking.length === 0 ? null : (
-        <div className="nv-plate own-dig">
+        <div className={flush ? 'own-dig own-dig--flush' : 'nv-plate own-dig'}>
           {speaking.map((item) => {
             const open = opened.has(item.key);
             return (
@@ -47,9 +51,11 @@ export function Dig({
                 }}
               >
                 <summary>
-                  <span className="own-dig__icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
+                  {item.icon === undefined ? null : (
+                    <span className="own-dig__icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                  )}
                   <span className="own-dig__text">
                     <span className="nv-disclosure__title">{item.title}</span>
                     <span className="own-dig__answer-m">{item.answer}</span>

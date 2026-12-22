@@ -8,20 +8,18 @@ import {
 } from '@impera/contracts';
 import { niceTicks } from '@impera/design-system';
 import { useNavigate } from '@tanstack/react-router';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import { FunnelPanel, type FunnelLabel } from '../Funnel';
-import { CountUp, Section } from '../parts';
+import { CountUp } from '../parts';
 
 import { Comparable, Ring } from './AgencyInsights';
-import { NotYours, useAgencySteering } from './api';
 import { TOO_FEW_TO_CONCLUDE } from './period';
 import { euros, exactEuros, frNumber, shareOf, shortDay, shortEuros, type Slice } from './view';
 import './steering.css';
 
 import { Columns, Donut, Meter } from '@/shell/figures/figures';
 import { type FloatingTip } from '@/shell/figures/tip';
-import { Failure } from '@/shell/states';
 
 /*
  * « Le pilotage » (ADR 0092, avenant du 21/11/2026): three cards, each tied to a decision the owner takes. The day's
@@ -159,7 +157,7 @@ function DayBars({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JS
   );
 }
 
-function DayCard({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JSX.Element {
+export function DayCard({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JSX.Element {
   const verdict = dayVerdict(daily);
   const past = daily.days.slice(0, -1);
   const held =
@@ -474,82 +472,6 @@ export function DependencyCard({
           </ul>
         )}
       </article>
-    </div>
-  );
-}
-
-/**
- * The steering's three cards, above the figures of the period. Nothing for an account whose scope is its own, the
- * shape of the cards while they load.
- */
-export function SteeringPanel({
-  creatorId,
-  opensTracking,
-  tip,
-  index = 1,
-  afterDay,
-}: {
-  creatorId: string | null;
-  /** The account opens Suivi: a lapsed payer's line leads to his conversation. */
-  opensTracking: boolean;
-  tip: FloatingTip;
-  index?: number;
-  /** What stands right under « Objectif du jour », before the other cards: the owner's unanswered questions (INS-05). */
-  afterDay?: ReactNode;
-}): JSX.Element | null {
-  const query = useAgencySteering(creatorId);
-  if (query.error instanceof NotYours) return null;
-  if (query.data === undefined) {
-    return (
-      <>
-        <Section title="Objectif du jour" sub="le chiffre d’affaires d’aujourd’hui" index={index}>
-          {query.isError ? (
-            <Failure onRetry={() => void query.refetch()} />
-          ) : (
-            <div
-              className="db-loading nv-plate stg-loading"
-              role="status"
-              aria-busy="true"
-              aria-label="Chargement"
-            />
-          )}
-        </Section>
-        {afterDay}
-      </>
-    );
-  }
-  const steering = query.data;
-  if (steering.creators.length === 0) return null;
-  return (
-    <div className="stg-body" aria-busy={query.isPlaceholderData}>
-      <Section
-        title="Objectif du jour"
-        sub="le chiffre d’affaires d’aujourd’hui face à l’objectif du mois divisé par ses jours"
-        index={index}
-      >
-        <DayCard daily={steering.daily} tip={tip} />
-      </Section>
-      {afterDay}
-      <Section
-        title="Du trafic à l’argent"
-        sub="les 30 derniers jours, comparés aux 30 d’avant"
-        index={index + 1}
-      >
-        <TrafficCard traffic={steering.traffic} tip={tip} />
-      </Section>
-      <Section
-        title="Dépendance aux gros fans"
-        sub="les 30 derniers jours, remboursements déduits ; nommés pour l’agence seulement"
-        index={index + 2}
-      >
-        <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />
-      </Section>
-      {steering.dollarsLeftOut ? (
-        <p className="ins-note" role="note">
-          Des ventes en dollars sont laissées de côté : aucun taux de change n’est encore connu (Équipe ›
-          Paie).
-        </p>
-      ) : null}
     </div>
   );
 }

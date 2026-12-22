@@ -122,14 +122,14 @@ function useLyahState(): {
       : view.source === 'unavailable' || view.source === 'empty'
         ? TITLE[view.source]
         : reveal === 'cut'
-          ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Voir le Dashboard.`
+          ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.`
           : aiOutage !== null
-            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Voir le Dashboard.`
+            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
             : reveal === 'late'
-              ? `Lyah : ${modeName}. Reveal est lu avec du retard. Voir le Dashboard.`
+              ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
               : stalled !== null && live?.mode !== 'stop'
-                ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
-                : `Lyah : ${label}. Le changer sur le Dashboard.`;
+                ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Ouvrir le détail.`
+                : `Lyah : ${label}. Ouvrir pour le changer.`;
   return {
     shown,
     pill,

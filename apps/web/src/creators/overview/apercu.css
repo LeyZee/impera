@@ -1,37 +1,204 @@
 /*
- * Aperçu, the first tab of her sheet (« ok maquette fiche », 12/12): what waits on her across the top, then four cards
- * on a grid of twelve (Lyah, her fortnight, who is on shift, her week); with nothing waiting, three across and her week
- * the whole width. Flat plates, no coloured bar: a dot or a ring says the state.
+ * Aperçu, the one page of a creator (« Ok maquette », 21/12): her month over the water beside what waits on her, four
+ * figures in one strip, three cards, then every analysis folded. One lit place, the water; everything else is flat.
  */
 .ap-page {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.ap-grid {
+.ap-page > .nv-h3,
+.ap-page h2 {
+  margin: 0;
+}
+.ap-top {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--nv-space-4);
 }
-.ap-card--todo {
-  grid-column: 1 / -1;
+.ap-top[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
 }
-.ap-card {
-  grid-column: span 4;
+
+/* ── Her month */
+.ap-month {
+  min-width: 0;
+}
+div.ap-month--loading {
+  min-height: 372px;
+}
+.ap-month__words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--nv-space-4);
+}
+.ap-month__words p {
+  margin: 0;
+}
+.ap-month__what {
+  margin: 0;
+  font-size: var(--nv-text-body);
+}
+.ap-month__words .ap-month__what {
+  grid-area: 1 / 1;
+}
+.ap-month__figure {
+  grid-area: 2 / 1;
+  font-size: var(--quay-figure);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: var(--nv-ink);
+}
+.ap-month__figure[data-long] {
+  font-size: var(--quay-figure-long);
+}
+.ap-month__gap {
+  grid-area: 2 / 2;
+  padding-block-start: var(--nv-space-2);
+  font-size: var(--nv-text-body);
+  text-align: end;
+}
+.ap-month__gap b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ap-month__period {
+  grid-area: 1 / 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+}
+/* The thumb goes by equal steps. */
+.ap-month__period .nv-seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.ap-month__open {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.ap-month__word,
+.ap-month__down {
+  display: none;
+}
+.ap-month__down {
+  transform: rotate(90deg);
+}
+.ap-month__none {
+  margin: 0;
+  font-size: var(--nv-text-large-title);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--nv-ink);
+  text-wrap: balance;
+}
+button.ap-month__begin {
+  margin-block-start: var(--nv-space-4);
+}
+/* No room for the sentence beside the figure: it goes under it, and the period behind one button. */
+@container (max-width: 720px) {
+  .ap-month__figure[data-long] {
+    line-height: 1.7;
+  }
+  .ap-month__gap {
+    grid-area: 3 / 1 / auto / -1;
+    padding: 0;
+    text-align: start;
+  }
+  .ap-month__period {
+    grid-row: 1 / span 2;
+  }
+  .ap-month__period > :not(.ap-month__open),
+  .ap-month__dates,
+  .ap-month__when {
+    display: none;
+  }
+  .ap-month__open {
+    width: auto;
+    min-height: 44px;
+    padding: 0 var(--nv-space-3);
+  }
+  .ap-month__word,
+  .ap-month__down {
+    display: inline;
+  }
+}
+@container (max-width: 480px) {
+  .ap-month__gap > span {
+    display: block;
+  }
+  .ap-month__comma {
+    display: none;
+  }
+  .ap-month__none {
+    font-size: var(--nv-text-title-1);
+  }
+}
+.ap-period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+
+/* ── À traiter */
+.ap-todo {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-2);
   min-width: 0;
-  padding: var(--nv-space-4) var(--nv-plate-pad);
+  padding: var(--nv-plate-pad);
 }
-.ap-card--week {
-  grid-column: 1 / -1;
+.ap-figure {
+  margin: 0;
+  font-size: var(--nv-text-metric);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--nv-ink);
+}
+
+/* ── Lyah, who answers, her week */
+.ap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nv-space-4);
+}
+.ap-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+  min-width: 0;
+  padding: var(--nv-plate-pad);
+}
+.ap-card__middle {
+  margin-block: auto;
+}
+.ap-sold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--nv-space-1) var(--nv-space-3);
 }
 .ap-card__lead {
   margin: 0;
   font-size: var(--nv-text-body);
   font-weight: 500;
   color: var(--nv-ink);
+}
+.ap-card__lead--cut {
+  display: flex;
+  white-space: pre;
+}
+.ap-card__lead--cut > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ap-card__note,
 .ap-card__quiet {
@@ -40,87 +207,61 @@
   color: var(--nv-ink-muted);
   text-wrap: pretty;
 }
-/* The way to the tab: the plain small button (nv-btn), pushed to the card's foot. */
-.ap-card__go {
-  align-self: flex-start;
+.ap-card > .ap-card__open {
+  justify-content: center;
+  width: 100%;
+  margin-block-start: auto;
 }
-/* Its words on the card's left edge, not its padding's (Design, 12/12); above .nv-btn's own margin. */
-.ap-card > .ap-card__go {
-  margin: auto 0 0 calc(-1 * var(--nv-space-3));
-}
-
-/* « Lyah pour elle »: what the header does not say, a label and its value a line; a dot only when it is wrong. */
-.ap-rows {
+.ap-next {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-2);
-  margin: 0;
+  padding-block-start: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
 }
-.ap-rows__row {
+.ap-next__one {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--nv-space-3);
-}
-.ap-rows dt {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.ap-rows dd {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin: 0;
-  font-size: var(--nv-text-body);
-  font-weight: 500;
-  text-align: right;
-}
-
-.ap-figure {
-  margin: 0;
-  font-size: var(--nv-text-metric);
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--nv-ink);
-}
-
-.ap-shift {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-shift__one {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--nv-space-3);
 }
-.ap-shift__name {
+.ap-next__who {
+  min-width: 0;
+}
+.ap-next__name {
   overflow: hidden;
+  margin: 0;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ap-shift__until {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
+
+/* ── Pour creuser */
+.ap-dig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-2);
+}
+.ap-dig > p {
+  margin: 0 0 var(--nv-space-3);
 }
 
-/* Her week: a box a day, the day's letter above; done = ink and a tick, missed = amber, today ringed. */
-@media (max-width: 900px) {
-  .ap-card {
-    grid-column: span 6;
+@media (max-width: 1180px) {
+  .ap-top {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .ap-card--week,
-  .ap-card--todo {
+  .ap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ap-card--week {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 560px) {
-  .ap-card {
-    grid-column: 1 / -1;
+@media (max-width: 720px) {
+  div.ap-month--loading {
+    min-height: 316px;
+  }
+  .ap-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

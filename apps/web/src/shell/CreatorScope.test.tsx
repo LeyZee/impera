@@ -89,10 +89,10 @@ describe('the creator selector (ADR 0134 § 3)', () => {
       screen.getAllByRole('option').map((option) => option.querySelector('.nv-select__label')?.textContent),
     ).toEqual(['Toutes', 'Léa', 'Ana']);
     fireEvent.click(screen.getByRole('option', { name: 'Ana' }));
-    expect(field().textContent).toContain('Ana');
     expect(localStorage.getItem('impera.creator-scope')).toBe(ANA.id);
-    // The Dashboard reads the choice itself: its address is left alone.
-    expect(at.navigate).not.toHaveBeenCalled();
+    // The Dashboard is the whole agency's: choosing one of them opens her page (« Oui, une seule page », 21/12).
+    expect(field().textContent).toContain('Toutes');
+    expect(at.navigate).toHaveBeenCalledWith({ to: '/creatrices', search: { creatrice: ANA.id } });
   });
 
   it('says another creator’s urgencies beside her name', async () => {
@@ -156,14 +156,13 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(field().textContent).toContain('Ana');
   });
 
-  it('names the creator the Dashboard’s address shows, and « Toutes » leads back to the agency (recette L05-019)', () => {
+  it('says « Toutes » on the Dashboard whoever was chosen elsewhere: it is the whole agency’s (21/12)', () => {
     at.creators = [LEA, ANA];
-    at.search = { creatrice: ANA.id, semaine: 'x' };
+    act(() => {
+      scopeTo(ANA.id);
+    });
     show(<CreatorScope place="rail" />);
-    expect(field().textContent).toContain('Ana');
-    fireEvent.click(field());
-    fireEvent.click(screen.getByRole('option', { name: 'Toutes' }));
-    expect(at.navigate).toHaveBeenCalledWith({ to: '/', search: { semaine: 'x' }, replace: true });
+    expect(field().textContent).toContain('Toutes');
   });
 
   it('names on Diffusion › Liens the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
