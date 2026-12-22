@@ -163,6 +163,19 @@ const insights: AgencyInsights = AgencyInsightsSchema.parse({
       delayDays: 3,
     },
   ],
+  // The refunds by their own day, with both parts (ADR 0092, 22/12/2026): the screen's alone too.
+  refundsArrived: [
+    {
+      refundedAt: '2026-11-16T09:00:00.000Z',
+      creatorId: ines,
+      kind: 'ppv',
+      amountMinor: 777_002,
+      agencyMinor: 777_003,
+      creatorMinor: 777_004,
+      seller: { kind: 'member', memberId: newId(TeamMemberIdSchema), name: 'Chatteur Remboursé' },
+      saleDay: '2026-11-02',
+    },
+  ],
   refundsWithoutSale: 0,
   // The month's objectives (ADR 0092 § 6): internal, never the MCP's.
   objectives: {
@@ -245,6 +258,8 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       'seller',
       'memberId',
       'refundList',
+      'refundsArrived',
+      'saleDay',
       'delayDays',
       'objectives',
       'objectiveMinor',
@@ -252,7 +267,18 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       expect(text).not.toContain(`"${key}"`);
     expect(text).not.toContain('Chatteur Inventé');
     expect(text).not.toContain('Chatteur Remboursé');
-    for (const amount of [...SHARES, 700_007, 700_008, ...SELLER, 910_005, 777_001, 888_001])
+    for (const amount of [
+      ...SHARES,
+      700_007,
+      700_008,
+      ...SELLER,
+      910_005,
+      777_001,
+      777_002,
+      777_003,
+      777_004,
+      888_001,
+    ])
       expect(numbersIn(out)).not.toContain(amount);
   });
 

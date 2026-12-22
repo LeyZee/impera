@@ -199,6 +199,14 @@ export interface RefundRead {
   readonly seller: SaleSeller;
 }
 
+/** One refund by its own day, as the connectors list it (ADR 0092, amendment of 22/12/2026). */
+export interface RefundArrivedRead extends Omit<RefundRead, 'saleOccurredAt'> {
+  readonly agencyMinor: number;
+  readonly creatorMinor: number;
+  /** Its sale's day in the platform's zone; `null` when the sale is not in the register. */
+  readonly saleDay: string | null;
+}
+
 /** One creator's part of the read, inside her tenant. */
 export interface AgencyCreatorRead {
   readonly creatorId: CreatorId;
@@ -209,6 +217,8 @@ export interface AgencyCreatorRead {
   readonly fans: readonly FanSum[];
   /** The period's refunds one by one, the latest first (ADR 0092 § 4). */
   readonly refunds: readonly RefundRead[];
+  /** The refunds that arrived in the period, by their own day (ADR 0092, amendment of 22/12/2026). */
+  readonly refundsArrived: readonly RefundArrivedRead[];
   /** Refunds of the period whose sale is older than the register: counted in no figure (CRM-02's note). */
   readonly refundsWithoutSale: number;
   /** The owner's revenue objective for the month read, in euro cents; null without one or off a calendar month. */
@@ -330,6 +340,12 @@ function pairIn<K>(map: Map<K, Pair>, key: K): Pair {
 const hasAny = (figures: AgencyFigures): boolean =>
   figures.sales > 0 || figures.refunds > 0 || figures.revenueMinor !== 0;
 
+/** A refund's amount in euro cents: a dollar one converted on its own, null while no rate is known. */
+function inEuros(amountMinor: number, currency: Currency, rate: UsdRate | null): number | null {
+  if (currency !== 'USD') return amountMinor;
+  return rate === null ? null : usdToEurMinor(amountMinor, rate.rateMicros);
+}
+
 /**
  * Every creator's refunds one by one, the latest first (ADR 0092 § 4): the amount in euro cents (dollars converted
  * one by one, null without a rate), the seller named, the whole days from the sale. Never a fan.
@@ -345,12 +361,7 @@ function refundListOf(
         refundedAt: refund.refundedAt,
         creatorId: creator.creatorId,
         kind: KIND_OF[refund.saleType],
-        amountMinor:
-          refund.currency === 'USD'
-            ? rate === null
-              ? null
-              : usdToEurMinor(refund.grossInclVatMinor, rate.rateMicros)
-            : refund.grossInclVatMinor,
+        amountMinor: inEuros(refund.grossInclVatMinor, refund.currency, rate),
         seller: named(refund.seller, names),
         delayDays:
           refund.saleOccurredAt === null
@@ -363,6 +374,27 @@ function refundListOf(
     )
     .sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime())
     .map((refund) => ({ ...refund, refundedAt: refund.refundedAt.toISOString() }));
+}
+
+/** Every creator's refunds that arrived in the period, the latest first (ADR 0092, amendment of 22/12/2026). */
+function refundsArrivedOf(
+  creators: readonly AgencyCreatorRead[],
+  names: ReadonlyMap<string, string>,
+  rate: UsdRate | null,
+): AgencyInsights['refundsArrived'] {
+  return creators
+    .flatMap((creator) => creator.refundsArrived.map((refund) => ({ creatorId: creator.creatorId, refund })))
+    .sort((a, b) => b.refund.refundedAt.getTime() - a.refund.refundedAt.getTime())
+    .map(({ creatorId, refund }) => ({
+      refundedAt: refund.refundedAt.toISOString(),
+      creatorId,
+      kind: KIND_OF[refund.saleType],
+      amountMinor: inEuros(refund.grossInclVatMinor, refund.currency, rate),
+      agencyMinor: inEuros(refund.agencyMinor, refund.currency, rate),
+      creatorMinor: inEuros(refund.creatorMinor, refund.currency, rate),
+      seller: named(refund.seller, names),
+      saleDay: refund.saleDay,
+    }));
 }
 
 /** A revenue at this pace over `daysGone` days, carried to `days`, to the cent; null once the month is over. */
@@ -642,6 +674,7 @@ export function agencyInsights(input: {
       averagePerPayingMinor: spent.length > 0 ? Math.round(spentTotal / spent.length) : null,
     },
     refundList: refundListOf(creators, names, rate),
+    refundsArrived: refundsArrivedOf(creators, names, rate),
     refundsWithoutSale,
     objectives:
       span.unit === 'month'
