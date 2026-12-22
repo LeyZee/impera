@@ -40,10 +40,17 @@ describe('Quay', () => {
     expect(container.querySelector<HTMLElement>('.quay__mark')?.style.left).toBe('817px');
   });
 
-  it('names the period compared only when there is one', () => {
-    render(<Quay {...PROPS} before={null} />);
+  it('writes a legend for two curves, none for one', () => {
+    const { rerender } = render(<Quay {...PROPS} />);
+    expect(screen.getByText('avril')).toBeTruthy();
+    rerender(<Quay {...PROPS} before={null} />);
     expect(screen.queryByText('avril')).toBeNull();
-    expect(screen.getAllByText('mai')).toHaveLength(1);
+    expect(screen.queryByText('mai')).toBeNull();
+  });
+
+  it('gives the legend a line of its own under more than two dates', () => {
+    const { container } = render(<Quay {...PROPS} axis={['1er mai', '2 mai', '3 mai']} />);
+    expect(container.querySelector('.quay__foot')?.getAttribute('data-lines')).toBe('2');
   });
 
   it('stays out and silent before the first sale: only the axis is written, nothing to read', () => {

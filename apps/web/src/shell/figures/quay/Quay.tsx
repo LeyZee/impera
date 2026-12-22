@@ -40,9 +40,9 @@ export interface QuayProps {
   /** The running totals of the period compared, step for step; null when there is nothing to compare. */
   readonly before: readonly number[] | null;
   readonly format: (total: number) => string;
-  /** The period read, then the one compared, under the water and in the tip. */
+  /** The period read, then the one compared, in the tip, and under the water when there are two curves. */
   readonly names: { readonly now: string; readonly before: string };
-  /** What the axis writes, from its left edge to its right one; the screen's words (days, nights, hours). */
+  /** What the axis writes, evenly from its left edge to its right one; the screen's words (days, nights, hours). */
   readonly axis: readonly string[];
   /** Red for the money; violet for what Lyah sold. */
   readonly tone?: 'neon' | 'agent';
@@ -141,6 +141,8 @@ export function Quay({
     read(null);
   });
   const point = at === null ? undefined : drawing.points[at];
+  // One curve needs no legend: the title names it.
+  const compared = drawing.lit && drawing.before !== null;
   const reach = shape.shore - shape.rise - 24;
   return (
     <figure
@@ -152,6 +154,7 @@ export function Quay({
       style={{ '--_scene': `${String(shape.scene)}px` }}
     >
       <QuayScene width={width} shape={shape} line={drawing.line} before={drawing.before} lit={drawing.lit} />
+      <div className="quay__deep" />
       <div className="quay__words">{children}</div>
       <div
         className="quay__plot"
@@ -187,18 +190,16 @@ export function Quay({
           }}
         />
       )}
-      <figcaption className="quay__foot" aria-hidden="true">
+      <figcaption className="quay__foot" data-lines={compared && axis.length > 2 ? 2 : 1} aria-hidden="true">
         <span className="quay__axis">
           {axis.map((word, i) => (
             <span key={`${String(i)}-${word}`}>{word}</span>
           ))}
         </span>
-        {drawing.lit ? (
+        {compared ? (
           <span className="quay__keys">
             <span className="quay__key">{names.now}</span>
-            {drawing.before === null ? null : (
-              <span className="quay__key quay__key--before">{names.before}</span>
-            )}
+            <span className="quay__key quay__key--before">{names.before}</span>
           </span>
         ) : null}
       </figcaption>

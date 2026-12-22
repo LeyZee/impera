@@ -122,6 +122,6 @@
   align-items: center;
   gap: var(--nv-space-3);
 }
-.cr-sheet-name > .avatar {
+.cr-sheet-name > svg {
   flex: none;
 }
