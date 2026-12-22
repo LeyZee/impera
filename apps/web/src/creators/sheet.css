@@ -115,3 +115,13 @@
 .cr-week__body {
   padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-4);
 }
+
+/* Her name on her sheet, her avatar in her tint before it (maquette du 21/12). */
+.cr-sheet-name {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.cr-sheet-name > .avatar {
+  flex: none;
+}

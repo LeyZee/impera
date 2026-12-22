@@ -4,6 +4,7 @@ import { useState, type JSX } from 'react';
 import { Segment } from '../persona/fields';
 
 import { useNow } from '@/scheduling/useNow';
+import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import { PeriodBar } from '@/screens/dashboard/agency/PeriodBar';
 import { ofUnit, type AgencySelection } from '@/screens/dashboard/agency/period';
 import { againstWords, periodWord, quayMoney, todayOf } from '@/screens/dashboard/agency/quay-money';
@@ -35,7 +36,8 @@ export function HerMonth({
   const now = useNow();
   const [choosing, setChoosing] = useState(false);
   const { steps, before, names, axis, label } = quayMoney(insights, now);
-  const figure = euros(insights.totals.current.revenueMinor);
+  // To the euro, as every figure of the page; the tip and « Le détail de l’argent » keep the cents.
+  const figure = wholeEuros(insights.totals.current.revenueMinor);
   const today = todayOf(insights);
   const against = againstWords(insights);
   const units: { value: Unit; label: string }[] =
@@ -53,7 +55,7 @@ export function HerMonth({
           <p className="ap-month__gap">
             {today === null ? null : (
               <span>
-                <b>{today > 0 ? `+${euros(today)}` : euros(today)}</b> aujourd’hui
+                <b>{today > 0 ? `+${wholeEuros(today)}` : wholeEuros(today)}</b> aujourd’hui
                 {against === null ? null : <span className="ap-month__comma">, </span>}
               </span>
             )}

@@ -4,11 +4,12 @@ import type { JSX } from 'react';
 
 import { NoCreator } from '../DashboardPage';
 import { FigureStrip } from '../agency/FigureStrip';
+import { wholeEuros } from '../agency/Objectives';
 import { RevealCutCard } from '../agency/RevealCut';
 import { NotYours, useAgencyInsights } from '../agency/api';
 import { revenueTile, shareTiles } from '../agency/figure-tiles';
 import { DEFAULT_SELECTION } from '../agency/period';
-import { euros, frNumber, sellerRanking } from '../agency/view';
+import { frNumber, sellerRanking } from '../agency/view';
 import { MinorCases } from '../minor/MinorCases';
 import { useDashboard } from '../useDashboard';
 
@@ -213,14 +214,14 @@ function TeamCard({ insights }: { insights: AgencyInsights }): JSX.Element {
                   percent={most > 0 ? (one.revenueMinor / most) * 100 : 0}
                   colour={isLyah ? 'var(--nv-mean-lyah)' : 'var(--nv-mean-team)'}
                 />
-                <span className="mg-amount nv-num">{euros(one.revenueMinor)}</span>
+                <span className="mg-amount nv-num">{wholeEuros(one.revenueMinor)}</span>
               </li>
             );
           })}
         </ul>
       )}
       {left > 0 ? (
-        <p className="mg-note nv-num">{`Et ${euros(left)} sans vendeur : abonnements, tips spontanés, compte à relier.`}</p>
+        <p className="mg-note nv-num">{`Et ${wholeEuros(left)} sans vendeur : abonnements, tips spontanés, compte à relier.`}</p>
       ) : null}
     </section>
   );
@@ -268,7 +269,7 @@ function CreatorsCard({
                     </span>
                   )}
                 </span>
-                {amount === null ? null : <span className="mg-amount nv-num">{euros(amount)}</span>}
+                {amount === null ? null : <span className="mg-amount nv-num">{wholeEuros(amount)}</span>}
                 <Icon name="next" className="wl-go" />
               </Link>
             </li>

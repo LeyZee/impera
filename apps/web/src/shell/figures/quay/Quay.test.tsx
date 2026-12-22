@@ -34,6 +34,12 @@ describe('Quay', () => {
     expect(tip.textContent).not.toContain('2 mai');
   });
 
+  it('keeps the mark of the last step whole, off the right edge', () => {
+    const { container } = render(<Quay {...PROPS} />);
+    fireEvent.keyDown(screen.getByRole('img', { name: PROPS.label }), { key: 'End' });
+    expect(container.querySelector<HTMLElement>('.quay__mark')?.style.left).toBe('817px');
+  });
+
   it('names the period compared only when there is one', () => {
     render(<Quay {...PROPS} before={null} />);
     expect(screen.queryByText('avril')).toBeNull();

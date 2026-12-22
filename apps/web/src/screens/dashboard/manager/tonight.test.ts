@@ -25,6 +25,12 @@ describe('tonight, read in the team’s calendar', () => {
     expect(tonightTitle(tonight, ZONE)).toBe('Personne sur Maya jusqu’à 22\u00a0h');
   });
 
+  it('never breaks a name in two in the title', () => {
+    const tonight = tonightOf(calendar(), NOW);
+    const holes = tonight.holes.map((hole) => ({ ...hole, name: 'Maya Démo' }));
+    expect(tonightTitle({ ...tonight, holes }, ZONE)).toBe('Personne sur Maya\u00a0Démo jusqu’à 22\u00a0h');
+  });
+
   it('says all is covered once each hour has someone', () => {
     const full = calendar({
       shifts: [shift(UN, LINA, 18, 26), shift(DEUX, MAYA, 18, 26)],

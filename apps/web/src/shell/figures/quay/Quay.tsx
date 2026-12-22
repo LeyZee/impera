@@ -54,6 +54,9 @@ export interface QuayProps {
   readonly children: ReactNode;
 }
 
+/** Half of the mark that says which step is read, and a pixel. */
+const MARK_ROOM = 7;
+
 /**
  * « Le canal » (direction chosen by Charles, 21/12): the one lit place of a screen. The period's running total is a
  * neon tube over the water, which mirrors it; the period compared is a thin dotted line; the figure stands in ink above
@@ -176,7 +179,12 @@ export function Quay({
         <span
           className="quay__mark"
           aria-hidden="true"
-          style={{ left: point.x, top: point.y, height: shape.shore - point.y }}
+          style={{
+            // Whole at both edges: the first step and the last stand on the picture's sides.
+            left: Math.min(width - MARK_ROOM, Math.max(MARK_ROOM, point.x)),
+            top: point.y,
+            height: shape.shore - point.y,
+          }}
         />
       )}
       <figcaption className="quay__foot" aria-hidden="true">

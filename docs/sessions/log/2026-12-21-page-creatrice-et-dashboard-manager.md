@@ -7,6 +7,8 @@
   - **Dashboard du manager** : `screens/dashboard/manager/`. Qui répond ce soir et les trous à remplir, « À toi », les fans
     sans personne, les rapports à valider, le mois, l'équipe, ses créatrices.
   - Briques partagées : `shell/WaitLine`, `shell/LyahName`, `FigureStrip`, `figure-tiles`, `dig-items`.
+  - Retouches de Design (22/12) : noms au-dessus du trait de l'heure, colonne des noms à leur largeur, montants à l'euro,
+    avatar dans l'en-tête de la fiche, aujourd'hui sans fond sur les petits anneaux, repère de la courbe entier au bord.
 - **Tests** : modèles purs (`tonight`, `waits`, `sheet-model`, `quay-money`, `geometry`) et écrans (`ManagerPage`, `CreatorsPage`, `Quay`).
 - **Reste** : rien sur ces deux écrans.
 - **Découvertes** :

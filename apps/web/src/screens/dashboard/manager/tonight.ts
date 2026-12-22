@@ -170,13 +170,18 @@ function namedHoles(holes: readonly Hole[]): readonly Hole[] {
   return holes.filter((hole) => first !== undefined && +hole.from === +first.from && +hole.to === +first.to);
 }
 
+/** Her name whole on its line: a title never breaks inside it. */
+const unbroken = (name: string): string => name.replaceAll(' ', '\u00a0');
+
 /** The answer first: « Personne sur Maya jusqu'à 22 h », « Tout est couvert jusqu'à 2 h ». */
 export function tonightTitle({ holes, to }: Pick<Tonight, 'holes' | 'to'>, zone: string): string {
   const named = namedHoles(holes);
   const [first] = named;
   if (first === undefined) return `Tout est couvert jusqu’à ${clockAt(to, zone)}`;
   const who =
-    named.length > 2 ? `${String(named.length)} créatrices` : listed(named.map((hole) => hole.name));
+    named.length > 2
+      ? `${String(named.length)} créatrices`
+      : listed(named.map((hole) => unbroken(hole.name)));
   if (!first.now) return `Personne sur ${who} de ${clockAt(first.from, zone)} à ${clockAt(first.to, zone)}`;
   return named.every((hole) => +hole.to === +first.to)
     ? `Personne sur ${who} jusqu’à ${clockAt(first.to, zone)}`

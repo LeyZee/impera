@@ -1,7 +1,7 @@
 import type { Calendar, CreatorSummary } from '@impera/contracts';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState, type CSSProperties, type JSX } from 'react';
+import { Fragment, useState, type CSSProperties, type JSX } from 'react';
 
 import {
   hourMarks,
@@ -146,20 +146,18 @@ function Timeline({ tonight, zone, now }: { tonight: Tonight; zone: string; now:
             </span>
             <span className="mg-line__track" aria-hidden="true">
               {row.stretches.map((stretch) => (
-                <span
-                  key={stretch.from.getTime()}
-                  className="mg-bar"
-                  data-kind={stretch.kind}
-                  style={at(stretch)}
-                >
-                  <span className="mg-bar__who">
-                    {stretch.kind === 'held'
-                      ? stretch.who.join(', ')
-                      : stretch.kind === 'lyah'
-                        ? 'Lyah seule'
-                        : 'Personne'}
+                <Fragment key={stretch.from.getTime()}>
+                  <span className="mg-bar" data-kind={stretch.kind} style={at(stretch)} />
+                  <span className="mg-says" data-kind={stretch.kind} style={at(stretch)}>
+                    <span className="mg-says__who">
+                      {stretch.kind === 'held'
+                        ? stretch.who.join(', ')
+                        : stretch.kind === 'lyah'
+                          ? 'Lyah seule'
+                          : 'Personne'}
+                    </span>
                   </span>
-                </span>
+                </Fragment>
               ))}
             </span>
             <span className="sr-only">{row.stretches.map(said).join(', ')}</span>
