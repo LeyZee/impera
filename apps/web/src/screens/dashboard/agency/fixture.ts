@@ -171,6 +171,7 @@ export const AGENCY_WEEK: AgencyInsights = AgencyInsightsSchema.parse({
       delayDays: null,
     },
   ],
+  refundsArrived: [],
   refundsWithoutSale: 0,
   objectives: null,
   timeZone: 'Europe/Paris',
