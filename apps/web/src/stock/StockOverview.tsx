@@ -94,9 +94,16 @@ function Overview({
 
   return (
     <div className="st-page nv-swap" aria-label={`Coffre Impera de ${creatorName}`} role="region">
-      <header className="nv-plate nv-plate--pad st-hero" data-tone={headline.tone}>
+      <header className="nv-plate nv-plate--pad st-hero">
         <span className="nv-eyebrow">Coffre Impera</span>
-        <p className="st-answer">{headline.title}</p>
+        <p className="st-answer">
+          <span
+            className="nv-dot"
+            style={{ '--_c': `var(--nv-${headline.tone === 'ok' ? 'success' : 'warning'})` }}
+            aria-hidden="true"
+          />
+          {headline.title}
+        </p>
         <p className="st-hero__lead">{headline.lead}</p>
         {figures.toValidate === 0 ? null : (
           <div className="st-hero__actions">
@@ -126,11 +133,17 @@ function Overview({
         <div className="nv-tile st-tile-figure st-tile-figure--spark">
           <span className="nv-tile__label">Déposés sur 14 jours</span>
           <span className="nv-tile__value nv-num">{figures.dropped14}</span>
-          <span className={`nv-delta ${change >= 0 ? 'nv-delta--better' : 'nv-delta--worse'}`}>
-            {change >= 0 ? '+' : '−'}
-            {Math.abs(change)} face aux 14 j d’avant
-          </span>
-          <Spark values={droppedByDay(stock, now)} tone={change >= 0 ? 'up' : 'down'} />
+          {change === 0 ? (
+            <span className="nv-tile__sub">autant que les 14 j d’avant</span>
+          ) : (
+            <span className={`nv-delta ${change > 0 ? 'nv-delta--better' : 'nv-delta--worse'}`}>
+              {change > 0 ? '+' : '−'}
+              {Math.abs(change)} face aux 14 j d’avant
+            </span>
+          )}
+          {figures.dropped14 === 0 ? null : (
+            <Spark values={droppedByDay(stock, now)} tone={change >= 0 ? 'up' : 'down'} />
+          )}
         </div>
         <div className="nv-tile st-tile-figure">
           <span className="nv-tile__label">Partis cette semaine</span>

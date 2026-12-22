@@ -227,7 +227,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--_c);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--_c) 45%, transparent);
   transform-origin: left;
   animation: fi-grow var(--nv-dur-data) var(--nv-ease-out) both;
   animation-delay: calc(var(--_i, 0) * 70ms + 120ms);
@@ -320,9 +319,7 @@
 .fi-heat__cell:hover,
 .fi-heat__cell.is-on {
   transform: scale(1.18);
-  box-shadow:
-    0 0 0 1.5px var(--nv-ink),
-    0 0 14px color-mix(in srgb, var(--nv-heat) 55%, transparent);
+  box-shadow: 0 0 0 1.5px var(--nv-ink);
 }
 @keyframes fi-fade {
   to {
