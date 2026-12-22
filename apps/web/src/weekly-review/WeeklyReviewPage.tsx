@@ -115,7 +115,7 @@ export function WeeklyReviewPage({
       }
     />
   );
-  if (weeks.isPending || (shown !== null && review.isPending))
+  if (weeks.isPending || settings.isPending || (shown !== null && review.isPending))
     return (
       <div className="wk">
         {header}
@@ -125,13 +125,14 @@ export function WeeklyReviewPage({
         </Skeleton>
       </div>
     );
-  if (weeks.isError || review.isError)
+  if (weeks.isError || settings.isLoadingError || review.isError)
     return (
       <div className="wk">
         {header}
         <Failure
           onRetry={() => {
             void weeks.refetch();
+            void settings.refetch();
             void review.refetch();
           }}
         />
@@ -963,10 +964,6 @@ function PriorityFields({
   );
 }
 
-/**
- * His settings for the review (ADR 0194 § 2), folded at the foot: none written in the code (rule 8 bis). The hour of
- * Monday, how many priorities, the basket bands' bounds in euros.
- */
 /** The review's settings, where « Choisir l’heure » leads. */
 const SETTINGS_ID = 'reglages-du-bilan';
 
@@ -987,6 +984,10 @@ function ToSettings({ children }: { children: string }): JSX.Element {
   );
 }
 
+/**
+ * His settings for the review (ADR 0194 § 2), folded at the foot: none written in the code (rule 8 bis). The hour of
+ * Monday, how many priorities, the basket bands' bounds in euros.
+ */
 function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
   return (
     <details

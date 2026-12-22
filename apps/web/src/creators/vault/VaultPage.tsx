@@ -278,7 +278,7 @@ export function VaultPage({
                   </button>
                 ),
               }
-            : {})}
+            : { children: 'Le propriétaire les choisit.' })}
         />
       );
     if (shown === null) return <div className="ps-skeleton vx-skeleton vp-skeleton" aria-busy="true" />;
@@ -366,7 +366,8 @@ export function VaultPage({
           </button>
         ) : null}
       </div>
-      {!isOwner ? (
+      {/* The empty card already says who chooses. */}
+      {!isOwner && !(choices.data !== undefined && inImpera.length === 0) ? (
         <p className="ps-muted vx-note">
           Seul le propriétaire choisit ce qui entre dans Impera et fait décrire.
         </p>

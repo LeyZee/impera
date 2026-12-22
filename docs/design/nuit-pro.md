@@ -106,7 +106,6 @@ Direction choisie par Charles le 21/12/2026 (carte « Choisis la direction visue
 | -------------------------------------- | --------------------------------------------------------------------------- |
 | Dashboard, Aujourd'hui de la créatrice | la courbe du mois, en néon rouge ; la période comparée en pointillé fin     |
 | Lyah › Aperçu                          | son nom en violet avant sa première nuit, puis la courbe de ce qu'elle vend |
-| Écran vide                             | l'icône du sujet, posée sur la ligne d'eau                                  |
 | Tout autre écran                       | rien : il reste plat                                                        |
 
 - **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille.

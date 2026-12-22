@@ -45,7 +45,7 @@ export function CreatorSalesPage({
 
   return (
     <Page className={selected === null ? 'vt-page' : 'vt-page vt-page--reading'}>
-      <PageHeader title="Chiffres" lead="Leur conversation s’ouvre ici, en lecture seule." />
+      <PageHeader title="Chiffres" lead="Ouvre un fan pour lire sa conversation, en lecture seule." />
       {silent ? (
         <Failure
           onRetry={() => {

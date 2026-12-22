@@ -24,6 +24,7 @@ let weeks: string[];
 let partial: boolean;
 let unreadable: boolean;
 let settings: unknown;
+let settingsFail: boolean;
 
 const json = (body: unknown): Promise<Response> =>
   Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -33,6 +34,7 @@ beforeEach(() => {
   weeks = WEEKS;
   partial = false;
   unreadable = false;
+  settingsFail = false;
   settings = {
     basketBoundsMinor: [700, 2_300],
     basketTargetBand: 0,
@@ -49,7 +51,8 @@ beforeEach(() => {
       const week = /^\/v1\/weekly-review\/weeks\/(.+)$/u.exec(url)?.[1];
       if (week !== undefined && unreadable) return Promise.resolve(new Response('{}', { status: 500 }));
       if (week !== undefined) return json(partial ? partialWeek(week) : demoWeek(week));
-      if (url === '/v1/weekly-review/settings') return json({ settings });
+      if (url === '/v1/weekly-review/settings')
+        return settingsFail ? Promise.resolve(new Response('{}', { status: 500 })) : json({ settings });
       if (url.startsWith('/v1/weekly-review/priorities')) {
         if (method === 'PUT') return json({ priorities: [] });
         const asked = new URL(url, 'http://test').searchParams.get('week');
@@ -226,6 +229,14 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     expect(await screen.findByText('Choisis l’heure du lundi où ta semaine se calcule.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Choisir l’heure' })).toBeTruthy();
     expect(plain(screen.getByText(/aucune heure choisie/u).textContent)).toContain('rien ne se calcule');
+  });
+
+  it('never asks for an hour it could not read: the settings failing is a failure, not an empty choice', async () => {
+    weeks = [];
+    settingsFail = true;
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Réessayer' }, { timeout: 4_000 })).toBeTruthy();
+    expect(screen.queryByText(/Choisis l’heure du lundi/u)).toBeNull();
   });
 
   it('saves his settings: the hour with its stepper, the bounds and the band he aims at', async () => {

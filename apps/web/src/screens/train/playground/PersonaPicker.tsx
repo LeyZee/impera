@@ -258,7 +258,7 @@ export function PersonaPicker({
   const hint = pg.client.isDemo
     ? 'En démonstration, sans serveur, Lyah parle avec une persona inventée.'
     : played !== null
-      ? 'Sa version en vigueur. Changer recommence la conversation.'
+      ? 'Sa version en vigueur. Tes notes vont à cette créatrice ; changer recommence la conversation.'
       : opening === 'none'
         ? noPersonaText(null, asOwner)
         : opening === 'failed'

@@ -237,9 +237,9 @@ describe('« Son coffre » (ADR 0099, ADR 0145 § 5 and its avenant du 20/11)', 
     show(false);
     expect(await screen.findByText('Aucun dossier de son coffre Reveal choisi.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Choisir dans Reveal' })).toBeNull();
-    expect(
-      screen.getByText('Seul le propriétaire choisit ce qui entre dans Impera et fait décrire.'),
-    ).toBeDefined();
+    // Who chooses, said once.
+    expect(screen.getByText('Le propriétaire les choisit.')).toBeDefined();
+    expect(screen.queryByText(/Seul le propriétaire choisit/u)).toBeNull();
     expect(calls.some((call) => call.method !== 'GET')).toBe(false);
   });
 
