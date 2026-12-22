@@ -775,7 +775,7 @@ function SourceRow({
         <p className="sh-src__set">
           <span className="sh-src__every">{line.value === null ? '…' : line.unit}</span>
           <a className="sh-link" href={`/creatrices?${requestsQuery(creatorId)}`}>
-            réglé dans Agenda › Demandes
+            réglé dans Semaine
           </a>
         </p>
       ) : (

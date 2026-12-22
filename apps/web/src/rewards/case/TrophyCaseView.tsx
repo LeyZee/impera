@@ -278,7 +278,10 @@ export function TrophyCaseView({
             )}
             <ul className="tc-chips">
               <li>
-                {earnedCount(known)} sur {total} <b>gagnés</b>
+                <b>
+                  {earnedCount(known)} sur {total}
+                </b>{' '}
+                gagnés
               </li>
               {chips.slice(0, 2).map((chip) => (
                 <li key={chip.label}>

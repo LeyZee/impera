@@ -136,7 +136,7 @@ const credentials = readProviderCredentials(
 if (credentials.LLM_XAI_API_KEY === undefined) {
   console.error(
     values['key-from-crm']
-      ? 'evals: no xAI key saved in Réglages › Modèles IA, nothing can be measured.'
+      ? 'evals: no xAI key saved in Réglages › Modèles et budget, nothing can be measured.'
       : 'evals: no LLM_XAI_API_KEY in the environment, nothing can be measured.',
   );
   process.exit(1);

@@ -119,6 +119,7 @@ import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
+import { wireScreenUsage } from './wiring/screen-usage';
 import { wireScripts } from './wiring/scripts';
 import type { JobWithTask, Shared } from './wiring/shared';
 import { wireSupervision } from './wiring/supervision';
@@ -451,6 +452,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
   const creatorLimits = wireCreatorLimits(shared);
   const inbox = wireInbox(shared);
+  const screenUsage = wireScreenUsage(shared);
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
     creatorLimits: creatorLimits.module,
@@ -951,6 +953,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...redirectLinks.routes,
       ...creatorLimits.routes,
       ...inbox.routes,
+      ...screenUsage.routes,
       ...creatorMessages.routes,
       ...customOrders.routes,
       ...creatorTasks.routes,

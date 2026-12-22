@@ -63,7 +63,7 @@ export const ALERT_TEXT: Readonly<
   agent_stopped: {
     title: 'Lyah s’est arrêtée',
     sentence:
-      'Une garde, une panne du modèle ou le plafond du jour l’a passée à un humain. Sonne même la nuit ; elle reprend seule après le délai de Réglages › Alertes, s’il est réglé.',
+      'Une garde, une panne du modèle ou le plafond du jour l’a passée à un humain. Sonne même la nuit ; elle reprend seule après le délai de Réglages › Qui prévenir, s’il est réglé.',
   },
   ai_budget: {
     title: 'Budget IA',
@@ -81,7 +81,7 @@ export const ALERT_TEXT: Readonly<
   shift_not_taken: {
     title: 'Chatteur pas là',
     sentence:
-      'Un shift a commencé et son chatteur n’a pas pris son poste, passé le délai réglé dans Réglages › Alertes.',
+      'Un shift a commencé et son chatteur n’a pas pris son poste, passé le délai réglé dans Réglages › Qui prévenir.',
   },
 };
 

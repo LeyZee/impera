@@ -21,6 +21,7 @@ import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, SubNav, type SubNavItem } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
 import { Empty } from '@/shell/states';
+import { ScreenUsagePanel } from '@/usage/ScreenUsagePanel';
 import { ViewDurationPanel } from '@/view-as/ViewDurationPanel';
 
 import './settings.css';
@@ -351,6 +352,8 @@ export function SecurityPage({ userId }: { userId: string }): JSX.Element {
       <SecuritySection ownerId={userId} extensionLinks="watch" />
       {/* How long a view of a member's screen lasts (EQ-19): the owner's choice. */}
       <ViewDurationPanel />
+      {/* What he opens and what he never does (ADR 0201): read by him alone. */}
+      <ScreenUsagePanel />
     </div>
   );
 }

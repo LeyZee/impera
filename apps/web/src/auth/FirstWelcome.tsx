@@ -400,7 +400,7 @@ function ManagerWelcome({
           {asked === null ? 'Ouvrir le Dashboard' : 'Continuer'}
         </button>
         <p className="fw__note">
-          L’extension s’installe depuis Moi › Aide : elle sert aussi à reprendre une conversation.
+          L’extension s’installe depuis Moi › Compte › Aide : elle sert aussi à reprendre une conversation.
         </p>
       </div>
     </>

@@ -200,6 +200,13 @@
   animation: nv-enter var(--nv-dur-slow) var(--nv-ease-out) both;
   animation-delay: 320ms;
 }
+/* The first and last days' labels stay inside the card's text edge. */
+.mf-bar:first-child .mf-bar__value {
+  align-self: flex-start;
+}
+.mf-bar:last-child .mf-bar__value {
+  align-self: flex-end;
+}
 .mf-bar__day {
   flex: 0 0 auto;
   height: 24px;

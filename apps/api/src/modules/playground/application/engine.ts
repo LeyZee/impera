@@ -79,7 +79,7 @@ export class LlmUnavailable extends PlaygroundError {
   constructor() {
     super(
       'llm_unavailable',
-      'Aucun modèle de voix n’est joignable : ajoute la clé Grok dans Réglages > Modèles IA.',
+      'Aucun modèle de voix n’est joignable : ajoute la clé Grok dans Réglages › Modèles et budget.',
     );
   }
 }

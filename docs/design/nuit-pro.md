@@ -92,11 +92,34 @@ Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Ja
 | À faire | `--nv-warning` | à traiter aujourd'hui, au-delà du délai réglé dans le CRM |
 | Ça va | `--nv-success` (vert) | réussi, en poste, en hausse, interrupteur allumé |
 | Info | `--nv-ink-faint` | tout le reste |
-| Action | `--nv-neon` | icône de la section active, et au plus une action principale par écran |
+| Action | `--nv-neon` | icône de la section active, et au plus une action principale par écran ; une seule donnée, la courbe du héros (voir « Le canal ») |
 
 L'ambre n'est jamais une note sans action ni une attente normale : sans geste à faire, c'est de l'info (gris). Le rouge n'est jamais une non-urgence. Un même fait a la même couleur sur tous les écrans. L'info n'emprunte pas la teinte d'une série de graphique ni celle de l'agence ; une série garde le même sens d'un écran à l'autre (une seule correspondance série → sens, écrite dans `tokens.css`).
 
 Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance.
+
+### Le canal : un seul endroit éclairé
+
+Direction choisie par Charles le 21/12/2026 (carte « Choisis la direction visuelle à appliquer partout dans Impera » : « C. Le canal »). Tout reste plat, sauf un endroit par écran, qui porte la marque : une lumière de néon au bord d'un canal, la nuit, et son reflet dans l'eau.
+
+| Écran | Ce qui est éclairé |
+|---|---|
+| Dashboard, Aujourd'hui de la créatrice | la courbe du mois, en néon rouge ; la période comparée en pointillé fin |
+| Lyah › Aperçu | son nom en violet avant sa première nuit, puis la courbe de ce qu'elle vend |
+| Écran vide | l'icône du sujet, posée sur la ligne d'eau |
+| Tout autre écran | rien : il reste plat |
+
+- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille.
+- **Le chiffre est en encre**, dans sa zone à lui : ni la courbe ni son halo ne le traversent, même quand la courbe monte au maximum ou reste à zéro.
+- **Rien n'est écrit sur l'eau.** Dates et légende vont dessous, sur la carte.
+- **Le reflet est un décor** : masqué aux lecteurs d'écran, il ne porte aucune information. La courbe a son résumé en texte.
+- **Le mouvement** : l'eau ne bouge pas toute seule. La lumière s'allume une fois à l'entrée, et pas du tout quand la personne demande moins d'animation.
+- **De jour, la courbe est un trait plein**, sans cœur blanc : le halo se réduit, la couleur suffit.
+- **Sans aucune vente, la lumière est éteinte** : la courbe est une ligne grise au ras de l'eau, et une phrase dit qu'elle s'allumera à la première vente.
+- **L'urgence ne brille pas** : un aplat `--nv-danger` et le mot « Urgent ». Elle ne se confond jamais avec la marque.
+- **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
+- **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
+- **Jamais** : une personne, un corps ou une silhouette dans la lumière, la mascotte de Lyah dans cette ambiance, un montant sous le portrait d'une créatrice.
 
 ### Contrôles et bords
 
@@ -108,7 +131,7 @@ Lucide seul, trait 1,6, 16 ou 20 px, par le dictionnaire `apps/web/src/shell/ico
 
 ### États
 
-Un seul état vide (`<Empty>`, `apps/web/src/shell/Empty.tsx`) : une icône du dictionnaire, une phrase, l'action qui le remplit. Pas d'illustration géante, pas de serif centré.
+Un seul état vide (`<Empty>`, `apps/web/src/shell/Empty.tsx`) : une icône du dictionnaire, une phrase, l'action qui le remplit. L'icône peut être posée sur la ligne d'eau (voir « Le canal »). Pas d'illustration géante, pas de serif centré.
 
 ## Comment on y va
 

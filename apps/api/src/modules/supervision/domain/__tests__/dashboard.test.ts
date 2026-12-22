@@ -381,7 +381,7 @@ describe('an AI outage over (IA-07)', () => {
   it('says a missing key as a step left, not an outage (recette L08-M01)', () => {
     const [first] = todos([held('A')], NOW, { stopped: false, voice: { ok: false, keyMissing: true } });
     expect(first?.why).toContain('pas encore de clé IA');
-    expect(first?.why).toContain('Réglages › Modèles IA');
+    expect(first?.why).toContain('Réglages › Modèles et budget');
     expect(first).not.toHaveProperty('voiceBack');
   });
 
