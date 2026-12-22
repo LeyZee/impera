@@ -24,6 +24,7 @@ import {
   createAgencyInsightsReader,
   type DailyStatsOf,
   type RefundListOf,
+  type RefundsArrivedOf,
 } from './infra/views/agency-insights-reader';
 import { createAgencySteeringReader } from './infra/views/agency-steering-reader';
 import { createBurnedFansReader } from './infra/views/burned-fans-reader';
@@ -107,6 +108,8 @@ export interface SupervisionDeps extends Omit<
   readonly dailyStatsOf: DailyStatsOf;
   /** The connectors' refunds one by one (ADR 0092 § 4), for the agency's list. */
   readonly refundListOf: RefundListOf;
+  /** The connectors' refunds by their own day (ADR 0092, amendment of 22/12/2026), for the same screen. */
+  readonly refundsArrivedOf: RefundsArrivedOf;
 }
 
 export function createSupervisionModule(deps: SupervisionDeps): SupervisionModule {
@@ -116,6 +119,7 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
     deps.salesTimeZone,
     deps.dailyStatsOf,
     deps.refundListOf,
+    deps.refundsArrivedOf,
   );
   const agencyTimeZone = deps.salesTimeZone('reveal') ?? 'Europe/Paris';
   return {

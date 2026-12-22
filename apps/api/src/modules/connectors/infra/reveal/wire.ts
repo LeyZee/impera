@@ -22,6 +22,8 @@ export const RevealMediaTypeSchema = z.enum(['photo', 'video', 'audio']);
  * A field Reveal sends that nothing here reads (ADR 0191, amendment of 21/12/2026): documented with the shape observed,
  * but gone or changed it reads as absent, silently, and never stops a read. A field put to use loses this mark: the
  * compiler then refuses to read it as sure, and its absence is `shape_changed` again.
+ * A tolerant read (`===` against a value, `??` a fallback) still compiles and would take « absent » for an answer: remove
+ * the mark before any use, however careful.
  */
 const unread = <T extends z.ZodType>(shape: T) => shape.optional().catch(undefined);
 

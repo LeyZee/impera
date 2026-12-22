@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
   shiftDay,
   type AgencyCreatorRead,
+  type RefundArrivedRead,
   type RefundRead,
   type StatsDay,
 } from '../../domain/agency-insights';
@@ -35,6 +36,12 @@ export type RefundListOf = (
   tx: Transaction,
   query: { readonly creatorId: CreatorId; readonly from: string; readonly to: string },
 ) => Promise<readonly RefundRead[]>;
+
+/** The connectors' `salesFeedTotals.refundsArrivedOf`, given by the composition root: the days' refunds by their own day. */
+export type RefundsArrivedOf = (
+  tx: Transaction,
+  query: { readonly creatorId: CreatorId; readonly from: string; readonly to: string },
+) => Promise<readonly RefundArrivedRead[]>;
 
 /** What the route reads of one creator: nothing out of the account's team scope, nothing before a register is linked. */
 type AgencyCreatorAnswer =
@@ -99,6 +106,7 @@ export function createAgencyInsightsReader(
   timeZoneOf: (platform: Platform) => string | null,
   statsOf: DailyStatsOf,
   refundListOf: RefundListOf,
+  refundsArrivedOf: RefundsArrivedOf,
 ): AgencyInsightsReader {
   return {
     read: (creatorId, userId, range, objectiveMonth = null) =>
@@ -119,6 +127,7 @@ export function createAgencyInsightsReader(
         if (creator === undefined) return { kind: 'not_linked' };
         const totals = await totalsOf(tx, { creatorId, from: range.previousFrom, to: range.to });
         const refunds = await refundListOf(tx, { creatorId, from: range.from, to: range.to });
+        const arrived = await refundsArrivedOf(tx, { creatorId, from: range.from, to: range.to });
         // The period's instants: from the first day's midnight to the midnight after today, in the platform's zone.
         const start = sql`((${range.from}::date)::timestamp at time zone ${zone})`;
         const end = sql`((${range.to}::date + 1)::timestamp at time zone ${zone})`;
@@ -241,6 +250,7 @@ export function createAgencyInsightsReader(
               seenBefore: row.seen_before,
             })),
             refunds,
+            refundsArrived: arrived,
             refundsWithoutSale: orphans?.refunds ?? 0,
             objectiveMinor: objective?.amount_minor ?? null,
             registerSince: first?.since ?? null,
