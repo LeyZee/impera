@@ -13,6 +13,7 @@ import { countText, eurText } from './view';
 
 import { OTHER, SERIES } from '@/screens/dashboard/agency/view';
 import { CountUp } from '@/screens/dashboard/parts';
+import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';
 import type { FloatingTip, TipContent } from '@/shell/figures/tip';
 
@@ -36,7 +37,7 @@ const LINE_NOTES: Readonly<Record<AiSpendLine, string>> = {
   telegram: 'les posts de son canal',
   instagram: 'réponses aux commentaires et veille',
   playground: 'vos essais et les tests de qualité',
-  other: 'les « Essai réel » des Réglages',
+  other: 'les «\u00a0Essai réel\u00a0» des Réglages',
 };
 
 /**
@@ -389,30 +390,7 @@ export function Forecast({
           role={verdict.tone === 'warn' ? 'note' : undefined}
         >
           <span className="cia-fc-verdict__icon" aria-hidden="true">
-            {verdict.tone === 'ok' ? (
-              <svg viewBox="0 0 20 20" width="18" height="18">
-                <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <path
-                  d="m6.5 10.2 2.4 2.4 4.6-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 20 20" width="18" height="18">
-                <path
-                  d="M10 2.5 18 16.5H2z"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-                <path d="M10 8v4M10 14.2v.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            )}
+            <Icon name={verdict.tone === 'ok' ? 'ok' : 'warning'} size={20} />
           </span>
           <p className="cia-fc-verdict__text">{verdict.text}</p>
           {verdict.cap ? (

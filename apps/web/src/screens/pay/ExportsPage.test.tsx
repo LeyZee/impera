@@ -341,7 +341,9 @@ describe('Paie › Exports', () => {
     renderPage();
     const panel = await waitFor(() => panelOf('Archive des PDF'));
     expect(panel.textContent).toContain('manifeste.csv');
-    expect(panel.textContent).toContain('« hébergeurs injoignables » n’abîme rien : relance l’export.');
+    expect(panel.textContent).toContain(
+      '«\u00a0hébergeurs injoignables\u00a0» n’abîme rien : relance l’export.',
+    );
     fireEvent.click(within(panel).getByRole('button', { name: 'Préparer l’archive' }));
     await within(panel).findByText('pieces-prestataires_20260101_20261105.zip');
     expect(reads).toEqual(['/v1/payroll/accounting/archive?from=2026-01-01&to=2026-11-05']);

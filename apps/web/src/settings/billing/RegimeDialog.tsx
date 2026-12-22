@@ -105,7 +105,7 @@ export function RegimeDialog({ onClose }: { onClose: () => void }): JSX.Element 
                 change({ ...draft, name: event.target.value });
               }}
             />
-            {hint('name', 'Celui que le comptable lui donne, par exemple « Prestataire Bénin ».')}
+            {hint('name', 'Celui que le comptable lui donne, par exemple «\u00a0Prestataire Bénin\u00a0».')}
           </div>
 
           <fieldset className="nv-field tm-field bf-fieldset" data-invalid={invalid('countries')}>

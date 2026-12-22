@@ -19,6 +19,8 @@ import {
   troubleToShow,
 } from './view';
 
+import { Icon } from '@/shell/Icon';
+
 /**
  * The health of a connected service (ADR 0091 § 7): what its last « Essai réel » found, what the agent's own calls of the
  * last 24 hours say, and ElevenLabs' month. Everything is the server's; the only call this block makes is the essai, on
@@ -62,7 +64,7 @@ export function ServiceHealth({
 
       {trouble === null ? null : (
         <p className="sv-trouble" data-tone={inUseTone(status, troubleTone(trouble.kind))}>
-          <TroubleIcon />
+          <Icon name="warning" size={16} />
           <span>
             Dernière erreur {agoText(trouble.at, now)} : {TROUBLE_TEXT[trouble.kind]}.
           </span>
@@ -130,15 +132,6 @@ function ProbeIcon(): JSX.Element {
     <svg className="sv-probe__icon" viewBox="0 0 20 20" aria-hidden="true">
       <circle className="sv-probe__ring" cx="10" cy="10" r="8.25" pathLength="1" />
       <path className="sv-probe__pulse" d="M4.4 10h2.5l1.5-3.6 2.7 7.2 1.6-3.6h2.9" />
-    </svg>
-  );
-}
-
-function TroubleIcon(): JSX.Element {
-  return (
-    <svg className="sv-trouble__icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M8 1.8 15 14H1z" />
-      <path className="sv-trouble__mark" d="M8 6v3.6M8 11.6v.1" />
     </svg>
   );
 }

@@ -60,7 +60,7 @@ export function ReportGap(): JSX.Element {
     <div className="nv-plate rp-account rp-account--setting nv-enter">
       <div className="rp-account__head">
         <div className="rp-account__who">
-          <p className="rp-account__name">Seuil d’écart des rapports</p>
+          <p className="nv-h3 rp-account__name">Seuil d’écart des rapports</p>
           <p className="rp-account__handle">comparés aux ventes lues sur la plateforme</p>
         </div>
         {data === undefined ? null : (

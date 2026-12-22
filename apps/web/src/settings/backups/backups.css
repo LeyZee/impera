@@ -46,15 +46,13 @@
 /* A state at a glance: green when proven, amber when not. */
 .bk-dot {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-success);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-success) 18%, transparent);
 }
 .bk-dot[data-tone='warn'] {
   background: var(--nv-warning);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-warning) 18%, transparent);
 }
 
 /* The nightly export: a strip, read first, quieter than the test below it. */
@@ -70,9 +68,6 @@
 .bk-strip:hover {
   transform: translateY(-1px);
 }
-.bk-strip > .bk-dot {
-  margin-top: 4px;
-}
 .bk-strip__body {
   min-width: 0;
   display: flex;
@@ -82,9 +77,6 @@
 .bk-strip__title {
   margin: 0;
   text-wrap: balance;
-}
-.bk-strip[data-tone='warn'] .bk-strip__title {
-  color: var(--nv-warning);
 }
 
 /* The restore test: the page's work, its title the largest line, its action the one neon. */
@@ -107,16 +99,10 @@
   margin: 0;
   text-wrap: balance;
 }
-.bk-card[data-tone='warn'] .bk-card__title {
-  color: var(--nv-warning);
-}
-.bk-page[data-first='copy'] .bk-card__title {
-  color: var(--nv-ink-muted);
-}
 .bk-validity {
   margin: 0;
   align-self: flex-start;
-  padding: 4px 12px;
+  padding: var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -124,7 +110,7 @@
   background: var(--nv-fill-track);
 }
 .bk-how {
-  margin: var(--nv-space-1) calc(-1 * var(--nv-space-2)) 0;
+  margin-top: var(--nv-space-1);
 }
 .bk-steps {
   margin: 0;
@@ -197,12 +183,12 @@
   }
 }
 .bk-dialog {
-  --_radius: var(--nv-radius-xl);
+  --_radius: var(--nv-radius-card);
   width: 100%;
   max-width: 540px;
   max-height: calc(100% - 8px);
   overflow: auto;
-  border-radius: var(--nv-radius-xl);
+  border-radius: var(--nv-radius-card);
   padding: var(--nv-space-5);
   display: flex;
   flex-direction: column;
@@ -250,7 +236,7 @@
 .bk-progress li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   transition: color var(--nv-dur-slow) var(--nv-ease-out);
 }
 .bk-progress__num {
@@ -284,7 +270,7 @@
 .bk-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .bk-field .nv-field__control {

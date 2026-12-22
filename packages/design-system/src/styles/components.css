@@ -1493,7 +1493,7 @@
   gap: var(--nv-space-1);
   margin: 0;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
   color: var(--nv-ink);
   font-size: var(--nv-text-footnote);
@@ -2017,6 +2017,10 @@
   line-height: var(--nv-text-callout-leading);
   font-weight: 600;
   white-space: nowrap;
+}
+/* Inside a padded card: its 14 px of pressed surface pulled back, so its words start on the card's text edge. */
+.nv-disclosure--flush {
+  margin-inline: -14px;
 }
 /* The answer to « what's in there? » without opening it: quiet, one line, cut with an ellipsis. */
 .nv-disclosure__sum {

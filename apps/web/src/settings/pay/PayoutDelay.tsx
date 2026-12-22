@@ -33,7 +33,7 @@ export function PayoutDelay(): JSX.Element {
     <div className="nv-plate rp-account rp-account--setting nv-enter">
       <div className="rp-account__head">
         <div className="rp-account__who">
-          <p className="rp-account__name">Délai de versement</p>
+          <p className="nv-h3 rp-account__name">Délai de versement</p>
           <p className="rp-account__handle">annoncé à l’équipe dans Commissions</p>
         </div>
         {data === undefined ? null : (

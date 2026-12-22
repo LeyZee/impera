@@ -136,10 +136,10 @@ describe('the rules of the screen', () => {
 describe('Réglages › Agents connectés', () => {
   it('says the simulated fans run and write nothing, for one creator only', async () => {
     expect(summarySentence('Claude du PC', ['read:status', 'run:fan_sim'], 'Lune', 7)).toBe(
-      'Claude du PC lira « Chiffres et état » et pourra lancer des fans simulés, pour Lune, pendant 7 jours. Il n’écrira rien vers un fan ni dans ses données.',
+      'Claude du PC lira «\u00a0Chiffres et état\u00a0» et pourra lancer des fans simulés, pour Lune, pendant 7 jours. Il n’écrira rien vers un fan ni dans ses données.',
     );
     expect(summarySentence('Claude du PC', ['read:sales'], 'toute l’agence', 30)).toBe(
-      'Claude du PC lira « Ventes », pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
+      'Claude du PC lira «\u00a0Ventes\u00a0», pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
     );
     serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
     show();
@@ -178,7 +178,7 @@ describe('Réglages › Agents connectés', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
     fireEvent.click(screen.getByRole('radio', { name: /^Comptabilité/u }));
     expect(screen.getByLabelText('Résumé').textContent).toBe(
-      'Comptabilité lira « Ventes » et « Chiffres et état », pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
+      'Comptabilité lira «\u00a0Ventes\u00a0» et «\u00a0Chiffres et état\u00a0», pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();

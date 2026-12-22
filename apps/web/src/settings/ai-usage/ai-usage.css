@@ -8,7 +8,7 @@
 .cia-live {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .cia-live__dot {
   width: 8px;
@@ -29,7 +29,7 @@
 .cia-gauge {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .cia-gauge__track {
   position: relative;
@@ -72,7 +72,7 @@
 .cia-gauge__scale {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--nv-space-3);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-faint);
@@ -97,7 +97,7 @@
   .ins-tiles.cia-tiles {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--nv-space-2);
   }
   .cia-tiles .ins-tile {
     display: grid;
@@ -107,8 +107,8 @@
       'covered value'
       'note value';
     align-content: center;
-    column-gap: 16px;
-    row-gap: 2px;
+    column-gap: var(--nv-space-4);
+    row-gap: var(--nv-space-1);
   }
   .cia-tiles .ins-tile dt {
     grid-area: label;
@@ -129,14 +129,14 @@
 .cia-credits {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .cia-credit {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--nv-space-3);
   min-width: 0;
-  padding: var(--nv-plate-pad) var(--nv-plate-pad) 14px;
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-4);
   transition:
     transform var(--nv-dur-fast) var(--nv-ease-out),
     box-shadow var(--nv-dur-fast) var(--nv-ease-out),
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .cia-credit__name {
   margin: 0;
@@ -167,7 +167,7 @@
   align-items: center;
   flex: none;
   min-height: var(--nv-pill-info);
-  padding: 0 10px;
+  padding: 0 var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-caption);
   font-weight: 600;
@@ -192,11 +192,11 @@
 .cia-credit__balance {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: 2px 0 0;
+  gap: var(--nv-space-2);
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-metric);
   line-height: var(--nv-text-metric-leading);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -293,7 +293,7 @@
 .cia-entry {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--nv-space-3);
   min-height: 44px;
   border-top: 1px solid var(--nv-hairline);
 }
@@ -317,7 +317,7 @@
 }
 .cia-entry__ask {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .nv-btn.cia-entry__remove {
   color: var(--nv-danger);
@@ -326,7 +326,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--nv-space-4);
   padding: var(--nv-plate-pad);
 }
 .cia-none p {
@@ -342,7 +342,7 @@
 }
 .cia-foot {
   margin: -16px 0 0;
-  padding: 0 4px;
+  padding: 0 var(--nv-space-1);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-faint);
@@ -358,7 +358,7 @@
   padding-right: 52px;
   font-size: var(--nv-text-title-1);
   line-height: 1;
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .cia-amount__input::placeholder {
@@ -387,8 +387,8 @@
   }
   .cia-entry {
     flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 6px 0;
+    gap: var(--nv-space-1) var(--nv-space-3);
+    padding: var(--nv-space-2) 0;
   }
 }
 
@@ -417,12 +417,12 @@
   );
 }
 .nv-key.cia-key--covered {
-  border-radius: 2px;
+  border-radius: var(--nv-radius-control);
 }
 .cia-covered {
   display: inline-flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
@@ -433,7 +433,7 @@
   height: 10px;
   /* On the first line when the text wraps, centred on it. */
   margin-top: calc((1lh - 10px) / 2);
-  border-radius: 2px;
+  border-radius: var(--nv-radius-control);
 }
 /* The small print under the month's figures: never under 13 px on this screen (avis design du 13/11). */
 .cia-tiles .ins-tile__note {
@@ -447,7 +447,7 @@
  */
 .cia-fc {
   display: grid;
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .cia-band {
   position: relative;
@@ -481,10 +481,10 @@
   --_t: var(--nv-success);
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--nv-space-3);
   align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
   color: var(--nv-ink);
@@ -507,7 +507,7 @@
 }
 .cia-fc-hero {
   display: grid;
-  gap: 16px;
+  gap: var(--nv-space-4);
   padding: var(--nv-plate-pad);
 }
 /* The amount and its share of the sales side by side, the same size: the two figures to read first. */
@@ -519,7 +519,7 @@
 .cia-curve {
   --_c: var(--nv-mean-lyah);
   height: 200px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
 }
 .cia-curve:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -569,7 +569,7 @@
 .cia-curve__keys {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: var(--nv-space-2) var(--nv-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -579,13 +579,13 @@
 .cia-curve__keys li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .cia-curve__keys li::before {
   content: '';
   width: 14px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--nv-radius-control);
   background: var(--nv-mean-lyah);
 }
 .cia-curve__keys li[data-k='pace']::before {
@@ -628,20 +628,20 @@
   align-self: start;
   width: 10px;
   height: 10px;
-  margin-top: 5px;
-  border-radius: 3px;
+  margin-top: var(--nv-space-1);
+  border-radius: var(--nv-radius-control);
   background: var(--_c);
 }
 .cia-fc-list {
   align-self: start;
   display: grid;
-  gap: 8px;
+  gap: var(--nv-space-2);
   align-content: start;
   padding: var(--nv-plate-pad);
 }
 .cia-fc-rows {
   display: grid;
-  gap: 4px;
+  gap: var(--nv-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -649,10 +649,10 @@
 .cia-fc-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: var(--nv-space-1) var(--nv-space-3);
   align-items: baseline;
-  padding: 8px 6px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-2) var(--nv-space-2);
+  border-radius: var(--nv-radius-card);
 }
 .cia-fc-row:hover {
   background: var(--nv-plate-hover);

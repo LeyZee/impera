@@ -37,7 +37,7 @@ export function LateUnlock(): JSX.Element {
     <div className="nv-plate rp-account rp-account--setting nv-enter">
       <div className="rp-account__head">
         <div className="rp-account__who">
-          <p className="rp-account__name">PPV acheté après le shift</p>
+          <p className="nv-h3 rp-account__name">PPV acheté après le shift</p>
           <p className="rp-account__handle">à qui revient la vente</p>
         </div>
         {data === undefined ? null : (
@@ -79,7 +79,7 @@ export function LateUnlock(): JSX.Element {
           </p>
           <p className="rp-account__since">
             {windows.afterSendHours === null
-              ? 'Un PPV acheté après le shift de celui qui l’a envoyé arrive dans « Ventes en attente ».'
+              ? 'Un PPV acheté après le shift de celui qui l’a envoyé arrive dans «\u00a0Ventes en attente\u00a0».'
               : windows.decisiveHours === null
                 ? 'Si quelqu’un a écrit au fan après la fin du shift, la vente reste à décider.'
                 : `Si Lyah a relancé ce PPV moins de ${hoursText(windows.decisiveHours)} avant l’achat, la vente va à Lyah. Si un chatteur a écrit au fan dans ce délai, elle reste à décider.`}

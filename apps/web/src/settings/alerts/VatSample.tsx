@@ -53,7 +53,6 @@ export function VatSample({ index }: { index: number }): JSX.Element {
       className="nv-plate al-line al-system nv-enter"
       style={{ '--nv-i': index + 1 }}
       aria-labelledby={`${id}-title`}
-      data-off={sample.data !== undefined && minSales === null && !editing ? 'true' : undefined}
     >
       <div className="al-line__top">
         <div className="al-line__text">
@@ -81,7 +80,7 @@ export function VatSample({ index }: { index: number }): JSX.Element {
       </div>
       <p className="al-line__does">
         La paie prend toujours la TVA que la plateforme a lue sur la quinzaine. Quand elle repose sur trop peu
-        de ventes, « À faire » te le dit, avant la paie.
+        de ventes, «&nbsp;À faire&nbsp;» te le dit, avant la paie.
       </p>
       {sample.data === undefined ? (
         sample.isError ? (
@@ -131,7 +130,7 @@ export function VatSample({ index }: { index: number }): JSX.Element {
             <p id={`${id}-hint`} className={touched && parsed === null ? 'ps-error' : 'ps-muted'}>
               {touched && parsed === null
                 ? `Un nombre de ventes entre 1 et ${VAT_MIN_SALES_MAX.toLocaleString('fr-FR')}.`
-                : 'Un compte dont la quinzaine compte moins de ventes lues que ce nombre prend une ligne dans « À faire ». La paie ne change pas.'}
+                : 'Un compte dont la quinzaine compte moins de ventes lues que ce nombre prend une ligne dans «\u00a0À faire\u00a0». La paie ne change pas.'}
             </p>
           </div>
           <div className="al-line__actions">

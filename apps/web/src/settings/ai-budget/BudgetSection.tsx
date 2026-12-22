@@ -31,7 +31,7 @@ export function BudgetSection({
   if (budget === undefined) {
     return query.isError && !quiet ? (
       <div className="nv-plate aib-card">
-        <p className="sv-lead">Budget IA</p>
+        <p className="nv-h3 sv-lead">Budget IA</p>
         <Failure inline onRetry={() => void query.refetch()} />
       </div>
     ) : null;
@@ -41,7 +41,7 @@ export function BudgetSection({
     <div className="nv-plate aib-card" aria-live="polite">
       <div className="aib-card__head">
         <div className="aib-card__text">
-          <p className="sv-lead">Budget IA</p>
+          <p className="nv-h3 sv-lead">Budget IA</p>
           <p className="sv-muted">
             Pour toutes les créatrices. Au plafond, Lyah s’arrête et les chatteurs prennent le relais jusqu’à
             minuit.

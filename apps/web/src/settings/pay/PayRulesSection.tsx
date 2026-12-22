@@ -212,7 +212,7 @@ function AccountRules({
     <li className="nv-plate rp-account nv-enter" style={{ '--nv-i': Math.min(index + 1, 8) }}>
       <div className="rp-account__head">
         <div className="rp-account__who">
-          <p className="rp-account__name">{entry.account.creatorName}</p>
+          <p className="nv-h3 rp-account__name">{entry.account.creatorName}</p>
           <p className="rp-account__handle">{accountLine(entry.account)}</p>
         </div>
         <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onAdd}>
@@ -262,7 +262,7 @@ function AccountRules({
         </div>
       ))}
       {past.length === 0 ? null : (
-        <details className="nv-disclosure rp-account__past">
+        <details className="nv-disclosure nv-disclosure--flush">
           <summary>
             <span className="nv-disclosure__title">Avant</span>
             <span className="nv-disclosure__sum">

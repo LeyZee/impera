@@ -254,7 +254,12 @@ describe('Réglages › Sauvegardes', () => {
   });
 
   it('is a line of the owner, in the group Protection, after Qui prévenir and before Sécurité (SEC-04)', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
     const router = renderApp(owner, '/reglages/sauvegardes');
+    // The phone's list, every group in it.
     expect(await subTabs()).toEqual([
       'Plateformes',
       'Bots Telegram',
@@ -1356,39 +1361,35 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     },
   );
 
-  // Recette visuelle 16/11 (GES-04): Réglages is a list beside its section, not tabs; the header keeps the template.
+  // Audit du 21/12: Réglages' groups are tabs like every section's, the group's sections a list beside the open one.
   it.each([
-    ['/reglages/modeles-ia', 'Modèles et budget'],
-    ['/reglages/ventes', 'Plateformes'],
-    ['/reglages/alertes', 'Qui prévenir'],
-    ['/reglages/telegram', 'Bots Telegram'],
-    ['/reglages/regles-de-paie', 'Règles de paie'],
-    ['/reglages/facturation', 'Facturation'],
-    ['/reglages/sauvegardes', 'Sauvegardes'],
-    ['/reglages/securite', 'Sécurité'],
+    ['/reglages/modeles-ia', 'Modèles et budget', 'IA'],
+    ['/reglages/ventes', 'Plateformes', 'Connexions'],
+    ['/reglages/alertes', 'Qui prévenir', 'Protection'],
+    ['/reglages/telegram', 'Bots Telegram', 'Connexions'],
+    ['/reglages/regles-de-paie', 'Règles de paie', 'Argent'],
+    ['/reglages/facturation', 'Facturation', 'Argent'],
+    ['/reglages/sauvegardes', 'Sauvegardes', 'Protection'],
+    ['/reglages/securite', 'Sécurité', 'Protection'],
   ] as const)(
-    'titles %s by its section under « Réglages » (« %s »), its list beside it, wide',
-    async (path, name) => {
+    'opens %s on « %s », its group « %s » lit in the tabs and its list beside it, wide',
+    async (path, name, group) => {
       vi.stubGlobal(
         'matchMedia',
         vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
       );
       renderApp(owner, path);
-      const title = await screen.findByRole('heading', { level: 1, name });
-      const head = title.closest<HTMLElement>('.nv-page__head');
-      if (head === null) throw new Error('no header');
-      expect(head.querySelector('.nv-page__title > .nv-eyebrow > .rgl-eyebrow')?.textContent).toBe(
-        'Réglages',
+      const title = await screen.findByRole('heading', { level: 1, name: 'Réglages' });
+      const page = title.closest<HTMLElement>('.nv-page');
+      if (page === null) throw new Error('no page');
+      const tabs = within(page).getByRole('navigation', { name: 'Réglages' });
+      expect(within(tabs).getByRole('link', { current: 'page' }).textContent).toMatch(
+        new RegExp(`^${group}`, 'u'),
       );
-      expect(head.querySelector('.nv-page__tabs')).toBeNull();
-      const list = await screen.findByRole('navigation', { name: 'Réglages' });
-      expect(list.closest('.rgl-body')?.parentElement).toBe(head.parentElement);
-      expect(
-        within(list)
-          .getByRole('link', { name: new RegExp(`^${name}`, 'u') })
-          .getAttribute('aria-current'),
-      ).toBe('page');
-      expect(head.closest('.nv-page')?.getAttribute('data-width')).toBe('wide');
+      const list = within(page).getByRole('navigation', { name: group });
+      expect(within(list).getByRole('link', { current: 'page' }).textContent).toBe(name);
+      expect(within(page).getByRole('heading', { level: 2, name })).toBeDefined();
+      expect(page.getAttribute('data-width')).toBe('wide');
     },
   );
 });
@@ -1406,10 +1407,15 @@ describe('aria-current (NAV-09)', () => {
   it('never marks the way back to Réglages on one of its sections', async () => {
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     renderApp(owner, '/reglages/modeles-ia');
-    const back = await screen.findByRole('link', { name: '← Réglages' });
+    const back = await waitFor(() => {
+      const link = document.querySelector('.nv-eyebrow > a');
+      if (link === null) throw new Error('no way back');
+      return link;
+    });
+    expect(back.textContent).toBe('Réglages');
     expect(back.getAttribute('aria-current')).toBeNull();
   });
 });

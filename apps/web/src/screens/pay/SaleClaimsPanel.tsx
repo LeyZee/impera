@@ -14,6 +14,7 @@ import { periodLine } from '@/reports/model';
 import { dayOf } from '@/scheduling/time';
 import { initialsOf } from '@/settings/sales-feed/importing';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 
 const MOVED: ReadonlySet<string> = new Set(['sale_claim_not_found', 'sale_claim_answered_conflict']);
@@ -147,9 +148,7 @@ export function SaleClaimsPanel({
                           void settle(claim);
                         }}
                       >
-                        <svg viewBox="0 0 16 16" aria-hidden="true" className="py-claims__icon">
-                          <path d="m3.5 8.5 3 3 6-7" />
-                        </svg>
+                        <Icon name="done" size={16} />
                         Réglé
                       </button>
                     </div>
