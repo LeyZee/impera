@@ -201,6 +201,43 @@ export function refundsListed(lines: readonly RefundLine[], range: TotalsRange):
   return listed.sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime());
 }
 
+/** A refund by its own day (ADR 0092, amendment of 22/12/2026): the two parts it takes back, and its sale's day. */
+export interface RefundArrived extends Omit<RefundListed, 'saleOccurredAt'> {
+  /** What the platform takes back of the agency's part and of hers, positive. */
+  readonly agencyMinor: number;
+  readonly creatorMinor: number;
+  /** Its sale's day in the platform's zone; `null` when the sale is not in the register. */
+  readonly saleDay: string | null;
+}
+
+/**
+ * The refunds that arrived in `range`, each on its own day in its platform's zone, whatever its sale's day: the
+ * platform takes one that comes after a payout off the next payout, while the totals take it off its sale's day. The
+ * latest first. Lines that are not refunds are left out. Pure.
+ */
+export function refundsArrived(lines: readonly RefundLine[], range: TotalsRange): RefundArrived[] {
+  const arrived: RefundArrived[] = [];
+  for (const line of lines) {
+    if (line.event !== 'refund') continue;
+    const timeZone = salesFeedTimeZone(line.platform);
+    if (timeZone === null) throw new Error(`sales refunds: no zone for the platform ${line.platform}`);
+    const day = calendarDayAt(line.occurredAt, timeZone);
+    if (day < range.from || day > range.to) continue;
+    arrived.push({
+      platform: line.platform,
+      saleType: line.saleType,
+      currency: line.currency,
+      grossInclVatMinor: line.grossInclVat,
+      agencyMinor: line.agency,
+      creatorMinor: line.creator,
+      refundedAt: line.occurredAt,
+      saleDay: line.saleOccurredAt === null ? null : calendarDayAt(line.saleOccurredAt, timeZone),
+      seller: line.seller,
+    });
+  }
+  return arrived.sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime());
+}
+
 /**
  * How long after a sale its first reading still rings (CRM-04, Bilan): an older sale, read late (a webhook missed,
  * the cursor catching up), is late. It enters the totals and the evening digest, and alerts no one. Set in the code,
