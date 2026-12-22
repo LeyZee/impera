@@ -234,7 +234,6 @@ function Lacks({ lines, stopped }: { lines: readonly CreatorLine[]; stopped: Sto
 /** Who answers the period's fans now; nobody is the one to act on, in the urgencies' red. */
 function Who({ data }: { data: LyahOverview }): JSX.Element {
   const { responders } = data;
-  const alone = responders.nobody;
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-who-title">
       <h2 className="nv-h3" id="lyo-who-title">
@@ -253,11 +252,7 @@ function Who({ data }: { data: LyahOverview }): JSX.Element {
             ))}
           </dl>
           <Link to="/suivi" className="nv-btn nv-btn--soft nv-btn--sm lyo-who__act">
-            {alone === 0
-              ? 'Ouvrir Messages'
-              : alone === 1
-                ? 'Voir le fan sans personne'
-                : `Voir les ${frNumber(alone)} fans sans personne`}
+            Ouvrir Messages
           </Link>
         </>
       )}

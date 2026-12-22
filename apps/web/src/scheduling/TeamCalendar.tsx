@@ -27,7 +27,7 @@ import { dayNumber, lengthOf, longDay, rangeAt, shortDay, zonedInstant } from '.
 
 import { pillStatusLabel } from '@/agent/state';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
-import { MEMBER_PALETTE } from '@/screens/team/palette';
+import { AUTOMATIC_SHADES } from '@/screens/team/palette';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
 
@@ -72,8 +72,8 @@ const membersOf = (calendar: Calendar): Map<string, PlanningMember> =>
       const chosen = new Set(
         calendar.members.flatMap((member) => (member.color === null ? [] : [member.color.toLowerCase()])),
       );
-      const free = MEMBER_PALETTE.map((one) => one.hex).filter((hex) => !chosen.has(hex.toLowerCase()));
-      const pool = free.length === 0 ? MEMBER_PALETTE.map((one) => one.hex) : free;
+      const free = AUTOMATIC_SHADES.filter((hex) => !chosen.has(hex));
+      const pool = free.length === 0 ? AUTOMATIC_SHADES : free;
       let next = 0;
       return calendar.members
         .toSorted((a, b) => a.id.localeCompare(b.id))

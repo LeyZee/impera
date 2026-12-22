@@ -311,9 +311,13 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                 className="nv-enter"
                 eyebrow={
                   // One quiet sentence takes no strong title: the period goes with the eyebrow (Design, CHT-14).
-                  hero === current || nowData === undefined || !plainPerformance(nowData)
-                    ? 'Ma performance'
-                    : `Ma performance · quinzaine ${periodLine(current)}`
+                  hero === current || nowData === undefined || !plainPerformance(nowData) ? (
+                    'Ma performance'
+                  ) : (
+                    <>
+                      Ma performance <span className="rp-mine__period">quinzaine {periodLine(current)}</span>
+                    </>
+                  )
                 }
                 title={
                   hero === current || (nowData !== undefined && plainPerformance(nowData))

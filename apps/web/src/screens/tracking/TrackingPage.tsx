@@ -306,14 +306,14 @@ export function TrackingPage({
             {noticeOf(notice)}
             {/* An unread queue is never silent: an urgency may be missing from it. */}
             {queue.isError ? (
-              <Panel className="tr-panel" eyebrow="À traiter">
+              <Panel className="tr-panel" title="À traiter">
                 <Failure inline className="tr-queue-error" onRetry={retry}>
                   Une urgence peut manquer ici : réessaie dans un instant.
                 </Failure>
               </Panel>
             ) : null}
             {todos.length === 0 ? null : (
-              <Panel className="tr-panel" eyebrow="À traiter">
+              <Panel className="tr-panel" title="À traiter">
                 <ul className="nv-list tr-list" aria-label="À traiter">
                   {shownTodos.map((entry) =>
                     entry.kind === 'one' ? (
@@ -364,10 +364,7 @@ export function TrackingPage({
                 text="La première apparaît ici dès qu’un fan écrit sur Reveal."
               />
             ) : (
-              <Panel
-                className="tr-panel"
-                eyebrow={todos.length === 0 ? undefined : 'Toutes les conversations'}
-              >
+              <Panel className="tr-panel" title={todos.length === 0 ? undefined : 'Toutes les conversations'}>
                 {canOrder ? (
                   <OrderControl
                     order={order}

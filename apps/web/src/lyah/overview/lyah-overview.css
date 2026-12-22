@@ -161,13 +161,6 @@
   gap: var(--nv-space-2);
   min-width: 0;
 }
-.lyo-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px var(--nv-space-3);
-}
 .lyo-legend {
   margin: 0;
 }

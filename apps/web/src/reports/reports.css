@@ -5,10 +5,10 @@
 .rp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   flex: none;
   min-height: var(--nv-pill-info);
-  padding: 0 12px;
+  padding: 0 var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
@@ -52,7 +52,7 @@
 }
 .rp-lead__when {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--nv-space-1);
 }
 /* A notice reads by its tint and its title, never by a coloured bar on its side (Charles: no side bar on a card). A
    hairline all round, tinted with its tone, sets it apart. No overflow: hidden, so the glow of a button inside is
@@ -138,7 +138,7 @@
 .rp-estimate {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   margin: 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -157,7 +157,7 @@
   gap: var(--nv-space-3);
   padding: var(--nv-space-3);
   margin-inline: calc(var(--nv-space-3) * -1);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-base) var(--nv-ease-out);
 }
 /* Switched on, the urgency's red, at 8 % on the glass: one tint, no frame. */
@@ -189,7 +189,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .rp-incident__title {
@@ -207,7 +207,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-space-5);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
@@ -434,7 +434,7 @@
 }
 .rp-hero__later {
   align-self: center;
-  padding: 0 var(--nv-space-2);
+  padding: 0;
   color: var(--nv-ink-faint);
   font-size: var(--nv-text-footnote);
 }
@@ -476,7 +476,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
-  padding: 4px var(--nv-plate-pad) var(--nv-plate-pad);
+  padding: var(--nv-space-1) var(--nv-plate-pad) var(--nv-plate-pad);
 }
 .rp-mine__empty {
   margin: 0;
@@ -484,10 +484,17 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
+/* The period under a card's name, quieter than it. */
+.rp-mine__period {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  white-space: nowrap;
+}
 .rp-todo {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -500,10 +507,9 @@
   width: 100%;
   min-height: 60px;
   margin: 0;
-  padding: var(--nv-space-3) var(--nv-space-4);
+  padding: var(--nv-space-3) 0;
   border: 0;
-  border-radius: var(--nv-radius-md);
-  background: var(--nv-glass-fill);
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -511,21 +517,20 @@
 .rp-todo__one {
   text-decoration: none;
 }
-/* Something to do is amber, never red: red stays for the urgencies (D-03). A report sent back is tinted too. */
-.rp-todo__one[data-tone='back'] {
-  background: color-mix(in srgb, var(--nv-warning) 8%, var(--nv-glass-fill));
+/* Something to do is amber, never red: red stays for the urgencies (D-03). */
+/* One flat list: a hairline between two lines, never a card in the card. */
+.rp-todo > li + li {
+  border-top: 1px solid var(--nv-hairline);
 }
 .rp-todo__mark {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-warning);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-warning) 18%, transparent);
 }
 /* A renewal still ahead: said, not pressing. */
 .rp-todo__one[data-tone='quiet'] .rp-todo__mark {
   background: var(--nv-ink-faint);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-ink-faint) 18%, transparent);
 }
 .rp-todo__text {
   display: flex;
@@ -554,14 +559,15 @@
   align-items: center;
   min-height: 32px;
   padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-glass-fill-strong);
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  box-shadow: var(--nv-ring-hairline);
   font-size: var(--nv-text-footnote);
-  font-weight: 600;
+  font-weight: 500;
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .rp-todo__one:hover .rp-todo__go {
-  background: var(--nv-select-strong);
+  background: var(--nv-fill-track);
 }
 
 .rp-figures {
@@ -579,7 +585,7 @@
 .rp-figures__one {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .rp-figures__note {
   margin: 0;
@@ -613,6 +619,13 @@
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
+}
+/* Under his estimated commission, the gross it comes from is a detail. */
+.rp-figures__row[data-under] .rp-figures__value {
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  letter-spacing: normal;
+  font-weight: 500;
 }
 .rp-mine__pay {
   display: inline-flex;
@@ -662,7 +675,7 @@
   margin: 0;
   padding: var(--nv-space-2) var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -744,7 +757,7 @@
   gap: var(--nv-space-1) var(--nv-space-3);
   min-height: var(--nv-target-min);
   padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .rp-late__one:hover {
@@ -774,7 +787,7 @@
   margin: 0 0 var(--nv-space-2);
   padding: var(--nv-space-2) var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-track);
   color: var(--nv-ink);
   font: inherit;
@@ -832,7 +845,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-content: center;
-    row-gap: 4px;
+    row-gap: var(--nv-space-1);
     padding-block: var(--nv-space-2);
   }
   .rp-member .nv-disclosure__title {
@@ -929,9 +942,9 @@
 .rp-review__main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--nv-space-1);
 }
 .rp-review__who {
   display: flex;
@@ -952,13 +965,13 @@
   color: var(--nv-ink-faint);
 }
 .rp-review__quote {
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   text-wrap: pretty;
 }
 .rp-review__incident {
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   padding: var(--nv-space-2) var(--nv-space-3);
   border-radius: var(--nv-radius-sm);
   background: color-mix(in srgb, var(--nv-warning) 10%, transparent);
@@ -966,7 +979,7 @@
   line-height: var(--nv-text-footnote-leading);
 }
 .rp-review__flag {
-  margin-right: 4px;
+  margin-right: var(--nv-space-1);
   color: var(--nv-warning);
   font-weight: 600;
 }
@@ -981,7 +994,7 @@
 }
 /* The member's explanation of a gap: their words, set apart like a quote, never tinted like an incident. */
 .rp-review__explain {
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   padding: var(--nv-space-2) var(--nv-space-3);
   border-radius: var(--nv-radius-sm);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
@@ -990,7 +1003,7 @@
   text-wrap: pretty;
 }
 .rp-review__label {
-  margin-right: 4px;
+  margin-right: var(--nv-space-1);
   font-weight: 600;
 }
 /* Until when the gap waits for its member: a warning, so amber, never red. */
@@ -1002,7 +1015,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--nv-space-1);
-  padding-top: 4px;
+  padding-top: var(--nv-space-1);
 }
 .rp-review__amount {
   font-size: var(--nv-text-title-2);
@@ -1025,9 +1038,9 @@
 .rp-sent {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px var(--nv-space-3);
+  gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .rp-sent:hover {
@@ -1049,7 +1062,7 @@
 .rp-members {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   margin: 0 calc(-1 * var(--nv-space-2));
 }
 /* Only « N sans rapport » is amber in a member's line, not the money validated beside it (EQ-14). */
@@ -1073,7 +1086,7 @@
   align-items: center;
   min-height: var(--nv-target-min);
   padding: var(--nv-space-1) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .rp-pline:hover {
@@ -1141,7 +1154,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-plate-pad);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
 }
 .rp-accounts {
   display: flex;
@@ -1156,7 +1169,7 @@
   flex-direction: column;
   gap: var(--nv-space-3);
   padding: var(--nv-space-4) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .rp-account:hover {
@@ -1208,7 +1221,7 @@
   /* The chips share one column, so that the rules line up whatever the chip says. */
   grid-template-columns: var(--rp-chip-column, 92px) minmax(0, 1fr);
   align-items: center;
-  gap: 4px var(--nv-space-3);
+  gap: var(--nv-space-1) var(--nv-space-3);
 }
 /* « Ventes vérifiées » is the widest chip (ADR 0084): every card of Règles de paie gives its chips that width, so that the
    rules of the team's cards and of the accounts' start on one line (recette visuelle 16/11, GES-12). */
@@ -1239,7 +1252,7 @@
 }
 .rp-recap {
   padding: var(--nv-space-4) var(--nv-space-5);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
@@ -1420,7 +1433,7 @@ a.sc-sheet__report:focus-visible,
   flex-direction: column;
   gap: var(--nv-space-3);
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--_c) 10%, transparent);
 }
 .rp-incident-sent[data-stage='seen'] {
@@ -1522,7 +1535,7 @@ a.sc-sheet__report:focus-visible,
 .rp-remontee__cats {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 /* The sentence takes the whole width, « Retirer » under it (Design, #992): never a phrase cut on a phone. */
 .rp-remontee__line {
@@ -1537,7 +1550,7 @@ a.sc-sheet__report:focus-visible,
 .rp-cat {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 /* The category's colour as a dot in front of its word (nv-chip, nv-tag): the pill stays the system's. */
 .rp-cat__dot {
@@ -1642,7 +1655,7 @@ a.sc-sheet__report:focus-visible,
 .rp-icon-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .rp-incident__badge .rp-icon {
   width: 18px;
@@ -1654,7 +1667,7 @@ a.sc-sheet__report:focus-visible,
 .rp-fb__whose {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .rp-fb__who {
@@ -1746,7 +1759,7 @@ a.sc-sheet__report:focus-visible,
 /* An incident in the list of feedbacks, tinted by its stage like rp-incident-sent: its pill already says the word. */
 .rp-fb__incident {
   --_c: var(--nv-danger);
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   padding: var(--nv-space-2) var(--nv-space-3);
   border-radius: var(--nv-radius-sm);
   background: color-mix(in srgb, var(--_c) 10%, transparent);
@@ -1767,7 +1780,7 @@ a.sc-sheet__report:focus-visible,
 .rp-shift {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .rp-shift__eyebrow {
   margin: 0;
@@ -1803,7 +1816,7 @@ a.sc-sheet__report:focus-visible,
 }
 .rp-ai__bar {
   display: flex;
-  gap: 4px;
+  gap: var(--nv-space-1);
   height: 8px;
   animation: rp-ai-fill var(--nv-dur-data) var(--nv-ease-out) both;
 }
@@ -1851,7 +1864,7 @@ a.sc-sheet__report:focus-visible,
 .rp-report-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding-top: var(--nv-space-3);
   border-top: 1px solid var(--nv-hairline);
 }

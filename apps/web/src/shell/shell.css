@@ -141,6 +141,10 @@
   flex: none;
   margin-left: auto;
 }
+/* Moi's news: the phone's alone, the bell says them on a computer. */
+.nv-rail__news {
+  display: none;
+}
 /* A sales read stopped (recette L08-D02): a still red dot at Réglages' row end, on the icon's corner without labels. */
 .nv-rail__alarm {
   flex: none;
@@ -1444,6 +1448,18 @@
 .nv-page[data-width='narrow'] {
   --_page-width: var(--nv-page-narrow);
 }
+/* On a narrow page a card's title is a step under its group's, as in Réglages. */
+.nv-page[data-width='narrow'] .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* A card's one name is its title, in ink. */
+.nv-page[data-width='narrow'] .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
 /* Every block keeps to the column, on the title's left edge; the header too, so its tabs never pass the column's
    right edge. A screen sets no width of its own on a page-level block (recette visuelle 16/11, COH-02). */
 .nv-page > * {
@@ -1988,6 +2004,9 @@
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
     box-shadow: var(--nv-shadow-cutout);
   }
+  .nv-rail__news {
+    display: contents;
+  }
   /* The open tab: its label in ink and its icon in neon, no ground (Nuit pro). */
   .nv-rail__item:hover:not([aria-current='page']) {
     background: none;
@@ -2443,9 +2462,6 @@
   margin: 0;
   color: var(--nv-ink);
 }
-.nv-notif__state[data-state='denied'] {
-  color: var(--nv-warning);
-}
 .nv-notif__state[data-state='reading'] {
   color: var(--nv-ink-faint);
 }
@@ -2762,10 +2778,10 @@ label.nv-notif__row {
   margin: 0;
 }
 .nv-inbox__big {
-  font-family: var(--nv-font-display);
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .nv-inbox__small {
@@ -2957,12 +2973,6 @@ label.nv-notif__row {
 }
 .nv-inbox__big {
   text-wrap: balance;
-}
-@media (max-width: 640px) {
-  .nv-inbox__big {
-    font-size: var(--nv-text-metric);
-    line-height: var(--nv-text-metric-leading);
-  }
 }
 
 /* The screen's guides (demande de Charles du 21/11; Nuit pro, audit du 21/12): a « ? » at the end of the title's row,

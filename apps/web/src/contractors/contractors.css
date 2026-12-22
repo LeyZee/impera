@@ -139,7 +139,7 @@
 }
 
 .cf-fill {
-  align-self: center;
+  align-self: flex-start;
 }
 .cf-back {
   align-self: flex-start;

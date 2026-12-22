@@ -259,7 +259,7 @@ function Hero({
   zone: string;
   today: string;
   report: HeroReport;
-  /** « Ouvrir Suivi » in neon: nothing else calls on the page, no fan named to write to now (L03-09). */
+  /** « Ouvrir Messages » in neon: nothing else calls on the page, no fan named to write to now (L03-09). */
   suiviCalls: boolean;
   onReport: () => void;
   /** The feedback of his last shift, owed before « Je prends mon poste » (retour léger, 26/11): it opens at once. */

@@ -333,14 +333,10 @@
   padding: 0;
   list-style: none;
 }
-.py-account {
-  padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-2);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.py-account:hover {
-  background: var(--nv-plate-hover);
+/* Flat in its card: a hairline between two accounts. */
+.py-account + .py-account {
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
 }
 .py-account__head {
   display: flex;
@@ -875,6 +871,12 @@
   line-height: var(--nv-text-headline-leading);
   letter-spacing: var(--nv-text-headline-tracking);
 }
+/* His own page: a card's one name is its title, in ink. */
+.py-me .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
 /* A title beside a control stands on its middle. */
 .py-page .nv-panel__head:has(.nv-h2):not(:has(> div > .nv-eyebrow)) {
   align-items: center;
@@ -984,6 +986,7 @@
 /* ── Commissions (chatter) ── */
 .py-me {
   display: grid;
+  align-content: start;
   gap: var(--nv-space-4);
 }
 @media (min-width: 1100px) {

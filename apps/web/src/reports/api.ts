@@ -42,7 +42,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 
-import { mergeLists } from './model';
+import { estimateParts, mergeLists } from './model';
 
 import { SCHEDULING_KEY } from '@/scheduling/api';
 
@@ -82,6 +82,35 @@ export function useReportContext(shiftId: string): UseQueryResult<ShiftReportCon
   });
 }
 
+/** What an amount brings the shift's member, as the server computes it. */
+const estimateQuery = (shiftId: string, amountMinor: number | null) => ({
+  queryKey: [...REPORTS_KEY, 'estimate', shiftId, amountMinor],
+  queryFn: () =>
+    read(`/v1/payroll/shifts/${shiftId}/estimate?amountMinor=${String(amountMinor)}`, (body) =>
+      ShiftReportEstimateSchema.parse(body),
+    ),
+  staleTime: 60_000,
+  retry: false,
+});
+
+/**
+ * What reports of one member and one period bring him, in euro cents: his commission estimated by the server, never
+ * computed here. One request an account and currency, on its total, as pay counts it (rounded once). `null` without a
+ * report, or as soon as one part cannot be said: half a commission would read as all of it.
+ */
+export function useEstimatedCommission(reports: readonly ShiftReport[]): number | null {
+  const answers = useQueries({
+    queries: estimateParts(reports).map((part) => estimateQuery(part.shiftId, part.amountMinor)),
+  });
+  if (answers.length === 0) return null;
+  let total = 0;
+  for (const { data } of answers) {
+    if (data === undefined || data.commissionMinor === null) return null;
+    total += data.commissionMinor;
+  }
+  return total;
+}
+
 /** How long the amount rests before its estimate is asked: one request when the typing pauses, not one a key. */
 const ESTIMATE_PAUSE_MS = 300;
 
@@ -102,15 +131,9 @@ export function useReportEstimate(shiftId: string, amountMinor: number | null): 
     };
   }, [amountMinor]);
   const estimate = useQuery({
-    queryKey: [...REPORTS_KEY, 'estimate', shiftId, settled],
-    queryFn: () =>
-      read(`/v1/payroll/shifts/${shiftId}/estimate?amountMinor=${String(settled)}`, (body) =>
-        ShiftReportEstimateSchema.parse(body),
-      ),
+    ...estimateQuery(shiftId, settled),
     enabled: settled !== null,
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
-    retry: false,
   });
   if (amountMinor === null || estimate.isError) return null;
   return estimate.data?.commissionMinor ?? null;

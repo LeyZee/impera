@@ -179,9 +179,7 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
         .getAllByRole('definition')
         .map((figure) => figure.textContent),
     ).toEqual(['3', '1', '1', '2']);
-    expect(
-      within(who).getByRole('link', { name: 'Voir les 2 fans sans personne' }).getAttribute('href'),
-    ).toBe('/suivi');
+    expect(within(who).getByRole('link', { name: 'Ouvrir Messages' }).getAttribute('href')).toBe('/suivi');
   });
 
   it('shows her five lights, the ones not read yet in grey', async () => {
