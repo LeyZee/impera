@@ -110,7 +110,7 @@ describe('Réglages › Bots Telegram without a bot', () => {
 
   it('shows one empty state and its one action', async () => {
     renderSection();
-    expect(await screen.findByText('Aucun bot pour l’instant')).toBeTruthy();
+    expect(await screen.findByText('Aucun bot pour l’instant.')).toBeTruthy();
     const [add, ...more] = screen.getAllByRole('button', { name: 'Ajouter un bot' });
     expect(more).toHaveLength(0);
     expect(add?.className).toContain('nv-btn--neon');
@@ -141,7 +141,7 @@ describe('Réglages › Bots Telegram, the first bot (recette MED-02)', () => {
     });
     // The page has read its first bot behind the sheet, and the sheet is not back at its first step.
     await waitFor(() => {
-      expect(screen.queryByText('Aucun bot pour l’instant')).toBeNull();
+      expect(screen.queryByText('Aucun bot pour l’instant.')).toBeNull();
     });
     expect(screen.queryByText('Crée ton bot')).toBeNull();
   });

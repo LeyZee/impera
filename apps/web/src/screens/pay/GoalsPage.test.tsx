@@ -348,11 +348,7 @@ describe('Paie › Objectifs', () => {
     renderPage(IRIS_ME);
     expect(await screen.findByText('Pas d’objectif sur la quinzaine du 1er au 15 novembre.')).toBeTruthy();
     // Its 3rd day is gone: no goal any more this period, whoever reads.
-    expect(
-      screen.getByText(
-        'L’objectif d’une quinzaine se pose au plus tard son 3e jour : celle-ci n’en aura pas.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Il se posait au plus tard le 3e jour.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Poser|Changer|Nouveaux paliers/u })).toBeNull();
     // Nothing set for the next period: nothing to read there.
     expect(screen.queryByText('Quinzaine du 16 au 30 novembre')).toBeNull();

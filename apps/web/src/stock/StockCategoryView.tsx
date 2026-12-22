@@ -29,6 +29,12 @@ export type StockOpened =
 
 const WEEK = 7 * 86_400_000;
 
+/** What fills an empty category, for the reader. */
+function arrivesWith(category: DropCategory | null, her: boolean): string {
+  if (category === 'script') return `${her ? 'Tes' : 'Ses'} réponses aux demandes de l’agence arrivent ici.`;
+  return `Ce ${her ? 'que tu déposes' : 'qu’elle dépose'} dans Contenu arrive ici.`;
+}
+
 /**
  * One category of her coffre, or every description to validate (ADR 0163 § 4): its figures, a filter, then her media
  * grouped by drop (a boudoir session stays together) with where each stands and its description's state; a tap
@@ -138,17 +144,24 @@ export function StockCategoryView({
       </div>
 
       {groups.length === 0 ? (
-        <Empty title={filter === 'all' ? 'Rien ici pour l’instant.' : 'Rien sous ce filtre.'}>
-          {filter === 'all'
-            ? category === 'script'
-              ? her
-                ? 'Tes scripts arrivent ici quand tu réponds à une demande de l’agence.'
-                : 'Ses scripts arrivent ici quand elle répond à une demande de l’agence.'
-              : her
-                ? 'Ce que tu déposes dans Contenu arrive ici.'
-                : 'Ce qu’elle dépose dans Contenu arrive ici.'
-            : 'Choisis « Tout » pour revoir chaque média.'}
-        </Empty>
+        filter === 'all' ? (
+          <Empty title="Rien ici pour l’instant.">{arrivesWith(category, her)}</Empty>
+        ) : (
+          <Empty
+            title="Rien sous ce filtre."
+            action={
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                onClick={() => {
+                  setFilter('all');
+                }}
+              >
+                Voir tous les médias
+              </button>
+            }
+          />
+        )
       ) : (
         <div className="st-groups">
           {groups.map((group, at) => {

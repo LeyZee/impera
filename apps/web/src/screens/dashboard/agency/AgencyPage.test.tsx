@@ -240,7 +240,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         canAddCreator
       />
     ));
-    expect(await screen.findByRole('link', { name: 'Aller à Créatrices' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Ajouter une créatrice' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: HERO })).toBeNull();
   });
 
@@ -460,7 +460,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       '75 %',
       '0 %',
     ]);
-    expect(screen.getByText(/ce ne sont pas les mêmes fans/u)).toBeTruthy();
+    expect(screen.getByText(/ce ne sont pas les mêmes/u)).toBeTruthy();
   });
 
   it('names the payers who stopped, and opens the conversation of one Impera reads (ADR 0092 § 3)', async () => {

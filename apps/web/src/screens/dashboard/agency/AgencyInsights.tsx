@@ -585,7 +585,7 @@ export function Figures({
         current.netMinor,
         previous.netMinor,
         null,
-        'Ce qui reste après la TVA des fans et la commission de la plateforme : la part de l’agence et celle des créatrices.',
+        'Après la TVA des fans et la commission de la plateforme.',
       ),
     },
     {
@@ -630,7 +630,7 @@ export function Figures({
         previousCents: previous.agencyTransferVatMinor,
         revenueMinor: 0,
         netMinor: null,
-        text: `Une estimation : la plateforme ajoute ${VAT_RATE} de TVA à la part de l’agence sur chaque virement. Elle se reverse à l’État ; le montant exact est sur le relevé de virement.`,
+        text: `Une estimation, à ${VAT_RATE} de la part de l’agence. Le montant à reverser à l’État est sur le relevé de virement.`,
       }),
     },
   ];
@@ -1495,10 +1495,7 @@ export function Subscribers({ insights, tip }: { insights: AgencyInsights; tip: 
   const subs = insights.subscribers;
   if (subs === null) {
     return (
-      <p className="nv-plate ins-empty">
-        Les abonnés arrivent avec la première lecture des statistiques de Reveal, dans l’heure qui suit la
-        connexion de la clé.
-      </p>
+      <p className="nv-plate ins-empty">Les abonnés arrivent dans l’heure qui suit la connexion de la clé.</p>
     );
   }
   const { current, previous } = subs;

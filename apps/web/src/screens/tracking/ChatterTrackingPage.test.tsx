@@ -134,7 +134,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
     // No promise of what the shift opens: not built yet (CHAT-02).
     expect(off.closest('section')?.textContent).not.toContain('s’ouvrent');
     expect(screen.getByRole('link', { name: 'Mon planning' }).getAttribute('href')).toBe('/planning');
-    expect(screen.queryByText('Rien pour toi pour l’instant')).toBeNull();
+    expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
   });
 
   it('reads his next shift in his record’s zone, as Aujourd’hui does, not the device’s (CHAT-01)', async () => {
@@ -190,19 +190,15 @@ describe('Suivi of a chatter (EQ-13)', () => {
       ended: null,
     });
     renderPage();
-    expect(await screen.findByText('Aucune conversation pour l’instant')).toBeTruthy();
+    expect(await screen.findByText('Aucune conversation pour l’instant.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Tu n’es pas en poste' })).toBeNull();
   });
   it('says plainly, on shift with nothing listed, what arrives here and what to do (CHAT-14, EQ-13)', async () => {
     serve({ current: null, next: { ...tomorrow, accessStartsAt: '2026-10-27T23:55:00Z' }, ended: null });
     renderPage();
     const empty = (
-      await screen.findByRole('heading', { name: 'Aucune conversation pour l’instant' })
+      await screen.findByRole('heading', { name: 'Aucune conversation pour l’instant.' })
     ).closest('div');
-    expect(empty?.textContent).toContain(
-      'Pendant ton shift, toutes les conversations de ta créatrice arrivent ici',
-    );
-    expect(empty?.textContent).toContain('tu réponds aux fans dans Reveal');
     // The access is built: never « not open yet » again (CHAT-02).
     expect(empty?.textContent).not.toContain('pas encore ouvert');
     expect(screen.getByRole('link', { name: 'Voir mon shift' }).getAttribute('href')).toBe('/aujourdhui');
@@ -251,7 +247,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
       'Tu n’as plus accès aux conversations de tes créatrices. Parle à ton responsable.',
     );
     expect(screen.queryByRole('heading', { name: 'Tu n’es pas en poste' })).toBeNull();
-    expect(screen.queryByText('Rien pour toi pour l’instant')).toBeNull();
+    expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
   });
 
   it('names « Maintenant » the fan Aujourd’hui names, first in « À toi », without one creator’s tag (L03-11, L03-12)', async () => {

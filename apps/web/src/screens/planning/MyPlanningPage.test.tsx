@@ -576,7 +576,7 @@ describe('the chatter’s Planning', () => {
     renderPage();
     await screen.findByText('2 shifts · 12 h');
     fireEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
-    expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine.' })).toBeTruthy();
     expect(weeks.at(-1)).toBe('2026-11-01T21:00:00.000Z');
     fireEvent.click(screen.getByRole('button', { name: 'Cette semaine' }));
     expect(await screen.findByText('2 shifts · 12 h')).toBeTruthy();

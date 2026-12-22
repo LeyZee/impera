@@ -85,8 +85,7 @@ export function TintEditor({
       <div className="cr-tint__row">
         <Avatar kind="creator" name={creatorName} size={56} tint={shown} />
         <p className="ps-muted" id={`${id}-hint`}>
-          Teinte : {nameOf(shown)}. Elle la suit partout dans Impera : son avatar, ses étiquettes, sa ligne au
-          planning. Jamais côté fan.
+          Teinte : {nameOf(shown)}. Partout dans Impera, jamais côté fan.
         </p>
       </div>
       <div

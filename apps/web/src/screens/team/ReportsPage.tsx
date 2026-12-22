@@ -229,7 +229,7 @@ export function ReportsPage({
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/rapports')}
-        lead="Les rapports de fin de shift : valide-les en lot, renvoie-en un avec un mot."
+        lead="Valide-les en lot, ou renvoie-en un avec un mot."
         tabs={<TeamNav />}
       />
       {down ? (
@@ -538,9 +538,7 @@ function ToValidate({
         ) : null}
 
         {waiting.length === 0 ? (
-          <Empty title="Rien à valider">
-            Tout est validé. Un rapport arrive ici dès qu’un membre le fait, à la fin de son shift.
-          </Empty>
+          <Empty title="Rien à valider.">Un rapport arrive ici à la fin de chaque shift.</Empty>
         ) : (
           <>
             {reviewable.length === 0 ? null : (

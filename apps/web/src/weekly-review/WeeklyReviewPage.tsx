@@ -49,6 +49,7 @@ import { Icon } from '@/shell/Icon';
 import { Columns, Meter } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
+import { sectionLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import '@/creators/persona/persona.css';
@@ -102,7 +103,8 @@ export function WeeklyReviewPage({
     <PageHeader
       eyebrow={
         <Link to="/" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-          ← Aperçu
+          <Icon name="back" />
+          {sectionLabel('/')}
         </Link>
       }
       title="Ta semaine"
@@ -113,7 +115,7 @@ export function WeeklyReviewPage({
       }
     />
   );
-  if (weeks.isPending || (shown !== null && review.isPending))
+  if (weeks.isPending || settings.isPending || (shown !== null && review.isPending))
     return (
       <div className="wk">
         {header}
@@ -123,13 +125,14 @@ export function WeeklyReviewPage({
         </Skeleton>
       </div>
     );
-  if (weeks.isError || review.isError)
+  if (weeks.isError || settings.isLoadingError || review.isError)
     return (
       <div className="wk">
         {header}
         <Failure
           onRetry={() => {
             void weeks.refetch();
+            void settings.refetch();
             void review.refetch();
           }}
         />
@@ -141,11 +144,18 @@ export function WeeklyReviewPage({
     return (
       <div className="wk">
         {header}
-        <Empty title="Ta première semaine arrive lundi" icon={<Icon name="calendar" size={20} />} plate>
-          {settings.data?.reviewHour === null || settings.data === null
-            ? 'Choisis l’heure du lundi où ta semaine se fige, dans les réglages du bilan, en bas de cette page.'
-            : 'Le code la calcule seul, sans IA, et te prévient quand elle est prête. Tu peux déjà écrire tes priorités.'}
-        </Empty>
+        {settings.data?.reviewHour == null ? (
+          <Empty
+            title="Choisis l’heure du lundi où ta semaine se calcule."
+            icon={<Icon name="calendar" size={20} />}
+            plate
+            action={<ToSettings>Choisir l’heure</ToSettings>}
+          />
+        ) : (
+          <Empty title="Ta première semaine arrive lundi." icon={<Icon name="calendar" size={20} />} plate>
+            Tu peux déjà écrire tes priorités.
+          </Empty>
+        )}
         <Priorities reviewed={null} thisWeek={nextMonday(weeks.data)} settings={settings.data ?? null} />
         <SettingsBlock settings={settings.data ?? null} />
       </div>
@@ -840,9 +850,10 @@ function Priorities({
       </h2>
       {reviewed === null ? null : <LastWeek week={reviewed} />}
       {max === null ? (
-        <Unmeasured>
-          Choisis combien de priorités tu te donnes, dans les réglages du bilan, en bas de la page.
-        </Unmeasured>
+        <Empty
+          title="Choisis combien tu t’en donnes par semaine."
+          action={<ToSettings>Choisir</ToSettings>}
+        />
       ) : (
         <ThisWeek week={thisWeek} max={max} />
       )}
@@ -953,6 +964,26 @@ function PriorityFields({
   );
 }
 
+/** The review's settings, where « Choisir l’heure » leads. */
+const SETTINGS_ID = 'reglages-du-bilan';
+
+/** Opens the settings, folded once an hour is set, and brings them into view. */
+function ToSettings({ children }: { children: string }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className="nv-btn nv-btn--soft"
+      onClick={() => {
+        const settings = document.getElementById(SETTINGS_ID);
+        settings?.setAttribute('open', '');
+        settings?.scrollIntoView({ block: 'start' });
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * His settings for the review (ADR 0194 § 2), folded at the foot: none written in the code (rule 8 bis). The hour of
  * Monday, how many priorities, the basket bands' bounds in euros.
@@ -960,6 +991,7 @@ function PriorityFields({
 function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
   return (
     <details
+      id={SETTINGS_ID}
       className="nv-plate nv-disclosure lsw-settings"
       open={settings?.reviewHour == null ? true : undefined}
     >
@@ -1040,7 +1072,7 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
     >
       <div className="nv-field lsw-number">
         <label className="nv-field__label" htmlFor="lsw-hour">
-          Heure du lundi où ta semaine se fige (heure de l’agence)
+          Heure du lundi où ta semaine se calcule (heure de l’agence)
         </label>
         <NumberInput id="lsw-hour" value={hour} onChange={setHour} bounds={[0, 23]} unit="h" nullable />
       </div>

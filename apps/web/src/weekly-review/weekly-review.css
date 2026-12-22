@@ -278,8 +278,12 @@
   flex-direction: column;
   gap: 12px;
 }
+/* The margin of the cards above it, title and fields on one edge. */
+.lsw-settings.lsw-settings > summary {
+  padding: var(--nv-plate-pad);
+}
 .lsw-settings__form {
-  padding: 0 16px 16px;
+  padding: 0 var(--nv-plate-pad) var(--nv-plate-pad);
 }
 .lsw-actions {
   display: flex;

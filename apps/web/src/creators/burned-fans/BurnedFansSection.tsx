@@ -48,9 +48,9 @@ function BurnForm({ creatorId, initial }: { creatorId: CreatorId; initial: BurnT
         Fans brûlés
       </h2>
       <p className="ft-lead">
-        Un fan acquis (il a acheté, ou il a vraiment discuté) que l’on perd : il se plaint, demande un
-        remboursement, ou se tait malgré nos messages. La même règle pour l’IA et pour l’équipe, jamais une
-        sanction. Tant que les cases sont vides, rien n’est compté.
+        Un fan acquis (il a acheté, ou vraiment discuté) que l’on perd : il se plaint, demande un
+        remboursement ou se tait malgré nos messages. La même règle pour l’IA et l’équipe, jamais une
+        sanction. Cases vides : rien n’est compté.
       </p>
       <form
         className="ft-fields"

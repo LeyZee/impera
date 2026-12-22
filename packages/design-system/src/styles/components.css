@@ -3550,9 +3550,9 @@
 /* ───────────── States: empty, failure, loading (recette visuelle 16/11, T6) ───────────── */
 
 /*
- * Nothing here yet (COH-04), Nuit pro (ADR 0179): the face of `.nv-empty-state`. An icon of the dictionary, one
- * sentence in the interface's face, at most one line of muted text, at most one soft button; aligned on the card's
- * start like the rest of its content. No picture, no centred serif.
+ * Nothing here yet (COH-04), Nuit pro (ADR 0179): the one empty state. One sentence in the interface's face, then the
+ * gesture that fills it, or one line of muted text when the reader has none; aligned on the card's start like the rest
+ * of its content. No picture, no centred serif.
  */
 .nv-empty {
   display: flex;
@@ -3561,6 +3561,10 @@
   gap: var(--nv-space-2);
   padding: var(--nv-space-6) var(--nv-plate-pad);
   text-align: start;
+}
+/* The card already gives the margin. */
+.nv-plate--pad > .nv-empty {
+  padding: var(--nv-space-2) 0 0;
 }
 .nv-empty__icon {
   display: inline-flex;
@@ -3573,7 +3577,7 @@
   font-size: var(--nv-text-body);
   line-height: var(--nv-text-body-leading);
   font-weight: 500;
-  color: var(--nv-ink-muted);
+  color: var(--nv-ink);
   text-wrap: pretty;
 }
 .nv-empty__text {
@@ -3585,6 +3589,9 @@
   text-wrap: pretty;
 }
 .nv-empty__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
   margin-top: var(--nv-space-2);
 }
 
@@ -4625,27 +4632,4 @@ button.nv-tile:focus-visible {
     padding: 0 var(--nv-space-3);
     font-size: var(--nv-text-footnote);
   }
-}
-
-/*
- * Nuit pro (ADR 0179) : le seul état vide. Une icône du dictionnaire, une phrase, l'action qui le remplit.
- * Pas d'illustration géante, pas de serif centré.
- */
-.nv-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-6) var(--nv-space-5);
-  color: var(--nv-ink-muted);
-  text-align: start;
-  font-size: var(--nv-text-body);
-  line-height: var(--nv-text-body-leading);
-}
-.nv-empty-state__icon {
-  color: var(--nv-ink-faint);
-}
-.nv-empty-state__text {
-  margin: 0;
-  max-width: 48ch;
 }

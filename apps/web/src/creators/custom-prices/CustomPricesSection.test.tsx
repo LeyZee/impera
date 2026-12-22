@@ -91,7 +91,7 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     expect(screen.getByRole('heading', { name: 'Prix sur mesure de Anna' })).toBeDefined();
     expect(within(row('Vidéo pour lui')).getByLabelText('Prix')).toHaveProperty('value', '');
     expect(within(row('Appel')).getByLabelText('Prix à la minute')).toBeDefined();
-    expect(screen.getByText(/^Aucun supplément pour l’instant/u)).toBeDefined();
+    expect(screen.getByText(/^Ajoute ce qui rend une demande plus chère/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
   it('adds a type of video already shot with its range, and saves it in the grid', async () => {
     const puts = serve();
     renderSection();
-    await screen.findByText(/^Aucun type pour l’instant/u);
+    await screen.findByText(/^Ajoute chaque type de vidéo/u);
     fireEvent.click(screen.getByRole('button', { name: /Ajouter un type de vidéo/u }));
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
     fireEvent.change(screen.getByLabelText('Type de vidéo'), { target: { value: 'Type A' } });

@@ -129,25 +129,23 @@ export function AnswerPage({
       <PageHeader
         title={screenLabel('/suivi')}
         // One short line, as every tab of a section has one (COH-01): the verdict below is the answer.
-        lead="Qui attend, puis qui n’a pas Lyah, toutes tes créatrices."
+        lead="Qui attend, puis qui n’a pas Lyah."
         tabs={nav}
       />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
           <Empty
             plate
-            title="Aucune créatrice pour l’instant"
+            icon={<Icon name="fans" size={20} />}
+            title="Aucune créatrice pour l’instant."
             action={
               <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
-                Aller à Créatrices
+                Ajouter une créatrice
               </Link>
             }
-          >
-            Ajoute ta première créatrice : ses fans qui attendent arriveront ici dès que sa session Reveal
-            sera reliée.
-          </Empty>
+          />
         ) : (
-          <Empty plate icon={<Icon name="message" size={20} />} title="Rien pour toi pour l’instant">
+          <Empty plate icon={<Icon name="message" size={20} />} title="Rien pour toi pour l’instant.">
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )

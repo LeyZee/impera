@@ -52,8 +52,7 @@ export function AccessSection({
       <section className="nv-plate ps-panel cr-access nv-enter" aria-label="Accès">
         <h2 className="nv-h2 ps-title">Accès à son espace</h2>
         <p className="ps-muted">
-          {creatorName} n’a pas encore de compte. Son e-mail crée son compte et un lien d’accès, valable 72
-          heures, que tu lui envoies toi-même.
+          Son e-mail crée son compte et un lien d’accès, valable 72 heures, que tu lui envoies toi-même.
         </p>
         <label className="nv-field">
           <span className="nv-field__label">Son e-mail</span>

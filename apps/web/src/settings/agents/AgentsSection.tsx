@@ -28,6 +28,7 @@ import { ago, dayText } from '@/security/view';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { CopyButton } from '@/shell/CopyButton';
 import { Panel, PanelSection } from '@/shell/layout';
+import { Empty } from '@/shell/states';
 
 const DAY_MS = 86_400_000;
 /** An access that ends within a week says so in amber. */
@@ -274,12 +275,7 @@ export function AgentsSection(): JSX.Element {
           ) : grants === null ? (
             <p className="text-sm text-[var(--nv-ink-muted)]">Chargement…</p>
           ) : live.length === 0 ? (
-            <div className="nv-empty">
-              <p className="nv-empty__title">Aucun agent branché</p>
-              <p className="nv-empty__text">
-                Un agent à toi lit tes chiffres avec un jeton à lui, sans rien pouvoir écrire.
-              </p>
-            </div>
+            <Empty title="Aucun agent branché.">Il lirait tes chiffres, sans jamais rien écrire.</Empty>
           ) : (
             <ul className="mca-list" aria-label="Agents connectés">
               {live.map((grant) => {

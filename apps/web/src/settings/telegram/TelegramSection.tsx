@@ -122,16 +122,13 @@ export function TelegramSection(): JSX.Element {
         <Empty
           plate
           icon={<TelegramGlyph />}
-          title="Aucun bot pour l’instant"
+          title="Aucun bot pour l’instant."
           action={
             <button type="button" className="nv-btn nv-btn--neon" onClick={openAdd}>
               Ajouter un bot
             </button>
           }
-        >
-          Un bot Telegram se crée en une minute avec @BotFather, puis tu le fais administrateur du canal de la
-          modèle. Impera te guide pas à pas.
-        </Empty>
+        />
       ) : (
         <BotsList
           overview={overview}

@@ -411,6 +411,6 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
   it('tells an account that is not the owner’s nor an active manager’s that the review is not here', async () => {
     serve({ [`GET ${BASE}`]: apiError(403, 'role_forbidden', 'Non') });
     renderPage();
-    expect(await screen.findByText('Réservé au propriétaire et aux managers actifs')).toBeTruthy();
+    expect(await screen.findByText('Réservé au propriétaire et aux managers actifs.')).toBeTruthy();
   });
 });

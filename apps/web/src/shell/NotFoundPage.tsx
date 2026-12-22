@@ -1,8 +1,9 @@
 import { Link, useRouteContext } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { Icon } from './Icon';
 import { Page, PageHeader } from './layout';
-import { railOf, sectionLabel } from './nav';
+import { railOf, toSection } from './nav';
 import { Empty } from './states';
 
 /**
@@ -19,16 +20,15 @@ export function NotFoundPage(): JSX.Element {
       <PageHeader title="Page introuvable" />
       <Empty
         plate
+        icon={<Icon name="search" size={20} />}
         className="nv-notfound"
-        title="Cette page n’existe pas"
+        title="L’adresse est mal écrite, ou la page a changé de place."
         action={
           <Link to={home} className="nv-btn nv-btn--soft">
-            Retour : {sectionLabel(home)}
+            Retour {toSection(home)}
           </Link>
         }
-      >
-        L’adresse est peut-être mal écrite, ou la page a changé de place.
-      </Empty>
+      />
     </Page>
   );
 }

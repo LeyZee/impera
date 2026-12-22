@@ -374,8 +374,8 @@ function Description({
       )}
       <p className="st-desc__note">
         {her
-          ? 'Ta correction compte tout de suite, pour toi comme pour l’agence. L’ancienne version reste au journal.'
-          : 'Toi, le manager et la créatrice voyez et modifiez le même texte. Les chatteurs et Lyah le lisent.'}
+          ? 'Ta correction compte tout de suite, l’agence la voit aussi.'
+          : 'La créatrice voit et modifie le même texte. Les chatteurs et Lyah le lisent.'}
       </p>
     </div>
   );

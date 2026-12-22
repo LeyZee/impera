@@ -229,8 +229,7 @@ function Overview({
             </div>
             {platform.platform === 'reveal' ? (
               <p className="st-wall">
-                Cloison : rien de ce qui est au-dessus ne part vers Instagram. Le code le refuse, même si
-                quelqu’un se trompe de catégorie.
+                Rien de ce qui est au-dessus ne part vers Instagram : le code le refuse.
               </p>
             ) : null}
           </section>

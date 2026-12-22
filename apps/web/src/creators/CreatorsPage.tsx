@@ -291,8 +291,8 @@ export function CreatorsPage({
     if (!isOwner && creators.length === 0) {
       return (
         <section className="ps-page">
-          <Empty plate title="Aucune créatrice ne t’est confiée">
-            Le propriétaire choisit les créatrices de chaque compte. Demande-lui de t’en confier une.
+          <Empty plate icon={<Icon name="fans" size={20} />} title="Aucune créatrice ne t’est confiée.">
+            Demande au propriétaire de t’en confier une.
           </Empty>
         </section>
       );
