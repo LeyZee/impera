@@ -1,5 +1,5 @@
 import type { AgencyBurnedFans, AgencyInsights, AgencySteering } from '@impera/contracts';
-import type { JSX, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { Comparable, Figures, Hours, Refunds, Ring, Sellers, Settled, Subscribers } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
@@ -20,34 +20,21 @@ import {
 import { conclusionWait, TOO_YOUNG_TO_CONCLUDE } from './period';
 import { kindLead, ringSlices } from './view';
 
+import { Icon } from '@/shell/Icon';
 import type { FloatingTip } from '@/shell/figures/tip';
+import type { IconName } from '@/shell/icons';
 
-/** Small line icons of the folded cards, drawn in the menu's stroke. */
-function Icon({ d }: { d: string }): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={d} />
-    </svg>
-  );
-}
-
+/** Each folded card's subject, from the dictionary (L06-16, L06-32). */
 const ICONS = {
-  sellers: 'M8 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 20c1-3 3-5 6-5s5 2 6 5M15 8h6M15 12h6M15 16h4',
-  traffic: 'M4 5h16l-6 7v6l-4 2v-8z',
-  fans: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
-  hours: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
-  subscribers: 'M10 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM3 21c1.3-4 4-6 7-6M18 14v6M15 17h6',
-  refunds: 'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',
-  detail: 'M4 6h16M4 12h16M4 18h10',
-  burned: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z',
-} as const;
+  sellers: 'chatter',
+  traffic: 'traffic',
+  fans: 'whale',
+  hours: 'calendar',
+  subscribers: 'newFan',
+  refunds: 'refund',
+  detail: 'money',
+  burned: 'burned',
+} as const satisfies Readonly<Record<string, IconName>>;
 
 /** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
 export function digItems({
@@ -63,7 +50,7 @@ export function digItems({
   opensTracking: boolean;
   tip: FloatingTip;
 }): DigItem[] {
-  const icon = (key: keyof typeof ICONS): ReactNode => <Icon d={ICONS[key]} />;
+  const icon = (key: keyof typeof ICONS): ReactNode => <Icon name={ICONS[key]} />;
   const items: DigItem[] = [
     {
       key: 'sellers',

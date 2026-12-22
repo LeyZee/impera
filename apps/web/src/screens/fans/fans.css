@@ -109,7 +109,7 @@
 .fa-failure {
   margin: 0;
   font-size: var(--nv-text-footnote);
-  color: var(--nv-danger);
+  color: var(--nv-warning);
 }
 
 /* Columns: the fan and who answers him, his wait, what he spent, his last purchase, the scripts he bought; then the
@@ -223,6 +223,9 @@
 }
 .fa-tag--warn {
   --_c: var(--nv-warning);
+}
+.fa-tag--info {
+  --_c: var(--nv-info);
 }
 .fa-num {
   text-align: right;
