@@ -43,6 +43,12 @@ export function euros(cents: number): string {
   return `${frNumber(cents / 100, { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u00a0€`;
 }
 
+/** Figures read side by side say their cents all or none: « 541,00 € » beside « 901,83 € » (audit du 21/12). */
+export function eurosAlike(beside: readonly number[]): (cents: number) => string {
+  if (beside.every((cents) => cents % 100 === 0)) return euros;
+  return (cents) => `${frNumber(cents / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
+}
+
 /** « 1,2 k€ », « 18 k€ »: an axis label, never a figure to read. */
 export function shortEuros(cents: number): string {
   const value = cents / 100;

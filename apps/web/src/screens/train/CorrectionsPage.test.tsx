@@ -193,15 +193,13 @@ describe('Entraîner › Corrections (trou béant 12)', () => {
     expect(screen.queryByRole('combobox', { name: 'Créatrice' })).toBeNull();
   });
 
-  it('on « Toutes », asks which creator here, as Trafic does', async () => {
+  it('on « Toutes », shows the first creator, whom the menu’s selector names: never a second selector here', async () => {
     creators = [NORA, LINA];
-    renderPage(null);
-    await screen.findAllByRole('listitem');
-    expect(asked).toContain(`/v1/creators/${NORA.id}/draft-corrections`);
-    expect(screen.getByRole('combobox', { name: 'Créatrice' })).toBeTruthy();
+    renderPage();
+    expect(await screen.findByText('Les 30 derniers jours de Nora.')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Créatrice' })).toBeNull();
   });
 
-  // ADR 0193 § 2: the code's cuts of this creator, each judged « bête » or « juste » by the owner.
   it('lists her cuts with his message and records the owner’s verdict', async () => {
     cuts = [
       cut(1),

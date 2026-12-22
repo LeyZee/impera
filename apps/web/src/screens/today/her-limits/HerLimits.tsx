@@ -2,8 +2,10 @@ import { LIMIT_TEXT_MAX, NewAbsenceBodySchema, NewStopBodySchema } from '@impera
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
+import { Fold } from '../day/Fold';
+
 import { cancelAbsence, readLimitsAgain, tellAbsence, tellStop, useMyLimits, withdrawStop } from './api';
-import { absenceWords, refusalWords } from './model';
+import { absenceWords, refusalWords, toldWords } from './model';
 import './her-limits.css';
 
 import { DayField } from '@/scheduling/DayField';
@@ -45,13 +47,8 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   };
 
   return (
-    <section className="nv-plate hl-card nv-enter" aria-labelledby="hl-title">
-      <div className="hl-head">
-        <h2 id="hl-title" className="nv-h2 sc-fans__title">
-          Prévenir l’agence
-        </h2>
-        <p className="hl-lead">Ton équipe le voit dans la minute.</p>
-      </div>
+    <Fold title="Prévenir l’agence" sum={toldWords(limits)}>
+      <p className="hl-lead">Ton équipe le voit dans la minute.</p>
       {limits.absences.length + limits.stops.length === 0 ? null : (
         <ul className="hl-list">
           {limits.absences.map((absence) => (
@@ -172,7 +169,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
           </button>
         </div>
       )}
-    </section>
+    </Fold>
   );
 }
 

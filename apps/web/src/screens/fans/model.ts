@@ -222,6 +222,19 @@ export interface Verdict {
   readonly sub: string | null;
 }
 
+/**
+ * « À répondre » in the order one acts (audit des dashboards, 21/12): those who wait and whom nobody answers, then
+ * those Lyah or a human is on, then the others; inside each, the server's order, who waits longest first.
+ */
+export function byUrgency<T extends FanListItem>(items: readonly T[], now: Date): T[] {
+  const rank = (item: T): number =>
+    item.waitingSince === null ? 2 : waitOf(item, now).tone === 'bad' ? 0 : 1;
+  return items
+    .map((item) => ({ item, rank: rank(item) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ item }) => item);
+}
+
 export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date): Verdict {
   const { unanswered, noAi } = page.counts;
   const noAiLine =

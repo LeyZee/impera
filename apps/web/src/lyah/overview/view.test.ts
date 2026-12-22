@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { healthLine, nightParts, nightRows, ratioText, responderTotal, shares } from './view';
+import {
+  bestNightWord,
+  healthLine,
+  keptWord,
+  nightParts,
+  nightRows,
+  ratioText,
+  responderTotal,
+  salesQuay,
+  shares,
+  teamWord,
+} from './view';
 
 const plain = (text: string): string => text.replace(/[\u00a0\u202f]/gu, ' ');
 
@@ -48,5 +59,35 @@ describe('Lyah › Aperçu, the words', () => {
     expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe(
       '7 appels à l’IA, 1 en échec, 2 servis par le modèle de secours.',
     );
+  });
+
+  it('says what is left once the AI is paid, never a loss dressed as a gain', () => {
+    const said = (salesMinor: number, aiCostMinor: number): string => {
+      const word = keptWord({ salesMinor, aiCostMinor });
+      return plain(word.cost + word.kept);
+    };
+    expect(said(4_200, 300)).toBe('3 € d’IA, soit 39 € gagnés');
+    expect(said(100, 300)).toBe('3 € d’IA, pas encore remboursés');
+    expect(said(0, 0)).toBe('0 € d’IA');
+  });
+
+  it('draws the sales of the period read alone, added night after night', () => {
+    const nights = Array.from({ length: 14 }, (_, i) => ({
+      from: new Date(Date.UTC(2026, 11, i + 1, 17)).toISOString(),
+      salesMinor: 1_000,
+      aiCostMinor: 100,
+      capHit: false,
+    }));
+    const week = salesQuay({ period: 'week', nights }, 'Europe/Paris').drawing;
+    expect(week.steps.map((step) => step.total)).toEqual([1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000]);
+    expect(week.axis).toEqual(['8 déc.', 'ce soir']);
+    expect(salesQuay({ period: 'night', nights }, 'Europe/Paris').drawing.axis).toEqual(['ce soir']);
+    expect(plain(bestNightWord(nights, 'Europe/Paris') ?? '')).toBe('La meilleure : mar. 1 déc., 10 €');
+  });
+
+  it('says nothing of a team without a conversation', () => {
+    const side = (conversations: number) => ({ conversations, salesMinor: 0 });
+    expect(teamWord({ ai: side(0), human: side(0) })).toBeNull();
+    expect(plain(teamWord({ ai: side(3), human: side(1) }) ?? '')).toBe('Elle tient 75 % des conversations');
   });
 });

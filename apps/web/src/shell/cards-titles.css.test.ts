@@ -342,12 +342,15 @@ describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', 
     '.pg-empty__t',
     // Lyah signs in her own face: the one exception in the content (nuit-pro.md, « Le canal », Charles 22/12).
     '.cnl-lyah__sign',
+    '.quay__sign',
     '.ag-reel__quote',
     '.rw-reveal__title',
     '.tc-hero__name',
     '.rw-member__name',
     // The welcome of a first sign-in, a line said to her (maquette validée par Charles le 27/11).
     '.fw__title',
+    // Lyah's name, violet and italic wherever she heads a card or a line (« Le canal », Charles, 21/12).
+    '.lyah-name',
   ]);
 
   it('keep Instrument Serif for the empty states, never for a title', () => {

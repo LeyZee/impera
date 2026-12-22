@@ -14,6 +14,7 @@ import { StrictMode, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
+import { PAST, sent } from '../test/reports';
 
 import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
@@ -571,6 +572,7 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
       component: (): JSX.Element => (
         <MoreSheet
           items={[{ to: '/moi', label: 'Moi', icon: 'me', family: null }]}
+          reportsWait={false}
           current="/suivi"
           onSignOut={vi.fn()}
           account={{
@@ -722,6 +724,40 @@ describe('Messages › Alertes (P4-01, ADR 0134 § 5)', () => {
     // Nothing waits in this test: the holder is there, empty, and « Plus » reads bare.
     expect(more.querySelector('.nv-rail__under')).not.toBeNull();
     expect(more.querySelector('.nv-rail__under .nv-count')).toBeNull();
+  });
+
+  it('opens Équipe on the reports its count announces, and says on « Plus » what came (audit du 21/12)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/v1/scheduling/shift-reports')
+          return Promise.resolve(
+            new Response(JSON.stringify({ reports: [sent(PAST)], shifts: [], accounts: [], members: [] })),
+          );
+        if (url === '/v1/notifications/inbox')
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                items: [
+                  {
+                    id: '00000000-0000-4000-8000-000000000001',
+                    reason: 'agency_alert',
+                    title: 'Sauvegarde en retard',
+                    url: '/',
+                    quiet: false,
+                    at: new Date().toISOString(),
+                  },
+                ],
+              }),
+            ),
+          );
+        return new Promise<Response>(() => undefined);
+      }),
+    );
+    renderApp(manager, '/suivi');
+    const team = await screen.findByRole('link', { name: 'Équipe, 1 rapport à décider' });
+    expect(team.getAttribute('href')).toBe('/equipe/rapports');
+    expect(await screen.findByRole('button', { name: /^Plus.*1 nouvelle notification/u })).toBeTruthy();
   });
 
   it('closes the manager’s Agence before Moi, a tab of no family (ADR 0149 § 2)', async () => {
@@ -1108,7 +1144,8 @@ describe('the width of each section without tabs', () => {
     ['/notifications', 'Notifications', 'narrow', chatter],
     ['/aide/installer', 'Installer Impera', 'narrow', chatter],
     ['/aide/extension', 'Installer l’extension', 'narrow', chatter],
-    ['/aujourdhui', 'Aujourd’hui', 'narrow', creator],
+    // Her money and its curve lead: a board, no longer a reading column (« Le canal », 22/12).
+    ['/aujourdhui', 'Aujourd’hui', 'wide', creator],
     ['/contenu', 'Contenu', 'narrow', creator],
     ['/semaine', 'Semaine', 'wide', creator],
     ['/chiffres', 'Chiffres', 'wide', creator],

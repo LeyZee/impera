@@ -1,8 +1,8 @@
-import type { CreatorOverview } from '@impera/contracts';
-import { CreatorIdSchema } from '@impera/contracts';
+import type { CreatorOverview, FanWaitingPage } from '@impera/contracts';
+import { CreatorIdSchema, FanWaitingPageSchema, PlanningMemberSchema, ShiftSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { apercuLyahRows, apercuTodos, ideasSum, requestsSum, shootSum } from './sheet-model';
+import { apercuFans, apercuShifts, apercuTodos, ideasSum, requestsSum, shootSum } from './sheet-model';
 
 /* An invented creator: no real data. */
 const creatorId = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
@@ -15,6 +15,7 @@ const card = (over: Partial<CreatorOverview> = {}): CreatorOverview => ({
   resumesAs: 'copilot',
   hasActivePersona: true,
   expiredSessions: [],
+  revealSession: 'valid',
   agentStatus: null,
   sales: null,
   onShift: [],
@@ -22,62 +23,133 @@ const card = (over: Partial<CreatorOverview> = {}): CreatorOverview => ({
   ...over,
 });
 
-describe('« À traiter » on her Aperçu', () => {
-  it('says nothing when nothing waits, so the card is not drawn', () => {
-    expect(apercuTodos({ card: card(), count: undefined, readyToCopy: 0, today: '2026-12-12' })).toEqual([]);
+type Waiting = Parameters<typeof apercuTodos>[0];
+const todos = (over: Partial<Waiting> = {}): ReturnType<typeof apercuTodos> =>
+  apercuTodos({
+    card: card(),
+    nobodyAnswers: false,
+    count: undefined,
+    fans: null,
+    scripts: null,
+    lyahWithoutScripts: false,
+    noObjective: false,
+    today: '2026-12-12',
+    ...over,
   });
 
-  it('puts what stops her fans’ answers first, in red, then what is late, then what is to copy', () => {
-    const lines = apercuTodos({
+describe('« À traiter » on her Aperçu', () => {
+  it('says nothing when nothing waits', () => {
+    expect(todos()).toEqual([]);
+    expect(todos({ fans: { unanswered: 0, forgotten: false, oldest: null } })).toEqual([]);
+  });
+
+  it('puts what leaves her fans without an answer first, then the rest in its order', () => {
+    const lines = todos({
       card: card({
         expiredSessions: ['reveal'],
         requests: { open: 2, next: { category: 'feed_video', dueOn: '2026-12-01', late: true } },
       }),
-      count: { creatorId, name: 'Anna', todos: 2, grave: 0 },
-      readyToCopy: 1,
-      today: '2026-12-12',
+      nobodyAnswers: true,
+      fans: { unanswered: 5, forgotten: false, oldest: '4 h' },
+      scripts: { toCopy: 1, ready: 3 },
+      noObjective: true,
     });
-    expect(lines.map((line) => [line.key, line.tone, line.sheet])).toEqual([
-      ['session', 'danger', null],
-      ['fans', 'warn', 'fans'],
-      ['requests', 'warn', 'requests'],
-      ['copy', 'neutral', 'copy'],
+    expect(lines.map((line) => [line.key, line.urgent, line.title])).toEqual([
+      ['session', true, 'Session Reveal expirée'],
+      ['fans', true, '5 fans sans réponse'],
+      ['requests', false, expect.stringMatching(/ en retard$/u)],
+      ['copy', false, '1 script à copier dans Reveal'],
+      ['objective', false, 'Pas d’objectif ce mois-ci'],
     ]);
-    expect(lines[1]?.title).toBe('2 conversations à traiter');
-    expect(lines[3]?.title).toBe('1 script à copier dans Reveal');
+    expect(lines[1]?.detail).toBe('le plus ancien depuis 4 h');
+    expect(lines[4]?.place).toEqual({ kind: 'dig', key: 'objective' });
   });
 
-  it('turns the fans’ line red when one is urgent, and leaves a request on time alone', () => {
-    const lines = apercuTodos({
+  it('keeps « Urgent » for fans nobody will answer: not while someone does', () => {
+    const fans = { unanswered: 1, forgotten: false, oldest: null };
+    expect(todos({ fans })[0]).toMatchObject({ urgent: false, title: '1 fan sans réponse', detail: null });
+    expect(todos({ fans, nobodyAnswers: true })[0]?.urgent).toBe(true);
+    expect(todos({ fans: { ...fans, forgotten: true } })[0]?.urgent).toBe(true);
+    expect(todos({ fans, count: { creatorId, name: 'Anna', todos: 1, grave: 1 } })[0]?.urgent).toBe(true);
+  });
+
+  it('says a draft to read over when no fan waits, and leaves a request on time alone', () => {
+    const lines = todos({
       card: card({
         requests: { open: 1, next: { category: 'feed_video', dueOn: '2026-12-20', late: false } },
       }),
-      count: { creatorId, name: 'Anna', todos: 3, grave: 1 },
-      readyToCopy: 0,
-      today: '2026-12-12',
+      count: { creatorId, name: 'Anna', todos: 3, grave: 0 },
+      fans: { unanswered: 0, forgotten: false, oldest: null },
     });
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ tone: 'danger', title: '3 conversations à traiter, dont 1 urgente' });
+    expect(lines.map((line) => line.title)).toEqual(['3 conversations à traiter']);
+  });
+
+  it('says one line about her scripts: to copy, else none, else the last one', () => {
+    const key = (over: Partial<Waiting>) => todos(over).map((line) => [line.key, line.title]);
+    expect(key({ scripts: { toCopy: 2, ready: 0 }, lyahWithoutScripts: true })).toEqual([
+      ['copy', '2 scripts à copier dans Reveal'],
+    ]);
+    expect(key({ scripts: { toCopy: 0, ready: 0 }, lyahWithoutScripts: true })).toEqual([
+      ['scripts', 'Aucun script prêt'],
+    ]);
+    expect(key({ scripts: { toCopy: 0, ready: 1 } })).toEqual([['scripts', 'Un seul script prêt']]);
+    expect(key({ scripts: { toCopy: 0, ready: 2 } })).toEqual([]);
   });
 });
 
-describe('« Lyah pour elle » on her Aperçu', () => {
-  it('says her mode, her persona and her session, a tone only on what is wrong', () => {
-    expect(apercuLyahRows(card(), true).map((row) => [row.value, row.tone])).toEqual([
-      ['Copilote', null],
-      ['Active', null],
-      ['Session à jour', null],
-    ]);
-    expect(
-      apercuLyahRows(card({ globalStop: true, expiredSessions: ['reveal'] }), false).map((row) => [
-        row.value,
-        row.tone,
-      ]),
-    ).toEqual([
-      ['Arrêt pour toutes', null],
-      ['Aucune active', 'warn'],
-      ['Session expirée', 'bad'],
-    ]);
+describe('her fans without an answer', () => {
+  it('reads her count, never another creator’s, and nothing while it is not read', () => {
+    const page: FanWaitingPage = FanWaitingPageSchema.parse({
+      items: [],
+      counts: { unanswered: 6, noAi: 0 },
+      perCreator: [
+        { creatorId, unanswered: 4, noAi: 0 },
+        { creatorId: '0192f3a0-0000-7000-8000-0000000000a2', unanswered: 2, noAi: 0 },
+      ],
+    });
+    const now = new Date('2026-12-12T12:00:00.000Z');
+    expect(apercuFans(undefined, creatorId, now)).toBeNull();
+    expect(apercuFans(page, creatorId, now)).toEqual({ unanswered: 4, forgotten: false, oldest: null });
+    expect(apercuFans(page, '0192f3a0-0000-7000-8000-0000000000ff', now)?.unanswered).toBe(0);
+  });
+});
+
+describe('who answers her fans', () => {
+  const THEO = '0192f3a0-0000-7000-8000-0000000000d1';
+  const INES = '0192f3a0-0000-7000-8000-0000000000d2';
+  const shift = (id: string, memberId: string, startsAt: string, endsAt: string) =>
+    ShiftSchema.parse({
+      id,
+      creatorId,
+      platformAccountId: '0192f3a0-0000-7000-8000-0000000000e1',
+      memberId,
+      startsAt,
+      endsAt,
+      templateId: null,
+      stoppedAt: null,
+      checkedInAt: null,
+    });
+  const planning = {
+    members: [
+      PlanningMemberSchema.parse({ id: THEO, displayName: 'Théo', color: null }),
+      PlanningMemberSchema.parse({ id: INES, displayName: 'Inès', color: null }),
+    ],
+    shifts: [
+      shift('0192f3a0-0000-7000-8000-0000000000f2', INES, '2026-12-12T18:00:00Z', '2026-12-12T23:00:00Z'),
+      shift('0192f3a0-0000-7000-8000-0000000000f1', THEO, '2026-12-12T10:00:00Z', '2026-12-12T18:00:00Z'),
+    ],
+  };
+
+  it('names the one on shift and the next, the hand-over at the minute', () => {
+    const at = (iso: string) => {
+      const read = apercuShifts(planning, new Date(iso));
+      return [read?.current.map((one) => one.name), read?.next?.name ?? null];
+    };
+    expect(at('2026-12-12T09:00:00.000Z')).toEqual([[], 'Théo']);
+    expect(at('2026-12-12T12:00:00.000Z')).toEqual([['Théo'], 'Inès']);
+    expect(at('2026-12-12T18:00:00.000Z')).toEqual([['Inès'], null]);
+    expect(at('2026-12-12T23:00:00.000Z')).toEqual([[], null]);
+    expect(apercuShifts(undefined, new Date())).toBeNull();
   });
 });
 

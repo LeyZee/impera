@@ -16,10 +16,10 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { useEffect, type JSX } from 'react';
+import { useEffect, useEffectEvent, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
-import { scopeTo, scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
+import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
 import { CreatorsPage } from './creators/CreatorsPage';
 import { useCreators } from './creators/api';
 import {
@@ -52,17 +52,16 @@ import { AgencyPage } from './screens/dashboard/agency/AgencyPage';
 import {
   agencySelectionOf,
   agencySearch,
-  agentPeriodOf,
   dashboardSearch,
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
 import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
-import { meReaderOf, meScreens } from './screens/me/MeNav';
 import { MyAccountPage } from './screens/me/MyAccountPage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
+import { meHomeOf, MyHome } from './screens/me/MyHome';
 import { MyLinksPage } from './screens/me/MyLinksPage';
 import { MyOwnInvoicesPage } from './screens/me/MyOwnInvoicesPage';
 import { MyReviewPage } from './screens/me/MyReviewPage';
@@ -124,15 +123,7 @@ import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
 import { Vitrine } from './shell/Vitrine';
-import {
-  ACCOUNT_SECURITY,
-  canOpen,
-  HELP_PATH,
-  railOf,
-  sectionOf,
-  securityPathOf,
-  type ScreenPath,
-} from './shell/nav';
+import { ACCOUNT_SECURITY, canOpen, HELP_PATH, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
 import { WeeklyReviewPage } from './weekly-review/WeeklyReviewPage';
@@ -183,65 +174,75 @@ function useScopedCreator(enabled: boolean): string | null {
   return read.isSuccess ? (scopedOf(read.data, chosen)?.id ?? null) : chosen;
 }
 
+/** `?creatrice=` of a screen that shows one creator: anything but a creator's id reads as none. */
+const parseNamedCreator = (search: Record<string, unknown>): { readonly creatrice?: CreatorId } => {
+  const creator = CreatorIdSchema.safeParse(search['creatrice']);
+  return creator.success ? { creatrice: creator.data } : {};
+};
+
+/**
+ * The creator a one-creator screen shows: the one its address names, without moving the selector (A1, 27/11), else the
+ * selector's. An address that names a creator the list does not hold (archived, or not the reader's) is said through
+ * `onGone`, never another creator's page in silence (PRO1-16).
+ */
+function useNamedCreator(named: CreatorId | undefined, enabled: boolean, onGone: () => void): string | null {
+  const listed = useCreators();
+  const scoped = useScopedCreator(enabled);
+  const gone =
+    named !== undefined &&
+    listed.isSuccess &&
+    !listed.isFetching &&
+    !listed.data.some((creator) => creator.id === named);
+  const leave = useEffectEvent(onGone);
+  useEffect(() => {
+    if (gone) leave();
+  }, [gone]);
+  return named !== undefined && !gone ? named : scoped;
+}
+
 const dashboard = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: parseDashboardSearch,
+  // A creator has one page, her sheet (ADR 0200): for the accounts that open it, an address that names her on the
+  // Dashboard leads there. The Dashboard is the whole agency, whatever the selector is set on.
+  beforeLoad: ({ context, search }) => {
+    if (search.creatrice === undefined || !scopesCreators(context.user)) return;
+    const creator = CreatorIdSchema.safeParse(search.creatrice);
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: '/creatrices',
+      search: creatorsSearch('overview', creator.success ? creator.data : null),
+      replace: true,
+    });
+  },
   component: function Dashboard() {
     const { user } = rootRoute.useRouteContext();
     const search = dashboard.useSearch();
     const navigate = dashboard.useNavigate();
     // A link that names her opens her Dashboard, and she is followed from then on (recette 05/11, PRO-28).
     const agency = scopesCreators(user);
-    // Recette navigation 27/11 (A1, choix de Charles : « le filtre ne bouge plus ») : for the accounts with the selector, a
-    // link or a line that names her opens her Dashboard by the address alone; the selector keeps what was chosen, and
-    // the way back returns to the agency's.
     useEffect(() => {
       if (search.creatrice === undefined || agency) return;
       followCreator(search.creatrice);
     }, [search, agency]);
     const rail = railOf(user);
-    const scoped = useScopedCreator(agency);
-    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them, or on
-    // the creator the selector is set on.
+    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them.
     if (agency) {
       const selection = agencySelectionOf(search);
-      const openCreator = (id: string): void => {
-        void navigate({ search: { ...agencySearch(selection), creatrice: id } });
-      };
-      const shown = search.creatrice ?? scoped ?? undefined;
-      if (shown === undefined) {
-        return (
-          <AgencyPage
-            selection={selection}
-            onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
-            onCreator={openCreator}
-            forOwner={user.role === 'owner'}
-            reviewsReports={canOpen(rail, '/equipe')}
-            opensTracking={canOpen(rail, '/suivi')}
-            canAddCreator={user.role === 'owner'}
-          />
-        );
-      }
       return (
-        <DashboardPage
-          period={agentPeriodOf(selection)}
-          onPeriod={() => undefined}
-          onCreator={openCreator}
+        <AgencyPage
+          selection={selection}
+          onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
+          onCreator={(id) => {
+            const creator = CreatorIdSchema.safeParse(id);
+            if (creator.success)
+              void navigate({ to: '/creatrices', search: creatorsSearch('overview', creator.data) });
+          }}
           forOwner={user.role === 'owner'}
           reviewsReports={canOpen(rail, '/equipe')}
           opensTracking={canOpen(rail, '/suivi')}
           canAddCreator={user.role === 'owner'}
-          asked={shown}
-          agency={{
-            selection,
-            onSelection: (next) => void navigate({ search: agencySearch(next), replace: true }),
-            onAgency: () => {
-              scopeTo(null);
-              if (search.creatrice !== undefined) void navigate({ search: agencySearch(selection) });
-            },
-            canOpenSettings: user.role === 'owner',
-          }}
         />
       );
     }
@@ -376,28 +377,14 @@ const scriptStructures = createRoute({
 const traffic = createRoute({
   getParentRoute: () => publications,
   path: '/liens',
-  validateSearch: (search: Record<string, unknown>): { readonly creatrice?: CreatorId } => {
-    const creator = CreatorIdSchema.safeParse(search['creatrice']);
-    return creator.success ? { creatrice: creator.data } : {};
-  },
+  validateSearch: parseNamedCreator,
   component: function Traffic() {
     const { user } = rootRoute.useRouteContext();
     const { creatrice } = traffic.useSearch();
     const navigate = traffic.useNavigate();
-    const listed = useCreators();
-    // A link that names a creator the list does not hold (archived, or not the reader's) is said, never another
-    // creator's links in silence (PRO1-16).
-    const gone =
-      creatrice !== undefined &&
-      listed.isSuccess &&
-      !listed.isFetching &&
-      !listed.data.some((creator) => creator.id === creatrice);
-    useEffect(() => {
-      if (gone) void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
-    }, [gone, navigate]);
-    // A link that names a creator opens her links without moving the selector (A1, 27/11).
-    const scoped = useScopedCreator(scopesCreators(user));
-    const shown = creatrice !== undefined && !gone ? creatrice : scoped;
+    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+    });
     return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
   },
 });
@@ -576,7 +563,7 @@ const today = createRoute({
     const { user } = rootRoute.useRouteContext();
     return user.role === 'creator' ? (
       <>
-        <CreatorTodayPage />
+        <CreatorTodayPage name={user.name} />
         <CreatorRewardRevealGate user={user} />
       </>
     ) : (
@@ -1111,10 +1098,10 @@ const me = createRoute({ getParentRoute: () => rootRoute, path: '/moi' });
 const meIndex = createRoute({
   getParentRoute: () => me,
   path: '/',
-  beforeLoad: ({ context }) => {
-    // Moi opens on its first tab (names of 06/12): her Profil, his Trophées or his review, Compte without a record.
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    throw redirect({ to: meHomeOf(context.user), replace: true });
+  // Moi opens on its first tab (names of 06/12), or on Dossier while it holds back his invoices (audit du 21/12).
+  component: function Moi() {
+    const { user } = rootRoute.useRouteContext();
+    return <MyHome user={user} />;
   },
 });
 /**
@@ -1123,8 +1110,6 @@ const meIndex = createRoute({
  */
 /** Said once to who opens the old address of Moi › Calendrier: where the link went. */
 const CALENDAR_MOVED = 'Ton lien de calendrier est ici maintenant : « Dans mon téléphone ».';
-/** The first tab of an account's Moi (names of 06/12), where a page of Moi that is not his sends him. */
-const meHomeOf = (user: Me): ScreenPath => meScreens(meReaderOf(user))[0] ?? '/moi/compte';
 const creatorAway = ({ context }: { context: RouterContext }): void => {
   if (context.user.role === 'creator') {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
@@ -1353,9 +1338,15 @@ const corrections = createRoute({
       throw redirect({ to: '/lyah/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
+  validateSearch: parseNamedCreator,
   component: function Corrections() {
     const { user } = rootRoute.useRouteContext();
-    return <CorrectionsPage scoped={useScopedCreator(scopesCreators(user))} />;
+    const { creatrice } = corrections.useSearch();
+    const navigate = corrections.useNavigate();
+    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+    });
+    return <CorrectionsPage scoped={shown} />;
   },
 });
 /** Lyah › Coût (ex Réglages › Consommation IA, ADR 0091): the owner's alone, as the server serves the spend. */

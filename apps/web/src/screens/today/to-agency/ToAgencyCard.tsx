@@ -8,6 +8,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 
+import { Fold } from '../day/Fold';
+
 import { readMineAgain, useMyMessages, writeToAgency } from './api';
 import { kindWords, messageLines } from './model';
 import './to-agency.css';
@@ -29,29 +31,30 @@ export function ToAgencyCard(): JSX.Element | null {
   const read = useMyMessages();
   const [writing, setWriting] = useState(false);
   const [sent, setSent] = useState(false);
-  const card = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const aimed = useLocation({ select: (location) => location.hash === TO_AGENCY_ANCHOR });
   const loaded = read.data !== undefined;
   useEffect(() => {
     if (!aimed || !loaded) return;
+    setOpen(true);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     card.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   }, [aimed, loaded]);
   if (read.data === undefined) return null;
   const lines = messageLines(read.data.messages);
+  const waiting = lines.filter((line) => line.answer === null).length;
+  // Nothing written yet: the line opens on the message itself, never on a second button.
+  const form = writing || (lines.length === 0 && !sent);
   return (
-    <section
-      ref={card}
+    <Fold
+      box={card}
       id={TO_AGENCY_ANCHOR}
-      className="nv-plate ta-card nv-enter"
-      aria-labelledby="ta-title"
+      title="Écrire à l’agence"
+      sum={waiting === 0 ? null : 'en attente de réponse'}
+      open={open}
+      onOpen={setOpen}
     >
-      <div className="ta-head">
-        <h2 id="ta-title" className="nv-h2 sc-fans__title">
-          Écrire à l’agence
-        </h2>
-        <p className="ta-lead">Une question, une idée, un souci : on te répond ici.</p>
-      </div>
       {lines.length === 0 ? null : (
         <ul className="ta-list">
           {lines.map((line) => (
@@ -79,10 +82,11 @@ export function ToAgencyCard(): JSX.Element | null {
           C’est parti. On te répond ici.
         </p>
       ) : null}
-      {writing ? (
+      {form ? (
         <MessageForm
           onCancel={() => {
             setWriting(false);
+            if (lines.length === 0) setOpen(false);
           }}
           onSent={async () => {
             setWriting(false);
@@ -100,11 +104,11 @@ export function ToAgencyCard(): JSX.Element | null {
               setWriting(true);
             }}
           >
-            Écrire à l’agence
+            Écrire un message
           </button>
         </div>
       )}
-    </section>
+    </Fold>
   );
 }
 

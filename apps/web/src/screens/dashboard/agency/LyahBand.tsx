@@ -1,8 +1,8 @@
 import { CreatorIdSchema } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import type { LyahBand as Band } from './lyah-band';
+import type { LyahBand as Band, Missing } from './lyah-band';
 
 import { SetupLink } from '@/setup/SetupCard';
 
@@ -26,22 +26,38 @@ export function LyahBand({ band }: { band: Band }): JSX.Element {
           Ouvrir Lyah
         </Link>
         {action === null ? null : (
-          <SetupLink
-            target={
-              action.what === 'session'
-                ? { kind: 'page', to: '/aide/extension' }
-                : {
-                    kind: 'sheet',
-                    sheet: action.what,
-                    creatorId: CreatorIdSchema.parse(action.creatorId),
-                  }
-            }
-            className="nv-btn nv-btn--neon cnl-lyah__act"
-          >
+          <MissingLink missing={action} className="nv-btn nv-btn--neon cnl-lyah__act">
             {action.label}
-          </SetupLink>
+          </MissingLink>
         )}
       </div>
     </section>
+  );
+}
+
+/** Where a thing she waits for is given: the creator's sheet, or the extension that holds the session. */
+export function MissingLink({
+  missing,
+  className,
+  label,
+  children,
+}: {
+  missing: Pick<Missing, 'creatorId' | 'what'>;
+  className: string;
+  label?: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <SetupLink
+      target={
+        missing.what === 'session'
+          ? { kind: 'page', to: '/aide/extension' }
+          : { kind: 'sheet', sheet: missing.what, creatorId: CreatorIdSchema.parse(missing.creatorId) }
+      }
+      className={className}
+      {...(label === undefined ? {} : { label })}
+    >
+      {children}
+    </SetupLink>
   );
 }

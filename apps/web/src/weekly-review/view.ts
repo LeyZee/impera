@@ -1,6 +1,7 @@
 import type {
   DeliveryRecord,
   LyahRange,
+  OwnerReviewSettings,
   OwnerWeekAhead,
   StockCategory,
   WeekBuyerBand,
@@ -42,6 +43,21 @@ export function readyDay(monday: string): string {
   const next = addDays(monday, 7);
   const name = weekday.format(at(next));
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${short.format(at(next))}`;
+}
+
+/**
+ * What « Ta semaine » says on the Aperçu when no week was just frozen: what it waits for, or that the past ones are
+ * there; the page's subject alone when a read failed, never a state it does not know.
+ */
+export function weekLine(
+  weeks: readonly string[] | undefined,
+  settings: Pick<OwnerReviewSettings, 'reviewHour'> | null | undefined,
+): string {
+  if (weeks !== undefined && weeks.length > 0) return 'Tes semaines passées';
+  if (weeks === undefined || settings === undefined) return 'Le bilan du lundi';
+  return (settings?.reviewHour ?? null) === null
+    ? 'Choisis l’heure du lundi'
+    : 'Ton premier bilan arrive lundi';
 }
 
 /** Where the week stands against its objective: its share, rounded, and what is missing (0 once reached). */

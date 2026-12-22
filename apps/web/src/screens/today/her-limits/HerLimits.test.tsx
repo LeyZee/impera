@@ -54,7 +54,8 @@ afterEach(() => {
 describe('« Prévenir l’agence » (Charles, 21/11)', () => {
   it('lists what she told, with a way to take each back', async () => {
     show();
-    expect(await screen.findByText(/^Absente du mar\. 24 nov\./u)).toBeDefined();
+    // On the line itself, then in the list it opens.
+    expect(await screen.findAllByText(/^Absente du mar\. 24 nov\./u)).toHaveLength(2);
     expect(screen.getByText('les vidéos en extérieur')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Je le refais' })).toBeDefined();

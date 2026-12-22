@@ -2,7 +2,7 @@
 import type { Me } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter } from '../router';
@@ -91,22 +91,27 @@ describe('the guides beside their screen', () => {
     expect(audienceOf(PEOPLE.manager)).toBe('manager');
   });
 
-  it('fold the screen’s guides under its title, behind one line that names them', async () => {
+  it('wait behind a « ? » of the header, and open under it, each folded (audit du 21/12)', async () => {
     renderApp(PEOPLE.chatter, '/planning');
     await screen.findByRole('heading', { level: 1, name: 'Planning' });
-    const fold = document.querySelector<HTMLDetailsElement>('.nv-page__head > details.nv-page__guides');
-    expect(fold?.open).toBe(false);
-    expect(fold?.querySelector('summary')?.textContent).toBe(
-      'Pas à pasTes dispos · Échanger un shift · Demander un congé · Tes shifts dans ton calendrier',
+    const help = screen.getByRole('button', { name: 'Pas à pas' });
+    expect(help.title).toBe(
+      'Pas à pas : Tes dispos · Échanger un shift · Demander un congé · Tes shifts dans ton calendrier',
     );
-    const guides = [...(fold?.querySelectorAll<HTMLDetailsElement>('details.nv-guide') ?? [])];
+    expect(document.querySelector('.nv-page__guides')).toBeNull();
+    fireEvent.click(help);
+    expect(help.getAttribute('aria-expanded')).toBe('true');
+    const panel = screen.getByRole('region', { name: 'Pas à pas' });
+    const guides = [...panel.querySelectorAll<HTMLDetailsElement>('details.nv-guide')];
     expect(guides.map((guide) => guide.open)).toEqual([false, false, false, false]);
     expect(guides[0]?.style.getPropertyValue('--_c')).toBe('var(--nv-content-5)');
+    fireEvent.click(help);
+    expect(screen.queryByRole('region', { name: 'Pas à pas' })).toBeNull();
   });
 
   it('show nothing on a screen without a guide', async () => {
     renderApp(PEOPLE.chatter, '/moi/dossier');
     await screen.findByRole('heading', { level: 1 });
-    expect(document.querySelector('.nv-page__guides')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pas à pas' })).toBeNull();
   });
 });

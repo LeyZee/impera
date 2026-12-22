@@ -40,13 +40,11 @@ describe('Lyah’s band', () => {
   it('counts what she lacks, names whose it is, and gives the first gesture', () => {
     const band = lyahBandOf(undefined, [line('Lina', 'scripts'), line('Élise', 'persona')]);
     expect(band).toEqual({
-      title: 'En attente : il lui manque deux choses',
+      title: 'Il lui manque deux choses',
       detail: 'les scripts de Lina, la persona d’Élise',
       action: { creatorId: 'Lina', what: 'scripts', label: 'Donner les scripts' },
     });
-    expect(lyahBandOf(night(), [line('Maya', 'persona')])?.title).toBe(
-      'En attente : il lui manque une chose',
-    );
+    expect(lyahBandOf(night(), [line('Maya', 'persona')])?.title).toBe('Il lui manque une chose');
   });
 
   it('names three at most, then how many others', () => {

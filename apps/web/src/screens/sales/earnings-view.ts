@@ -17,6 +17,9 @@ import { addDays, longDay } from '@/scheduling/time';
  * differences between two of Reveal's steps (the VAT, Reveal's own). Never who sold. Pure.
  */
 
+/** Her sales are counted on Reveal's days, in Paris: the same days as her figures on Reveal. */
+export const SALES_ZONE = 'Europe/Paris';
+
 export const PERIOD_LABELS: Readonly<Record<EarningsPeriod, string>> = {
   day: 'Jour',
   fortnight: 'Quinzaine',

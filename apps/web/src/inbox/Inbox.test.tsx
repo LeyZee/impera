@@ -128,9 +128,7 @@ it('keeps the foot alone once the last line is aside, and brings it back (Design
 it('names the fans nobody answers in the words of Messages, never « t’attendent » (recette finale 12/12, RF-02)', async () => {
   serve();
   show(true);
-  expect(
-    await screen.findByRole('button', { name: /2 fans sans personne pour leur répondre/u }),
-  ).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /2 fans sans personne/u })).toBeTruthy();
   expect(screen.queryByText(/t’attendent/u)).toBeNull();
 });
 

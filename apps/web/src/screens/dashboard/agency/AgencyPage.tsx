@@ -6,18 +6,8 @@ import { MinorCases } from '../minor/MinorCases';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
 
-import {
-  AgencyInsightsPanel,
-  Comparable,
-  Figures,
-  Hours,
-  Refunds,
-  Sellers,
-  Settled,
-  Subscribers,
-} from './AgencyInsights';
+import { AgencyInsightsPanel, Comparable, Settled } from './AgencyInsights';
 import { AgencyNow } from './AgencyNow';
-import { BurnedFansCard } from './BurnedFans';
 import { CreatorsTable } from './CreatorsTable';
 import { Dig, type DigItem } from './Dig';
 import { LyahBand } from './LyahBand';
@@ -25,27 +15,14 @@ import { MoneyBar, type MoneyPart } from './MoneyBar';
 import { MonthHero, TodayRow } from './MonthHero';
 import { ObjectivesCard, wholeEuros } from './Objectives';
 import { Card, PeriodControls } from './Overview';
-import { TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
-import { DependencyCard, TrafficCard } from './Steering';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahToday } from './api';
-import { burnedLine } from './burned';
 import { creatorLinesOf } from './creator-lines';
+import { digItems } from './dig-items';
 import { lyahBandOf } from './lyah-band';
-import {
-  dependencyLine,
-  detailLine,
-  hoursLine,
-  goesParts,
-  paceOf,
-  refundsLine,
-  sellersLine,
-  subscribersLine,
-  todayAndYesterday,
-  trafficLine,
-} from './owner';
-import { comparable, conclusionWait, readName, TOO_YOUNG_TO_CONCLUDE, type AgencySelection } from './period';
+import { goesParts, paceOf, todayAndYesterday } from './owner';
+import { comparable, conclusionWait, readName, type AgencySelection } from './period';
 import { unreadOf } from './unread';
 import { useNarrow } from './useNarrow';
 import { frNumber, kindLead, moneyTip, OTHER_KINDS_NOTE, ringSlices, sharesOf } from './view';
@@ -216,13 +193,7 @@ export function AgencyPage({
             tip={tip}
           />
         ) : (
-          <MonthHero insights={ready} pace={pace} today={today} unread={unread}>
-            <TotalCurve
-              insights={ready}
-              pace={pace}
-              monthDays={pace === null || ready.objectives === null ? null : ready.objectives.days}
-            />
-          </MonthHero>
+          <MonthHero insights={ready} pace={pace} today={today} unread={unread} />
         )}
         {narrow && ready !== null ? <TodayRow insights={ready} today={today} /> : null}
         <section className="nv-plate ovw-card ovw-todo" aria-labelledby="own-todo-title">
@@ -411,103 +382,3 @@ const kindsItem = (insights: Insights, tip: FloatingTip): DigItem => ({
   silent: '',
   body: () => <MoneyFrom insights={insights} tip={tip} />,
 });
-
-/** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
-function digItems({
-  insights,
-  steering,
-  burned,
-  opensTracking,
-  tip,
-}: {
-  insights: Insights;
-  steering: ReturnType<typeof useAgencySteering>['data'];
-  burned: ReturnType<typeof useBurnedFans>['data'];
-  opensTracking: boolean;
-  tip: FloatingTip;
-}): DigItem[] {
-  const items: DigItem[] = [
-    {
-      key: 'sellers',
-      title: 'Qui a vendu',
-      answer: sellersLine(insights),
-      silent: 'qui a vendu',
-      body: () => <Sellers insights={insights} tip={tip} />,
-    },
-  ];
-  if (steering !== undefined && steering.creators.length > 0) {
-    items.push(
-      {
-        key: 'traffic',
-        title: 'Du trafic à l’argent',
-        answer: trafficLine(steering.traffic),
-        silent: 'du trafic à l’argent',
-        body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
-      },
-      {
-        key: 'fans',
-        title: 'Gros fans',
-        answer: dependencyLine(steering.dependency),
-        silent: 'les gros fans',
-        body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
-      },
-    );
-  }
-  items.push(
-    {
-      key: 'hours',
-      title: 'Quand ça vend',
-      // Too few sales to say when it sells (ADR 0092 § 5): the card waits, named in the quiet line (D5).
-      answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
-      // Why it waits, as `conclusionWait` says it: too few sales, or a register too young (L01-09).
-      silent:
-        conclusionWait(insights) === TOO_YOUNG_TO_CONCLUDE
-          ? 'quand ça vend (pas encore assez de recul)'
-          : 'quand ça vend (pas encore assez de ventes)',
-      body: () => <Hours insights={insights} tip={tip} />,
-    },
-    {
-      key: 'subscribers',
-      title: 'Les abonnés',
-      answer: subscribersLine(insights.subscribers),
-      silent: 'les abonnés (en attente des statistiques de Reveal)',
-      body: () => (
-        <Comparable.Provider value>
-          <Settled.Provider value>
-            <Subscribers insights={insights} tip={tip} />
-          </Settled.Provider>
-        </Comparable.Provider>
-      ),
-    },
-    {
-      key: 'refunds',
-      title: 'Les remboursements',
-      answer: refundsLine(insights),
-      silent: '',
-      body: () => <Refunds insights={insights} />,
-    },
-    {
-      key: 'detail',
-      title: 'Le détail de l’argent',
-      answer: insights.totals.current.revenueMinor > 0 ? detailLine(insights.totals.current) : null,
-      silent: '',
-      body: () => (
-        <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
-      ),
-    },
-    {
-      // The AI and the team on the same rule (ADR 0186); quiet while no rule is set or no acquired fan was followed.
-      key: 'burned',
-      title: 'Fans brûlés',
-      answer: burnedLine(burned),
-      // Only a read that answered may say « règle à saisir »: a failed or pending one names nothing (Design, #1176).
-      silent:
-        burned === undefined
-          ? ''
-          : 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
-      body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
-    },
-  );
-  // A card with nothing to say and nothing worth naming (no refund, no sale) is left out of the quiet line too.
-  return items.filter((item) => item.answer !== null || item.silent !== '');
-}

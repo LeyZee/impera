@@ -41,7 +41,7 @@ export function donutArcs(values: readonly number[], radius: number, gap = 2): D
 
 export interface FunnelStep {
   readonly count: number;
-  /** Bar width in % of the first step (`--nv-w` of `.nv-funnel__track`). */
+  /** Bar width in % of the largest step, the first one or not (`--nv-w` of `.nv-funnel__track`). */
   readonly width: number;
   /**
    * % of the step before that made it here, rounded; `null` for the first step, and for a step that holds more
@@ -63,13 +63,15 @@ export interface Funnel {
  * the period before, same steps, same order; without it no delta and no break.
  */
 export function funnelSteps(counts: readonly number[], previous?: readonly number[]): Funnel {
-  const first = counts[0] ?? 0;
+  // The largest step is the full bar: a step may hold more than the first (other fans), and 11, 20 and 81 must not
+  // read as three equal bars (audit des dashboards, 21/12).
+  const largest = Math.max(0, ...counts);
   const steps = counts.map((count, i): FunnelStep => {
     const rate = i === 0 ? null : passRate(counts, i);
     const before = previous === undefined || i === 0 ? null : passRate(previous, i);
     return {
       count,
-      width: first > 0 ? Math.min(100, round((count / first) * 100)) : 0,
+      width: largest > 0 ? round((count / largest) * 100) : 0,
       rate,
       delta: rate === null || before === null ? null : rate - before,
     };

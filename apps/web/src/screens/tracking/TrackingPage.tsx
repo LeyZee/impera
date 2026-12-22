@@ -46,7 +46,6 @@ import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queu
 import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
-import { dashboardSearch } from '@/screens/dashboard/logic';
 import { useToTalk } from '@/screens/today/to-talk/api';
 import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
@@ -931,7 +930,7 @@ function StopBanner({
   stoppedNames: readonly string[];
   names: readonly string[];
   liftsStop: boolean;
-  /** The one creator stopped: the link opens her Dashboard, where her stop is lifted. */
+  /** The one creator stopped: the link opens her page, where her stop is lifted. */
   creatorId: string | undefined;
 }): JSX.Element {
   const whom = names.length === 0 ? '' : ` pour ${names.join(', ')}`;
@@ -949,12 +948,21 @@ function StopBanner({
           </strong>{' '}
           {liftsStop ? (
             <>
-              {general
-                ? 'Rien ne part tant qu’il n’est pas levé sur le'
-                : 'Rien ne part tant qu’elle n’est pas rallumée sur le'}{' '}
-              <Link to="/" search={dashboardSearch('day', creatorId)} className="tr-stop__link">
-                Dashboard
-              </Link>
+              {general || creatorId === undefined ? (
+                <>
+                  Rien ne part tant qu’{general ? 'il n’est pas levé' : 'elle n’est pas rallumée'} sur le{' '}
+                  <Link to="/" className="tr-stop__link">
+                    Dashboard
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Rien ne part tant qu’elle n’est pas rallumée depuis{' '}
+                  <Link to="/" search={{ creatrice: creatorId }} className="tr-stop__link">
+                    sa page
+                  </Link>
+                </>
+              )}
               .
             </>
           ) : (

@@ -46,6 +46,12 @@
   padding: var(--nv-space-2) 0;
   border-radius: var(--nv-radius-md);
 }
+.pg-days[data-small] {
+  gap: 0;
+}
+.pg-days[data-small] .pg-day {
+  --nv-donut-size: 32px;
+}
 .pg-day[data-today] {
   background: color-mix(in srgb, var(--nv-series-1) 10%, transparent);
 }

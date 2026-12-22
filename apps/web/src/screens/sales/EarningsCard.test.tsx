@@ -71,6 +71,7 @@ const today = {
       fanName: null,
     },
   ],
+  days: [],
   linesOmitted: 0,
   refundsWithoutSale: 0,
 };

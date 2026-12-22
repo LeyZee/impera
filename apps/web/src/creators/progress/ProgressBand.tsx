@@ -65,9 +65,16 @@ export function ProgressBand({
  * Her seven days as rings (her essentials) with her bonus beside: the one drawing of her week, in Semaine and on her
  * Aperçu (« Anneaux partout », Charles, 18/12).
  */
-export function ProgressDays({ days }: { days: ProgressView['days'] }): JSX.Element {
+export function ProgressDays({
+  days,
+  small = false,
+}: {
+  days: ProgressView['days'];
+  /** At the size of a card, on her Aperçu. */
+  small?: boolean;
+}): JSX.Element {
   return (
-    <ol className="pg-days" aria-label="Ses sept jours">
+    <ol className="pg-days" data-small={small || undefined} aria-label="Ses sept jours">
       {days.map((day) => (
         <li
           key={day.day}
@@ -83,7 +90,7 @@ export function ProgressDays({ days }: { days: ProgressView['days'] }): JSX.Elem
             slices={day.ahead ? [] : [{ key: 'essentials', colour: 'var(--nv-series-1)', value: day.done }]}
           />
           <span className="pg-day__count nv-num" aria-hidden="true">
-            {day.ahead ? '·' : `${String(day.done)}/${String(day.asked)}`}
+            {day.ahead || day.asked === 0 ? '·' : `${String(day.done)}/${String(day.asked)}`}
           </span>
           {day.extra > 0 ? (
             <span className="pg-day__extra nv-num" aria-hidden="true">

@@ -133,7 +133,9 @@ describe('her Ventes (CR-04)', () => {
       },
       { period: 'day', today: '2026-11-20', names: new Map() },
     );
+    expect(read.days).toEqual([{ day: '2026-11-03', currency: 'EUR', creatorMinor: 900 }]);
     expect(Object.keys(read).sort()).toEqual([
+      'days',
       'estimated',
       'from',
       'latest',

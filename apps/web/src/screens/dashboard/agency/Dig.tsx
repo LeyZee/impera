@@ -1,5 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 
+import './canal.css';
+
 /*
  * « Pour creuser » on the owner's Dashboard (maquette du 27/11, D4 and D5 of the audit): each analysis folded on one
  * line that already gives its answer, opened on demand. Its body mounts when it opens, so its figures draw in then.

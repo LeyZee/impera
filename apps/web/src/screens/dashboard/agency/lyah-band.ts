@@ -10,7 +10,7 @@ import { euros, frNumber } from './view';
  */
 
 /** Something of a creator's that Lyah waits for, and where it is given. */
-interface Missing {
+export interface Missing {
   readonly creatorId: string;
   readonly what: 'scripts' | 'persona' | 'session';
   readonly name: string;
@@ -28,6 +28,18 @@ const GESTURE: Readonly<Record<Missing['what'], string>> = {
 };
 const COUNT = ['une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'] as const;
 
+/** « Les scripts de Lina », the thing said on its own line. */
+export function missingThing(missing: Missing): string {
+  const text = `${THING[missing.what]} ${ofName(missing.name)}`;
+  return text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
+}
+
+/** « Il lui manque deux choses ». */
+export function missingCount(missing: readonly Missing[]): string {
+  const count = COUNT[missing.length - 1] ?? String(missing.length);
+  return `Il lui manque ${count} ${missing.length > 1 ? 'choses' : 'chose'}`;
+}
+
 export interface LyahBand {
   readonly title: string;
   readonly detail: string | null;
@@ -35,7 +47,7 @@ export interface LyahBand {
   readonly action: (Pick<Missing, 'creatorId' | 'what'> & { readonly label: string }) | null;
 }
 
-function missingOf(lines: readonly CreatorLine[]): Missing[] {
+export function missingOf(lines: readonly CreatorLine[]): Missing[] {
   const what = { idle: 'persona', no_scripts: 'scripts', expired: 'session' } as const;
   return lines.flatMap((line) => {
     const kind = line.lyah?.kind;
@@ -45,8 +57,9 @@ function missingOf(lines: readonly CreatorLine[]): Missing[] {
   });
 }
 
-const ofName = (name: string): string =>
-  /^[aeiouyhàâéèêëîïôöùûü]/iu.test(name) ? `d’${name}` : `de ${name}`;
+function ofName(name: string): string {
+  return /^[aeiouyhàâéèêëîïôöùûü]/iu.test(name) ? `d’${name}` : `de ${name}`;
+}
 
 /** « les scripts de Lina, la persona de Maya et 2 autres ». */
 function missingWords(missing: readonly Missing[]): string {
@@ -70,9 +83,8 @@ export function lyahBandOf(today: LyahToday | undefined, lines: readonly Creator
   const stopped = stoppedOf(lines);
   if (stopped !== null) {
     if (first === undefined) return { title: afterName(stopped.text), detail: null, action };
-    const count = COUNT[missing.length - 1] ?? String(missing.length);
     return {
-      title: `En attente : il lui manque ${count} ${missing.length > 1 ? 'choses' : 'chose'}`,
+      title: missingCount(missing),
       detail: missingWords(missing),
       action,
     };

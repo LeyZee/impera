@@ -19,6 +19,33 @@ export function unseen(items: readonly { readonly at: string }[], seen: number):
   return items.filter((item) => Date.parse(item.at) > seen).length;
 }
 
+/** « 3 nouvelles notifications ». */
+const unseenLabel = (count: number): string =>
+  `${String(count)} ${count > 1 ? 'nouvelles notifications' : 'nouvelle notification'}`;
+
+function Count({ count }: { count: number }): JSX.Element | null {
+  return count === 0 ? null : (
+    <span className="nv-count nv-rail__count" aria-hidden="true" title={unseenLabel(count)}>
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+/**
+ * The same count where the phone finds the notifications (audit des dashboards, 21/12): on « Plus » and on its line in
+ * the sheet, since the bell is a computer's. Read afresh each time the menu draws.
+ */
+export function UnseenCount({ open }: { open: boolean }): JSX.Element | null {
+  const inbox = useQuery(inboxQuery);
+  const count = open ? 0 : unseen(inbox.data?.items ?? [], seenAt());
+  return count === 0 ? null : (
+    <>
+      <Count count={count} />
+      <span className="sr-only">{`, ${unseenLabel(count)}`}</span>
+    </>
+  );
+}
+
 /**
  * The bell of the menu on a computer (L07-15), beside the brand (maquette du 10/12): the notifications have a place of
  * their own in the shell, lit on their page, with what came since the last visit on its corner. The phone keeps them in « Plus » or Moi.
@@ -34,7 +61,7 @@ export function NotificationBell({ open }: { open: boolean }): JSX.Element {
     setSeen(now);
   }, [open, inbox.data]);
   const count = open ? 0 : unseen(inbox.data?.items ?? [], seen);
-  const label = `${String(count)} ${count > 1 ? 'nouvelles notifications' : 'nouvelle notification'}`;
+  const label = unseenLabel(count);
   return (
     <Link
       to="/notifications"
@@ -45,11 +72,7 @@ export function NotificationBell({ open }: { open: boolean }): JSX.Element {
       aria-label={count === 0 ? 'Notifications' : `Notifications, ${label}`}
     >
       <NavIcon name="bell" />
-      {count === 0 ? null : (
-        <span className="nv-count nv-rail__count" aria-hidden="true" title={label}>
-          {count > 99 ? '99+' : count}
-        </span>
-      )}
+      <Count count={count} />
     </Link>
   );
 }

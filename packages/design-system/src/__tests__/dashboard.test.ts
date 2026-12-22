@@ -16,7 +16,7 @@ describe('ringDash', () => {
 });
 
 describe('funnelSteps', () => {
-  it('gives each step its width against the first and its pass rate from the step before', () => {
+  it('gives each step its width against the largest and its pass rate from the step before', () => {
     const { steps } = funnelSteps([200, 150, 60]);
     expect(steps.map((s) => s.width)).toEqual([100, 75, 30]);
     expect(steps.map((s) => s.rate)).toEqual([null, 75, 40]);
@@ -36,7 +36,8 @@ describe('funnelSteps', () => {
   it('says no rate for a step larger than the one before: not the same fans', () => {
     const { steps } = funnelSteps([1, 20, 14, 0]);
     expect(steps.map((s) => s.rate)).toEqual([null, null, 70, 0]);
-    expect(steps.map((s) => s.width)).toEqual([100, 100, 100, 0]);
+    expect(steps.map((s) => s.width)).toEqual([5, 100, 70, 0]);
+    expect(funnelSteps([0, 0]).steps.map((s) => s.width)).toEqual([0, 0]);
     expect(funnelSteps([0, 3]).steps[1]?.rate).toBeNull();
   });
 

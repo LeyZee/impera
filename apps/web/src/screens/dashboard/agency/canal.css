@@ -30,7 +30,7 @@
 }
 .cnl-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--nv-card-gap);
 }
 /* Nothing waits: the month takes the whole width. */
@@ -43,30 +43,45 @@
   gap: var(--nv-card-gap);
 }
 
-/* ── The hero: the figure in ink on its own ground, the facts at its right, the curve under them. */
+/* ── The hero: the figure in ink on the sky, the facts at its right (`figures/quay` draws the light and the water). */
+/* Beside a longer « À toi », its plate runs on under the axis: no hole in the row. */
 .cnl-hero {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   min-width: 0;
+  border-radius: var(--nv-radius-card);
   overflow: hidden;
+  background: var(--nv-plate);
+}
+.cnl-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--nv-plate-edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.cnl-hero > .quay {
+  border-radius: 0;
+}
+.cnl-hero > .quay::after {
+  display: none;
 }
 .cnl-hero__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--nv-space-6);
-  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-3);
-  color: var(--nv-ink-muted);
 }
 .cnl-hero__figure {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
 }
 .cnl-hero__value {
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  letter-spacing: var(--nv-text-hero-tracking);
+  font-size: var(--quay-figure);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -110,7 +125,7 @@
 }
 .cnl-hero__note {
   margin: 0;
-  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  padding: var(--nv-space-2) var(--nv-space-8) var(--nv-space-4);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
@@ -284,6 +299,7 @@
   min-width: 0;
 }
 .cnl-now__name {
+  white-space: nowrap;
   font-size: var(--nv-text-callout);
   font-weight: 500;
 }
@@ -350,6 +366,13 @@
   }
 }
 @media (max-width: 720px) {
+  .cnl-hero {
+    overflow: visible;
+    background: none;
+  }
+  .cnl-hero::after {
+    display: none;
+  }
   .cnl-hero__head {
     flex-direction: column;
     gap: var(--nv-space-1);

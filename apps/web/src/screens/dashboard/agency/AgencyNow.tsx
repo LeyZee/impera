@@ -11,10 +11,11 @@ import { AgencySetupBlock } from '@/setup/SetupBlocks';
 import { useAgencySetup } from '@/setup/api';
 import { agencyLines, progressOf } from '@/setup/model';
 import { Icon } from '@/shell/Icon';
+import { useWeekLine, WeekDoor } from '@/weekly-review/WeekReadyCard';
 
 /**
- * What the agency runs now, in one strip of doors (« Le canal »): who is on post, the day's AI budget, and the setup
- * still to finish. Each says its state and opens where it is handled; one with nothing to say is left out.
+ * What the agency runs now, in one strip of doors (« Le canal »): who is on post, the day's AI budget, his week,
+ * and the setup still to finish. Each says its state and opens where it is handled; one with nothing to say is left out.
  */
 export function AgencyNow({
   agency,
@@ -26,6 +27,7 @@ export function AgencyNow({
 }): JSX.Element | null {
   const onDuty = useOnDuty(true).data;
   const steps = useAgencySetup(forOwner).data;
+  const week = useWeekLine(forOwner);
   const [open, setOpen] = useState(false);
   const id = useId();
   const budget = agency?.budget ?? null;
@@ -36,7 +38,7 @@ export function AgencyNow({
     steps.some((step) => step.blocking && step.state !== 'done')
       ? null
       : progressOf(agencyLines(steps));
-  if (onDuty === undefined && budget === null && setup === null) return null;
+  if (onDuty === undefined && budget === null && week === null && setup === null) return null;
   const budgetText = (
     <span className="cnl-now__text">
       <span className="cnl-now__name">Budget IA du jour</span>
@@ -66,6 +68,7 @@ export function AgencyNow({
         ) : (
           <div className="cnl-now__door">{budgetText}</div>
         )}
+        {week === null ? null : <WeekDoor line={week} />}
         {setup === null ? null : (
           <button
             type="button"

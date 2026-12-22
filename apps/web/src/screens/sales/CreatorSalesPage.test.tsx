@@ -75,6 +75,7 @@ const NO_EARNINGS = {
   latest: true,
   totals: [],
   lines: [],
+  days: [],
   linesOmitted: 0,
   refundsWithoutSale: 0,
 };

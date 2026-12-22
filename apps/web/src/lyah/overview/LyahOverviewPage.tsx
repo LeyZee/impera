@@ -5,8 +5,15 @@ import { useRef, useState, type JSX, type KeyboardEvent } from 'react';
 
 import { useLyahOverview } from './api';
 import {
+  bestNightWord,
+  conversationsWord,
+  creatorsWord,
+  cutsWord,
   fans,
+  GIVE,
   healthLine,
+  keptWord,
+  neverWorked,
   nightLabel,
   nightParts,
   nightRows,
@@ -16,30 +23,30 @@ import {
   RESPONDER_ORDER,
   ratioText,
   responderTotal,
+  salesQuay,
   shares,
+  teamWord,
 } from './view';
 
 import { CAUSE_LABELS } from '@/agent/causes';
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { useLyahCuts } from '@/lyah/cuts/api';
-import { cutCodeLines, judgedText } from '@/lyah/cuts/model';
+import { creatorToJudge, cutCodeLines, judgedText } from '@/lyah/cuts/model';
+import { Dig } from '@/screens/dashboard/agency/Dig';
+import { MissingLink } from '@/screens/dashboard/agency/LyahBand';
+import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import { lyahLinesOf, type CreatorLine } from '@/screens/dashboard/agency/creator-lines';
-import {
-  moodOf,
-  pillarLines,
-  stoppedOf,
-  stoppedVerdict,
-  TONE_CLASS,
-  type StoppedLyah,
-} from '@/screens/dashboard/agency/lyah-today';
+import { missingCount, missingOf, missingThing } from '@/screens/dashboard/agency/lyah-band';
+import { pillarLines, stoppedOf, TONE_CLASS, type StoppedLyah } from '@/screens/dashboard/agency/lyah-today';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
-import { Chevron } from '@/screens/dashboard/parts';
+import { CountUp } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
-import { Columns, Meter, Spark } from '@/shell/figures/figures';
+import { LyahName } from '@/shell/LyahName';
+import { Columns, Meter } from '@/shell/figures/figures';
+import { Quay, QuaySign } from '@/shell/figures/quay/Quay';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
-import { LyahMascot } from '@/shell/mascot/LyahMascot';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import './lyah-overview.css';
@@ -50,14 +57,14 @@ const AGENT = 'var(--nv-agent)';
 const INK = 'var(--nv-data-1)';
 
 /**
- * Lyah › Aperçu (maquette « moniteur de Lyah », « ok maquette moniteur », Charles 06/12): how she does over a night,
- * 7 or 30, at a glance. Her face and the server's verdict first, who answers the fans now, her five lights, her
- * nights (sales in ink, the AI's cost hatched in her violet), why she handed over, her against the chatters, each
- * creator, and the last 24 hours of calls. The owner's alone, as the route is. Read only.
+ * Lyah › Aperçu as « Le canal » draws it (maquette validée par Charles le 22/12): before her first night, her name on
+ * the water and what she lacks to start; then what she sold, her sales as the one lit curve, her five lights, who
+ * answers the fans now and why she hands over. The rest folds under « Pour creuser ». The owner's alone. Read only.
  */
 export function LyahOverviewPage(): JSX.Element {
-  const [period, setPeriod] = useState<LyahPeriod>('night');
+  const [period, setPeriod] = useState<LyahPeriod>('week');
   const overview = useLyahOverview(period);
+  const cuts = useLyahCuts(period);
   const tip = useFloatingTip();
   // What she does for each creator, as the menu's pill and the Dashboard say it: while she runs for none, no light
   // says green that nobody waits for her (recette finale 12/12, RF-10).
@@ -65,27 +72,35 @@ export function LyahOverviewPage(): JSX.Element {
   const creators = useCreators();
   const lines = lyahLinesOf(cards.data, creators.data, new Date());
   const stopped = stoppedOf(lines);
-  if (overview.isPending)
+  if (overview.isPending || cards.isPending)
     return (
       <Skeleton>
-        <SkeletonCard lines={2} />
-        <SkeletonCard lines={5} height={280} />
+        <SkeletonCard lines={2} height={372} />
+        <SkeletonCard lines={3} />
       </Skeleton>
     );
   if (overview.isError) return <Failure onRetry={() => void overview.refetch()} />;
   const data = overview.data;
+  if (stopped !== null && neverWorked(data))
+    return (
+      <div className="lyo">
+        <QuaySign name="Lyah">
+          <Lacks lines={lines} stopped={stopped} />
+        </QuaySign>
+        <Who data={data} />
+        <p className="lyo-quiet">Ses ventes, son coût et ses notes s’affichent dès sa première nuit.</p>
+      </div>
+    );
   return (
     <div className="lyo">
-      <Verdict data={data} stopped={stopped} period={period} onPeriod={setPeriod} />
+      <Sold data={data} period={period} onPeriod={setPeriod} />
+      {stopped === null ? null : <Lacks lines={lines} stopped={stopped} />}
       <Lights data={data} stopped={stopped} />
-      <Nights data={data} tip={tip} />
       <div className="lyo-pair">
+        <Who data={data} />
         <Handoffs data={data} />
-        <Team data={data} />
       </div>
-      <CutCounts period={period} />
-      <Creators data={data} lines={lines} />
-      <Health data={data} tip={tip} />
+      <Deeper data={data} cuts={cuts} lines={lines} tip={tip} />
       {tip.element}
     </div>
   );
@@ -139,121 +154,209 @@ function PeriodChoice({
   );
 }
 
-/** Her face, large, its mood following the lights (Charles 06/12), the server's sentence, and who answers now. */
-function Verdict({
+/** What she sold over the period, in ink, and what it cost, over her sales in her violet neon. */
+function Sold({
   data,
-  stopped,
   period,
   onPeriod,
 }: {
   data: LyahOverview;
-  /** She runs for no creator: her state says itself in place of the night's sentence, in its colour. */
-  stopped: StoppedLyah | null;
   period: LyahPeriod;
   onPeriod: (period: LyahPeriod) => void;
 }): JSX.Element {
-  const { summary, responders } = data;
-  const total = responderTotal(responders);
-  const verdict =
-    stopped === null
-      ? {
-          tone: summary.state,
-          text: summary.headline,
-          mood: moodOf(summary.state),
-          calm: summary.state === 'ok',
-        }
-      : stoppedVerdict(stopped);
+  const { summary } = data;
+  const kept = keptWord(summary);
+  const quay = salesQuay(data, ZONE);
   return (
-    <section className="nv-plate nv-plate--pad lyo-verdict" aria-labelledby="lyo-verdict-title">
-      {/* Decoration: the sentence beside her says her state. Shown whatever « Visage de Lyah » says (06/12). */}
-      <LyahMascot mood={verdict.mood} calm={verdict.calm} className="lyo-verdict__face" />
-      <div className="lyo-verdict__body">
-        <h2 className="nv-h2 lyo-verdict__headline" id="lyo-verdict-title">
-          <span
-            className={`nv-dot${verdict.tone === null ? '' : ` ${TONE_CLASS[verdict.tone]}`}`}
-            aria-hidden="true"
-          />
-          {verdict.text}
-        </h2>
-        <dl className="lyo-verdict__figs">
-          <div>
-            <dt>Conversations</dt>
-            <dd className="nv-num">{frNumber(summary.conversations)}</dd>
-          </div>
-          <div>
-            <dt>Ventes de Lyah</dt>
-            <dd className="nv-num">{euros(summary.salesMinor)}</dd>
-          </div>
-          <div>
-            <dt>Coût IA</dt>
-            <dd className="nv-num">{euros(summary.aiCostMinor)}</dd>
-          </div>
-          <div>
-            <dt>Rendement</dt>
-            <dd className="nv-num">{ratioText(summary.salesPerAiEuro)}</dd>
-          </div>
-        </dl>
-        <div className="lyo-who" aria-label="Qui répond maintenant aux fans de la période">
-          <span className="lyo-who__title">Qui répond maintenant</span>
-          {total === 0 ? (
-            <span className="lyo-who__none">Aucun fan n’a écrit sur la période.</span>
-          ) : (
-            <ul className="lyo-who__list">
-              {RESPONDER_ORDER.map((key) => (
-                <li key={key} className="lyo-who__item" data-who={key}>
-                  <span className="lyo-who__label">{RESPONDER_LABELS[key]}</span>
-                  <span className="nv-num">{fans(responders[key])}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {responders.nobody > 0 ? (
-            <Link to="/suivi" className="nv-btn nv-btn--plain nv-btn--sm lyo-who__act">
-              Voir qui attend
-              <Chevron className="lyo-chev" />
-            </Link>
-          ) : null}
+    <Quay
+      {...quay.drawing}
+      before={null}
+      format={euros}
+      tone="agent"
+      phone="bleed"
+      more={(index) => {
+        const night = quay.nights[index];
+        return night === undefined
+          ? []
+          : [
+              ['Cette nuit-là', euros(night.salesMinor)],
+              ['Coût IA', euros(night.aiCostMinor)],
+            ];
+      }}
+    >
+      <div className="lyo-sold">
+        <div className="lyo-sold__figure">
+          <h2 className="nv-h3 lyo-sold__title">
+            <LyahName /> <span className="lyo-sold__what">a vendu</span>
+          </h2>
+          <CountUp className="lyo-sold__value" value={summary.salesMinor} format={wholeEuros} />
+        </div>
+        <div className="lyo-sold__facts">
+          <PeriodChoice period={period} onPeriod={onPeriod} />
+          <p>
+            <b>{kept.cost}</b>
+            {kept.kept}
+          </p>
+          <p>{conversationsWord(summary.conversations)}</p>
         </div>
       </div>
-      <PeriodChoice period={period} onPeriod={onPeriod} />
+    </Quay>
+  );
+}
+
+/** What she waits for, a line each with its gesture, the first one lit; a pause or an outage says itself alone. */
+function Lacks({ lines, stopped }: { lines: readonly CreatorLine[]; stopped: StoppedLyah }): JSX.Element {
+  const missing = missingOf(lines);
+  return (
+    <section className="nv-plate lyo-lacks" aria-labelledby="lyo-lacks-title">
+      <h2 className="nv-h3" id="lyo-lacks-title">
+        {missing.length === 0 ? stopped.text : `${missingCount(missing)} pour prendre la nuit`}
+      </h2>
+      {missing.length === 0 ? null : (
+        <ul className="lyo-lacks__list">
+          {missing.map((one, i) => {
+            const thing = missingThing(one);
+            const verb = GIVE[one.what];
+            return (
+              <li key={`${one.creatorId} ${one.what}`} className="lyo-lacks__line">
+                <span>{thing}</span>
+                <MissingLink
+                  missing={one}
+                  className={`nv-btn ${i === 0 ? 'nv-btn--neon' : 'nv-btn--soft'} lyo-lacks__act`}
+                  label={`${verb} : ${thing}`}
+                >
+                  {verb}
+                </MissingLink>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
 
-/** Her five lights; Vend and Rentable carry their nights' curve, the others have no series yet. */
-function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | null }): JSX.Element {
-  const lines = pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped);
-  const sales = data.nights.map((night) => night.salesMinor);
-  const ratios = data.nights.map((night) =>
-    night.aiCostMinor === 0 ? 0 : night.salesMinor / night.aiCostMinor,
+/** Who answers the period's fans now; nobody is the one to act on, in the urgencies' red. */
+function Who({ data }: { data: LyahOverview }): JSX.Element {
+  const { responders } = data;
+  const alone = responders.nobody;
+  return (
+    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-who-title">
+      <h2 className="nv-h3" id="lyo-who-title">
+        Qui répond maintenant
+      </h2>
+      {responderTotal(responders) === 0 ? (
+        <p className="lyo-quiet">Aucun fan n’a écrit sur la période.</p>
+      ) : (
+        <>
+          <dl className="lyo-who">
+            {RESPONDER_ORDER.map((key) => (
+              <div key={key} data-who={key} data-some={responders[key] > 0 ? 'yes' : 'no'}>
+                <dt>{RESPONDER_LABELS[key]}</dt>
+                <dd className="nv-num">{frNumber(responders[key])}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link to="/suivi" className="nv-btn nv-btn--soft nv-btn--sm lyo-who__act">
+            {alone === 0
+              ? 'Ouvrir Messages'
+              : alone === 1
+                ? 'Voir le fan sans personne'
+                : `Voir les ${frNumber(alone)} fans sans personne`}
+          </Link>
+        </>
+      )}
+    </section>
   );
-  const curve: Partial<Record<string, readonly number[]>> = { sells: sales, profitable: ratios };
+}
+
+/** Her five lights: five plates on a computer, one plate of five lines on a phone. */
+function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | null }): JSX.Element {
   return (
     <ul className="lyo-lights" aria-label="Ses cinq voyants">
-      {lines.map((line, i) => {
-        const values = curve[line.key];
-        return (
-          <li
-            key={line.key}
-            className="nv-plate nv-plate--pad lyo-light nv-enter"
-            style={{ '--nv-i': i }}
-            data-read={line.tone === null ? 'no' : 'yes'}
-          >
-            <span className="lyo-light__label">
-              <span
-                className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
-                aria-hidden="true"
-              />
-              {line.label}
-            </span>
-            <span className="lyo-light__value nv-num">{line.value}</span>
-            {values === undefined || line.tone === null ? null : (
-              <Spark values={values} tone="up" colour={line.key === 'sells' ? INK : AGENT} />
-            )}
-          </li>
-        );
-      })}
+      {pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped).map((line) => (
+        <li key={line.key} className="lyo-light" data-read={line.tone === null ? 'no' : 'yes'}>
+          <span className="lyo-light__label">
+            <span
+              className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
+              aria-hidden="true"
+            />
+            {line.label}
+          </span>
+          <span className="lyo-light__value nv-num">{line.value}</span>
+        </li>
+      ))}
     </ul>
+  );
+}
+
+/** Everything else, each on one line that already answers, opened on demand. */
+function Deeper({
+  data,
+  cuts,
+  lines,
+  tip,
+}: {
+  data: LyahOverview;
+  cuts: ReturnType<typeof useLyahCuts>;
+  lines: readonly CreatorLine[];
+  tip: FloatingTip;
+}): JSX.Element {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-deeper-title">
+      <h2 className="nv-h3" id="lyo-deeper-title">
+        Pour creuser
+      </h2>
+      <Dig
+        opened={opened}
+        onToggle={(key, open) => {
+          setOpened((before) => {
+            const next = new Set(before);
+            if (open) next.add(key);
+            else next.delete(key);
+            return next;
+          });
+        }}
+        items={[
+          {
+            key: 'nuits',
+            title: 'Nuit par nuit',
+            answer: bestNightWord(data.nights, ZONE),
+            silent: 'ses nuits',
+            body: () => <Nights data={data} tip={tip} />,
+          },
+          {
+            key: 'creatrices',
+            title: 'Par créatrice',
+            answer: creatorsWord(data.creators),
+            silent: 'ses créatrices',
+            body: () => <Creators data={data} lines={lines} />,
+          },
+          {
+            key: 'equipe',
+            title: 'Face aux chatteurs',
+            answer: teamWord(data.team),
+            silent: 'son travail face aux chatteurs',
+            body: () => <Team data={data} />,
+          },
+          {
+            key: 'coupures',
+            title: 'Ses coupures',
+            answer: cuts.isError ? 'lecture impossible' : cutsWord(cuts.data?.byCode),
+            silent: 'ses coupures',
+            body: () => <CutCounts cuts={cuts} />,
+          },
+          {
+            key: 'sante',
+            title: 'Santé technique',
+            answer: healthLine(data.health),
+            silent: 'sa santé technique',
+            body: () => <Health data={data} tip={tip} />,
+          },
+        ]}
+      />
+    </section>
   );
 }
 
@@ -271,28 +374,23 @@ function Nights({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const every = data.nights.length > 14 ? 5 : 2;
   return (
-    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-nights-title">
-      <header className="lyo-card__head">
-        <h2 className="nv-h3" id="lyo-nights-title">
-          Ventes et coût, nuit par nuit
-        </h2>
-        <ul className="nv-keys lyo-legend" aria-hidden="true">
+    <div className="lyo-card">
+      <ul className="nv-keys lyo-legend" aria-hidden="true">
+        <li>
+          <span className="nv-key" style={{ '--_c': INK }} />
+          Ventes de Lyah
+        </li>
+        <li>
+          <span className="nv-key lyo-key--hatched" style={{ '--_c': AGENT }} />
+          dont coût IA
+        </li>
+        {data.nights.some((night) => night.capHit) ? (
           <li>
-            <span className="nv-key" style={{ '--_c': INK }} />
-            Ventes de Lyah
+            <span className="lyo-cap" />
+            plafond atteint
           </li>
-          <li>
-            <span className="nv-key lyo-key--hatched" style={{ '--_c': AGENT }} />
-            dont coût IA
-          </li>
-          {data.nights.some((night) => night.capHit) ? (
-            <li>
-              <span className="lyo-cap" />
-              plafond atteint
-            </li>
-          ) : null}
-        </ul>
-      </header>
+        ) : null}
+      </ul>
       <div className="lyo-nights">
         <Columns
           label={`Ventes de Lyah et coût de l’IA sur ${String(data.nights.length)} nuits : flèches pour passer d’une nuit à l’autre`}
@@ -327,13 +425,12 @@ function Nights({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
           ))}
         </ol>
       </div>
-    </section>
+    </div>
   );
 }
 
-/** Why she handed conversations over, most frequent first, as bars against the most frequent. */
+/** Why she handed conversations over, most frequent first. */
 function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
-  const most = Math.max(1, ...data.handoffs.map((one) => one.count));
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-handoffs-title">
       <h2 className="nv-h3" id="lyo-handoffs-title">
@@ -342,12 +439,11 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
       {data.handoffs.length === 0 ? (
         <p className="lyo-quiet">Aucun passage de main sur la période.</p>
       ) : (
-        <ul className="lyo-bars">
-          {data.handoffs.map((one, i) => (
-            <li key={one.cause} className="lyo-bar" style={{ '--nv-i': i }}>
-              <span className="lyo-bar__label">{CAUSE_LABELS[one.cause]}</span>
-              <Meter percent={(one.count / most) * 100} colour={AGENT} />
-              <span className="lyo-bar__value nv-num">{frNumber(one.count)}</span>
+        <ul className="lyo-why">
+          {data.handoffs.map((one) => (
+            <li key={one.cause} className="lyo-why__line">
+              <span>{CAUSE_LABELS[one.cause]}</span>
+              <span className="nv-num">{frNumber(one.count)}</span>
             </li>
           ))}
         </ul>
@@ -360,37 +456,13 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
  * Her cuts by guard over the period (ADR 0193 § 2): what the code cut most, and how many of them the owner judged
  * « bête » in À relire. A guard often dumb is one to tighten.
  */
-function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
-  const cuts = useLyahCuts(period);
-  // Its own read: while it loads or fails, the rest of the page stands and this card holds its place.
-  if (cuts.isPending)
-    return (
-      <Skeleton>
-        <SkeletonCard lines={3} />
-      </Skeleton>
-    );
-  if (cuts.isError)
-    return (
-      <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
-        <h2 className="nv-h3" id="lyo-cuts-title">
-          Ses coupures, par garde
-        </h2>
-        <Failure inline onRetry={() => void cuts.refetch()} />
-      </section>
-    );
+function CutCounts({ cuts }: { cuts: ReturnType<typeof useLyahCuts> }): JSX.Element {
+  if (cuts.data === undefined) return <Failure inline onRetry={() => void cuts.refetch()} />;
   const lines = cutCodeLines(cuts.data.byCode);
   const most = Math.max(1, ...lines.map((one) => one.cuts));
+  const toJudge = creatorToJudge(cuts.data.cuts, new Date());
   return (
-    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
-      <div className="lyo-card__head">
-        <h2 className="nv-h3" id="lyo-cuts-title">
-          Ses coupures, par garde
-        </h2>
-        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go">
-          Juger dans À relire
-          <Icon name="next" />
-        </Link>
-      </div>
+    <div className="lyo-card">
       {lines.length === 0 ? (
         <p className="lyo-quiet">Aucune coupure sur la période.</p>
       ) : (
@@ -410,7 +482,15 @@ function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
           })}
         </ul>
       )}
-    </section>
+      <Link
+        to="/lyah/a-relire"
+        search={toJudge === null ? {} : { creatrice: toJudge }}
+        className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go"
+      >
+        Juger dans À relire
+        <Icon name="next" />
+      </Link>
+    </div>
   );
 }
 
@@ -428,10 +508,7 @@ function Team({ data }: { data: LyahOverview }): JSX.Element {
     { key: 'sales', label: 'Ventes', ai: ai.salesMinor, human: human.salesMinor, text: euros },
   ];
   return (
-    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-team-title">
-      <h2 className="nv-h3" id="lyo-team-title">
-        Lyah face aux chatteurs
-      </h2>
+    <div className="lyo-card">
       <ul className="lyo-team">
         {rows.map((row) => {
           const [lyah] = shares(row.ai, row.human);
@@ -452,7 +529,7 @@ function Team({ data }: { data: LyahOverview }): JSX.Element {
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }
 
@@ -460,10 +537,7 @@ function Team({ data }: { data: LyahOverview }): JSX.Element {
 function Creators({ data, lines }: { data: LyahOverview; lines: readonly CreatorLine[] }): JSX.Element {
   const words = new Map(lines.map((line) => [line.creatorId, line.lyah] as const));
   return (
-    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-creators-title">
-      <h2 className="nv-h3" id="lyo-creators-title">
-        Par créatrice
-      </h2>
+    <div className="lyo-card">
       {data.creators.length === 0 ? (
         <p className="lyo-quiet">Aucune créatrice pour l’instant.</p>
       ) : (
@@ -493,7 +567,7 @@ function Creators({ data, lines }: { data: LyahOverview; lines: readonly Creator
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -527,38 +601,30 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
   return (
-    <details className="nv-plate nv-disclosure lyo-health">
-      <summary>
-        <span className="nv-disclosure__title">Santé technique, 24 heures</span>
-        <span className="nv-disclosure__sum">{healthLine(data.health)}</span>
-      </summary>
-      <div className="lyo-health__body">
-        <Columns
-          label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
-          top={top}
-          ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
-          columns={data.health.map((one, i) => {
-            const at = hour.format(new Date(one.from));
-            return {
-              key: one.from,
-              label: i % 6 === 0 ? at : '',
-              says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
-              parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
-              handlers: tip.bind(
-                {
-                  title: at,
-                  rows: [
-                    ['Appels', frNumber(one.calls)],
-                    ['En échec', frNumber(one.failed)],
-                    ['Modèle de secours', frNumber(one.fallback)],
-                  ],
-                },
-                { beside: true },
-              ),
-            };
-          })}
-        />
-      </div>
-    </details>
+    <Columns
+      label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
+      top={top}
+      ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
+      columns={data.health.map((one, i) => {
+        const at = hour.format(new Date(one.from));
+        return {
+          key: one.from,
+          label: i % 6 === 0 ? at : '',
+          says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
+          parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
+          handlers: tip.bind(
+            {
+              title: at,
+              rows: [
+                ['Appels', frNumber(one.calls)],
+                ['En échec', frNumber(one.failed)],
+                ['Modèle de secours', frNumber(one.fallback)],
+              ],
+            },
+            { beside: true },
+          ),
+        };
+      })}
+    />
   );
 }
