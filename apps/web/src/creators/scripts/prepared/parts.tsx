@@ -5,6 +5,7 @@ import type { EditorMedia } from './media';
 
 import { mediaKindLine } from '@/creators/vault/model';
 import { Preview, Sharp } from '@/creators/vault/parts';
+import { Icon } from '@/shell/Icon';
 
 /*
  * The small pieces of the editor: a media's tile (the platform's blur, the sharp small picture on a gesture), the
@@ -55,56 +56,15 @@ export function MediaTile({
 }
 
 export function SunIcon(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      width="15"
-      height="15"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="3" />
-      <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
-    </svg>
-  );
+  return <Icon name="day" />;
 }
 
 export function MoonIcon(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      width="15"
-      height="15"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z" />
-    </svg>
-  );
+  return <Icon name="night" />;
 }
 
 export function ChevronIcon(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 6l4 4 4-4" />
-    </svg>
-  );
+  return <Icon name="expand" />;
 }
 
 /**

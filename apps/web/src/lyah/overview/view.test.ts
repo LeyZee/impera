@@ -6,6 +6,7 @@ import {
   keptWord,
   nightParts,
   nightRows,
+  callsLine,
   ratioText,
   responderTotal,
   salesQuay,
@@ -17,7 +18,8 @@ const plain = (text: string): string => text.replace(/[\u00a0\u202f]/gu, ' ');
 
 describe('Lyah › Aperçu, the words', () => {
   it('says the yield of a euro of AI, and nothing before any spend', () => {
-    expect(plain(ratioText(12.5))).toBe('12,5 € pour 1 €');
+    expect(plain(ratioText(36.8))).toBe('37 € pour 1 €');
+    expect(plain(ratioText(0.4))).toBe('0,4 € pour 1 €');
     expect(ratioText(null)).toBe('rien dépensé');
   });
 
@@ -55,9 +57,11 @@ describe('Lyah › Aperçu, the words', () => {
       failed,
       fallback,
     });
-    expect(healthLine([hour(0)])).toBe('Aucun appel depuis 24 heures');
-    expect(healthLine([hour(68), hour(2)])).toBe('70 appels en 24 h, aucun échec');
-    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels en 24 h, 1 échec, 2 en secours');
+    expect(healthLine([hour(0)])).toBe('Aucun appel en 24\u00a0h');
+    expect(healthLine([hour(68), hour(2)])).toBe('Aucun échec en 24\u00a0h');
+    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('1 échec en 24\u00a0h');
+    expect(callsLine([hour(68), hour(2)])).toBe('70 appels');
+    expect(callsLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels, dont 2 en secours');
   });
 
   it('says what is left once the AI is paid, never a loss dressed as a gain', () => {

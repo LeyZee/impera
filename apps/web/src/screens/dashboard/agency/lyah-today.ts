@@ -43,7 +43,7 @@ function valueOf(key: LyahPillarKey, value: number | null, sold: number | null):
     case 'sells':
       return sold === null ? euros(n) : `${frNumber(sold)} ${sold === 1 ? 'vente' : 'ventes'}`;
     case 'profitable':
-      return `${frNumber(value, { maximumFractionDigits: 1 })} € pour 1 €`;
+      return `${frNumber(value, { maximumFractionDigits: value < 10 ? 1 : 0 })} € pour 1 €`;
     case 'pleases':
       return frNumber(n);
     case 'safe':

@@ -109,3 +109,7 @@ export function progressOf(progress: CreatorProgress): ProgressView {
     rows,
   };
 }
+
+/** Nothing asked and nothing done all week: the rings would be seven empty circles (audit du 21/12). */
+export const isQuiet = (view: ProgressView): boolean =>
+  view.rows.length === 0 && view.days.every((day) => day.asked === 0 && day.done === 0 && day.extra === 0);

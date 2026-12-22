@@ -39,7 +39,7 @@ describe('« Lyah aujourd’hui »', () => {
       '1 fan attend Lyah',
       '12,50 €',
       'rien dépensé',
-      '12,3 € pour 1 €',
+      '12 € pour 1 €',
     ]);
   });
 

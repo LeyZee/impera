@@ -26,11 +26,11 @@ export const PERIODS: readonly { readonly value: LyahPeriod; readonly label: str
   { value: 'month', label: '30 nuits' },
 ];
 
-/** « 12,5 € pour 1 € », as the light Rentable says it; nothing to say before any spend. */
+/** « 37 € pour 1 € », as the light Rentable says it; a decimal under 10 €, where rounding would lie (« 0,4 € »). */
 export function ratioText(salesPerAiEuro: number | null): string {
   return salesPerAiEuro === null
     ? 'rien dépensé'
-    : `${frNumber(salesPerAiEuro, { maximumFractionDigits: 1 })}\u00a0€ pour 1\u00a0€`;
+    : `${frNumber(salesPerAiEuro, { maximumFractionDigits: salesPerAiEuro < 10 ? 1 : 0 })}\u00a0€ pour 1\u00a0€`;
 }
 
 /** « lun. 7 déc. », the evening a night starts, in the agency's clock. */
@@ -91,17 +91,21 @@ export function shares(a: number, b: number): readonly [number, number] {
   return total === 0 ? [0, 0] : [a / total, b / total];
 }
 
-/** The last 24 hours in a line: « 70 appels, aucun échec »; the fallback model only when it served. */
+/** The last 24 hours in a line that fits a phone: « Aucun échec en 24 h »; the calls are in `callsLine`. */
 export function healthLine(health: LyahOverview['health']): string {
-  const calls = health.reduce((total, hour) => total + hour.calls, 0);
+  if (health.every((hour) => hour.calls === 0)) return 'Aucun appel en 24\u00a0h';
   const failed = health.reduce((total, hour) => total + hour.failed, 0);
+  if (failed === 0) return 'Aucun échec en 24\u00a0h';
+  return `${frNumber(failed)} ${failed === 1 ? 'échec' : 'échecs'} en 24\u00a0h`;
+}
+
+/** Under the line, over the hours: « 70 appels, dont 2 en secours »; the fallback model only when it served. */
+export function callsLine(health: LyahOverview['health']): string {
+  const calls = health.reduce((total, hour) => total + hour.calls, 0);
   const fallback = health.reduce((total, hour) => total + hour.fallback, 0);
-  if (calls === 0) return 'Aucun appel depuis 24 heures';
-  const failures = failed === 0 ? 'aucun échec' : `${frNumber(failed)} ${failed === 1 ? 'échec' : 'échecs'}`;
   return [
-    `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'} en 24 h`,
-    failures,
-    ...(fallback === 0 ? [] : [`${frNumber(fallback)} en secours`]),
+    `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'}`,
+    ...(fallback === 0 ? [] : [`dont ${frNumber(fallback)} en secours`]),
   ].join(', ');
 }
 

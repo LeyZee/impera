@@ -102,7 +102,7 @@
 .smp-row__name {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .smp-row__label {
@@ -151,7 +151,7 @@
 .smp-unit {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .smp-unit__label {
@@ -204,7 +204,7 @@
 }
 
 .smp-add {
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 
 /* The calculator: what is asked on the left, the price on the right, one large figure. */
@@ -228,7 +228,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-space-5);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
 }
 .smp-calc__total {
   margin: 0;
@@ -247,7 +247,7 @@
 .smp-calc__lines {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   margin: var(--nv-space-2) 0 0;
   padding: var(--nv-space-3) 0 0;
   list-style: none;

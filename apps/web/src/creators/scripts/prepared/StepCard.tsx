@@ -16,6 +16,8 @@ import { conditionLabel, parsePrice, priceLabel, priceText, stepKind } from './m
 import { ChevronIcon, MediaTile, RemoveButton } from './parts';
 import { hasTexts, textsSource, type BranchTextsControl, type TextField } from './texts';
 
+import { Icon } from '@/shell/Icon';
+
 /** What a step card asks of the editor: every change goes up as a new content, saved by the editor. */
 export interface StepActions {
   readonly onBranch: (key: string, change: (branch: PreparedBranch) => PreparedBranch) => void;
@@ -523,7 +525,7 @@ function TextsRow({
           ) : (
             <>
               <span className="se-gen__spark" aria-hidden="true">
-                ✦
+                <Icon name="lyah" />
               </span>
               {hasTexts(branch) ? 'Réécrire les textes' : 'Écrire les textes'}
             </>

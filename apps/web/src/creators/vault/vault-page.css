@@ -28,7 +28,7 @@
 .vp-sum {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .vp-sum__line {
   margin: 0;
@@ -41,7 +41,7 @@
   position: relative;
   display: block;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--nv-radius-full);
   background: var(--nv-fill-track);
   overflow: hidden;
 }
@@ -58,8 +58,8 @@
 .vp-meter {
   display: block;
   height: 4px;
-  margin-top: 8px;
-  border-radius: 999px;
+  margin-top: var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
   background: var(--nv-fill-track);
   overflow: hidden;
 }
@@ -92,7 +92,7 @@
   top: var(--nv-space-4);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   max-height: calc(100dvh - 2 * var(--nv-space-4));
   min-width: 0;
 }
@@ -101,15 +101,15 @@
   justify-content: space-between;
   margin: 0;
   /* On the column of the folders' ticks, its count on their right edge. */
-  padding: 0 8px 0 2px;
+  padding: 0 var(--nv-space-2) 0 var(--nv-space-1);
 }
 .vp-rail__list {
   margin: 0;
-  padding: 2px;
+  padding: var(--nv-space-1);
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -119,8 +119,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-radius: var(--nv-radius-sm);
+  gap: var(--nv-space-1);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-fast) var(--vp-ease);
   animation: nv-materialize var(--nv-dur-slow) var(--nv-ease-spring) both;
 }
@@ -139,12 +139,12 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   min-height: 52px;
   margin: 0;
-  padding: 6px 8px;
+  padding: var(--nv-space-2) var(--nv-space-2);
   border: 0;
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -163,7 +163,7 @@
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--nv-radius-card);
   overflow: hidden;
   background: var(--nv-glass-fill-strong);
   color: var(--nv-ink-faint);
@@ -200,7 +200,7 @@
 .vp-folder__name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
   font-weight: 600;
   font-size: var(--nv-text-callout);
@@ -262,7 +262,7 @@
 .vp-pane__name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .vp-pane__name > span:last-child {
@@ -276,10 +276,10 @@
 .vp-pane__name:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--nv-radius-control);
 }
 .vp-pane__line {
-  margin: 2px 0 0;
+  margin: var(--nv-space-1) 0 0;
 }
 .vp-pane__actions {
   display: flex;
@@ -289,7 +289,7 @@
 .vp-select {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--nv-space-2);
 }
 .vp-back {
   display: none;
@@ -304,7 +304,7 @@
 }
 .vp-filters__chips {
   display: flex;
-  gap: 6px;
+  gap: var(--nv-space-2);
   flex-wrap: wrap;
 }
 .vp-all {
@@ -396,7 +396,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .vp-face {
   position: absolute;
@@ -479,7 +479,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--nv-radius-full);
   background: var(--vp-scrim);
   color: var(--vp-on-media);
   backdrop-filter: blur(6px);
@@ -542,8 +542,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--nv-space-3);
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
@@ -555,7 +555,7 @@
 .vp-rest__go {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   flex: none;
 }
 .vp-rest__go svg {
@@ -568,7 +568,7 @@
   stroke-linejoin: round;
 }
 .vp-dialog__left--plain {
-  gap: 8px;
+  gap: var(--nv-space-2);
   margin-bottom: var(--nv-space-4);
   font-size: var(--nv-text-callout);
   color: var(--nv-ink);
@@ -586,13 +586,13 @@
   pointer-events: none;
 }
 .vp-bar.nv-plate {
-  --_radius: var(--nv-radius-lg);
+  --_radius: var(--nv-radius-card);
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-2);
   max-width: 100%;
-  padding: 10px 10px 10px var(--nv-plate-pad);
+  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-3) var(--nv-plate-pad);
   /* Near opaque: the captions of the grid it floats over never read through it (Nuit as Jour). */
   background: color-mix(in srgb, var(--nv-abyss) 96%, transparent);
   box-shadow:
@@ -634,14 +634,14 @@
 .vp-bar__actions .nv-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--nv-space-2);
 }
 .vp-describe .vp-icon {
   color: var(--nv-agent);
 }
 .vp-describe__cost {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
   /* On the neon button: a pale wash of its own ink, readable by day as by night. */
   background: color-mix(in srgb, currentColor 20%, transparent);
   color: inherit;
@@ -660,14 +660,14 @@
 .vp-progress {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 240px;
   padding-right: var(--nv-space-2);
 }
 .vp-progress__line {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
 }
@@ -675,7 +675,7 @@
   color: var(--nv-agent);
 }
 .vp-progress .vp-meter {
-  margin-top: 4px;
+  margin-top: var(--nv-space-1);
 }
 
 /* ───────────── « Décrire par IA »: the count and the cost before anything starts ───────────── */
@@ -685,7 +685,7 @@
 }
 .vp-dialog__skeleton {
   min-height: 112px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
 }
 .vp-dialog__figures {
   display: grid;
@@ -695,9 +695,9 @@
 .vp-dialog__figure {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
   font-size: var(--nv-text-footnote);
@@ -708,7 +708,7 @@
 .vp-dialog__value {
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .vp-dialog__over {
@@ -720,7 +720,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
@@ -728,7 +728,7 @@
   margin: 0;
 }
 .tm-dialog__foot .vp-icon {
-  margin-right: 6px;
+  margin-right: var(--nv-space-2);
 }
 
 /* The sheet's state line: imported or not, its description. */
@@ -741,10 +741,10 @@
 .vp-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--nv-space-1);
   height: var(--nv-pill-info);
-  padding: 0 10px;
-  border-radius: 999px;
+  padding: 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-full);
   background: var(--nv-glass-fill-strong);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-caption);
@@ -844,7 +844,7 @@
     appearance: none;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--nv-space-2);
     flex: 0 0 100%;
     margin: 0 0 -4px;
     padding: 0;
@@ -862,7 +862,7 @@
   }
   .vp-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--nv-space-3) 10px;
+    gap: var(--nv-space-3) var(--nv-space-3);
     /* The last captions clear the bar once it has come to rest under them. */
     padding-bottom: var(--nv-space-5);
   }
@@ -872,7 +872,7 @@
   /* One surface, opaque, as tall as what it holds: the count and « Retirer » on a line, each action under it. */
   .vp-bar.nv-plate {
     width: 100%;
-    padding: 10px;
+    padding: var(--nv-space-3);
     background: var(--nv-abyss);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -888,7 +888,7 @@
   .vp-bar__count {
     grid-area: 1 / 1;
     align-self: center;
-    padding-left: 6px;
+    padding-left: var(--nv-space-2);
   }
   .vp-bar__remove {
     grid-area: 1 / 2;
@@ -902,7 +902,7 @@
   }
   .vp-progress {
     min-width: 0;
-    padding: 2px 6px;
+    padding: var(--nv-space-1) var(--nv-space-2);
   }
   .vp-all {
     margin-left: 0;
@@ -917,164 +917,7 @@
   }
 }
 
-/* ───────────── Nothing in Impera yet: the vault's picture, its title, one neon ───────────── */
-
-.vp-empty-start .nv-empty__icon {
-  width: 176px;
-  height: auto;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.vp-art {
-  /* Her photos' paper and their hills' shade: the same white and shade by day and by night. */
-  --vp-art-paper: #fff;
-  --vp-art-shade: rgba(12, 10, 16, 0.32);
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-/* Its lines: the theme's ink, a little rounder than a pictogram's. */
-.vp-art__lid,
-.vp-art__body,
-.vp-art__rim,
-.vp-art__frame,
-.vp-art__lock {
-  stroke: var(--nv-ink);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-.vp-art__ground {
-  fill: var(--nv-ink);
-  opacity: 0.1;
-}
-.vp-art__lid {
-  fill: color-mix(in srgb, var(--nv-neon) 14%, var(--nv-surface-raised));
-}
-.vp-art__strap {
-  fill: none;
-  stroke: color-mix(in srgb, var(--nv-ink) 30%, transparent);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-.vp-art__stop-lid-bottom {
-  stop-color: color-mix(in srgb, var(--nv-neon) 55%, var(--nv-surface-raised));
-}
-.vp-art__stop-lid-top {
-  stop-color: color-mix(in srgb, var(--nv-agent) 22%, var(--nv-surface-raised));
-}
-.vp-art__stop-ray {
-  stop-color: var(--nv-neon);
-  stop-opacity: 0.32;
-}
-.vp-art__rays {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: vp-glow 3.6s var(--nv-ease-in-out) infinite;
-}
-.vp-art__stop-light {
-  stop-color: var(--nv-neon);
-  stop-opacity: 0.55;
-}
-.vp-art__stop-clear {
-  stop-color: var(--nv-agent);
-  stop-opacity: 0;
-}
-.vp-art__light {
-  transform-box: fill-box;
-  transform-origin: 50% 70%;
-  animation: vp-glow 3.6s var(--nv-ease-in-out) infinite;
-}
-.vp-art__stop-inside-top {
-  stop-color: color-mix(in srgb, var(--nv-neon) 70%, var(--nv-void));
-}
-.vp-art__stop-inside-bottom {
-  stop-color: var(--nv-void);
-}
-.vp-art__stop-body-top {
-  stop-color: color-mix(in srgb, var(--nv-neon) 26%, var(--nv-surface-raised));
-}
-.vp-art__stop-body-bottom {
-  stop-color: color-mix(in srgb, var(--nv-agent) 18%, var(--nv-surface-raised));
-}
-.vp-art__rim {
-  fill: color-mix(in srgb, var(--nv-neon) 34%, var(--nv-surface-raised));
-}
-.vp-art__lock {
-  fill: var(--nv-neon);
-}
-.vp-art__keyhole {
-  fill: var(--nv-void);
-}
-/* Her photos: white frames, a sky of the theme's colours, a sun, hills. */
-.vp-art__frame {
-  fill: var(--vp-art-paper);
-}
-.vp-art__sky--a {
-  fill: color-mix(in srgb, var(--nv-warning) 55%, var(--nv-neon));
-}
-.vp-art__sky--b {
-  fill: color-mix(in srgb, var(--nv-neon) 70%, var(--nv-agent));
-}
-.vp-art__sky--c {
-  fill: color-mix(in srgb, var(--nv-agent) 80%, var(--vp-art-paper));
-}
-.vp-art__sun {
-  fill: var(--vp-art-paper);
-  opacity: 0.9;
-}
-.vp-art__hill {
-  fill: var(--vp-art-shade);
-}
-.vp-art__photo {
-  animation: vp-rise 3.6s var(--nv-ease-in-out) infinite;
-}
-.vp-art__photo--a {
-  animation-delay: -1.2s;
-}
-.vp-art__photo--c {
-  animation-delay: -2.4s;
-}
-.vp-art__spark {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: vp-twinkle 2.8s var(--nv-ease-in-out) infinite;
-}
-.vp-art__spark--a {
-  fill: var(--nv-warning);
-}
-.vp-art__spark--b {
-  fill: var(--nv-agent);
-  animation-delay: -0.9s;
-}
-.vp-art__spark--c {
-  fill: var(--nv-neon);
-  animation-delay: -1.8s;
-}
-@keyframes vp-rise {
-  50% {
-    translate: 0 -4px;
-  }
-}
-@keyframes vp-glow {
-  50% {
-    opacity: 0.7;
-    scale: 0.94;
-  }
-}
-@keyframes vp-twinkle {
-  50% {
-    scale: 0.6;
-    opacity: 0.55;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .vp-art__rays,
-  .vp-art__photo,
-  .vp-art__light,
-  .vp-art__spark,
   .vp-folder,
   .vp-pane,
   .vp-cell,

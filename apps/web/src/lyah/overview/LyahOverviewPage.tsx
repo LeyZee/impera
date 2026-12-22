@@ -11,6 +11,7 @@ import {
   cutsWord,
   fans,
   GIVE,
+  callsLine,
   healthLine,
   keptWord,
   neverWorked,
@@ -593,30 +594,33 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
   return (
-    <Columns
-      label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
-      top={top}
-      ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
-      columns={data.health.map((one, i) => {
-        const at = hour.format(new Date(one.from));
-        return {
-          key: one.from,
-          label: i % 6 === 0 ? at : '',
-          says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
-          parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
-          handlers: tip.bind(
-            {
-              title: at,
-              rows: [
-                ['Appels', frNumber(one.calls)],
-                ['En échec', frNumber(one.failed)],
-                ['Modèle de secours', frNumber(one.fallback)],
-              ],
-            },
-            { beside: true },
-          ),
-        };
-      })}
-    />
+    <>
+      <p className="lyo-quiet">{callsLine(data.health)}</p>
+      <Columns
+        label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
+        top={top}
+        ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
+        columns={data.health.map((one, i) => {
+          const at = hour.format(new Date(one.from));
+          return {
+            key: one.from,
+            label: i % 6 === 0 ? at : '',
+            says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
+            parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
+            handlers: tip.bind(
+              {
+                title: at,
+                rows: [
+                  ['Appels', frNumber(one.calls)],
+                  ['En échec', frNumber(one.failed)],
+                  ['Modèle de secours', frNumber(one.fallback)],
+                ],
+              },
+              { beside: true },
+            ),
+          };
+        })}
+      />
+    </>
   );
 }

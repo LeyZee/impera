@@ -20,8 +20,9 @@ import { LeaveConfirm } from '@/creators/LeaveConfirm';
 import { useCreators } from '@/creators/api';
 import { Segment } from '@/creators/persona/fields';
 import '@/creators/persona/persona.css';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
-import { Failure } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 
 const MOMENT_LABELS: Record<ScriptMoment, string> = { day: 'Jour', night: 'Nuit', both: 'Jour et nuit' };
 
@@ -184,9 +185,9 @@ function Structures({
       <section className="ps-page">
         {tabs}
         {structures.data.length === 0 ? (
-          <p className="ps-muted">
-            Aucune structure encore. Pars de la structure de départ, ou commence une structure vide.
-          </p>
+          <Empty plate icon={<Icon name="document" size={20} />} title="Aucune structure encore.">
+            Pars de la structure de départ, ou commence une structure vide.
+          </Empty>
         ) : null}
         <ul className="st-library">
           {structures.data.map((structure) => (
@@ -273,7 +274,8 @@ function Structures({
         // The way back to the list, as on a creator's sheet: the same eyebrow on every screen of Créatrices (COH-01).
         eyebrow={
           <Link to="/creatrices" className="nv-btn nv-btn--plain nv-btn--sm">
-            ← Créatrices
+            <Icon name="back" />
+            Créatrices
           </Link>
         }
         title="Structures de script"
