@@ -24,6 +24,8 @@ import {
 import './agency-agenda.css';
 
 import { ProgressBand } from '@/creators/progress/ProgressBand';
+import { useCreatorProgress } from '@/creators/progress/api';
+import { isQuiet, progressOf } from '@/creators/progress/model';
 import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { emptyReelDraft, reelBriefOf, reelProblems, type ReelDraft } from '@/creators/reel/model';
 import { WeekPlanPanel } from '@/creators/week/WeekPlanPanel';
@@ -43,6 +45,7 @@ import { CategoryMark } from '@/screens/agenda/category';
 import { taskProblems, type TaskDraft } from '@/screens/agenda/draft';
 import { CATEGORY_EMOJIS } from '@/screens/content/model';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/screens/agenda/agenda.css';
 import '@/screens/team/team.css';
@@ -71,6 +74,9 @@ export function AgendaSection({
   const [proposing, setProposing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const query = useAgencySuggestions(creatorId, week);
+  // Nothing asked of her, nothing proposed: one card says it, not two (Design, 21/12).
+  const progress = useCreatorProgress(creatorId, week).data;
+  const idle = query.data?.items.length === 0 && progress !== undefined && isQuiet(progressOf(progress));
 
   const list = (): JSX.Element => {
     if (query.data === undefined) {
@@ -80,13 +86,15 @@ export function AgendaSection({
     const items = query.data.items;
     if (items.length === 0)
       return (
-        <div className="nv-plate aa-empty">
-          <p className="aa-empty__title">Rien de proposé pour cette semaine</p>
+        <section className="nv-plate aa-empty" aria-label="Rien de proposé">
+          <h2 className="nv-h2 ps-title">
+            {idle ? 'Rien de demandé cette semaine' : 'Rien de proposé cette semaine'}
+          </h2>
           <p className="ps-muted">
             Une proposition à une heure tombe dans une de ses dispos ; sans place, elle la met elle-même dans
             sa semaine.
           </p>
-        </div>
+        </section>
       );
     const groups = groupsOf(items);
     const summary = summaryOf(items, timezone);
@@ -105,7 +113,7 @@ export function AgendaSection({
       <div className="nv-plate ps-head">
         <div className="ps-head__top">
           <div className="ps-head__who">
-            <p className="ps-title">Son agenda</p>
+            <h2 className="nv-h2 ps-title">Son agenda</h2>
             <p className="ps-muted">
               Ce que l’agence propose à {creatorName}. Elle accepte, place ou refuse ; elle lit « Proposé par
               l’agence », jamais qui.
@@ -131,7 +139,7 @@ export function AgendaSection({
               setWeek(addDays(week, -7));
             }}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <span className="aa-week__label nv-num" aria-live="polite">
             {week === thisWeek ? 'Cette semaine · ' : ''}
@@ -145,7 +153,7 @@ export function AgendaSection({
               setWeek(addDays(week, 7));
             }}
           >
-            ›
+            <Icon name="next" />
           </button>
           {week === thisWeek ? null : (
             <button
@@ -166,7 +174,7 @@ export function AgendaSection({
         </p>
       )}
       {/* Where she is, day by day and in her week, before what the agency plans next (trous béants n° 11). */}
-      <ProgressBand creatorId={creatorId} week={week} />
+      {idle ? null : <ProgressBand creatorId={creatorId} week={week} />}
       <WeekPlanPanel
         creatorId={creatorId}
         creatorName={creatorName}
@@ -256,7 +264,7 @@ function Row({
         {followed.detail === null ? null : <span className="aa-row__detail nv-num">{followed.detail}</span>}
       </div>
       <span className="aa-pill" data-standing={followed.standing}>
-        {followed.standing === 'done' ? <span aria-hidden="true">✓ </span> : null}
+        {followed.standing === 'done' ? <Icon name="done" /> : null}
         {followed.label}
       </span>
     </li>

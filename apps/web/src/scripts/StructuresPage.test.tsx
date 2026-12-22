@@ -69,7 +69,7 @@ describe('Structures, the library', () => {
     const views = await screen.findByRole('radiogroup', { name: 'Vue des structures' });
     expect(views.parentElement?.querySelector('button.nv-btn')?.textContent).toBe('Nouvelle structure');
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    expect(screen.queryByRole('link', { name: '← Créatrices' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Créatrices' })).toBeNull();
   });
 
   it('shows the view the address names and hands a change back to it (recette COUV-09)', async () => {

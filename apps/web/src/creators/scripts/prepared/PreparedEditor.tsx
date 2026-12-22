@@ -31,6 +31,8 @@ import {
 import { MomentChoice } from './parts';
 import { freshFields, textsOf, withTexts, type BranchTextsControl, type WrittenTexts } from './texts';
 
+import { Icon } from '@/shell/Icon';
+
 /** How long the editor waits after the last keystroke before it saves. */
 export const SAVE_AFTER_MS = 900;
 
@@ -227,7 +229,8 @@ export function PreparedEditor({
     <div className="se-page" data-view="editeur">
       <div className="se-edbar">
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onBack}>
-          ← Ses scripts
+          <Icon name="back" />
+          Ses scripts
         </button>
         <p className="se-edbar__sub">
           <span className="se-pill se-pill--draft">
@@ -243,7 +246,7 @@ export function PreparedEditor({
       {save.kind === 'stale' ? (
         <div className="se-missing" role="alert">
           <span className="se-missing__icon" aria-hidden="true">
-            !
+            <Icon name="warning" />
           </span>
           <div className="se-missing__text">
             <div className="se-missing__title">{save.message}</div>
@@ -293,7 +296,7 @@ export function PreparedEditor({
             {closed ? (
               <div className="se-missing se-ready" role="status">
                 <span className="se-missing__icon" aria-hidden="true">
-                  ✓
+                  <Icon name="done" />
                 </span>
                 <div className="se-missing__text">
                   <div className="se-missing__title">Reconnu dans Reveal</div>
@@ -305,7 +308,7 @@ export function PreparedEditor({
             ) : missing > 0 ? (
               <div className="se-missing" role="status">
                 <span className="se-missing__icon" aria-hidden="true">
-                  !
+                  <Icon name="warning" />
                 </span>
                 <div className="se-missing__text">
                   <div className="se-missing__title">
@@ -329,7 +332,7 @@ export function PreparedEditor({
             ) : (
               <div className="se-missing se-ready" role="status">
                 <span className="se-missing__icon" aria-hidden="true">
-                  ✓
+                  <Icon name="done" />
                 </span>
                 <div className="se-missing__text">
                   <div className="se-missing__title">Rien ne manque</div>

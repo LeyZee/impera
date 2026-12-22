@@ -8,14 +8,14 @@
 .hr-week {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .hr-week__row {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
 }
 .hr-week__day {
   font-size: var(--nv-text-footnote);
@@ -64,7 +64,7 @@
 .hr-week__ticks {
   position: relative;
   height: 16px;
-  font-size: 11px;
+  font-size: var(--nv-text-caption);
   line-height: 16px;
   color: var(--nv-ink-faint);
 }
@@ -82,8 +82,8 @@
 .hr-week__legend {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding-left: 46px;
+  gap: var(--nv-space-2) var(--nv-space-4);
+  padding-left: var(--nv-space-12);
 }
 .hr-week__key {
   width: 14px;
@@ -114,16 +114,16 @@
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 8px 12px;
-  padding: 10px 0;
+  gap: var(--nv-space-2) var(--nv-space-3);
+  padding: var(--nv-space-3) 0;
   border-top: 1px solid var(--nv-hairline);
 }
 .hr-day:first-child {
   border-top: 0;
 }
 .hr-day__name {
-  padding-top: 12px;
-  font-size: 14px;
+  padding-top: var(--nv-space-3);
+  font-size: var(--nv-text-callout);
   font-weight: 600;
   color: var(--nv-ink);
   text-transform: capitalize;
@@ -132,13 +132,13 @@
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--nv-space-2) 20px;
 }
 .hr-day[data-empty='true'] .hr-day__slots {
-  padding-top: 13px;
+  padding-top: var(--nv-space-3);
 }
 .hr-day__add {
-  margin-top: 6px;
+  margin-top: var(--nv-space-2);
 }
 .hr-day__full {
   flex-basis: 100%;
@@ -148,7 +148,7 @@
 .hr-range {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
   animation: nv-enter var(--nv-dur-base) var(--nv-ease-out) both;
 }
@@ -156,7 +156,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--nv-space-2) var(--nv-space-3);
   min-width: 0;
 }
 /* A slot of the planner: its hours, then what they do not say, then its switch and ×, aligned from line to line. */
@@ -178,7 +178,7 @@
 .hr-slot__hours {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   flex: none;
 }
 /* Wide enough for « 23:00 » and, with its clock, for « 11:00 PM » of a browser in English. */
@@ -192,13 +192,13 @@
 .hr-slot__end {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   margin-left: auto;
 }
 .hr-slot__switch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   cursor: pointer;
 }
 /* Switched off: kept in place, in pale ink; the switch itself stays readable to turn it back on. */
@@ -214,7 +214,7 @@
 .hr-range__label {
   width: 128px;
   flex: none;
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   color: var(--nv-ink-muted);
 }
 
@@ -236,7 +236,7 @@
   }
   .hr-day__name {
     grid-area: name;
-    padding-top: 6px;
+    padding-top: var(--nv-space-2);
   }
   .hr-day__add {
     grid-area: add;
@@ -317,12 +317,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px var(--nv-space-3);
+  gap: var(--nv-space-1) var(--nv-space-3);
   min-height: 44px;
   margin: 0 0 0 calc(-1 * var(--nv-space-3));
   padding: var(--nv-space-2) var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -381,7 +381,7 @@
 /* A ghost button's label on the card's edge, as the texts above it. */
 .hr-days .hr-days__ghost {
   align-self: flex-start;
-  margin-inline-start: calc(-1 * var(--nv-space-4));
+  margin-inline-start: calc(-1 * var(--nv-space-3));
 }
 .hr-days__foot .hr-days__ghost {
   align-self: center;
@@ -433,7 +433,7 @@
 .hr-grid__days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .hr-grid__weekday {
   color: var(--nv-ink-faint);
@@ -445,7 +445,7 @@
   position: relative;
   min-height: 44px;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   color: var(--nv-ink);
   font: inherit;

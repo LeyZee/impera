@@ -72,12 +72,7 @@ export function CustomOrdersSection({
         </p>
       ) : query.data === undefined ? (
         <p className="ps-muted">Chargement des commandes…</p>
-      ) : orders.length === 0 ? (
-        <div className="nv-calm">
-          <span className="nv-dot nv-tone--ok" aria-hidden="true" />
-          {scope === 'active' ? 'Aucune commande en cours.' : 'Aucune commande pour l’instant.'}
-        </div>
-      ) : (
+      ) : orders.length === 0 ? null : (
         <ul className="cso-list">
           {orders.map((order, i) => (
             <li key={order.id} style={{ '--nv-i': i }}>

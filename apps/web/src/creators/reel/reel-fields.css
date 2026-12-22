@@ -8,7 +8,7 @@
 .rb__head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .rb__title {
   margin: 0;
@@ -123,7 +123,7 @@
 .rb-shot__tools {
   flex: none;
   display: flex;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 /* Quiet tools: no neon nor its glow, the neon stays on the dialog's action. */
 .nv-iconbtn.rb-shot__btn {

@@ -161,7 +161,7 @@ export function WeekPlanPanel({
   if (query.data === null)
     return (
       <section className="nv-plate wp-card wp-card--empty" aria-label="Semaine de tournage">
-        <p className="wp-title">Semaine de tournage</p>
+        <h2 className="nv-h2 wp-title">Semaine de tournage</h2>
         <p className="ps-muted">
           Pas encore préparée : elle se calcule le dimanche à partir de 18 h, heure de {creatorName}, puis
           s’affiche ici pour être relue.
@@ -218,7 +218,7 @@ function Plan({
     <section className="nv-plate wp-card ag-scope" data-cat="shoot" aria-label="Semaine de tournage">
       <header className="wp-head">
         <div className="wp-heading">
-          <p className="wp-title">Semaine de tournage</p>
+          <h2 className="nv-h2 wp-title">Semaine de tournage</h2>
           <p className="ps-muted">
             {read.state === 'validated'
               ? `Validée et envoyée à ${creatorName}. Elle l’accepte dans son agenda.`

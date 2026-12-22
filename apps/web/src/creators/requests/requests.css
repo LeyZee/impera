@@ -6,7 +6,7 @@
 .rq-notice {
   margin: 0;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -29,17 +29,17 @@
 .rq-cadence__who {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .rq-cadence__title {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rq-cadence__line {
   margin: 0;
@@ -70,14 +70,14 @@
 }
 .rq-group__title {
   margin: var(--nv-space-2) 0 0;
-  padding-inline: 4px;
+  padding-inline: var(--nv-space-1);
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
 }
 .rq-count {
   min-width: 22px;
-  padding: 0 7px;
+  padding: 0 var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   background: var(--nv-fill-soft);
   font-size: var(--nv-text-caption);
@@ -88,7 +88,7 @@
 }
 .rq-none {
   margin: 0;
-  padding-inline: 4px;
+  padding-inline: var(--nv-space-1);
 }
 
 .rq-list {
@@ -110,14 +110,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--nv-space-2) var(--nv-space-3);
-  margin-bottom: 2px;
+  margin-bottom: var(--nv-space-1);
 }
 .rq-cat {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-callout);
-  font-weight: 650;
+  font-weight: 600;
 }
 .rq-due {
   font-size: var(--nv-text-footnote);
@@ -178,7 +178,7 @@
 .rq-note {
   margin: 0;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -214,7 +214,7 @@
   flex-wrap: wrap;
 }
 .rq-chips .nv-chip {
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .rq-reason-field {
   resize: none;
@@ -258,7 +258,7 @@
 @media (max-width: 520px) {
   /* What and where it stands on the first line, for when on the second: the pill never sits alone on a line. */
   .rq-card__top {
-    row-gap: 2px;
+    row-gap: var(--nv-space-1);
   }
   .rq-due {
     order: 3;

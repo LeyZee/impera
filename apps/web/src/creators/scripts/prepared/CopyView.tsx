@@ -105,7 +105,8 @@ function CopyScript({
         copy(key, text);
       }}
     >
-      {copied.has(key) ? '✓ Copié' : 'Copier'}
+      {copied.has(key) ? <Icon name="done" /> : null}
+      {copied.has(key) ? 'Copié' : 'Copier'}
     </button>
   );
 

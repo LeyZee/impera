@@ -152,13 +152,16 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
     for (const name of ['su-card', 'ps-head', 'sc-next', 'ins-lead', 'py-sum']) expect(cards).toContain(name);
   });
 
-  it('round every card at 26 and every item in a card at 18, never 34', () => {
+  it('round every card at 10 (Nuit pro, ADR 0179), 26 and 18 only until its screen’s lot, never 34', () => {
     const found: string[] = [];
     for (const name of cards) {
       for (const { path, rule: one } of cardRules(name)) {
         for (const property of ['--_radius', 'border-radius']) {
           const value = valueOf(one.body, property);
-          if (value !== undefined && !['var(--nv-radius-lg)', 'var(--nv-radius-md)'].includes(value)) {
+          if (
+            value !== undefined &&
+            !['var(--nv-radius-card)', 'var(--nv-radius-lg)', 'var(--nv-radius-md)'].includes(value)
+          ) {
             found.push(`${path}: ${one.selector} { ${property}: ${value} }`);
           }
         }

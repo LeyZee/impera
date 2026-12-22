@@ -15,7 +15,7 @@
 
 .ca-head {
   display: grid;
-  gap: 10px;
+  gap: var(--nv-space-3);
 }
 .ca-head__title,
 .ca-head__lead,
@@ -40,8 +40,8 @@
 .ca-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 2px 0 0;
+  gap: var(--nv-space-2) 20px;
+  margin: var(--nv-space-1) 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--nv-text-footnote);
@@ -51,10 +51,10 @@
 .ca-legend__item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .ca-legend__item strong {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .ca-status {
@@ -67,7 +67,7 @@
 .ca-status:empty {
   /* Nothing said yet: the live region stays in place for screen readers but takes no room. */
   min-height: 0;
-  margin-top: -10px;
+  margin-top: calc(-1 * var(--nv-space-3));
 }
 .ca-status[data-failed='true'] {
   color: var(--nv-warning);
@@ -90,7 +90,7 @@
   grid-template-columns: var(--ca-cols);
   align-items: center;
   column-gap: var(--nv-space-4);
-  padding-bottom: 10px;
+  padding-bottom: var(--nv-space-3);
 }
 .ca-card__head > .ca-family-icon {
   display: none;
@@ -98,17 +98,15 @@
 .ca-card__title {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   margin: 0;
-  font-size: var(--nv-text-headline);
-  font-weight: 650;
 }
 .ca-family-icon {
   display: inline-grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-ink) 6%, transparent);
   color: var(--nv-ink);
 }
@@ -138,7 +136,7 @@
   align-items: center;
   column-gap: var(--nv-space-4);
   min-height: 68px;
-  padding: 12px 0;
+  padding: var(--nv-space-3) 0;
   border-top: 1px solid var(--nv-hairline);
 }
 /* The same air under the last line as above the title: the card's own padding, no rule under it. */
@@ -147,7 +145,7 @@
 }
 .ca-line__text {
   display: grid;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .ca-line__title,
@@ -159,7 +157,7 @@
 .ca-line__title {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-weight: 600;
 }
 .ca-line__sentence {
@@ -170,7 +168,7 @@
 .ca-line__nobody {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   font-weight: 600;
@@ -189,9 +187,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 44px;
-  border-radius: var(--nv-radius-full);
+  gap: var(--nv-space-2);
+  height: 34px;
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -221,11 +219,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   width: 132px;
-  height: 44px;
+  height: 34px;
   margin: 0;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -234,14 +232,7 @@
 
 /* The design system's segmented control, three icons wide; the thumb slides under the choice. */
 .ca-seg {
-  position: relative;
   width: 132px;
-  background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
-  border-radius: var(--nv-radius-full);
-}
-.ca-seg .nv-seg__thumb {
-  border-radius: var(--nv-radius-full);
-  box-shadow: inset 0 1px 0 var(--nv-glass-edge);
 }
 .ca-seg__opt {
   display: inline-grid;
@@ -282,8 +273,8 @@
     z-index: 5;
     width: max-content;
     max-width: 220px;
-    padding: 6px 10px;
-    border-radius: var(--nv-radius-md);
+    padding: var(--nv-space-2) var(--nv-space-3);
+    border-radius: var(--nv-radius-card);
     background: var(--nv-surface-raised);
     box-shadow: 0 0 0 1px var(--nv-hairline);
     font-size: var(--nv-text-caption);
@@ -338,7 +329,7 @@
 @media (max-width: 760px) {
   .ca-card__head {
     display: flex;
-    gap: 10px;
+    gap: var(--nv-space-3);
   }
   .ca-card__roles {
     display: none;
@@ -346,14 +337,14 @@
   .ca-line {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 10px;
+    row-gap: var(--nv-space-3);
   }
   /* The three roles share one grid: the label column is as wide as the longest label, on one line. */
   .ca-line__roles {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
-    gap: 8px 12px;
+    gap: var(--nv-space-2) var(--nv-space-3);
   }
   .ca-role {
     display: contents;
@@ -372,8 +363,8 @@
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    gap: 6px;
-    padding: 0 8px;
+    gap: var(--nv-space-2);
+    padding: 0 var(--nv-space-2);
   }
   .ca-seg__opt > svg {
     display: none;
@@ -384,4 +375,10 @@
   .ca-line__always {
     grid-column: auto;
   }
+}
+
+/* The title of a card stands as far from its top as from its side, as on every card. */
+.ps-panel.ca-head,
+.ps-panel.ca-card {
+  padding-top: var(--nv-plate-pad);
 }

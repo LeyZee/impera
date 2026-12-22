@@ -170,7 +170,6 @@ export function VaultPicker({
       ) : null}
       <SaveBar
         show={said !== null}
-        warn={false}
         text={said ?? ''}
         saveLabel={applyLabel(summary)}
         saving={saving}

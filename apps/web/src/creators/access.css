@@ -4,12 +4,12 @@
  */
 .ps-panel.cr-access {
   width: 100%;
-  padding-top: 18px;
-  gap: 12px;
+  padding-top: 20px;
+  gap: var(--nv-space-3);
 }
 .cr-access .nv-field {
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .cr-access .ps-hint {
-  margin-top: 2px;
+  margin-top: var(--nv-space-1);
 }

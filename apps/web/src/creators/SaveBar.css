@@ -29,7 +29,7 @@
 .cr-savebar__actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   flex: none;
 }
 

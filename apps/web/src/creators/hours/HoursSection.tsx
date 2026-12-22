@@ -209,7 +209,7 @@ function HoursForm({
               text: 'Son réglage enregistré ne se lit plus : Lyah suit les réglages d’origine. Enregistre pour le remplacer.',
             }
           : changed
-            ? { dot: 'ok', text: 'Modifié, prêt à enregistrer' }
+            ? { dot: 'warn', text: 'Modifié, prêt à enregistrer' }
             : notice !== null
               ? { dot: 'ok', text: notice }
               : stored.isDefault
@@ -388,7 +388,6 @@ function HoursForm({
       <ExceptionsPanel creatorId={creatorId} hours={stored.hours} />
       <SaveBar
         show={dirty && !headOnScreen}
-        warn={blocked}
         text={state.text}
         saveLabel="Enregistrer"
         saving={saving}

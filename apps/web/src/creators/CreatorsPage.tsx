@@ -2,14 +2,12 @@ import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
-import { AccessSection } from './AccessSection';
+import { AccountTab } from './AccountTab';
 import { ArchivedCreators } from './ArchivedCreators';
 import { LeaveConfirm } from './LeaveConfirm';
 import { NewCreatorForm } from './NewCreatorForm';
 import { AgendaSection } from './agenda/AgendaSection';
-import { AlertsTab } from './alerts/AlertsTab';
 import { useCreators } from './api';
-import { BurnedFansSection } from './burned-fans/BurnedFansSection';
 import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
 import { DropsSection } from './drops/DropsSection';
@@ -23,8 +21,6 @@ import { hasActivePersonaOf } from './overview/model';
 import { ideasSum, requestsSum, shootSum } from './overview/sheet-model';
 import { PersonaSection } from './persona/PersonaSection';
 import { Segment } from './persona/fields';
-import { ArchiveSection, ProfileSection } from './profile/ProfileSection';
-import { AgencyRateSection } from './rate/AgencyRateSection';
 import { RequestsSection } from './requests/RequestsSection';
 import { ScriptsSection } from './scripts/ScriptsSection';
 import { PreparedScriptsView } from './scripts/prepared/PreparedScriptsView';
@@ -33,7 +29,6 @@ import { usePreparedScripts } from './scripts/prepared/api';
 import {
   CREATOR_GONE,
   CREATOR_TABS,
-  accountCardId,
   creatorsSearch,
   rememberCreatorTab,
   scriptSearch,
@@ -45,8 +40,6 @@ import {
 } from './search';
 import { ShootSection } from './shoot/ShootSection';
 import { useRhythm } from './shoot/api';
-import { TelegramChannelSection } from './telegram/TelegramChannelSection';
-import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
 import { WishesView } from './wishes/WishesView';
 import './sheet.css';
@@ -492,50 +485,17 @@ export function CreatorsPage({
       );
     }
     if (shownTab === 'account' && current !== undefined) {
-      // One page, a card per subject (ADR 0149 § 1): an address of before lands on its card (`#part`). Since the audit
-      // des onglets (10/12, maquette validée): her profile (her time zone with it), her access, the agency's part, how a
-      // lost fan is counted, her Telegram channel; her archiving alone at the bottom. What sets Lyah went to Lyah, the
-      // setting of her fans' envies beside them (Scripts › Envies).
       return (
-        <div className="cr-account" key={current.id}>
-          <div id={accountCardId('profile')} className="cr-account__card">
-            <ProfileSection
-              creatorId={current.id}
-              creatorName={current.displayName}
-              tint={current.tint ?? null}
-              timeZone={current.timezone}
-            />
-          </div>
-          <div id={accountCardId('access')} className="cr-account__card">
-            <AccessSection creatorId={current.id} creatorName={current.displayName} />
-          </div>
-          <div id={accountCardId('rate')} className="cr-account__card">
-            <AgencyRateSection
-              creatorId={current.id}
-              creatorName={current.displayName}
-              onDirty={setRateDirty}
-            />
-          </div>
-          {isOwner ? (
-            <div id="fans-brules" className="cr-account__card">
-              <BurnedFansSection creatorId={current.id} />
-            </div>
-          ) : null}
-          {sheets.includes('alerts') ? (
-            <div id={accountCardId('alerts')} className="cr-account__card">
-              <AlertsTab creatorId={current.id} creatorName={current.displayName} />
-            </div>
-          ) : null}
-          <div id={accountCardId('telegram')} className="cr-account__card">
-            <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />
-            <ChannelWeekSection creatorId={current.id} timeZone={current.timezone} />
-          </div>
-          {isOwner ? (
-            <div id="archiver" className="cr-account__card cr-account__card--apart">
-              <ArchiveSection creatorId={current.id} creatorName={current.displayName} />
-            </div>
-          ) : null}
-        </div>
+        <AccountTab
+          key={current.id}
+          creator={current}
+          isOwner={isOwner}
+          alerts={sheets.includes('alerts')}
+          rateDirty={unsaved.includes('rate')}
+          telegramDirty={unsaved.includes('telegram')}
+          onRateDirty={setRateDirty}
+          onTelegramDirty={setTelegramDirty}
+        />
       );
     }
     return shown === 'hours' && current !== undefined ? (
