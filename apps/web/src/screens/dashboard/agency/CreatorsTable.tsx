@@ -31,14 +31,11 @@ export function CreatorsTable({
   lines,
   monthly,
   onCreator,
-  onObjective,
 }: {
   lines: readonly CreatorLine[];
   /** A month is read: the objective column has a meaning. */
   monthly: boolean;
   onCreator: (creatorId: string) => void;
-  /** The owner sets the objectives: a creator without one offers « Fixer ». */
-  onObjective: (() => void) | null;
 }): JSX.Element {
   const waits = lines.some((line) => line.waiting !== null);
   const lyah = lines.some((line) => line.lyah !== null);
@@ -85,14 +82,8 @@ export function CreatorsTable({
                     <Meter percent={line.objective} label={`${String(line.objective)} % de son objectif`} />
                     <span className="nv-num">{line.objective}&nbsp;%</span>
                   </>
-                ) : onObjective === null ? (
-                  <span className="ovw-table__none">aucun</span>
                 ) : (
-                  <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onObjective}>
-                    {/* « Fixer » under its column's title; alone on a phone's line, it says what (Design 05/12). */}
-                    <span className="ovw-table__k">Objectif : </span>
-                    <span className="ovw-table__fix">Fixer</span>
-                  </button>
+                  <span className="ovw-table__none">pas fixé</span>
                 )}
               </td>
             ) : null}

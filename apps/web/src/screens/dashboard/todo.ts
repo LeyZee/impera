@@ -476,7 +476,7 @@ export function todoItems(
             key: 'backup',
             tone: 'warn' as const,
             title: backup.title,
-            detail: [backup.text, ...(backup.restore === null ? [] : [backup.restore])],
+            detail: [backup.short, ...(backup.restore === null ? [] : [backup.restore])],
             to: '/reglages/sauvegardes' as const,
             where: 'Sauvegardes',
             members: [],

@@ -44,8 +44,10 @@
 }
 
 /* ── The hero: the figure in ink on the sky, the facts at its right (`figures/quay` draws the light and the water). */
-/* Beside a longer « À toi », its plate runs on under the axis: no hole in the row. */
+/* Beside a longer « À toi », the axis takes the room left, on its own ground: one card, no band under it. */
 .cnl-hero {
+  display: flex;
+  flex-direction: column;
   position: relative;
   min-width: 0;
   border-radius: var(--nv-radius-card);
@@ -61,7 +63,13 @@
   pointer-events: none;
 }
 .cnl-hero > .quay {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   border-radius: 0;
+}
+.cnl-hero > .quay > .quay__foot {
+  flex: 1 0 auto;
 }
 .cnl-hero > .quay::after {
   display: none;
@@ -341,7 +349,9 @@
   font-weight: 500;
 }
 .cnl-dig__item .nv-disclosure__sum {
+  overflow: visible;
   text-align: start;
+  white-space: normal;
   color: var(--nv-ink-muted);
 }
 .cnl-dig__body {
@@ -353,11 +363,6 @@
   border: 0;
   background: none;
   box-shadow: none;
-}
-.cnl-quiet {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-faint);
 }
 
 @media (max-width: 1024px) {

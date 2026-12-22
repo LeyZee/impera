@@ -55,10 +55,9 @@ describe('Lyah › Aperçu, the words', () => {
       failed,
       fallback,
     });
-    expect(healthLine([hour(0)])).toBe('Aucun appel à l’IA ces dernières 24 heures.');
-    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe(
-      '7 appels à l’IA, 1 en échec, 2 servis par le modèle de secours.',
-    );
+    expect(healthLine([hour(0)])).toBe('Aucun appel depuis 24 heures');
+    expect(healthLine([hour(68), hour(2)])).toBe('70 appels, aucun échec');
+    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels, 1 échec, 2 en secours');
   });
 
   it('says what is left once the AI is paid, never a loss dressed as a gain', () => {
@@ -80,9 +79,9 @@ describe('Lyah › Aperçu, the words', () => {
     }));
     const week = salesQuay({ period: 'week', nights }, 'Europe/Paris').drawing;
     expect(week.steps.map((step) => step.total)).toEqual([1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000]);
-    expect(week.axis).toEqual(['8 déc.', 'ce soir']);
+    expect(week.axis).toEqual(['8 déc.', '9', '10', '11', '12', '13', 'ce soir']);
     expect(salesQuay({ period: 'night', nights }, 'Europe/Paris').drawing.axis).toEqual(['ce soir']);
-    expect(plain(bestNightWord(nights, 'Europe/Paris') ?? '')).toBe('La meilleure : mar. 1 déc., 10 €');
+    expect(plain(bestNightWord(nights, 'Europe/Paris') ?? '')).toBe('La meilleure : mar. 1er déc., 10 €');
   });
 
   it('says nothing of a team without a conversation', () => {

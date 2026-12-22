@@ -35,6 +35,7 @@ describe('the backup banner', () => {
   it('says since when no export succeeded, in the reader’s time', () => {
     expect(backupBannerOf(status({ state: 'overdue' }), 'Europe/Paris')).toEqual({
       title: 'Aucune sauvegarde réussie depuis le 26 octobre à 3\u00a0h\u00a012',
+      short: 'Rien de récent n’est copié hors de la base',
       text: 'Elle doit réussir au moins toutes les 26 h : d’ici là, rien de récent n’est copié hors de la base.',
       restore: null,
     });
@@ -76,6 +77,7 @@ describe('the backup banner', () => {
   it('says when no restore test is recent, even with the export on time', () => {
     expect(backupBannerOf(status({ lastRestoreTest: null, restoreTestFresh: false }))).toEqual({
       title: 'Essai de restauration à faire',
+      short: 'Une copie se prouve en la restaurant',
       text: 'Aucun essai de restauration n’est encore noté. Il en faut un tous les 90 jours : à refaire.',
       restore: null,
     });

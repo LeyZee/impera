@@ -288,7 +288,7 @@
     color: var(--nv-ink-faint);
   }
   /* The gesture is the card's own button, once (« Fixer les objectifs »): not again on each creator. */
-  .ovw-table__goal:has(.ovw-table__fix) {
+  .ovw-table__goal:has(.ovw-table__none) {
     display: none;
   }
   .ovw-table td[data-label]::after {

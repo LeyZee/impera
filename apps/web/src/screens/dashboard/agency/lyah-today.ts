@@ -45,8 +45,9 @@ function valueOf(key: LyahPillarKey, value: number | null): string {
     case 'profitable':
       return `${frNumber(value, { maximumFractionDigits: 1 })} € pour 1 €`;
     case 'pleases':
-    case 'safe':
       return frNumber(n);
+    case 'safe':
+      return n === 0 ? 'aucun doute' : `${frNumber(n)} ${n === 1 ? 'doute' : 'doutes'} à lever`;
   }
 }
 

@@ -12,6 +12,7 @@ const month = (from: string, to: string, days: readonly (readonly [string, numbe
     to,
     estimated: false,
     latest: false,
+    since: '2026-09-01',
     totals: [
       {
         currency: 'EUR',
@@ -73,6 +74,13 @@ describe('her month on Aujourd’hui (« Le canal »)', () => {
     expect(plain(read.today)).toBe('0 €');
     expect([read.against, read.before]).toEqual([null, null]);
     expect(read.axis).toHaveLength(1);
+  });
+
+  it('compares with no month her register covers only in part', () => {
+    const december = month('2026-12-01', '2026-12-31', [['2026-12-01', 500]]);
+    const read = herMonth({ ...december, since: '2026-11-02' }, november, '2026-12-03');
+    expect([read.against, read.before]).toEqual([null, null]);
+    expect(herMonth({ ...december, since: '2026-11-01' }, november, '2026-12-03').before).not.toBeNull();
   });
 
   it('greets her by her first name, by the hour', () => {

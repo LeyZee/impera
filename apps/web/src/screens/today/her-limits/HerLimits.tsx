@@ -5,7 +5,7 @@ import { useId, useState, type JSX } from 'react';
 import { Fold } from '../day/Fold';
 
 import { cancelAbsence, readLimitsAgain, tellAbsence, tellStop, useMyLimits, withdrawStop } from './api';
-import { absenceWords, refusalWords, toldWords } from './model';
+import { absenceWords, refusalWords } from './model';
 import './her-limits.css';
 
 import { DayField } from '@/scheduling/DayField';
@@ -18,7 +18,7 @@ const failureOf = (outcome: Exclude<Outcome<null>, { kind: 'ok' }>): string =>
   outcome.kind === 'refused' ? refusalWords(outcome.code) : NOT_SENT[outcome.kind];
 
 /**
- * « Prévenir l'agence » (Charles, 21/11, two small screens): « Je serai absente » and « Je ne fais plus quelque
+ * « Signaler une absence ou une limite » (Charles, 21/11, two small screens; renamed by Design, 22/12): « Je serai absente » and « Je ne fais plus quelque
  * chose ». What she tells is seen at once by her team on shift; she can take it back, never by mistake: the row asks
  * once before it changes anything for the whole team (recette L04-14).
  */
@@ -47,7 +47,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   };
 
   return (
-    <Fold title="Prévenir l’agence" sum={toldWords(limits)}>
+    <Fold title="Signaler une absence ou une limite" sum={null}>
       <p className="hl-lead">Ton équipe le voit dans la minute.</p>
       {limits.absences.length + limits.stops.length === 0 ? null : (
         <ul className="hl-list">

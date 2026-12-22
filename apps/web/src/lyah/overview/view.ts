@@ -1,8 +1,17 @@
-import type { LyahCutCount, LyahNight, LyahOverview, LyahPeriod, Responder } from '@impera/contracts';
+import {
+  calendarDayAt,
+  type LyahCutCount,
+  type LyahNight,
+  type LyahOverview,
+  type LyahPeriod,
+  type Responder,
+} from '@impera/contracts';
 
+import { dayMonth } from '@/scheduling/time';
 import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import type { Missing } from '@/screens/dashboard/agency/lyah-band';
 import { cumulative } from '@/screens/dashboard/agency/owner';
+import { shortDate } from '@/screens/dashboard/agency/period';
 import { euros, frNumber, percentText } from '@/screens/dashboard/agency/view';
 import type { QuayStep } from '@/shell/figures/quay/Quay';
 
@@ -26,12 +35,7 @@ export function ratioText(salesPerAiEuro: number | null): string {
 
 /** « lun. 7 déc. », the evening a night starts, in the agency's clock. */
 export function nightTitle(from: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone,
-  }).format(new Date(from));
+  return dayMonth(calendarDayAt(new Date(from), timeZone));
 }
 
 /** Under a column: the day of the month alone, « 7 ». */
@@ -87,13 +91,18 @@ export function shares(a: number, b: number): readonly [number, number] {
   return total === 0 ? [0, 0] : [a / total, b / total];
 }
 
-/** The last 24 hours in one sentence: calls, failures, fallback. */
+/** The last 24 hours in a line: « 70 appels, aucun échec »; the fallback model only when it served. */
 export function healthLine(health: LyahOverview['health']): string {
   const calls = health.reduce((total, hour) => total + hour.calls, 0);
   const failed = health.reduce((total, hour) => total + hour.failed, 0);
   const fallback = health.reduce((total, hour) => total + hour.fallback, 0);
-  if (calls === 0) return 'Aucun appel à l’IA ces dernières 24 heures.';
-  return `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'} à l’IA, ${frNumber(failed)} en échec, ${frNumber(fallback)} servis par le modèle de secours.`;
+  if (calls === 0) return 'Aucun appel depuis 24 heures';
+  const failures = failed === 0 ? 'aucun échec' : `${frNumber(failed)} ${failed === 1 ? 'échec' : 'échecs'}`;
+  return [
+    `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'}`,
+    failures,
+    ...(fallback === 0 ? [] : [`${frNumber(fallback)} en secours`]),
+  ].join(', ');
 }
 
 /** The verb of each thing she waits for. */
@@ -146,8 +155,8 @@ export function salesQuay(
   const nights = data.nights.slice(-NIGHTS[data.period]);
   const totals = cumulative(nights.map((night) => night.salesMinor));
   const name = (PERIODS.find((one) => one.value === data.period)?.label ?? '').toLocaleLowerCase('fr');
-  const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone });
-  const first = nights[0];
+  // A week names each of its nights; a month its first alone, a night nothing but itself.
+  const dated = data.period === 'week' ? nights.slice(0, -1) : nights.slice(0, -1).slice(0, 1);
   return {
     nights,
     drawing: {
@@ -159,7 +168,11 @@ export function salesQuay(
       })),
       names: { now: name, before: '' },
       axis: [
-        ...(first === undefined || nights.length < 2 ? [] : [day.format(new Date(first.from))]),
+        ...dated.map((night, i) =>
+          i === 0
+            ? shortDate(calendarDayAt(new Date(night.from), timeZone))
+            : nightLabel(night.from, timeZone),
+        ),
         'ce soir',
       ],
     },

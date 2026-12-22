@@ -11,11 +11,11 @@ import {
   laterChoices,
   LEVEL_WORDS,
   shownLines,
+  waitedOf,
   type InboxLine,
 } from './model';
 import './inbox.css';
 
-import { lengthOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { MessagesTodo } from '@/screens/dashboard/MessagesTodo';
 import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
@@ -152,7 +152,7 @@ function Line({
           // The words of Messages (« 10 sans personne »): the menu's count is every fan without an answer, this line
           // only those nobody answers (recette finale 12/12, RF-02).
           title={line.count === 1 ? 'Un fan sans personne' : `${String(line.count)} fans sans personne`}
-          detail={`${line.oldest.creatorName}, depuis ${lengthOf(line.oldest.waitingMinutes * 60_000)}`}
+          detail={`${line.oldest.creatorName}, depuis ${waitedOf(line.oldest.waitingMinutes)}`}
           onClick={() => void navigate({ to: '/suivi' })}
         />
       );
@@ -162,7 +162,7 @@ function Line({
         <Row
           badge={badge}
           title={line.todo.title}
-          detail={`${line.todo.creatorName} · ${line.todo.why} · depuis ${lengthOf(line.todo.waitingMinutes * 60_000)}`}
+          detail={`${line.todo.creatorName} · ${line.todo.why} · depuis ${waitedOf(line.todo.waitingMinutes)}`}
           onClick={() =>
             void navigate({
               to: '/suivi',

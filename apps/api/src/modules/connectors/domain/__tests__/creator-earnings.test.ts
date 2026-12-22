@@ -80,6 +80,7 @@ describe('her Ventes (CR-04)', () => {
     const read = creatorEarnings(sales, {
       period: 'fortnight',
       today: '2026-11-20',
+      since: '2026-09-01',
       names: new Map([[fan, 'Fan test']]),
     });
     expect(CreatorEarningsSchema.parse(read)).toEqual(read);
@@ -131,7 +132,7 @@ describe('her Ventes (CR-04)', () => {
         lines: [line('2026-11-03T10:00:00.000Z', 900)],
         refundsWithoutSale: 0,
       },
-      { period: 'day', today: '2026-11-20', names: new Map() },
+      { period: 'day', today: '2026-11-20', since: '2026-09-01', names: new Map() },
     );
     expect(read.days).toEqual([{ day: '2026-11-03', currency: 'EUR', creatorMinor: 900 }]);
     expect(Object.keys(read).sort()).toEqual([
@@ -189,7 +190,7 @@ describe('her Ventes (CR-04)', () => {
     );
     const read = creatorEarnings(
       { from: '2026-11-16', to: '2026-11-30', rows: [], lines: many, refundsWithoutSale: 0 },
-      { period: 'fortnight', today: '2026-11-20', names: new Map() },
+      { period: 'fortnight', today: '2026-11-20', since: '2026-09-01', names: new Map() },
     );
     expect([read.estimated, read.latest]).toEqual([true, true]);
     expect(read.lines).toHaveLength(300);

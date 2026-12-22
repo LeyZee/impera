@@ -1,6 +1,7 @@
 import type { CreatorEarnings, Currency } from '@impera/contracts';
 
 import { addDays } from '@/scheduling/time';
+import { shortDate } from '@/screens/dashboard/agency/period';
 import { amountOf } from '@/screens/sales/view';
 import type { QuayStep } from '@/shell/figures/quay/Quay';
 
@@ -24,7 +25,6 @@ export interface HerMonth {
 }
 
 const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
-const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const at = (day: string): Date => new Date(`${day}T00:00:00Z`);
 
 interface Part {
@@ -61,7 +61,9 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
   const days = Math.min(today < month.from ? 1 : Number(today.slice(8)), lengthOf(month));
   const totals = running(month, currency, days);
   // A shorter month before holds its last total: the 31st compares with the 30th.
-  const past = previous === null ? [] : running(previous, currency, Math.min(days, lengthOf(previous)));
+  // Her register begun after that month did: half a month is not a month to compare with (ADR 0146 § 4).
+  const whole = previous !== null && month.since !== null && month.since <= previous.from;
+  const past = !whole ? [] : running(previous, currency, Math.min(days, lengthOf(previous)));
   const last = past.at(-1) ?? 0;
   const before =
     last > 0 && past.length > 0 ? [...past, ...Array.from({ length: days - past.length }, () => last)] : null;
@@ -83,11 +85,11 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
     currency,
     steps: totals.map((total, index) => {
       const day = addDays(month.from, index);
-      return { key: day, title: DAY.format(at(day)), total };
+      return { key: day, title: shortDate(day), total };
     }),
     before: before !== null && before.length > 1 ? before : null,
     names: { now: name, before: beforeName },
-    axis: days === 1 ? [DAY.format(at(month.from))] : [DAY.format(at(month.from)), DAY.format(at(lastDay))],
+    axis: days === 1 ? [shortDate(month.from)] : [shortDate(month.from), shortDate(lastDay)],
   };
 }
 

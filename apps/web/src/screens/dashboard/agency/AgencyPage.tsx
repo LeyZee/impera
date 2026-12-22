@@ -84,7 +84,7 @@ export function AgencyPage({
   const burned = useBurnedFans(selection);
   const lyahToday = useLyahToday(forOwner);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  // The objectives' editor, under the creators' table: opened by « Fixer » (maquette du 04/12, Design 05/12).
+  // The objectives' editor, under the creators' table: opened by the card's button (Design 22/12).
   const [editing, setEditing] = useState(false);
   const overview = useCreatorsOverview();
   const fans = useWaiting(opensTracking).data;
@@ -99,7 +99,7 @@ export function AgencyPage({
       return next;
     });
   };
-  // « Fixer » opens the objectives' editor under the creators' table and leads there.
+  // The card's button opens the objectives' editor under the creators' table and leads there.
   const openObjectives = (): void => {
     setEditing(true);
     requestAnimationFrame(() => {
@@ -241,12 +241,7 @@ export function AgencyPage({
                 )
               }
             >
-              <CreatorsTable
-                lines={lines}
-                monthly={ready.objectives !== null}
-                onCreator={onCreator}
-                onObjective={forOwner ? openObjectives : null}
-              />
+              <CreatorsTable lines={lines} monthly={ready.objectives !== null} onCreator={onCreator} />
               {editing && ready.objectives !== null ? (
                 <div className="own-dig__stack" id="creuser-creators">
                   <ObjectivesCard insights={ready} objectives={ready.objectives} canEdit={forOwner} />
@@ -265,7 +260,6 @@ export function AgencyPage({
                       key: 'more',
                       title: 'Pour creuser',
                       answer: `${String(digs.filter((dig) => dig.answer !== null).length)} chiffres`,
-                      silent: '',
                       body: () => <Dig items={digs} opened={opened} onToggle={toggle} />,
                     },
                   ]}
@@ -379,6 +373,5 @@ const kindsItem = (insights: Insights, tip: FloatingTip): DigItem => ({
   key: 'kinds',
   title: 'D’où vient l’argent',
   answer: kindLead(ringSlices(insights.kinds)) ?? null,
-  silent: '',
   body: () => <MoneyFrom insights={insights} tip={tip} />,
 });

@@ -51,11 +51,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('« Prévenir l’agence » (Charles, 21/11)', () => {
+describe('« Signaler une absence ou une limite » (Charles, 21/11)', () => {
   it('lists what she told, with a way to take each back', async () => {
     show();
     // On the line itself, then in the list it opens.
-    expect(await screen.findAllByText(/^Absente du mar\. 24 nov\./u)).toHaveLength(2);
+    expect(await screen.findAllByText(/^Absente du mar\. 24 nov\./u)).toHaveLength(1);
     expect(screen.getByText('les vidéos en extérieur')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Je le refais' })).toBeDefined();

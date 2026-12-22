@@ -154,10 +154,7 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   const total = insights.totals.current.revenueMinor;
   if (top === undefined || total <= 0) return null;
   const name = top.seller.kind === 'member' ? top.seller.name : SELLER_SHORT[top.seller.kind];
-  const agent = insights.sellers.find((one) => one.seller.kind === 'agent');
-  const lead = `${name} en tête, ${String(shareOf(top.revenueMinor, total))} %`;
-  if (agent === undefined || top.seller.kind === 'agent') return lead;
-  return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
+  return `${name} en tête`;
 }
 
 /** « 366 premiers achats, dont 92 déjà revenus » over the steering's 30 days; null when nobody bought. */
@@ -178,9 +175,7 @@ export function dependencyLine(dependency: AgencySteering['dependency']): string
       ? `${String(dependency.payingFans)} ${dependency.payingFans === 1 ? 'fan fait' : 'fans font'} tout le chiffre`
       : `5 fans font ${String(five)} % du chiffre`;
   const gone = dependency.lapsed.length;
-  return gone === 0
-    ? `${head} · aucun n’a décroché`
-    : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
+  return gone === 0 ? head : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
 }
 
 /** « Surtout entre 21 h et 0 h »; null without a sale. */

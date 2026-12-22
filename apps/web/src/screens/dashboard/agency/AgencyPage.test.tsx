@@ -289,11 +289,12 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(screen.queryByText(/Les 10 fans/u)).toBeNull();
   });
 
-  it('names the quiet blocks in one line instead of empty cards', async () => {
+  it('leaves out a card with nothing to say, without a line about it (Design, 22/12)', async () => {
     serve();
     show(agencyPage);
-    const quiet = await screen.findByText(/Se montreront quand ils auront de quoi dire/u);
-    expect(quiet.closest('p')?.textContent).toMatch(/fans brûlés/u);
+    await screen.findByText('Pour creuser');
+    expect(screen.queryByText(/fans brûlés/iu)).toBeNull();
+    expect(screen.queryByText(/Se montreront/u)).toBeNull();
   });
 
   it('never says « règle à saisir » when the fans brûlés could not be read (Design, #1176)', async () => {

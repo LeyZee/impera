@@ -66,7 +66,12 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
       more: false,
     });
     const items = todoItems(
-      { title: 'Aucune sauvegarde encore', text: 'Rien n’est copié.', restore: 'Aucun essai noté.' },
+      {
+        title: 'Aucune sauvegarde encore',
+        short: 'Rien n’est copié.',
+        text: 'En long.',
+        restore: 'Aucun essai noté.',
+      },
       [
         {
           kind: 'documents',

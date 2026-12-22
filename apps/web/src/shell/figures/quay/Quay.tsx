@@ -177,12 +177,11 @@ export function Quay({
             <span key={`${String(i)}-${word}`}>{word}</span>
           ))}
         </span>
-        {drawing.lit ? (
+        {/* One curve needs no key: the figure above it says what it is (Design, 22/12). */}
+        {drawing.lit && drawing.before !== null ? (
           <span className="quay__keys">
             <span className="quay__key">{names.now}</span>
-            {drawing.before === null ? null : (
-              <span className="quay__key quay__key--before">{names.before}</span>
-            )}
+            <span className="quay__key quay__key--before">{names.before}</span>
           </span>
         ) : null}
       </figcaption>

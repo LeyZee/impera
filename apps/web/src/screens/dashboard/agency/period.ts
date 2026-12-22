@@ -184,13 +184,23 @@ export function periodChoices(
   });
 }
 
-/** « vs mois précédent »: the default comparison, named by its unit. */
-export const PREVIOUS_LABEL: Readonly<Record<AgencyUnit, string>> = {
-  day: 'vs veille',
-  week: 'vs semaine précédente',
-  month: 'vs mois précédent',
-  custom: 'vs période précédente',
+/** The default comparison, in words; a month says its name instead (« Comparé à novembre »). */
+const PREVIOUS_LABEL: Readonly<Record<Exclude<AgencyUnit, 'month'>, string>> = {
+  day: 'Comparé à la veille',
+  week: 'Comparé à la semaine d’avant',
+  custom: 'Comparé aux jours d’avant',
 };
+
+/** « Comparé à novembre », « Comparé aux 9–15 nov. », « Comparé au sam. 14 nov. »: a month of this year without its year. */
+function comparedTo(unit: Exclude<AgencyUnit, 'custom'>, start: string, today: string): string {
+  if (unit === 'week') return `Comparé aux ${periodName(unit, start, today)}`;
+  const name = periodName(unit, start, today);
+  if (unit === 'day')
+    return start >= shiftDay(today, -1) ? `Comparé à ${lowerFirst(name)}` : `Comparé au ${name}`;
+  return `Comparé à ${lowerFirst(name).replace(` ${today.slice(0, 4)}`, '')}`;
+}
+
+const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
 
 /** The value of the default comparison in the list of comparisons. */
 export const PREVIOUS = 'previous';
@@ -204,27 +214,27 @@ export function compareChoices(
   from: string,
   today: string,
 ): { readonly value: string; readonly label: string }[] {
-  const previous = { value: PREVIOUS, label: PREVIOUS_LABEL[selection.unit] };
   if (selection.unit === 'custom') {
+    const previous = { value: PREVIOUS, label: PREVIOUS_LABEL.custom };
     const yearBefore = shiftDay(from, -364);
-    return [previous, { value: yearBefore, label: 'vs un an plus tôt' }];
+    return [previous, { value: yearBefore, label: 'Comparé à un an plus tôt' }];
   }
   const { unit } = selection;
   const start = periodStart(unit, from);
+  const previous = {
+    value: PREVIOUS,
+    label: unit === 'month' ? comparedTo(unit, stepPeriod(unit, start, -1), today) : PREVIOUS_LABEL[unit],
+  };
   const count = unit === 'month' ? 24 : unit === 'week' ? 26 : 35;
   // The one just before is « previous »: the list goes on from the one before it.
   const earlier = Array.from({ length: count - 1 }, (_, i) => stepPeriod(unit, start, -(i + 2)));
-  // In the list, a month is a word in a sentence: « vs septembre 2026 »; the pastille, a title, keeps its capital.
-  const named = earlier.map((value) => {
-    const name = periodName(unit, value, today);
-    return { value, label: `vs ${name.charAt(0).toLocaleLowerCase('fr') + name.slice(1)}` };
-  });
+  const named = earlier.map((value) => ({ value, label: comparedTo(unit, value, today) }));
   if (unit === 'day') {
     // The same weekday a week before reads first: a Saturday compares with a Saturday.
     const week = shiftDay(start, -7);
     return [
       previous,
-      { value: week, label: 'vs même jour, semaine précédente' },
+      { value: week, label: 'Comparé au même jour, la semaine d’avant' },
       ...named.filter((one) => one.value !== week),
     ];
   }

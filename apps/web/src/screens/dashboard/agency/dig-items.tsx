@@ -16,7 +16,7 @@ import {
   subscribersLine,
   trafficLine,
 } from './owner';
-import { conclusionWait, TOO_YOUNG_TO_CONCLUDE } from './period';
+import { conclusionWait } from './period';
 import { kindLead, ringSlices } from './view';
 
 import type { FloatingTip } from '@/shell/figures/tip';
@@ -40,7 +40,6 @@ export function digItems({
       key: 'sellers',
       title: 'Qui a vendu',
       answer: sellersLine(insights),
-      silent: 'qui a vendu',
       body: () => <Sellers insights={insights} tip={tip} />,
     },
   ];
@@ -50,14 +49,12 @@ export function digItems({
         key: 'traffic',
         title: 'Du trafic à l’argent',
         answer: trafficLine(steering.traffic),
-        silent: 'du trafic à l’argent',
         body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
       },
       {
         key: 'fans',
         title: 'Gros fans',
         answer: dependencyLine(steering.dependency),
-        silent: 'les gros fans',
         body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
       },
     );
@@ -66,20 +63,14 @@ export function digItems({
     {
       key: 'hours',
       title: 'Quand ça vend',
-      // Too few sales to say when it sells (ADR 0092 § 5): the card waits, named in the quiet line (D5).
+      // Too few sales to say when it sells (ADR 0092 § 5): the card waits (D5).
       answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
-      // Why it waits, as `conclusionWait` says it: too few sales, or a register too young (L01-09).
-      silent:
-        conclusionWait(insights) === TOO_YOUNG_TO_CONCLUDE
-          ? 'quand ça vend (pas encore assez de recul)'
-          : 'quand ça vend (pas encore assez de ventes)',
       body: () => <Hours insights={insights} tip={tip} />,
     },
     {
       key: 'subscribers',
       title: 'Les abonnés',
       answer: subscribersLine(insights.subscribers),
-      silent: 'les abonnés (en attente des statistiques de Reveal)',
       body: () => (
         <Comparable.Provider value>
           <Settled.Provider value>
@@ -92,33 +83,25 @@ export function digItems({
       key: 'refunds',
       title: 'Les remboursements',
       answer: refundsLine(insights),
-      silent: '',
       body: () => <Refunds insights={insights} />,
     },
     {
       key: 'detail',
       title: 'Le détail de l’argent',
       answer: insights.totals.current.revenueMinor > 0 ? detailLine(insights.totals.current) : null,
-      silent: '',
       body: () => (
         <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
       ),
     },
     {
-      // The AI and the team on the same rule (ADR 0186); quiet while no rule is set or no acquired fan was followed.
+      // The AI and the team on the same rule (ADR 0186); absent while no rule is set or no acquired fan was followed.
       key: 'burned',
       title: 'Fans brûlés',
       answer: burnedLine(burned),
-      // Only a read that answered may say « règle à saisir »: a failed or pending one names nothing (Design, #1176).
-      silent:
-        burned === undefined
-          ? ''
-          : 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
       body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
   );
-  // A card with nothing to say and nothing worth naming (no refund, no sale) is left out of the quiet line too.
-  return items.filter((item) => item.answer !== null || item.silent !== '');
+  return items;
 }
 
 /** What her month aims at, in one line: « 1 198 € sur 3 000 €, en retard »; that none is set, otherwise. */
@@ -161,7 +144,6 @@ export function herDigItems({
             key: 'objective',
             title: 'Son objectif du mois',
             answer: objectiveLine(insights),
-            silent: '',
             body: () => (
               <div className="own-dig__stack">
                 <ObjectivesCard insights={insights} objectives={objectives} canEdit={canEdit} />
@@ -180,7 +162,6 @@ export function herDigItems({
       key: 'kinds',
       title: 'D’où vient l’argent',
       answer: kindLead(slices) ?? null,
-      silent: 'd’où vient l’argent',
       body: () => (
         <div className="nv-plate ovw-card">
           <Ring

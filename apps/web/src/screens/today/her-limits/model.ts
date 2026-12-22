@@ -28,15 +28,6 @@ export function limitLinesOf(limits: CreatorLimits | undefined): readonly string
   return lines;
 }
 
-/** What her line says without opening: her next absence, else what she no longer does, else what the line is for. */
-export function toldWords(limits: CreatorLimits): string {
-  const [next] = limits.absences;
-  if (next !== undefined) return absenceWords(next, limits.today);
-  if (limits.stops.length > 0)
-    return `${String(limits.stops.length)} chose${limits.stops.length > 1 ? 's' : ''} que tu ne fais plus`;
-  return 'absence, limite';
-}
-
 /** What a refusal of the server says to her. */
 export function refusalWords(code: string): string {
   return code === ABSENCE_IN_PAST_UNPROCESSABLE

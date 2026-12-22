@@ -1,5 +1,6 @@
 import { snoozeRefusal, type CreatorTodo, type InboxLevel, type InboxSnooze } from '@impera/contracts';
 
+import { lengthOf } from '@/scheduling/time';
 import type { TodoItem, TodoTone } from '@/screens/dashboard/todo';
 
 /**
@@ -179,4 +180,9 @@ export function laterChoices(now: Date): LaterChoice[] {
     { label: 'Demain 8 h', until: at(1, 8) },
     { label: 'Dans 2 jours', until: at(2, 8) },
   ].filter((choice) => snoozeRefusal(choice.until, now) === null);
+}
+
+/** « 45 min », « 5 h 30 », « 32 h »: how long someone has waited; past ten hours the minutes say nothing. */
+export function waitedOf(minutes: number): string {
+  return lengthOf((minutes < 600 ? minutes : Math.floor(minutes / 60) * 60) * 60_000);
 }

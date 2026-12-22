@@ -910,6 +910,8 @@ export const CreatorEarningsSchema = z.strictObject({
   to: z.iso.date(),
   estimated: z.boolean(),
   latest: z.boolean(),
+  /** The day of her register's oldest line, null without one: a period begun before it was read only in part (ADR 0146 § 4). */
+  since: z.iso.date().nullable(),
   totals: z.array(CreatorEarningsTotalSchema),
   /** Her part day by day, all of it: `lines` stops at `EARNINGS_MAX_LINES`, a curve must not. */
   days: z.array(CreatorEarningsDaySchema),

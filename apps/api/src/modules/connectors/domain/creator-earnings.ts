@@ -64,6 +64,8 @@ export function creatorEarnings(
   input: {
     readonly period: EarningsPeriod;
     readonly today: string;
+    /** The day of her oldest line, null without one. */
+    readonly since: string | null;
     readonly names: ReadonlyMap<FanId, string>;
   },
 ): CreatorEarnings {
@@ -118,6 +120,7 @@ export function creatorEarnings(
     from: sales.from,
     to: sales.to,
     estimated: sales.to >= input.today,
+    since: input.since,
     latest: sales.from <= input.today && input.today <= sales.to,
     totals: totals.sort((a, b) => a.currency.localeCompare(b.currency)),
     days: [...days.values()].sort(

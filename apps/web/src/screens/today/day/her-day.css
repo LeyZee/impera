@@ -192,17 +192,17 @@
 .hrd-team {
   display: flex;
   flex-direction: column;
-  padding-block: var(--nv-space-1);
+  padding: var(--nv-space-1) var(--nv-plate-pad);
 }
 .hrd-fold + .hrd-fold {
   border-top: 1px solid var(--nv-hairline);
 }
 .hrd-team .hrd-fold > summary {
   min-height: 56px;
-  padding-inline: var(--nv-plate-pad);
+  padding-inline: 0;
 }
 .hrd-team .hrd-fold > .hrd-fold__body {
-  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  padding: 0 0 var(--nv-space-4);
 }
 
 @media (max-width: 1024px) {

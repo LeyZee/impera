@@ -34,10 +34,10 @@ describe('Quay', () => {
     expect(tip.textContent).not.toContain('2 mai');
   });
 
-  it('names the period compared only when there is one', () => {
+  it('has a legend only when two curves are to be told apart', () => {
     render(<Quay {...PROPS} before={null} />);
     expect(screen.queryByText('avril')).toBeNull();
-    expect(screen.getAllByText('mai')).toHaveLength(1);
+    expect(screen.queryByText('mai')).toBeNull();
   });
 
   it('stays out and silent before the first sale: only the axis is written, nothing to read', () => {
