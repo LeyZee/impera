@@ -749,7 +749,7 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
   return h(
     'div',
     { class: 'nv-note nv-note--warn cp-shift-end', role: 'status' },
-    h('span', { class: 'cp-shift-end__text' }, `Ton shift finit dans ${String(end.minutes)} min`),
+    h('p', { class: 'nv-note__title' }, `Ton shift finit dans ${String(end.minutes)} min`),
     h(
       'button',
       { type: 'button', class: 'cp-shift-end__link', 'data-action': 'crm', 'data-path': REPORT_PATH },

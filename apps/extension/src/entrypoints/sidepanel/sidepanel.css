@@ -1431,19 +1431,13 @@ button.cp-queue__row:hover,
 /* The end of his shift (maquette du 06/12): amber band at the top, link in ink (Design), then the plate of the report. */
 .cp-shift-end {
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
   margin: var(--nv-space-2) var(--cp-gutter) 0;
-}
-.cp-shift-end__text {
-  font-weight: 600;
 }
 .cp-wide {
   width: 100%;
 }
 .cp-shift-end__link {
+  justify-self: start;
   border: 0;
   padding: 0;
   background: none;
