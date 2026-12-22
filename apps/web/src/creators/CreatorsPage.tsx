@@ -61,7 +61,6 @@ import { StructuresView } from '@/scripts/StructuresPage';
 import { useCreatorSetups } from '@/setup/api';
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
-import { CrownArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, SubNav } from '@/shell/layout';
 import { creatorSheetTitle } from '@/shell/nav';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -300,7 +299,7 @@ export function CreatorsPage({
     if (!isOwner && creators.length === 0) {
       return (
         <section className="ps-page">
-          <Empty plate art={<CrownArt />} title="Aucune créatrice ne t’est confiée">
+          <Empty plate title="Aucune créatrice ne t’est confiée">
             Le propriétaire choisit les créatrices de chaque compte. Demande-lui de t’en confier une.
           </Empty>
         </section>

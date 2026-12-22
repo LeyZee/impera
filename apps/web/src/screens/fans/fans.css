@@ -92,12 +92,12 @@
   margin: 0;
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: var(--nv-text-title-2-tracking);
   text-wrap: balance;
 }
 .fa-verdict__sub {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
@@ -181,16 +181,16 @@
 .fa-fan {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .fa-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 4px 8px;
   min-width: 0;
-  font-weight: 640;
+  font-weight: 600;
 }
 /* A tag is never cut: past the pseudo's room, it goes under it. */
 .fa-name__text {
@@ -232,7 +232,7 @@
   text-overflow: ellipsis;
 }
 .fa-wait {
-  font-weight: 650;
+  font-weight: 600;
 }
 .fa-wait--bad {
   color: var(--nv-danger);
