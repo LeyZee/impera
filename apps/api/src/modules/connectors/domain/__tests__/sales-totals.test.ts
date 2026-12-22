@@ -5,6 +5,7 @@ import { salesFeedTimeZone } from '../sale-days';
 import {
   afterSaleOf,
   isDepositCandidate,
+  refundsArrived,
   refundsListed,
   refundsOfDay,
   ringsWhenRecorded,
@@ -263,5 +264,27 @@ describe('the refunds one by one (ADR 0092 § 4)', () => {
       ['2026-10-02T10:00:00.000Z', false],
     ]);
     expect(listed[0]).toMatchObject({ grossInclVatMinor: 1200, seller: { kind: 'member', memberId: THEO } });
+  });
+
+  it('gives the refunds that arrived in the days, whatever their sale’s day, with the parts they take back', () => {
+    const arrived = refundsArrived(
+      [
+        { ...line({ platformSaleId: 'sale_1' }), saleOccurredAt: null },
+        // Sold in October, refunded in November: it did not arrive in October.
+        refund('sale_1', '2026-11-03T10:00:00Z', '2026-10-20T10:00:00Z'),
+        // Sold in September, refunded in October: it arrived in October. 22:30 UTC is the next day in Paris.
+        refund('sale_2', '2026-10-02T10:00:00Z', '2026-09-29T22:30:00Z'),
+        // 22:30 UTC on the 30th of September is the 1st of October in Paris, for the refund too.
+        refund('sale_3', '2026-09-30T22:30:00Z', '2026-09-12T10:00:00Z'),
+        refund('sale_old', '2026-10-10T10:00:00Z', null),
+      ],
+      OCTOBER,
+    );
+    expect(arrived.map((one) => [one.refundedAt.toISOString(), one.saleDay])).toEqual([
+      ['2026-10-10T10:00:00.000Z', null],
+      ['2026-10-02T10:00:00.000Z', '2026-09-30'],
+      ['2026-09-30T22:30:00.000Z', '2026-09-12'],
+    ]);
+    expect(arrived[1]).toMatchObject({ grossInclVatMinor: 1200, agencyMinor: 300, creatorMinor: 500 });
   });
 });
