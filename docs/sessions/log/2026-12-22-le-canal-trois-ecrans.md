@@ -10,3 +10,4 @@
 - **`main` fusionné** (lot 5 des listes), extension en 0.1.34 parce que `components.css` change.
 - **Vérifié** : tests web des dossiers touchés, `creator-earnings`, captures Nuit et Jour, ordinateur et téléphone, sur la pile de recette.
 - **Découvertes** : les émojis de Contenu attendent le dictionnaire d'icônes ; ils ne sont pas touchés ici.
+- **Brique `figures/quay`** : celle de `main` (#1324) est reprise telle quelle, seule l'enseigne `QuaySign` s'y ajoute ; dans une carte plus haute, l'eau descend jusqu'aux dates.
