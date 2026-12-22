@@ -636,7 +636,7 @@ function Week({
       <div className="sc-mine nv-swap" key={days[0]}>
         {leaves}
         <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun shift cette semaine.">
-          Ils apparaissent ici dès que ton manager les pose.
+          Tes shifts apparaissent ici dès que ton manager les pose.
         </Empty>
         {following}
       </div>

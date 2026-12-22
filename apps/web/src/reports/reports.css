@@ -474,7 +474,10 @@
 }
 /* The section already gives the card's margin. */
 .rp-sec > .nv-empty {
-  padding-inline: 0;
+  padding: var(--nv-space-2) 0;
+}
+.nv-panel__head + .rp-sec > .nv-empty {
+  padding-top: 0;
 }
 .rp-mine__empty {
   margin: 0;

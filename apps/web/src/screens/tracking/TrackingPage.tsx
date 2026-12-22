@@ -361,7 +361,7 @@ export function TrackingPage({
             {lines.length === 0 ? (
               <Notice
                 title="Aucune conversation pour l’instant."
-                text="Elles apparaissent ici dès que le premier fan écrit sur Reveal."
+                text="La première apparaît ici dès qu’un fan écrit sur Reveal."
               />
             ) : (
               <Panel

@@ -1071,7 +1071,7 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
     >
       <div className="nv-field lsw-number">
         <label className="nv-field__label" htmlFor="lsw-hour">
-          Heure du lundi où ta semaine se fige (heure de l’agence)
+          Heure du lundi où ta semaine se calcule (heure de l’agence)
         </label>
         <NumberInput id="lsw-hour" value={hour} onChange={setHour} bounds={[0, 23]} unit="h" nullable />
       </div>
