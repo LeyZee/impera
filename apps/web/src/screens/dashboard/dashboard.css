@@ -117,7 +117,7 @@
 }
 .db-hero .nv-calm {
   padding: 16px 20px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
@@ -584,7 +584,7 @@
 /* Waiting for the server, and what stands in for data not observed yet (sales, purchases). */
 .db-loading {
   min-height: 220px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   animation: db-breathe var(--nv-dur-breathe) var(--nv-ease-in-out) infinite;
 }
 @keyframes db-breathe {
@@ -615,7 +615,7 @@
 .db-pending {
   margin: 0;
   padding: var(--nv-plate-pad);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   color: var(--nv-ink-muted);
 }
 /* The banners' one medallion (ADM-26): the AI budget's. */
@@ -695,7 +695,7 @@
   gap: var(--nv-space-3);
   min-height: 44px;
   padding: 10px var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   color: inherit;
   text-decoration: none;
 }
@@ -818,7 +818,7 @@ div.db-fan {
   justify-content: space-between;
   gap: var(--nv-space-2);
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);

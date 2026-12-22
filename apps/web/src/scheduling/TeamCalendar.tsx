@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   addMonths,
   agentRowLabel,
@@ -30,7 +32,6 @@ import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { AUTOMATIC_SHADES } from '@/screens/team/palette';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
-import { Icon } from '../shell/Icon';
 
 /**
  * The team's calendar (CR-12, ADR 0045 § 1, ADR 0048): every creator's créneaux, who is on each and the agent, read

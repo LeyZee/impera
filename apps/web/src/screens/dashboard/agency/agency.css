@@ -436,7 +436,7 @@
   align-items: center;
   min-height: 56px;
   padding: 8px 12px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   transition: background var(--nv-dur-fast);
 }
 .ins-rank__row:hover,
@@ -564,7 +564,7 @@
   min-height: 48px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   font: inherit;
   color: var(--nv-ink);

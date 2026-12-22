@@ -102,7 +102,8 @@ export function WeeklyReviewPage({
     <PageHeader
       eyebrow={
         <Link to="/" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-          ← Aperçu
+          <Icon name="back" />
+          Aperçu
         </Link>
       }
       title="Ta semaine"

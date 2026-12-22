@@ -2,6 +2,8 @@ import { ANNOUNCEMENT_BODY_MAX, type Announcement, type CreatorId } from '@imper
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { TeamNav } from './TeamNav';
 import {
   ANNOUNCEMENTS_KEY,
@@ -20,7 +22,6 @@ import { useNow } from '@/scheduling/useNow';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
-import { Icon } from '../../shell/Icon';
 
 /** Past this many characters, the card says how many are left. */
 const COUNT_FROM = ANNOUNCEMENT_BODY_MAX - 200;

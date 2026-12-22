@@ -122,7 +122,7 @@
   gap: 4px;
   min-width: 0;
   padding: 4px 6px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
 }
 .own-fig__label {
   font-size: var(--nv-text-caption);

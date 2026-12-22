@@ -1,7 +1,8 @@
 import type { JSX } from 'react';
 
-import type { SourceIcon } from './model';
 import { Icon } from '../../shell/Icon';
+
+import type { SourceIcon } from './model';
 
 /*
  * The icons of her to-do (onglet « Tournage »), drawn as the Publications screen draws

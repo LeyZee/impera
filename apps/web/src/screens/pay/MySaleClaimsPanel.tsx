@@ -1,6 +1,8 @@
 import { newId, SaleClaimIdSchema, type SaleClaim, type SaleClaimShift } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { ShiftLine } from './ClaimShiftLine';
 import { Unreachable } from './parts';
 
@@ -27,7 +29,6 @@ import { useSchedulingSettings } from '@/reports/api';
 import '@/scheduling/exchanges.css';
 import { Dialog } from '@/shell/Dialog';
 import { Panel } from '@/shell/layout';
-import { Icon } from '../../shell/Icon';
 
 /** The refusals that say the list moved under the member: it is read again. */
 const MOVED: ReadonlySet<string> = new Set([

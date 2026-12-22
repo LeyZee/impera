@@ -1021,7 +1021,7 @@
   gap: var(--nv-space-3);
   align-items: center;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   cursor: pointer;
   position: relative;
   transition:
@@ -1709,7 +1709,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-danger) 8%, var(--nv-glass-fill));
   animation: nv-rise var(--nv-dur-base) var(--nv-ease-spring) both;
 }
@@ -2062,7 +2062,7 @@
    are nv-tag nv-tag--tint. Validated by Charles, 21/11. */
 .nv-guide {
   --_c: var(--nv-ink);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   border: 1px solid var(--nv-plate-edge);
   background: var(--nv-plate);
   overflow: clip;
@@ -2293,7 +2293,7 @@
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -2454,7 +2454,7 @@
   gap: 1px;
   padding: 7px 11px;
   /* The floating tip's plate, shadow and radius (.nv-tip): one tip on every chart (graphiques, 11/12). */
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: linear-gradient(180deg, var(--nv-glass-fill) 0%, transparent 40%), var(--nv-surface-raised);
   box-shadow: var(--nv-shadow-lift);
   pointer-events: none;
@@ -3364,7 +3364,7 @@
   display: flex;
   flex-direction: column;
   padding: 4px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
@@ -3386,7 +3386,7 @@
   align-items: center;
   max-height: 140px;
   padding: 14px 14px 14px 16px;
-  border-radius: calc(var(--nv-radius-lg) - 4px);
+  border-radius: var(--nv-radius-control);
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -3542,7 +3542,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   font-family: var(--nv-font-serif);
   font-style: italic;
@@ -3752,7 +3752,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-tile-fill);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),
@@ -4051,7 +4051,7 @@ button.nv-tile:focus-visible {
 /* ── Floating tip: the detail behind a tile, a stat or a step, shown on hover (placed by `tipPlacement`).
    A title, aligned rows (label left, value right), optionally a gauge. */
 .nv-tip {
-  --_radius: var(--nv-radius-md);
+  --_radius: var(--nv-radius-card);
   position: fixed;
   z-index: 50;
   min-width: 180px;

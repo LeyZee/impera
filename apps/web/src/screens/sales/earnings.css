@@ -67,7 +67,7 @@
   list-style: none;
 }
 .vt-earn__line {
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   transition: background var(--nv-dur-fast);
 }
 .vt-earn__line:hover,

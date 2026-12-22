@@ -22,6 +22,8 @@ import {
 import { createPortal } from 'react-dom';
 import { z } from 'zod';
 
+import { Icon } from '../../shell/Icon';
+
 import { ShareLink } from './ShareLink';
 import { createInvitationLink, createMember, MEMBERS_KEY, type Outcome } from './api';
 import {
@@ -46,7 +48,6 @@ import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import '@/shell/dialog.css';
 import { Select } from '@/shell/Select';
 import { useRevealAlerts } from '@/shell/reveal';
-import { Icon } from '../../shell/Icon';
 
 const ZONES: readonly string[] = Intl.supportedValuesOf('timeZone');
 const ROLES: readonly TeamRole[] = ['chatter', 'manager'];

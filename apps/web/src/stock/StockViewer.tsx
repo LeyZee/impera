@@ -2,6 +2,8 @@ import type { DropMediaKind, StockMedium } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   correctMedium,
   mediumReviewKey,
@@ -20,7 +22,6 @@ import { Dialog } from '@/shell/Dialog';
 import { NavIcon } from '@/shell/NavIcon';
 import { useMediaBlur } from '@/shell/media-blur';
 import { Empty } from '@/shell/states';
-import { Icon } from '../shell/Icon';
 
 const KIND_WORDS: Readonly<Record<DropMediaKind, string>> = {
   image: 'Photo',

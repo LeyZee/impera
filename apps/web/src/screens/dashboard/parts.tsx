@@ -1,8 +1,9 @@
 import { attachGlassLight, countUp } from '@impera/design-system';
 import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 
-import type { Tone } from './model';
 import { Icon } from '../../shell/Icon';
+
+import type { Tone } from './model';
 
 declare module 'react' {
   // The design system is driven by CSS variables (--nv-i, --nv-w, --_c…): let `style` carry them, typed.

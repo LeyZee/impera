@@ -1,7 +1,7 @@
 /*
  * The popup (ADR 0066). Design system tokens and classes only; `pp-` is local to this page. Flat as the CRM on a
  * computer (ADR 0179): one plate for the account and the cards, no light behind them, the neon kept for the main button
- * and the mark; amber for what needs a look, never red: the popup has no urgency to show.
+ * alone; amber for what needs a look, never red: the popup has no urgency to show.
  */
 
 body {
@@ -30,16 +30,6 @@ body {
 }
 .pp-mark {
   display: block;
-  filter: drop-shadow(0 0 6px var(--nv-aura-neon));
-  animation: pp-glow var(--nv-dur-ambient) var(--nv-ease-in-out) infinite alternate;
-}
-@keyframes pp-glow {
-  from {
-    filter: drop-shadow(0 0 4px var(--nv-aura-neon));
-  }
-  to {
-    filter: drop-shadow(0 0 10px var(--nv-aura-neon));
-  }
 }
 .pp-pill {
   flex: none;
@@ -65,7 +55,7 @@ body {
   flex-shrink: 0;
 }
 
-/* The greeting: the serif voice, the first name lit by the neon. */
+/* The greeting: the serif voice, all in ink. */
 .pp-whisper {
   margin: var(--nv-space-1) 0 0;
   font-family: var(--nv-font-serif);
@@ -74,12 +64,6 @@ body {
   line-height: 36px;
   letter-spacing: -0.01em;
   color: var(--nv-ink);
-}
-.pp-whisper__name {
-  background: linear-gradient(100deg, var(--nv-ink) 10%, var(--nv-neon-ink) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* ───────────── Signed out ───────────── */
@@ -814,7 +798,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pp-mark,
   .pp-skeleton,
   .pp-sync__dot.is-live,
   .pp-sync__gauge.is-fresh .nv-gauge__fill,

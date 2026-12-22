@@ -11,8 +11,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { cn } from '@/lib/utils';
 import { Icon } from '../shell/Icon';
+
+import { cn } from '@/lib/utils';
 
 /** One choice of a `Select`: what the form keeps, what the list says, and optionally its group and a quieter line. */
 export interface SelectOption<V extends string> {

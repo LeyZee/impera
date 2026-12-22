@@ -2,6 +2,8 @@ import { railKindOf, type Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import { PublicBrand } from './PublicBrand';
 import './first-welcome.css';
 
@@ -12,7 +14,6 @@ import { useMyShifts } from '@/scheduling/api';
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
 import { fetchOwnPasskeys } from '@/security/api';
-import { Icon } from '../shell/Icon';
 
 /**
  * The welcome of a first sign-in (recette 27/11, P1, maquette validée par Charles le 27/11): shown once, right after

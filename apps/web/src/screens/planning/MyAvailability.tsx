@@ -7,6 +7,8 @@ import {
 } from '@impera/contracts';
 import { useCallback, useRef, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { setMyAvailability, useMyAvailability, useRefreshPlanning, type Refusal } from '@/scheduling/api';
 import {
@@ -22,7 +24,6 @@ import {
 import { ERROR_MESSAGES, READ_AGAIN } from '@/scheduling/model';
 import { cityOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
-import { Icon } from '../../shell/Icon';
 
 const DAY_MINUTES = 24 * 60;
 const WEEK = [1, 2, 3, 4, 5, 6, 7] as const;

@@ -1456,3 +1456,18 @@ button.sc-duty__one:active {
 .sc-duty__one:has(.sc-duty__late) .sc-duty__where {
   min-width: 0;
 }
+/* On a phone they take their own line, whole: the longest wait (« depuis 1 h 13 ») ran past the edge. */
+@media (max-width: 560px) {
+  .sc-duty__one:has(.sc-duty__late) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--nv-space-2);
+    border-radius: var(--nv-radius-card);
+  }
+  .sc-duty__late {
+    flex: 1 1 100%;
+    padding-left: var(--nv-space-4);
+    text-align: left;
+    white-space: normal;
+  }
+}

@@ -279,7 +279,7 @@
   gap: 12px;
 }
 .lsw-settings__form {
-  padding: 0 16px 16px;
+  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-4);
 }
 .lsw-actions {
   display: flex;
@@ -333,9 +333,10 @@
 }
 @media (max-width: 720px) {
   /* The settings' summary passes under its title, whole, never cut (as ps-fold). */
-  .lsw-settings > summary {
+  .lsw-settings.nv-disclosure > summary {
     flex-wrap: wrap;
     row-gap: 4px;
+    padding-block: var(--nv-space-3);
   }
   .lsw-settings > summary > .nv-disclosure__title {
     margin-right: auto;

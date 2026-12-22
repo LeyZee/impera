@@ -1,7 +1,8 @@
 import type { JSX } from 'react';
 
-import { addDays, weekLabel } from './time';
 import { Icon } from '../shell/Icon';
+
+import { addDays, weekLabel } from './time';
 
 /** ‹ 26 oct. – 1 nov. › and « Cette semaine » when another week is shown: the week of a planning. */
 export function WeekNav({

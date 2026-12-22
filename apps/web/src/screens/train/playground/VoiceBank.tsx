@@ -2,9 +2,10 @@ import type { PlaygroundState, VoiceBank, VoiceBankExample } from '@impera/contr
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { Icon } from '../../../shell/Icon';
+
 import { inSentence } from './model';
 import type { Playground } from './usePlayground';
-import { Icon } from '../../../shell/Icon';
 
 /*
  * « Sa banque » (ADR 0102 § 5): her corrections filed as voice examples, on any of her versions: one bank per creator (§ 1). The twelve her voice

@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { EditMemberPanel, RatePanel, StatusPanel } from './EditMember';
 import { ShareLink } from './ShareLink';
 import { addNote, useNotes, useRates, useTimeZoneChanges } from './api';
@@ -32,7 +34,6 @@ import { MemberSetupBlock } from '@/setup/SetupBlocks';
 import { memberAccessId } from '@/setup/model';
 import { ViewScreen } from '@/view-as/ViewScreen';
 import '@/shell/dialog.css';
-import { Icon } from '../../shell/Icon';
 
 /** Arrived less than this many days ago: the « Nouveau » badge of Imperium. */
 const NEW_DAYS = 30;

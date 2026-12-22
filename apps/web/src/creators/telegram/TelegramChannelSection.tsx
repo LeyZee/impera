@@ -11,6 +11,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
 import { SaveBar, useOnScreen } from '../SaveBar';
 import { Segment, SwitchRow } from '../persona/fields';
 
@@ -48,7 +49,6 @@ import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { ReauthRequired } from '@/settings/services/api';
 import { Select } from '@/shell/Select';
-import { Icon } from '../../shell/Icon';
 
 /**
  * Créatrices › Canal Telegram (ADR 0080 § 6), the owner's alone: the channel the agency's bot posts in for her, the

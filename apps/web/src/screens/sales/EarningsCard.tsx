@@ -7,6 +7,8 @@ import {
 } from '@impera/contracts';
 import { useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { useCreatorEarnings } from './api';
 import {
   countsOf,
@@ -29,7 +31,6 @@ import '@/scheduling/scheduling.css';
 import { useNow } from '@/scheduling/useNow';
 import { Panel, PanelSection } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
-import { Icon } from '../../shell/Icon';
 
 /** Her sales are counted on Reveal's days, in Paris: the same days as her figures on Reveal. */
 const SALES_ZONE = 'Europe/Paris';
