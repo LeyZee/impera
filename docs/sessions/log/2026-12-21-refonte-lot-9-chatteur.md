@@ -9,6 +9,9 @@ Fait :
 - Notifications : chiffre des non lues sur « Moi » et « Compte » au téléphone (`shell/unseen-notifications.ts`), état vide de la brique commune.
 - `nv-note` passe au rayon de contrôle (design system, extension comprise).
 
-Pas fait : l'en-tête « Pas à pas » (PR #1320), l'atelier et Lyah › Aperçu (fil « Appliquer l'avis d'agence »).
+- Retouches de Design : le choix du planning est un segment commun et l'en-tête ne bouge plus d'une vue à l'autre ; chaque membre a sa teinte dans la grille ; « Mon bilan » s'aligne sur ses voisins tant qu'il est vide ; records sans pastille ; refus des notifications dans un `nv-note`.
+- Aujourd'hui en poste : « À qui parler » au gabarit des autres cartes, et l'écran dit « Messages », le nom du menu, plus « Suivi ».
 
-Découvertes : l'icône de téléphone de « Dans mon téléphone » est dessinée à la main, le dictionnaire n'a que l'appel ; « Mon bilan » garde la pleine largeur, ses voisins non.
+Pas fait : l'atelier et Lyah › Aperçu (fil « Appliquer l'avis d'agence »).
+
+Découvertes : l'icône de téléphone de « Dans mon téléphone » est dessinée à la main, le dictionnaire n'a que l'appel.
