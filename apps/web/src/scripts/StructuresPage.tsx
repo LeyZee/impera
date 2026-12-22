@@ -206,7 +206,7 @@ function Structures({
                   </button>
                 )}
                 <button type="button" className="nv-btn nv-btn--soft" onClick={create}>
-                  Structure vide
+                  {onlyStarter === undefined ? 'Créer une structure' : 'Structure vide'}
                 </button>
               </>
             }

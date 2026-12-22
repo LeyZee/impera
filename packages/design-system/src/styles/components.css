@@ -3559,6 +3559,10 @@
   padding: var(--nv-space-6) var(--nv-plate-pad);
   text-align: start;
 }
+/* The card already gives the margin. */
+.nv-plate--pad > .nv-empty {
+  padding: var(--nv-space-2) 0 0;
+}
 .nv-empty__icon {
   display: inline-flex;
   margin-bottom: var(--nv-space-1);
