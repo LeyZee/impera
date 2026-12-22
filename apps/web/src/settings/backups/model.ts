@@ -342,7 +342,7 @@ export const REFUSALS: Record<
 > = {
   restore_test_backup_unprocessable: {
     message:
-      'Aucune sauvegarde réussie n’a cette empreinte. Reprends la ligne « export sha256 » du compte rendu.',
+      'Aucune sauvegarde réussie n’a cette empreinte. Reprends la ligne «\u00a0export sha256\u00a0» du compte rendu.',
     field: 'sha256',
   },
   restore_test_before_backup_unprocessable: {

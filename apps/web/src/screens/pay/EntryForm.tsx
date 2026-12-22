@@ -296,9 +296,9 @@ export function EntryForm({
                 {percent ? ' de son net' : ''} pour <b>{name}</b>, sur la quinzaine {periodLine(period)}
               </>
             )}
-            {' : « '}
+            {' : «\u00a0'}
             {trimmed}
-            {' »'}
+            {'\u00a0»'}
           </p>
           <p className="tm-hint">
             {kind === 'adjustment'

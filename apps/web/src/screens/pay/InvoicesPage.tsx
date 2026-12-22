@@ -104,7 +104,7 @@ export function InvoicesPage({
   const chosenName = memberId === undefined ? null : nameOf(memberId);
 
   return (
-    <Page>
+    <Page className="py-page">
       <PageHeader
         eyebrow="Paie"
         title="Factures"
@@ -113,8 +113,8 @@ export function InvoicesPage({
         {...(period === null
           ? {}
           : {
-              // One period bar for Paie, at one place (recette visuelle 16/11, GES-02): the header's.
-              actions: (
+              // One period bar for Paie, at one place (recette visuelle 16/11, GES-02): under the tabs.
+              controls: (
                 <PeriodArrows
                   period={period}
                   current={current}

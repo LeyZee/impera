@@ -10,6 +10,7 @@ import { giftCountText } from '@/payroll/held-sales';
 import { myDayTitle } from '@/payroll/my-sales';
 import { useSchedulingSettings } from '@/reports/api';
 import { addDays } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 
 /** « novembre », the month of a period's first day, as the owner's count names it. */
@@ -89,9 +90,7 @@ export function SalesToGivePanel({
               setDay(addDays(day, -1));
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-            </svg>
+            <Icon name="back" />
           </button>
           <span className="py-give__label nv-num" aria-live="polite">
             {dayLabel(day, today)}
@@ -106,9 +105,7 @@ export function SalesToGivePanel({
               setDay(addDays(day, 1));
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-            </svg>
+            <Icon name="next" />
           </button>
         </div>
         {read === undefined ? (

@@ -160,8 +160,8 @@ export function AlertsSection(): JSX.Element {
           <div className="nv-plate al-empty nv-enter" style={{ '--nv-i': 1 }}>
             <p className="al-empty__title">Aucune alerte à toi pour l’instant</p>
             <p className="ps-muted">
-              Écris ce que tu veux repérer comme tu le dirais à un chatteur (« le fan demande une vidéo faite
-              pour lui »), ou donne des mots-clés : le code les cherche sans IA.
+              Écris ce que tu veux repérer comme tu le dirais à un chatteur («&nbsp;le fan demande une vidéo
+              faite pour lui&nbsp;»), ou donne des mots-clés : le code les cherche sans IA.
             </p>
           </div>
         ) : (
@@ -336,7 +336,7 @@ function AlertLine({
         </p>
       )}
       <div id={`${switchId}-more`} className="al-line__more" hidden={!open}>
-        {alert.phrase === null ? null : <p className="al-line__phrase">« {alert.phrase} »</p>}
+        {alert.phrase === null ? null : <p className="al-line__phrase">«&nbsp;{alert.phrase}&nbsp;»</p>}
         {alert.keywords.length === 0 ? null : (
           <ul className="al-words" aria-label="Mots-clés">
             {alert.keywords.map((word) => (
@@ -354,8 +354,8 @@ function AlertLine({
         {confirming ? (
           <div className="nv-confirm al-confirm">
             <p className="al-confirm__text">
-              Archiver « {alert.name} » ? Elle ne surveille plus rien ; ce qu’elle a déjà repéré reste dans
-              l’historique des Messages.
+              Archiver «&nbsp;{alert.name}&nbsp;» ? Elle ne surveille plus rien ; ce qu’elle a déjà repéré
+              reste dans l’historique des Messages.
             </p>
             <div className="nv-confirm__actions">
               <button
@@ -493,7 +493,7 @@ function AlertEditor({
     <form
       ref={form}
       className="nv-plate al-editor nv-enter"
-      aria-label={saved === null ? 'Nouvelle alerte' : `Modifier « ${saved.name} »`}
+      aria-label={saved === null ? 'Nouvelle alerte' : `Modifier «\u00a0${saved.name}\u00a0»`}
       onSubmit={(event) => {
         event.preventDefault();
         void save();
