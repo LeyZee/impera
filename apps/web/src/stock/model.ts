@@ -220,7 +220,7 @@ export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
       : '';
     return {
       title: 'Aucun rythme réglé',
-      lead: `Le coffre ne sait pas ce qu’il lui faut : le propriétaire règle son rythme dans sa fiche, onglet Tournage.${empty}${look}`,
+      lead: `Le coffre ne sait pas ce qu’il lui faut : le propriétaire règle son rythme dans sa fiche, onglet Semaine, « Tournage ».${empty}${look}`,
       tone: 'warn',
     };
   }

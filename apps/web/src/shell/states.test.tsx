@@ -69,11 +69,11 @@ describe('Failure (ETA-04)', () => {
         action={{ label: 'Ouvrir Modèles IA', onClick: open }}
         onRetry={() => undefined}
       >
-        Ajoute ou vérifie sa clé dans Réglages › Modèles IA.
+        Ajoute ou vérifie sa clé dans Réglages › Modèles et budget.
       </Failure>,
     );
     expect(screen.getByRole('heading').textContent).toBe('Grok ne répond pas');
-    expect(screen.getByRole('alert').textContent).toContain('Réglages › Modèles IA');
+    expect(screen.getByRole('alert').textContent).toContain('Réglages › Modèles et budget');
     const buttons = screen.getAllByRole('button').map((button) => button.textContent);
     expect(buttons).toEqual(['Ouvrir Modèles IA', 'Réessayer']);
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Modèles IA' }));

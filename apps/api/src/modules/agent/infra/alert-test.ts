@@ -24,7 +24,7 @@ export interface AlertTester {
 }
 
 const NO_BRAIN =
-  'Aucun modèle n’est joignable pour lire la phrase : ajoute la clé Grok dans Réglages › Modèles IA.';
+  'Aucun modèle n’est joignable pour lire la phrase : ajoute la clé Grok dans Réglages › Modèles et budget.';
 const BRAIN_FAILED = 'Le modèle n’a pas pu lire la phrase cette fois : réessaie.';
 const BUDGET_REACHED = 'Le budget IA du jour est atteint : la phrase sera lisible après minuit.';
 const NO_PERSONA =

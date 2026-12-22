@@ -87,7 +87,7 @@ export function TopFans({
               key={fan.id}
               type="button"
               className="db-fan nv-tap"
-              title="Ouvrir sa conversation dans Suivi"
+              title="Ouvrir sa conversation dans Messages"
               onClick={() => {
                 onOpen(fan);
               }}

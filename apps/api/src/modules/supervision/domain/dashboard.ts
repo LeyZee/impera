@@ -122,7 +122,7 @@ const VOICE_BACK_WHY = 'Lyah répond de nouveau : rends la main à ces fans.';
 
 /** No model has a key yet: not an outage, a step left (recette L08-M01, the first day of an agency). */
 const KEY_MISSING_WHY =
-  'Lyah n’a pas encore de clé IA : un chatteur prend le relais. Le propriétaire la branche dans Réglages › Modèles IA.';
+  'Lyah n’a pas encore de clé IA : un chatteur prend le relais. Le propriétaire la branche dans Réglages › Modèles et budget.';
 
 /**
  * The models answer again, but her Reveal messages are not read (recette L01-01): Lyah cannot write to him, so the line

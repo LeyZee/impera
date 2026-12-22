@@ -48,7 +48,7 @@ import { AgentSwitch } from '@/agent/AgentSwitch';
 import { canSwitch, withPersona } from '@/agent/state';
 import { dayOf } from '@/scheduling/time';
 import { FansSheet } from '@/screens/fans/FansSheet';
-import { useWaiting } from '@/screens/fans/api';
+import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { StructuresView } from '@/scripts/StructuresPage';
 import { useCreatorSetups } from '@/setup/api';
@@ -227,8 +227,7 @@ export function CreatorsPage({
   // The router keeps each member to their sheets (`sheetsFor`); here they also need a creator.
   const sheets = sheetsFor(user);
   const waiting = useWaiting(sheets.includes('fans'));
-  const unansweredHere =
-    waiting.data?.perCreator.find((one) => one.creatorId === current?.id)?.unanswered ?? 0;
+  const unansweredHere = unansweredOf(waiting.data, current?.id);
   /** The sheet a card of the list opens, and the one on screen: the address's, when this member opens it. */
   const shown: CreatorTab = sheets.includes(tab) ? tab : (sheets[0] ?? 'persona');
   /** Semaine is one page: which of its parts the address opens. */
@@ -325,7 +324,15 @@ export function CreatorsPage({
       );
     }
     if (listing)
-      return <CreatorsList creators={creators} sheet={shown} isOwner={isOwner} switches={canSwitch(user)} />;
+      return (
+        <CreatorsList
+          creators={creators}
+          sheet={shown}
+          isOwner={isOwner}
+          switches={canSwitch(user)}
+          waiting={waiting.data}
+        />
+      );
     if (shown === 'overview' && current !== undefined)
       return <ApercuSheet key={current.id} creator={current} isOwner={isOwner} />;
     if (shownTab === 'week' && current !== undefined) {
