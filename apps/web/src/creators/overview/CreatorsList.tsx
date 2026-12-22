@@ -26,6 +26,7 @@ import { useAiOutage } from '@/screens/tracking/outage';
 import { SetupLink } from '@/setup/SetupCard';
 import { useCreatorSetups } from '@/setup/api';
 import { creatorLines, nextInGroups, progressOf } from '@/setup/model';
+import { Icon } from '@/shell/Icon';
 
 /**
  * The list of Créatrices (« ok liste-créatrices », Charles, 06/11): one card per creator, what the agency needs to know
@@ -124,9 +125,7 @@ function CreatorCard({
             <span className="cl-card__mode cl-card__mode--empty" aria-hidden="true" />
           ) : null}
         </div>
-        <svg className="cl-card__go" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m6 3.5 4.5 4.5L6 12.5" />
-        </svg>
+        <Icon name="next" className="cl-card__go" />
       </div>
       {card === undefined ? null : (
         <AgentSwitch

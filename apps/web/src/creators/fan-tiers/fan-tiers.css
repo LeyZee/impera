@@ -58,7 +58,7 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: inherit;
-  gap: 6px var(--nv-space-3);
+  gap: var(--nv-space-2) var(--nv-space-3);
 }
 .ft-cap .ft-fields > .ps-field > * {
   grid-column: 1 / -1;

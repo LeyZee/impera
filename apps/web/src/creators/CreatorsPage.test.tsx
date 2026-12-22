@@ -488,8 +488,8 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
     ).toBeDefined();
     expect(router.state.location.search).toEqual({ onglet: 'compte', creatrice: BEA.id });
     expect(within(views).getByRole('link', { name: 'Compte' }).getAttribute('aria-current')).toBe('page');
-    // One page, a card per subject, in this order (ADR 0149 § 1, audit des onglets du 10/12): who she is first,
-    // what Lyah does moved to its tab, the archive last and apart.
+    // One page, a card per subject, in this order (ADR 0149 § 1, audit des onglets du 10/12), one shown at a time:
+    // who she is first, what Lyah does in its tab, the archive last.
     expect([...document.querySelectorAll('.cr-account__card')].map((card) => card.id)).toEqual([
       'profil',
       'acces',
@@ -771,8 +771,8 @@ describe('Créatrices, what a member without the list reads', () => {
     await serve([]);
     renderAt(manager, '/creatrices');
     expect(await screen.findByText('Aucune créatrice ne t’est confiée')).toBeDefined();
-    // The whole screen is empty: its drawing stands above the sentence.
-    expect(document.querySelector('.nv-empty__art svg')).not.toBeNull();
+    // Nuit pro: a sentence, no picture above it.
+    expect(document.querySelector('.nv-empty svg')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
   });
 
@@ -902,6 +902,12 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     });
     // On the card of the page of Compte where it is done.
     expect(router.state.location.hash).toBe('part');
+    // That card alone shows; the others stay mounted, hidden.
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.cr-account__card:not([hidden])')].map((card) => card.id),
+      ).toEqual(['part']);
+    });
   });
 
   it('lays out every step on her Aperçu, the next one first, and on no other tab', async () => {

@@ -28,7 +28,7 @@ import './team.css';
 
 import { useCreators } from '@/creators/api';
 import { countryName } from '@/lib/country';
-import { TeamArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
@@ -149,7 +149,7 @@ export function MembersPage({
       ) : all.length === 0 ? (
         canManage ? (
           <Notice
-            art={<TeamArt />}
+            icon={<Icon name="fans" size={20} />}
             title="Ton équipe commence ici"
             text="Ajoute un chatteur ou un manager : tu lui envoies ensuite son lien d’invitation, et il choisit son mot de passe."
           >
@@ -157,7 +157,7 @@ export function MembersPage({
           </Notice>
         ) : (
           <Notice
-            art={<TeamArt />}
+            icon={<Icon name="fans" size={20} />}
             title="Personne dans l’équipe pour l’instant"
             text="Les membres ajoutés par l’agence arrivent ici."
           />

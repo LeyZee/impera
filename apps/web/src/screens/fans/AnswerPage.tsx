@@ -11,7 +11,7 @@ import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
 import { Reader } from '@/screens/tracking/Reader';
 import '@/screens/tracking/tracking.css';
-import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton } from '@/shell/states';
@@ -136,7 +136,6 @@ export function AnswerPage({
         canAddCreator ? (
           <Empty
             plate
-            art={<CrownArt />}
             title="Aucune créatrice pour l’instant"
             action={
               <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
@@ -148,7 +147,7 @@ export function AnswerPage({
             sera reliée.
           </Empty>
         ) : (
-          <Empty plate art={<ChatArt />} title="Rien pour toi pour l’instant">
+          <Empty plate icon={<Icon name="message" size={20} />} title="Rien pour toi pour l’instant">
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )

@@ -2,7 +2,7 @@ import type { CreatorId } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { useCreatorProgress } from './api';
-import { progressOf, type ProgressView } from './model';
+import { isQuiet, progressOf, type ProgressView } from './model';
 import './progress.css';
 
 import { Donut, Meter } from '@/shell/figures/figures';
@@ -25,6 +25,8 @@ export function ProgressBand({
   const progress = useCreatorProgress(creatorId, week).data;
   if (progress === undefined) return null;
   const view = progressOf(progress);
+  // Nothing asked, nothing done: the line alone says it, no empty rings.
+  const quiet = isQuiet(view);
   return (
     <section className="nv-plate pg-band nv-enter" aria-labelledby="pg-band-title">
       <div className="pg-band__head">
@@ -33,29 +35,33 @@ export function ProgressBand({
         </h2>
         <p className="pg-band__line">{view.line}</p>
       </div>
-      <ProgressDays days={view.days} />
-      <p className="pg-band__key">L’anneau : ses essentiels du jour. +N : ce qu’elle a fait en bonus.</p>
-      {view.rows.length === 0 ? (
-        <p className="pg-band__none">Pas de semaine de tournage validée pour ces jours.</p>
-      ) : (
-        <div className="pg-rows">
-          {view.rows.map((row) => (
-            <div key={row.key} className="pg-row">
-              <div className="pg-row__top">
-                <span className="pg-row__label">
-                  <span className="nv-key" style={{ '--_c': ROW_COLOUR[row.key] }} aria-hidden="true" />
-                  {row.label}
-                </span>
-                <span className="pg-row__words nv-num">{row.words}</span>
-              </div>
-              <Meter
-                percent={row.percent}
-                colour={ROW_COLOUR[row.key]}
-                label={`${row.label} : ${row.words}`}
-              />
+      {quiet ? null : (
+        <>
+          <ProgressDays days={view.days} />
+          <p className="pg-band__key">L’anneau : ses essentiels du jour. +N : ce qu’elle a fait en bonus.</p>
+          {view.rows.length === 0 ? (
+            <p className="pg-band__none">Pas de semaine de tournage validée pour ces jours.</p>
+          ) : (
+            <div className="pg-rows">
+              {view.rows.map((row) => (
+                <div key={row.key} className="pg-row">
+                  <div className="pg-row__top">
+                    <span className="pg-row__label">
+                      <span className="nv-key" style={{ '--_c': ROW_COLOUR[row.key] }} aria-hidden="true" />
+                      {row.label}
+                    </span>
+                    <span className="pg-row__words nv-num">{row.words}</span>
+                  </div>
+                  <Meter
+                    percent={row.percent}
+                    colour={ROW_COLOUR[row.key]}
+                    label={`${row.label} : ${row.words}`}
+                  />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </section>
   );

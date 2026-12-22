@@ -36,6 +36,7 @@ import { useFlip } from './useFlip';
 import { usePreview } from './usePreview';
 
 import { Segment } from '@/creators/persona/fields';
+import { Icon } from '@/shell/Icon';
 
 export interface WorkshopStart {
   readonly id: ScriptStructureId;
@@ -247,7 +248,8 @@ export function Workshop({
     <section className="ps-page st-workshop" aria-label="Atelier de la structure">
       <div className="nv-glass nv-glass--thin st-wbar">
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm st-wbar__back" onClick={onClose}>
-          ← Structures
+          <Icon name="back" />
+          Structures
         </button>
         <span
           className="st-wbar__chip"
@@ -270,7 +272,7 @@ export function Workshop({
           }}
         />
         <span className="st-wbar__state" data-state={state.tone} aria-live="polite">
-          <span className="ps-dot" data-dot={state.tone === 'warn' ? 'warn' : 'ok'} />
+          <span className="ps-dot" data-dot={state.tone === 'ok' ? 'ok' : 'warn'} />
           {state.text}
         </span>
         {basedOn === null ? null : (

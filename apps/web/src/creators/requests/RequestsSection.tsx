@@ -34,6 +34,7 @@ import { addDays, dayOf } from '@/scheduling/time';
 import { CATEGORY_EMOJIS, namedDay, shotMomentOf } from '@/screens/content/model';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
@@ -236,7 +237,7 @@ function CadencePlate({
       <div className="rq-cadence__top">
         <div className="rq-cadence__who">
           <p className="rq-cadence__title">
-            <span aria-hidden="true">📜</span> Ses scripts
+            <Icon name="document" /> Ses scripts
           </p>
           <p className="rq-cadence__line nv-num">
             {everyText(days)}

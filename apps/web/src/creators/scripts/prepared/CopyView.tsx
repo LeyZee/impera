@@ -14,7 +14,7 @@ import {
 import { MediaTile } from './parts';
 
 import { useNow } from '@/scheduling/useNow';
-import { ScriptArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Empty } from '@/shell/states';
 
 /**
@@ -45,7 +45,7 @@ export function CopyView({
   return (
     <div className="se-copy-list">
       {ready.length === 0 ? (
-        <Empty plate art={<ScriptArt />} title="Rien à recopier">
+        <Empty plate icon={<Icon name="document" size={20} />} title="Rien à recopier">
           Un script passe ici quand rien ne lui manque et que tu le dis « Prêt à copier dans Reveal ».
         </Empty>
       ) : (
@@ -105,7 +105,8 @@ function CopyScript({
         copy(key, text);
       }}
     >
-      {copied.has(key) ? '✓ Copié' : 'Copier'}
+      {copied.has(key) ? <Icon name="done" /> : null}
+      {copied.has(key) ? 'Copié' : 'Copier'}
     </button>
   );
 

@@ -5,7 +5,7 @@
 }
 .cl-list {
   display: grid;
-  gap: 10px;
+  gap: var(--nv-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14,15 +14,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 12px;
-  border-radius: var(--nv-radius-md);
+  gap: var(--nv-space-3) var(--nv-space-4);
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-tile-fill);
 }
 .cl-row__main {
   flex: 1 1 240px;
   display: grid;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .cl-row__main p {
@@ -55,7 +55,7 @@
 .cl-row__todo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
   color: var(--nv-warning);
@@ -73,7 +73,7 @@
 .cl-row__switch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   min-height: 44px;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
@@ -83,7 +83,7 @@
   flex: 1 1 100%;
   min-width: 0;
   contain: inline-size;
-  padding-top: 10px;
+  padding-top: var(--nv-space-3);
   border-top: 1px solid var(--nv-hairline);
 }
 @media (max-width: 640px) {
@@ -98,20 +98,20 @@
 .cl-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 /* What the redirect service lists: a block of its own under her links, never mixed with them. */
 .cl-detected {
   display: grid;
-  gap: 10px;
-  padding-top: 14px;
+  gap: var(--nv-space-3);
+  padding-top: var(--nv-space-4);
   border-top: 1px solid color-mix(in srgb, var(--nv-ink) 10%, transparent);
 }
 .cl-detected__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .cl-detected__title {
   margin: 0;
@@ -124,7 +124,7 @@
 /* A proposal is not one of her links yet: a lighter line, a thin edge and no fill, its « Ajouter » beside its name. */
 .cl-row--found {
   flex-wrap: nowrap;
-  padding: 10px 12px;
+  padding: var(--nv-space-3) var(--nv-space-3);
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
@@ -154,7 +154,7 @@
 .cl-detected__refusal {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--nv-space-2);
   margin: 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -169,16 +169,16 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px 32px;
+  gap: var(--nv-space-4) var(--nv-space-8);
 }
 .clh-side {
   display: flex;
-  gap: 24px;
+  gap: var(--nv-space-6);
   margin: 0;
 }
 .clh-side > div {
   display: grid;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .clh-side dt {
   font-size: var(--nv-text-footnote);
@@ -188,7 +188,7 @@
 .clh-side dd {
   margin: 0;
   font-size: var(--nv-text-headline);
-  font-weight: 650;
+  font-weight: 600;
 }
 .clh-side > div[data-tone='warning'] dd {
   color: var(--nv-warning);
@@ -200,12 +200,12 @@
 }
 .clh-hours {
   display: grid;
-  gap: 12px;
+  gap: var(--nv-space-3);
   margin-top: 20px;
 }
 .clh-links {
   display: grid;
-  gap: 6px;
+  gap: var(--nv-space-2);
   margin: 20px 0 0;
   padding: 0;
   list-style: none;
@@ -214,10 +214,10 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) 96px auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--nv-space-3);
   min-height: 44px;
-  padding: 6px 12px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-tile-fill);
 }
 .clh-link__name {
@@ -239,7 +239,7 @@
   height: 100%;
 }
 .clh-link__clicks {
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 @media (max-width: 520px) {
@@ -258,7 +258,7 @@
 .cl-row__linked {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
   color: var(--nv-success);
