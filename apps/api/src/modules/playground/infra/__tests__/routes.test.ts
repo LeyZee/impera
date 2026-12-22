@@ -643,7 +643,7 @@ describe('POST /v1/alerts/test (P4-01)', () => {
     expect(response.statusCode).toBe(200);
     const result = AlertTestResultSchema.parse(response.json());
     expect(result).toMatchObject({ keywords: ['vidéo perso'], phraseMatched: null });
-    expect(result.reason).toContain('Modèles IA');
+    expect(result.reason).toContain('Modèles et budget');
   });
 
   it('refuses an alert with neither phrase nor word', async () => {

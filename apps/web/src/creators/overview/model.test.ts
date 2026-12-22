@@ -73,6 +73,8 @@ describe('the words of a card of the list of Créatrices', () => {
 
   it('counts « À traiter », red only when something urgent waits', () => {
     expect(todosOf(undefined)).toEqual({ text: 'Rien', tone: 'calm' });
+    expect(todosOf(undefined, 1)).toEqual({ text: '1 fan sans réponse', tone: 'warn' });
+    expect(todosOf(undefined, 20)).toEqual({ text: '20 fans sans réponse', tone: 'warn' });
     const count = { creatorId: CREATOR, name: 'Anna', todos: 2, grave: 0 };
     expect(todosOf(count)).toEqual({ text: '2', tone: 'warn' });
     expect(todosOf({ ...count, grave: 2 })).toEqual({ text: '2, dont 2 urgents', tone: 'bad' });

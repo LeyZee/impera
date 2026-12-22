@@ -162,7 +162,7 @@ describe('her to-do of content (onglet « Tournage »)', () => {
     // Her rhythm's inherited `scriptEveryDays` (10) is never shown, and the line has no counter.
     expect(screen.queryByText(/tous les 10 jours/u)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Script : plus' })).toBeNull();
-    const link = screen.getByRole('link', { name: 'réglé dans Agenda › Demandes' });
+    const link = screen.getByRole('link', { name: 'réglé dans Semaine' });
     expect(link.getAttribute('href')).toBe(`/creatrices?onglet=semaine&vue=demandes&creatrice=${CREATOR}`);
   });
 });

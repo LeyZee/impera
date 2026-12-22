@@ -32,6 +32,7 @@ import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { Inbox } from '@/inbox/Inbox';
 import { useNow } from '@/scheduling/useNow';
+import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
@@ -86,6 +87,7 @@ export function AgencyPage({
   const [editing, setEditing] = useState(false);
   const overview = useCreatorsOverview();
   const waiting = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
+  const fans = useWaiting(opensTracking);
   const now = useNow();
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
   const toggle = (key: string, open: boolean): void => {
@@ -130,6 +132,7 @@ export function AgencyPage({
           overview: overview.data,
           creators: creators.data,
           todos: opensTracking ? waiting.data?.items : undefined,
+          unanswered: (id) => unansweredOf(fans.data, id),
           now,
         });
   const lyah = lyahSummaryOf(lines);

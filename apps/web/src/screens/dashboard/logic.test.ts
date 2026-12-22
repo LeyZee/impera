@@ -151,6 +151,12 @@ describe('heroState', () => {
     expect(heroState(agent, [], 'copilot').action).toBeUndefined();
   });
 
+  it('never says that nothing waits while fans have no answer (audit des dashboards, 21/12)', () => {
+    const hero = heroState(agent, [], 'copilot', { unanswered: 20 });
+    expect(hero).toMatchObject({ tone: 'warn', headline: '**20 fans** sans réponse' });
+    expect(heroState(agent, [], 'copilot', { unanswered: 1 }).headline).toBe('**Un fan** sans réponse');
+  });
+
   it('counts what waits and offers the action only when one is urgent', () => {
     expect(heroState(agent, [todo('a', 'warn')], 'copilot')).toMatchObject({
       headline: '**Une chose** t’attend',

@@ -73,7 +73,12 @@ export function AgentSwitch({
       {keyMissing && !readOnly ? (
         <p className="ai-switch__missing">
           Ce qui manque : une clé IA, dans{' '}
-          {isOwner ? <Link to="/reglages/modeles-ia">Réglages › Modèles IA</Link> : 'Réglages › Modèles IA'}.
+          {isOwner ? (
+            <Link to="/reglages/modeles-ia">Réglages › Modèles et budget</Link>
+          ) : (
+            'Réglages › Modèles et budget'
+          )}
+          .
         </p>
       ) : null}
       {state.kind === 'global' || readOnly || keyMissing ? null : (

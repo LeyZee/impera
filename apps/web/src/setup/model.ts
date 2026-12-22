@@ -338,7 +338,7 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
           'Les ventes en direct',
           done
             ? null
-            : 'Branche-les dans Réglages › Ventes : sinon une vente n’arrive qu’à la lecture suivante.',
+            : 'Branche-les dans Réglages › Plateformes : sinon une vente n’arrive qu’à la lecture suivante.',
           { kind: 'page', to: '/reglages/ventes' },
         );
       case 'creators':
@@ -415,7 +415,7 @@ export function memberLines(memberId: TeamMemberId, steps: readonly MemberSetupS
       case 'second_factor':
         return line(
           'Sa double authentification',
-          done ? null : 'À activer de son côté, dans Moi › Sécurité.',
+          done ? null : 'À activer de son côté, dans Moi › Compte.',
           null,
         );
       case 'extension':
