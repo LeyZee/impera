@@ -16,6 +16,10 @@
   flex-direction: column;
   gap: var(--nv-space-3);
 }
+/* A page of its own before, a part of this one now: the room at its foot is the page's alone. */
+.ly-group .ps-page {
+  padding-bottom: 0;
+}
 .ly-group[hidden] {
   display: none;
 }
