@@ -15,11 +15,11 @@ describe('quayDrawing', () => {
     expect(before).not.toBeNull();
   });
 
-  it('lies out on the water when nothing was sold, with nothing behind', () => {
+  it('lies out on the shore when nothing was sold, with nothing behind', () => {
     const { lit, before, line } = quayDrawing([0, 0], [0, 0], 800, shape);
     expect(lit).toBe(false);
+    expect(line).toContain(String(shape.shore));
     expect(before).toBeNull();
-    expect(line).toContain(String(shape.shore - 8));
   });
 
   it('draws a lone first day as a rise, its point at now', () => {

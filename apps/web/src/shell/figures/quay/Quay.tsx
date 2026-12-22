@@ -290,7 +290,7 @@ const QuayScene = memo(function QuayScene({
           />
         ))}
       </g>
-      <path className="quay__shore" d={`M0 ${String(shore)}H${String(width)}`} />
+      {lit ? <path className="quay__shore" d={`M0 ${String(shore)}H${String(width)}`} /> : null}
       {before === null ? null : <path className="quay__before" d={before} />}
       {lit ? (
         <g className="quay__light">

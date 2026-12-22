@@ -59,6 +59,8 @@ describe('Quay', () => {
       <Quay {...PROPS} label="Aucune vente" steps={steps} axis={['1er mai']} before={null} />,
     );
     expect(container.querySelector('.quay')?.getAttribute('data-lit')).toBe('false');
+    // One line, not two: the tube out takes the shore's place.
+    expect(container.querySelector('.quay__shore')).toBeNull();
     expect(screen.getByRole('img', { name: 'Aucune vente' }).hasAttribute('tabindex')).toBe(false);
     expect(screen.queryByText('mai')).toBeNull();
   });

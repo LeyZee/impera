@@ -10,7 +10,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { ProgressDays } from '../progress/ProgressBand';
 import { useCreatorProgress } from '../progress/api';
-import { progressOf } from '../progress/model';
+import { isQuiet, progressOf } from '../progress/model';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { creatorsSearch, type CreatorSheet } from '../search';
 
@@ -498,7 +498,8 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
             <p className="ap-card__lead">{week.line}</p>
             {rows === '' ? null : <p className="ap-card__note">{rows}</p>}
           </div>
-          <ProgressDays days={week.days} small />
+          {/* Nothing asked, nothing done: the line alone says it (lot 6). */}
+          {isQuiet(week) ? null : <ProgressDays days={week.days} small />}
         </>
       )}
       <GoTo creator={creator} sheet="agenda">

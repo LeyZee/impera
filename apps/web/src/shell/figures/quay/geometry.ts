@@ -32,7 +32,7 @@ export interface QuayDrawing {
   readonly points: readonly ChartPoint[];
   readonly line: string;
   readonly before: string | null;
-  /** Something was sold: without it the line lies on the water, grey and out. */
+  /** Something was sold: without it the line is the shore's own, grey and out. */
   readonly lit: boolean;
 }
 
@@ -68,8 +68,8 @@ export function quayDrawing(
         lit
           ? [...start, ...points]
           : [
-              { x: 0, y: floor },
-              { x: width, y: floor },
+              { x: 0, y: shape.shore },
+              { x: width, y: shape.shore },
             ],
         width,
       ),

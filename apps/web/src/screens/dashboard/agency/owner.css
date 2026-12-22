@@ -230,9 +230,14 @@
   background: none;
   box-shadow: none;
 }
-.own-dig--flush > .own-dig__item > summary,
 .own-dig--flush > .own-dig__item > .own-dig__body {
   padding-inline: 0;
+}
+/* The band of a line under the hand passes its words on both sides; the words stay on the card's margin. */
+.own-dig--flush > .own-dig__item > summary {
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding-inline: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
 }
 .own-quiet {
   margin: 0 4px;
