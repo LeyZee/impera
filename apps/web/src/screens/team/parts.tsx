@@ -45,17 +45,17 @@ export function StatusPill({ member }: { member: TeamMember }): JSX.Element {
 export function Notice({
   title,
   text,
-  art,
+  icon,
   children,
 }: {
   title: string;
   text: string;
-  /** The picture of the subject, when the whole screen is empty. */
-  art?: JSX.Element;
+  /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
+  icon?: JSX.Element;
   children?: ReactNode;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(art === undefined ? {} : { art })}>
+    <Empty plate title={title} action={children} {...(icon === undefined ? {} : { icon })}>
       {text}
     </Empty>
   );
