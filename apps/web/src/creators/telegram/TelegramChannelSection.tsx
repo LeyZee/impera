@@ -269,7 +269,7 @@ function ChannelForm({
           {choices.length === 0 ? (
             <p className="ps-lead">
               Ajoute le bot de l’agence comme administrateur de son canal, avec le droit « Publier des
-              messages ».
+              messages » : le canal apparaît ici dans la minute.
             </p>
           ) : (
             <>

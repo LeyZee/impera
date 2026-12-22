@@ -163,7 +163,7 @@ export function WeekPlanPanel({
       <section className="nv-plate wp-card wp-card--empty" aria-label="Semaine de tournage">
         <h2 className="nv-h2 wp-title">Semaine de tournage</h2>
         <p className="ps-muted">
-          Elle se prépare le dimanche à 18 h, heure de {creatorName}, puis se relit ici.
+          Elle se prépare le dimanche à partir de 18 h, heure de {creatorName}, puis se relit ici.
         </p>
       </section>
     );

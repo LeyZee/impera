@@ -68,8 +68,8 @@ export function DesireMarksFold({
       </summary>
       <div className="nv-disclosure__body">
         <p className="pg-hint">
-          Dis si la note d’un message est trop haute, juste ou trop basse : les poids se corrigent sur tes
-          marques.
+          Ouvre la note sous un de ses messages et dis si elle est trop haute, juste ou trop basse : les poids
+          se corrigent sur tes marques.
         </p>
         {marks.length === 0 ? null : (
           <ul className="pg-marks">
