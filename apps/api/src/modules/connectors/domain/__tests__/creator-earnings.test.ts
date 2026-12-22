@@ -144,6 +144,7 @@ describe('her Ventes (CR-04)', () => {
       'linesOmitted',
       'period',
       'refundsWithoutSale',
+      'since',
       'to',
       'totals',
     ]);
