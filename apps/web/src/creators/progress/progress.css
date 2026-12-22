@@ -45,8 +45,21 @@
   padding: var(--nv-space-2) 0;
   border-radius: var(--nv-radius-card);
 }
+.pg-days[data-small] {
+  gap: 0;
+}
+.pg-days[data-small] .pg-day {
+  --nv-donut-size: 32px;
+}
 .pg-day[data-today] {
   background: color-mix(in srgb, var(--nv-series-1) 10%, transparent);
+}
+/* Small, beside other cards: today is told by its name alone (Design, 22/12). */
+.pg-days[data-small] .pg-day {
+  background: none;
+}
+.pg-days[data-small] .pg-day:not([data-today]) .pg-day__name {
+  font-weight: 500;
 }
 .pg-day[data-ahead] {
   opacity: 0.45;

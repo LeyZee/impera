@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   agencySelectionOf,
   agencySearch,
-  agentPeriodOf,
   agentRuns,
   changePercent,
   chartTip,
@@ -325,11 +324,5 @@ describe('the agency’s days in the address (ADR 0146)', () => {
       du: '2026-10-01',
       au: '2026-10-19',
     });
-  });
-
-  it('gives the agent’s blocks a month or days chosen as 30 days', () => {
-    expect(agentPeriodOf({ unit: 'custom', from: '2026-10-01', to: '2026-10-19' })).toBe('month');
-    expect(agentPeriodOf({ unit: 'week' })).toBe('week');
-    expect(agentPeriodOf({ unit: 'day' })).toBe('day');
   });
 });

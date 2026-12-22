@@ -1,0 +1,71 @@
+/* The lines of what waits on the reader: flat, a hairline between them, the whole line a way to its place. */
+.wl-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wl-list > li + li {
+  border-top: 1px solid var(--nv-hairline);
+}
+.wl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: var(--nv-target-min);
+  padding: var(--nv-space-4) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+button.wl-row {
+  cursor: pointer;
+}
+.wl-row:is(a, button):hover .wl-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wl-row:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-control);
+}
+.wl-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.wl-title {
+  font-size: var(--nv-text-body);
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.wl-detail {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.wl-go {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.wl-urgent {
+  --_on: #1a0600;
+  flex: none;
+  padding: 4px 8px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-danger);
+  color: var(--_on);
+  font-size: var(--nv-text-caption);
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-theme='light'] .wl-urgent {
+  --_on: #ffffff;
+}

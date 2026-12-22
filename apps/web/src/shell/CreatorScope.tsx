@@ -47,8 +47,9 @@ function urgencies(count: number): string | undefined {
 
 /**
  * The creator selector (ADR 0134 § 3): at the head of the menu on a computer, at the head of the page on a phone. It
- * says which creator the Dashboard, Messages, Fans, Diffusion › Liens, Lyah › À relire and Créatrices show, « Toutes » for the agency's views, and keeps the
- * choice on the device. On Créatrices the choice opens her sheet, or the list. Nothing with no creator: there is nothing
+ * says which creator Messages, Fans, Diffusion › Liens, Lyah › À relire and Créatrices show, « Toutes » for the agency's views, and keeps the
+ * choice on the device. On the Dashboard and on Créatrices
+ * the choice opens her sheet. Nothing with no creator: there is nothing
  * to choose.
  */
 export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element | null {
@@ -66,17 +67,17 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
   const acts = isScoped(pathname);
   if (place === 'page' && !acts) return null;
 
-  // A link that names her opens her Dashboard without moving the choice kept on the device: the selector still says
-  // whom the page shows, never « Toutes » over her figures (recette L05-019).
   // On Créatrices the address is the choice (ADR 0134 § 3): her sheet opened by its address says her name (L07-03).
   const single = oneCreatorScreen(pathname);
   const named =
-    (pathname === '/' || single !== undefined || pathname === '/creatrices') &&
-    typeof search['creatrice'] === 'string'
+    (single !== undefined || pathname === '/creatrices') && typeof search['creatrice'] === 'string'
       ? creators.find((creator) => creator.id === search['creatrice'])
       : undefined;
-  const current =
-    named ?? scopedOf(creators, chosen) ?? (single === undefined ? null : (creators[0] ?? null));
+  // The Dashboard is the whole agency (ADR 0200): the selector says « Toutes » there, and a creator chosen opens her page.
+  const agency = pathname === '/';
+  const current = agency
+    ? null
+    : (named ?? scopedOf(creators, chosen) ?? (single === undefined ? null : (creators[0] ?? null)));
   const options: SelectOption<string>[] = [
     { value: ALL, label: 'Toutes', lead: <AllFaces /> },
     ...creators.map((creator) => {
@@ -95,8 +96,11 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
   const onChange = (value: string): void => {
     const next = creators.find((creator) => creator.id === value) ?? null;
     choose(next?.id ?? null);
+    if (agency) {
+      if (next !== null) void navigate({ to: '/creatrices', search: creatorsSearch('overview', next.id) });
+    }
     // On Créatrices the address is the choice: her sheet, or the list for « Toutes », on the tab open.
-    if (pathname === '/creatrices')
+    else if (pathname === '/creatrices')
       void navigate({
         to: '/creatrices',
         search: creatorsSearch(sheetOf(parseCreatorsSearch(search)), next?.id ?? null),
@@ -104,10 +108,10 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
     // Suivi's conversations name the one open in their address: another creator's would stay on screen, so it is closed.
     else if (pathname === '/suivi/conversations')
       void navigate({ to: '/suivi/conversations', search: {}, replace: true });
-    // The Dashboard's address names her: it goes, or the choice (« Toutes » too) would not change the page.
-    else if (named !== undefined && pathname !== '/creatrices') {
+    // The address names her: it goes, or the choice (« Toutes » too) would not change the page.
+    else if (named !== undefined && single !== undefined) {
       const rest = Object.fromEntries(Object.entries(search).filter(([key]) => key !== 'creatrice'));
-      void navigate({ to: single ?? '/', search: rest, replace: true });
+      void navigate({ to: single, search: rest, replace: true });
     }
   };
 
