@@ -61,30 +61,37 @@
 .rp-notice {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-glass-fill);
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
 .rp-notice[data-tone='warn'] {
-  background: color-mix(in srgb, var(--nv-warning) 9%, var(--nv-glass-fill));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-warning) 28%, transparent);
+  --_c: var(--nv-warning);
+}
+/* A tinted notice reads as the shared `nv-note`: the tone on a dot, the words in ink, no outline. */
+.rp-notice[data-tone] {
+  background: color-mix(in srgb, var(--_c) 12%, transparent);
+  box-shadow: none;
+}
+.rp-notice[data-tone] .rp-notice__title::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
+  background: var(--_c);
+  vertical-align: 1px;
 }
 .rp-notice__title {
   margin: 0;
   font-weight: 600;
 }
-.rp-notice[data-tone='warn'] .rp-notice__title {
-  color: var(--nv-warning);
-}
 /* A report that matches its platform (ADR 0073 § 4): the same notice, tinted green, never a bar on its side. */
 .rp-notice[data-tone='ok'] {
-  background: color-mix(in srgb, var(--nv-success) 8%, var(--nv-glass-fill));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-success) 24%, transparent);
-}
-.rp-notice[data-tone='ok'] .rp-notice__title {
-  color: var(--nv-success);
+  --_c: var(--nv-success);
 }
 .rp-notice__text {
   margin: 0;

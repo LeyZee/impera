@@ -42,12 +42,14 @@
   white-space: pre-line;
 }
 /* The notice of a first filling, on one line with its button (GES-26); the button wraps under it on a phone. */
-.bf-setup {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
+.bf-setup > .nv-btn {
+  justify-self: start;
+  margin-top: var(--nv-space-1);
+}
+@media (max-width: 640px) {
+  .bf-setup > .nv-btn {
+    justify-self: stretch;
+  }
 }
 .bf-missing {
   color: var(--nv-ink-faint);
