@@ -203,7 +203,7 @@ function ProfileMissing({
         }
       />
       {self ? (
-        <button type="button" className="nv-btn nv-btn--neon cf-fill" onClick={onFill}>
+        <button type="button" className="nv-btn nv-btn--soft cf-fill" onClick={onFill}>
           Remplir mon dossier
         </button>
       ) : null}

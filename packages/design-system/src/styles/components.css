@@ -3416,7 +3416,6 @@
   margin-top: 5px;
   border-radius: 50%;
   background: var(--_c);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--_c) 70%, transparent);
 }
 .nv-todo__body {
   min-width: 0;

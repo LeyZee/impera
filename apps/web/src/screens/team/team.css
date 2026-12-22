@@ -390,8 +390,12 @@
 .tm-facts {
   margin: 0;
   display: grid;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   overflow: hidden;
+}
+/* Straight in a card, the facts start under its title. */
+.nv-panel > .tm-facts > div {
+  padding-inline: var(--nv-plate-pad);
 }
 .tm-facts > div {
   display: grid;

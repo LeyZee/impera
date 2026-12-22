@@ -153,7 +153,10 @@ function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
   return (
     <Panel title="Cet appareil">
       <PanelSection className="nv-notif__device">
-        <p className="nv-notif__state" data-state={state ?? 'reading'}>
+        <p
+          className={state === 'denied' ? 'nv-note nv-note--warn' : 'nv-notif__state'}
+          data-state={state ?? 'reading'}
+        >
           {state === null ? 'Lecture…' : STATE_WORDS[state]}
         </p>
         <div className="nv-notif__actions">

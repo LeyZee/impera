@@ -207,7 +207,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
   font-size: var(--nv-text-callout);
 }

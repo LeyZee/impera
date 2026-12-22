@@ -180,7 +180,7 @@ body {
 /* ───────────── Account ───────────── */
 
 .pp-account {
-  --_radius: var(--nv-radius-md);
+  --_radius: var(--nv-radius-card);
   appearance: none;
   border: 0;
   margin: 0;
@@ -250,7 +250,7 @@ body {
 /* ───────────── The cards of the open tab (V-EXT-09 to 11) ───────────── */
 
 .pp-card {
-  --_radius: var(--nv-radius-md);
+  --_radius: var(--nv-radius-card);
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-3);
@@ -268,7 +268,7 @@ body {
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-glass-fill-strong);
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
   color: var(--nv-ink-muted);
@@ -368,7 +368,7 @@ body {
   gap: var(--nv-space-2);
   min-height: 56px;
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   text-align: left;
@@ -475,7 +475,7 @@ body {
 .pp-notice__icon {
   width: 44px;
   height: 44px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   margin-bottom: var(--nv-space-1);
 }
 .pp-notice--amber .pp-notice__icon {
@@ -599,7 +599,7 @@ body {
 }
 .pp-skeleton {
   display: block;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: linear-gradient(90deg, var(--nv-plate) 0%, var(--nv-plate-hover) 50%, var(--nv-plate) 100%);
   background-size: 200% 100%;
   animation: pp-shimmer var(--nv-dur-breathe) var(--nv-ease-in-out) infinite;
@@ -983,7 +983,7 @@ body {
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-muted);
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
 }
 .pp-tipped {
   cursor: default;

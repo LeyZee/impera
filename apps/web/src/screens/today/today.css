@@ -4,7 +4,7 @@
 .td-todo__sub {
   white-space: normal;
 }
-/* « Ouvrir Suivi » carries what waits there, as a pill inside the button. */
+/* « Ouvrir Messages » carries what waits there, as a pill inside the button. */
 .td-suivi__count {
   display: inline-flex;
   align-items: center;
@@ -14,7 +14,7 @@
   border-radius: var(--nv-radius-full);
   background: color-mix(in srgb, currentColor 18%, transparent);
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .td-urgent {
   display: inline-flex;
@@ -23,7 +23,7 @@
   margin: 0;
   color: var(--nv-danger);
   font-size: var(--nv-text-footnote);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 .td-urgent:hover {
@@ -36,7 +36,7 @@
 
 /* The lines sit at the panel head's inset, like every other list in a panel. */
 .td-todo > .td-todo__list {
-  padding: 4px var(--nv-plate-pad) var(--nv-plate-pad);
+  padding: 0 var(--nv-plate-pad) var(--nv-space-2);
 }
 
 /* Accueil du chatteur (Charles, 21/11): the work on the left, where he stands on the right; one column on a phone. */
@@ -45,6 +45,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--nv-space-4);
   align-items: start;
+  /* The two columns keep their own height on a phone: the page's spare room stays at its foot. */
+  align-content: start;
 }
 .sc-today__main,
 .sc-today__side {
@@ -59,24 +61,31 @@
   }
 }
 
+/* A card's one name is its title, in ink, as on Commissions. */
+.sc-today--split .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
+
 /* « Elle, en trois lignes »: her limits and her voice inside the shift's hero. */
 .sc-her {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-1);
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-ink) 4%, transparent);
 }
 .sc-her__title {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-her__lines {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   margin: 0;
   padding: 0;
   list-style: none;

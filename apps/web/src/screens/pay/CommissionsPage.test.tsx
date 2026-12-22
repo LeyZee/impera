@@ -370,7 +370,8 @@ describe('CommissionsPage', () => {
     };
     renderPage();
     await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
-    const performance = await waitFor(() => panel('Ma performance · quinzaine du 1er au 15 novembre'));
+    const performance = await waitFor(() => panel('Ma performance'));
+    expect(text(performance)).toContain('quinzaine du 1er au 15 novembre');
     expect(text(performance)).toContain('Pas de palier ni d’objectif d’équipe sur cette quinzaine');
     expect(
       within(performance).queryByRole('heading', { name: 'Quinzaine du 1er au 15 novembre' }),
