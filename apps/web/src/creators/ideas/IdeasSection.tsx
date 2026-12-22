@@ -33,6 +33,7 @@ import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { ReelBrief } from '@/screens/agenda/ReelBrief';
 import { CATEGORY_EMOJIS } from '@/screens/content/model';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
@@ -134,7 +135,7 @@ export function IdeasSection({
               setDay(addDays(day, -1));
             }}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <span className="aa-week__label iv-day nv-num" aria-live="polite">
             {day === today ? 'Aujourd’hui · ' : ''}
@@ -149,7 +150,7 @@ export function IdeasSection({
               setDay(addDays(day, 1));
             }}
           >
-            ›
+            <Icon name="next" />
           </button>
           {day === today ? null : (
             <button

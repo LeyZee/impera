@@ -230,43 +230,6 @@ const PANEL_ICONS: Readonly<Record<SheetSection['icon'], JSX.Element>> = {
   ),
 };
 
-/** The small icons Desirali puts in some fields, kept beside their label. */
-const FIELD_ICONS: Readonly<Record<string, JSX.Element>> = {
-  height_m: <path d="M8 3v18M8 7h3M8 11h4M8 15h3M8 19h4M16 3l2.5 3h-5L16 3Zm0 18 2.5-3h-5L16 21Zm0-15v12" />,
-  weight_kg: (
-    <>
-      <path d="M6.5 8.5h11l1.8 11H4.7l1.8-11Z" />
-      <circle cx="12" cy="6" r="2.2" />
-    </>
-  ),
-  job: (
-    <>
-      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
-      <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" />
-    </>
-  ),
-  timezone: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5Z" />
-    </>
-  ),
-  music_genres: (
-    <>
-      <path d="M9 18V5.5l11-2V16" />
-      <circle cx="6.5" cy="18" r="2.5" />
-      <circle cx="17.5" cy="16" r="2.5" />
-    </>
-  ),
-  favorite_movies: (
-    <>
-      <rect x="3.5" y="4.5" width="17" height="15" rx="1.5" />
-      <path d="M7.5 4.5v15M16.5 4.5v15M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4" />
-    </>
-  ),
-  favorite_books: <path d="M5 4.5h11.5a2 2 0 0 1 2 2V19.5H7a2 2 0 0 1-2-2v-13Zm0 13a2 2 0 0 1 2-2h11.5" />,
-};
-
 type Language = (typeof LANGUAGES)[number];
 const isLanguage = (value: string): value is Language => LANGUAGES.some((language) => language === value);
 
@@ -301,12 +264,11 @@ function Question({
 }): JSX.Element {
   const id = useId();
   const path = `sheet.${panel}.${question.key}`;
-  const icon = FIELD_ICONS[question.key];
   const [dateUnreadable, setDateUnreadable] = useState(false);
   const label = question.label;
   const field = (control: ReactNode, hint?: ReactNode, controlId: string | undefined = id): JSX.Element => (
     <div className="ps-q" data-width={question.width}>
-      <Field label={label} hint={hint ?? question.help} path={path} id={controlId} icon={icon}>
+      <Field label={label} hint={hint ?? question.help} path={path} id={controlId}>
         {control}
       </Field>
     </div>

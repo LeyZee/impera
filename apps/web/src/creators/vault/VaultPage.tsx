@@ -72,7 +72,6 @@ import {
   SelectIcon,
   Sharp,
   SparkIcon,
-  VaultArt,
   VoiceFace,
 } from './parts';
 import { appliedLine, draftChanges, draftSummary, pickKey, type PickDraft } from './picker';
@@ -81,6 +80,7 @@ import './vault-page.css';
 
 import { useNow } from '@/scheduling/useNow';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { useMediaBlur } from '@/shell/media-blur';
 import { Empty, Failure } from '@/shell/states';
 
@@ -261,8 +261,7 @@ export function VaultPage({
     if (choices.data !== undefined && inImpera.length === 0)
       return (
         <Empty
-          className="vp-empty-start"
-          icon={<VaultArt />}
+          icon={<Icon name="photo" size={20} />}
           title="Aucun dossier de son coffre Reveal choisi"
           action={
             isOwner ? (

@@ -13,7 +13,6 @@ afterEach(() => {
 const bar = (over: Partial<Parameters<typeof SaveBar>[0]> = {}): JSX.Element => (
   <SaveBar
     show
-    warn={false}
     text="2 modifications"
     saveLabel="Enregistrer"
     saving={false}
@@ -31,6 +30,7 @@ describe('SaveBar (CREA-20)', () => {
     render(bar({ onSave, onReset }));
     const region = screen.getByRole('region', { name: 'Modifications en attente' });
     expect(region.textContent).toContain('2 modifications');
+    expect(region.querySelector('.ps-dot')?.getAttribute('data-dot')).toBe('warn');
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tout annuler' }));
     expect(onSave).toHaveBeenCalledOnce();
@@ -40,9 +40,7 @@ describe('SaveBar (CREA-20)', () => {
   it('stays away when hidden, and keeps the save shut when blocked', () => {
     const { rerender } = render(bar({ show: false }));
     expect(screen.queryByRole('region')).toBeNull();
-    rerender(
-      bar({ warn: true, text: '1 champ à corriger', blocked: 'Corrige d’abord les champs signalés.' }),
-    );
+    rerender(bar({ text: '1 champ à corriger', blocked: 'Corrige d’abord les champs signalés.' }));
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
   });
 });

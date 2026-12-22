@@ -131,7 +131,7 @@
 .cso-price {
   margin: 0;
   font-size: var(--nv-text-title);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cso-actions {

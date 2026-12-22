@@ -24,9 +24,9 @@ const PROGRESS = {
   delivery: null,
 };
 
-function show(status = 200) {
+function show(status = 200, body: unknown = PROGRESS) {
   const fetchMock = vi.fn(() =>
-    Promise.resolve(status === 200 ? Response.json(PROGRESS) : new Response('null', { status })),
+    Promise.resolve(status === 200 ? Response.json(body) : new Response('null', { status })),
   );
   vi.stubGlobal('fetch', fetchMock);
   render(
@@ -53,6 +53,19 @@ describe('ProgressBand (trous béants n° 11)', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
     expect(screen.getByRole('img', { name: 'lun. : essentiel 3 sur 3' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Tournage : 2 sur 4 lignes tournées' })).toBeTruthy();
+  });
+
+  it('draws no ring for a week with nothing asked and nothing done (audit du 21/12)', async () => {
+    const idle = PROGRESS.days.map((one) => ({
+      ...one,
+      essentialsDone: 0,
+      essentialsAsked: 0,
+      done: 0,
+      asked: 0,
+    }));
+    show(200, { ...PROGRESS, days: idle, shoot: null });
+    expect(await screen.findByRole('heading', { name: 'Où elle en est' })).toBeTruthy();
+    expect(screen.queryByRole('list')).toBeNull();
   });
 
   it('stays quiet when her week cannot be read (a chatter, a failure)', async () => {

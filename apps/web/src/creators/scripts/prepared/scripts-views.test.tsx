@@ -379,7 +379,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(CONTENT.name);
     });
-    expect(await screen.findByRole('button', { name: '✓ Copié' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Copié' })).toBeDefined();
   });
 });
 

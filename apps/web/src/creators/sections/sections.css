@@ -1,0 +1,144 @@
+/*
+ * A long tab of her sheet, one section at a time (Lyah, Compte): the sections listed beside the one shown on a
+ * computer, chips under the tabs on a phone. Prefixed `sx-`. Flat (Nuit pro): no colour on the current one but the
+ * surface, focus on --nv-focus.
+ */
+
+.sx-tab {
+  align-self: stretch;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: var(--nv-space-6);
+  align-items: start;
+}
+.sx-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+
+.sx-nav {
+  position: sticky;
+  top: var(--nv-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.sx-nav__title {
+  margin: 0 0 0 var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.sx-nav__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.sx-nav__item {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 36px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--nv-radius-control);
+  font-size: var(--nv-text-body);
+  color: var(--nv-ink-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+/* A finger leaves no hover behind it: one chip lit at a time on a phone. */
+@media (hover: hover) {
+  .sx-nav__item:hover {
+    background: var(--nv-plate-hover);
+    color: var(--nv-ink);
+  }
+}
+.sx-nav__item:active {
+  background: var(--nv-plate-hover);
+}
+.sx-nav__item:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.sx-nav__item[aria-current] {
+  background: var(--nv-plate-hover);
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.sx-nav__short {
+  display: none;
+}
+
+/* Changes not saved in a section: amber, as « Pas enregistré » everywhere. */
+.sx-nav__unsaved {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-warning);
+}
+
+/* Phone and narrow windows: the list becomes a row of chips held under the tabs, that scrolls sideways and shows it
+   does (the last chip is cut by the fade). */
+@media (max-width: 1023px) {
+  .sx-tab {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-4);
+  }
+  .sx-nav {
+    top: 0;
+    z-index: 2;
+    margin: 0 calc(-1 * var(--nv-space-4));
+    padding: var(--nv-space-2) var(--nv-space-4);
+    background: var(--nv-void);
+    border-bottom: 1px solid var(--nv-hairline);
+  }
+  .sx-nav__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sx-nav__list {
+    flex-direction: row;
+    gap: var(--nv-space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: var(--nv-space-8);
+    /* On the list only: the bar's own background stays whole under the fade. */
+    mask-image: linear-gradient(90deg, var(--nv-ink) 85%, transparent);
+  }
+  .sx-nav__item {
+    width: auto;
+    min-height: 44px;
+    padding: 0 var(--nv-space-4);
+    border: 1px solid var(--nv-hairline);
+    white-space: nowrap;
+  }
+  .sx-nav__item[aria-current] {
+    border-color: transparent;
+  }
+  .sx-nav__long {
+    display: none;
+  }
+  .sx-nav__short {
+    display: inline;
+  }
+}

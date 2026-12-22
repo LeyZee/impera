@@ -29,7 +29,6 @@ export function useOnScreen(ref: RefObject<HTMLElement | null>): boolean {
  */
 export function SaveBar({
   show,
-  warn,
   text,
   saveLabel,
   saving,
@@ -38,8 +37,6 @@ export function SaveBar({
   onSave,
 }: {
   show: boolean;
-  /** Something to fix first: the dot is amber, and the save stays shut. */
-  warn: boolean;
   /** What waits: « 2 modifications », « Une ligne à corriger ». */
   text: string;
   saveLabel: string;
@@ -52,7 +49,8 @@ export function SaveBar({
   if (!show) return null;
   return (
     <div className="nv-glass nv-glass--float cr-savebar" role="region" aria-label="Modifications en attente">
-      <span className="ps-dot" data-dot={warn ? 'warn' : 'ok'} />
+      {/* Nothing here is saved yet: amber, as in the sheet's head and its list of sections. */}
+      <span className="ps-dot" data-dot="warn" />
       <span className="cr-savebar__text" aria-live="polite">
         {text}
       </span>
