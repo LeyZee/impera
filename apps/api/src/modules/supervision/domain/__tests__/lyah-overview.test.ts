@@ -19,10 +19,12 @@ const facts = (over: Partial<LyahOverviewFacts> = {}): LyahOverviewFacts => ({
     conversations: 4,
     salesEurMinor: 2_000,
     salesUsdMinor: 0,
+    sales: 1,
     fansWaiting: 0,
     aiCostMicroUsd: 1_100_000,
   },
   nights: [],
+  soldHours: [],
   handoffs: [],
   team: {
     ai: { conversations: 4, salesEurMinor: 2_000, salesUsdMinor: 0 },
@@ -70,6 +72,30 @@ describe('lyahNightStarts', () => {
 });
 
 describe('lyahOverview', () => {
+  it('gives the night in progress hour by hour, quiet hours at zero, nothing from before it', () => {
+    const at = (iso: string, salesEurMinor: number) => ({
+      from: new Date(iso),
+      salesEurMinor,
+      salesUsdMinor: 0,
+    });
+    const view = overview('night', [
+      {
+        ...facts({ soldHours: [at('2026-12-06T16:00:00Z', 900), at('2026-12-06T18:00:00Z', 500)] }),
+        creatorId: newId(CreatorIdSchema),
+        agentStatus: null,
+      },
+      {
+        ...facts({ soldHours: [at('2026-12-06T18:00:00Z', 200)] }),
+        creatorId: newId(CreatorIdSchema),
+        agentStatus: null,
+      },
+    ]);
+    expect(view.tonight[0]).toEqual({ from: '2026-12-06T17:00:00.000Z', salesMinor: 0 });
+    expect(view.tonight[1]?.salesMinor).toBe(700);
+    expect(view.tonight.reduce((sum, hour) => sum + hour.salesMinor, 0)).toBe(700);
+    expect(view.summary.sales).toBe(2);
+  });
+
   it('sums the nights, the causes, the sides and the hours of every creator', () => {
     const tonight = new Date('2026-12-06T17:00:00Z');
     const hour = new Date('2026-12-06T21:00:00Z');
@@ -82,7 +108,14 @@ describe('lyahOverview', () => {
     });
     const lina = facts({
       name: 'Lina',
-      period: { conversations: 1, salesEurMinor: 9_000, salesUsdMinor: 0, fansWaiting: 2, aiCostMicroUsd: 0 },
+      period: {
+        conversations: 1,
+        salesEurMinor: 9_000,
+        salesUsdMinor: 0,
+        sales: 1,
+        fansWaiting: 2,
+        aiCostMicroUsd: 0,
+      },
       nights: [{ from: tonight, salesEurMinor: 500, salesUsdMinor: 0, aiCostMicroUsd: 0, capHit: true }],
       handoffs: [
         { cause: 'meeting', count: 2 },

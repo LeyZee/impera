@@ -601,7 +601,7 @@ describe('the days read and their comparison (ADR 0146)', () => {
     expect(screen.getByRole('button', { name: 'Période précédente' })).toBeTruthy();
     // The next week has begun by the fixture's today: it can be read.
     expect(screen.getByRole('button', { name: 'Période suivante' }).hasAttribute('disabled')).toBe(false);
-    expect(screen.getByText('vs semaine précédente')).toBeTruthy();
+    expect(screen.getByText('Comparé à la semaine d’avant')).toBeTruthy();
   });
 
   it('draws the curve with its comparison and reads a day in the lead’s note, in place, with no floating tip', async () => {

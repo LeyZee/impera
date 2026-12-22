@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   hidesToday,
   inboxFold,
-  inboxGroups,
   inboxLines,
   laterChoices,
   levelOfTone,
@@ -81,7 +80,6 @@ describe('« À toi » (ADR 0188)', () => {
       'owner-decisions',
       'plain',
     ]);
-    expect(inboxGroups(lines).map((group) => group.level)).toEqual(['urgent', 'today', 'later']);
   });
 
   it('raises the questions to today when one ends soon', () => {

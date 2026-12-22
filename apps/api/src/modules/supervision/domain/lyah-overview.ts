@@ -10,6 +10,7 @@ import {
   type LyahNight,
   type LyahOverview,
   type LyahPeriod,
+  type LyahSoldHour,
   type UserId,
 } from '@impera/contracts';
 
@@ -38,6 +39,12 @@ export interface LyahOverviewFacts {
     readonly salesUsdMinor: number;
     readonly aiCostMicroUsd: number;
     readonly capHit: boolean;
+  }[];
+  /** Her sales by the hour over the last day, only the hours with one. */
+  readonly soldHours: readonly {
+    readonly from: Date;
+    readonly salesEurMinor: number;
+    readonly salesUsdMinor: number;
   }[];
   readonly handoffs: readonly { readonly cause: HandoffCause; readonly count: number }[];
   /** Over the period, by who wrote: the AI or a person. */
@@ -176,6 +183,23 @@ export function lyahOverview(input: {
     };
   });
 
+  const nightStart = input.nightStarts.at(-1) ?? input.now;
+  const hoursGone = Math.max(1, Math.ceil((input.now.getTime() - nightStart.getTime()) / HOUR_MS));
+  const tonight = Array.from({ length: hoursGone }, (_, index): LyahSoldHour => {
+    const from = nightStart.getTime() + index * HOUR_MS;
+    const same = input.creators.flatMap((one) =>
+      one.soldHours.filter((hour) => hour.from.getTime() === from),
+    );
+    return {
+      from: new Date(from).toISOString(),
+      salesMinor: toEur(
+        same.reduce((total, hour) => total + hour.salesEurMinor, 0),
+        same.reduce((total, hour) => total + hour.salesUsdMinor, 0),
+        usdRate,
+      ),
+    };
+  });
+
   const causes = new Map<HandoffCause, number>();
   for (const one of input.creators)
     for (const { cause, count } of one.handoffs) causes.set(cause, (causes.get(cause) ?? 0) + count);
@@ -238,6 +262,7 @@ export function lyahOverview(input: {
     period: input.period,
     summary,
     nights,
+    tonight,
     handoffs,
     creators,
     team: { ai: side((one) => one.team.ai), human: side((one) => one.team.human) },

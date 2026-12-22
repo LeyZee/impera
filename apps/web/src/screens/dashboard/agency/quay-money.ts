@@ -56,11 +56,16 @@ export function quayMoney(insights: AgencyInsights, now: Date): QuayMoney {
   };
 }
 
+/** « Lu depuis le 21 nov., pas de comparaison »: half a period read is not one to compare with, and the screen says so. */
+export const sinceWords = (since: string | null): string | null =>
+  since === null ? null : `Lu depuis le ${shortDate(since)}, pas de comparaison`;
+
 /** « 235 € de plus que novembre au même jour »; null when there is nothing to compare with. */
 export function againstWords(insights: AgencyInsights): string | null {
   const { span, totals, previousFrom, previousTo } = insights;
   const before = totals.previous.revenueMinor;
-  if (!comparable(insights) || before <= 0) return null;
+  if (!comparable(insights)) return sinceWords(insights.registerSince);
+  if (before <= 0) return null;
   const gap = totals.current.revenueMinor - before;
   const name = named(span.unit, previousFrom, previousTo, span.today);
   const whom =

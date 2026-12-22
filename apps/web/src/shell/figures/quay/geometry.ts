@@ -19,6 +19,17 @@ export const QUAY_SHAPES = {
   bleed: { scene: 410, shore: 346, rise: 104 },
 } as const satisfies Record<string, QuayShape>;
 
+/** A name standing on the shore: its letters' height, where they start, how deep the water gives them back. */
+export interface QuaySignShape extends QuayShape {
+  readonly size: number;
+  readonly left: number;
+  readonly depth: number;
+}
+export const QUAY_SIGNS = {
+  wide: { scene: 400, shore: 250, rise: 0, size: 210, left: 56, depth: 0.6 },
+  phone: { scene: 290, shore: 196, rise: 0, size: 150, left: 20, depth: 0.6 },
+} as const satisfies Record<string, QuaySignShape>;
+
 /** Under this width the hero takes its phone's proportions. */
 export const QUAY_PHONE = 560;
 

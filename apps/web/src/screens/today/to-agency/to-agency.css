@@ -1,21 +1,4 @@
 /* « Écrire à l'agence » (trous béants n° 13): her last messages, each with its answer, then her way to write. */
-.ta-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  padding: var(--nv-plate-pad);
-}
-.ta-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ta-lead {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
 .ta-list {
   display: flex;
   flex-direction: column;

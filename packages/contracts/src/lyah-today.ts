@@ -44,6 +44,8 @@ export const LyahTodaySchema = z.strictObject({
   conversations: count,
   /** What the platform's register gives her account over the window, refunds off; dollars at pay's last ECB rate known, left out without one. */
   salesMinor: count,
+  /** How many sales `salesMinor` adds up, every currency, one refunded in full left out. */
+  sales: count,
   /** What her AI calls cost over the window, every purpose, in euro cents at the budget's rate. */
   aiCostMinor: count,
   /** Euros of sales for one euro of AI; `null` while nothing was spent. */

@@ -56,7 +56,9 @@ export function createCreatorEarningsReader(db: Database) {
         const name = fan.displayName.trim();
         if (name !== '') names.set(FanIdSchema.parse(fan.id), name);
       }
-      return creatorEarnings(sales, { period: query.period, today, names });
+      const first = await creatorSalesReads.firstSaleAt(tx);
+      const since = first === null ? null : calendarDayAt(first, SALES_FEED_TIME_ZONES.reveal);
+      return creatorEarnings(sales, { period: query.period, today, since, names });
     });
   };
 }

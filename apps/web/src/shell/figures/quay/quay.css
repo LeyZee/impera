@@ -119,6 +119,35 @@
   stroke: var(--_out);
 }
 
+/* A name in place of the curve. */
+.quay__sign {
+  font-family: var(--nv-font-serif);
+  font-style: italic;
+  fill: var(--_core);
+}
+.quay__sign--far {
+  fill: var(--_glow);
+  opacity: 0.75;
+}
+.quay__sign--near {
+  fill: var(--_glow);
+  opacity: 0.9;
+}
+.quay__sign--mirror {
+  fill: var(--_tube);
+}
+.quay__beside {
+  position: absolute;
+  inset: 0 var(--nv-space-10) 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: min(440px, 45%);
+}
+.quay__beside > * {
+  flex: 1;
+}
+
 /* By day: a full line with no white core, its glow a breath, pale water. */
 [data-theme='light'] .quay {
   --_glow: #ff6d8b;
@@ -144,6 +173,15 @@
 [data-theme='light'] .quay__core,
 [data-theme='light'] .quay__halo--far {
   display: none;
+}
+[data-theme='light'] .quay__sign--far {
+  display: none;
+}
+[data-theme='light'] .quay__sign--near {
+  opacity: 0.4;
+}
+[data-theme='light'] .quay__sign--lit {
+  fill: var(--_tube);
 }
 [data-theme='light'] .quay__halo--near {
   opacity: 0.25;
@@ -285,5 +323,14 @@
   }
   .quay[data-phone='bleed']::after {
     display: none;
+  }
+  .quay--sign {
+    overflow: visible;
+  }
+  .quay__beside {
+    position: relative;
+    inset: auto;
+    width: auto;
+    padding-inline: var(--nv-space-4);
   }
 }

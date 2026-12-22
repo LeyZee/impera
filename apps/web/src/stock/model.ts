@@ -25,7 +25,7 @@ export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
   reveal_story: 'Stories Reveal',
   mass_dm: 'Relances',
   script: 'Scripts',
-  whale_gift: 'Cadeaux baleines',
+  whale_gift: 'Cadeaux meilleurs fans',
   voice_beep: 'Vocal du bip',
   // Non-breaking spaces inside the quotes: the closing one never falls alone on a line (Design, 27/11).
   voice_real: 'Vocal «\u00a0bien réelle\u00a0»',

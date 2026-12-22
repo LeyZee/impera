@@ -1149,7 +1149,8 @@ describe('the width of each section without tabs', () => {
     ['/notifications', 'Notifications', 'narrow', chatter],
     ['/aide/installer', 'Installer Impera', 'narrow', chatter],
     ['/aide/extension', 'Installer l’extension', 'narrow', chatter],
-    ['/aujourdhui', 'Aujourd’hui', 'narrow', creator],
+    // Her money and its curve lead: a board, no longer a reading column (« Le canal », 22/12).
+    ['/aujourdhui', 'Aujourd’hui', 'wide', creator],
     ['/contenu', 'Contenu', 'narrow', creator],
     ['/semaine', 'Semaine', 'wide', creator],
     ['/chiffres', 'Chiffres', 'wide', creator],

@@ -56,7 +56,7 @@ export function weekLine(
   if (weeks !== undefined && weeks.length > 0) return 'Tes semaines passées';
   if (weeks === undefined || settings === undefined) return 'Le bilan du lundi';
   return (settings?.reviewHour ?? null) === null
-    ? 'Choisis l’heure du lundi pour recevoir ton premier bilan'
+    ? 'Choisis l’heure du lundi'
     : 'Ton premier bilan arrive lundi';
 }
 

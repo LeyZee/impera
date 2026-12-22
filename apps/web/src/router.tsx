@@ -574,7 +574,7 @@ const today = createRoute({
     const { user } = rootRoute.useRouteContext();
     return user.role === 'creator' ? (
       <>
-        <CreatorTodayPage />
+        <CreatorTodayPage name={user.name} />
         <CreatorRewardRevealGate user={user} />
       </>
     ) : (

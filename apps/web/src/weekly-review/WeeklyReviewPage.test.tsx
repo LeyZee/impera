@@ -8,9 +8,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WeekLine } from './WeekReadyCard';
+import { useWeekLine, WeekDoor } from './WeekReadyCard';
 import { WeeklyReviewPage } from './WeeklyReviewPage';
 
 import { DEMO_CREATORS, DEMO_MEMBERS, demoWeek, partialWeek } from '@/test/weekly-review';
@@ -99,6 +100,11 @@ function renderPage(week?: string): void {
 
 const plain = (text: string | null): string => (text ?? '').replace(/[\u00a0\u202f]/gu, ' ');
 
+function Door(): JSX.Element | null {
+  const line = useWeekLine(true);
+  return line === null ? null : <WeekDoor line={line} />;
+}
+
 describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () => {
   it('opens on the latest frozen week, its figure against the objective first', async () => {
     renderPage();
@@ -185,7 +191,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
       const root = createRootRoute();
       const router = createRouter({
         routeTree: root.addChildren([
-          createRoute({ getParentRoute: () => root, path: '/', component: WeekLine }),
+          createRoute({ getParentRoute: () => root, path: '/', component: Door }),
           createRoute({ getParentRoute: () => root, path: '/la-semaine' }),
         ]),
         history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -195,10 +201,8 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
           <RouterProvider router={router} />
         </QueryClientProvider>,
       );
-      const line = await screen.findByRole('region', { name: 'Ta semaine' }, { timeout: 5_000 });
-      expect(within(line).getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe(
-        '/la-semaine',
-      );
+      const line = await screen.findByRole('link', { name: /^Ta semaine/u }, { timeout: 5_000 });
+      expect(line.getAttribute('href')).toBe('/la-semaine');
       const text = line.textContent;
       cleanup();
       return text;

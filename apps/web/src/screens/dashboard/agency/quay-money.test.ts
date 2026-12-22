@@ -55,8 +55,10 @@ describe('the money of a period over the water', () => {
     );
   });
 
-  it('compares with nothing when the register does not reach back, or holds nothing there', () => {
-    expect(againstWords({ ...month, registerSince: '2026-11-01' })).toBeNull();
+  it('says since when the register is read when it does not reach back; nothing when it holds nothing there', () => {
+    expect(againstWords({ ...month, registerSince: '2026-11-01' })).toBe(
+      'Lu depuis le 1er nov., pas de comparaison',
+    );
     expect(
       againstWords({
         ...month,

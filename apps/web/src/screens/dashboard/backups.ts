@@ -27,6 +27,8 @@ export function useBackupStatus(enabled: boolean): BackupStatus | undefined {
 
 export interface BackupBanner {
   readonly title: string;
+  /** What it means, short enough for a line of « À toi ». */
+  readonly short: string;
   readonly text: string;
   /** The restore test, when the export is late too: one more line under the text. */
   readonly restore: string | null;
@@ -75,19 +77,28 @@ function restoreLine(status: BackupStatus, timeZone: string | undefined): string
 export function backupBannerOf(status: BackupStatus, timeZone?: string): BackupBanner | null {
   const restore = status.restoreTestFresh ? null : restoreLine(status, timeZone);
   if (status.state === 'ok') {
-    return restore === null ? null : { title: 'Essai de restauration à faire', text: restore, restore: null };
+    return restore === null
+      ? null
+      : {
+          title: 'Essai de restauration à faire',
+          short: 'Une copie se prouve en la restaurant',
+          text: restore,
+          restore: null,
+        };
   }
   const running = status.lastRun?.status === 'running' ? ' Une sauvegarde est en cours.' : '';
   const failed = status.lastRun?.status === 'failed' ? 'La dernière tentative a échoué. ' : '';
   if (status.state === 'never' || status.lastSucceededAt === null) {
     return {
       title: 'Aucune sauvegarde encore',
+      short: 'Rien de copié hors de la base',
       text: `${failed}La sauvegarde chiffrée de chaque nuit n’a jamais réussi : rien n’est copié hors de la base.${running}`,
       restore,
     };
   }
   return {
     title: `Aucune sauvegarde réussie depuis le ${when(status.lastSucceededAt, timeZone)}`,
+    short: 'Rien de récent hors de la base',
     text: `${failed}Elle doit réussir au moins toutes les ${String(status.overdueAfterHours)} h : d’ici là, rien de récent n’est copié hors de la base.${running}`,
     restore,
   };

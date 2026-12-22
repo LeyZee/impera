@@ -245,7 +245,6 @@ export function ApercuSheet({
           <Comparable.Provider value={comparable(data)}>
             <Settled.Provider value={conclusionWait(data) === null}>
               <Dig
-                flush
                 items={herDigItems({
                   insights: data,
                   steering: steering.data,

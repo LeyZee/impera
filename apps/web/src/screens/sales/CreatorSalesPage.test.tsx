@@ -73,8 +73,10 @@ const NO_EARNINGS = {
   to: '2026-11-03',
   estimated: true,
   latest: true,
+  since: '2026-09-01',
   totals: [],
   lines: [],
+  days: [],
   linesOmitted: 0,
   refundsWithoutSale: 0,
 };

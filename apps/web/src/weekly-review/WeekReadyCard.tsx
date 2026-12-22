@@ -6,6 +6,7 @@ import { addDays, againstObjective, readyDay, weekLine } from './view';
 
 import { euros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
+import { Icon } from '@/shell/Icon';
 import { Meter } from '@/shell/figures/figures';
 import { WEEKLY_REVIEW_PATH } from '@/shell/nav';
 
@@ -49,24 +50,28 @@ export function WeekReadyCard(): JSX.Element | null {
 }
 
 /**
- * « Ta semaine » in one quiet line at the foot of the Aperçu, whenever the card above announces nothing, or its week
- * could not be read: the page is otherwise reached only from that card, while the hour that makes the first week is set on the page itself (audit des
- * dashboards, 21/12). The Dashboard's head stays unchanged (ADR 0194 § 5).
+ * What « Ta semaine » says whenever the card above announces nothing, or its week could not be read: the page is
+ * otherwise reached only from that card, while the hour that makes the first week is set on the page itself (audit des
+ * dashboards, 21/12). `null` while the card says it.
  */
-export function WeekLine(): JSX.Element | null {
-  const weeks = useReviewWeeks();
-  const settings = useReviewSettings();
+export function useWeekLine(owner: boolean): string | null {
+  const weeks = useReviewWeeks(owner);
+  const settings = useReviewSettings(owner);
   const week = announced(weeks.data);
   const review = useWeekReview(week);
   if (weeks.isPending || settings.isPending || (week !== null && !review.isError)) return null;
+  return weekLine(weeks.data, settings.data);
+}
+
+/** The door to « Ta semaine » in the strip of what the agency runs now. */
+export function WeekDoor({ line }: { line: string }): JSX.Element {
   return (
-    <section className="nv-plate ovw-team" aria-label="Ta semaine">
-      <span className="ovw-team__title">Ta semaine</span>
-      <span className="ovw-team__line">{weekLine(weeks.data, settings.data)}</span>
-      <Link to={WEEKLY_REVIEW_PATH} className="ovw-more nv-tap" aria-label="Ouvrir ma semaine">
-        Ouvrir
-        <Chevron className="db-chev" />
-      </Link>
-    </section>
+    <Link to={WEEKLY_REVIEW_PATH} className="cnl-now__door">
+      <span className="cnl-now__text">
+        <span className="cnl-now__name">Ta semaine</span>
+        <span className="cnl-now__state">{line}</span>
+      </span>
+      <Icon name="next" />
+    </Link>
   );
 }
