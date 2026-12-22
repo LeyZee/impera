@@ -25,6 +25,8 @@
 
 .ai-switch .nv-dot.ai-switch__dot {
   flex: none;
+  /* Flat: the light is the curve's alone (« Le canal »). */
+  box-shadow: none;
   /* On the first line's middle, whatever the second says. */
   margin-top: calc((1lh - 8px) / 2);
 }

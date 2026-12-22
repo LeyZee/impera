@@ -83,10 +83,6 @@ export const agencySearch = (selection: AgencySelection, creatrice?: string): Da
   ...(creatrice === undefined ? {} : { creatrice }),
 });
 
-/** The agent's blocks know three rolling periods: a month or days chosen read as the last 30 days (ADR 0078 § 3). */
-export const agentPeriodOf = (selection: AgencySelection): Period =>
-  selection.unit === 'day' ? 'day' : selection.unit === 'week' ? 'week' : 'month';
-
 /** « 1 846 € », « 10,50 € »: the cents only when there are some, never rounded away (ADR 0011: exact money). */
 export function eur(value: number): string {
   const cents = Math.round(value * 100);
