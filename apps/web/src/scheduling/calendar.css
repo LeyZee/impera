@@ -619,6 +619,12 @@
 }
 
 @media (max-width: 820px) {
+  /* A créneau that holds only a shift's « suite » says nothing here: the shift itself is on the line above. */
+  .sc-slot:has(> .sc-chip[data-carried='true']):not(
+      :has(> .sc-chip:not([data-carried='true']), > .cal-tag, > .cal-alone)
+    ) {
+    display: none;
+  }
   .cal-month {
     padding: var(--nv-space-1);
   }
