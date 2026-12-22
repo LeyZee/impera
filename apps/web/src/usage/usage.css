@@ -1,4 +1,4 @@
-/* « Tes écrans ouverts » (ADR 0200), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
+/* « Tes écrans ouverts » (ADR 0201), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
 .scru-body {
   display: flex;
   flex-direction: column;
@@ -51,6 +51,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
+}
+/* On a phone the question takes its line, and its two answers stay side by side under it. */
+@media (max-width: 720px) {
+  .scru-ask > span {
+    flex-basis: 100%;
+  }
 }
 /* The folds' words start where the text does; under the pointer, the brick's fill runs past them on both sides. */
 .scru-body > .nv-disclosure {

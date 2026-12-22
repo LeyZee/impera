@@ -127,7 +127,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * (ADR 0193 § 2) are read by him alone, in her tenant. His review's settings, priorities and frozen weeks (ADR 0194) are his alone.
  * The daily simulated fan quota (ADR 0172) is only read and changed by the owner through the API. What a person put
  * aside in « À toi » (ADR 0188 § 4) is his alone, read by no job.
- * What the owner opens (ADR 0200) is his alone too.
+ * What the owner opens (ADR 0201) is his alone too.
  */
 const CLOSED: readonly string[] = [
   'chatter_sample_removal_reasons',

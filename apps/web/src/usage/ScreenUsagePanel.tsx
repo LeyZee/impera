@@ -15,7 +15,7 @@ const dayOf = (day: string): string =>
 const count = (screens: number): string => `${String(screens)} ${screens > 1 ? 'écrans' : 'écran'}`;
 
 /**
- * Réglages › Sécurité, the owner's (ADR 0200): the screens he opens and those he never does, so that he chooses what
+ * Réglages › Sécurité, the owner's (ADR 0201): the screens he opens and those he never does, so that he chooses what
  * to hide. Nothing is hidden from here, nor on its own.
  */
 export function ScreenUsagePanel(): JSX.Element {

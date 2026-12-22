@@ -29,7 +29,7 @@ const NOT_HIS: Readonly<Record<string, string>> = {
 
 const bare = (path: string): string => (path === '/' ? path : path.replace(/\/+$/u, ''));
 
-describe('the screens counted (ADR 0200)', () => {
+describe('the screens counted (ADR 0201)', () => {
   beforeEach(() => {
     vi.stubGlobal('scrollTo', vi.fn());
   });
