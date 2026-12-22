@@ -528,7 +528,7 @@ function About({ summary, children }: { summary: string; children: ReactNode }):
   return (
     <div className="ex-lead">
       <p className="py-quiet">{summary}</p>
-      <details className="nv-disclosure ex-about">
+      <details className="nv-disclosure nv-disclosure--flush">
         <summary>
           <span className="nv-disclosure__title">Ce que contient le fichier</span>
         </summary>

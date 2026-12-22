@@ -96,10 +96,10 @@ export function BackupsSection(): JSX.Element {
           </p>
         )}
         {/* REG-23: open by itself while the test is not fresh, the steps are then the thing to read. */}
-        <details className="nv-disclosure bk-how" open={!status.data.restoreTestFresh}>
+        <details className="nv-disclosure nv-disclosure--flush bk-how" open={!status.data.restoreTestFresh}>
           <summary>
             <span className="nv-disclosure__title">Comment se joue un essai</span>
-            <span className="nv-disclosure__sum">Sur ton PC, rien ne part</span>
+            <span className="nv-disclosure__sum">Sur ton PC</span>
           </summary>
           <ol className="nv-disclosure__body bk-steps">
             <li>Une session Claude sur ton PC le joue : tu approuves, tu ne tapes aucune commande.</li>
