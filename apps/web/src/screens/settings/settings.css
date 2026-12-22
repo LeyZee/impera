@@ -84,6 +84,10 @@
 .rgl-section__title {
   margin: 0;
 }
+/* A section that opens on its own sentence keeps it under its title; the group's gap comes after. */
+.rgl-section__title:has(+ * > p:first-child, + * > section:first-child > p:first-child) {
+  margin-bottom: calc(var(--nv-space-2) - var(--nv-group-gap));
+}
 /* A card's title is a step under its section's. */
 .rgl-section .nv-plate .nv-h2 {
   font-size: var(--nv-text-headline);

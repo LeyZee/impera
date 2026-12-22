@@ -46,15 +46,13 @@
 /* A state at a glance: green when proven, amber when not. */
 .bk-dot {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-success);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-success) 18%, transparent);
 }
 .bk-dot[data-tone='warn'] {
   background: var(--nv-warning);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nv-warning) 18%, transparent);
 }
 
 /* The nightly export: a strip, read first, quieter than the test below it. */
@@ -80,9 +78,6 @@
   margin: 0;
   text-wrap: balance;
 }
-.bk-strip[data-tone='warn'] .bk-strip__title {
-  color: var(--nv-warning);
-}
 
 /* The restore test: the page's work, its title the largest line, its action the one neon. */
 .bk-card {
@@ -104,12 +99,6 @@
   margin: 0;
   text-wrap: balance;
 }
-.bk-card[data-tone='warn'] .bk-card__title {
-  color: var(--nv-warning);
-}
-.bk-page[data-first='copy'] .bk-card__title {
-  color: var(--nv-ink-muted);
-}
 .bk-validity {
   margin: 0;
   align-self: flex-start;
@@ -120,8 +109,9 @@
   color: var(--nv-ink);
   background: var(--nv-fill-track);
 }
+/* Its line keeps its 14 px of pressed surface, pulled back so its words start on the card's own edge. */
 .bk-how {
-  margin: var(--nv-space-1) calc(-1 * var(--nv-space-2)) 0;
+  margin: var(--nv-space-1) -14px 0;
 }
 .bk-steps {
   margin: 0;

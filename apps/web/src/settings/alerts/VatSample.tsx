@@ -53,7 +53,6 @@ export function VatSample({ index }: { index: number }): JSX.Element {
       className="nv-plate al-line al-system nv-enter"
       style={{ '--nv-i': index + 1 }}
       aria-labelledby={`${id}-title`}
-      data-off={sample.data !== undefined && minSales === null && !editing ? 'true' : undefined}
     >
       <div className="al-line__top">
         <div className="al-line__text">

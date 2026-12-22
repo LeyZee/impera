@@ -891,7 +891,7 @@
   align-items: start;
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) var(--nv-space-2);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-glass-fill);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),

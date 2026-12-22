@@ -50,12 +50,7 @@ export function BackupsSection(): JSX.Element {
         déjà su la restaurer : c’est l’essai, une fois par trimestre.
       </p>
 
-      <article
-        className="nv-plate bk-strip nv-enter"
-        style={{ '--nv-i': 1 }}
-        data-tone={copy.tone}
-        aria-labelledby="bk-copy-title"
-      >
+      <article className="nv-plate bk-strip nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="bk-copy-title">
         <div className="bk-strip__body">
           <div className="bk-card__head">
             <StateDot tone={copy.tone} />
@@ -73,7 +68,6 @@ export function BackupsSection(): JSX.Element {
       <article
         className="nv-plate bk-card nv-enter"
         style={{ '--nv-i': 2 }}
-        data-tone={restore.tone}
         aria-labelledby="bk-restore-title"
       >
         <div className="bk-card__head">
