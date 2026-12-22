@@ -146,7 +146,10 @@
 @media (max-width: 720px) {
   .ex-days .nv-field,
   .ex-form > .nv-field {
-    flex: 1 1 100%;
     max-width: none;
+  }
+  /* The days' row alone: the form is a column, where a full basis would be a height and squash its button. */
+  .ex-days .nv-field {
+    flex-basis: 100%;
   }
 }

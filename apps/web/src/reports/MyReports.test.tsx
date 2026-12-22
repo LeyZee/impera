@@ -64,7 +64,8 @@ const VALIDATED = {
   createdAt: '2026-11-02T14:10:00Z',
 };
 
-function serve(reports: readonly object[] = [VALIDATED]): void {
+/** `rate`: what the server's estimate gives back of an amount; without it, it cannot say. */
+function serve(reports: readonly object[] = [VALIDATED], rate: number | null = null): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
@@ -90,7 +91,12 @@ function serve(reports: readonly object[] = [VALIDATED]): void {
                   members: [{ id: THEO, displayName: 'Théo', color: null }],
                 }
               : { reports: [], shifts: [], accounts: [], members: [] }
-            : null;
+            : url.pathname.endsWith('/estimate')
+              ? {
+                  commissionMinor:
+                    rate === null ? null : Math.round(Number(url.searchParams.get('amountMinor')) * rate),
+                }
+              : null;
       return Promise.resolve(new Response(JSON.stringify(body), { status: body === null ? 404 : 200 }));
     }),
   );
@@ -136,6 +142,38 @@ describe('Aujourd’hui › Mes rapports (recette 05/11)', () => {
     expect(
       screen.getByRole('link', { name: 'Ta commission est dans Commissions' }).getAttribute('href'),
     ).toBe('/commissions');
+  });
+
+  it('says his estimated commission first, asked once on the account’s total, what was sent back aside (audit du 21/12)', async () => {
+    const waiting = {
+      ...VALIDATED,
+      id: id(602),
+      shiftId: id(102),
+      amount: { amountMinor: 10_000, currency: 'EUR' },
+      status: 'submitted',
+    };
+    const sentBack = {
+      ...waiting,
+      id: id(603),
+      amount: { amountMinor: 7_000, currency: 'EUR' },
+      status: 'rejected',
+    };
+    serve([VALIDATED, waiting, sentBack], 0.1);
+    renderCard();
+    const label = await screen.findByText('Ta commission estimée');
+    expect(label.nextElementSibling?.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toBe('133,46 €');
+    expect([...document.querySelectorAll('.rp-figures__label')].map((one) => one.textContent)).toEqual([
+      'Ta commission estimée',
+      'Brut validé',
+      'Brut en attente',
+      'Renvoyé',
+    ]);
+    const asked = vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) => (typeof url === 'string' ? url : ''))
+      .filter((url) => url.includes('/estimate'));
+    expect(asked).toEqual([`/v1/payroll/shifts/${id(101)}/estimate?amountMinor=133456`]);
+    expect(screen.getByText(/avant paliers, objectifs, primes et malus/u)).toBeDefined();
   });
 
   it('says his reports of a fortnight switched to the sales read without effect on pay, with nothing to do (ADR 0084 § 3)', async () => {

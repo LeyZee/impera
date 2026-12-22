@@ -56,6 +56,8 @@ const figuresOf = (over: Record<string, unknown> = {}): MyFigures =>
 let figures: MyFigures;
 let period: unknown;
 let reports: ShiftReport[];
+/** The server's estimate of what waits; null when it cannot say. */
+let estimated: number | null = null;
 
 /** One of his reports of 1-15 November, sent and not validated yet. */
 const waitingReport = (amountMinor: number): ShiftReport =>
@@ -95,6 +97,8 @@ function serve(): void {
       if (url.pathname === '/v1/scheduling/settings') return json(SCHEDULING_SETTINGS);
       if (url.pathname === '/v1/scheduling/shift-reports')
         return json({ reports, shifts: [], accounts: [], members: [] });
+      if (url.pathname.endsWith('/estimate') && estimated !== null)
+        return json({ commissionMinor: estimated });
       if (url.pathname === `/v1/payroll/periods/${NOV1}`)
         return period === null ? json({ error: { code: 'not_found' } }, 404) : json(period);
       return json({ items: [], nextCursor: null });
@@ -132,6 +136,7 @@ beforeEach(() => {
   figures = figuresOf();
   period = null;
   reports = [];
+  estimated = null;
   serve();
 });
 
@@ -321,6 +326,18 @@ describe('Aujourd’hui › Ma quinzaine (CHF-01, ADR 0104 § 2 à § 4)', () =>
       );
     });
     expect(document.querySelector('.mf-change')).toBeNull();
+  });
+
+  it('dit ce qui attend en commission estimée quand le serveur sait la dire (audit du 21/12)', async () => {
+    period = periodOf(NOV1, [statementOf(THEO, NOV1, { netMinor: 4_648, totalMinor: 930 })]);
+    reports = [waitingReport(46_916)];
+    estimated = 6_255;
+    renderIn(() => <MyFortnightCard />);
+    await waitFor(() => {
+      expect(document.querySelector('.mf-figure__waiting')?.textContent.replaceAll(NBSP, ' ')).toBe(
+        '+ 62,55 € de commission estimée, en attente de validation.',
+      );
+    });
   });
 
   it('ne promet aucun palier à un manager : la paie ne lui en donne pas', async () => {

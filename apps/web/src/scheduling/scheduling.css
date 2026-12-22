@@ -27,7 +27,7 @@
 }
 .sc-skeleton i {
   height: 56px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: sc-breathe var(--nv-dur-breathe) var(--nv-ease-in-out) infinite alternate;
 }
@@ -326,7 +326,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-4) var(--nv-space-1) var(--nv-space-3);
   color: var(--nv-ink-muted);
 }
@@ -340,7 +340,7 @@ button.sc-duty__one:active {
   place-items: center;
   min-width: 30px;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-callout);
   font-weight: 600;
@@ -360,7 +360,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) var(--nv-plate-pad);
 }
@@ -394,10 +394,10 @@ button.sc-duty__one:active {
 .sc-grid__cell {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: 76px;
-  padding: var(--nv-space-2) 4px;
+  padding: var(--nv-space-2) var(--nv-space-1);
   border-left: 1px solid var(--nv-hairline);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -411,7 +411,7 @@ button.sc-duty__one:active {
   background: var(--nv-select-strong);
 }
 .sc-grid__row:last-child .sc-grid__cell:last-child {
-  border-bottom-right-radius: var(--nv-radius-lg);
+  border-bottom-right-radius: var(--nv-radius-card);
 }
 
 /* A shift: tinted with its member's colour, the name, the hours. No coloured bar on its side (Charles's rule;
@@ -427,7 +427,7 @@ button.sc-duty__one:active {
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 8px 8px;
+  padding: var(--nv-space-2) var(--nv-space-2);
   border: 0;
   border-radius: var(--nv-radius-sm);
   background: color-mix(in srgb, var(--sc-color) 16%, var(--nv-surface-raised));
@@ -502,7 +502,7 @@ button.sc-duty__one:active {
 .sc-chip__who {
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--nv-space-2);
   max-width: 100%;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -523,7 +523,7 @@ button.sc-duty__one:active {
 }
 /* Room on the right for the weekly mark, so a long name never runs under it (EQ-24). */
 .sc-chip[data-repeat='true'] .sc-chip__who {
-  padding-right: 12px;
+  padding-right: var(--nv-space-3);
 }
 .sc-chip__hours {
   font-size: var(--nv-text-caption);
@@ -586,7 +586,7 @@ button.sc-duty__one:active {
   grid-row: 1 / -1;
   display: grid;
   grid-template-rows: subgrid;
-  row-gap: 4px;
+  row-gap: var(--nv-space-1);
 }
 /*
  * The + on the last line, under the most créneaux of the week, whatever a day with fewer holds (ADR 0049 § 1). Only
@@ -600,13 +600,13 @@ button.sc-duty__one:active {
 .sc-slot {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: 40px;
 }
 /* A créneau that wants two chatters (ADR 0049 § 2): each one a half card, the free place dashed under them. */
 .sc-slot[data-seats='2'] > .sc-chip {
-  padding-block: 4px;
+  padding-block: var(--nv-space-1);
 }
 .sc-slot[data-seats='2'] > .sc-chip ~ .sc-slot__fill {
   flex: 0 0 auto;
@@ -625,7 +625,7 @@ button.sc-duty__one:active {
   min-width: 0;
   min-height: 40px;
   margin: 0;
-  padding: 4px 8px;
+  padding: var(--nv-space-1) var(--nv-space-2);
   border: 1px dashed color-mix(in srgb, var(--nv-ink-faint) 45%, transparent);
   border-radius: var(--nv-radius-sm);
   background: transparent;
@@ -674,7 +674,7 @@ button.sc-duty__one:active {
 .sc-grid__corner > .nv-num {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 /* The places to fill, on their own line under the count and never cut (recette #564). */
 .sc-grid__tofill {
@@ -697,7 +697,7 @@ button.sc-duty__one:active {
 .sc-legend__one {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .sc-legend__icon {
   width: 11px;
@@ -755,13 +755,13 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: var(--nv-target-min);
   margin: 0;
-  padding: 8px 0;
+  padding: var(--nv-space-2) 0;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: transparent;
   color: var(--nv-ink-muted);
   font: inherit;
@@ -807,7 +807,7 @@ button.sc-duty__one:active {
   }
   .sc-days {
     display: flex;
-    gap: 4px;
+    gap: var(--nv-space-1);
     padding: var(--nv-space-2);
     border-bottom: 1px solid var(--nv-hairline);
   }
@@ -839,7 +839,7 @@ button.sc-duty__one:active {
   .sc-grid__row--slots > .sc-grid__cell[data-picked='true'] {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--nv-space-1);
   }
   .sc-grid__cell[data-today='true'],
   .sc-grid__cell:hover,
@@ -854,7 +854,7 @@ button.sc-duty__one:active {
     align-items: center;
     column-gap: var(--nv-space-3);
     row-gap: 1px;
-    padding: 8px 28px 8px 12px;
+    padding: var(--nv-space-2) 28px var(--nv-space-2) var(--nv-space-3);
   }
   .sc-chip__who,
   .sc-chip__hours {
@@ -867,7 +867,7 @@ button.sc-duty__one:active {
     justify-self: end;
   }
   .sc-slot__fill {
-    padding: 8px 12px;
+    padding: var(--nv-space-2) var(--nv-space-3);
   }
   .sc-chip__repeat {
     top: 50%;
@@ -997,7 +997,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .sc-link {
   appearance: none;
@@ -1068,7 +1068,7 @@ button.sc-duty__one:active {
 .sc-hero__who {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
 }
 .sc-hero__kicker {
   margin: 0;
@@ -1080,12 +1080,6 @@ button.sc-duty__one:active {
   margin: 0;
   /* Her name in Geist, bold: the serif is the whisper of an empty state, never a name (DASH-23). */
   text-wrap: balance;
-}
-.sc-hero--none .sc-hero__title {
-  font-family: var(--nv-font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: normal;
 }
 .sc-hero__where {
   margin: 0;
@@ -1219,7 +1213,7 @@ button.sc-duty__one:active {
   align-items: center;
   gap: var(--nv-space-4);
   padding: var(--nv-space-3) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
@@ -1330,7 +1324,7 @@ button.sc-duty__one:active {
   margin: 0;
 }
 .sc-off__lead {
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
@@ -1417,7 +1411,7 @@ button.sc-duty__one:active {
 
 /* On a member's chip of « Ajouter un shift »: his week covers the hours (ADR 0171, trou 16). */
 .sc-cover {
-  margin-left: 4px;
+  margin-left: var(--nv-space-1);
   font-size: var(--nv-text-caption);
   font-weight: 600;
   color: var(--nv-ink-muted);

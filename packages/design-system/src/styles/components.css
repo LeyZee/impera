@@ -3268,10 +3268,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--_c);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--_c) 70%, transparent);
-  transition:
-    background-color var(--nv-dur-base) var(--nv-ease-out),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
+  transition: background-color var(--nv-dur-base) var(--nv-ease-out);
 }
 .nv-dot--live::after {
   content: '';
@@ -3419,7 +3416,6 @@
   margin-top: 5px;
   border-radius: 50%;
   background: var(--_c);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--_c) 70%, transparent);
 }
 .nv-todo__body {
   min-width: 0;

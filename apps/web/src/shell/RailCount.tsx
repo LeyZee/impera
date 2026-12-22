@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
 import type { RailKind, Section } from './nav';
+import { unseenLabel, useUnseenNotifications } from './unseen-notifications';
 
 import { useReports } from '@/reports/api';
 import { awaitsDecision } from '@/reports/model';
@@ -82,12 +83,26 @@ function SettingsAlarm(): JSX.Element | null {
   );
 }
 
+/**
+ * Moi on a phone, the way to the notifications there: what came since the last visit (audit du 21/12). A computer has
+ * the bell for it, and shows nothing here (shell.css).
+ */
+function NewsCount(): JSX.Element {
+  const count = useUnseenNotifications();
+  return (
+    <span className="nv-rail__news">
+      <Count count={count} label={unseenLabel(count)} />
+    </span>
+  );
+}
+
 /** The sections that carry a count, each read only when its tab is drawn. */
 const COUNTS: Partial<Record<Section, () => JSX.Element | null>> = {
   '/suivi': SuiviCount,
   '/equipe': TeamCount,
   '/paie': PayCount,
   '/reglages': SettingsAlarm,
+  '/moi': NewsCount,
 };
 
 export function RailCount({

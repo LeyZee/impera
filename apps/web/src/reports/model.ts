@@ -139,6 +139,27 @@ export function estimateLine(
   return `${whose} : ${amountText(commissionMinor, 'EUR')}`;
 }
 
+/** What the estimate of several reports is asked on: an account's total in one currency, by any of its shifts. */
+export interface EstimatePart {
+  readonly shiftId: string;
+  readonly amountMinor: number;
+}
+
+/** The parts of an estimate: one an account and currency, of the reports that pay (`withoutPayEffect` aside). */
+export function estimateParts(reports: readonly ShiftReport[]): EstimatePart[] {
+  const parts = new Map<string, EstimatePart>();
+  for (const report of reports) {
+    if (withoutPayEffect(report)) continue;
+    const key = `${report.platformAccountId} ${report.amount.currency}`;
+    const part = parts.get(key);
+    parts.set(key, {
+      shiftId: part?.shiftId ?? report.shiftId,
+      amountMinor: (part?.amountMinor ?? 0) + report.amount.amountMinor,
+    });
+  }
+  return [...parts.values()];
+}
+
 /** What the estimate leaves to the statement, said beside it. */
 export const ESTIMATE_LEAVES = 'avant paliers, objectifs, primes et malus';
 
