@@ -48,6 +48,7 @@ import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { ReauthRequired } from '@/settings/services/api';
 import { Select } from '@/shell/Select';
+import { Icon } from '../../shell/Icon';
 
 /**
  * Créatrices › Canal Telegram (ADR 0080 § 6), the owner's alone: the channel the agency's bot posts in for her, the
@@ -645,9 +646,7 @@ function LinkLine({
       {isChannelLink ? (
         // A state, not an action: the link the channel's posts end on.
         <span className="nv-status nv-status--sent tc-link__state">
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none">
-            <path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <Icon name="done" />
           Lien du canal
         </span>
       ) : (

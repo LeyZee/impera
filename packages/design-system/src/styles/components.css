@@ -3242,6 +3242,10 @@
 :is(.nv-dot, .nv-orb, .nv-todo, .nv-tile).nv-tone--warn {
   --_c: var(--nv-warning);
 }
+/* A dot is a stroke, not a word: by day the text's amber drew it brown (recette L06-22). */
+.nv-dot.nv-tone--warn {
+  --_c: var(--nv-trend-down);
+}
 :is(.nv-dot, .nv-orb, .nv-todo, .nv-tile).nv-tone--bad {
   --_c: var(--nv-danger);
 }
@@ -4307,11 +4311,7 @@ button.nv-tile:focus-visible {
   flex: none;
   width: 14px;
   height: 14px;
-  fill: none;
   stroke: var(--nv-ink-faint);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
 .nv-select[data-open='true'] .nv-select__chevron {
@@ -4412,11 +4412,7 @@ button.nv-tile:focus-visible {
   flex: none;
   width: 16px;
   height: 16px;
-  fill: none;
   stroke: var(--nv-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   opacity: 0;
 }
 .nv-select__option[aria-selected='true'] .nv-select__tick {

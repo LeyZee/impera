@@ -12,6 +12,7 @@ import { useMyShifts } from '@/scheduling/api';
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
 import { fetchOwnPasskeys } from '@/security/api';
+import { Icon } from '../shell/Icon';
 
 /**
  * The welcome of a first sign-in (recette 27/11, P1, maquette validée par Charles le 27/11): shown once, right after
@@ -89,11 +90,7 @@ function Hello({ name, lead, children }: { name: string; lead: string; children?
   );
 }
 
-const CHECK = (
-  <svg viewBox="0 0 16 16" aria-hidden="true">
-    <path d="m3.5 8.5 3 3 6-7" />
-  </svg>
-);
+const CHECK = <Icon name="done" />;
 
 function Step({
   n,

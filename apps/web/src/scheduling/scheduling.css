@@ -91,7 +91,6 @@
     color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
-.sc-arrow svg,
 .sc-add svg {
   width: 16px;
   height: 16px;

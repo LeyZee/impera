@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../shell/Icon';
 
 /**
  * « Annulable quelques secondes » (EQ-03), as a sale was in Imperium: a report or a validation waits here before it is
@@ -297,9 +298,7 @@ function Island({ phase, left, hold }: { phase: Phase; left: number; hold: Hold 
         ) : phase.kind === 'sending' ? (
           <span className="rp-island__spin" />
         ) : phase.kind === 'done' ? (
-          <svg viewBox="0 0 20 20" className="rp-island__glyph">
-            <path d="m5 10.5 3.2 3.2L15 7" />
-          </svg>
+          <Icon name="done" className="rp-island__glyph" />
         ) : (
           <svg viewBox="0 0 20 20" className="rp-island__glyph">
             <path d="M10 5.5v5.5M10 14.2v.1" />
@@ -331,9 +330,7 @@ function Island({ phase, left, hold }: { phase: Phase; left: number; hold: Hold 
             </button>
           ) : null}
           <button type="button" className="nv-iconbtn rp-island__close" aria-label="Fermer" onClick={dismiss}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
+            <Icon name="close" />
           </button>
         </span>
       )}

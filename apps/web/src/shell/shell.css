@@ -2934,20 +2934,14 @@ label.nv-notif__row {
 /* A line opens its page: a chevron says so, and slides on hover. */
 .nv-inbox__go {
   flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--nv-ink-faint);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--nv-ink-faint);
   transition:
     transform var(--nv-dur-fast) var(--nv-ease-out),
-    stroke var(--nv-dur-fast) var(--nv-ease-out);
+    color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .nv-inbox__item:hover .nv-inbox__go,
 .nv-inbox__item:focus-visible .nv-inbox__go {
-  stroke: var(--nv-ink);
+  color: var(--nv-ink);
   transform: translateX(3px);
 }
 @media (prefers-reduced-motion: reduce) {

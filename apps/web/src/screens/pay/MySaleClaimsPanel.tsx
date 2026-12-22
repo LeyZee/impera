@@ -27,6 +27,7 @@ import { useSchedulingSettings } from '@/reports/api';
 import '@/scheduling/exchanges.css';
 import { Dialog } from '@/shell/Dialog';
 import { Panel } from '@/shell/layout';
+import { Icon } from '../../shell/Icon';
 
 /** The refusals that say the list moved under the member: it is read again. */
 const MOVED: ReadonlySet<string> = new Set([
@@ -215,14 +216,7 @@ function ClaimDialog({
                     <span className="sc-option__title nv-num py-claims__when">{when}</span>
                     <span className="sc-option__sub">{where}</span>
                   </span>
-                  <svg
-                    className="py-claims__check"
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    data-on={checked ? 'true' : undefined}
-                  >
-                    <path d="M3.5 8.5l3 3 6-7" />
-                  </svg>
+                  <Icon name="done" className="py-claims__check" />
                 </button>
               );
             })}

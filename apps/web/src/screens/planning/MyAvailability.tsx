@@ -22,6 +22,7 @@ import {
 import { ERROR_MESSAGES, READ_AGAIN } from '@/scheduling/model';
 import { cityOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '../../shell/Icon';
 
 const DAY_MINUTES = 24 * 60;
 const WEEK = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -283,9 +284,7 @@ export function AvailabilityPanel({
                           remove(draft.key);
                         }}
                       >
-                        <svg viewBox="0 0 16 16" aria-hidden="true">
-                          <path d="m4 4 8 8M12 4l-8 8" />
-                        </svg>
+                        <Icon name="close" />
                       </button>
                     </div>
                   ))}

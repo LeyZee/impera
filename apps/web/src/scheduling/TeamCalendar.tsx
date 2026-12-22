@@ -30,6 +30,7 @@ import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { AUTOMATIC_SHADES } from '@/screens/team/palette';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
+import { Icon } from '../shell/Icon';
 
 /**
  * The team's calendar (CR-12, ADR 0045 § 1, ADR 0048): every creator's créneaux, who is on each and the agent, read
@@ -604,15 +605,12 @@ export function MonthNav({
         type="button"
         className="sc-arrow"
         aria-label="Mois précédent"
-
         title="Mois précédent"
         onClick={() => {
           onMonth(addMonths(month, -1));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-        </svg>
+        <Icon name="back" />
       </button>
       <p className="sc-week__label cal-month__label nv-swap" key={month} aria-live="polite">
         {monthLabel(month)}
@@ -621,15 +619,12 @@ export function MonthNav({
         type="button"
         className="sc-arrow"
         aria-label="Mois suivant"
-
         title="Mois suivant"
         onClick={() => {
           onMonth(addMonths(month, 1));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-        </svg>
+        <Icon name="next" />
       </button>
       {month === thisMonth ? null : (
         <button

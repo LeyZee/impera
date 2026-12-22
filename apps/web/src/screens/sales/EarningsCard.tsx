@@ -29,6 +29,7 @@ import '@/scheduling/scheduling.css';
 import { useNow } from '@/scheduling/useNow';
 import { Panel, PanelSection } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+import { Icon } from '../../shell/Icon';
 
 /** Her sales are counted on Reveal's days, in Paris: the same days as her figures on Reveal. */
 const SALES_ZONE = 'Europe/Paris';
@@ -111,9 +112,7 @@ export function EarningsCard(): JSX.Element {
                 setDay(stepDay(read, -1));
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-              </svg>
+              <Icon name="back" />
             </button>
             <p className="sc-week__label nv-swap" key={`${read.period}${read.from}`} aria-live="polite">
               {periodName(read, today)}
@@ -128,9 +127,7 @@ export function EarningsCard(): JSX.Element {
                 setDay(stepDay(read, 1));
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-              </svg>
+              <Icon name="next" />
             </button>
             {read.latest ? null : (
               <button
@@ -323,9 +320,7 @@ function Line({ line, dated }: { line: CreatorEarningsLine; dated: boolean }): J
           {stepAmount(line.grossInclVatMinor, line.currency)}
         </span>
         <span className="vt-earn__amount nv-num">{lineAmount(line)}</span>
-        <svg className="vt-earn__chev" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m4.5 6 3.5 3.5L11.5 6" />
-        </svg>
+        <Icon name="expand" className="vt-earn__chev" />
       </button>
       {open ? (
         <ul id={detail} className="vt-earn__detail nv-swap">

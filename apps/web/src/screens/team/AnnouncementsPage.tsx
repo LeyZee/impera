@@ -20,6 +20,7 @@ import { useNow } from '@/scheduling/useNow';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
+import { Icon } from '../../shell/Icon';
 
 /** Past this many characters, the card says how many are left. */
 const COUNT_FROM = ANNOUNCEMENT_BODY_MAX - 200;
@@ -214,9 +215,7 @@ function Sent({
             }}
           >
             {readsLine(announcement.reads)}
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4.5 6 3.5 3.5L11.5 6" />
-            </svg>
+            <Icon name="expand" />
           </button>
         )}
         {announcement.mine || owner ? (

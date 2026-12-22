@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { cn } from '@/lib/utils';
+import { Icon } from '../shell/Icon';
 
 /** One choice of a `Select`: what the form keeps, what the list says, and optionally its group and a quieter line. */
 export interface SelectOption<V extends string> {
@@ -305,9 +306,7 @@ export function Select<V extends string>({
             </>
           )}
         </span>
-        <svg className="nv-select__tick" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m3.5 8.5 3 3 6-7" />
-        </svg>
+        <Icon name="done" className="nv-select__tick" />
       </li>,
     );
   });
@@ -365,9 +364,7 @@ export function Select<V extends string>({
             </>
           )}
         </span>
-        <svg className="nv-select__chevron" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" />
-        </svg>
+        <Icon name="expand" className="nv-select__chevron" />
       </button>
       {open && place !== null
         ? createPortal(

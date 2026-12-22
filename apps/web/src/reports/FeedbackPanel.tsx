@@ -33,6 +33,7 @@ import { useNow } from '@/scheduling/useNow';
 import { Steps } from '@/shell/figures/figures';
 import { Failure } from '@/shell/states';
 import '@/scheduling/exchanges.css';
+import { Icon } from '../shell/Icon';
 
 const TEXT_MAX = 1000;
 const SIGNAL_MAX = 280;
@@ -220,11 +221,7 @@ function Sent({
   );
 }
 
-const CHECK = (
-  <svg className="rp-option-check" viewBox="0 0 16 16" aria-hidden="true">
-    <path d="m3.5 8.5 3 3 6-7" />
-  </svg>
-);
+const CHECK = <Icon name="done" className="rp-option-check" />;
 
 /** One choice of a closed list, the planning's `sc-option` with its tick. */
 function Choice({

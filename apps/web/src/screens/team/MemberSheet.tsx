@@ -32,6 +32,7 @@ import { MemberSetupBlock } from '@/setup/SetupBlocks';
 import { memberAccessId } from '@/setup/model';
 import { ViewScreen } from '@/view-as/ViewScreen';
 import '@/shell/dialog.css';
+import { Icon } from '../../shell/Icon';
 
 /** Arrived less than this many days ago: the « Nouveau » badge of Imperium. */
 const NEW_DAYS = 30;
@@ -105,9 +106,7 @@ export function MemberSheet({
           <StatusPill member={member} />
         </div>
         <button type="button" className="tm-close" aria-label="Fermer la fiche" onClick={onClose}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
+          <Icon name="close" />
         </button>
       </header>
 

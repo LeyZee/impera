@@ -6,6 +6,7 @@ import { useRevealAlerts } from './reveal';
 import { cn } from '@/lib/utils';
 
 import './dialog.css';
+import { Icon } from '../shell/Icon';
 
 /**
  * The app's floating panel, born on the planning (a new shift, one shift) and used by every screen since: the one
@@ -107,9 +108,7 @@ export function Dialog({
               {lead === undefined ? null : <p>{lead}</p>}
             </div>
             <button type="button" className="tm-close" aria-label="Fermer" disabled={busy} onClick={close}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m4 4 8 8M12 4l-8 8" />
-              </svg>
+              <Icon name="close" />
             </button>
           </header>
           {children}

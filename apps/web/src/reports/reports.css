@@ -1882,11 +1882,7 @@ a.sc-sheet__report:focus-visible,
 .rp-option-check {
   width: 16px;
   height: 16px;
-  fill: none;
   stroke: var(--nv-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .rp-fans {
   display: flex;

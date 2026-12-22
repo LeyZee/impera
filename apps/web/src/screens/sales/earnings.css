@@ -106,11 +106,7 @@
   align-self: center;
   width: 1em;
   height: 1em;
-  fill: none;
   stroke: var(--nv-ink-faint);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   transition: transform var(--nv-dur-fast) var(--nv-ease-out);
 }
 [aria-expanded='true'] > .vt-earn__chev {
