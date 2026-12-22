@@ -440,42 +440,61 @@ describe('L’agence en chiffres (ADR 0078)', () => {
     expect(grey.querySelectorAll('.ins-heat__best')).toHaveLength(0);
   });
 
-  it('lists the refunds one by one, filtered by creator and by the sale’s chatter (ADR 0092 § 4)', async () => {
+  it('gives the refunds that arrived, cut by their sale’s day, every figure led by the filters (ADR 0092)', async () => {
     serve(200, AGENCY_WEEK);
     show();
     const table = await screen.findByRole('table');
     const rows = within(table).getAllByRole('row');
-    expect(rows).toHaveLength(1 + 3);
+    expect(rows).toHaveLength(1 + 5);
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Date', 'Créatrice', 'Type', 'Montant', 'Chatteur de la vente', 'Délai depuis la vente']);
-    const [, first, second, third] = rows.map((row) => row.textContent);
-    expect(first).toContain('6 nov.');
-    expect(first).toContain('14\u00a0h\u00a005');
-    expect(first).toContain('Lina Test');
-    expect(first).toContain('PPV en privé');
-    expect(first).toContain('25,00');
-    expect(first).toContain('Théo');
-    expect(first).toContain('2 jours après');
-    expect(second).toContain('le jour même');
-    expect(second).toContain('Sans chatteur');
-    expect(third).toContain('vente hors registre');
-    expect(third).toContain('Lyah');
-    expect(third).toContain('—');
+    ).toEqual(['Remboursé le', 'Créatrice', 'Type', 'Montant', 'Chatteur de la vente', 'Vente du']);
+    const texts = rows.map((row) => row.textContent);
+    expect(texts[1]).toContain('6 nov.');
+    expect(texts[1]).toContain('14\u00a0h\u00a005');
+    expect(texts[1]).toContain('Lina Test');
+    expect(texts[1]).toContain('PPV en privé, Théo');
+    expect(texts[1]).toContain('vente du 4 nov.');
+    expect(texts[2]).toContain('Abonnement, sans chatteur');
+    expect(texts[5]).toContain('vente hors registre');
+
+    const total = screen.getByText('Arrivés cette semaine').parentElement;
+    expect(total?.getAttribute('aria-live')).toBe('polite');
+    expect(total?.textContent).toMatch(/106\s€$/u);
+    expect(screen.getByText('Ventes de la semaine').textContent).toContain(
+      '2 remboursements, déjà retirés de tes chiffres',
+    );
+    expect(screen.getByText('Vente plus ancienne que le registre')).toBeTruthy();
+    expect(screen.getByText(/^Si ces 3 ventes anciennes/u).textContent).toMatch(
+      /26,40\s€ en moins pour les créatrices et 17,60\s€ pour l’agence\. Les 22\s€ restants/u,
+    );
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Créatrice' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'Maya Démo' }));
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(1 + 1);
+    fireEvent.click(await screen.findByRole('option', { name: 'Lina Test' }));
+    expect(screen.getByText('Arrivés cette semaine, Lina Test').parentElement?.textContent).toMatch(
+      /79\s€$/u,
+    );
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(1 + 3);
+    expect(screen.queryByText('Vente plus ancienne que le registre')).toBeNull();
     fireEvent.click(screen.getByRole('combobox', { name: 'Chatteur de la vente' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'Théo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sans chatteur' }));
     expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByText('Arrivés cette semaine, Lina Test, sans chatteur')).toBeTruthy();
     expect(screen.getByText('Aucun remboursement pour ce choix.')).toBeTruthy();
   });
 
+  it('says one line and no bar when every refund is of the period’s sales', async () => {
+    serve(200, { ...AGENCY_WEEK, refundsArrived: AGENCY_WEEK.refundsArrived.slice(0, 2) });
+    show();
+    expect(await screen.findByText('2 remboursements, déjà retirés de tes chiffres')).toBeTruthy();
+    expect(screen.queryByText('Ventes de la semaine')).toBeNull();
+    expect(screen.queryByText(/dans un virement/u)).toBeNull();
+  });
+
   it('shows no refunds card on a period without one', async () => {
-    serve(200, { ...AGENCY_WEEK, refundList: [] });
+    serve(200, { ...AGENCY_WEEK, refundsArrived: [] });
     show();
     await screen.findByRole('heading', { name: /Quand ça vend/u });
     expect(screen.queryByRole('heading', { name: /Les remboursements/u })).toBeNull();
