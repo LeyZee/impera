@@ -109,9 +109,8 @@
   color: var(--nv-ink);
   background: var(--nv-fill-track);
 }
-/* Its line keeps its 14 px of pressed surface, pulled back so its words start on the card's own edge. */
 .bk-how {
-  margin: var(--nv-space-1) -14px 0;
+  margin-top: var(--nv-space-1);
 }
 .bk-steps {
   margin: 0;

@@ -14,7 +14,9 @@
   line-height: var(--nv-text-caption-leading);
   font-weight: 600;
   white-space: nowrap;
-  background: var(--nv-glass-fill);
+  /* A tint of ink with an edge, so it holds on the white plate of Jour too (recette #564). */
+  background: var(--nv-fill-soft);
+  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink-muted);
 }
 .rp-chip::before {
@@ -28,15 +30,12 @@
 .rp-chip--ok {
   color: var(--nv-success);
   background: color-mix(in srgb, var(--nv-success) 12%, transparent);
+  box-shadow: none;
 }
 .rp-chip--warn {
   color: var(--nv-warning);
   background: color-mix(in srgb, var(--nv-warning) 12%, transparent);
-}
-/* « Parti »: a tint of ink with an edge, so it holds on the white plate of Jour too (recette #564). */
-.rp-chip--neutral {
-  background: var(--nv-fill-soft);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
+  box-shadow: none;
 }
 .rp-chip--neutral::before {
   display: none;
@@ -1230,9 +1229,6 @@
 }
 .rp-account__next .rp-account__rules {
   color: var(--nv-ink-muted);
-}
-.rp-account__past {
-  margin: 0 calc(-1 * var(--nv-space-3));
 }
 .rp-account__old {
   display: flex;

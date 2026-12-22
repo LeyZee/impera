@@ -262,7 +262,7 @@ function AccountRules({
         </div>
       ))}
       {past.length === 0 ? null : (
-        <details className="nv-disclosure rp-account__past">
+        <details className="nv-disclosure nv-disclosure--flush">
           <summary>
             <span className="nv-disclosure__title">Avant</span>
             <span className="nv-disclosure__sum">

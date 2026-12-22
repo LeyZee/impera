@@ -2018,6 +2018,10 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* Inside a padded card: its 14 px of pressed surface pulled back, so its words start on the card's text edge. */
+.nv-disclosure--flush {
+  margin-inline: -14px;
+}
 /* The answer to « what's in there? » without opening it: quiet, one line, cut with an ellipsis. */
 .nv-disclosure__sum {
   flex: 1;
