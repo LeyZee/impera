@@ -280,9 +280,9 @@ export function TrackingPage({
           </div>
         </Panel>
       ) : creators.length === 0 && canAddCreator ? (
-        <Notice title="Aucune créatrice pour l’instant.">
+        <Notice icon={<Icon name="fans" size={20} />} title="Aucune créatrice pour l’instant.">
           <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
-            Aller à Créatrices
+            Ajouter une créatrice
           </Link>
         </Notice>
       ) : // Off shift with nothing listed: the banner above says it all, never « no conversation yet ».

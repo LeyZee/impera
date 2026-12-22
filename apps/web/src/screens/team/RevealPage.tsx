@@ -45,6 +45,7 @@ import { initialsOf } from '@/settings/sales-feed/importing';
 import { platformName, shownOf } from '@/settings/sales-feed/shown';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, type ShownError } from '@/settings/services/api';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -132,6 +133,7 @@ export function RevealPage({
         {header}
         {isForbidden(overview.error) ? (
           <Notice
+            icon={<Icon name="locked" size={20} />}
             title="Réservé au propriétaire et aux managers actifs."
             text={`La revue de l’équipe ${name} ne s’ouvre pas sur ce compte.`}
           />
@@ -320,6 +322,7 @@ export function RevealPage({
 
         {data.rows.length === 0 ? (
           <Notice
+            icon={<Icon name="reveal" size={20} />}
             title={`Aucun compte de l’équipe ${name} pour l’instant`}
             text="Elle arrive quand le propriétaire pose la clé dans Réglages › Plateformes."
           />
@@ -333,7 +336,7 @@ export function RevealPage({
             lede={
               toConfirm.length === 0
                 ? null
-                : 'Chaque ligne garde la proposition choisie. Coche celles à confirmer ; une invitation se fait ligne par ligne, avec ton mot de passe.'
+                : 'Coche les lignes à confirmer. Une invitation se fait une par une, avec ton mot de passe.'
             }
           >
             {toConfirm.length === 0 ? null : (
@@ -374,7 +377,7 @@ export function RevealPage({
             title="Reliés"
             count={data.removalCount === 0 ? null : removalsLine(data.removalCount, name)}
             warn={data.removalCount > 0}
-            lede="La paie lit ces liens. Un retrait sur la plateforme ne coupe rien : le départ se fait par « Changer le statut »."
+            lede="La paie lit ces liens. Un départ se fait par « Changer le statut »."
           >
             <ul className="sf-import__list" aria-label={`Comptes de ${name} reliés`}>
               {linked.map(linkedRow)}

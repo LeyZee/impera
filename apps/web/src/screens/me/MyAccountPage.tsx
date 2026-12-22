@@ -9,6 +9,7 @@ import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
 import { SecuritySection } from '@/security/SecuritySection';
 import { AppearanceChoice } from '@/shell/AppearanceChoice';
+import { Icon } from '@/shell/Icon';
 import { MediaBlurToggle } from '@/shell/MediaBlurToggle';
 import { NavIcon } from '@/shell/NavIcon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
@@ -122,7 +123,7 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
           <SecuritySection extensionLinks={user.role === 'creator' ? 'none' : 'copilot'} />
         ) : (
           // In a view (EQ-19) nothing of the member's sign-in is read: neither his devices, his keys nor his codes.
-          <Empty plate title="Sa sécurité ne se montre pas.">
+          <Empty plate icon={<Icon name="locked" size={20} />} title="Sa sécurité ne se montre pas.">
             Les appareils, les clés d’accès et les codes de secours de {user.name} ne s’ouvrent jamais en «
             Voir comme ».
           </Empty>

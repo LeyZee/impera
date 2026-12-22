@@ -51,8 +51,7 @@ export function ScriptsSection({
         <div className="nv-plate aa-empty">
           <p className="aa-empty__title">Aucun script envoyé</p>
           <p className="ps-muted">
-            Quand {creatorName} envoie un script depuis son téléphone, il arrive ici avec son numéro, prêt à
-            être recopié dans Reveal.
+            Ceux que {creatorName} envoie depuis son téléphone arrivent ici, prêts à recopier dans Reveal.
           </p>
         </div>
       );
@@ -97,8 +96,7 @@ export function ScriptsSection({
           <div className="ps-head__who">
             <p className="ps-title">Scripts envoyés par {creatorName}</p>
             <p className="ps-muted">
-              Le plus récent d’abord. Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis
-              confirme la copie.
+              Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.
             </p>
           </div>
         </div>

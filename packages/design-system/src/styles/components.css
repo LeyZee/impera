@@ -3549,8 +3549,7 @@
 /*
  * Nothing here yet (COH-04), Nuit pro (ADR 0179): the one empty state. One sentence in the interface's face, then the
  * gesture that fills it, or one line of muted text when the reader has none; aligned on the card's start like the rest
- * of its content. No picture, no centred serif. On a card of its own the icon stands on the unlit shore of
- * « Le canal »: nothing sold, no light, the water only repeats it.
+ * of its content. No picture, no centred serif.
  */
 .nv-empty {
   display: flex;
@@ -3565,38 +3564,14 @@
   margin-bottom: var(--nv-space-1);
   color: var(--nv-ink-faint);
 }
-.nv-empty__icon--shore {
-  flex-direction: column;
-  align-self: stretch;
-  align-items: flex-start;
-  margin-bottom: var(--nv-space-2);
-  color: var(--nv-ink-muted);
-}
-.nv-empty__icon--shore > span {
-  display: flex;
-  align-self: stretch;
-  padding-block: var(--nv-space-1);
-}
-.nv-empty__icon--shore > span:first-child {
-  border-bottom: 1px solid var(--nv-hairline);
-}
-.nv-empty__echo {
-  opacity: 0.4;
-  transform: scaleY(-1);
-  mask-image: linear-gradient(to top, black, transparent);
-}
 .nv-empty__title {
   margin: 0;
   max-width: 56ch;
   font-size: var(--nv-text-body);
   line-height: var(--nv-text-body-leading);
   font-weight: 500;
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-/* Alone on its card, the sentence is the screen's: in full ink. */
-.nv-empty-plate .nv-empty__title {
   color: var(--nv-ink);
+  text-wrap: pretty;
 }
 .nv-empty__text {
   margin: 0;
@@ -3607,6 +3582,9 @@
   text-wrap: pretty;
 }
 .nv-empty__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
   margin-top: var(--nv-space-2);
 }
 

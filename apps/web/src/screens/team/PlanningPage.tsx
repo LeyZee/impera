@@ -267,8 +267,8 @@ export function PlanningPage({
         title={screenLabel('/equipe/planning')}
         lead={
           agency === null
-            ? 'Qui chatte sur quel compte, et quand.'
-            : `Qui chatte sur quel compte, et quand. À l’heure ${zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}.`
+            ? 'Qui chatte, et quand.'
+            : `À l’heure ${zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}.`
         }
         tabs={<TeamNav />}
         // No button above a page that could not be read: it would only be greyed out (EQ-22).
@@ -887,7 +887,7 @@ function Grid({
         title="Ajoute une créatrice et son compte Reveal pour planifier."
         action={
           <Link to="/creatrices" className="nv-btn nv-btn--soft">
-            Aller à Créatrices
+            Ajouter une créatrice
           </Link>
         }
       />

@@ -127,8 +127,7 @@ function CopyScript({
         </div>
         <p className="se-note">
           Dans Reveal, crée un script au même nom, puis chaque étape dans cet ordre, avec ses médias et son
-          prix. Les branches d’une même étape vont au même rang. Quand l’import suivant le lit, Impera le
-          reconnaît et y rattache l’ordre et les conditions de ses branches.
+          prix. Les branches d’une étape vont au même rang. L’import suivant le reconnaît.
         </p>
         <div className="se-copy__row">
           <span className="se-copy__k">Nom</span>

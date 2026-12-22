@@ -1137,7 +1137,7 @@ function DescribeDialog({
   return (
     <Dialog
       title="Décrire par IA"
-      lead="Lyah regarde chaque média et écrit ce qu’il montre : elle le sait ensuite sans le voir."
+      lead="Lyah écrit ce que montre chaque média, pour le savoir ensuite sans le voir."
       busy={busy}
       className="vp-dialog"
       onClose={onClose}

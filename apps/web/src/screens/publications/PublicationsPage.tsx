@@ -17,12 +17,12 @@ export function PublicationsPage({ children }: { children: ReactNode }): JSX.Ele
     <Page className="pb-page">
       <PageHeader
         title="Diffusion"
-        lead="Ce qui part en public sous leur nom, tous réseaux confondus, et les liens qui ramènent des fans."
         actions={
           <Link to="/publications/essayer" className="nv-btn nv-btn--soft nv-btn--sm">
             {screenLabel('/publications/essayer')}
           </Link>
         }
+        lead="Ce qui part en public, sous leur nom."
         tabs={
           <SubNav
             label="Diffusion"

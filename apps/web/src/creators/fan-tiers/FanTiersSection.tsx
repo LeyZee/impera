@@ -44,10 +44,7 @@ function TiersForm({ creatorId, initial }: { creatorId: CreatorId; initial: Tier
       <h2 id={`${id}-title`} className="nv-h2 ft-title">
         Paliers de ses fans
       </h2>
-      <p className="ft-lead">
-        Le chatteur voit le palier à côté de ce que le fan a dépensé. Sous le premier montant, un fan qui a
-        acheté est « Payeur ».
-      </p>
+      <p className="ft-lead">Sous le premier montant, un fan qui a acheté est « Payeur ».</p>
       <form
         className="ft-fields"
         onSubmit={(event) => {

@@ -787,8 +787,8 @@ describe('Créatrices, what a member without the list reads', () => {
     await serve([]);
     renderAt(manager, '/creatrices');
     expect(await screen.findByText('Aucune créatrice ne t’est confiée.')).toBeDefined();
-    // Nuit pro: a sentence, no picture above it.
-    expect(document.querySelector('.nv-empty svg')).toBeNull();
+    // Nuit pro: the icon of the subject, no picture (Design, 22/12: a card alone on the screen has one).
+    expect(document.querySelectorAll('.nv-empty svg')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
   });
 

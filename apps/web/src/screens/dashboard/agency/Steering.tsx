@@ -91,7 +91,7 @@ function dayVerdict(daily: SteeringDaily): {
   if (daily.targetMinor === null)
     return {
       tag: null,
-      text: 'Pas encore d’objectif ce mois-ci. Fixe-le dans « Objectifs du mois », plus bas sur cette page : celui du jour en découle.',
+      text: 'Fixe l’objectif du mois, plus bas : celui du jour en découle.',
       tone: 'neutral',
     };
   if (daily.todayMinor >= daily.targetMinor)
@@ -324,8 +324,7 @@ export function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: F
       />
       {nested ? null : (
         <p className="ins-note" role="note">
-          Une étape compte plus de fans que celle d’avant : ce ne sont pas les mêmes fans (des abonnés plus
-          anciens achètent aussi, ou Reveal n’est lu que depuis peu). Pas de taux entre ces deux étapes.
+          Pas de taux entre deux étapes quand la seconde compte plus de fans : ce ne sont pas les mêmes.
         </p>
       )}
       {traffic.wrote === null ? (

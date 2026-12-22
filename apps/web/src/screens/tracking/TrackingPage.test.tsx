@@ -284,7 +284,9 @@ describe('TrackingPage', () => {
     serve({ creators: { status: 200, body: { creators: [] } } });
     renderPage();
     expect(await screen.findByText('Aucune créatrice pour l’instant.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
+    expect(screen.getByRole('link', { name: 'Ajouter une créatrice' }).getAttribute('href')).toBe(
+      '/creatrices',
+    );
     expect(screen.queryByText(/pnpm/u)).toBeNull();
   });
 

@@ -57,7 +57,7 @@ export function verdictOf(
     return {
       tone: 'quiet',
       text: `Les envies des fans sont éteintes pour ${name}.`,
-      sub: 'Allumées, elles montrent ce que ses payeurs veulent la voir porter, et ce qu’aucun script ne leur offre.',
+      sub: 'Ce que ses payeurs veulent la voir porter, et qu’aucun script ne leur offre.',
     };
   if (!settingComplete(setting))
     return {

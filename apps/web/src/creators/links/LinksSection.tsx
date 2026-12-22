@@ -124,9 +124,8 @@ export function LinksSection({
           Ses liens
         </h3>
         <p className="ps-lead">
-          Chaque lien a un endroit et une phrase d’usage : c’est ce que {creatorName} lit dans{' '}
-          {'«\u00a0Mes liens\u00a0»'}, avec un bouton pour le copier. Un lien éteint ou sans endroit ne lui
-          est pas montré.
+          {creatorName} les lit dans {'«\u00a0Mes liens\u00a0»'}. Un lien éteint ou sans endroit ne lui est
+          pas montré.
         </p>
         {links.length === 0 ? (
           <p className="ps-hint">
@@ -341,7 +340,7 @@ function Detected({
           ? outcome.proposals.length === 0
             ? 'Le compte de l’agence n’a aucun lien pour l’instant.'
             : `Les ${String(known)} liens du compte sont déjà dans les siens.`
-          : `Lus dans le service de liens, sur tout le compte de l’agence : n’ajoute que ceux de ${creatorName}. Rien n’est ajouté tant que tu n’as pas enregistré.`}
+          : `Le compte entier de l’agence est lu : n’ajoute que ceux de ${creatorName}, puis enregistre.`}
       </p>
       {fresh.length === 0 ? null : (
         <ul className="cl-list" aria-label="Liens trouvés dans le service">
@@ -466,7 +465,7 @@ function LinkDialog({
   return (
     <Dialog
       title={link === null ? 'Nouveau lien' : `Modifier « ${link.name} »`}
-      lead="Ce qu’elle lira dans « Mes liens » : le nom, l’endroit et la phrase d’usage."
+      lead="Ce qu’elle lira dans « Mes liens »."
       busy={busy}
       onClose={onClose}
     >

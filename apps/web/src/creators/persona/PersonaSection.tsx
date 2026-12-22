@@ -68,6 +68,7 @@ import {
 import { fullDay } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
 import './persona.css';
 
@@ -140,7 +141,11 @@ export function PersonaSection({
     return (
       <section className="ps-page" aria-busy={load.kind === 'loading'}>
         {load.kind === 'forbidden' ? (
-          <Empty title="Sa fiche complète ne t’est pas ouverte." plate>
+          <Empty
+            title="Sa fiche complète ne t’est pas ouverte."
+            icon={<Icon name="locked" size={20} />}
+            plate
+          >
             Seuls le propriétaire et les managers actifs la lisent.
           </Empty>
         ) : load.kind === 'failed' ? (
@@ -193,8 +198,7 @@ const ignore = (): void => undefined;
 
 const SAVE_FAILED =
   'L’enregistrement n’a pas abouti. Tes changements restent ici ; réessaie dans un instant.';
-const CONFLICT =
-  'Une autre version a été enregistrée pendant que tu modifiais. Recharge pour repartir de la dernière : tes modifications ici seront perdues.';
+const CONFLICT = 'Une autre version a été enregistrée entre-temps. Recharger perd tes modifications ici.';
 
 const ACTIVATION_CONFLICT =
   'Sa version active a changé depuis l’ouverture de cette page, sans doute dans un autre onglet. Rien n’a été activé : recharge pour voir où elle en est.';

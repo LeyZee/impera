@@ -175,6 +175,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
         <div className="py-board">
           <Panel className="nv-enter">
             <Empty
+              icon="money"
               whisper="Ton premier relevé arrive avec ton premier rapport validé."
               action={
                 <Link to="/planning" className="nv-btn nv-btn--soft">

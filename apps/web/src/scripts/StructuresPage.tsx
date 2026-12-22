@@ -101,6 +101,9 @@ function Structures({
       },
     });
   };
+  // An empty library carries its own gestures: the header's button would say them twice (Design, 22/12).
+  const isEmpty = structures.data?.length === 0;
+  const onlyStarter = starters.data?.length === 1 ? starters.data[0] : undefined;
   const copyStarter = (starter: ScriptStarter): void => {
     setOpen({
       id: newId(ScriptStructureIdSchema),
@@ -158,7 +161,7 @@ function Structures({
           ]}
           onChange={setTab}
         />
-        {embedded ? (
+        {embedded && !isEmpty ? (
           <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={create}>
             Nouvelle structure
           </button>
@@ -185,9 +188,29 @@ function Structures({
       <section className="ps-page">
         {tabs}
         {structures.data.length === 0 ? (
-          <Empty plate icon={<Icon name="document" size={20} />} title="Aucune structure encore.">
-            Pars de la structure de départ, ou commence une structure vide.
-          </Empty>
+          <Empty
+            plate
+            icon={<Icon name="document" size={20} />}
+            title="Aucune structure encore."
+            action={
+              <>
+                {onlyStarter === undefined ? null : (
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--soft"
+                    onClick={() => {
+                      copyStarter(onlyStarter);
+                    }}
+                  >
+                    Partir de la structure de départ
+                  </button>
+                )}
+                <button type="button" className="nv-btn nv-btn--soft" onClick={create}>
+                  Structure vide
+                </button>
+              </>
+            }
+          />
         ) : null}
         <ul className="st-library">
           {structures.data.map((structure) => (
@@ -219,7 +242,7 @@ function Structures({
             </li>
           ))}
         </ul>
-        {(starters.data ?? []).length === 0 ? null : (
+        {(starters.data ?? []).length === 0 || (isEmpty && onlyStarter !== undefined) ? null : (
           <div className="nv-plate ps-panel st-starters">
             <p className="nv-eyebrow">Pour démarrer</p>
             {(starters.data ?? []).map((starter) => (
@@ -279,9 +302,8 @@ function Structures({
           </Link>
         }
         title="Structures de script"
-        lead="Les étapes que tes créatrices tournent, leurs cartons et leur couleur. Une structure se tourne carton par carton."
         actions={
-          open === null ? (
+          open === null && !isEmpty ? (
             <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={create}>
               Nouvelle structure
             </button>

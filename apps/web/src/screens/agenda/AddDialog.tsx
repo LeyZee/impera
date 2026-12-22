@@ -613,7 +613,7 @@ function TaskForm({
 
 const DISPO_EXPLAINS: Readonly<Record<AvailabilityOpensTo, string>> = {
   agency: 'L’agence n’y propose une tâche que là, et tu choisis toujours.',
-  cam: 'Une cam ne t’est proposée que là, et tu dis oui ou non à chaque demande. L’heure n’est donnée au fan qu’une fois tout payé.',
+  cam: 'Une cam ne t’est proposée que là, et tu réponds à chaque demande. Le fan n’a l’heure qu’une fois tout payé.',
 };
 
 function DispoForm({

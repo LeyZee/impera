@@ -49,6 +49,7 @@ import { Icon } from '@/shell/Icon';
 import { Columns, Meter } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
+import { sectionLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import '@/creators/persona/persona.css';
@@ -102,7 +103,8 @@ export function WeeklyReviewPage({
     <PageHeader
       eyebrow={
         <Link to="/" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-          ← Aperçu
+          <Icon name="back" />
+          {sectionLabel('/')}
         </Link>
       }
       title="Ta semaine"
@@ -146,17 +148,7 @@ export function WeeklyReviewPage({
             title="Choisis l’heure du lundi où ta semaine se calcule."
             icon={<Icon name="calendar" size={20} />}
             plate
-            action={
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft"
-                onClick={() => {
-                  document.getElementById(SETTINGS_ID)?.scrollIntoView({ block: 'start' });
-                }}
-              >
-                Choisir l’heure
-              </button>
-            }
+            action={<ToSettings>Choisir l’heure</ToSettings>}
           />
         ) : (
           <Empty title="Ta première semaine arrive lundi." icon={<Icon name="calendar" size={20} />} plate>
@@ -857,9 +849,10 @@ function Priorities({
       </h2>
       {reviewed === null ? null : <LastWeek week={reviewed} />}
       {max === null ? (
-        <Unmeasured>
-          Choisis combien de priorités tu te donnes, dans les réglages du bilan, en bas de la page.
-        </Unmeasured>
+        <Empty
+          title="Choisis combien tu t’en donnes par semaine."
+          action={<ToSettings>Choisir</ToSettings>}
+        />
       ) : (
         <ThisWeek week={thisWeek} max={max} />
       )}
@@ -976,6 +969,23 @@ function PriorityFields({
  */
 /** The review's settings, where « Choisir l’heure » leads. */
 const SETTINGS_ID = 'reglages-du-bilan';
+
+/** Opens the settings, folded once an hour is set, and brings them into view. */
+function ToSettings({ children }: { children: string }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className="nv-btn nv-btn--soft"
+      onClick={() => {
+        const settings = document.getElementById(SETTINGS_ID);
+        settings?.setAttribute('open', '');
+        settings?.scrollIntoView({ block: 'start' });
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
   return (

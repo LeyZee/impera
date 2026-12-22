@@ -91,7 +91,7 @@ function Missing({ label, onLeave }: { label: string; onLeave: (() => void) | un
     <Alone
       tone="idle"
       headline="Créatrice **introuvable**"
-      lead="Elle est archivée, ou ce lien n’est plus bon. Rien d’une autre créatrice n’est affiché à sa place."
+      lead="Elle est archivée, ou ce lien n’est plus bon."
     >
       {onLeave === undefined ? null : (
         <button type="button" className="nv-btn nv-btn--soft" onClick={onLeave}>
@@ -150,17 +150,17 @@ export function NoCreator({ canAddCreator }: { canAddCreator: boolean }): JSX.El
     <Alone
       tone="idle"
       headline="Ajoute ta **première créatrice**"
-      lead="Son agent, ce qui attend un humain et ses meilleurs fans arriveront ici dès que sa session Reveal sera reliée."
+      lead="Tout arrive ici dès que sa session Reveal est reliée."
     >
       <Link to="/creatrices" className="nv-btn nv-btn--soft">
-        Aller à Créatrices
+        Ajouter une créatrice
       </Link>
     </Alone>
   ) : (
     <Alone
       tone="idle"
       headline="Aucune créatrice **ne t’est confiée**"
-      lead="C’est le propriétaire de l’agence qui te les confie. Elles apparaîtront ici."
+      lead="Le propriétaire de l’agence te les confie."
     />
   );
 }
@@ -398,7 +398,7 @@ function Loaded({
           here, never left to think none was read (recette 04/12, L03-27). */}
       {!forOwner && sales === null && data.revealSales === null ? (
         <p className="db-notice db-notice--quiet db-notice--note">
-          Les ventes de la créatrice se lisent au propriétaire et aux managers : elles ne s’affichent pas ici.
+          Ses ventes sont réservées au propriétaire et aux managers.
         </p>
       ) : null}
 

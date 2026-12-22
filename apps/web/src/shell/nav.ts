@@ -217,6 +217,11 @@ export function sectionLabel(section: Section): string {
   return CRM_SECTION_LABELS[section];
 }
 
+/** « au Dashboard », « à Aujourd’hui »: where a way back leads, in a sentence. */
+export function toSection(section: Section): string {
+  return section === '/' ? `au ${sectionLabel(section)}` : `à ${sectionLabel(section)}`;
+}
+
 /** What a section is called on this rail: its own label (Suivi is « À répondre » for the agency), else its name. */
 export function railLabel(rail: Rail, section: Section): string {
   return rail.items.find((item) => item.to === section)?.label ?? sectionLabel(section);

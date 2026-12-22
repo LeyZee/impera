@@ -45,10 +45,7 @@ export function Calculator({ grid, stale }: { grid: CustomPriceGrid; stale: bool
   // The total is rounded to the euro: the detail says by how much, so it adds up (CODE-05).
   const rounding = quote.kind === 'price' ? roundingLine(quote.totalMinor, quote.lines) : null;
   return (
-    <Card
-      title="Calculateur"
-      lead="Essaie ta grille : choisis un format et des suppléments, le prix s’affiche tel que le code le calculera."
-    >
+    <Card title="Calculateur" lead="Le prix tel que le code le calculera.">
       {stale ? (
         <p className="ps-muted" role="status">
           Une ligne à corriger : le calcul lit la grille enregistrée.

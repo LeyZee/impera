@@ -586,7 +586,7 @@ describe('Les abonnés (ADR 0081)', () => {
   it('waits for the first read when the snapshot is empty', async () => {
     serve(200, { ...AGENCY_WEEK, subscribers: null });
     show();
-    expect(await screen.findByText(/première lecture des statistiques de Reveal/u)).toBeTruthy();
+    expect(await screen.findByText(/dans l’heure qui suit la connexion de la clé/u)).toBeTruthy();
   });
 });
 

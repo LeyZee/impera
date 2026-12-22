@@ -88,8 +88,7 @@ export function DropsSection({
           <div className="ps-head__who">
             <p className="ps-title">Son contenu</p>
             <p className="ps-muted">
-              Ce que {creatorName} dépose hors scripts, le plus récent d’abord{'\u00a0'}: relis les
-              descriptions, télécharge l’archive, publie-la à la main, puis confirme.
+              Relis les descriptions, télécharge l’archive, publie-la à la main, puis confirme.
             </p>
           </div>
         </div>

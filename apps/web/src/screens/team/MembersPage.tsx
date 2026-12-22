@@ -128,7 +128,8 @@ export function MembersPage({
         eyebrow="Équipe"
         title={screenLabel('/equipe/membres')}
         // A sentence, as on the other tabs: who is active is counted in the capsule (GES-21).
-        lead="Qui travaille pour l’agence, à quel taux, sur quels comptes."
+
+        lead="Qui travaille, à quel taux."
         tabs={<TeamNav />}
         {...(all.length === 0 || add === undefined ? {} : { actions: add })}
       />

@@ -229,7 +229,7 @@ export function ReportsPage({
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/rapports')}
-        lead="Les rapports de fin de shift : valide-les en lot, renvoie-en un avec un mot."
+        lead="Valide-les en lot, ou renvoie-en un avec un mot."
         tabs={<TeamNav />}
       />
       {down ? (

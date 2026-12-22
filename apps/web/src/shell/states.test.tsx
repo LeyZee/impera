@@ -46,8 +46,7 @@ describe('Empty (COH-04)', () => {
   });
 
   it('stands on a card of its own with `plate`', () => {
-    const { container } = render(<Empty title="Rien ici." icon="·" plate />);
-    expect(container.querySelector('.nv-empty__icon--shore .nv-empty__echo')).not.toBeNull();
+    const { container } = render(<Empty title="Rien ici." plate />);
     expect(container.querySelector('.nv-plate .nv-empty')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Rien ici.');
   });

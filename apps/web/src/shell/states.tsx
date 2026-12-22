@@ -25,8 +25,7 @@ type EmptyRest =
  * Nothing here yet (COH-04, Nuit pro, avis d'agence of 21/12): one sentence, and the gesture that fills it. A second
  * line only when the reader has no gesture to make; the type refuses both at once. On a card of its own with `plate`,
  * inside the card it stands in for otherwise.
- * The icon goes where the empty state holds the screen or a pane; on its own card it stands on the unlit shore of
- * « Le canal » (docs/design/nuit-pro.md). None for a line inside a card that holds something else.
+ * The icon goes where the empty state holds the screen or a pane, alone; none inside a card that already has a title.
  */
 export function Empty({
   title,
@@ -49,9 +48,8 @@ export function Empty({
   const body = (
     <div className={cn('nv-empty', plate ? undefined : className)}>
       {icon === undefined ? null : (
-        <span className={cn('nv-empty__icon', plate && 'nv-empty__icon--shore')} aria-hidden="true">
-          <span>{icon}</span>
-          {plate ? <span className="nv-empty__echo">{icon}</span> : null}
+        <span className="nv-empty__icon" aria-hidden="true">
+          {icon}
         </span>
       )}
       <Title className="nv-empty__title">{title}</Title>

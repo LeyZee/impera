@@ -48,7 +48,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
     label: 'Selon le fan',
     short: 'Selon le fan',
     apart: true,
-    lead: 'Ce qui change selon ce qu’il a dépensé et depuis quand il est là. S’enregistre ici, hors des versions de sa persona.',
+    lead: 'S’enregistre ici, hors des versions de sa persona.',
   },
   {
     id: 'lyah-limites',
@@ -62,7 +62,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
     label: 'Pour les chatteurs',
     short: 'Chatteurs',
     apart: true,
-    lead: 'Ce que l’extension montre à côté de Reveal. Enregistré tout de suite, hors des versions de sa persona.',
+    lead: 'Enregistré tout de suite, hors des versions de sa persona.',
   },
 ];
 

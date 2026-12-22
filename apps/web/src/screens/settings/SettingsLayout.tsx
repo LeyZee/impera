@@ -17,6 +17,7 @@ import { newModelsQuery, salesFeedsQuery, stoppedFeeds } from '@/settings/sales-
 import { newModelsLabel } from '@/settings/sales-feed/importing';
 import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
 import { Empty } from '@/shell/states';
@@ -216,11 +217,12 @@ export function SettingsNotFound(): JSX.Element {
   return (
     <Empty
       plate
+      icon={<Icon name="search" size={20} />}
       className="nv-notfound"
       title="L’adresse est mal écrite, ou la page a changé de place."
       action={
         <Link to="/reglages" className="nv-btn nv-btn--soft">
-          Retour : Réglages
+          Retour aux Réglages
         </Link>
       }
     />

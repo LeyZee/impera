@@ -15,13 +15,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StructuresPage, StructuresView } from './StructuresPage';
 import { stackSummary } from './model';
 
-function serve(): void {
+function serve(starters = ['exemple']): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       const body =
         url === '/v1/script-structures/starters'
-          ? { starters: [{ key: 'exemple', body: EXAMPLE_SCRIPT_STRUCTURE }] }
+          ? { starters: starters.map((key) => ({ key, body: EXAMPLE_SCRIPT_STRUCTURE })) }
           : url === '/v1/script-structures'
             ? { structures: [] }
             : { creators: [] };
@@ -56,18 +56,28 @@ afterEach(() => {
 
 describe('Structures, the library', () => {
   it('counts what a tile has to shoot as the workshop does, bridges included (recette 05/11, PRO-05)', async () => {
-    serve();
+    serve(['exemple', 'autre']);
     renderPage();
     const summary = stackSummary(EXAMPLE_SCRIPT_STRUCTURE.segments);
     expect(summary).toMatch(/ponts? ·/u);
-    expect(await screen.findByText(new RegExp(`· ${summary}$`, 'u'))).toBeDefined();
+    expect(await screen.findAllByText(new RegExp(`· ${summary}$`, 'u'))).toHaveLength(2);
   });
 
-  it('is a view of a creator’s sheet without a page of its own, « Nouvelle structure » beside its views (ADR 0149 § 1)', async () => {
+  it('carries both ways to begin in the empty card, none in the header (Design, 22/12)', async () => {
+    serve();
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Structure vide' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Nouvelle structure' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dupliquer' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Partir de la structure de départ' }));
+    expect(await screen.findByDisplayValue(EXAMPLE_SCRIPT_STRUCTURE.name)).toBeDefined();
+  });
+
+  it('is a view of a creator’s sheet without a page of its own (ADR 0149 § 1), its gestures in the empty card alone', async () => {
     serve();
     renderPage(StructuresView);
     const views = await screen.findByRole('radiogroup', { name: 'Vue des structures' });
-    expect(views.parentElement?.querySelector('button.nv-btn')?.textContent).toBe('Nouvelle structure');
+    expect(views.parentElement?.querySelector('button.nv-btn')?.textContent).toBeUndefined();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Créatrices' })).toBeNull();
   });

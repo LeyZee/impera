@@ -304,8 +304,8 @@ function HoursForm({
             <div className="ps-stack ps-reveal">
               {/* Said only in this mode: « À toute heure » has no slot to be out of (CREA-23). */}
               <p className="ps-lead">
-                Hors de ses créneaux, Lyah n’écrit rien : les messages attendent, et elle y répond à
-                l’ouverture, le plus ancien d’abord. Un chatteur en poste répond dans Reveal, à toute heure.
+                Hors de ses créneaux, Lyah n’écrit rien : elle répond à l’ouverture, le plus ancien d’abord.
+                Un chatteur en poste répond à toute heure.
               </p>
               <Week slots={slots} quiet={draft.followUpQuiet} />
               <ul className="hr-days" aria-label="Créneaux">

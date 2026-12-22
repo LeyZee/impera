@@ -184,7 +184,6 @@ export function ContentPage({
     <Page className="ct-page" width="narrow">
       <PageHeader
         title="Contenu"
-        lead="Ce qu’on te demande, et ce que tu déposes."
         actions={
           onOpenStock === undefined ? undefined : (
             <button type="button" className="nv-btn nv-btn--sm nv-btn--soft" onClick={onOpenStock}>

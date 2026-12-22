@@ -777,7 +777,7 @@ describe('an address that leads nowhere (recette 28/10, M1)', () => {
     expect(screen.queryByText('Not Found')).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('[aria-current="page"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Retour : Dashboard' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Retour au Dashboard' }).getAttribute('href')).toBe('/');
     expect(document.title).toBe('Page introuvable · Impera');
   });
 });

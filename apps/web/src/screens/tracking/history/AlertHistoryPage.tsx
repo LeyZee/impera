@@ -103,7 +103,7 @@ export function AlertHistoryPage({
         title={screenLabel('/suivi/alertes')}
         lead={
           <>
-            Chaque alerte qui a sonné, la plus récente d’abord. Ce qui demande une main est dans{' '}
+            Ce qui demande une main est dans{' '}
             <Link to="/suivi" className="hi-lead-link">
               «&nbsp;À traiter&nbsp;»
             </Link>
