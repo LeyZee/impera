@@ -10,7 +10,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { ProgressDays } from '../progress/ProgressBand';
 import { useCreatorProgress } from '../progress/api';
-import { progressOf } from '../progress/model';
+import { isQuiet, progressOf } from '../progress/model';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { creatorsSearch, type CreatorSheet } from '../search';
 
@@ -39,6 +39,7 @@ import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
 import { Comparable, Settled } from '@/screens/dashboard/agency/AgencyInsights';
 import { Dig } from '@/screens/dashboard/agency/Dig';
 import { FigureStrip } from '@/screens/dashboard/agency/FigureStrip';
+import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import { NotYours, useAgencyInsights, useAgencySteering } from '@/screens/dashboard/agency/api';
 import { herDigItems } from '@/screens/dashboard/agency/dig-items';
 import { shareTiles } from '@/screens/dashboard/agency/figure-tiles';
@@ -49,7 +50,7 @@ import {
   type AgencySelection,
 } from '@/screens/dashboard/agency/period';
 import { spanWord } from '@/screens/dashboard/agency/quay-money';
-import { euros, frNumber, shareOf } from '@/screens/dashboard/agency/view';
+import { frNumber, shareOf } from '@/screens/dashboard/agency/view';
 import { MinorCases } from '@/screens/dashboard/minor/MinorCases';
 import { useWaiting } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
@@ -365,7 +366,7 @@ function LyahCard({
         <div className="ap-card__middle ap-sold">
           <div>
             <p className="ap-card__note">Vendu {spanWord(insights)}</p>
-            <p className="ap-figure nv-num">{euros(sold.revenueMinor)}</p>
+            <p className="ap-figure nv-num">{wholeEuros(sold.revenueMinor)}</p>
           </div>
           <p className="ap-card__note nv-num">
             {frNumber(sold.sales)} {sold.sales > 1 ? 'ventes' : 'vente'}
@@ -496,7 +497,8 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
             <p className="ap-card__lead">{week.line}</p>
             {rows === '' ? null : <p className="ap-card__note">{rows}</p>}
           </div>
-          <ProgressDays days={week.days} small />
+          {/* Nothing asked, nothing done: the line alone says it (lot 6). */}
+          {isQuiet(week) ? null : <ProgressDays days={week.days} small />}
         </>
       )}
       <GoTo creator={creator} sheet="agenda">

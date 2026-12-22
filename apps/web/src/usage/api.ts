@@ -6,7 +6,7 @@ import {
 } from '@impera/contracts';
 import { queryOptions } from '@tanstack/react-query';
 
-/** What the owner opens (ADR 0200), through the API: his own, kept by the server. */
+/** What the owner opens (ADR 0201), through the API: his own, kept by the server. */
 export const screenUsageQuery = queryOptions({
   queryKey: ['screen-usage'],
   queryFn: async (): Promise<ScreenUsage> => {

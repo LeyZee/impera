@@ -18,7 +18,7 @@ import { newModelsLabel } from '@/settings/sales-feed/importing';
 import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
 import { Icon } from '@/shell/Icon';
-import { Page, PageHeader } from '@/shell/layout';
+import { Page, PageHeader, SubNav, type SubNavItem } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
 import { Empty } from '@/shell/states';
 import { ScreenUsagePanel } from '@/usage/ScreenUsagePanel';
@@ -50,7 +50,7 @@ const item = (to: ScreenPath): SettingsItem => ({ to, label: screenLabel(to) });
  * everyone's, lives in the account's menu (NAV-03). The AI keys, the platforms' sales feeds (CRM-01), the AI spend and
  * credits (ADR 0091), the bots and groups (P3-03, P3-07), the alerts (P4-01), the accounts' pay rules (EQ-03), what
  * each invoice prints (EQ-06), the backups (ADR 0028) and the security of every account (SEC-04).
- * A list, not nine tabs (recette visuelle 16/11, GES-04, decided on 16/11), in the four groups of ADR 0134 § 6:
+ * Four groups, never nine tabs (GES-04, decided on 16/11), those of ADR 0134 § 6:
  * Connexions (Plateformes, Bots Telegram), IA, Argent, Protection (« Sécurité » until 21/11, the name of its last screen). The addresses keep their words (`/reglages/ventes`,
  * `/reglages/telegram`): only what the screens are called changed.
  * Every section is the owner's, as the routes guard them: a section a role could not open would not be listed.
@@ -96,13 +96,18 @@ const useWide = (): boolean =>
     () => false,
   );
 
-/** Réglages' list: one line per section, a chevron, 44 px to the finger; the open one lit. */
-function SettingsList({ groups }: { groups: readonly SettingsGroup[] }): JSX.Element {
+/**
+ * The sections, one line each: on a phone all four groups, each under its title, with a chevron; on a computer the
+ * group on screen alone (`label` its name, already lit in the tabs above).
+ */
+function SettingsList({ groups, label }: { groups: readonly SettingsGroup[]; label?: string }): JSX.Element {
   return (
-    <nav className="rgl-list" aria-label="Réglages">
+    <nav className="rgl-list" aria-label={label ?? 'Réglages'}>
       {groups.map((group) => (
         <Fragment key={group.title}>
-          <p className="nv-eyebrow rgl-list__group">{group.title}</p>
+          <p className="nv-eyebrow rgl-list__group">
+            {label === undefined ? group.title : 'Dans cet onglet'}
+          </p>
           <ul className="rgl-list__items">
             {group.items.map((one) => (
               <li key={one.to}>
@@ -141,9 +146,9 @@ function SettingsList({ groups }: { groups: readonly SettingsGroup[] }): JSX.Ele
 }
 
 /**
- * Réglages (recette visuelle 16/11, GES-04): on a computer the list on the page's left and the open section on its
- * right; on a phone the list is Réglages' screen, a section opens on its own with a way back to the list. The header
- * keeps the template (COH-01): « Réglages » above, the section's name as the title.
+ * Réglages: on a computer its four groups are tabs under the title, as in every section, and the group's sections a list
+ * beside the one open (audit du 21/12, Design); on a phone the list of all of them is Réglages' screen and a section
+ * opens on its own with a way back to it (GES-04), never two bars that scroll one under the other.
  */
 export function SettingsLayout(): JSX.Element {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -173,40 +178,80 @@ export function SettingsLayout(): JSX.Element {
     },
   });
   const open = lost ? LOST : openItem(pathname);
+  const wide = useWide();
+  const group = groups.find((one) => one.items.some((item) => item.label === open?.label));
   // « Se déconnecter » lives in the account's menu, on the phone too (NAV-02, NAV-04).
   return (
     <Page className="rgl-page">
-      <PageHeader
-        {...(open === null
-          ? {}
-          : {
-              eyebrow: (
-                <>
-                  <span className="rgl-eyebrow">Réglages</span>
-                  {/* A phone: the section is a screen of its own, the way back to the list in the eyebrow. */}
-                  {/* Exact: a way back to the list, never « page actuelle » on a section under it (NAV-09). */}
+      {wide ? (
+        <PageHeader
+          title="Réglages"
+          lead="Les réglages de toute l’agence."
+          tabs={<SubNav label="Réglages" items={groups.map((one) => tabOf(one, one === group))} />}
+        />
+      ) : (
+        <PageHeader
+          {...(open === null
+            ? {}
+            : {
+                eyebrow: (
+                  // A section is a screen of its own here: the way back to the list, never « page actuelle » (NAV-09).
                   <Link
                     to="/reglages"
                     activeOptions={{ exact: true }}
                     className="nv-btn nv-btn--plain nv-btn--sm rgl-back"
                   >
-                    ← Réglages
+                    <Icon name="back" />
+                    Réglages
                   </Link>
-                </>
-              ),
-            })}
-        title={open?.label ?? 'Réglages'}
-        // An unknown address has no lead: « les réglages de toute l'agence » would contradict its title.
-        {...(lost ? {} : { lead: 'Les réglages de toute l’agence.' })}
-      />
-      <div className="rgl-body" data-open={open === null ? undefined : ''}>
-        <SettingsList groups={groups} />
-        <div className="rgl-section">
-          <Outlet />
+                ),
+              })}
+          title={open?.label ?? 'Réglages'}
+          // A section says its own first sentence: this one is the list's.
+          {...(open === null ? { lead: 'Les réglages de toute l’agence.' } : {})}
+        />
+      )}
+      {wide ? (
+        <div className="rgl-body" data-alone={(group?.items.length ?? 0) < 2 || undefined}>
+          {group === undefined || group.items.length < 2 ? null : (
+            <SettingsList groups={[group]} label={group.title} />
+          )}
+          <div className="rgl-section">
+            {/* An address that leads nowhere names itself in its own words. */}
+            {open === null || lost ? null : <h2 className="nv-h2 rgl-section__title">{open.label}</h2>}
+            <Outlet />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="rgl-body" data-open={open === null ? undefined : ''}>
+          <SettingsList groups={groups} />
+          <div className="rgl-section">
+            <Outlet />
+          </div>
+        </div>
+      )}
     </Page>
   );
+}
+
+/**
+ * A group as a tab: it opens on its first section, and counts what waits in any of them, a read that stopped included,
+ * so it is seen from the other groups too (recette L08-D02).
+ */
+function tabOf(group: SettingsGroup, current: boolean): SubNavItem {
+  const count = group.items.reduce(
+    (sum, one) => sum + (one.count ?? 0) + (one.alarm === undefined ? 0 : 1),
+    0,
+  );
+  const words = group.items.flatMap((one) =>
+    [one.alarm, one.countLabel].filter((word) => word !== undefined),
+  );
+  return {
+    to: group.items[0]?.to ?? FIRST,
+    label: group.title,
+    current,
+    ...(count === 0 ? {} : { count, ...(words.length === 0 ? {} : { countLabel: words.join(', ') }) }),
+  };
 }
 
 /** What the header says over an address under Réglages that leads nowhere. */
@@ -306,7 +351,7 @@ export function SecurityPage({ userId }: { userId: string }): JSX.Element {
       <SecuritySection ownerId={userId} extensionLinks="watch" />
       {/* How long a view of a member's screen lasts (EQ-19): the owner's choice. */}
       <ViewDurationPanel />
-      {/* What he opens and what he never does (ADR 0200): read by him alone. */}
+      {/* What he opens and what he never does (ADR 0201): read by him alone. */}
       <ScreenUsagePanel />
     </div>
   );

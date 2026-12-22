@@ -37,7 +37,6 @@ export function MonthHero({
     <section className="cnl-hero" aria-label="Le chiffre d’affaires de la période">
       <Quay
         {...money}
-        fill
         format={wholeEuros}
         phone="bleed"
         more={(index) => [

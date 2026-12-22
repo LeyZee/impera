@@ -107,15 +107,11 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
   const missing = <span className="bf-missing">À remplir</span>;
   return (
     <>
-      <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>
-        <div className="bf-setup">
-          <p className="rp-notice__title">
-            Aucune facture ne part tant que ces réglages ne sont pas enregistrés
-          </p>
-          <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
-            Remplir les réglages
-          </button>
-        </div>
+      <div className="nv-note nv-note--warn bf-setup nv-enter" style={{ '--nv-i': 1 }}>
+        <p className="nv-note__title">Aucune facture ne part tant que ces réglages ne sont pas enregistrés</p>
+        <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
+          Remplir les réglages
+        </button>
       </div>
       <Card
         index={1}
@@ -161,11 +157,7 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
         action="Remplir"
         onChange={onStart}
       >
-        <div className="bf-paper bf-paper--logo">
-          <p className="bf-paper__none">
-            Facultatif : sans logo, la facture imprime la raison sociale seule.
-          </p>
-        </div>
+        <p className="tm-hint">Facultatif : sans logo, la facture imprime la raison sociale seule.</p>
       </Card>
     </>
   );
@@ -186,8 +178,8 @@ function Cards({
   return (
     <>
       {isReady(settings) ? null : (
-        <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>
-          <p className="rp-notice__title">Aucune facture ne part</p>
+        <div className="nv-note nv-note--warn nv-enter" style={{ '--nv-i': 1 }}>
+          <p className="nv-note__title">Aucune facture ne part</p>
           <p className="rp-notice__text">
             La désignation de la prestation manque : sans elle, un relevé validé reste sans facture.
           </p>
@@ -265,14 +257,16 @@ function Cards({
           onChange(CARDS.logo);
         }}
       >
-        <div className="bf-paper bf-paper--logo">
-          {logo === null ? (
-            <p className="bf-paper__none">Aucun logo : la facture imprime la raison sociale seule.</p>
-          ) : (
-            <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
-          )}
-        </div>
-        {logo === null ? null : <p className="tm-hint nv-num">{logoLine(logo)}</p>}
+        {logo === null ? (
+          <p className="tm-hint">Aucun logo : la facture imprime la raison sociale seule.</p>
+        ) : (
+          <>
+            <div className="bf-paper bf-paper--logo">
+              <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
+            </div>
+            <p className="tm-hint nv-num">{logoLine(logo)}</p>
+          </>
+        )}
         {warning === null ? null : <p className="tm-warn">{warning}</p>}
       </Card>
       <LegalCards

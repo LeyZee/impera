@@ -42,16 +42,18 @@
   white-space: pre-line;
 }
 /* The notice of a first filling, on one line with its button (GES-26); the button wraps under it on a phone. */
-.bf-setup {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
+.bf-setup > .nv-btn {
+  justify-self: start;
+  margin-top: var(--nv-space-1);
+}
+@media (max-width: 640px) {
+  .bf-setup > .nv-btn {
+    justify-self: stretch;
+  }
 }
 .bf-missing {
-  color: var(--nv-warning);
-  font-weight: 600;
+  color: var(--nv-ink-faint);
+  font-weight: 500;
 }
 
 .bf-label {
@@ -65,7 +67,7 @@
 .bf-paper {
   margin: 0;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
   background: var(--bf-paper);
   color: var(--bf-paper-ink);
   box-shadow:
@@ -130,7 +132,7 @@
 .bf-progress li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   transition: color var(--nv-dur-slow) var(--nv-ease-out);
 }
 .bf-progress__num {
@@ -175,7 +177,7 @@
 .bf-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .bf-field .nv-field__control {
@@ -250,7 +252,7 @@
 .bf-link:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-  border-radius: var(--nv-radius-xs);
+  border-radius: var(--nv-radius-control);
 }
 .bf-logo-actions {
   display: flex;
@@ -261,7 +263,7 @@
 @media (max-width: 560px) {
   .bf-facts {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--nv-space-1);
   }
   .bf-facts > div + div dt {
     margin-top: var(--nv-space-2);
@@ -311,7 +313,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .bf-version__head {
@@ -392,7 +394,7 @@
   cursor: pointer;
 }
 .bf-choice input {
-  margin-top: 3px;
+  margin-top: var(--nv-space-1);
 }
 .bf-choice__label {
   display: block;
@@ -414,7 +416,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--nv-space-1);
-  padding: 2px 2px 2px var(--nv-space-3);
+  padding: var(--nv-space-1) var(--nv-space-1) var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   background: var(--nv-glass-fill);
 }

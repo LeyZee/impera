@@ -1,4 +1,4 @@
--- What the owner opens (ADR 0200): how many times a day each screen, by its route's pattern, and whether it is counted.
+-- What the owner opens (ADR 0201): how many times a day each screen, by its route's pattern, and whether it is counted.
 -- Each account reads and writes its own rows only (own_rows, forced); the service role reads nothing (no job reads them:
 -- named in CLOSED). Number provisional, given by Bilan at the merge.
 CREATE TABLE "screen_opens" (

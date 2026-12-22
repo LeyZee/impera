@@ -237,7 +237,7 @@ describe('Paie › Primes et malus', () => {
     const add = screen.getByRole('button', { name: 'Ajouter une prime ou un malus' });
     expect(add.className).toContain('nv-btn--neon');
     expect(add.closest('.nv-panel')?.querySelector('h2')?.textContent).toBe('Saisies');
-    expect(document.querySelector('.nv-page__actions')?.textContent).not.toContain('Ajouter');
+    expect(document.querySelector('.nv-page__head')?.textContent).not.toContain('Ajouter');
   });
 
   it('opens, without a choice, on the quinzaine Quinzaine opens on: an ended one left to validate (recette L05-098)', async () => {

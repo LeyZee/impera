@@ -6,7 +6,7 @@ import type { ScreenUsageStore } from '../../domain/ports';
 const opens = schema.screenOpens;
 const settings = schema.screenUsageSettings;
 
-/** No row: counted, as the owner asked (ADR 0200 § 4). */
+/** No row: counted, as the owner asked (ADR 0201 § 4). */
 async function isEnabled(tx: Transaction, userId: string): Promise<boolean> {
   const [row] = await tx
     .select({ enabled: settings.enabled })

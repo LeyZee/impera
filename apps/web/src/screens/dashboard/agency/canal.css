@@ -44,7 +44,7 @@
 }
 
 /* ── The hero: the figure in ink on the sky, the facts at its right (`figures/quay` draws the light and the water). */
-/* Beside a longer « À toi », the scene grows with its card (`fill`): the axis keeps its height. */
+/* Beside a longer « À toi », the water goes on down to the dates. */
 .cnl-hero {
   display: flex;
   flex-direction: column;
@@ -339,7 +339,9 @@
 }
 .cnl-dig .cnl-dig__item > summary {
   min-height: 46px;
-  padding: 0 var(--nv-space-2) 0 0;
+  /* The band of a line under the hand passes its words on both sides; the words stay on the card's margin. */
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
   border-radius: var(--nv-radius-control);
 }
 .cnl-dig__item .nv-disclosure__title {

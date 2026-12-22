@@ -12,8 +12,10 @@ import { Panel, PanelSection } from '@/shell/layout';
 const dayOf = (day: string): string =>
   new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day));
 
+const count = (screens: number): string => `${String(screens)} ${screens > 1 ? 'écrans' : 'écran'}`;
+
 /**
- * Réglages › Sécurité, the owner's (ADR 0200): the screens he opens and those he never does, so that he chooses what
+ * Réglages › Sécurité, the owner's (ADR 0201): the screens he opens and those he never does, so that he chooses what
  * to hide. Nothing is hidden from here, nor on its own.
  */
 export function ScreenUsagePanel(): JSX.Element {
@@ -35,7 +37,7 @@ export function ScreenUsagePanel(): JSX.Element {
 
   return (
     <Panel
-      title="Les écrans que tu ouvres"
+      title="Tes écrans ouverts"
       eyebrow="Toi seul"
       actions={
         <label className="scru-switch">
@@ -95,7 +97,7 @@ export function ScreenUsagePanel(): JSX.Element {
             </button>
           )}
           {failed ? (
-            <p className="scru-text scru-text--warn" role="alert">
+            <p className="nv-note nv-note--warn" role="alert">
               {usage.isError
                 ? 'Le compte ne s’affiche pas : le serveur ne répond pas.'
                 : 'Rien n’a changé : le serveur ne répond pas. Réessaie dans un instant.'}
@@ -119,28 +121,38 @@ function Counts({
   return (
     <>
       <p className="scru-lead">
-        {screens.length} écran{screens.length > 1 ? 's' : ''} ouvert{screens.length > 1 ? 's' : ''} sur{' '}
-        {COUNTED_SCREENS.length} depuis le {dayOf(since)}
+        {count(screens.length)} ouvert{screens.length > 1 ? 's' : ''} sur {COUNTED_SCREENS.length} depuis le{' '}
+        {dayOf(since)}
         {daysLeft > 0 ? `. Encore ${String(daysLeft)} jour${daysLeft > 1 ? 's' : ''} avant de juger.` : '.'}
       </p>
       <details className="nv-disclosure">
-        <summary>Jamais ouverts ({never.length})</summary>
-        <ul className="scru-list">
-          {never.map((screen) => (
-            <li key={screen}>{screenName(screen)}</li>
-          ))}
-        </ul>
+        <summary>
+          <span className="nv-disclosure__title">Jamais ouverts</span>
+          <span className="nv-disclosure__sum">{count(never.length)}</span>
+        </summary>
+        <div className="nv-disclosure__body">
+          <ul className="scru-list">
+            {never.map((screen) => (
+              <li key={screen}>{screenName(screen)}</li>
+            ))}
+          </ul>
+        </div>
       </details>
       <details className="nv-disclosure">
-        <summary>Ouverts ({screens.length})</summary>
-        <ul className="scru-list">
-          {screens.map(({ screen, opens }) => (
-            <li key={screen}>
-              {screenName(screen)}
-              <span className="scru-count">{opens} fois</span>
-            </li>
-          ))}
-        </ul>
+        <summary>
+          <span className="nv-disclosure__title">Ouverts</span>
+          <span className="nv-disclosure__sum">{count(screens.length)}</span>
+        </summary>
+        <div className="nv-disclosure__body">
+          <ul className="scru-list">
+            {screens.map(({ screen, opens }) => (
+              <li key={screen}>
+                {screenName(screen)}
+                <span className="scru-count">{opens} fois</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </details>
     </>
   );

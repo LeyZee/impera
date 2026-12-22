@@ -34,7 +34,6 @@ import {
   Empty,
   Gauge,
   Loading,
-  LockIcon,
   PayoutHoldLine,
   PeriodArrows,
   Swatch,
@@ -109,6 +108,7 @@ import '@/screens/team/team.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { FirstPayoutCard, useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 
 /**
@@ -403,11 +403,13 @@ function PeriodView({
       title="Quinzaine"
       lead={leadOf(data, blocked, owner)}
       tabs={<PayNav user={user} period={period} />}
+      controls={
+        period === null ? undefined : (
+          <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
+        )
+      }
       actions={
         <>
-          {period === null ? null : (
-            <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
-          )}
           {reread !== undefined ? (
             <button
               type="button"
@@ -437,7 +439,7 @@ function PeriodView({
 
   if (period === null && down !== null)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="nv-enter">
@@ -448,7 +450,7 @@ function PeriodView({
     );
   if (period === null || (data === undefined && !read.isError)) {
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="py-sum">
@@ -463,7 +465,7 @@ function PeriodView({
   }
   if (data === undefined) {
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel>
@@ -485,7 +487,7 @@ function PeriodView({
     pickable.length > 0 && chosen.length === pickable.filter((one) => !sending.has(one.id)).length;
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {firstPayout === null ? null : <FirstPayoutCard gaps={firstPayout} />}
@@ -792,13 +794,13 @@ function Summary({
 
   const state: ReactNode = data.beforeFirstClosing ? (
     <span className="py-lock">
-      <LockIcon />
+      <Icon name="locked" />
       <span>Close avant la première clôture</span>
     </span>
   ) : data.closing !== null ? (
     <>
       <span className="py-lock">
-        <LockIcon />
+        <Icon name="locked" />
         <span>
           Close le {zone === null ? '' : momentAt(data.closing.closedAt, zone)}
           {data.closing.closedBy === null ? '' : ` par ${whoName(data.closing.closedBy, me, names.members)}`}

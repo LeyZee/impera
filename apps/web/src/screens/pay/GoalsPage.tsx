@@ -12,7 +12,7 @@ import { useState, type JSX } from 'react';
 import { GoalDialog, TiersDialog } from './GoalForms';
 import { PayNav } from './PayNav';
 import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, usePayNames, useShownPeriod } from './data';
-import { Gauge, GoalTicks, Loading, LockIcon, PeriodArrows, Unreachable } from './parts';
+import { Gauge, GoalTicks, Loading, PeriodArrows, Unreachable } from './parts';
 
 import { usePayPeriod } from '@/payroll/api';
 import {
@@ -39,6 +39,7 @@ import { LevelsPanel } from '@/rewards/LevelsPanel';
 import '@/scheduling/scheduling.css';
 import { longDay } from '@/scheduling/time';
 import '@/screens/team/team.css';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -90,13 +91,13 @@ export function GoalsPage({
       tabs={<PayNav user={user} period={period} />}
       {...(period === null
         ? {}
-        : { actions: <PeriodArrows period={period} current={current} onPeriod={onPeriod} named /> })}
+        : { controls: <PeriodArrows period={period} current={current} onPeriod={onPeriod} named /> })}
     />
   );
 
   if (period === null && down !== null)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel className="nv-enter">
@@ -107,7 +108,7 @@ export function GoalsPage({
     );
   if (period === null || (data === undefined && !read.isError))
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel>
@@ -121,7 +122,7 @@ export function GoalsPage({
     );
   if (data === undefined)
     return (
-      <Page>
+      <Page className="py-page">
         {head}
         <div className="py-board">
           <Panel eyebrow="Objectif collectif">
@@ -142,7 +143,7 @@ export function GoalsPage({
   const goal = data.collectiveGoal;
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {/* Without a goal, the card is named after its subject and says it once (GES-18). */}
@@ -199,7 +200,7 @@ export function GoalsPage({
                   </p>
                 ) : (
                   <p className="py-quiet py-lock">
-                    <LockIcon />
+                    <Icon name="locked" />
                     <span>
                       Close{zone === null ? '' : ` le ${momentAt(closing.closedAt, zone)}`} : l’objectif de
                       cette quinzaine ne change plus.
@@ -384,7 +385,9 @@ function TiersPanel({
         {tiers.length === 0 ? (
           <p className="py-quiet">
             Pas de prime de palier sur cette quinzaine.{' '}
-            {owner ? '« Nouveaux paliers » partent d’une quinzaine qui n’a pas encore commencé.' : ''}
+            {owner
+              ? '«\u00a0Nouveaux paliers\u00a0» partent d’une quinzaine qui n’a pas encore commencé.'
+              : ''}
           </p>
         ) : (
           <ul className="py-tiers">

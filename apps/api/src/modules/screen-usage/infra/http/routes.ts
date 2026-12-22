@@ -19,7 +19,7 @@ function signedIn<U extends { readonly id: string }>(user: U | null): U {
 }
 
 /**
- * `/v1/screen-usage` (ADR 0200): the owner's alone. In « Voir comme » the request is the member's and read only, so
+ * `/v1/screen-usage` (ADR 0201): the owner's alone. In « Voir comme » the request is the member's and read only, so
  * `requireRole` refuses all four.
  */
 export function createScreenUsageRoutes(

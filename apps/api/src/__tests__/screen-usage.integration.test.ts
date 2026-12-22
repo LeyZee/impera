@@ -16,7 +16,7 @@ const PASSWORD = 'correct horse battery';
 const USAGE = '/v1/screen-usage';
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-/** What the owner opens (ADR 0200): his alone, a pattern, a day and a number. Invented data only (ADR 0010). */
+/** What the owner opens (ADR 0201): his alone, a pattern, a day and a number. Invented data only (ADR 0010). */
 describe('the screens the owner opens', () => {
   let test: TestDb;
   let app: App;

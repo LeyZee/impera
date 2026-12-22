@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * What the owner really opens (ADR 0200): for each screen, how many times a day, so that he decides what to hide from
+ * What the owner really opens (ADR 0201): for each screen, how many times a day, so that he decides what to hide from
  * what he does and not from a guess. His alone: no one else is counted, and nobody else reads it. A count holds the
  * screen's address pattern, the day and a number: never the address opened (it could name a member), nor the hour, the
  * time spent, the device or the network.

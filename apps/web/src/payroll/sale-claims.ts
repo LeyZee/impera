@@ -81,7 +81,7 @@ export function claimAnswerText(
       // Recette L08-E04 : la décision retirée après « Réglé », la vente a quitté son relevé ; jamais « elle apparaît ».
       return claim.saleTakenBack === true
         ? 'La décision a été retirée : la vente n’est plus sur ton relevé. Demande à ton manager pourquoi.'
-        : 'La vente apparaît « Reçue de … » sur ton relevé.';
+        : 'La vente apparaît «\u00a0Reçue de …\u00a0» sur ton relevé.';
     case 'not_retained':
       return claim.answerNote === null ? null : `Réponse : ${quoted(claim.answerNote)}`;
     case 'withdrawn':

@@ -10,7 +10,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--nv-space-6);
 }
 /* Nothing shrinks: a column flex would otherwise squash a list to nothing. */
 .tg-page > * {
@@ -23,11 +23,11 @@
   color: var(--nv-ink-muted);
 }
 .tg-eyebrow {
-  margin: 0 4px 10px;
+  margin: 0 var(--nv-space-1) var(--nv-space-3);
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--nv-space-3);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   font-weight: 600;
@@ -62,8 +62,8 @@
 }
 .tg-notice {
   margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-callout);
   background: color-mix(in srgb, var(--nv-warning) 12%, var(--nv-glass-fill));
 }
@@ -75,8 +75,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
   background: var(--nv-fill-track);
 }
 
@@ -84,7 +84,7 @@
 .tg-cover {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--nv-space-4);
   align-items: center;
   padding: var(--nv-plate-pad);
 }
@@ -94,21 +94,21 @@
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 650;
+  font-weight: 600;
   text-wrap: balance;
 }
 .tg-cover__sub {
-  margin: 2px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-callout);
   color: var(--nv-ink-muted);
 }
 
 .tg-callout {
   display: flex;
-  gap: 12px;
+  gap: var(--nv-space-3);
   align-items: flex-start;
-  padding: 14px 16px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-4) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-callout);
   color: var(--nv-ink-muted);
   background: var(--nv-glass-fill);
@@ -126,14 +126,14 @@
 
 /* Bots */
 .tg-bot {
-  padding: 6px 0;
+  padding: var(--nv-space-2) 0;
 }
 .tg-bot__head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px;
+  gap: var(--nv-space-4);
   align-items: center;
-  padding: 12px 18px;
+  padding: var(--nv-space-3) 20px;
 }
 /* Telegram's blue on the bot avatar: recognisable at a glance, like the brand glyph it carries. */
 .tg-bot__icon {
@@ -168,14 +168,14 @@
   color: var(--nv-warning);
 }
 .tg-bot__empty {
-  padding: 4px 18px 8px 76px;
+  padding: var(--nv-space-1) 20px var(--nv-space-2) 76px;
 }
 .tg-chat {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: var(--nv-space-3);
   align-items: center;
-  padding: 11px 18px 11px 76px;
+  padding: var(--nv-space-3) 20px var(--nv-space-3) 76px;
 }
 /* « Retirer de la liste » (REG-28): the confirmation spans the whole line of the group. */
 .tg-chat > .nv-confirm {
@@ -185,7 +185,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .tg-chat__t b {
   font-weight: 500;
@@ -203,15 +203,15 @@
 
 .tg-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--nv-space-2);
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 .tg-bot__foot {
   display: flex;
-  gap: 8px;
+  gap: var(--nv-space-2);
   flex-wrap: wrap;
-  padding: 10px 18px 12px 76px;
+  padding: var(--nv-space-3) 20px var(--nv-space-3) 76px;
 }
 
 /* Sheet */
@@ -238,10 +238,10 @@
   max-height: 100%;
   overflow: auto;
   box-sizing: border-box;
-  padding: 24px;
+  padding: var(--nv-space-6);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   animation: nv-rise var(--nv-dur-slow) var(--nv-ease-spring) both;
 }
 .tg-sheet h2 {
@@ -261,7 +261,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 /* The sheets of Réglages share one skeleton (recette du 29/10): numbered steps, a round ×, Retour on the left and the
    neon action on the right, the error as amber text under the field. Same look as Sauvegardes (bk-progress). */
@@ -271,7 +271,7 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--nv-space-2) var(--nv-space-3);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
   color: var(--nv-ink-faint);
@@ -279,7 +279,7 @@
 .tg-steps li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   transition: color var(--nv-dur-slow) var(--nv-ease-out);
 }
 .tg-steps__num {
@@ -311,7 +311,7 @@
 .tg-sheet__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   flex-wrap: wrap;
 }
 .tg-sheet a.nv-btn {
@@ -324,13 +324,13 @@
   counter-reset: tg-step;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--nv-space-3);
 }
 .tg-ol li {
   counter-increment: tg-step;
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--nv-space-3);
   align-items: start;
 }
 .tg-ol li::before {
@@ -340,8 +340,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
   color: var(--nv-ink-muted);
   background: var(--nv-glass-fill-strong);
 }
@@ -349,7 +349,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .tg-name {
   max-width: 280px;
@@ -363,10 +363,10 @@
   max-width: 100%;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   height: 34px;
-  padding: 0 6px 0 12px;
-  border-radius: var(--nv-radius-full);
+  padding: 0 var(--nv-space-2) 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
   font-family: var(--nv-font-mono);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink);
@@ -385,8 +385,8 @@
   outline-offset: 2px;
 }
 .tg-copy span {
-  padding: 4px 9px;
-  border-radius: var(--nv-radius-full);
+  padding: var(--nv-space-1) var(--nv-space-2);
+  border-radius: var(--nv-radius-control);
   font-family: var(--nv-font-sans);
   font-size: var(--nv-text-caption);
   font-weight: 600;
@@ -398,7 +398,7 @@
 }
 .tg-inline-form {
   display: flex;
-  gap: 8px;
+  gap: var(--nv-space-2);
   align-items: center;
 }
 .tg-inline-form .nv-field__control {
@@ -408,7 +408,7 @@
 .tg-reauth {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 /* The password and the code under their labels, the actions at the foot (house rule for a confirmation). */
 .tg-reauth__form {
@@ -443,16 +443,16 @@
 .tg-verify {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--nv-space-3);
   min-height: 24px;
-  padding: 12px 14px;
-  border-radius: var(--nv-radius-md);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   font-size: var(--nv-text-callout);
   background: var(--nv-glass-fill);
 }
 /* An error is amber text under the field, as in the other sheets: no box. */
 .tg-verify[data-state='error'] {
-  padding: 0 2px;
+  padding: 0 var(--nv-space-1);
   background: none;
   color: var(--nv-warning);
   font-size: var(--nv-text-footnote);
@@ -462,7 +462,7 @@
   background: color-mix(in srgb, var(--nv-success) 10%, var(--nv-glass-fill));
 }
 .tg-ok {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--nv-success);
 }
 .tg-spin {
@@ -483,9 +483,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 22px 12px;
-  border-radius: var(--nv-radius-md);
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-6) var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
   text-align: center;
   background: var(--nv-glass-fill);
 }
@@ -527,14 +527,14 @@
 .tg-found-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--nv-space-3);
 }
 .tg-found {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--nv-radius-md);
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-success) 10%, var(--nv-glass-fill));
   animation: nv-rise var(--nv-dur-slow) var(--nv-ease-spring) both;
 }
@@ -547,7 +547,7 @@
   .tg-chat,
   .tg-bot__foot,
   .tg-bot__empty {
-    padding-left: 18px;
+    padding-left: 20px;
   }
   .tg-bot__head {
     grid-template-columns: auto minmax(0, 1fr);

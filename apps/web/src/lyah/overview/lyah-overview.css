@@ -1,5 +1,7 @@
 /* Lyah › Aperçu as « Le canal » draws it (maquette validée le 22/12): her sales are the one light, all else is flat. */
+/* As tall as what it says, never the page: its picture keeps its own height. */
 .lyo {
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: var(--nv-card-gap);

@@ -30,17 +30,6 @@ export const QUAY_SIGNS = {
   phone: { scene: 290, shore: 196, rise: 0, size: 150, left: 20, depth: 0.6 },
 } as const satisfies Record<string, QuaySignShape>;
 
-/** Under the water: the axis's own row. */
-export const QUAY_FOOT = 40;
-
-/** The same scene in a taller card: sky, curve and water grow together. */
-export function stretched(shape: QuayShape, height: number): QuayShape {
-  const more = Math.max(0, height - QUAY_FOOT - shape.scene);
-  if (more === 0) return shape;
-  const sky = Math.round(more * 0.75);
-  return { scene: shape.scene + more, shore: shape.shore + sky, rise: shape.rise + Math.round(sky * 0.7) };
-}
-
 /** Under this width the hero takes its phone's proportions. */
 export const QUAY_PHONE = 560;
 
@@ -54,7 +43,7 @@ export interface QuayDrawing {
   readonly points: readonly ChartPoint[];
   readonly line: string;
   readonly before: string | null;
-  /** Something was sold: without it the line lies on the water, grey and out. */
+  /** Something was sold: without it the line is the shore's own, grey and out. */
   readonly lit: boolean;
 }
 

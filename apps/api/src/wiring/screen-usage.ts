@@ -2,7 +2,7 @@ import { createScreenUsageModule, type ScreenUsageModule } from '../modules/scre
 
 import type { Routes, Shared } from './shared';
 
-/** What the owner opens (ADR 0200): a leaf. */
+/** What the owner opens (ADR 0201): a leaf. */
 export function wireScreenUsage(shared: Shared): {
   readonly module: ScreenUsageModule;
   readonly routes: readonly Routes[];

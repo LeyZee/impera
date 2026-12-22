@@ -88,7 +88,7 @@ function open(user: Me, path: string) {
 }
 const screensSent = () => sent.map(({ body }) => body);
 
-describe('useCountScreens (ADR 0200)', () => {
+describe('useCountScreens (ADR 0201)', () => {
   it('sends the pattern of each screen once, never the address, its id or its filters', async () => {
     const go = open(owner, '/?creatrice=1');
     await waitFor(() => {
@@ -133,7 +133,7 @@ describe('useCountScreens (ADR 0200)', () => {
   });
 });
 
-describe('« Les écrans que tu ouvres »', () => {
+describe('« Tes écrans ouverts »', () => {
   const panel = () =>
     render(
       <QueryClientProvider client={new QueryClient()}>

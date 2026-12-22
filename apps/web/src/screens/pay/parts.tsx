@@ -152,15 +152,6 @@ export function GoalTicks({
   );
 }
 
-export function LockIcon(): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-      <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
-    </svg>
-  );
-}
-
 /**
  * A page's title when it shows one period: the period itself, the screen's main fact. Its arrows go in the page's
  * actions, out of the heading, so the heading's name is the period alone.
@@ -201,9 +192,7 @@ export function PeriodArrows({
           onPeriod(previousPeriod(period));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-        </svg>
+        <Icon name="back" />
       </button>
       {named ? (
         <p className="sc-week__label nv-swap" key={period} aria-live="polite">
@@ -221,9 +210,7 @@ export function PeriodArrows({
           onPeriod(followingPeriod(period));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-        </svg>
+        <Icon name="next" />
       </button>
     </span>
   );
