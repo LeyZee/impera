@@ -434,7 +434,7 @@
 }
 .rp-hero__later {
   align-self: center;
-  padding: 0 var(--nv-space-2);
+  padding: 0;
   color: var(--nv-ink-faint);
   font-size: var(--nv-text-footnote);
 }
@@ -517,7 +517,7 @@
 .rp-todo__one {
   text-decoration: none;
 }
-/* Something to do is amber, never red: red stays for the urgencies (D-03). A report sent back is tinted too. */
+/* Something to do is amber, never red: red stays for the urgencies (D-03). */
 /* One flat list: a hairline between two lines, never a card in the card. */
 .rp-todo > li + li {
   border-top: 1px solid var(--nv-hairline);
