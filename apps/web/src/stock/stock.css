@@ -440,10 +440,10 @@
   backdrop-filter: blur(6px);
 }
 .st-tile[data-standing='stock'] .st-tile__chip {
-  background: color-mix(in oklab, var(--nv-series-1) 75%, transparent);
+  background: color-mix(in oklab, var(--nv-success) 75%, transparent);
 }
 .st-tile[data-standing='scheduled'] .st-tile__chip {
-  background: color-mix(in oklab, var(--nv-series-2) 75%, transparent);
+  background: color-mix(in oklab, var(--nv-info) 75%, transparent);
 }
 .st-tile__dot,
 .st-key__item::before {

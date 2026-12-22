@@ -758,7 +758,7 @@
 }
 .rw-challenge__gauge .nv-gauge__fill,
 .rw-rank__gauge .nv-gauge__fill {
-  background: var(--nv-series-2);
+  background: var(--nv-info);
 }
 /* Met: the gold of what is earned, never the red of an urgency. */
 .rw-challenge__body[data-met='true'] .nv-gauge__fill {
