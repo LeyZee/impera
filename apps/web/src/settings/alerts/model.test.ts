@@ -222,7 +222,7 @@ describe('a system alert', () => {
   });
 });
 
-describe('« Tester »', () => {
+describe('«\u00a0Tester\u00a0»', () => {
   const words = { phrase: '', keywords: ['Vidéo perso', ' custom '], creatorIds: [NORA.id] };
   const both = {
     phrase: ' Le fan demande une vidéo faite pour lui ',
@@ -252,7 +252,7 @@ describe('« Tester »', () => {
     expect(testBodyOf({ ...both, phrase: '', keywords: many }, 'custom stp')).toBeNull();
   });
 
-  it('says why « Tester » waits once a message is written', () => {
+  it('says why «\u00a0Tester\u00a0» waits once a message is written', () => {
     expect(testHint(both, '')).toBeNull();
     expect(testHint(both, 'custom stp')).toBeNull();
     expect(testHint(both, 'x'.repeat(4_001))).toBe(
@@ -295,7 +295,7 @@ describe('« Tester »', () => {
     expect(testVerdict(sent, { keywords: ['custom'], phraseMatched: false, reason: null }, true)).toEqual({
       rings: true,
       headline: 'Elle sonnerait, et mettrait Lyah en pause pour ce fan.',
-      lines: ['Mot-clé trouvé : « custom ».', 'Lyah ne reconnaît pas la situation de la phrase.'],
+      lines: ['Mot-clé trouvé : «\u00a0custom\u00a0».', 'Lyah ne reconnaît pas la situation de la phrase.'],
       warning: null,
     });
     expect(testVerdict(sent, { keywords: [], phraseMatched: true, reason: null }, false)).toEqual({
@@ -318,7 +318,7 @@ describe('« Tester »', () => {
         { keywords: ['Vidéo perso', 'custom'], phraseMatched: null, reason: null },
         false,
       ).lines,
-    ).toEqual(['Mots-clés trouvés : « Vidéo perso », « custom ».']);
+    ).toEqual(['Mots-clés trouvés : «\u00a0Vidéo perso\u00a0», «\u00a0custom\u00a0».']);
   });
 
   it('says why the phrase could not be read, as the server wrote it', () => {

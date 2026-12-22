@@ -50,15 +50,12 @@ export function BackupsSection(): JSX.Element {
         déjà su la restaurer : c’est l’essai, une fois par trimestre.
       </p>
 
-      <article
-        className="nv-plate bk-strip nv-enter"
-        style={{ '--nv-i': 1 }}
-        data-tone={copy.tone}
-        aria-labelledby="bk-copy-title"
-      >
-        <StateDot tone={copy.tone} />
+      <article className="nv-plate bk-strip nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="bk-copy-title">
         <div className="bk-strip__body">
-          <p className="bk-eyebrow">Sauvegarde de chaque nuit</p>
+          <div className="bk-card__head">
+            <StateDot tone={copy.tone} />
+            <p className="bk-eyebrow">Sauvegarde de chaque nuit</p>
+          </div>
           <h2 ref={copyTitle} id="bk-copy-title" className="nv-h2 bk-strip__title" tabIndex={-1}>
             {copy.title}
           </h2>
@@ -71,7 +68,6 @@ export function BackupsSection(): JSX.Element {
       <article
         className="nv-plate bk-card nv-enter"
         style={{ '--nv-i': 2 }}
-        data-tone={restore.tone}
         aria-labelledby="bk-restore-title"
       >
         <div className="bk-card__head">
@@ -100,10 +96,10 @@ export function BackupsSection(): JSX.Element {
           </p>
         )}
         {/* REG-23: open by itself while the test is not fresh, the steps are then the thing to read. */}
-        <details className="nv-disclosure bk-how" open={!status.data.restoreTestFresh}>
+        <details className="nv-disclosure nv-disclosure--flush bk-how" open={!status.data.restoreTestFresh}>
           <summary>
             <span className="nv-disclosure__title">Comment se joue un essai</span>
-            <span className="nv-disclosure__sum">Sur ton PC, rien ne part</span>
+            <span className="nv-disclosure__sum">Sur ton PC</span>
           </summary>
           <ol className="nv-disclosure__body bk-steps">
             <li>Une session Claude sur ton PC le joue : tu approuves, tu ne tapes aucune commande.</li>
@@ -116,8 +112,8 @@ export function BackupsSection(): JSX.Element {
               diffèrent.
             </li>
             <li>
-              Tu le colles dans « Noter un essai ». Impera le rapproche d’une sauvegarde réussie, et refuse
-              une empreinte qu’il ne connaît pas.
+              Tu le colles dans «&nbsp;Noter un essai&nbsp;». Impera le rapproche d’une sauvegarde réussie, et
+              refuse une empreinte qu’il ne connaît pas.
             </li>
           </ol>
         </details>

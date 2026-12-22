@@ -65,7 +65,7 @@ export function ExportsPage({
   const years = ready ? fiscalYears(today, endMonth) : null;
 
   return (
-    <Page>
+    <Page className="py-page">
       <PageHeader
         eyebrow="Paie"
         title="Exports"
@@ -112,7 +112,7 @@ function JournalPanel({
 }): JSX.Element {
   const [asked, setAsked] = useState<Asked<AccountingJournal>>(IDLE);
   return (
-    <Panel className="nv-enter" eyebrow="Journal" title="Journal des prestataires">
+    <Panel className="nv-enter" title="Journal des prestataires">
       <div className="ex-body">
         <About summary="Les écritures des factures, des avoirs et des virements de la période.">
           Les écritures des factures, factures rectificatives et avoirs émis sur la période, et celles des
@@ -218,7 +218,7 @@ function Das2Panel({ today, nameOf }: { today: string; nameOf: (memberId: string
     });
   };
   return (
-    <Panel className="nv-enter" eyebrow="DAS2" title="Récapitulatif DAS2">
+    <Panel className="nv-enter" title="Récapitulatif DAS2">
       <div className="ex-body">
         <About summary="Chaque prestataire payé de plus de 2 400 € sur une année civile.">
           Chaque prestataire payé de plus de 2 400 € par les virements d’une année civile, sous l’identité que
@@ -347,12 +347,12 @@ function Das2Ready({
 function ArchivePanel({ years }: { years: Years }): JSX.Element {
   const [asked, setAsked] = useState<Asked<ArchiveFile>>(IDLE);
   return (
-    <Panel className="nv-enter" eyebrow="Archive" title="Archive des PDF">
+    <Panel className="nv-enter" title="Archive des PDF">
       <div className="ex-body">
         <About summary="Le PDF de chaque facture et de chaque avoir de la période.">
           Le PDF de chaque facture, facture rectificative et avoir émis sur la période, sous son numéro.
           Dedans, manifeste.csv liste chaque document avec son empreinte, ou la raison de son absence. Une
-          ligne « hébergeurs injoignables » n’abîme rien : relance l’export.
+          ligne «&nbsp;hébergeurs injoignables&nbsp;» n’abîme rien : relance l’export.
         </About>
         <RangeForm
           name="archive"
@@ -528,7 +528,7 @@ function About({ summary, children }: { summary: string; children: ReactNode }):
   return (
     <div className="ex-lead">
       <p className="py-quiet">{summary}</p>
-      <details className="nv-disclosure ex-about">
+      <details className="nv-disclosure nv-disclosure--flush">
         <summary>
           <span className="nv-disclosure__title">Ce que contient le fichier</span>
         </summary>

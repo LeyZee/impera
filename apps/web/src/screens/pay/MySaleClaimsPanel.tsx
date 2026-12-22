@@ -80,9 +80,6 @@ export function MySaleClaimsPanel(): JSX.Element | null {
               setAsking(true);
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="py-claims__icon">
-              <path d="M8 2.5 9.6 6l3.9.4-2.9 2.6.8 3.8L8 10.9l-3.4 1.9.8-3.8L2.5 6.4 6.4 6z" />
-            </svg>
             Signaler un shift
           </button>
           {blocked === null ? null : <p className="tm-hint">{blocked}</p>}
@@ -242,7 +239,7 @@ function ClaimDialog({
             rows={3}
             maxLength={CLAIM_NOTE_MAX}
             value={note}
-            placeholder="Le fan au pseudo en « m », je l’ai chauffé tout le shift, il a acheté le pack juste après."
+            placeholder="Le fan au pseudo en «&nbsp;m&nbsp;», je l’ai chauffé tout le shift, il a acheté le pack juste après."
             onChange={(event) => {
               setNote(event.target.value);
             }}
@@ -305,7 +302,7 @@ function WithdrawDialog({
     <Dialog
       className="py-dialog"
       title="Retirer ton signalement ?"
-      lead={`${claimShiftLine(claim.shift, zone)}. Il reste au journal, marqué « Retiré ».`}
+      lead={`${claimShiftLine(claim.shift, zone)}. Il reste au journal, marqué «\u00a0Retiré\u00a0».`}
       busy={busy}
       onClose={onClose}
     >

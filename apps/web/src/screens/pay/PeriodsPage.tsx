@@ -56,7 +56,7 @@ export function PeriodsPage({
   const items = periods.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <Page>
+    <Page className="py-page">
       <PageHeader
         eyebrow="Paie"
         title="Relevés"

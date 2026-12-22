@@ -88,8 +88,8 @@ export function ModelLinks({
         </p>
         {models.some((model) => model.linkedBy?.kind === 'auto') ? (
           <p className="sv-muted">
-            « Relié par pseudo identique » : relié tout seul à la connexion, parce que le pseudo est le même.
-            Vérifie que c’est le bon compte, puis confirme-le : le lien devient le tien.
+            «&nbsp;Relié par pseudo identique&nbsp;» : relié tout seul à la connexion, parce que le pseudo est
+            le même. Vérifie que c’est le bon compte, puis confirme-le : le lien devient le tien.
           </p>
         ) : null}
       </header>

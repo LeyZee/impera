@@ -116,18 +116,16 @@ export function EntriesPage({
           : 'Un malus, toujours avec son motif. Les primes et les ajustements sont donnés par le propriétaire.'
       }
       tabs={<PayNav user={user} period={period} />}
-      actions={
-        <>
-          {period === null ? null : (
-            <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
-          )}
-        </>
+      controls={
+        period === null ? undefined : (
+          <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
+        )
       }
     />
   );
 
   return (
-    <Page>
+    <Page className="py-page">
       {head}
       <div className="py-board">
         {/* The screen's one neon, in the card it adds to, named for what it adds (recette visuelle 16/11, GES-13): never
@@ -373,7 +371,7 @@ function EntryItem({
           ) : null}
         </p>
         <p className="py-entry__why">
-          « {row.reason} »{notes.length === 0 ? '' : ` · ${notes.join(' · ')}`}
+          «&nbsp;{row.reason}&nbsp;»{notes.length === 0 ? '' : ` · ${notes.join(' · ')}`}
         </p>
         <p className="py-entry__by">{by}</p>
       </div>

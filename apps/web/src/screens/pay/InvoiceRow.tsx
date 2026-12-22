@@ -519,7 +519,7 @@ export function SettleDialog({
   return (
     <Dialog
       title={`Contestation de la ${what}`}
-      lead={`${who} conteste : « ${item.acceptance.reason ?? ''} »`}
+      lead={`${who} conteste : «\u00a0${item.acceptance.reason ?? ''}\u00a0»`}
       busy={busy}
       onClose={onClose}
     >

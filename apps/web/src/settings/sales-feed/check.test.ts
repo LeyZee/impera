@@ -178,7 +178,7 @@ describe('the notes', () => {
     expect(
       noteText({ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }, 'Reveal', CHATTERS),
     ).toBe(
-      'Le compte « Bot Impera », celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans « Équipe Reveal ».',
+      'Le compte «\u00a0Bot Impera\u00a0», celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans «\u00a0Équipe Reveal\u00a0».',
     );
   });
 
@@ -195,7 +195,7 @@ describe('the notes', () => {
     expect(
       noteText({ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }, 'Reveal', linked, names),
     ).toBe(
-      'Le compte « Bot Impera », celui de Lyah, est relié à « Ana T. » : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans « Équipe Reveal ».',
+      'Le compte «\u00a0Bot Impera\u00a0», celui de Lyah, est relié à «\u00a0Ana T.\u00a0» : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans «\u00a0Équipe Reveal\u00a0».',
     );
   });
 
@@ -220,7 +220,7 @@ describe('the notes', () => {
         reported,
       ),
     ).toBe(
-      'Le compte « Bot Impera », celui de Lyah, est relié à un membre : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans « Équipe Reveal ».',
+      'Le compte «\u00a0Bot Impera\u00a0», celui de Lyah, est relié à un membre : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans «\u00a0Équipe Reveal\u00a0».',
     );
   });
 

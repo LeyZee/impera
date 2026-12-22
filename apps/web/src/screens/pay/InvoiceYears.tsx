@@ -70,7 +70,9 @@ export function InvoiceYears({
         <Empty
           whisper={gapText(only.range)}
           text={
-            further ? `${hint} « Plus anciennes » remonte d’une année à la fois, jusqu’à dix ans.` : first
+            further
+              ? `${hint} «\u00a0Plus anciennes\u00a0» remonte d’une année à la fois, jusqu’à dix ans.`
+              : first
           }
         />
       ) : (

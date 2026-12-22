@@ -680,6 +680,12 @@ function TierRows({
           >
             {row.fields.map((field) => (
               <span key={field.label} className="py-tierrow__field">
+                {/* On a phone the head above is gone: each field says its own name. */}
+                {wide ? (
+                  <span className="py-tierrow__label" aria-hidden="true">
+                    {field.label}
+                  </span>
+                ) : null}
                 <input
                   className="nv-field__control nv-glass nv-num"
                   inputMode={field.suffix === undefined ? 'text' : 'decimal'}

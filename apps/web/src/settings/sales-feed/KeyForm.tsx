@@ -85,7 +85,7 @@ export function KeyForm({
         <li>
           Coche <b>Statistiques</b> et <b>Ventes une par une</b>.
         </li>
-        <li>Colle-la ici : elle commence par « rvl_ » et Impera la vérifie toute seule.</li>
+        <li>Colle-la ici : elle commence par «&nbsp;rvl_&nbsp;» et Impera la vérifie toute seule.</li>
       </ol>
       <form
         className="sv-key"
