@@ -1364,15 +1364,6 @@ button.sc-duty__one:active {
   }
 }
 /* Her Aujourd'hui: who answers her fans, quiet lines, never a hero (CR-02, prototype validé le 02/11). */
-.sc-fans {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad);
-}
-.sc-fans__title {
-  margin: 0;
-}
 .sc-fans__line {
   margin: 0;
   font-size: var(--nv-text-footnote);
@@ -1383,31 +1374,6 @@ button.sc-duty__one:active {
   color: var(--nv-ink-muted);
   font-weight: 600;
 }
-.sc-fans__retry {
-  align-self: flex-start;
-}
-/* Her day's glance on Aujourd'hui (CREA-19): read only, its way into Agenda at its foot. */
-.sc-day__open {
-  align-self: flex-start;
-}
-/* « À décider »: what the agency waits on her for, counted, and where to answer. */
-.sc-decide {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-4);
-  padding: var(--nv-plate-pad);
-}
-.sc-decide__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  min-width: 0;
-}
-.sc-decide .nv-btn {
-  flex: none;
-}
-
 /* On a member's chip of « Ajouter un shift »: his week covers the hours (ADR 0171, trou 16). */
 .sc-cover {
   margin-left: var(--nv-space-1);

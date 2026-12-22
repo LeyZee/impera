@@ -1,12 +1,12 @@
 import type {
   AgencyInsights,
+  AgentMode,
   CreatorOverview,
   CreatorSummary,
   CreatorTint,
-  CreatorTodo,
 } from '@impera/contracts';
 
-import { agentStateOf, type AgentState } from '@/agent/state';
+import { agentStateOf, type AgentState, type AgentStateKind } from '@/agent/state';
 
 /*
  * The table of the creators on the owner's Dashboard (maquette validée le 04/12, Design 05/12): one line per creator,
@@ -19,6 +19,13 @@ export interface LyahWord {
   readonly tone: AgentState['tone'];
 }
 
+/** One creator's: the same, with what the state is, and what Lyah does in the table's own verb. */
+export interface CreatorLyah extends LyahWord {
+  readonly kind: AgentStateKind;
+  /** « attend ses scripts », « propose », « éteinte »: the column already names Lyah. */
+  readonly does: string;
+}
+
 export interface CreatorLine {
   readonly creatorId: string;
   readonly name: string;
@@ -28,31 +35,45 @@ export interface CreatorLine {
   /** Her revenue against her month's objective, in whole percent; null when none is set or no month is read. */
   readonly objective: number | null;
   /** Null while her card is not read (a reader whose scope is his own, an older server). */
-  readonly lyah: LyahWord | null;
-  /** The fans who wait on her side; null when the reader does not open Suivi. */
+  readonly lyah: CreatorLyah | null;
+  /** Her fans without an answer, as the menu counts them; null when the reader does not open Suivi. */
   readonly waiting: number | null;
 }
 
 /** « Lyah active · Automatique » → « Active · Automatique »: the column already names her. */
-function shortWord(state: AgentState): LyahWord {
+function shortWord(state: AgentState, mode: AgentMode): CreatorLyah {
   const text = state.label.replace(/^Lyah /u, '');
-  return { text: text.charAt(0).toUpperCase() + text.slice(1), tone: state.tone };
+  return {
+    text: text.charAt(0).toUpperCase() + text.slice(1),
+    tone: state.tone,
+    kind: state.kind,
+    does: state.kind === 'on' ? (mode === 'auto' ? 'répond seule' : 'propose') : DOES[state.kind],
+  };
 }
+
+const DOES: Readonly<Record<Exclude<AgentStateKind, 'on'>, string>> = {
+  out: 'hors de ses heures',
+  idle: 'attend sa persona',
+  no_scripts: 'attend ses scripts',
+  expired: 'session Reveal expirée',
+  paused: 'en pause',
+  off: 'éteinte',
+  global: 'éteinte partout',
+  outage: 'indisponible',
+};
 
 export function creatorLinesOf({
   insights,
   overview,
   creators,
-  todos,
-  unanswered = () => 0,
+  unanswered,
   now,
 }: {
   insights: Pick<AgencyInsights, 'creators' | 'byCreator' | 'objectives'>;
   overview: readonly CreatorOverview[] | undefined;
   creators: readonly CreatorSummary[] | undefined;
-  todos: readonly CreatorTodo[] | undefined;
-  /** Her fans « sans réponse », as the menu counts them. */
-  unanswered?: (creatorId: string) => number;
+  /** Her fans « sans réponse », as the menu counts them; undefined while they are not read. */
+  unanswered: ((creatorId: string) => number) | undefined;
   now: Date;
 }): CreatorLine[] {
   const names = new Map(insights.creators.map((one) => [one.creatorId, one.name] as const));
@@ -79,16 +100,9 @@ export function creatorLinesOf({
           ? null
           : shortWord(
               agentStateOf(card, summary?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, now),
+              card.mode,
             ),
-      // The two counts overlap (a fan to answer may already be a line to handle): the larger, never their sum, and
-      // never 0 while fans wait (audit des dashboards, 21/12).
-      waiting:
-        todos === undefined
-          ? null
-          : Math.max(
-              todos.filter((todo) => todo.creatorId === one.creatorId).length,
-              unanswered(one.creatorId),
-            ),
+      waiting: unanswered === undefined ? null : unanswered(one.creatorId),
     };
   });
 }
@@ -114,6 +128,7 @@ export function lyahLinesOf(
       objective: null,
       lyah: shortWord(
         agentStateOf(card, summary?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, now),
+        card.mode,
       ),
       waiting: null,
     };

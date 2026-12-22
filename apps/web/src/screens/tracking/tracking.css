@@ -924,7 +924,7 @@
     gap: var(--nv-space-1);
     margin: calc(-1 * var(--nv-plate-pad)) calc(-1 * var(--nv-plate-pad)) 0;
     padding: var(--nv-space-2) var(--nv-plate-pad) var(--nv-space-3);
-    border-radius: var(--nv-radius-card) var(--nv-radius-lg) 0 0;
+    border-radius: var(--nv-radius-card) var(--nv-radius-card) 0 0;
     background: var(--nv-surface-raised);
     box-shadow: 0 1px 0 var(--nv-hairline);
   }

@@ -21,7 +21,6 @@ import {
   EyeOff,
   FileText,
   Flame,
-  Funnel,
   Heart,
   CircleHelp,
   CircleSmall,
@@ -52,9 +51,7 @@ import {
   Trophy,
   Undo2,
   Upload,
-  UserPlus,
   Users,
-  UserX,
   Video,
   X,
   Zap,
@@ -113,9 +110,6 @@ export const ICONS = {
   whale: Crown, // a big spender
   hot: Flame, // a fan who is warm right now
   fans: Users,
-  newFan: UserPlus, // who subscribed
-  burned: UserX, // a fan used up by the team
-  traffic: Funnel, // from a visit to a sale
   message: MessageCircle,
   inbox: Inbox,
   phone: Phone,

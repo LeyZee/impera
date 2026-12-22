@@ -891,6 +891,14 @@ export const CreatorEarningsLineSchema = z.strictObject({
 });
 export type CreatorEarningsLine = z.infer<typeof CreatorEarningsLineSchema>;
 
+/** What a day of the period left her in one currency, refunds taken off their sale's day; a day without a sale is absent. */
+export const CreatorEarningsDaySchema = z.strictObject({
+  day: z.iso.date(),
+  currency: CurrencySchema,
+  creatorMinor: z.number().int(),
+});
+export type CreatorEarningsDay = z.infer<typeof CreatorEarningsDaySchema>;
+
 /**
  * Her Ventes over one period (CR-04): `from` and `to` both included, `estimated` while the period is not over (a
  * sale may still come, a refund still be taken), `latest` when it is the current one. Strict: no seller, no source
@@ -902,7 +910,11 @@ export const CreatorEarningsSchema = z.strictObject({
   to: z.iso.date(),
   estimated: z.boolean(),
   latest: z.boolean(),
+  /** The day of her register's oldest line, null without one: a period begun before it was read only in part (ADR 0146 § 4). */
+  since: z.iso.date().nullable(),
   totals: z.array(CreatorEarningsTotalSchema),
+  /** Her part day by day, all of it: `lines` stops at `EARNINGS_MAX_LINES`, a curve must not. */
+  days: z.array(CreatorEarningsDaySchema),
   lines: z.array(CreatorEarningsLineSchema),
   linesOmitted: z.number().int().min(0),
   refundsWithoutSale: z.number().int().min(0),

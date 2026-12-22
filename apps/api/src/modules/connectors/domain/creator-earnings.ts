@@ -1,5 +1,6 @@
 import type {
   CreatorEarnings,
+  CreatorEarningsDay,
   CreatorEarningsLine,
   CreatorEarningsTotal,
   CreatorSales,
@@ -63,6 +64,8 @@ export function creatorEarnings(
   input: {
     readonly period: EarningsPeriod;
     readonly today: string;
+    /** The day of her oldest line, null without one. */
+    readonly since: string | null;
     readonly names: ReadonlyMap<FanId, string>;
   },
 ): CreatorEarnings {
@@ -70,7 +73,14 @@ export function creatorEarnings(
     string,
     Omit<CreatorEarningsTotal, 'shareOfNetBp' | 'agencyShareOfNetBp' | 'shareOfPaidBp'>
   >();
+  const days = new Map<string, CreatorEarningsDay>();
   for (const row of sales.rows) {
+    const key = `${row.day} ${row.currency}`;
+    days.set(key, {
+      day: row.day,
+      currency: row.currency,
+      creatorMinor: (days.get(key)?.creatorMinor ?? 0) + row.creatorMinor,
+    });
     const before = sums.get(row.currency);
     sums.set(row.currency, {
       currency: row.currency,
@@ -110,8 +120,12 @@ export function creatorEarnings(
     from: sales.from,
     to: sales.to,
     estimated: sales.to >= input.today,
+    since: input.since,
     latest: sales.from <= input.today && input.today <= sales.to,
     totals: totals.sort((a, b) => a.currency.localeCompare(b.currency)),
+    days: [...days.values()].sort(
+      (a, b) => a.day.localeCompare(b.day) || a.currency.localeCompare(b.currency),
+    ),
     lines: lines.slice(0, EARNINGS_MAX_LINES),
     linesOmitted: Math.max(0, lines.length - EARNINGS_MAX_LINES),
     refundsWithoutSale: sales.refundsWithoutSale,

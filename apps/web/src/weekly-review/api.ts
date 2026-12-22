@@ -95,11 +95,12 @@ export function usePriorities(week: string): UseQueryResult<OwnerPriority[]> {
   });
 }
 
-export function useReviewSettings(): UseQueryResult<OwnerReviewSettings | null> {
+export function useReviewSettings(enabled = true): UseQueryResult<OwnerReviewSettings | null> {
   return useQuery({
     queryKey: SETTINGS_KEY,
     queryFn: () =>
       read('/v1/weekly-review/settings', (body) => OwnerReviewSettingsReadSchema.parse(body).settings),
+    enabled,
     retry: 1,
   });
 }

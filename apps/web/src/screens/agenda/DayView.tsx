@@ -8,7 +8,6 @@ import {
   type JSX,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react';
 
 import type { AddPreset } from './AddDialog';
@@ -266,23 +265,11 @@ export function Glance({
   agenda,
   now,
   nowMinute,
-  owes = false,
-  children,
-  quietWhenEssentialOnly = false,
 }: {
   plan: DayPlan;
   agenda: CreatorAgenda;
-  /** Something of hers is due outside her agenda, said beside this card: an empty day is not a day off. */
-  owes?: boolean;
   now: Date;
   nowMinute: number | null;
-  /** What closes the glance, at its foot. */
-  children?: ReactNode;
-  /**
-   * Aujourd'hui says her essentials twice above it already (the day's hero, Ma journée): with nothing else at the
-   * agenda, the glance would only say them a third time, so it keeps quiet there (audit 27/11).
-   */
-  quietWhenEssentialOnly?: boolean;
 }): JSX.Element | null {
   const { done, total } = progressOf(plan);
   const left = total - done;
@@ -295,15 +282,14 @@ export function Glance({
   const her = useCreatorDay().data;
   const essentials = her?.day !== plan.day ? null : tallyOf(her.lines.filter((line) => line.essential));
   const essentialLeft = essentials !== null && essentials.done < essentials.total;
-  const pending = owes || essentialLeft;
+  const pending = essentialLeft;
   const essentialWords =
     essentials === null
       ? ''
       : `L’essentiel du jour : ${String(essentials.done)} sur ${String(essentials.total)} fait.`;
   // Nothing at the agenda but her essentials left: the ring and the title speak of them, the empty agenda goes below
   // (Design, 27/11).
-  const essentialOnly =
-    total === 0 && plan.suggestions.length === 0 && !owes && essentialLeft ? essentials : null;
+  const essentialOnly = total === 0 && plan.suggestions.length === 0 && essentialLeft ? essentials : null;
   const essentialsLeft = essentialOnly === null ? 0 : essentialOnly.total - essentialOnly.done;
   const firstAny = firstOf(plan, nowMinute);
   const first = ahead && firstAny?.task.when.kind === 'routine' ? null : firstAny;
@@ -341,7 +327,6 @@ export function Glance({
   // Her highest streak medal beside the count (ADR 0107 § 9); none before her first, or while her case is not read.
   const medal = highestMedal(useHerTrophyCase(true).data?.items ?? []);
   const tip = useFloatingTip();
-  if (quietWhenEssentialOnly && essentialOnly !== null) return null;
   return (
     <section className="nv-plate ag-glance nv-enter" aria-label="Ta journée">
       <div className="ag-glance__top">
@@ -373,8 +358,6 @@ export function Glance({
                 `Rien d’autre à faire ${nowMinute === null ? 'ce jour-là' : 'aujourd’hui'}.`
               ) : nowMinute === null ? (
                 'Aucune tâche ce jour-là.'
-              ) : owes ? (
-                'Tes envois sont juste au-dessus.'
               ) : essentialOnly !== null ? (
                 'Ton essentiel du jour, juste au-dessus. Rien d’autre à l’agenda.'
               ) : essentialLeft ? (
@@ -383,9 +366,7 @@ export function Glance({
                 'Profite de ta journée.'
               )
             ) : left === 0 ? (
-              owes ? (
-                'Il reste tes envois, juste au-dessus.'
-              ) : essentialLeft ? (
+              essentialLeft ? (
                 essentialWords
               ) : (
                 `${String(done)} sur ${String(total)}, bravo.`
@@ -478,7 +459,6 @@ export function Glance({
       {streak.atRisk ? (
         <p className="ag-glance__risk">Coche ta routine aujourd’hui pour garder ta série.</p>
       ) : null}
-      {children}
       {tip.element}
     </section>
   );

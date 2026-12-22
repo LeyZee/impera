@@ -67,7 +67,7 @@ describe('the agency’s figures as the screen says them (ADR 0078)', () => {
       'Tips',
       'Autres ventes',
     ]);
-    expect(kindLead(slices)).toBe('PPV en privé en tête, 61\u00a0% du chiffre');
+    expect(kindLead(slices)).toBe('PPV en privé en tête, 61\u00a0%');
     expect(kindLead(slices.slice(0, 1))).toBe('Tout vient de : PPV en privé');
     expect(kindLead([])).toBeUndefined();
   });

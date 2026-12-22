@@ -86,14 +86,17 @@ describe('the agency’s days (ADR 0146)', () => {
 
   it('offers the period just before, then earlier ones of the same unit, a Saturday against a Saturday', () => {
     const months = compareChoices({ unit: 'month' }, '2026-11-01', TODAY);
-    expect(months[0]).toEqual({ value: 'previous', label: 'vs mois précédent' });
-    expect(months[1]).toEqual({ value: '2026-09-01', label: 'vs septembre 2026' });
+    expect(months[0]).toEqual({ value: 'previous', label: 'Comparé à octobre' });
+    expect(months[1]).toEqual({ value: '2026-09-01', label: 'Comparé à septembre' });
     expect(months.some((one) => one.value === '2025-11-01')).toBe(true);
     const days = compareChoices({ unit: 'day' }, '2026-11-14', TODAY);
     expect(days.slice(0, 2).map((one) => one.label)).toEqual([
-      'vs veille',
-      'vs même jour, semaine précédente',
+      'Comparé à la veille',
+      'Comparé au même jour, la semaine d’avant',
     ]);
+    expect(days[2]?.label).toBe('Comparé au jeu. 12 nov.');
+    expect(months.at(-1)?.label).toMatch(/^Comparé à .+ 2024$/u);
+    expect(compareChoices({ unit: 'week' }, '2026-11-16', TODAY)[1]?.label).toBe('Comparé aux 2–8 nov.');
     expect(
       compareChoices({ unit: 'custom', from: '2026-11-01', to: '2026-11-10' }, '2026-11-01', TODAY),
     ).toHaveLength(2);

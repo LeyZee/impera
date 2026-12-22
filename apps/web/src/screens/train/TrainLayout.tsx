@@ -18,10 +18,8 @@ const LYAH_TABS: readonly SubNavItem[] = [
   { to: '/lyah/cout', label: screenLabel('/lyah/cout') },
 ];
 
-/** What each tab says under its title. */
+/** What each tab says under its title; Aperçu says it by its figures alone (« Le canal », 22/12). */
 const LEADS: Readonly<Record<string, string>> = {
-  '/lyah/apercu':
-    'Comment va Lyah : ce qu’elle vend, ce qu’elle coûte, qui répond aux fans, et quand elle passe la main.',
   '/lyah/a-relire':
     'Ses brouillons que l’équipe a refusés ou retouchés en vrai, avec pourquoi : ce qu’elle avait écrit, et ce qui est parti.',
   '/lyah/playground': 'Parle à la persona comme un fan, avant qu’un vrai fan ne la lise : rien n’est envoyé.',
@@ -35,13 +33,14 @@ export function TrainLayout(): JSX.Element {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const tabs = useTrainsAsOwner() ? LYAH_TABS : MANAGER_TABS;
   const open = LYAH_TABS.find((tab) => pathname.startsWith(tab.to));
+  const lead = LEADS[open?.to ?? '/lyah/playground'];
   // The Playground scrolls its thread inside and keeps the composer in view: its page fills the stage.
   return (
     <Page className={pathname.startsWith('/lyah/playground') ? 'nv-page--fill' : undefined}>
       <PageHeader
         // The title is the menu's label; the tabs say the screen open (Nuit pro, L07-06).
         title="Lyah"
-        lead={LEADS[open?.to ?? ''] ?? LEADS['/lyah/playground']}
+        {...(lead !== undefined && { lead })}
         // One screen is no choice: no tab bar until there is a second one.
         {...(tabs.length > 1 && { tabs: <SubNav label="Lyah" items={tabs} /> })}
       />

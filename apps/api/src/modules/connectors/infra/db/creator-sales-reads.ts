@@ -35,6 +35,8 @@ const RowSchema = z.object({
   fan_id: FanIdSchema.nullable(),
 });
 
+const FirstSchema = z.object({ first: instant.nullable() });
+
 /**
  * @public
  * A creator's own sales (CRM-04 lot d, ADR 0054), in the caller's transaction, which is `withCreatorAccount`: the
@@ -42,6 +44,11 @@ const RowSchema = z.object({
  * request. The route of her Ventes screen (CR-04) reads this and nothing else of `connectors`.
  */
 export const creatorSalesReads = {
+  /** When her register begins: its oldest line, null without one. */
+  firstSaleAt: async (tx: Transaction): Promise<Date | null> => {
+    const result = await tx.execute(sql`select min(occurred_at) as first from creator_sales`);
+    return FirstSchema.parse(result.rows[0]).first;
+  },
   salesOf: async (tx: Transaction, range: TotalsRange): Promise<CreatorSales> => {
     // As the totals read them: the lines whose sale happened in the days, a day padded on each side for the zones, the
     // rule placing them on their sale's day exactly. A refund comes after its sale, so `l.occurred_at` bounds every

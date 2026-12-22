@@ -1,6 +1,17 @@
 import type { AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import { bestSlot, euros, frNumber, moneyShares, sellerRanking, shareOf, slotLabel } from './view';
+import type { MoneyPart } from './MoneyBar';
+import {
+  bestSlot,
+  euros,
+  frNumber,
+  moneyShares,
+  moneyTip,
+  OTHER,
+  sellerRanking,
+  shareOf,
+  slotLabel,
+} from './view';
 
 /*
  * The owner's Dashboard (maquette du 27/11, lot 1): what its money band and its folded cards say, computed from the
@@ -78,6 +89,44 @@ export function moneyThirds(
   ];
 }
 
+const GOES: Readonly<Record<MoneyThird['key'], { readonly colour: string; readonly note: string }>> = {
+  agency: {
+    colour: 'var(--nv-mean-agency)',
+    note: 'Ce que la plateforme verse à l’agence, son propre chiffre.',
+  },
+  creator: {
+    colour: 'var(--nv-mean-creator)',
+    note: 'Ce que la plateforme verse aux créatrices, son propre chiffre.',
+  },
+  rest: {
+    colour: OTHER,
+    note: 'La TVA payée par les fans, reversée à l’État, et la commission que garde la plateforme.',
+  },
+};
+
+/** The three destinations as the bar draws them, each with its colour and how it moved. */
+export function goesParts(insights: Pick<AgencyInsights, 'totals'>, several: boolean): MoneyPart[] {
+  const { current, previous } = insights.totals;
+  const before: Readonly<Record<MoneyThird['key'], number>> = {
+    agency: previous.agencyMinor,
+    creator: previous.creatorMinor,
+    rest: Math.max(0, previous.revenueMinor - previous.agencyMinor - previous.creatorMinor),
+  };
+  return moneyThirds(current, several).map((third) => ({
+    ...third,
+    colour: GOES[third.key].colour,
+    tip: moneyTip({
+      title: third.label,
+      cents: third.cents,
+      previousCents: before[third.key],
+      revenueMinor: current.revenueMinor,
+      netMinor: null,
+      text: GOES[third.key].note,
+      revenueShare: third.share,
+    }),
+  }));
+}
+
 /** Today's revenue and yesterday's, read in the steering's last days (its last day is today). */
 export function todayAndYesterday(
   steering: AgencySteering | undefined,
@@ -105,22 +154,7 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   const total = insights.totals.current.revenueMinor;
   if (top === undefined || total <= 0) return null;
   const name = top.seller.kind === 'member' ? top.seller.name : SELLER_SHORT[top.seller.kind];
-  const agent = insights.sellers.find((one) => one.seller.kind === 'agent');
-  const lead = `${name} en tête, ${String(shareOf(top.revenueMinor, total))} %`;
-  if (agent === undefined || top.seller.kind === 'agent') return lead;
-  return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
-}
-
-/** « Léa en tête, 70 % »: the creator who brought the most; null with one creator or no sale. */
-export function creatorsLine(
-  insights: Pick<AgencyInsights, 'byCreator' | 'creators' | 'totals'>,
-): string | null {
-  const total = insights.totals.current.revenueMinor;
-  if (insights.creators.length < 2 || total <= 0) return null;
-  const top = insights.byCreator.toSorted((a, b) => b.revenueMinor - a.revenueMinor)[0];
-  const name = insights.creators.find((one) => one.creatorId === top?.creatorId)?.name;
-  if (top === undefined || name === undefined) return null;
-  return `${name} en tête, ${String(shareOf(top.revenueMinor, total))} % du chiffre`;
+  return `${name} en tête`;
 }
 
 /** « 366 premiers achats, dont 92 déjà revenus » over the steering's 30 days; null when nobody bought. */
@@ -141,9 +175,7 @@ export function dependencyLine(dependency: AgencySteering['dependency']): string
       ? `${String(dependency.payingFans)} ${dependency.payingFans === 1 ? 'fan fait' : 'fans font'} tout le chiffre`
       : `5 fans font ${String(five)} % du chiffre`;
   const gone = dependency.lapsed.length;
-  return gone === 0
-    ? `${head} · aucun n’a décroché`
-    : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
+  return gone === 0 ? head : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
 }
 
 /** « Surtout entre 21 h et 0 h »; null without a sale. */

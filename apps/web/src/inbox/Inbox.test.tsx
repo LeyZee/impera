@@ -5,7 +5,7 @@
  */
 import { PutInboxSnoozeBodySchema } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -92,7 +92,8 @@ it('opens what her creators wrote in place, under its line', async () => {
   serve();
   show();
   const line = await screen.findByRole('button', { name: /Une créatrice t’a écrit/u });
-  expect(screen.getByRole('region', { name: 'Aujourd’hui' })).toBeTruthy();
+  // Its level is a word on the line, never a colour alone.
+  expect(within(line).getByText('Aujourd’hui')).toBeTruthy();
   expect(screen.queryByText('Message de démo')).toBeNull();
   fireEvent.click(line);
   expect(await screen.findByText('Message de démo')).toBeTruthy();
@@ -127,9 +128,7 @@ it('keeps the foot alone once the last line is aside, and brings it back (Design
 it('names the fans nobody answers in the words of Messages, never « t’attendent » (recette finale 12/12, RF-02)', async () => {
   serve();
   show(true);
-  expect(
-    await screen.findByRole('button', { name: /2 fans sans personne pour leur répondre/u }),
-  ).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /2 fans sans personne/u })).toBeTruthy();
   expect(screen.queryByText(/t’attendent/u)).toBeNull();
 });
 

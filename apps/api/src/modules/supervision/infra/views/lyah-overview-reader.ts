@@ -18,6 +18,7 @@ const timestamp = z.union([z.date(), z.string()]).transform((value) => new Date(
 const STATEMENT_TIMEOUT = '15s';
 /** The hour a night starts, as the card's domain (`lyahNight`): kept equal by the integration test. */
 const NIGHT_SHIFT = "interval '18 hours'";
+const HOUR_MS = 3_600_000;
 
 async function rows<T>(tx: Transaction, schema: z.ZodType<T>, query: ReturnType<typeof sql>): Promise<T[]> {
   const parsed = z.array(schema).safeParse((await tx.execute(query)).rows);
@@ -58,6 +59,17 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
                      coalesce(sum(s.minor) filter (where s.currency = 'EUR'), 0) as eur,
                      coalesce(sum(s.minor) filter (where s.currency = 'USD'), 0) as usd
                 from (${registerSales(creatorId, nightsAt, toAt)}) s
+               where s.side = 'ai'
+               group by 1`,
+        );
+        // The night in progress starts within the last 25 hours, clock change included: the domain keeps its own hours.
+        const soldHours = await rows(
+          tx,
+          z.object({ hour: timestamp, eur: count, usd: count }),
+          sql`select date_trunc('hour', s.occurred_at) as hour,
+                     coalesce(sum(s.minor) filter (where s.currency = 'EUR'), 0) as eur,
+                     coalesce(sum(s.minor) filter (where s.currency = 'USD'), 0) as usd
+                from (${registerSales(creatorId, new Date(to.getTime() - 25 * HOUR_MS).toISOString(), toAt)}) s
                where s.side = 'ai'
                group by 1`,
         );
@@ -168,6 +180,11 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
           name: creator?.name ?? '—',
           period,
           nights: [...nights].map(([at, facts]) => ({ from: new Date(at), ...facts })),
+          soldHours: soldHours.map((row) => ({
+            from: row.hour,
+            salesEurMinor: row.eur,
+            salesUsdMinor: row.usd,
+          })),
           handoffs,
           team: { ai: side('ai'), human: side('human') },
           hours: hours.map((row) => ({

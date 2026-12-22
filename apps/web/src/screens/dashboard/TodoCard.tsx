@@ -1,7 +1,7 @@
 import type { WaitingToAgencyMessage } from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import { Icon } from '../../shell/Icon';
 
@@ -197,13 +197,24 @@ export function TodoCard({
 }
 
 /** One line of « À faire », leading where it is settled: shared with « À toi » (ADR 0188). */
-export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
+export function TodoRow({
+  item,
+  hint = null,
+  badge = null,
+}: {
+  item: TodoItem;
+  /** When it is due, said where the line says nothing else under its title. */
+  hint?: string | null;
+  /** What stands before the way in: the line's level in a word. */
+  badge?: ReactNode;
+}): JSX.Element {
+  const detail = item.detail.length > 0 || hint === null ? item.detail : [hint];
   const body = (
     <>
       <span className="db-todo__dot" aria-hidden="true" />
       <span className="db-todo__body">
         <span className="db-todo__text nv-num">{item.title}</span>
-        {item.detail.map((line) => (
+        {detail.map((line) => (
           <span key={line} className="db-todo__detail">
             {line}
           </span>
@@ -226,7 +237,13 @@ export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
       </span>
     </>
   );
-  if (item.to === null) return <div className="db-todo__row">{body}</div>;
+  if (item.to === null)
+    return (
+      <div className="db-todo__row">
+        {body}
+        {badge}
+      </div>
+    );
   return (
     <Link
       to={item.to}
@@ -236,6 +253,7 @@ export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
       className="db-todo__row db-todo__row--link"
     >
       {body}
+      {badge}
       <span className="db-todo__where">{item.where}</span>
       <Icon name="next" className="db-todo__go" />
     </Link>

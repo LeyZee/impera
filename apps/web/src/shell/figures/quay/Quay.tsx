@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 
 import { readoutNext, readoutStep, useReadoutRelease } from '../readout';
@@ -16,10 +17,12 @@ import { useFloatingTip, type TipContent } from '../tip';
 import {
   QUAY_PHONE,
   QUAY_SHAPES,
+  QUAY_SIGNS,
   quayDrawing,
   quayStreaks,
   type QuayDrawing,
   type QuayShape,
+  type QuaySignShape,
 } from './geometry';
 import './quay.css';
 
@@ -76,20 +79,9 @@ export function Quay({
 }: QuayProps): JSX.Element {
   const box = useRef<HTMLElement>(null);
   const plot = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(824);
+  const width = useWidth(box);
   const [at, setAt] = useState<number | null>(null);
   const tip = useFloatingTip();
-  useEffect(() => {
-    const element = box.current;
-    if (element === null) return undefined;
-    const observer = new ResizeObserver(() => {
-      if (element.clientWidth > 0) setWidth(element.clientWidth);
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
   const narrow = width < QUAY_PHONE;
   const shape = QUAY_SHAPES[narrow ? phone : 'wide'];
   const drawing = quayDrawing(
@@ -208,6 +200,54 @@ export function Quay({
   );
 }
 
+/** The width the scene is drawn for: its box's own. */
+function useWidth(box: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(824);
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) return undefined;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth > 0) setWidth(element.clientWidth);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [box]);
+  return width;
+}
+
+/**
+ * A name as the light on the quay, in place of a curve: Lyah before her first night (« ok maquette », Charles 22/12).
+ * `children` stand beside it on a computer, under it on a phone.
+ */
+export function QuaySign({ name, children }: { name: string; children: ReactNode }): JSX.Element {
+  const box = useRef<HTMLElement>(null);
+  const width = useWidth(box);
+  const shape = QUAY_SIGNS[width < QUAY_PHONE ? 'phone' : 'wide'];
+  return (
+    <section
+      className="quay quay--sign"
+      ref={box}
+      data-tone="agent"
+      data-phone="bleed"
+      data-lit="true"
+      aria-label={name}
+    >
+      <QuayScene
+        width={width}
+        shape={shape}
+        line={`M-60 ${String(shape.shore - 1)}H${String(width + 60)}`}
+        before={null}
+        lit
+        sign={name}
+        signShape={shape}
+      />
+      <div className="quay__beside">{children}</div>
+    </section>
+  );
+}
+
 /** The picture alone, drawn once for a size and a set of figures: reading a day never paints the water again. */
 const QuayScene = memo(function QuayScene({
   width,
@@ -215,10 +255,32 @@ const QuayScene = memo(function QuayScene({
   line,
   before,
   lit,
-}: { width: number; shape: QuayShape } & Pick<QuayDrawing, 'line' | 'before' | 'lit'>): JSX.Element {
+  sign,
+  signShape,
+}: {
+  width: number;
+  shape: QuayShape;
+  /** A name standing on the shore, mirrored with the line. */
+  sign?: string;
+  signShape?: QuaySignShape;
+} & Pick<QuayDrawing, 'line' | 'before' | 'lit'>): JSX.Element {
   const id = useId();
   const { scene, shore } = shape;
   const paint = (name: string): string => `url(#${id}${name})`;
+  // A name lies shorter on the water than a curve does: seen from the quay, it is foreshortened.
+  const depth = signShape?.depth ?? 1;
+  const letters = (className: string, filter?: string): JSX.Element | null =>
+    sign === undefined || signShape === undefined ? null : (
+      <text
+        className={`quay__sign ${className}`}
+        x={signShape.left}
+        y={shore - signShape.size * 0.13}
+        fontSize={signShape.size}
+        {...(filter === undefined ? {} : { filter: paint(filter) })}
+      >
+        {sign}
+      </text>
+    );
   const water = { x: 0, y: shore, width, height: scene - shore };
   return (
     <svg
@@ -272,9 +334,10 @@ const QuayScene = memo(function QuayScene({
         {lit ? (
           <g className="quay__light" mask={paint('deep')}>
             <g filter={paint('ripple')}>
-              <g transform={`translate(0 ${String(2 * shore)}) scale(1 -1)`}>
+              <g transform={`translate(0 ${String((1 + depth) * shore)}) scale(1 ${String(-depth)})`}>
                 <path className="quay__mirror" d={line} />
                 <path className="quay__mirror quay__mirror--wide" d={line} />
+                {letters('quay__sign--mirror')}
               </g>
             </g>
           </g>
@@ -298,6 +361,9 @@ const QuayScene = memo(function QuayScene({
           <path className="quay__halo quay__halo--near" d={line} filter={paint('near')} />
           <path className="quay__tube" d={line} />
           <path className="quay__core" d={line} />
+          {letters('quay__sign--far', 'far')}
+          {letters('quay__sign--near', 'near')}
+          {letters('quay__sign--lit')}
         </g>
       ) : (
         <path className="quay__tube quay__tube--out" d={line} />

@@ -20,6 +20,7 @@ import {
   periodName,
   refundOf,
   SALE_TYPE_WORDS,
+  SALES_ZONE,
   shareText,
   stepAmount,
   stepDay,
@@ -31,9 +32,6 @@ import '@/scheduling/scheduling.css';
 import { useNow } from '@/scheduling/useNow';
 import { Panel, PanelSection } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
-
-/** Her sales are counted on Reveal's days, in Paris: the same days as her figures on Reveal. */
-const SALES_ZONE = 'Europe/Paris';
 
 /** « ven. 20 nov. »: a sale's day, short, so every line's label starts at the same place. */
 const SALE_DAY = new Intl.DateTimeFormat('fr-FR', {

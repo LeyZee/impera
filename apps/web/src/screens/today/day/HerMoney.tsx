@@ -1,0 +1,65 @@
+import { Link } from '@tanstack/react-router';
+import type { JSX } from 'react';
+
+import { greeting, herMonth } from './money';
+import './her-day.css';
+
+import { addDays, dayOf, minuteOf, readerZone } from '@/scheduling/time';
+import '@/screens/dashboard/agency/canal.css';
+import { useCreatorEarnings } from '@/screens/sales/api';
+import { SALES_ZONE } from '@/screens/sales/earnings-view';
+import { amountOf } from '@/screens/sales/view';
+import { Quay } from '@/shell/figures/quay/Quay';
+import { Skeleton, SkeletonCard } from '@/shell/states';
+
+/**
+ * The one lit place of her Aujourd'hui (« Le canal », maquette validée par Charles le 22/12): what today's sales leave
+ * her, in ink, over her month in neon. Her part alone, as Chiffres reads it, which the figure opens. Not read: nothing
+ * here, Chiffres says why.
+ */
+export function HerMoney({ name, now }: { name: string; now: Date }): JSX.Element | null {
+  const today = dayOf(now, SALES_ZONE);
+  const month = useCreatorEarnings('month', null);
+  const previous = useCreatorEarnings('month', addDays(`${today.slice(0, 7)}-01`, -1));
+  if (month.data === undefined)
+    return month.isError || month.fetchStatus === 'paused' ? null : (
+      <Skeleton label="Chargement de tes ventes…">
+        <SkeletonCard lines={3} />
+      </Skeleton>
+    );
+  const read = herMonth(month.data, previous.data ?? null, today);
+  const format = (minor: number): string => amountOf(minor, read.currency);
+  return (
+    <section className="cnl-hero" aria-label="Ce que tes ventes te laissent">
+      <Quay
+        label={`Ta part cumulée en ${read.names.now} : ${format(read.steps.at(-1)?.total ?? 0)}`}
+        steps={read.steps}
+        before={read.before}
+        format={format}
+        names={read.names}
+        axis={read.axis}
+        phone="bleed"
+        more={(index) => [
+          ['Ce jour-là', format((read.steps[index]?.total ?? 0) - (read.steps[index - 1]?.total ?? 0))],
+        ]}
+      >
+        <div className="cnl-hero__head">
+          <div className="cnl-hero__figure">
+            <span className="cnl-hero__label">
+              {greeting(name, Math.floor(minuteOf(now, readerZone()) / 60))}. Aujourd’hui, pour toi
+            </span>
+            <Link to="/chiffres" className="cnl-hero__value hrd-value">
+              {read.today}
+            </Link>
+          </div>
+          <div className="cnl-hero__facts">
+            <p>
+              <b>{read.month}</b>
+            </p>
+            {read.against === null ? null : <p>{read.against}</p>}
+          </div>
+        </div>
+      </Quay>
+    </section>
+  );
+}

@@ -31,7 +31,7 @@ export interface PillarLine {
 }
 
 /** A light's figure, in its own unit (the contract's `value`), said short. */
-function valueOf(key: LyahPillarKey, value: number | null): string {
+function valueOf(key: LyahPillarKey, value: number | null, sold: number | null): string {
   if (value === null) return key === 'profitable' ? 'rien dépensé' : '—';
   const n = Math.round(value);
   switch (key) {
@@ -41,12 +41,13 @@ function valueOf(key: LyahPillarKey, value: number | null): string {
         ? 'personne n’attend Lyah'
         : `${frNumber(n)} ${n === 1 ? 'fan attend' : 'fans attendent'} Lyah`;
     case 'sells':
-      return euros(n);
+      return sold === null ? euros(n) : `${frNumber(sold)} ${sold === 1 ? 'vente' : 'ventes'}`;
     case 'profitable':
-      return `${frNumber(value, { maximumFractionDigits: 1 })} € pour 1 €`;
+      return `${frNumber(value, { maximumFractionDigits: value < 10 ? 1 : 0 })} € pour 1 €`;
     case 'pleases':
-    case 'safe':
       return frNumber(n);
+    case 'safe':
+      return n === 0 ? 'aucun doute' : `${frNumber(n)} ${n === 1 ? 'doute' : 'doutes'} à lever`;
   }
 }
 
@@ -69,6 +70,8 @@ export function pillarLines(
   pillars: readonly LyahPillar[],
   active: boolean,
   stopped: StoppedLyah | null = null,
+  /** Her sales, counted: said by a screen that already writes their amount large. */
+  sold: number | null = null,
 ): PillarLine[] {
   return pillars.map((pillar) => {
     if (pillar.key === 'responds' && stopped !== null)
@@ -83,7 +86,7 @@ export function pillarLines(
           key: pillar.key,
           label: LABELS[pillar.key],
           tone: measured(pillar, active) ? pillar.state : null,
-          value: valueOf(pillar.key, pillar.value),
+          value: valueOf(pillar.key, pillar.value, sold),
         }
       : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' };
   });
@@ -102,19 +105,6 @@ export function sinceLabel(from: string): string {
   const hour = new Date(from).getHours();
   // « cette nuit » only for a window opened in the evening: a night that starts at noon reads as a mistake (Design 10/12).
   return `${hour >= EVENING ? 'cette nuit, ' : ''}depuis ${String(hour)} h`;
-}
-
-/**
- * The night's figures the lights do not already say: the conversations she held, what her AI cost. Her sales and what
- * they bring back for one euro of AI are the lights « Vend » and « Rentable », not said twice.
- */
-export function nightFigures(today: LyahToday): { readonly label: string; readonly value: string }[] {
-  // An empty night says so in its sentence: two zeros under it say nothing more (Design 10/12).
-  if (today.conversations === 0 && today.aiCostMinor === 0) return [];
-  return [
-    { label: 'Conversations', value: frNumber(today.conversations) },
-    { label: 'Coût IA', value: euros(today.aiCostMinor) },
-  ];
 }
 
 export interface NightVerdict {

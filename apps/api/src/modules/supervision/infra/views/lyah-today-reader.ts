@@ -11,6 +11,7 @@ const FactsSchema = z.array(
     conversations: count,
     sales_eur_minor: count,
     sales_usd_minor: count,
+    sales: count,
     fans_waiting: count,
     ai_cost_micro_usd: count,
   }),
@@ -56,6 +57,8 @@ export async function lyahFactsOf(
         where s.side = 'ai' and s.currency = 'EUR') as sales_eur_minor,
       (select coalesce(sum(s.minor), 0) from (${registerSales(creatorId, fromAt, toAt)}) s
         where s.side = 'ai' and s.currency = 'USD') as sales_usd_minor,
+      (select count(*) from (${registerSales(creatorId, fromAt, toAt)}) s
+        where s.side = 'ai' and s.minor > 0) as sales,
       (select count(*) from conversations c
         where c.creator_id = ${creatorId}::uuid
           and c.state in ('idle', 'pending', 'drafting')
@@ -76,6 +79,7 @@ export async function lyahFactsOf(
     conversations: row.conversations,
     salesEurMinor: row.sales_eur_minor,
     salesUsdMinor: row.sales_usd_minor,
+    sales: row.sales,
     fansWaiting: row.fans_waiting,
     aiCostMicroUsd: row.ai_cost_micro_usd,
   };

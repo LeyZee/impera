@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Quay, type QuayProps } from './Quay';
+import { Quay, QuaySign, type QuayProps } from './Quay';
 
 afterEach(cleanup);
 
@@ -63,5 +63,19 @@ describe('Quay', () => {
     expect(container.querySelector('.quay__shore')).toBeNull();
     expect(screen.getByRole('img', { name: 'Aucune vente' }).hasAttribute('tabindex')).toBe(false);
     expect(screen.queryByText('mai')).toBeNull();
+  });
+});
+
+describe('QuaySign', () => {
+  it('lights a name in place of a curve and gives it back on the water, what is said of it beside', () => {
+    const { container } = render(
+      <QuaySign name="Lyah">
+        <p>Pas encore de nuit.</p>
+      </QuaySign>,
+    );
+    expect(screen.getByRole('region', { name: 'Lyah' }).textContent).toContain('Pas encore de nuit.');
+    expect(container.querySelector('.quay__sign--lit')?.textContent).toBe('Lyah');
+    expect(container.querySelector('.quay__sign--mirror')?.textContent).toBe('Lyah');
+    expect(container.querySelector('.quay__before')).toBeNull();
   });
 });

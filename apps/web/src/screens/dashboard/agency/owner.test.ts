@@ -84,7 +84,7 @@ describe('the answers of « Pour creuser »', () => {
   it('says what the money hangs on, and who stopped', () => {
     expect(dependencyLine(STEERING.dependency)).toMatch(/^5 fans font 51 % du chiffre · \d+ ont décroché$/u);
     expect(dependencyLine({ ...STEERING.dependency, payingFans: 1, lapsed: [] })).toBe(
-      '1 fan fait tout le chiffre · aucun n’a décroché',
+      '1 fan fait tout le chiffre',
     );
     expect(dependencyLine({ ...STEERING.dependency, totalMinor: 0 })).toBeNull();
   });

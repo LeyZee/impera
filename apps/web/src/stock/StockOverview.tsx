@@ -97,11 +97,7 @@ function Overview({
       <header className="nv-plate nv-plate--pad st-hero">
         <span className="nv-eyebrow">Coffre Impera</span>
         <p className="st-answer">
-          <span
-            className="nv-dot"
-            style={{ '--_c': `var(--nv-${headline.tone === 'ok' ? 'success' : 'warning'})` }}
-            aria-hidden="true"
-          />
+          <span className={`nv-dot nv-tone--${headline.tone}`} aria-hidden="true" />
           {headline.title}
         </p>
         <p className="st-hero__lead">{headline.lead}</p>

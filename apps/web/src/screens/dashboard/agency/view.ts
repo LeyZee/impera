@@ -316,7 +316,7 @@ export function kindLead(slices: readonly Slice[]): string | undefined {
   const share = shares[shown.indexOf(top)] ?? 0;
   return shown.length === 1
     ? `Tout vient de : ${top.label}`
-    : `${top.label} en tête, ${String(share)}\u00a0% du chiffre`;
+    : `${top.label} en tête, ${String(share)}\u00a0%`;
 }
 
 /** What a line of « Qui a vendu » that is not a member stands for, in its tip. */
