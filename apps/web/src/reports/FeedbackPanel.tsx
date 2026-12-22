@@ -15,6 +15,8 @@ import {
 } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   DRAFT_REASON_WORDS,
   FEEDBACK_ERRORS,
@@ -34,7 +36,6 @@ import { Steps } from '@/shell/figures/figures';
 import { Failure } from '@/shell/states';
 
 import '@/scheduling/exchanges.css';
-import { Icon } from '../shell/Icon';
 
 const TEXT_MAX = 1000;
 const SIGNAL_MAX = 280;

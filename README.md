@@ -238,21 +238,21 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
 
 ## À quoi ça ressemble
 
-**Liquid Glass sur une nuit chaude, un seul néon rouge** : le verre pour ce qui flotte, le contenu sur des plaques, le rouge pour l'action principale et les urgences, l'ambre pour les avertissements. Thèmes Nuit et Jour, contraste AA vérifié par un test. **Toutes les captures sont faites dans le bac à sable, avec des données inventées** : créatrices, fans et ventes de démonstration.
+**Nuit pro : plat, net, un seul néon rouge** : des cartes sobres sur PC, le verre gardé pour la barre du téléphone et ce qui flotte, le rouge pour l'action principale et les urgences, l'ambre pour les avertissements. Thèmes Nuit et Jour, contraste AA vérifié par un test. **Toutes les captures sont faites dans le bac à sable, avec des données inventées** : créatrices, fans et ventes de démonstration.
 
 <p align="center">
-  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : l'argent du mois et sa courbe" width="100%"><br>
+  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : les chiffres du mois, leur courbe et ce qui l'attend" width="100%"><br>
   <sub><b>Dashboard</b> · le propriétaire voit l'argent d'abord, puis ce qui l'attend.</sub>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/ecrans/conversation-nuit.jpg" alt="Une conversation avec le brouillon de Lyah et la fiche du fan, thème Nuit"><br><sub><b>À répondre</b> · la conversation, le brouillon de Lyah à valider, et ce qu'on sait du fan.</sub></td>
+    <td width="50%"><img src="docs/readme/ecrans/conversation-nuit.jpg" alt="Une conversation avec le brouillon de Lyah et la fiche du fan, thème Nuit"><br><sub><b>Messages</b> · la conversation, le brouillon de Lyah à valider, et ce qu'on sait du fan.</sub></td>
     <td width="50%"><img src="docs/readme/ecrans/conversation-jour.jpg" alt="La même vue en thème Jour"><br><sub>La même vue en thème <b>Jour</b>.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/readme/ecrans/planning-nuit.jpg" alt="Le planning de la semaine, shifts par créatrice"><br><sub><b>Équipe › Planning</b> · la semaine, créatrice par créatrice, et les places à pourvoir.</sub></td>
-    <td width="50%"><img src="docs/readme/ecrans/entrainer-nuit.jpg" alt="Le playground : parler à la persona comme un fan"><br><sub><b>Entraîner</b> · parler à la persona comme un fan, sans que rien parte.</sub></td>
+    <td width="50%"><img src="docs/readme/ecrans/entrainer-nuit.jpg" alt="Le playground : parler à la persona comme un fan"><br><sub><b>Lyah › Playground</b> · parler à la persona comme un fan, sans que rien parte.</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/readme/ecrans/creatrices-nuit.jpg" alt="La liste des créatrices avec l'état de Lyah et la mise en route"><br><sub><b>Créatrices</b> · chacune d'un coup d'œil : l'état de Lyah, le chiffre, la mise en route.</sub></td>
@@ -263,7 +263,7 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
   <tr>
     <td width="33%" align="center"><img src="docs/readme/ecrans/chatteur-telephone-nuit.jpg" alt="Accueil du chatteur sur téléphone" width="260"><br><sub><b>Chatteur</b> · son prochain shift et ce qu'il lui reste à faire.</sub></td>
     <td width="33%" align="center"><img src="docs/readme/ecrans/creatrice-journee-nuit.jpg" alt="Aujourd'hui, l'accueil de la créatrice" width="260"><br><sub><b>Créatrice</b> · sa journée, et l'agence à un geste.</sub></td>
-    <td width="33%" align="center"><img src="docs/readme/ecrans/creatrice-agenda-jour.jpg" alt="L'agenda de la créatrice, thème Jour" width="260"><br><sub><b>Créatrice</b> · son agenda, en thème Jour.</sub></td>
+    <td width="33%" align="center"><img src="docs/readme/ecrans/creatrice-agenda-jour.jpg" alt="La semaine de la créatrice, thème Jour" width="260"><br><sub><b>Créatrice</b> · sa semaine, en thème Jour.</sub></td>
   </tr>
 </table>
 

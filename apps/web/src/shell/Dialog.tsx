@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Icon } from './Icon';
 import { useRevealAlerts } from './reveal';
 
 import { cn } from '@/lib/utils';
 
 import './dialog.css';
-import { Icon } from '../shell/Icon';
 
 /**
  * The app's floating panel, born on the planning (a new shift, one shift) and used by every screen since: the one

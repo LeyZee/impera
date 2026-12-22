@@ -53,7 +53,7 @@ export function LockIcon(): JSX.Element {
 }
 
 export function ChevronIcon({ open }: { open: boolean }): JSX.Element {
-  return <Icon name="expand" />;
+  return open ? <Icon name="expand" className="is-open" /> : <Icon name="expand" />;
 }
 
 export function CalendarIcon(): JSX.Element {

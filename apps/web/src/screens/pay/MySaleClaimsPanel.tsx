@@ -217,7 +217,7 @@ function ClaimDialog({
                     <span className="sc-option__title nv-num py-claims__when">{when}</span>
                     <span className="sc-option__sub">{where}</span>
                   </span>
-                  <Icon name="done" className="py-claims__check" />
+                  <Icon name="done" className={checked ? 'py-claims__check is-on' : 'py-claims__check'} />
                 </button>
               );
             })}
