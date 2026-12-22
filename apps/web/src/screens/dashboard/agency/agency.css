@@ -1235,8 +1235,7 @@ details .ins-refunds {
 .ins-refunds p {
   margin: 0;
 }
-.ins-refunds__when,
-.ins-refunds__note {
+.ins-refunds__when {
   font-size: var(--nv-text-callout);
   color: var(--nv-ink-muted);
 }
@@ -1278,8 +1277,10 @@ details .ins-refunds {
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
+  text-wrap: balance;
 }
 .ins-refunds__note {
+  color: var(--nv-ink-muted);
   max-width: 76ch;
   padding-top: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
@@ -1290,14 +1291,14 @@ details .ins-refunds {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 20px;
+  margin-top: var(--nv-space-5);
 }
 .ins-refunds__select {
   min-width: 200px;
 }
 .ins-refunds__table {
   width: 100%;
-  margin-top: 20px;
+  margin-top: var(--nv-space-5);
   border-collapse: collapse;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
