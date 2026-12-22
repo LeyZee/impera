@@ -15,6 +15,7 @@ const quiet: LyahCreatorFacts = {
   conversations: 12,
   salesEurMinor: 15_000,
   salesUsdMinor: 0,
+  sales: 3,
   fansWaiting: 0,
   aiCostMicroUsd: 5_500_000,
 };

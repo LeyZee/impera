@@ -30,6 +30,7 @@ const night = (over: Partial<LyahToday> = {}): LyahToday => ({
   headline: 'Lyah tient la nuit.',
   conversations: 12,
   salesMinor: 4_500,
+  sales: 3,
   aiCostMinor: 150,
   salesPerAiEuro: 30,
   pillars: [],

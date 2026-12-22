@@ -56,8 +56,8 @@ describe('Lyah › Aperçu, the words', () => {
       fallback,
     });
     expect(healthLine([hour(0)])).toBe('Aucun appel depuis 24 heures');
-    expect(healthLine([hour(68), hour(2)])).toBe('70 appels, aucun échec');
-    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels, 1 échec, 2 en secours');
+    expect(healthLine([hour(68), hour(2)])).toBe('70 appels en 24 h, aucun échec');
+    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels en 24 h, 1 échec, 2 en secours');
   });
 
   it('says what is left once the AI is paid, never a loss dressed as a gain', () => {
@@ -66,6 +66,7 @@ describe('Lyah › Aperçu, the words', () => {
       return plain(word.cost + word.kept);
     };
     expect(said(4_200, 300)).toBe('3 € d’IA, soit 39 € gagnés');
+    expect(said(7_600, 150)).toBe('2 € d’IA, soit 74 € gagnés');
     expect(said(100, 300)).toBe('3 € d’IA, pas encore remboursés');
     expect(said(0, 0)).toBe('0 € d’IA');
   });
@@ -77,10 +78,17 @@ describe('Lyah › Aperçu, the words', () => {
       aiCostMinor: 100,
       capHit: false,
     }));
-    const week = salesQuay({ period: 'week', nights }, 'Europe/Paris').drawing;
+    const tonight = [0, 700, 0].map((salesMinor, i) => ({
+      from: new Date(Date.UTC(2026, 11, 14, 17 + i)).toISOString(),
+      salesMinor,
+    }));
+    const week = salesQuay({ period: 'week', nights, tonight }, 'Europe/Paris').drawing;
     expect(week.steps.map((step) => step.total)).toEqual([1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000]);
     expect(week.axis).toEqual(['8 déc.', '9', '10', '11', '12', '13', 'ce soir']);
-    expect(salesQuay({ period: 'night', nights }, 'Europe/Paris').drawing.axis).toEqual(['ce soir']);
+    const night = salesQuay({ period: 'night', nights, tonight }, 'Europe/Paris');
+    expect(night.drawing.axis).toEqual(['18\u00a0h', 'maintenant']);
+    expect(night.drawing.steps.map((step) => step.total)).toEqual([0, 700, 700]);
+    expect(night.drawing.steps[1]?.title).toBe('19\u00a0h – 20\u00a0h');
     expect(plain(bestNightWord(nights, 'Europe/Paris') ?? '')).toBe('La meilleure : mar. 1er déc., 10 €');
   });
 

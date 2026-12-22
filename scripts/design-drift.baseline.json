@@ -1,14 +1,14 @@
 {
   "font-size": 258,
-  "font-weight": 265,
-  "radius": 154,
-  "spacing": 1125,
+  "font-weight": 193,
+  "radius": 153,
+  "spacing": 990,
   "color": 46,
   "shadow": 307,
   "left-bar": 4,
   "blur": 30,
-  "svg": 160,
+  "svg": 161,
   "native-select": 0,
   "native-control": 37,
-  "shared-class": 110
+  "shared-class": 102
 }

@@ -171,17 +171,11 @@ function Sold({
     <Quay
       {...quay.drawing}
       before={null}
-      format={euros}
+      format={wholeEuros}
       tone="agent"
       phone="bleed"
       more={(index) => {
-        const night = quay.nights[index];
-        return night === undefined
-          ? []
-          : [
-              ['Cette nuit-là', euros(night.salesMinor)],
-              ['Coût IA', euros(night.aiCostMinor)],
-            ];
+        return quay.more[index] ?? [];
       }}
     >
       <div className="lyo-sold">
@@ -197,7 +191,7 @@ function Sold({
             <b>{kept.cost}</b>
             {kept.kept}
           </p>
-          <p>{conversationsWord(summary.conversations)}</p>
+          {summary.conversations === 0 ? null : <p>{conversationsWord(summary.conversations)}</p>}
         </div>
       </div>
     </Quay>
@@ -274,18 +268,20 @@ function Who({ data }: { data: LyahOverview }): JSX.Element {
 function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | null }): JSX.Element {
   return (
     <ul className="lyo-lights" aria-label="Ses cinq voyants">
-      {pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped).map((line) => (
-        <li key={line.key} className="lyo-light" data-read={line.tone === null ? 'no' : 'yes'}>
-          <span className="lyo-light__label">
-            <span
-              className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
-              aria-hidden="true"
-            />
-            {line.label}
-          </span>
-          <span className="lyo-light__value nv-num">{line.value}</span>
-        </li>
-      ))}
+      {pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped, data.summary.sales).map(
+        (line) => (
+          <li key={line.key} className="lyo-light" data-read={line.tone === null ? 'no' : 'yes'}>
+            <span className="lyo-light__label">
+              <span
+                className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
+                aria-hidden="true"
+              />
+              {line.label}
+            </span>
+            <span className="lyo-light__value nv-num">{line.value}</span>
+          </li>
+        ),
+      )}
     </ul>
   );
 }
@@ -322,7 +318,8 @@ function Deeper({
           {
             key: 'nuits',
             title: 'Nuit par nuit',
-            answer: bestNightWord(data.nights, ZONE),
+            // One night has no best one.
+            answer: data.period === 'night' ? null : bestNightWord(data.nights, ZONE),
             body: () => <Nights data={data} tip={tip} />,
           },
           {

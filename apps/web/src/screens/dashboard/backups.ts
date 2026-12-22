@@ -91,14 +91,14 @@ export function backupBannerOf(status: BackupStatus, timeZone?: string): BackupB
   if (status.state === 'never' || status.lastSucceededAt === null) {
     return {
       title: 'Aucune sauvegarde encore',
-      short: 'Rien n’est copié hors de la base',
+      short: 'Rien de copié hors de la base',
       text: `${failed}La sauvegarde chiffrée de chaque nuit n’a jamais réussi : rien n’est copié hors de la base.${running}`,
       restore,
     };
   }
   return {
     title: `Aucune sauvegarde réussie depuis le ${when(status.lastSucceededAt, timeZone)}`,
-    short: 'Rien de récent n’est copié hors de la base',
+    short: 'Rien de récent hors de la base',
     text: `${failed}Elle doit réussir au moins toutes les ${String(status.overdueAfterHours)} h : d’ici là, rien de récent n’est copié hors de la base.${running}`,
     restore,
   };

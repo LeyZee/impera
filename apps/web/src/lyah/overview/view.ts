@@ -7,7 +7,7 @@ import {
   type Responder,
 } from '@impera/contracts';
 
-import { dayMonth } from '@/scheduling/time';
+import { clockAt, dayMonth } from '@/scheduling/time';
 import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import type { Missing } from '@/screens/dashboard/agency/lyah-band';
 import { cumulative } from '@/screens/dashboard/agency/owner';
@@ -99,7 +99,7 @@ export function healthLine(health: LyahOverview['health']): string {
   if (calls === 0) return 'Aucun appel depuis 24 heures';
   const failures = failed === 0 ? 'aucun échec' : `${frNumber(failed)} ${failed === 1 ? 'échec' : 'échecs'}`;
   return [
-    `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'}`,
+    `${frNumber(calls)} ${calls === 1 ? 'appel' : 'appels'} en 24 h`,
     failures,
     ...(fallback === 0 ? [] : [`${frNumber(fallback)} en secours`]),
   ].join(', ');
@@ -122,7 +122,9 @@ export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | '
   readonly cost: string;
   readonly kept: string;
 } {
-  const left = summary.salesMinor - summary.aiCostMinor;
+  // In whole euros, as both are read: 76 € less 2 € leaves 74 €, never 75 €.
+  const euro = (minor: number): number => Math.round(minor / 100) * 100;
+  const left = euro(summary.salesMinor) - euro(summary.aiCostMinor);
   return {
     cost: `${wholeEuros(summary.aiCostMinor)} d’IA`,
     kept:
@@ -137,14 +139,19 @@ export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | '
 export const conversationsWord = (count: number): string =>
   `${frNumber(count)} ${count > 1 ? 'conversations' : 'conversation'}`;
 
-const NIGHTS: Readonly<Record<LyahPeriod, number>> = { night: 1, week: 7, month: 30 };
+const NIGHTS: Readonly<Record<Exclude<LyahPeriod, 'night'>, number>> = { week: 7, month: 30 };
+const HOUR_MS = 3_600_000;
 
-/** Her sales as « Le canal » draws them: their running total over the period's nights, the one in progress last. */
+/**
+ * Her sales as « Le canal » draws them: their running total over the period's nights, the one in progress last; over the
+ * night in progress, hour by hour.
+ */
 export function salesQuay(
-  data: Pick<LyahOverview, 'nights' | 'period'>,
+  data: Pick<LyahOverview, 'nights' | 'period' | 'tonight'>,
   timeZone: string,
 ): {
-  readonly nights: readonly LyahNight[];
+  /** What the tip adds to each step's total. */
+  readonly more: readonly (readonly (readonly [string, string])[])[];
   readonly drawing: {
     readonly label: string;
     readonly steps: readonly QuayStep[];
@@ -152,22 +159,47 @@ export function salesQuay(
     readonly axis: readonly string[];
   };
 } {
+  const name = (PERIODS.find((one) => one.value === data.period)?.label ?? '').toLocaleLowerCase('fr');
+  const drawn = (steps: readonly QuayStep[], axis: readonly string[]) => ({
+    label: `Ventes de Lyah cumulées, ${name} : ${euros(steps.at(-1)?.total ?? 0)}`,
+    steps,
+    names: { now: name, before: '' },
+    axis,
+  });
+  if (data.period === 'night') {
+    const totals = cumulative(data.tonight.map((hour) => hour.salesMinor));
+    const clock = (at: number): string => clockAt(new Date(at), timeZone);
+    return {
+      more: data.tonight.map((hour) => [['Cette heure-là', wholeEuros(hour.salesMinor)]]),
+      drawing: drawn(
+        data.tonight.map((hour, i) => {
+          const from = Date.parse(hour.from);
+          return {
+            key: hour.from,
+            title: `${clock(from)} – ${clock(from + HOUR_MS)}`,
+            total: totals[i] ?? 0,
+          };
+        }),
+        [clock(Date.parse(data.tonight[0]?.from ?? '')), 'maintenant'],
+      ),
+    };
+  }
   const nights = data.nights.slice(-NIGHTS[data.period]);
   const totals = cumulative(nights.map((night) => night.salesMinor));
-  const name = (PERIODS.find((one) => one.value === data.period)?.label ?? '').toLocaleLowerCase('fr');
-  // A week names each of its nights; a month its first alone, a night nothing but itself.
-  const dated = data.period === 'week' ? nights.slice(0, -1) : nights.slice(0, -1).slice(0, 1);
+  // A week names each of its nights; a month its first alone.
+  const dated = nights.slice(0, data.period === 'week' ? -1 : 1);
   return {
-    nights,
-    drawing: {
-      label: `Ventes de Lyah cumulées, ${name} : ${euros(totals.at(-1) ?? 0)}`,
-      steps: nights.map((night, i) => ({
+    more: nights.map((night) => [
+      ['Cette nuit-là', wholeEuros(night.salesMinor)],
+      ['Coût IA', wholeEuros(night.aiCostMinor)],
+    ]),
+    drawing: drawn(
+      nights.map((night, i) => ({
         key: night.from,
         title: nightTitle(night.from, timeZone),
         total: totals[i] ?? 0,
       })),
-      names: { now: name, before: '' },
-      axis: [
+      [
         ...dated.map((night, i) =>
           i === 0
             ? shortDate(calendarDayAt(new Date(night.from), timeZone))
@@ -175,7 +207,7 @@ export function salesQuay(
         ),
         'ce soir',
       ],
-    },
+    ),
   };
 }
 

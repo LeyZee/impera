@@ -243,6 +243,18 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
       [creatorId, 'ppv', 600, { kind: 'member', memberId: theo, name: 'Théo' }, 0],
       [creatorId, 'ppv', 900, { kind: 'member', memberId: theo, name: 'Théo' }, null],
     ]);
+    // Those that arrived today, by their own day, with the parts they take back (ADR 0092, 22/12/2026).
+    expect(
+      result.refundsArrived
+        .map((one) => [one.amountMinor, one.agencyMinor, one.creatorMinor, one.saleDay === result.from])
+        .sort((a, b) => Number(a[0]) - Number(b[0])),
+    ).toEqual([
+      [600, 150, 250, true],
+      [900, 225, 375, false],
+    ]);
+    expect(result.refundsArrived.filter((one) => one.saleDay === null).map((one) => one.amountMinor)).toEqual(
+      [900],
+    );
     // Nothing in the photo of the statistics yet: no subscriber figure, never a zero (ADR 0081).
     expect(result.subscribers).toBeNull();
     // Never the fan: neither his id at the platform nor anything of his.

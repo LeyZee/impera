@@ -37,6 +37,7 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
     headline: '2 fans attendent une réponse de Lyah depuis plus de 30 minutes.',
     conversations: 6,
     salesMinor: 4_200,
+    sales: 3,
     aiCostMinor: 300,
     salesPerAiEuro: 14,
     pillars: [
@@ -48,6 +49,10 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
     ],
   },
   nights: [night(5, 1_000, 200), night(6, 4_200, 300, true)],
+  tonight: [
+    { from: '2026-12-06T17:00:00.000Z', salesMinor: 0 },
+    { from: '2026-12-06T18:00:00.000Z', salesMinor: 4_200 },
+  ],
   handoffs: [
     { cause: 'meeting', count: 3 },
     { cause: 'budget', count: 1 },
@@ -188,6 +193,7 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
   });
 
   it('draws one column per night, the cap named in its reading', async () => {
+    view = { ...VIEW, period: 'week' };
     renderPage();
     await open('Nuit par nuit');
     const chart = await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
@@ -200,12 +206,19 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
   });
 
   it('never writes « 0 € » twice on the axis of nights that sold a few cents (Design, 12/12)', async () => {
-    view = { ...VIEW, nights: [night(5, 10, 0), night(6, 0, 0)] };
+    view = { ...VIEW, period: 'week', nights: [night(5, 10, 0), night(6, 0, 0)] };
     renderPage();
     const fold = await open('Nuit par nuit');
     await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
     const axis = [...fold.querySelectorAll('.nv-cols__grid i')].map((tick) => plain(tick.textContent));
     expect(axis).toEqual(['0 €', '1 €', '2 €', '3 €', '4 €']);
+  });
+
+  it('names no best night of a single one, and counts her sales (Design, 22/12)', async () => {
+    renderPage();
+    expect(await screen.findByText('Par créatrice')).toBeTruthy();
+    expect(screen.queryByText('Nuit par nuit')).toBeNull();
+    expect(screen.getByText('3 ventes')).toBeTruthy();
   });
 
   it('says why she handed over, her against the chatters, and each creator', async () => {

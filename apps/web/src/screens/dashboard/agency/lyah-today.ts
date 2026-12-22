@@ -31,7 +31,7 @@ export interface PillarLine {
 }
 
 /** A light's figure, in its own unit (the contract's `value`), said short. */
-function valueOf(key: LyahPillarKey, value: number | null): string {
+function valueOf(key: LyahPillarKey, value: number | null, sold: number | null): string {
   if (value === null) return key === 'profitable' ? 'rien dépensé' : '—';
   const n = Math.round(value);
   switch (key) {
@@ -41,7 +41,7 @@ function valueOf(key: LyahPillarKey, value: number | null): string {
         ? 'personne n’attend Lyah'
         : `${frNumber(n)} ${n === 1 ? 'fan attend' : 'fans attendent'} Lyah`;
     case 'sells':
-      return euros(n);
+      return sold === null ? euros(n) : `${frNumber(sold)} ${sold === 1 ? 'vente' : 'ventes'}`;
     case 'profitable':
       return `${frNumber(value, { maximumFractionDigits: 1 })} € pour 1 €`;
     case 'pleases':
@@ -70,6 +70,8 @@ export function pillarLines(
   pillars: readonly LyahPillar[],
   active: boolean,
   stopped: StoppedLyah | null = null,
+  /** Her sales, counted: said by a screen that already writes their amount large. */
+  sold: number | null = null,
 ): PillarLine[] {
   return pillars.map((pillar) => {
     if (pillar.key === 'responds' && stopped !== null)
@@ -84,7 +86,7 @@ export function pillarLines(
           key: pillar.key,
           label: LABELS[pillar.key],
           tone: measured(pillar, active) ? pillar.state : null,
-          value: valueOf(pillar.key, pillar.value),
+          value: valueOf(pillar.key, pillar.value, sold),
         }
       : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' };
   });

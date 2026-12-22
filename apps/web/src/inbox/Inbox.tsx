@@ -75,7 +75,9 @@ export function Inbox({
     <div className="inb">
       {unread ? <FansUnread onRetry={waiting.retry} /> : null}
       {first.length === 0 ? null : (
-        <ul className="db-todo__list inb__list">{(all ? [...first, ...more] : first).map(line)}</ul>
+        <ul className="db-todo__list db-todo__list--narrow">
+          {(all ? [...first, ...more] : first).map(line)}
+        </ul>
       )}
       {more.length === 0 ? null : (
         <button
@@ -98,7 +100,7 @@ export function Inbox({
             <span className="nv-disclosure__sum nv-num">{chores.length}</span>
           </summary>
           <div className="nv-disclosure__body">
-            <ul className="db-todo__list inb__list">{chores.map(line)}</ul>
+            <ul className="db-todo__list db-todo__list--narrow">{chores.map(line)}</ul>
           </div>
         </details>
       )}

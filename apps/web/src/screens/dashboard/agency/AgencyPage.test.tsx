@@ -133,6 +133,7 @@ const NIGHT = {
   headline: 'Lyah tient la nuit, deux fans attendent.',
   conversations: 12,
   salesMinor: 4500,
+  sales: 3,
   aiCostMinor: 150,
   salesPerAiEuro: 30,
   pillars: [

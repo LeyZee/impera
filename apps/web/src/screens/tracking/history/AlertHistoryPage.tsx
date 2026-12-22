@@ -34,8 +34,8 @@ import { useCreators } from '@/creators/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { useAlerts } from '@/settings/alerts/api';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
-import { BellArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure } from '@/shell/states';
@@ -122,7 +122,7 @@ export function AlertHistoryPage({
         <Skeleton />
       ) : creators.length === 0 ? (
         <Notice
-          art={<BellArt />}
+          icon={<Icon name="notifications" size={20} />}
           title="Aucune créatrice pour l’instant"
           text="Ses alertes arrivent ici dès qu’une créatrice t’est confiée."
         />
@@ -170,11 +170,13 @@ export function AlertHistoryPage({
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
               {/* Nothing to choose from (L01-45): the pane says nothing rang, never « choose on the left ». */}
               {merged.items.length === 0 ? (
-                <Empty title="Aucune alerte pour l’instant.">
+                <Empty icon={<Icon name="message" size={20} />} title="Aucune alerte pour l’instant.">
                   Quand une alerte sonnera, sa conversation s’ouvrira ici.
                 </Empty>
               ) : (
-                <Empty title="Choisis une alerte à gauche.">Sa conversation s’ouvre ici.</Empty>
+                <Empty icon={<Icon name="message" size={20} />} title="Choisis une alerte à gauche.">
+                  Sa conversation s’ouvre ici.
+                </Empty>
               )}
             </section>
           ) : open === null ? (
@@ -521,17 +523,17 @@ function Skeleton({ bare = false }: { bare?: boolean }): JSX.Element {
 function Notice({
   title,
   text,
-  art,
+  icon,
   children,
 }: {
   title: string;
   text: string;
-  /** The picture of the subject, when the whole screen is empty. */
-  art?: JSX.Element;
+  /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
+  icon?: JSX.Element;
   children?: JSX.Element;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(art === undefined ? {} : { art })}>
+    <Empty plate title={title} action={children} {...(icon === undefined ? {} : { icon })}>
       {text}
     </Empty>
   );

@@ -274,6 +274,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     const lyah = LyahTodaySchema.parse(response.json());
     expect(lyah.conversations).toBe(1);
     expect(lyah.salesMinor).toBe(1234);
+    expect(lyah.sales).toBe(1);
     // 33 000 µ$ = 3,3 cents of a dollar, at the budget's rate.
     expect(lyah.aiCostMinor).toBeGreaterThan(0);
     expect(lyah.aiCostMinor).toBeLessThan(4);
@@ -296,6 +297,9 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     expect(overview.nights).toHaveLength(14);
     // The SQL cuts the nights as the domain does: tonight's sale lands on the last night, the older one 3 nights back.
     expect(overview.nights.at(-1)?.salesMinor).toBe(1234);
+    // Hour by hour, tonight adds up to the same: the sale is in the hour it was made.
+    expect(overview.tonight.reduce((total, hour) => total + hour.salesMinor, 0)).toBe(1234);
+    expect(overview.summary.sales).toBe(2);
     expect(overview.nights.reduce((total, night) => total + night.salesMinor, 0)).toBe(1234 + 999);
     expect(overview.handoffs).toEqual([{ cause: 'meeting', count: 1 }]);
     expect(overview.team.ai).toEqual({ conversations: 2, salesMinor: 1234 + 999 });

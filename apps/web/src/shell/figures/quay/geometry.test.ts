@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { QUAY_SHAPES, quayDrawing, quayStreaks } from './geometry';
+import { QUAY_SHAPES, quayDrawing, stretched, quayStreaks } from './geometry';
 
 const shape = QUAY_SHAPES.wide;
 
@@ -15,11 +15,21 @@ describe('quayDrawing', () => {
     expect(before).not.toBeNull();
   });
 
-  it('lies out on the water when nothing was sold, with nothing behind', () => {
+  it('grows the whole scene in a taller card, and never shrinks it', () => {
+    const tall = stretched(shape, shape.scene + 40 + 100);
+    expect([tall.scene, tall.shore, tall.rise]).toEqual([
+      shape.scene + 100,
+      shape.shore + 75,
+      shape.rise + 53,
+    ]);
+    expect(stretched(shape, 10)).toBe(shape);
+  });
+
+  it('lies out on the shore when nothing was sold, with nothing behind', () => {
     const { lit, before, line } = quayDrawing([0, 0], [0, 0], 800, shape);
     expect(lit).toBe(false);
     expect(before).toBeNull();
-    expect(line).toContain(String(shape.shore - 8));
+    expect(line).toContain(`,${String(shape.shore)} `);
   });
 
   it('draws a lone first day as a rise, its point at now', () => {

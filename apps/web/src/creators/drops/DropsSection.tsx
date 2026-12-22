@@ -20,7 +20,7 @@ import { useGrowingArea } from '@/lib/growing-area';
 import '@/creators/scripts/scripts.css';
 import { Dialog } from '@/shell/Dialog';
 import '@/creators/agenda/agency-agenda.css';
-import { CameraArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
 
 /**
@@ -50,7 +50,7 @@ export function DropsSection({
     const rows = herDrops(content.data);
     if (rows.length === 0)
       return (
-        <Empty plate art={<CameraArt />} title="Aucun dépôt">
+        <Empty plate icon={<Icon name="photo" size={20} />} title="Aucun dépôt">
           Quand {creatorName} dépose une séance, une story ou une relance depuis son téléphone, elle arrive
           ici avec ses médias et leurs descriptions. Ses scripts ont leur onglet.
         </Empty>

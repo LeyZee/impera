@@ -114,7 +114,7 @@
 .hi-line__mark {
   width: 8px;
   height: 8px;
-  margin-top: 6px;
+  margin-top: 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-ink);
 }
@@ -136,7 +136,7 @@
 /* Always on its own line under the title, whatever the title's length or the width. */
 .hi-line__tags {
   display: flex;
-  margin: 2px 0;
+  margin: 4px 0;
 }
 /* The line the server writes is the point of the row: it wraps, never cut. */
 .hi-line__reason {

@@ -32,7 +32,7 @@ export function Fold({
     >
       <summary>
         <span className="nv-disclosure__title">{title}</span>
-        {sum === null ? null : <span className="nv-disclosure__sum">{sum}</span>}
+        <span className="nv-disclosure__sum">{sum}</span>
       </summary>
       <div className="nv-disclosure__body hrd-fold__body">{children}</div>
     </details>

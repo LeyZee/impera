@@ -78,6 +78,7 @@ describe('« Lyah aujourd’hui »', () => {
       headline: 'Une nuit calme.',
       conversations: 0,
       salesMinor: 0,
+      sales: 3,
       aiCostMinor: 0,
       salesPerAiEuro: null,
       pillars: [],

@@ -15,10 +15,23 @@
   --_words: #d9c9ce;
   container-type: inline-size;
   position: relative;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   overflow: hidden;
   border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
+}
+/* In a taller card the scene follows its height and never holds it: the card may shrink again. */
+.quay[data-fill] {
+  min-height: var(--_least);
+}
+.quay[data-fill] > .quay__scene {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.quay[data-fill] > .quay__foot {
+  margin-top: auto;
 }
 .quay[data-tone='agent'] {
   --_glow: #7a4dff;
@@ -241,9 +254,10 @@
 .quay__foot {
   position: relative;
   display: flex;
+  flex: none;
+  height: 40px;
   align-items: center;
   justify-content: center;
-  height: 40px;
   padding: 0 var(--nv-space-8);
   font-size: var(--nv-text-footnote);
   font-variant-numeric: tabular-nums;

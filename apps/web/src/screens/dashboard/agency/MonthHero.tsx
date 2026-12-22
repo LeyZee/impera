@@ -9,7 +9,6 @@ import { goalWord, todayWord } from './hero';
 import type { Pace, todayAndYesterday } from './owner';
 import { againstWords, quayMoney } from './quay-money';
 import type { Unread } from './unread';
-import { euros } from './view';
 
 import { Meter } from '@/shell/figures/figures';
 import { Quay } from '@/shell/figures/quay/Quay';
@@ -38,12 +37,13 @@ export function MonthHero({
     <section className="cnl-hero" aria-label="Le chiffre d’affaires de la période">
       <Quay
         {...money}
-        format={euros}
+        fill
+        format={wholeEuros}
         phone="bleed"
         more={(index) => [
           [
             insights.from === insights.to ? 'Cette heure-là' : 'Ce jour-là',
-            euros((money.steps[index]?.total ?? 0) - (money.steps[index - 1]?.total ?? 0)),
+            wholeEuros((money.steps[index]?.total ?? 0) - (money.steps[index - 1]?.total ?? 0)),
           ],
         ]}
       >

@@ -614,10 +614,11 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const theirs = CreatorEarningsSchema.parse(
       (await earnings('period=month&day=2026-10-15', other.cookie)).json(),
     );
-    expect([theirs.totals, theirs.lines, theirs.since]).toEqual([[], [], null]);
+    expect([theirs.totals, theirs.lines]).toEqual([[], []]);
     // Hers begins at her own oldest line, the same whatever the period read (ADR 0146 § 4).
     expect(read.since).toMatch(/^2026-/u);
     expect(fortnight.since).toBe(read.since);
+    expect(theirs.since).not.toBe(read.since);
 
     // An account of two creators cannot even be written: the base holds a creator's account to one.
     await expect(

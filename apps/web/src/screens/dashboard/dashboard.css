@@ -776,6 +776,27 @@
   }
 }
 
+/* « À toi » (`inbox`): the card is narrow beside the month, a line says its title and one detail, whole, and all of it
+   is the way in. `--_go*` place its chevron beside « Plus tard ». */
+.db-todo__list--narrow
+  :is(.db-todo__dot, .db-todo__where, .db-todo__who, .db-todo__detail ~ .db-todo__detail) {
+  display: none;
+}
+.db-todo__list--narrow .db-todo__item + .db-todo__item {
+  box-shadow: none;
+}
+.db-todo__list--narrow .db-todo__row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.db-todo__list--narrow .db-todo__go {
+  grid-row: var(--_go-rows, auto);
+  grid-column: 3;
+  margin-block-start: 0;
+  margin-inline-start: var(--_go-room, 0);
+  visibility: var(--_go, visible);
+}
+
 /* A best fan the account cannot open in Suivi: the same row, without the chevron's column. */
 div.db-fan {
   grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr) auto;

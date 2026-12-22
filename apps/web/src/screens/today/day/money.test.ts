@@ -79,7 +79,7 @@ describe('her month on Aujourd’hui (« Le canal »)', () => {
   it('compares with no month her register covers only in part', () => {
     const december = month('2026-12-01', '2026-12-31', [['2026-12-01', 500]]);
     const read = herMonth({ ...december, since: '2026-11-02' }, november, '2026-12-03');
-    expect([read.against, read.before]).toEqual([null, null]);
+    expect([read.against, read.before]).toEqual(['Lu depuis le 2 nov., pas de comparaison', null]);
     expect(herMonth({ ...december, since: '2026-11-01' }, november, '2026-12-03').before).not.toBeNull();
   });
 

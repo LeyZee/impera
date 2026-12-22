@@ -43,6 +43,9 @@
   font-weight: 600;
   color: var(--nv-warning);
 }
+.inb__when:not([data-level='urgent']) {
+  padding-inline: 0;
+}
 .inb__when[data-level='urgent'] {
   color: var(--nv-void);
   background: var(--nv-danger);
@@ -69,8 +72,8 @@
   }
 }
 @media (hover: hover) {
-  .inb__line[data-later]:is(:hover, :focus-within) .db-todo__go {
-    visibility: hidden;
+  .inb__line[data-later]:is(:hover, :focus-within) {
+    --_go: hidden;
   }
 }
 /* Under a finger the chevron stays, as on every line; « Plus tard » stands before it, the level goes under the words. */
@@ -78,47 +81,31 @@
   .inb__line .inb__later {
     inset-inline-end: calc(var(--nv-space-3) + var(--nv-space-5) + var(--nv-space-1));
   }
-  .inb .inb__line[data-later] .db-todo__go {
-    margin-inline-start: 34px;
+  /* The room of « Plus tard » before the chevron, which then spans the words and the level. */
+  .inb__line[data-later] {
+    --_go-room: var(--nv-space-8);
+    --_go-rows: 1 / span 2;
   }
-  .inb .inb__line[data-later] .inb__when {
+  .inb__line[data-later] .inb__when {
     grid-column: 1;
     grid-row: 2;
     justify-self: start;
     margin-top: calc(-1 * var(--nv-space-2));
     padding: 0;
   }
-  .inb .inb__line[data-later] .db-todo__go {
-    grid-row: 1 / span 2;
-  }
-}
-/* The card is narrow beside the month: a line says its title and one detail, and the whole of it is the way in. */
-.inb :is(.db-todo__dot, .db-todo__where, .db-todo__who, .db-todo__detail ~ .db-todo__detail) {
-  display: none;
-}
-.inb .db-todo__row {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
 }
 /* The hairlines start and stop with the words; only the pressed fill runs past them. */
 .inb__item,
 .inb__chores {
   position: relative;
 }
-.inb .db-todo__item + .db-todo__item {
-  box-shadow: none;
-}
-.inb .db-todo__item + .db-todo__item::before,
+.inb__item + .inb__item::before,
 .inb__chores:not(:first-child)::before {
   content: '';
   position: absolute;
   inset: 0 var(--nv-space-3) auto;
   height: 1px;
   background: var(--nv-hairline);
-}
-.inb .db-todo__go {
-  grid-column: 3;
-  margin-top: 0;
 }
 .inb__menu {
   display: flex;
@@ -173,7 +160,8 @@
 }
 /* The hairline parts the paperwork from the list above it; alone under the title, there is nothing to part. */
 .inb__chores:not(:first-child) {
-  padding-top: var(--nv-space-2);
+  /* A line like the others: the list's gap stays for what is not one. */
+  margin-top: calc(-1 * var(--nv-space-4));
 }
 .inb__aside {
   display: flex;

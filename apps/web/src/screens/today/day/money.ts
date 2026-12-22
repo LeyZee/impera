@@ -2,6 +2,7 @@ import type { CreatorEarnings, Currency } from '@impera/contracts';
 
 import { addDays } from '@/scheduling/time';
 import { shortDate } from '@/screens/dashboard/agency/period';
+import { sinceWords } from '@/screens/dashboard/agency/quay-money';
 import { amountOf } from '@/screens/sales/view';
 import type { QuayStep } from '@/shell/figures/quay/Quay';
 
@@ -15,7 +16,7 @@ export interface HerMonth {
   readonly today: string;
   /** « 499 € ce mois-ci ». */
   readonly month: string;
-  /** « 86 € de plus que novembre au même jour »; null with nothing to compare. */
+  /** « 86 € de plus que novembre au même jour »; why not, when her register covers only part of it; null with nothing to compare. */
   readonly against: string | null;
   readonly currency: Currency;
   readonly steps: readonly QuayStep[];
@@ -78,7 +79,9 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
     month: `${said(month.totals)} ce mois-ci`,
     against:
       before === null
-        ? null
+        ? previous !== null && previous.days.length > 0 && !whole
+          ? sinceWords(month.since)
+          : null
         : Math.abs(gap) < 50
           ? `Autant ${whom}`
           : `${amountOf(Math.round(Math.abs(gap) / 100) * 100, currency)} de ${gap > 0 ? 'plus' : 'moins'} ${whom}`,

@@ -1865,10 +1865,11 @@
   align-items: center;
   gap: 6px;
   height: var(--nv-pill-choice);
-  padding: 0 13px;
-  border-radius: var(--nv-radius-full);
+  padding: 0 var(--nv-space-3);
+  /* Nuit pro (ADR 0179): a choice is a flat control, rayon 6, never a capsule. */
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-footnote);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--nv-ink-muted);
   background: var(--nv-plate);
@@ -1892,11 +1893,13 @@
   transform: scale(0.95);
   transition-duration: var(--nv-dur-instant);
 }
+/* The chosen one stays neutral (Nuit pro: a selection is never a colour, nor a white capsule): a raised ground, the ink,
+   a ring of the faint ink. */
 .nv-chip[aria-checked='true'],
 .nv-chip[aria-pressed='true'] {
-  color: var(--nv-void);
-  background: var(--nv-ink);
-  box-shadow: none;
+  color: var(--nv-ink);
+  background: var(--nv-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
 }
 .nv-chip:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -3544,44 +3547,37 @@
 /* ───────────── States: empty, failure, loading (recette visuelle 16/11, T6) ───────────── */
 
 /*
- * Nothing here yet (COH-04): one sentence in the whisper face (Instrument Serif italic 28/32, the only place the serif
- * is a title), at most one line of muted text, at most one soft button. Centred in its card.
+ * Nothing here yet (COH-04), Nuit pro (ADR 0179): the face of `.nv-empty-state`. An icon of the dictionary, one
+ * sentence in the interface's face, at most one line of muted text, at most one soft button; aligned on the card's
+ * start like the rest of its content. No picture, no centred serif.
  */
 .nv-empty {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nv-space-2);
-  max-width: 46ch;
-  margin: 0 auto;
-  padding: var(--nv-space-10) var(--nv-plate-pad);
-  text-align: center;
+  padding: var(--nv-space-6) var(--nv-plate-pad);
+  text-align: start;
 }
 .nv-empty__icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 1px 0 var(--nv-glass-edge);
-  color: var(--nv-ink-muted);
+  display: inline-flex;
+  margin-bottom: var(--nv-space-1);
+  color: var(--nv-ink-faint);
 }
 .nv-empty__title {
   margin: 0;
-  font-family: var(--nv-font-serif);
-  font-style: italic;
-  font-weight: 400;
-  font-size: var(--nv-text-whisper);
-  line-height: var(--nv-text-whisper-leading);
+  max-width: 56ch;
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  font-weight: 500;
   color: var(--nv-ink-muted);
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .nv-empty__text {
   margin: 0;
+  max-width: 56ch;
   font-size: var(--nv-text-footnote);
-  line-height: 18px;
+  line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-faint);
   text-wrap: pretty;
 }
