@@ -16,103 +16,10 @@
 .own-loading {
   min-height: 320px;
 }
-/* The running total: the lead curve's look, a taller plot, the pace dashed, the period compared dotted. */
-.own-curve {
-  min-height: 220px;
-}
-.own-curve__read {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  min-height: 20px;
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-.own-curve__key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.own-curve__key::before {
-  content: '';
-  width: 14px;
-  border-top: 2.5px solid var(--_trend);
-}
-.own-curve__key--pace::before {
-  border-top: 2px dashed var(--nv-ink-faint);
-}
-.own-curve__key--before::before {
-  border-top: 2px dotted var(--nv-series-other);
-}
-.own-curve__plot {
-  flex: 1 1 170px;
-  min-height: 170px;
-  border-radius: var(--nv-radius-sm);
-}
-.own-curve__plot:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 4px;
-}
-.own-curve .ins-curve__line {
-  stroke-width: 2.5;
-}
-.own-curve__pace {
-  fill: none;
-  stroke: var(--nv-ink-faint);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 5;
-}
-.own-curve__before {
-  fill: none;
-  stroke: var(--nv-series-other);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 4;
-  stroke-linecap: round;
-}
-/* The three levels (0, the middle, the top) and the figure at the line's end: it reads without a pointer. */
-.own-curve__tick,
-.own-curve__end {
-  position: absolute;
-  top: var(--_y);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.own-curve__tick {
-  left: 0;
-  color: var(--nv-ink-faint);
-  transform: translateY(-100%);
-}
-.own-curve__end {
-  left: var(--_x);
-  padding: 0 4px;
-  border-radius: var(--nv-radius-xs);
-  background: var(--nv-surface-raised);
-  font-weight: 650;
-  color: var(--nv-ink);
-  transform: translate(-50%, calc(-100% - 8px));
-  white-space: nowrap;
-}
-.own-curve__axis {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-}
-
 /* The objectives' editor under the creators' table: the card is the plate. */
 .own-dig__stack > .nv-plate {
   background: none;
   box-shadow: none;
-}
-@media (max-width: 720px) {
-  .own-curve {
-    min-height: 180px;
-  }
 }
 .ovw-urgent {
   display: flex;
@@ -143,11 +50,6 @@
 }
 .ovw-todo .own-todo__body {
   gap: var(--nv-space-4);
-}
-/* The month's curve in ink, as a series (never green: green is for the trends). */
-.ovw-card .own-curve {
-  flex: 1 1 auto;
-  --_trend: var(--nv-data-1);
 }
 /* What Lyah does for her: her dot, then her word. */
 .ovw-lyah {
