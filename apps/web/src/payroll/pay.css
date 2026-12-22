@@ -148,6 +148,12 @@
   list-style: none;
 }
 
+/* The title of the fold on the card's own edge; its hover fill runs a step past it. */
+.py-fold.nv-disclosure > summary {
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding-inline: var(--nv-space-3);
+}
+
 /* On a phone the summary of a fold goes under its title, whole, rather than cut (as in Planning). */
 @media (max-width: 640px) {
   .py-fold.nv-disclosure > summary {
@@ -172,7 +178,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--nv-space-4);
-  padding: var(--nv-space-1) var(--nv-space-4) var(--nv-space-2);
+  padding: var(--nv-space-1) 0 var(--nv-space-2);
 }
 
 /* ── The members of the period ── */
@@ -856,7 +862,7 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-3);
+  padding: var(--nv-space-2) 0 var(--nv-space-3);
 }
 
 /* Paie's five tabs: a card's title at one size, a step under the page's. */
