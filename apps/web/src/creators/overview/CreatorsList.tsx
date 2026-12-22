@@ -4,6 +4,7 @@ import {
   type CreatorSetup,
   type CreatorSummary,
   type CreatorTodoCount,
+  type FanWaitingPage,
 } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -19,6 +20,7 @@ import './list.css';
 import { AgentSwitch } from '@/agent/AgentSwitch';
 import { withPersona } from '@/agent/state';
 import { readerZone, dayOf } from '@/scheduling/time';
+import { unansweredOf } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { SetupLink } from '@/setup/SetupCard';
@@ -37,12 +39,15 @@ export function CreatorsList({
   sheet,
   isOwner,
   switches = false,
+  waiting,
 }: {
   creators: readonly CreatorSummary[];
   sheet: CreatorSheet;
   isOwner: boolean;
   /** The reader may turn her AI on, off or pause it from her card (ADR 0148 § 1). */
   switches?: boolean;
+  /** Who waits for an answer, across her fans, when the reader opens them. */
+  waiting?: FanWaitingPage | undefined;
 }): JSX.Element {
   const overview = useCreatorsOverview();
   const queue = useQuery(todosAcrossQuery);
@@ -65,6 +70,7 @@ export function CreatorsList({
             card={cards.get(creator.id)}
             loading={overview.isPending}
             count={counts.get(creator.id)}
+            unanswered={unansweredOf(waiting, creator.id)}
             sheet={sheet}
             setup={isOwner ? steps.get(creator.id) : undefined}
             read={overview.dataUpdatedAt}
@@ -82,6 +88,7 @@ function CreatorCard({
   card,
   loading,
   count,
+  unanswered,
   sheet,
   setup,
   read,
@@ -92,6 +99,7 @@ function CreatorCard({
   card: CreatorOverview | undefined;
   loading: boolean;
   count: CreatorTodoCount | undefined;
+  unanswered: number;
   sheet: CreatorSheet;
   /** Her « Mise en route », the owner's alone. */
   setup: CreatorSetup | undefined;
@@ -101,7 +109,7 @@ function CreatorCard({
 }): JSX.Element {
   // No model answers (recette 27/11, A9): her card says it as the pill and Suivi do.
   const aiOutage = useAiOutage();
-  const todos = todosOf(count);
+  const todos = todosOf(count, unanswered);
   const today = dayOf(new Date(), creator.timezone);
   const request = card?.requests == null ? null : requestOf(card.requests, today);
   return (

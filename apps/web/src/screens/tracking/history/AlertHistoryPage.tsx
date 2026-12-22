@@ -388,7 +388,7 @@ function History({
             : unseen
               ? 'Tout est vu.'
               : isOwner
-                ? 'Aucune alerte n’a encore sonné. Elles se règlent dans Réglages › Alertes.'
+                ? 'Aucune alerte n’a encore sonné. Elles se règlent dans Réglages › Qui prévenir.'
                 : 'Aucune alerte n’a encore sonné.'}
         </p>
       ) : (

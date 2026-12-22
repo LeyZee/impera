@@ -223,7 +223,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Tu règles une fois son gabarit ; sa semaine se calcule dessus, et tu ajustes une semaine quand il le faut.',
         steps: [
           {
-            do: 'Sa fiche, onglet Tournage. Sans gabarit : « Commencer son gabarit », règle son temps, puis « Enregistrer ».',
+            do: 'Sa fiche, onglet Semaine, « Tournage ». Sans gabarit : « Commencer son gabarit », règle son temps, puis « Enregistrer ».',
             see: 'le verdict en haut : « Sa semaine tient dans ses … jours » ou, en ambre, de combien elle dépasse.',
           },
           {
@@ -258,7 +258,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'la structure enregistrée.',
           },
           {
-            do: 'Sa fiche, onglet Agenda › Demandes, « Demander un contenu », puis « Demander ».',
+            do: 'Sa fiche, onglet Semaine, « Ce qu’on lui demande » : « Demander un contenu », puis « Demander ».',
             see: 'la demande chez elle, dans « À tourner ».',
           },
           {
@@ -491,7 +491,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Ton agent répond à « fais-moi le point du jour » avec les vrais chiffres, le planning et les brouillons en attente, sans que tu ouvres chaque écran.',
         steps: [
           {
-            do: 'Réglages › Agents connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, coche seulement ce qu’il doit lire.',
+            do: 'Réglages › Assistants connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, coche seulement ce qu’il doit lire.',
             see: 'les interrupteurs allumés en vert, rien n’est coché d’avance.',
           },
           {
@@ -1000,7 +1000,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Sans lui, l’app ne s’ouvre pas. Tes codes de secours sont ta seule porte si tu perds ton téléphone.',
         steps: [
           {
-            do: 'Moi › Sécurité : active la double authentification avec ton application d’authentification.',
+            do: 'Moi › Compte : active la double authentification avec ton application d’authentification.',
             see: 'tes codes de secours.',
           },
           {
@@ -1009,7 +1009,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         stuck: [
-          'Téléphone perdu : à la connexion, tape un code de secours dans « Code à 6 chiffres ou de secours », puis refais ta double authentification dans Moi › Sécurité.',
+          'Téléphone perdu : à la connexion, tape un code de secours dans « Code à 6 chiffres ou de secours », puis refais ta double authentification dans Moi › Compte.',
           'Plus de code de secours : préviens le propriétaire.',
         ],
       },
@@ -1074,11 +1074,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'Aujourd’hui, avec ton prochain shift.',
           },
           {
-            do: 'Installe Impera sur ton téléphone (Moi › Aide).',
+            do: 'Installe Impera sur ton téléphone (Moi › Compte › Aide).',
             see: 'l’icône Impera sur ton écran d’accueil.',
           },
           {
-            do: 'Installe l’extension sur ton PC, dans Chrome ou Edge (Moi › Aide › Installer l’extension).',
+            do: 'Installe l’extension sur ton PC, dans Chrome ou Edge (Moi › Compte › Aide › Installer l’extension).',
             see: 'l’icône Impera épinglée en haut à droite.',
           },
           {
@@ -1086,7 +1086,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'ton nom dans l’extension.',
           },
           {
-            do: 'Moi › Sécurité, « Relier l’extension », « Copier » ; colle le code dans la carte « Copilote » de l’extension, « Relier ».',
+            do: 'Moi › Compte, « Relier l’extension », « Copier » ; colle le code dans la carte « Copilote » de l’extension, « Relier ».',
             see: 'tes gestes comptent désormais à ton nom.',
           },
           {
@@ -1206,7 +1206,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Au moindre doute qu’un fan soit mineur, tu le signales : ça coupe tout de suite Lyah et les envois pour lui. Tu ne lèves jamais un doute seul.',
         steps: [
           {
-            do: 'Suivi, sa conversation, « Signaler un doute sur l’âge ».',
+            do: 'Messages, sa conversation, « Signaler un doute sur l’âge ».',
             see: '« Âge contesté » ; ses managers et les propriétaires sont prévenus.',
           },
           {
@@ -1333,7 +1333,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Sur un compte en Automatique, Lyah répond seule. Tu peux la relayer à tout moment.',
         steps: [
           {
-            do: 'Suivi, la conversation, « Reprendre la main ».',
+            do: 'Messages, la conversation, « Reprendre la main ».',
             see: 'Lyah arrête de lui écrire ; tu réponds dans Reveal.',
           },
           {
@@ -1397,7 +1397,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Sans lui, l’app ne s’ouvre pas. Tes codes de secours sont ta seule porte si tu perds ton téléphone.',
         steps: [
           {
-            do: 'Moi › Sécurité : active la double authentification avec ton application d’authentification.',
+            do: 'Moi › Compte : active la double authentification avec ton application d’authentification.',
             see: 'tes codes de secours.',
           },
           {
@@ -1406,7 +1406,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         stuck: [
-          'Téléphone perdu : à la connexion, tape un code de secours dans « Code à 6 chiffres ou de secours », puis refais ta double authentification dans Moi › Sécurité.',
+          'Téléphone perdu : à la connexion, tape un code de secours dans « Code à 6 chiffres ou de secours », puis refais ta double authentification dans Moi › Compte.',
           'Plus de code de secours : préviens le propriétaire.',
         ],
       },
@@ -1482,7 +1482,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'l’icône Impera sur ton écran d’accueil.',
           },
           {
-            do: 'Ouvre Impera depuis l’icône, Moi › Préférences, « Régler mes notifications », « Activer les notifications ».',
+            do: 'Ouvre Impera depuis l’icône, Moi › Compte, « Régler mes notifications », « Activer les notifications ».',
             see: 'une notification de test.',
           },
         ],
@@ -1569,7 +1569,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         minutes: '30 s',
         steps: [
           {
-            do: 'Moi › Mes liens, « Copier » à côté du lien.',
+            do: 'Moi › Liens, « Copier » à côté du lien.',
             see: '« Copié ».',
           },
           {
@@ -1587,7 +1587,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'C’est la fiche dont l’agence se sert pour parler comme toi. Si quelque chose est faux, dis-le.',
         steps: [
           {
-            do: 'Moi › Persona : ta fiche, panneau par panneau. Ouvre-en un pour le lire.',
+            do: 'Moi › Profil : ta fiche, panneau par panneau. Ouvre-en un pour le lire.',
             see: 'ce qui est écrit sur toi.',
           },
           {

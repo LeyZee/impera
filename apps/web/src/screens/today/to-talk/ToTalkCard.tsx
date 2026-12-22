@@ -82,7 +82,7 @@ function Group({
                 to="/suivi"
                 search={{ conversation: fan.conversationId, creatrice: creatorId }}
                 className="tt-row nv-tap"
-                aria-label={`${fan.fanDisplayName} : ${action.toLowerCase()} sa conversation dans Suivi`}
+                aria-label={`${fan.fanDisplayName} : ${action.toLowerCase()} sa conversation dans Messages`}
               >
                 <span className="tt-who">
                   <span className="tt-who__top">

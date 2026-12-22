@@ -59,6 +59,16 @@ describe('the creators’ table of the owner’s Dashboard', () => {
     expect(lines.map((line) => line.creatorId)).toEqual(ids);
     expect(lines[0]?.lyah).toEqual({ text: 'Active · Automatique', tone: 'ok' });
     expect(lines[0]?.waiting).toBe(2);
+    // Fans wait for an answer beside the lines to handle: the larger count, never « 0 » (audit des dashboards, 21/12).
+    const waited = creatorLinesOf({
+      insights: AGENCY_WEEK,
+      overview: undefined,
+      creators: summaries,
+      todos,
+      unanswered: () => 20,
+      now: new Date('2026-11-06T12:00:00Z'),
+    });
+    expect(waited.map((line) => line.waiting)).toEqual(ids.map(() => 20));
     expect(lines[0]?.objective).toBeNull();
   });
 
