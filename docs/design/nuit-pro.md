@@ -131,7 +131,7 @@ Lucide seul, trait 1,6, 16 ou 20 px, par le dictionnaire `apps/web/src/shell/ico
 
 ### États
 
-Un seul état vide (`<Empty>`, `apps/web/src/shell/Empty.tsx`) : une icône du dictionnaire, une phrase, l'action qui le remplit. L'icône peut être posée sur la ligne d'eau (voir « Le canal »). Pas d'illustration géante, pas de serif centré.
+Un seul état vide (`<Empty>`, `apps/web/src/shell/states.tsx`) : une phrase, puis l'action qui le remplit. Une deuxième ligne, courte, seulement quand la personne ne peut rien faire elle-même (« Ton responsable les pose. ») ; le type refuse les deux à la fois. Un bouton déjà en tête d'écran disparaît quand l'état vide le porte. Sur sa propre carte, l'icône est posée sur la rive éteinte du Canal, que l'eau répète (voir « Le canal »). Pas d'illustration géante, pas de serif centré.
 
 ## Comment on y va
 

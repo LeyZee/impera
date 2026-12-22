@@ -63,7 +63,7 @@ export function TrafficPage({
               <SkeletonCard lines={4} />
             </Skeleton>
           ) : creator === undefined ? (
-            <Empty plate title="Aucune créatrice pour l’instant">
+            <Empty plate title="Aucune créatrice pour l’instant.">
               Ses liens arrivent ici dès qu’une créatrice t’est confiée.
             </Empty>
           ) : (

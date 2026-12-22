@@ -37,7 +37,7 @@ export function InvoiceYears({
    * Said instead when the latest year, the only one read, holds no document: a sentence for the reader, not how
    * « Plus anciennes » reads (CHA-18). Once he reads further, the years without a document are said by their days.
    */
-  none?: { readonly whisper: string; readonly text: string; readonly action?: ReactNode };
+  none?: { readonly whisper: string; readonly text?: string; readonly action?: ReactNode };
   /**
    * The day the reader joined the team, when known: once the years read reach it, nothing lies before it, and
    * « Plus anciennes » goes (recette visuelle 16/11, CHA-18).

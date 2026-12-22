@@ -81,7 +81,7 @@ describe('the Dashboard and Suivi before any creator, as each role opens them', 
     expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
     cleanup();
     renderApp(owner, '/suivi');
-    expect(await screen.findByText('Aucune créatrice pour l’instant')).toBeDefined();
+    expect(await screen.findByText('Aucune créatrice pour l’instant.')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Aller à Créatrices' })).toBeDefined();
   });
 
@@ -96,7 +96,7 @@ describe('the Dashboard and Suivi before any creator, as each role opens them', 
       expect(screen.queryByRole('link', { name: 'Aller à Créatrices' })).toBeNull();
       cleanup();
       renderApp(user, '/suivi');
-      expect(await screen.findByText('Rien pour toi pour l’instant')).toBeDefined();
+      expect(await screen.findByText('Rien pour toi pour l’instant.')).toBeDefined();
       expect(screen.queryByText(/première créatrice/u)).toBeNull();
       expect(screen.queryByRole('link', { name: 'Aller à Créatrices' })).toBeNull();
       cleanup();

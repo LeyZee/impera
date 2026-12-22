@@ -223,7 +223,8 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     weeks = [];
     settings = null;
     renderPage();
-    expect(await screen.findByText('Ta première semaine arrive lundi')).toBeTruthy();
+    expect(await screen.findByText('Choisis l’heure du lundi où ta semaine se calcule.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choisir l’heure' })).toBeTruthy();
     expect(plain(screen.getByText(/aucune heure choisie/u).textContent)).toContain('rien ne se calcule');
   });
 

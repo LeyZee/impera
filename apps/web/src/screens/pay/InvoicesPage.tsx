@@ -186,7 +186,7 @@ export function InvoicesPage({
               <Empty
                 icon="document"
                 whisper="Aucun document sur cette quinzaine."
-                text="Les factures s’émettent à la validation des relevés, pour chaque membre au dossier complet."
+                text="Les factures arrivent quand les relevés sont validés."
               />
             ) : (
               <div className="rp-sec">{list(byPeriod.data.documents, timeZone)}</div>

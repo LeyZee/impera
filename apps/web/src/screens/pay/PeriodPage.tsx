@@ -577,7 +577,7 @@ function PeriodView({
               ) : (
                 <Empty
                   whisper="Pas encore de relevé sur cette quinzaine."
-                  text="Un relevé se calcule dès qu’un rapport de fin de shift d’un membre est validé."
+                  text="Il arrive avec le premier rapport de fin de shift validé."
                 />
               )
             ) : (

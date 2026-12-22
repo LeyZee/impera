@@ -141,11 +141,28 @@ export function WeeklyReviewPage({
     return (
       <div className="wk">
         {header}
-        <Empty title="Ta première semaine arrive lundi" icon={<Icon name="calendar" size={20} />} plate>
-          {settings.data?.reviewHour === null || settings.data === null
-            ? 'Choisis l’heure du lundi où ta semaine se fige, dans les réglages du bilan, en bas de cette page.'
-            : 'Le code la calcule seul, sans IA, et te prévient quand elle est prête. Tu peux déjà écrire tes priorités.'}
-        </Empty>
+        {settings.data?.reviewHour == null ? (
+          <Empty
+            title="Choisis l’heure du lundi où ta semaine se calcule."
+            icon={<Icon name="calendar" size={20} />}
+            plate
+            action={
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                onClick={() => {
+                  document.getElementById(SETTINGS_ID)?.scrollIntoView({ block: 'start' });
+                }}
+              >
+                Choisir l’heure
+              </button>
+            }
+          />
+        ) : (
+          <Empty title="Ta première semaine arrive lundi." icon={<Icon name="calendar" size={20} />} plate>
+            Tu peux déjà écrire tes priorités.
+          </Empty>
+        )}
         <Priorities reviewed={null} thisWeek={nextMonday(weeks.data)} settings={settings.data ?? null} />
         <SettingsBlock settings={settings.data ?? null} />
       </div>
@@ -957,9 +974,13 @@ function PriorityFields({
  * His settings for the review (ADR 0194 § 2), folded at the foot: none written in the code (rule 8 bis). The hour of
  * Monday, how many priorities, the basket bands' bounds in euros.
  */
+/** The review's settings, where « Choisir l’heure » leads. */
+const SETTINGS_ID = 'reglages-du-bilan';
+
 function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
   return (
     <details
+      id={SETTINGS_ID}
       className="nv-plate nv-disclosure lsw-settings"
       open={settings?.reviewHour == null ? true : undefined}
     >

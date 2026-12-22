@@ -252,7 +252,7 @@ export function Unreachable({ what, onRetry }: { what: string; onRetry: () => vo
   );
 }
 
-/** Pay's empty state: the shell's `Empty` (COH-04), its sentence and one line, at most one soft button. */
+/** Pay's empty state: the shell's `Empty`, its sentence and the gesture that fills it, or one line without one. */
 export function Empty({
   whisper,
   text,
@@ -260,7 +260,8 @@ export function Empty({
   icon,
 }: {
   whisper: string;
-  text: string;
+  /** What brings it; left out when there is a gesture. */
+  text?: string | undefined;
   action?: ReactNode;
   /** The icon of the dictionary above the sentence (Nuit pro: no picture). */
   icon?: IconName;
@@ -268,11 +269,9 @@ export function Empty({
   return (
     <StateEmpty
       title={whisper}
-      action={action}
       icon={icon === undefined ? undefined : <Icon name={icon} size={20} />}
-    >
-      {text}
-    </StateEmpty>
+      {...(action === undefined ? { children: text } : { action })}
+    />
   );
 }
 

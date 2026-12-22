@@ -487,7 +487,7 @@ describe('Équipe › Membres', () => {
   it('offers the first member to an empty team, and says when the server does not answer', async () => {
     serve({ members: { status: 200, body: { members: [] } } });
     renderPage();
-    expect(await screen.findByText('Ton équipe commence ici')).toBeDefined();
+    expect(await screen.findByText('Ajoute ton premier chatteur ou manager.')).toBeDefined();
     expect(screen.getAllByRole('button', { name: 'Ajouter un membre' })).toHaveLength(1);
     cleanup();
     serve({ members: { status: 503 } });

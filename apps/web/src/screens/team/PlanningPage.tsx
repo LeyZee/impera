@@ -9,6 +9,7 @@ import type {
   TeamMember,
 } from '@impera/contracts';
 import { slotVersionAt } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import { useMemo, useRef, useState, type JSX } from 'react';
 
 import { ShiftPanel, type ShiftStart } from './ShiftPanel';
@@ -880,10 +881,16 @@ function Grid({
 }): JSX.Element {
   if (planning.accounts.length === 0) {
     return (
-      <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun compte à planifier">
-        Une ligne apparaît ici pour chaque compte de créatrice : ajoute la créatrice et son compte Reveal
-        d’abord.
-      </Empty>
+      <Empty
+        plate
+        icon={<Icon name="calendar" size={20} />}
+        title="Ajoute une créatrice et son compte Reveal pour planifier."
+        action={
+          <Link to="/creatrices" className="nv-btn nv-btn--soft">
+            Aller à Créatrices
+          </Link>
+        }
+      />
     );
   }
   const week = planning.shifts.filter((shift) =>

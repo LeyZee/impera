@@ -123,7 +123,7 @@ export function AlertHistoryPage({
       ) : creators.length === 0 ? (
         <Notice
           icon={<Icon name="notifications" size={20} />}
-          title="Aucune créatrice pour l’instant"
+          title="Aucune créatrice pour l’instant."
           text="Ses alertes arrivent ici dès qu’une créatrice t’est confiée."
         />
       ) : (
@@ -170,13 +170,9 @@ export function AlertHistoryPage({
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
               {/* Nothing to choose from (L01-45): the pane says nothing rang, never « choose on the left ». */}
               {merged.items.length === 0 ? (
-                <Empty icon={<Icon name="message" size={20} />} title="Aucune alerte pour l’instant.">
-                  Quand une alerte sonnera, sa conversation s’ouvrira ici.
-                </Empty>
+                <Empty icon={<Icon name="message" size={20} />} title="Aucune alerte pour l’instant." />
               ) : (
-                <Empty icon={<Icon name="message" size={20} />} title="Choisis une alerte à gauche.">
-                  Sa conversation s’ouvre ici.
-                </Empty>
+                <Empty icon={<Icon name="message" size={20} />} title="Choisis une alerte à gauche." />
               )}
             </section>
           ) : open === null ? (
@@ -527,14 +523,18 @@ function Notice({
   children,
 }: {
   title: string;
-  text: string;
+  /** What brings it; left out when there is a gesture. */
+  text?: string;
   /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
   icon?: JSX.Element;
   children?: JSX.Element;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(icon === undefined ? {} : { icon })}>
-      {text}
-    </Empty>
+    <Empty
+      plate
+      title={title}
+      {...(icon === undefined ? {} : { icon })}
+      {...(children === undefined ? { children: text } : { action: children })}
+    />
   );
 }

@@ -262,26 +262,24 @@ export function VaultPage({
       return (
         <Empty
           icon={<Icon name="photo" size={20} />}
-          title="Aucun dossier de son coffre Reveal choisi"
-          action={
-            isOwner ? (
-              // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                onClick={() => {
-                  choose(null);
-                }}
-              >
-                Choisir dans Reveal
-              </button>
-            ) : undefined
-          }
-        >
-          {isOwner
-            ? 'Choisis dans son coffre Reveal les dossiers qui servent à construire ses scripts. Rien n’y change.'
-            : `Le propriétaire choisit dans le coffre Reveal de ${creatorName} ce qui entre dans Impera.`}
-        </Empty>
+          title="Aucun dossier de son coffre Reveal choisi."
+          {...(isOwner
+            ? {
+                // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.
+                action: (
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--neon"
+                    onClick={() => {
+                      choose(null);
+                    }}
+                  >
+                    Choisir dans Reveal
+                  </button>
+                ),
+              }
+            : {})}
+        />
       );
     if (shown === null) return <div className="ps-skeleton vx-skeleton vp-skeleton" aria-busy="true" />;
     const figures = choiceFigures(vault.data, index);

@@ -280,10 +280,7 @@ export function TrackingPage({
           </div>
         </Panel>
       ) : creators.length === 0 && canAddCreator ? (
-        <Notice
-          title="Aucune créatrice pour l’instant"
-          text="Ajoute ta première créatrice : ses conversations arriveront ici dès que sa session Reveal sera reliée."
-        >
+        <Notice title="Aucune créatrice pour l’instant.">
           <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
             Aller à Créatrices
           </Link>
@@ -300,7 +297,7 @@ export function TrackingPage({
       ) : creators.length === 0 && isQueueEmpty ? (
         <Notice
           icon={<Icon name="message" size={20} />}
-          title="Rien pour toi pour l’instant"
+          title="Rien pour toi pour l’instant."
           text="Les conversations des créatrices qui te sont confiées arrivent ici."
         />
       ) : (
@@ -363,7 +360,7 @@ export function TrackingPage({
             )}
             {lines.length === 0 ? (
               <Notice
-                title="Aucune conversation pour l’instant"
+                title="Aucune conversation pour l’instant."
                 text="Elles apparaissent ici dès que le premier fan écrit sur Reveal."
               />
             ) : (
@@ -459,9 +456,7 @@ export function TrackingPage({
           </div>
           {selected === null ? (
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
-              <Empty icon={<Icon name="message" size={20} />} title="Choisis une conversation à gauche.">
-                Elle s’ouvre ici, avec son brouillon s’il y en a un.
-              </Empty>
+              <Empty icon={<Icon name="message" size={20} />} title="Choisis une conversation à gauche." />
             </section>
           ) : open === null ? (
             <section className="nv-plate tr-reader" aria-label="Conversation">
@@ -886,15 +881,19 @@ function Notice({
   children,
 }: {
   title: string;
-  text: string;
+  /** What brings it; left out when there is a gesture. */
+  text?: string;
   /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
   icon?: JSX.Element;
   children?: JSX.Element;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(icon === undefined ? {} : { icon })}>
-      {text}
-    </Empty>
+    <Empty
+      plate
+      title={title}
+      {...(icon === undefined ? {} : { icon })}
+      {...(children === undefined ? { children: text } : { action: children })}
+    />
   );
 }
 

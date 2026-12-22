@@ -132,7 +132,7 @@ export function RevealPage({
         {header}
         {isForbidden(overview.error) ? (
           <Notice
-            title="Réservé au propriétaire et aux managers actifs"
+            title="Réservé au propriétaire et aux managers actifs."
             text={`La revue de l’équipe ${name} ne s’ouvre pas sur ce compte.`}
           />
         ) : (
@@ -321,7 +321,7 @@ export function RevealPage({
         {data.rows.length === 0 ? (
           <Notice
             title={`Aucun compte de l’équipe ${name} pour l’instant`}
-            text={`La liste arrive de ${name} quand la clé de l’API CRM est posée, par le propriétaire, dans Réglages › Plateformes.`}
+            text="Elle arrive quand le propriétaire pose la clé dans Réglages › Plateformes."
           />
         ) : null}
 

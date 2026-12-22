@@ -83,8 +83,7 @@ export function MyInvoicesPage({
               older="Les factures plus anciennes n’ont pas pu être lues : réessaie dans un instant."
               since={mine?.joinedOn ?? null}
               none={{
-                whisper: 'Pas encore de facture.',
-                text: 'Elle arrive avec ton premier relevé validé, une fois ton dossier rempli.',
+                whisper: 'Remplis ton dossier pour recevoir ta première facture.',
                 action: (
                   <Link to="/moi/dossier" className="nv-btn nv-btn--soft">
                     Ouvrir mon dossier

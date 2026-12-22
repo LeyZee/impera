@@ -122,7 +122,7 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
           <SecuritySection extensionLinks={user.role === 'creator' ? 'none' : 'copilot'} />
         ) : (
           // In a view (EQ-19) nothing of the member's sign-in is read: neither his devices, his keys nor his codes.
-          <Empty plate title="Sa sécurité ne se montre pas">
+          <Empty plate title="Sa sécurité ne se montre pas.">
             Les appareils, les clés d’accès et les codes de secours de {user.name} ne s’ouvrent jamais en «
             Voir comme ».
           </Empty>

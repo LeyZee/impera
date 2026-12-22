@@ -507,7 +507,7 @@ describe('Faire mon rapport', () => {
     served.rules = null;
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Faire mon rapport' }));
-    expect(await screen.findByText('Pas encore de règles de paie')).toBeTruthy();
+    expect(await screen.findByText('Pas encore de règles de paie.')).toBeTruthy();
     expect(screen.queryByLabelText('Ce que tu as généré')).toBeNull();
   });
 });

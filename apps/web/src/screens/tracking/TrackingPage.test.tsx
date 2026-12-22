@@ -283,7 +283,7 @@ describe('TrackingPage', () => {
   it('sends to Créatrices when there is no creator yet, with no developer command', async () => {
     serve({ creators: { status: 200, body: { creators: [] } } });
     renderPage();
-    expect(await screen.findByText('Aucune créatrice pour l’instant')).toBeDefined();
+    expect(await screen.findByText('Aucune créatrice pour l’instant.')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
     expect(screen.queryByText(/pnpm/u)).toBeNull();
   });
@@ -291,8 +291,8 @@ describe('TrackingPage', () => {
   it('never sends a team member to Créatrices, which is not in his rail', async () => {
     serve({ creators: { status: 200, body: { creators: [] } } });
     renderPage('/suivi', true, false);
-    expect(await screen.findByText('Rien pour toi pour l’instant')).toBeDefined();
-    expect(screen.queryByText('Aucune créatrice pour l’instant')).toBeNull();
+    expect(await screen.findByText('Rien pour toi pour l’instant.')).toBeDefined();
+    expect(screen.queryByText('Aucune créatrice pour l’instant.')).toBeNull();
     expect(document.querySelector('a[href="/creatrices"]')).toBeNull();
   });
 

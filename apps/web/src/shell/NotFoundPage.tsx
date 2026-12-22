@@ -20,15 +20,13 @@ export function NotFoundPage(): JSX.Element {
       <Empty
         plate
         className="nv-notfound"
-        title="Cette page n’existe pas"
+        title="L’adresse est mal écrite, ou la page a changé de place."
         action={
           <Link to={home} className="nv-btn nv-btn--soft">
             Retour : {sectionLabel(home)}
           </Link>
         }
-      >
-        L’adresse est peut-être mal écrite, ou la page a changé de place.
-      </Empty>
+      />
     </Page>
   );
 }

@@ -197,9 +197,7 @@ function ProfileMissing({
         icon="document"
         whisper={self ? 'Ton dossier est vide.' : `${name} n’a pas encore rempli son dossier.`}
         text={
-          self
-            ? 'Il donne le nom et l’adresse que tes factures imprimeront : aucune facture ne part en ton nom sans lui.'
-            : 'Aucune facture ne part en son nom sans lui. Il le remplit depuis son espace, dans Moi.'
+          self ? 'Sans lui, aucune facture ne part en ton nom.' : 'Il le remplit depuis son espace, dans Moi.'
         }
       />
       {self ? (

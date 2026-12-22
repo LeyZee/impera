@@ -136,18 +136,15 @@ export function AnswerPage({
         canAddCreator ? (
           <Empty
             plate
-            title="Aucune créatrice pour l’instant"
+            title="Aucune créatrice pour l’instant."
             action={
               <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
                 Aller à Créatrices
               </Link>
             }
-          >
-            Ajoute ta première créatrice : ses fans qui attendent arriveront ici dès que sa session Reveal
-            sera reliée.
-          </Empty>
+          />
         ) : (
-          <Empty plate icon={<Icon name="message" size={20} />} title="Rien pour toi pour l’instant">
+          <Empty plate icon={<Icon name="message" size={20} />} title="Rien pour toi pour l’instant.">
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )

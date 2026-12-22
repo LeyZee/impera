@@ -176,7 +176,6 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
           <Panel className="nv-enter">
             <Empty
               whisper="Ton premier relevé arrive avec ton premier rapport validé."
-              text="Chaque rapport de fin de shift que l’agence valide compte ici, compte par compte, de tes ventes à ce que tu touches."
               action={
                 <Link to="/planning" className="nv-btn nv-btn--soft">
                   Voir mon planning
@@ -242,7 +241,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
               <Panel className="nv-enter">
                 <Empty
                   whisper="Pas encore de relevé sur cette quinzaine."
-                  text="Il se calcule dès que l’agence valide un de tes rapports de fin de shift."
+                  text="Il arrive avec ton premier rapport validé."
                 />
               </Panel>
             )

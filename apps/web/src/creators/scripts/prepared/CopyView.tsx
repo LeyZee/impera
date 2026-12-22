@@ -45,8 +45,8 @@ export function CopyView({
   return (
     <div className="se-copy-list">
       {ready.length === 0 ? (
-        <Empty plate icon={<Icon name="document" size={20} />} title="Rien à recopier">
-          Un script passe ici quand rien ne lui manque et que tu le dis « Prêt à copier dans Reveal ».
+        <Empty plate icon={<Icon name="document" size={20} />} title="Rien à recopier.">
+          Un script arrive ici dès que tu le dis prêt.
         </Empty>
       ) : (
         ready.map((view) => (

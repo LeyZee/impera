@@ -357,7 +357,7 @@ describe('Commissions › Factures', () => {
     team = { members: [THEO] };
     years = new Map();
     renderPage();
-    expect(await screen.findByText('Pas encore de facture.')).toBeTruthy();
+    expect(await screen.findByText('Remplis ton dossier pour recevoir ta première facture.')).toBeTruthy();
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Plus anciennes' })).toBeNull();
     });
@@ -368,10 +368,7 @@ describe('Commissions › Factures', () => {
     years = new Map();
     renderPage();
     // A sentence for him, not a notice on how the list reads (CHA-18); the way back further stays.
-    expect(await screen.findByText('Pas encore de facture.')).toBeTruthy();
-    expect(
-      screen.getByText('Elle arrive avec ton premier relevé validé, une fois ton dossier rempli.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Remplis ton dossier pour recevoir ta première facture.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ouvrir mon dossier' }).getAttribute('href')).toBe(
       '/moi/dossier',
     );

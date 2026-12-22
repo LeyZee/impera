@@ -8,12 +8,25 @@ import { useOnline } from '@/pwa/online';
  * nothing there yet (`Empty`), the server silent (`Failure`), the content on its way (`Skeleton`).
  */
 
+/** What an empty state says besides its sentence: the gesture that fills it, or one line when the reader has none. */
+type EmptyRest =
+  | {
+      /** The gesture that fills it: one button or link, soft unless it is the screen's only gesture. */
+      action?: ReactNode;
+      children?: undefined;
+    }
+  | {
+      action?: undefined;
+      /** What brings it, short, when the reader cannot fill it himself (« Ton responsable les pose. »). */
+      children?: ReactNode;
+    };
+
 /**
- * Nothing here yet (COH-04, Nuit pro): an icon of the dictionary, one sentence, at most one line under it, one soft button
- * (`nv-btn nv-btn--soft`, a link or a button). On a card of its own with `plate`, inside the card it stands in for
- * otherwise.
- * The icon goes where the empty state holds the screen or a pane (an empty reading pane of Messages takes `message`);
- * none for a line inside a card that holds something else.
+ * Nothing here yet (COH-04, Nuit pro, avis d'agence of 21/12): one sentence, and the gesture that fills it. A second
+ * line only when the reader has no gesture to make; the type refuses both at once. On a card of its own with `plate`,
+ * inside the card it stands in for otherwise.
+ * The icon goes where the empty state holds the screen or a pane; on its own card it stands on the unlit shore of
+ * « Le canal » (docs/design/nuit-pro.md). None for a line inside a card that holds something else.
  */
 export function Empty({
   title,
@@ -25,23 +38,20 @@ export function Empty({
 }: {
   /** The sentence: what is not there, said calmly (« Pas encore de facture. »). */
   title: ReactNode;
-  /** One line: what brings it, or what to do. */
-  children?: ReactNode;
-  /** One soft button, never a neon one: the screen keeps its own neon. */
-  action?: ReactNode;
-  /** An icon of the dictionary above the sentence (`<Icon name=… size={20} />`): no picture (Nuit pro, ADR 0179). */
+  /** An icon of the dictionary (`<Icon name=… size={20} />`): no picture (Nuit pro, ADR 0179). */
   icon?: ReactNode;
   /** On a card of its own, when nothing else on the screen holds it. */
   plate?: boolean;
   className?: string;
-}): JSX.Element {
+} & EmptyRest): JSX.Element {
   // On a card of its own, the sentence is the card's heading; inside another card, a line of it.
   const Title = plate ? 'h2' : 'p';
   const body = (
     <div className={cn('nv-empty', plate ? undefined : className)}>
       {icon === undefined ? null : (
-        <span className="nv-empty__icon" aria-hidden="true">
-          {icon}
+        <span className={cn('nv-empty__icon', plate && 'nv-empty__icon--shore')} aria-hidden="true">
+          <span>{icon}</span>
+          {plate ? <span className="nv-empty__echo">{icon}</span> : null}
         </span>
       )}
       <Title className="nv-empty__title">{title}</Title>

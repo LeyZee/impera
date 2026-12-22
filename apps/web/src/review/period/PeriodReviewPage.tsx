@@ -793,8 +793,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
   } else if (review === undefined) {
     content = (
       <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
-        Il lit tes conversations de la période, une fois qu’elles sont arrivées dans Impera. Rien à faire
-        d’ici là.
+        Il arrive seul, une fois tes conversations dans Impera.
       </Empty>
     );
   } else {

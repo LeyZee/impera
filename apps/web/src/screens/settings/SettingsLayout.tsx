@@ -217,15 +217,13 @@ export function SettingsNotFound(): JSX.Element {
     <Empty
       plate
       className="nv-notfound"
-      title="Cette page n’existe pas"
+      title="L’adresse est mal écrite, ou la page a changé de place."
       action={
         <Link to="/reglages" className="nv-btn nv-btn--soft">
           Retour : Réglages
         </Link>
       }
-    >
-      L’adresse est peut-être mal écrite, ou la page a changé de place.
-    </Empty>
+    />
   );
 }
 

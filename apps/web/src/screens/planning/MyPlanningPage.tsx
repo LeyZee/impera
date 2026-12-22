@@ -635,8 +635,8 @@ function Week({
     return (
       <div className="sc-mine nv-swap" key={days[0]}>
         {leaves}
-        <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun shift cette semaine">
-          Ton responsable te place sur le planning : tes shifts s’afficheront ici dès qu’ils sont posés.
+        <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun shift cette semaine.">
+          Ton responsable les pose, ils apparaîtront ici.
         </Empty>
         {following}
       </div>

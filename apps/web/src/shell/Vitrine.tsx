@@ -4,13 +4,13 @@ import { useState, type JSX } from 'react';
 import { AppearanceChoice } from './AppearanceChoice';
 import { Avatar } from './Avatar';
 import { EditorBar, type EditorState } from './EditorBar';
-import { Empty } from './Empty';
 import { Icon } from './Icon';
 import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
 import { Switch } from './Switch';
 import { Quay } from './figures/quay/Quay';
 import { ICONS, type IconName } from './icons';
+import { Empty } from './states';
 
 import './vitrine.css';
 
@@ -153,15 +153,15 @@ export function Vitrine(): JSX.Element {
         </h2>
         <div className="dsv-frame">
           <Empty
-            icon="photo"
+            icon={<Icon name="photo" size={20} />}
+            plate
+            title="Aucun média cette semaine."
             action={
               <button type="button" className="nv-btn">
                 Déposer un média
               </button>
             }
-          >
-            Aucun média cette semaine. Dépose le premier pour remplir le coffre.
-          </Empty>
+          />
         </div>
       </section>
 

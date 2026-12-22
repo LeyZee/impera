@@ -108,8 +108,8 @@ export function MyLinksPage(): JSX.Element {
           </ul>
         )
       ) : links.length === 0 ? (
-        <Empty plate icon={<Icon name="link" size={20} />} title="Pas encore de lien">
-          Ton agence n’a pas encore placé de lien pour toi. Dès qu’elle le fait, il apparaît ici.
+        <Empty plate icon={<Icon name="link" size={20} />} title="Pas encore de lien.">
+          Ton agence les place, ils apparaîtront ici.
         </Empty>
       ) : (
         <ul className="my-links">

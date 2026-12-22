@@ -1754,7 +1754,8 @@
 
 /* ── An empty state on a card of its own (`Empty plate`): the card the height of its words ── */
 .nv-empty-plate {
-  justify-content: center;
+  align-self: start;
+  width: 100%;
 }
 
 /* ── A page that leads nowhere: a card the height of its words, under a compass (CRE-35) ── */

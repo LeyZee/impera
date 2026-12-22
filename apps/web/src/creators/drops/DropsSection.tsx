@@ -50,9 +50,8 @@ export function DropsSection({
     const rows = herDrops(content.data);
     if (rows.length === 0)
       return (
-        <Empty plate icon={<Icon name="photo" size={20} />} title="Aucun dépôt">
-          Quand {creatorName} dépose une séance, une story ou une relance depuis son téléphone, elle arrive
-          ici avec ses médias et leurs descriptions. Ses scripts ont leur onglet.
+        <Empty plate icon={<Icon name="photo" size={20} />} title="Aucun dépôt.">
+          Ce que {creatorName} dépose depuis son téléphone arrive ici.
         </Empty>
       );
     const first = rows.find((row) => row.standing === 'to_publish');

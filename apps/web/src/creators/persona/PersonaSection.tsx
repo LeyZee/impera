@@ -141,7 +141,7 @@ export function PersonaSection({
       <section className="ps-page" aria-busy={load.kind === 'loading'}>
         {load.kind === 'forbidden' ? (
           <Empty title="Sa fiche complète ne t’est pas ouverte." plate>
-            Elle est réservée au propriétaire et aux managers actifs.
+            Seuls le propriétaire et les managers actifs la lisent.
           </Empty>
         ) : load.kind === 'failed' ? (
           <Failure onRetry={reload} />
