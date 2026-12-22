@@ -52,6 +52,7 @@ import { useWaiting } from '@/screens/fans/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { StructuresView } from '@/scripts/StructuresPage';
 import { useCreatorSetups } from '@/setup/api';
+import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, SubNav } from '@/shell/layout';
 import { creatorSheetTitle } from '@/shell/nav';
@@ -599,7 +600,12 @@ export function CreatorsPage({
               Créatrices
             </Link>
           }
-          title={current.displayName}
+          title={
+            <span className="cr-sheet-name">
+              <Avatar kind="creator" name={current.displayName} size={48} tint={current.tint ?? null} />
+              {current.displayName}
+            </span>
+          }
           // Her AI's switch (ADR 0148 § 1) next to her name, on every tab of her sheet: the same setting as the
           // Dashboard's control (avis Design, 19/11: in the header, not as a card of the tab).
           actions={showForm ? undefined : <CreatorAgentSwitch creator={current} user={user} />}

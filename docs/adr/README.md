@@ -205,3 +205,4 @@ Date : AAAA-MM-JJ
 | 0196 | Vente active : les portes de prudence deviennent un score de moment réglé par l'agence, les portes dures ne bougent pas | proposed (précise 0098 § 12, 0103 § 11) |
 | 0198 | La mémoire par fan de Lyah : un souvenir par soirée, les sujets à reprendre, puis « Notre histoire » et la même personne sur plusieurs plateformes | proposed (précise 0003, 0085) |
 | 0199 | Les médias du fan vus par Lyah : lus sur la plateforme, décrits par la vision, derrière un interrupteur par créatrice | proposed (précise 0113) |
+| 0200 | Une seule page par créatrice (l'Aperçu de sa fiche), et un Dashboard à part pour le manager | proposed (précise 0078, 0134 § 3, 0149, 0188 ; numéro provisoire) |

@@ -1,0 +1,9 @@
+/* Lyah's name wherever she heads a card or a line: violet, Instrument Serif italic (« Le canal », 21/12). */
+.lyah-name {
+  font-family: var(--nv-font-serif);
+  font-size: var(--lyah-name, var(--nv-text-title-1));
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--nv-agent);
+}
