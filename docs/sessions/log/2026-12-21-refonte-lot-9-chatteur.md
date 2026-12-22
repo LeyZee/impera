@@ -12,6 +12,8 @@ Fait :
 - Retouches de Design : le choix du planning est un segment commun et l'en-tête ne bouge plus d'une vue à l'autre ; chaque membre a sa teinte dans la grille ; « Mon bilan » s'aligne sur ses voisins tant qu'il est vide ; records sans pastille ; refus des notifications dans un `nv-note`.
 - Aujourd'hui en poste : « À qui parler » au gabarit des autres cartes, et l'écran dit « Messages », le nom du menu, plus « Suivi ».
 
+- Exports au téléphone : « Préparer le récapitulatif » n'est plus écrasé (la largeur pleine d'un champ jouait sur la hauteur).
+
 Pas fait : l'atelier et Lyah › Aperçu (fil « Appliquer l'avis d'agence »).
 
 Découvertes : l'icône de téléphone de « Dans mon téléphone » est dessinée à la main, le dictionnaire n'a que l'appel.
