@@ -7,7 +7,7 @@ import { updatedAt } from './columns';
 const currentUser: SQL = sql`nullif(current_setting('app.user_id', true), '')`;
 
 /**
- * What an account opens (ADR 0200): one row per screen and day, with a number. The screen is its route's pattern, from
+ * What an account opens (ADR 0201): one row per screen and day, with a number. The screen is its route's pattern, from
  * a closed list the contract holds (`COUNTED_SCREENS`), never an address with an id. Each account reads and writes its
  * own rows only; no job reads them.
  */
@@ -33,7 +33,7 @@ export const screenOpens = pgTable(
   ],
 );
 
-/** Whether an account's screens are counted (ADR 0200 § 4); no row means yes. */
+/** Whether an account's screens are counted (ADR 0201 § 4); no row means yes. */
 export const screenUsageSettings = pgTable(
   'screen_usage_settings',
   {

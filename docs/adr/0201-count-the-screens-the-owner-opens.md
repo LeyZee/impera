@@ -1,4 +1,4 @@
-# 0200. Compter les écrans que le propriétaire ouvre, pour décider quoi cacher
+# 0201. Compter les écrans que le propriétaire ouvre, pour décider quoi cacher
 
 Statut : proposed (numéro provisoire, à confirmer par Bilan ; demande de Charles le 21/12/2026, avis d'agence, point 2 ; cadre accepté par Sécurité le 21/12/2026)
 Date : 2026-12-21

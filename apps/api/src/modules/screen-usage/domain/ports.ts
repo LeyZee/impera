@@ -1,6 +1,6 @@
 import type { CountedScreen, ScreenUsage } from '@impera/contracts';
 
-/** What an account opens (ADR 0200): its own, read and written in its own account only. `today` is `YYYY-MM-DD`. */
+/** What an account opens (ADR 0201): its own, read and written in its own account only. `today` is `YYYY-MM-DD`. */
 export interface ScreenUsageStore {
   /** Counts one opening today. Nothing is written when the account turned the counting off. */
   count(userId: string, screen: CountedScreen, today: string): Promise<void>;

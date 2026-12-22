@@ -306,7 +306,7 @@ export function SecurityPage({ userId }: { userId: string }): JSX.Element {
       <SecuritySection ownerId={userId} extensionLinks="watch" />
       {/* How long a view of a member's screen lasts (EQ-19): the owner's choice. */}
       <ViewDurationPanel />
-      {/* What he opens and what he never does (ADR 0200): read by him alone. */}
+      {/* What he opens and what he never does (ADR 0201): read by him alone. */}
       <ScreenUsagePanel />
     </div>
   );

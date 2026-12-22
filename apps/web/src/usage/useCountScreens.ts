@@ -10,7 +10,7 @@ import { countedScreen } from './screens';
 const counts = (user: Me): boolean => user.role === 'owner' && user.viewAs === null;
 
 /**
- * Counts each screen the owner opens (ADR 0200), once it is there. Only the route's pattern leaves the page, never the
+ * Counts each screen the owner opens (ADR 0201), once it is there. Only the route's pattern leaves the page, never the
  * address. A filter or a tab kept in the address opens no other screen. A failure is silent: it holds nothing back.
  */
 export function useCountScreens(user: Me): void {

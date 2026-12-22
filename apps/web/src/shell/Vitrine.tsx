@@ -217,7 +217,7 @@ export function Vitrine(): JSX.Element {
             before={MONTH_BEFORE}
             format={(total) => String(total)}
             names={{ now: 'ce mois', before: 'le mois d’avant' }}
-            axis={['Jour 1', 'Jour 14']}
+            axis={tone === 'neon' ? ['Jour 1', 'Jour 14'] : ['Jour 1', 'Jour 5', 'Jour 10', 'Jour 14']}
           >
             <p className="dsv-sample" data-size="metric">
               470

@@ -4,10 +4,10 @@ import { useState, type JSX } from 'react';
 import { Segment } from '../persona/fields';
 
 import { useNow } from '@/scheduling/useNow';
+import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import { PeriodBar } from '@/screens/dashboard/agency/PeriodBar';
 import { ofUnit, type AgencySelection } from '@/screens/dashboard/agency/period';
 import { againstWords, periodWord, quayMoney, todayOf } from '@/screens/dashboard/agency/quay-money';
-import { euros } from '@/screens/dashboard/agency/view';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Quay } from '@/shell/figures/quay/Quay';
@@ -35,14 +35,15 @@ export function HerMonth({
   const now = useNow();
   const [choosing, setChoosing] = useState(false);
   const { steps, before, names, axis, label } = quayMoney(insights, now);
-  const figure = euros(insights.totals.current.revenueMinor);
+  // To the euro, as every figure of the page; « Le détail de l’argent » keeps the cents.
+  const figure = wholeEuros(insights.totals.current.revenueMinor);
   const today = todayOf(insights);
   const against = againstWords(insights);
   const units: { value: Unit; label: string }[] =
     selection.unit === 'custom' ? [...UNITS, { value: 'custom', label: 'Dates' }] : [...UNITS];
   return (
     <section className="ap-month" aria-label="Son chiffre d’affaires">
-      <Quay label={label} steps={steps} before={before} format={euros} names={names} axis={axis}>
+      <Quay label={label} steps={steps} before={before} format={wholeEuros} names={names} axis={axis}>
         <div className="ap-month__words">
           <p className="ap-month__what">
             Son chiffre d’affaires<span className="ap-month__when">, {names.now}</span>
@@ -53,7 +54,7 @@ export function HerMonth({
           <p className="ap-month__gap">
             {today === null ? null : (
               <span>
-                <b>{today > 0 ? `+${euros(today)}` : euros(today)}</b> aujourd’hui
+                <b>{today > 0 ? `+${wholeEuros(today)}` : wholeEuros(today)}</b> aujourd’hui
                 {against === null ? null : <span className="ap-month__comma">, </span>}
               </span>
             )}
@@ -124,7 +125,7 @@ export function NoSaleYet({
         label="Pas encore de vente"
         steps={[]}
         before={null}
-        format={euros}
+        format={wholeEuros}
         names={{ now: '', before: '' }}
         axis={
           setup === null

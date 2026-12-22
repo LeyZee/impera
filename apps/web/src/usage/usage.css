@@ -1,4 +1,4 @@
-/* « Les écrans que tu ouvres » (ADR 0200), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
+/* « Tes écrans ouverts » (ADR 0201), Réglages › Sécurité: plain lists, tokens only (Nuit pro, ADR 0179). */
 .scru-body {
   display: flex;
   flex-direction: column;
@@ -14,10 +14,6 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
-}
-.scru-text--warn {
-  color: var(--nv-warning);
-  font-weight: 600;
 }
 .scru-switch {
   display: inline-flex;
@@ -56,7 +52,19 @@
   align-items: center;
   gap: var(--nv-space-2);
 }
-/* The folds start where the text does; the brick's own inset is for a fold in a plate of its own. */
+/* On a phone the question takes its line, and its two answers stay side by side under it. */
+@media (max-width: 720px) {
+  .scru-ask > span {
+    flex-basis: 100%;
+  }
+}
+/* The folds' words start where the text does; under the pointer, the brick's fill runs past them on both sides. */
+.scru-body > .nv-disclosure {
+  margin-inline: calc(-1 * var(--nv-space-3));
+}
 .scru-body > .nv-disclosure > summary {
-  padding-inline: 0;
+  padding-inline: var(--nv-space-3);
+}
+.scru-body > .nv-disclosure > .nv-disclosure__body {
+  padding-inline: var(--nv-space-3);
 }

@@ -82,7 +82,7 @@ const MODULE_DEPENDENCIES = {
   'weekly-review': [],
   // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
   inbox: [],
-  // ADR 0200: what the owner opens, counted by screen and day; a leaf.
+  // ADR 0201: what the owner opens, counted by screen and day; a leaf.
   'screen-usage': [],
 };
 

@@ -15,13 +15,11 @@ import { readoutNext, readoutStep, useReadoutRelease } from '../readout';
 import { useFloatingTip, type TipContent } from '../tip';
 
 import {
-  QUAY_FOOT,
   QUAY_PHONE,
   QUAY_SHAPES,
   QUAY_SIGNS,
   quayDrawing,
   quayStreaks,
-  stretched,
   type QuayDrawing,
   type QuayShape,
   type QuaySignShape,
@@ -45,21 +43,22 @@ export interface QuayProps {
   /** The running totals of the period compared, step for step; null when there is nothing to compare. */
   readonly before: readonly number[] | null;
   readonly format: (total: number) => string;
-  /** The period read, then the one compared, under the water and in the tip. */
+  /** The period read, then the one compared, in the tip, and under the water when there are two curves. */
   readonly names: { readonly now: string; readonly before: string };
-  /** What the axis writes, from its left edge to its right one; the screen's words (days, nights, hours). */
+  /** What the axis writes, evenly from its left edge to its right one; the screen's words (days, nights, hours). */
   readonly axis: readonly string[];
   /** Red for the money; violet for what Lyah sold. */
   readonly tone?: 'neon' | 'agent';
   /** On a phone: a card among the others, or the head of the page from edge to edge. */
   readonly phone?: 'card' | 'bleed';
-  /** Its card may be taller than the scene (a longer card beside it): the scene takes the height left. */
-  readonly fill?: boolean;
   /** More lines for the step read, under its total. */
   readonly more?: (index: number) => readonly (readonly [string, string])[];
   /** The figure and its words, in ink, over the sky and never crossed by the curve. */
   readonly children: ReactNode;
 }
+
+/** Half of the mark that says which step is read, and a pixel. */
+const MARK_ROOM = 7;
 
 /**
  * « Le canal » (direction chosen by Charles, 21/12): the one lit place of a screen. The period's running total is a
@@ -75,18 +74,16 @@ export function Quay({
   axis,
   tone = 'neon',
   phone = 'card',
-  fill = false,
   more,
   children,
 }: QuayProps): JSX.Element {
   const box = useRef<HTMLElement>(null);
   const plot = useRef<HTMLDivElement>(null);
-  const { width, height } = useSize(box);
+  const width = useWidth(box);
   const [at, setAt] = useState<number | null>(null);
   const tip = useFloatingTip();
   const narrow = width < QUAY_PHONE;
-  const base = QUAY_SHAPES[narrow ? phone : 'wide'];
-  const shape = fill && !narrow ? stretched(base, height) : base;
+  const shape = QUAY_SHAPES[narrow ? phone : 'wide'];
   const drawing = quayDrawing(
     steps.map((step) => step.total),
     before,
@@ -136,6 +133,8 @@ export function Quay({
     read(null);
   });
   const point = at === null ? undefined : drawing.points[at];
+  // One curve needs no legend: the title names it.
+  const compared = drawing.lit && drawing.before !== null;
   const reach = shape.shore - shape.rise - 24;
   return (
     <figure
@@ -144,14 +143,10 @@ export function Quay({
       data-tone={tone}
       data-phone={phone}
       data-lit={drawing.lit}
-      {...(fill ? { 'data-fill': '' } : {})}
-      style={{
-        '--_scene': `${String(shape.scene)}px`,
-        // What the card must hold at least: past it, the scene follows the card and never pushes it.
-        '--_least': `${String(base.scene + QUAY_FOOT)}px`,
-      }}
+      style={{ '--_scene': `${String(shape.scene)}px` }}
     >
       <QuayScene width={width} shape={shape} line={drawing.line} before={drawing.before} lit={drawing.lit} />
+      <div className="quay__deep" />
       <div className="quay__words">{children}</div>
       <div
         className="quay__plot"
@@ -179,17 +174,21 @@ export function Quay({
         <span
           className="quay__mark"
           aria-hidden="true"
-          style={{ left: point.x, top: point.y, height: shape.shore - point.y }}
+          style={{
+            // Whole at both edges: the first step and the last stand on the picture's sides.
+            left: Math.min(width - MARK_ROOM, Math.max(MARK_ROOM, point.x)),
+            top: point.y,
+            height: shape.shore - point.y,
+          }}
         />
       )}
-      <figcaption className="quay__foot" aria-hidden="true">
+      <figcaption className="quay__foot" data-lines={compared && axis.length > 2 ? 2 : 1} aria-hidden="true">
         <span className="quay__axis">
           {axis.map((word, i) => (
             <span key={`${String(i)}-${word}`}>{word}</span>
           ))}
         </span>
-        {/* One curve needs no key: the figure above it says what it is (Design, 22/12). */}
-        {drawing.lit && drawing.before !== null ? (
+        {compared ? (
           <span className="quay__keys">
             <span className="quay__key">{names.now}</span>
             <span className="quay__key quay__key--before">{names.before}</span>
@@ -201,23 +200,21 @@ export function Quay({
   );
 }
 
-/** The size the scene is drawn for: its box's own. */
-function useSize(box: RefObject<HTMLElement | null>): { readonly width: number; readonly height: number } {
-  const [size, setSize] = useState({ width: 824, height: 0 });
+/** The width the scene is drawn for: its box's own. */
+function useWidth(box: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(824);
   useEffect(() => {
     const element = box.current;
     if (element === null) return undefined;
     const observer = new ResizeObserver(() => {
-      const { clientWidth: width, clientHeight: height } = element;
-      if (width > 0)
-        setSize((was) => (was.width === width && was.height === height ? was : { width, height }));
+      if (element.clientWidth > 0) setWidth(element.clientWidth);
     });
     observer.observe(element);
     return () => {
       observer.disconnect();
     };
   }, [box]);
-  return size;
+  return width;
 }
 
 /**
@@ -226,7 +223,7 @@ function useSize(box: RefObject<HTMLElement | null>): { readonly width: number; 
  */
 export function QuaySign({ name, children }: { name: string; children: ReactNode }): JSX.Element {
   const box = useRef<HTMLElement>(null);
-  const { width } = useSize(box);
+  const width = useWidth(box);
   const shape = QUAY_SIGNS[width < QUAY_PHONE ? 'phone' : 'wide'];
   return (
     <section
@@ -356,7 +353,7 @@ const QuayScene = memo(function QuayScene({
           />
         ))}
       </g>
-      <path className="quay__shore" d={`M0 ${String(shore)}H${String(width)}`} />
+      {lit ? <path className="quay__shore" d={`M0 ${String(shore)}H${String(width)}`} /> : null}
       {before === null ? null : <path className="quay__before" d={before} />}
       {lit ? (
         <g className="quay__light">

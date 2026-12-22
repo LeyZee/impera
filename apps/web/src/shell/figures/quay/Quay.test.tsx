@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Quay, type QuayProps } from './Quay';
+import { Quay, QuaySign, type QuayProps } from './Quay';
 
 afterEach(cleanup);
 
@@ -34,10 +34,23 @@ describe('Quay', () => {
     expect(tip.textContent).not.toContain('2 mai');
   });
 
-  it('has a legend only when two curves are to be told apart', () => {
-    render(<Quay {...PROPS} before={null} />);
+  it('keeps the mark of the last step whole, off the right edge', () => {
+    const { container } = render(<Quay {...PROPS} />);
+    fireEvent.keyDown(screen.getByRole('img', { name: PROPS.label }), { key: 'End' });
+    expect(container.querySelector<HTMLElement>('.quay__mark')?.style.left).toBe('817px');
+  });
+
+  it('writes a legend for two curves, none for one', () => {
+    const { rerender } = render(<Quay {...PROPS} />);
+    expect(screen.getByText('avril')).toBeTruthy();
+    rerender(<Quay {...PROPS} before={null} />);
     expect(screen.queryByText('avril')).toBeNull();
     expect(screen.queryByText('mai')).toBeNull();
+  });
+
+  it('gives the legend a line of its own under more than two dates', () => {
+    const { container } = render(<Quay {...PROPS} axis={['1er mai', '2 mai', '3 mai']} />);
+    expect(container.querySelector('.quay__foot')?.getAttribute('data-lines')).toBe('2');
   });
 
   it('stays out and silent before the first sale: only the axis is written, nothing to read', () => {
@@ -46,7 +59,23 @@ describe('Quay', () => {
       <Quay {...PROPS} label="Aucune vente" steps={steps} axis={['1er mai']} before={null} />,
     );
     expect(container.querySelector('.quay')?.getAttribute('data-lit')).toBe('false');
+    // One line, not two: the tube out takes the shore's place.
+    expect(container.querySelector('.quay__shore')).toBeNull();
     expect(screen.getByRole('img', { name: 'Aucune vente' }).hasAttribute('tabindex')).toBe(false);
     expect(screen.queryByText('mai')).toBeNull();
+  });
+});
+
+describe('QuaySign', () => {
+  it('lights a name in place of a curve and gives it back on the water, what is said of it beside', () => {
+    const { container } = render(
+      <QuaySign name="Lyah">
+        <p>Pas encore de nuit.</p>
+      </QuaySign>,
+    );
+    expect(screen.getByRole('region', { name: 'Lyah' }).textContent).toContain('Pas encore de nuit.');
+    expect(container.querySelector('.quay__sign--lit')?.textContent).toBe('Lyah');
+    expect(container.querySelector('.quay__sign--mirror')?.textContent).toBe('Lyah');
+    expect(container.querySelector('.quay__before')).toBeNull();
   });
 });

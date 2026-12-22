@@ -17,21 +17,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 100%;
   margin: 0;
   overflow: hidden;
   border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
-}
-/* In a taller card the scene follows its height and never holds it: the card may shrink again. */
-.quay[data-fill] {
-  min-height: var(--_least);
-}
-.quay[data-fill] > .quay__scene {
-  position: absolute;
-  inset: 0 0 auto;
-}
-.quay[data-fill] > .quay__foot {
-  margin-top: auto;
 }
 .quay[data-tone='agent'] {
   --_glow: #7a4dff;
@@ -39,6 +29,8 @@
   --_core: #f3eeff;
   --_sky-low: #170b38;
   --_water-top: #1b0c44;
+  --_shore: rgba(178, 160, 255, 0.35);
+  --_words: #cfc9dd;
 }
 /* The card's line, over the picture: the light does not eat it. */
 .quay::after {
@@ -51,6 +43,12 @@
 }
 .quay__scene {
   display: block;
+  flex: none;
+}
+/* Beside a taller card, the water goes on down to the dates: the picture fills its card. */
+.quay__deep {
+  flex: 1;
+  background: var(--_water-low);
 }
 .quay__sky-top {
   stop-color: var(--_sky-top);
@@ -169,6 +167,8 @@
   --_sky-low: #e6dbff;
   --_water-top: #cdbdf6;
   --_water-low: #ece4ff;
+  --_shore: rgba(60, 30, 130, 0.28);
+  --_words: #473b63;
 }
 [data-theme='light'] .quay__core,
 [data-theme='light'] .quay__halo--far {
@@ -255,9 +255,9 @@
   position: relative;
   display: flex;
   flex: none;
-  height: 40px;
   align-items: center;
   justify-content: center;
+  height: 40px;
   padding: 0 var(--nv-space-8);
   font-size: var(--nv-text-footnote);
   font-variant-numeric: tabular-nums;
@@ -269,6 +269,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+/* More dates than the two ends, and a legend: each has its own line. */
+.quay__foot[data-lines='2'] {
+  align-items: flex-end;
+  height: 72px;
+  padding-bottom: var(--nv-space-3);
+}
+.quay__foot[data-lines='2'] > .quay__axis {
+  bottom: auto;
+  height: 40px;
 }
 .quay__keys {
   display: flex;
