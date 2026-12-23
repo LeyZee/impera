@@ -227,33 +227,51 @@ export async function composeTurn(
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
 }
 
-/** Whether anything decided by code leads her answer on this turn: then her brief is followed as it is written. */
-function ledByCode(decided: DecidedTurn): boolean {
-  const { sexting } = decided;
-  return (
-    decided.care ||
-    decided.trap.isTrap ||
-    decided.customOrder !== undefined ||
-    decided.objectionReply !== undefined ||
-    decided.scriptStep !== undefined ||
-    decided.waitingStep !== undefined ||
-    decided.saleTrouble !== undefined ||
-    decided.offerRefused !== undefined ||
-    decided.meeting !== undefined ||
-    decided.fantasy !== undefined ||
-    decided.doubt !== null ||
-    decided.teases !== null ||
-    decided.farewell !== null ||
-    decided.opening.notch !== null ||
-    decided.asking ||
-    decided.complaint ||
-    decided.moreTonight ||
+const neutral = (): boolean => false;
+
+/**
+ * What each decision of the turn means for her voice (`VOICE_LEADS`): true, code leads her answer and she keeps the
+ * prepared brief. Every field is named here, so a decision added later does not compile until it is sorted.
+ */
+const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = {
+  care: ({ care }) => care,
+  trap: ({ trap }) => trap.isTrap,
+  noExplicit: ({ noExplicit }) => noExplicit,
+  customOrder: ({ customOrder }) => customOrder !== undefined,
+  objectionReply: ({ objectionReply }) => objectionReply !== undefined,
+  scriptStep: ({ scriptStep }) => scriptStep !== undefined,
+  waitingStep: ({ waitingStep }) => waitingStep !== undefined,
+  saleTrouble: ({ saleTrouble }) => saleTrouble !== undefined,
+  offerRefused: ({ offerRefused }) => offerRefused !== undefined,
+  meeting: ({ meeting }) => meeting !== undefined,
+  fantasy: ({ fantasy }) => fantasy !== undefined,
+  doubt: ({ doubt }) => doubt !== null,
+  teases: ({ teases }) => teases !== null,
+  farewell: ({ farewell }) => farewell !== null,
+  opening: ({ opening }) => opening.notch !== null,
+  asking: ({ asking }) => asking,
+  complaint: ({ complaint }) => complaint,
+  moreTonight: ({ moreTonight }) => moreTonight,
+  sexting: ({ sexting }) =>
     sexting.register !== null ||
     sexting.running !== null ||
     sexting.sexualTurn ||
     sexting.inAction ||
-    sexting.inPlay
-  );
+    sexting.inPlay,
+  // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
+  ageDeclared: neutral,
+  ageConfirmed: neutral,
+  sexualization: neutral,
+  customOrderKept: neutral,
+  moment: neutral,
+  scripts: neutral,
+  desire: neutral,
+  worn: neutral,
+  voiceBrief: neutral,
+};
+
+function ledByCode(decided: DecidedTurn): boolean {
+  return Object.values(LEADS_HER).some((leads) => leads(decided));
 }
 
 /** His media carry a safety flag: a human takes over, nothing was written and nothing was called. */
