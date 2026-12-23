@@ -17,13 +17,29 @@ export function debounceFor(persona?: { readonly debounceSeconds?: number }): nu
   return Math.min(MAX_DEBOUNCE_SECONDS, Math.max(MIN_DEBOUNCE_SECONDS, wanted));
 }
 
+/**
+ * How long he stays silent before she starts on her answer (Charles, 23/12/2026): an answer takes about as long to write
+ * as the usual wait itself, so she writes during it. Never sooner on his side: `waitLeftMs`.
+ */
+export const PREPARE_AFTER_SECONDS = 15;
+
+/**
+ * What is left of the usual wait after his last message once her answer is ready: a burst still gets one answer. Zero
+ * once the wait is over; never more than the whole wait, whatever the clocks say.
+ */
+export function waitLeftMs(lastInboundAt: Date | null, now: Date): number {
+  if (lastInboundAt === null) return 0;
+  const wait = debounceFor() * 1_000;
+  return Math.min(wait, Math.max(0, lastInboundAt.getTime() + wait - now.getTime()));
+}
+
 /** Her answers to one fan in an hour at her usual pace; past them she slows down, and never stops. */
 const REPLIES_PER_HOUR_BEFORE_SLOWING = 60;
 /** Slowed down: one answer every three minutes. */
 const SLOWED_REPLY_SECONDS = 180;
 
 /**
- * When the answer to his message is written: after the usual wait, so that a burst gets one answer; and, once she has
+ * When she starts on the answer to his message: after a short silence (`PREPARE_AFTER_SECONDS`); and, once she has
  * answered him 60 times within the hour, not before three minutes after her last answer. The slow pace is counted
  * from her last answer, not from his last message: a fan who never stops writing still gets his answer.
  */
@@ -32,7 +48,7 @@ export function respondAt(input: {
   readonly repliesLastHour: number;
   readonly lastReplyAt: Date | null;
 }): Date {
-  const usual = input.now.getTime() + debounceFor() * 1_000;
+  const usual = input.now.getTime() + PREPARE_AFTER_SECONDS * 1_000;
   if (input.repliesLastHour < REPLIES_PER_HOUR_BEFORE_SLOWING || input.lastReplyAt === null) {
     return new Date(usual);
   }

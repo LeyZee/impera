@@ -6,6 +6,7 @@ import {
   type McpGrant,
   type McpGrantCreated,
   type McpGrantId,
+  type McpGrantList,
   type McpGrantRefusalKind,
 } from '@impera/contracts';
 
@@ -17,6 +18,8 @@ export interface GrantsDeps {
   readonly mint: () => MintedToken;
   readonly hashOf: (token: string) => string;
   readonly now: () => Date;
+  /** Whether the server serves the gestures (`MCP_GESTURES`): closed, no access is created with one. */
+  readonly gesturesOpen: boolean;
 }
 
 type CreateGrantResult =
@@ -24,7 +27,7 @@ type CreateGrantResult =
   | { readonly ok: false; readonly kind: McpGrantRefusalKind };
 
 export interface GrantsApi {
-  list(owner: McpOwner): Promise<readonly McpGrant[]>;
+  list(owner: McpOwner): Promise<McpGrantList>;
   /** The access and its token, once; a refusal by its kind when the capabilities break a rule of `grantProblems`. */
   create(
     owner: McpOwner,
@@ -48,6 +51,7 @@ const viewOf = (grant: GrantRecord): McpGrant => ({
   expiresAt: grant.expiresAt.toISOString(),
   lastUsedAt: grant.lastUsedAt?.toISOString() ?? null,
   revokedAt: grant.revokedAt?.toISOString() ?? null,
+  suspendedAt: grant.suspendedAt?.toISOString() ?? null,
 });
 
 /**
@@ -56,10 +60,13 @@ const viewOf = (grant: GrantRecord): McpGrant => ({
  */
 export function createGrants(deps: GrantsDeps): GrantsApi {
   return {
-    list: async (owner) => (await deps.store.list(owner)).map(viewOf),
+    list: async (owner) => ({
+      items: (await deps.store.list(owner)).map(viewOf),
+      gestures: deps.gesturesOpen,
+    }),
 
     async create(owner, person, body) {
-      const [problem] = grantProblems(body.capabilities, person);
+      const [problem] = grantProblems(body.capabilities, person, deps.gesturesOpen);
       if (problem !== undefined) return { ok: false, kind: problem };
       const minted = deps.mint();
       const created = await deps.store.create(owner, {
@@ -79,7 +86,8 @@ export function createGrants(deps: GrantsDeps): GrantsApi {
       // Its form before its fingerprint: anything else is no token, and nothing is looked up for it.
       if (!McpTokenSchema.safeParse(token).success) return null;
       const grant = await deps.store.findByTokenHashUnscoped(deps.hashOf(token));
-      if (grant?.revokedAt !== null || grant.expiresAt <= deps.now()) return null;
+      if (grant?.revokedAt !== null || grant.suspendedAt !== null || grant.expiresAt <= deps.now())
+        return null;
       // Stamped as its person: a person who may no longer write it (no longer the owner) gets nothing from it.
       return (await deps.store.touch(grant.userId, grant.id)) ? grant : null;
     },

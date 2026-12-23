@@ -25,6 +25,7 @@ import { createLogger } from '../logger';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { insideLyahNight } from './support/lyah-night';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -44,7 +45,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
   let otherId: CreatorId;
   let accountId: PlatformAccountId;
   const cookies = new Map<'owner' | 'manager', string>();
-  const now = Date.now();
+  const now = insideLyahNight();
   const ago = (ms: number): Date => new Date(now - ms);
 
   const request = (who: 'owner' | 'manager', url = '/v1/dashboard/lyah') =>
@@ -141,7 +142,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
     const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
-    app = await createApp(config, createLogger(config));
+    app = await createApp(config, createLogger(config), { supervisionClock: () => new Date(now) });
     server = await buildServer({
       config,
       logger: createLogger(config),

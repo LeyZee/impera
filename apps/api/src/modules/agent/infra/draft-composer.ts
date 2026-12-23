@@ -22,7 +22,7 @@ import type {
   Result,
   ScriptAfterMediaTrigger,
 } from '@impera/contracts';
-import { ConversationIdSchema } from '@impera/contracts';
+import { ConversationIdSchema, err } from '@impera/contracts';
 import {
   BRAIN_ALERTS_MAX,
   brainAlertId,
@@ -147,6 +147,8 @@ const proofAsked = (occasion: string | undefined): FanSign[] =>
   occasion === 'asks_proof' ? ['asks_proof'] : [];
 
 export interface AgentComposeInput {
+  /** Aborted when the turn is over before its answer (he wrote again): no new call to the AI after it. */
+  readonly abandoned?: AbortSignal;
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
   /** He meets her rule in its control group (ADR 0135 § E): answered as usual, his signs still read. */
@@ -1456,6 +1458,21 @@ function memoriesOf(input: AgentComposeInput): { readonly fanMemories?: string }
   return lines.length === 0 ? {} : { fanMemories: lines.join('\n') };
 }
 
+/**
+ * The gateway of one turn: once the turn is abandoned, its next calls fail without reaching a provider nor the journal.
+ * The result is dropped by the caller; a call already sent ends on its own and is journaled as usual.
+ */
+function untilAbandoned(gateway: LlmGateway, abandoned: AbortSignal | undefined): LlmGateway {
+  if (abandoned === undefined) return gateway;
+  const over = () => Promise.resolve(err<LlmFailure>({ code: 'all_models_failed', attempts: [] }));
+  return {
+    ...gateway,
+    brain: (input) => (abandoned.aborted ? over() : gateway.brain(input)),
+    voice: (input) => (abandoned.aborted ? over() : gateway.voice(input)),
+    confirmGuards: (input) => (abandoned.aborted ? over() : gateway.confirmGuards(input)),
+  };
+}
+
 export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer {
   return {
     async compose(input) {
@@ -1622,7 +1639,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const scripts = await scriptsInput(deps, input);
       const waited = (input.waited ?? 0) >= 1;
       const timeZone = await deps.timeZoneOf(input.creatorId);
-      const composed = await composeTurn(deps.gateway, withHer.persona, {
+      const composed = await composeTurn(untilAbandoned(deps.gateway, input.abandoned), withHer.persona, {
         history,
         keptLanguage,
         fanText: ownText,

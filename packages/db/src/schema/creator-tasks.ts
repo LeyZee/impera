@@ -273,6 +273,8 @@ export const creatorSuggestions = pgTable(
     decidedOn: date('decided_on', { mode: 'string' }),
     taskId: uuid('task_id'),
     createdBy: text('created_by').references(() => user.id),
+    /** Its title was written by a connected agent (ADR 0105): no notification ever carries it. Never changed. */
+    byAgent: boolean('by_agent').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

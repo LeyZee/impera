@@ -30,6 +30,7 @@ function fakeStore(): McpGrantStore & {
         expiresAt: new Date(NOW.getTime() + grant.days * 86_400_000),
         lastUsedAt: null,
         revokedAt: null,
+        suspendedAt: null,
         tokenHash: grant.tokenHash,
       };
       rows.set(grant.id, row);
@@ -40,6 +41,11 @@ function fakeStore(): McpGrantStore & {
       if (row?.revokedAt !== null) return Promise.resolve(false);
       rows.set(id, { ...row, revokedAt: NOW });
       return Promise.resolve(true);
+    },
+    suspend: (_by, id) => {
+      const row = rows.get(id);
+      if (row !== undefined) rows.set(id, { ...row, suspendedAt: NOW });
+      return Promise.resolve();
     },
     findByTokenHashUnscoped: (hash) =>
       Promise.resolve([...rows.values()].find((row) => row.tokenHash === hash) ?? null),
@@ -54,13 +60,14 @@ function fakeStore(): McpGrantStore & {
 const TOKEN = `impmcp_${'A'.repeat(43)}`;
 const OTHER = `impmcp_${'B'.repeat(43)}`;
 
-const setup = (now = NOW) => {
+const setup = (now = NOW, gesturesOpen = false) => {
   const store = fakeStore();
   const grants = createGrants({
     store,
     mint: () => ({ token: TOKEN, hash: 'hash-inventé' }),
     hashOf: (token) => (token === TOKEN ? 'hash-inventé' : 'autre'),
     now: () => now,
+    gesturesOpen,
   });
   return { store, grants };
 };
@@ -95,6 +102,34 @@ describe('agent accesses (ADR 0026 § 3)', () => {
     expect(store.rows.size).toBe(0);
   });
 
+  it('gives no gesture while the server serves none, then only the ones that have a tool', async () => {
+    const closed = setup();
+    expect(await closed.grants.create(owner, asOwner, { ...body, capabilities: ['write:brakes'] })).toEqual({
+      ok: false,
+      kind: 'gestures_closed',
+    });
+    expect((await closed.grants.list(owner)).gestures).toBe(false);
+
+    const open = setup(NOW, true);
+    expect((await open.grants.create(owner, asOwner, { ...body, capabilities: ['write:brakes'] })).ok).toBe(
+      true,
+    );
+    expect(await open.grants.create(owner, asOwner, { ...body, capabilities: ['write:drops'] })).toEqual({
+      ok: false,
+      kind: 'gestures_closed',
+    });
+    expect((await open.grants.list(owner)).gestures).toBe(true);
+  });
+
+  it('opens nothing for a suspended access', async () => {
+    const { grants, store } = setup();
+    const result = await grants.create(owner, asOwner, body);
+    if (!result.ok) throw new Error('not created');
+    await store.suspend(owner, result.value.id, newId(CreatorIdSchema));
+    expect(await grants.grantOfToken(TOKEN)).toBeNull();
+    expect((await grants.list(owner)).items[0]?.suspendedAt).toBe(NOW.toISOString());
+  });
+
   it('finds a live token and stamps it; nothing for a revoked, expired or unknown one', async () => {
     const { grants, store } = setup();
     const result = await grants.create(owner, asOwner, body);
@@ -113,6 +148,7 @@ describe('agent accesses (ADR 0026 § 3)', () => {
       mint: () => ({ token: '', hash: '' }),
       hashOf: () => 'hash-inventé',
       now: () => new Date('2026-12-15T00:00:00.000Z'),
+      gesturesOpen: false,
     });
     expect(await later.grantOfToken(TOKEN)).toBeNull();
     expect(await grants.revoke(owner, McpGrantIdSchema.parse(result.value.id))).toBe(true);

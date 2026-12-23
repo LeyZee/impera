@@ -29,5 +29,10 @@ exports[`MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4) > is pinned: a ch
   "script_steps_get read:script_content creator",
   "fan_sim_start run:fan_sim creator",
   "fan_sim_get run:fan_sim creator",
+  "draft_reject write:drafts creator",
+  "conversation_handoff write:brakes creator",
+  "agent_set_mode write:brakes creator",
+  "fan_flag_set write:brakes creator",
+  "creator_task_create write:tasks creator",
 ]
 `;

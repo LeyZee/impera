@@ -74,6 +74,7 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
   let creatorId: CreatorId;
   let platformAccountId: PlatformAccountId;
   let conversations: ConversationsModule;
+  let deps: ConversationsDeps;
   /** The same conversations, with her custom orders kept (ADR 0159). */
   let ordering: ConversationsModule;
   const orders = new MemoryOrders();
@@ -142,7 +143,7 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     await test.admin.db
       .insert(schema.platformAccounts)
       .values({ id: platformAccountId, creatorId, platform: 'reveal', handle: 'composer' });
-    conversations = createConversationsModule({
+    deps = {
       db: test.app.db,
       adminDb: test.service.db,
       fans: createFansModule({ db: test.app.db, adminDb: test.service.db }),
@@ -157,7 +158,8 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
       voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
       guard: PASS_GUARD,
       composer,
-    });
+    };
+    conversations = createConversationsModule(deps);
     ordering = createConversationsModule({
       db: test.app.db,
       adminDb: test.service.db,
@@ -816,6 +818,42 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     composer.whileThinking = () => Promise.resolve();
     expect(await drafts(id)).toHaveLength(0);
     expect(await state(id)).toBe('pending');
+  });
+
+  it('writes during the usual wait: gives up at once when he writes again, and holds the next answer until its end', async () => {
+    const id = await fanWrites('c-ahead', 'Salut');
+    const waits: number[] = [];
+    let seen: AbortSignal | undefined;
+    let onWait: () => Promise<void> = () => Promise.resolve();
+    const ahead = createConversationsModule({
+      ...deps,
+      composer: {
+        compose: (input) => {
+          seen = input.abandoned;
+          return waits.length === 0
+            ? new Promise(() => undefined)
+            : Promise.resolve({ kind: 'draft', bubbles: ['Coucou'], softViolations: [], costUsd: 0 });
+        },
+      },
+      answerAhead: async (ms) => {
+        waits.push(ms);
+        await onWait();
+      },
+    });
+    const job = { creatorId, conversationId: id, correlationId: 'test' };
+    onWait = async () => {
+      onWait = () => Promise.resolve();
+      await fanWrites('c-ahead', 'Tu es là ?');
+    };
+    await ahead.jobs.respond(job, NO_LOG);
+    expect(seen?.aborted).toBe(true);
+    expect(await drafts(id)).toHaveLength(0);
+    expect(await state(id)).toBe('pending');
+
+    const before = waits.length;
+    await ahead.jobs.respond(job, NO_LOG);
+    expect(waits.slice(before).reduce((sum, ms) => sum + ms, 0)).toBeGreaterThan(0);
+    expect(await drafts(id)).toHaveLength(1);
   });
 
   it('stamps the draft with the persona active for her, the version Automatique is proved on (ADR 0022)', async () => {
