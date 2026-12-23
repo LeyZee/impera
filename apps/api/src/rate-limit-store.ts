@@ -32,8 +32,10 @@ export const RATE_LIMIT_POOL_OPTIONS = {
   options: '-c statement_timeout=200',
 };
 
+type CounterPoolOptions = typeof RATE_LIMIT_POOL_OPTIONS & { min: number };
+
 /** Keep at most two connections across quiet periods, within this process's existing allocation. */
-export function rateLimitPoolOptions(max: number, warm: boolean) {
+export function rateLimitPoolOptions(max: number, warm: boolean): CounterPoolOptions {
   return { ...RATE_LIMIT_POOL_OPTIONS, max, min: warm ? Math.min(2, max) : 0 };
 }
 

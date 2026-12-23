@@ -64,10 +64,6 @@ export function repliesOn(shifts: readonly CreatorAccountShift[], day: string, z
   return [...lines].map(([platform, replies]) => ({ platform, label: platformName(platform), replies }));
 }
 
-/** « Kofi 14 h – 18 h, Awa jusqu’à 2 h ». */
-export const repliesText = (line: ReplyLine): string =>
-  line.replies.map((reply) => `${reply.name} ${reply.when}`).join(', ');
-
 const SHOWN_KEY = 'impera.agenda.replies';
 
 function readShown(): boolean {

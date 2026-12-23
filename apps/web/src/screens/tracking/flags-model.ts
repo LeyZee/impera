@@ -38,10 +38,6 @@ export const FREEZE_REASON_LABELS: Readonly<Record<SalesFreezeReason, string>> =
 
 export const isOn = (flags: FanFlags, flag: SwitchFlag): boolean => flags[flag] !== undefined;
 
-/** A limit that stops the agent from writing or selling. */
-export const isBlocking = (flags: FanFlags): boolean =>
-  flags.doNotContact !== undefined || flags.salesFrozen !== undefined;
-
 const dayOf = (iso: string): string =>
   withFirstOfMonth(
     new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).formatToParts(new Date(iso)),
