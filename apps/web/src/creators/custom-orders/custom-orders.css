@@ -158,6 +158,10 @@
   margin: 0;
   color: var(--nv-ink-muted);
 }
+/* Said on the card itself (a paused cam): the same 16 px before the steps. */
+.cso-card > .cso-time__hint {
+  margin-bottom: var(--nv-space-1);
+}
 .cso-time__gestures {
   display: flex;
   flex-wrap: wrap;
