@@ -7,6 +7,7 @@ import { afterglowMove } from '../domain/afterglow';
 import { guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
+import { freshCallback } from '../domain/callback';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -550,7 +551,11 @@ export function decideTurn(
     ...(acrossFans.length === 0 ? [] : [wornHint(acrossFans)]),
     ...(toHim.length === 0 ? [] : [hisWornHint(toHim)]),
   ]);
-  const voiceBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  const shapedBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  // A callback is a detail from earlier, never his last words, never one she already made (Charles 23/12/2026).
+  const { callback, ...withoutCallback } = shapedBrief;
+  const fresh = freshCallback(callback, input.history);
+  const voiceBrief: Brief = fresh === undefined ? withoutCallback : { ...withoutCallback, callback: fresh };
   return {
     trap,
     ageDeclared,
