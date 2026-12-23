@@ -15,12 +15,15 @@ import { Failure } from '@/shell/states';
 export function useFansWaiting(opensTracking: boolean): {
   readonly fans: readonly CreatorTodo[];
   readonly unread: boolean;
+  /** The queue is read: an empty one then means that nobody waits. */
+  readonly read: boolean;
   readonly retry: () => void;
 } {
   const query = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
   return {
     fans: opensTracking ? (query.data?.items ?? []) : [],
     unread: opensTracking && query.isError && query.data === undefined,
+    read: opensTracking && query.data !== undefined,
     retry: () => void query.refetch(),
   };
 }

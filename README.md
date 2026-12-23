@@ -241,7 +241,7 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
 **Nuit pro : plat, net, un seul néon rouge** : des cartes sobres sur PC, le verre gardé pour la barre du téléphone et ce qui flotte, le rouge pour l'action principale et les urgences, l'ambre pour les avertissements. Thèmes Nuit et Jour, contraste AA vérifié par un test. **Toutes les captures sont faites dans le bac à sable, avec des données inventées** : créatrices, fans et ventes de démonstration.
 
 <p align="center">
-  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : le chiffre du mois et sa courbe, ce qui l'attend, l'état de Lyah et les créatrices" width="100%"><br>
+  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : le chiffre du mois et sa courbe en néon, ce qui l'attend et l'état de Lyah" width="100%"><br>
   <sub><b>Dashboard</b> · le propriétaire voit l'argent d'abord, puis ce qui l'attend.</sub>
 </p>
 
