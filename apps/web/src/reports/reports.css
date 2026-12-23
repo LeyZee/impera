@@ -699,51 +699,152 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rp-validate__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-4);
-}
-/* No sale read on the platform yet (ADR 0073 § 7): quiet, under the count, never a warning. */
-.rp-validate__unread {
-  margin: var(--nv-space-2) 0 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
-}
-.rp-validate__count {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-3);
-  margin: 0;
-}
-.rp-validate__num {
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  letter-spacing: var(--nv-text-hero-tracking);
-  font-weight: 600;
-}
-.rp-validate__what {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-}
-/* Why the page's numbers differ (recette MAN-09): one quiet line under the count. */
-.rp-validate__split {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
 .rp-validate__sum {
   margin: 0;
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   font-weight: 600;
   color: var(--nv-ink-muted);
+}
+
+/* What waits, group by group: its title, the one gesture it asks for, its rows. */
+.rp-group > .nv-panel__head {
+  align-items: center;
+  padding: 0;
+}
+.rp-group > .nv-panel__head .nv-panel__title {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
+.rp-group--fold .nv-disclosure__title {
+  flex: 1;
+}
+.rp-group__text {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.rp-group {
+  display: grid;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
+}
+.rp-group--fold {
+  padding-block: var(--nv-space-1);
+}
+.rp-group .rp-reviews {
+  gap: 0;
+}
+.rp-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-4);
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  transition:
+    background-color var(--nv-dur-fast) var(--nv-ease-out),
+    opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .rp-row:hover {
+    background: var(--nv-plate-hover);
+  }
+}
+.rp-row[data-held='true'] {
+  opacity: 0.55;
+}
+.rp-row__face {
+  align-self: start;
+}
+.rp-row__main {
+  display: grid;
+  min-width: 0;
+}
+.rp-row__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-weight: 600;
+}
+.rp-row__where,
+.rp-row__quiet,
+.rp-row__quote {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.rp-row__quote {
+  color: var(--nv-ink);
+}
+.rp-row__amount {
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.rp-row__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-1);
+  min-width: 184px;
+}
+/* Declared against read, on one scale for the whole list: the longer bar says which way the gap goes. */
+.rp-gap {
+  display: grid;
+  gap: var(--nv-space-1);
+  width: 260px;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.rp-gap__line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rp-gap__line > dt {
+  color: var(--nv-ink-muted);
+}
+.rp-gap__line > dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.rp-gap__line > dd > i {
+  height: 8px;
+  min-width: 2px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink);
+}
+.rp-gap__line[data-kind='read'] > dd > i {
+  background: var(--nv-mean-team);
+}
+@media (max-width: 900px) {
+  .rp-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rp-row > .rp-gap,
+  .rp-row > .rp-row__acts,
+  .rp-row > .rp-review__refuse {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .rp-row__acts > .nv-btn {
+    flex: 1;
+  }
 }
 
 /* « N shifts sans rapport » under the count (EQ-14): who, on what, since when, and « Relancer » (EQ-15). */
@@ -814,12 +915,6 @@
   justify-content: flex-end;
   gap: var(--nv-space-3);
   margin-top: var(--nv-space-3);
-}
-
-.rp-validate__chosen {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
 }
 
 @media (max-width: 640px) {
@@ -964,12 +1059,6 @@
 .rp-review__locked {
   color: var(--nv-ink-faint);
 }
-.rp-review__quote {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
-}
 .rp-review__incident {
   margin: var(--nv-space-1) 0 0;
   padding: var(--nv-space-2) var(--nv-space-3);
@@ -985,13 +1074,6 @@
 }
 /* What the platform read during the shift (ADR 0073), quiet under where and when. */
 .rp-review__check,
-.rp-review__wait {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
-}
 /* The member's explanation of a gap: their words, set apart like a quote, never tinted like an incident. */
 .rp-review__explain {
   margin: var(--nv-space-1) 0 0;
@@ -1005,10 +1087,6 @@
 .rp-review__label {
   margin-right: var(--nv-space-1);
   font-weight: 600;
-}
-/* Until when the gap waits for its member: a warning, so amber, never red. */
-.rp-review__wait {
-  color: var(--nv-warning);
 }
 .rp-review__side {
   display: flex;

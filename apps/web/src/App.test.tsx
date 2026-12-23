@@ -143,7 +143,7 @@ describe('App without a network (CREA-04)', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     localStorage.setItem('impera.session.me', JSON.stringify(nora));
     offline();
@@ -330,7 +330,7 @@ describe('App signing out', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     let signOutStatus = 500;
     vi.stubGlobal(
@@ -381,7 +381,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     const fake = vi.fn((input: string) => (input === '/v1/session' ? session() : screens()));
     vi.stubGlobal('fetch', fake);
@@ -453,7 +453,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     vi.stubGlobal(
       'fetch',
@@ -524,7 +524,7 @@ describe('App on the screens of a contractor’s file', () => {
     );
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     vi.stubGlobal(
       'fetch',

@@ -258,7 +258,7 @@ const CAPSULE_PAUSE_MS = 600;
  * click cuts it (« Annuler » follows) or gives him back. Locked when the code cut it: the server keeps that rule, the
  * lock only says it.
  */
-function AiCapsule({
+export function AiCapsule({
   capsule,
   name,
   why,
