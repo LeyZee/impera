@@ -1,11 +1,16 @@
 import {
   ContestRemarkBodySchema,
+  DecideRemarkBodySchema,
   DomainError,
+  FaultParamsSchema,
+  FaultSettingsSchema,
   MyShiftReviewSchema,
+  PendingRemarksSchema,
   RemarkParamsSchema,
   ReviewShiftParamsSchema,
   ReviewShiftQuerySchema,
   RuleRemarkBodySchema,
+  SaveFaultBodySchema,
   UserIdSchema,
   type UserId,
 } from '@impera/contracts';
@@ -14,6 +19,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import type { ReviewService } from '../../application/review';
+import type { SeenRemarkService } from '../../application/seen-remarks';
 import type { Actor } from '../../domain/ports';
 
 import type { RequireRole } from './routes';
@@ -29,9 +35,15 @@ const SeenBodySchema = z.object({ creatorId: ReviewShiftQuerySchema.shape.creato
 /**
  * `/v1/team/review` (ADR 0170 §§ 12 to 14, 26 to 30): « Mon bilan » of a shift, read by the member himself; his
  * « vu », his contest; the ruling of the owner or a manager. Who reads and writes what is the policies' call
- * (`withTenantMember`, migration 0283) and the service's.
+ * (`withTenantMember`, migration 0283) and the service's. The owner's own: what the code saw and waits for his OK, his
+ * decision, and the level and words of each fault (§§ 28, 42, 46; migration 0337).
  */
-export function createReviewRoutes(reviews: ReviewService, requireRole: RequireRole): FastifyPluginAsyncZod {
+export function createReviewRoutes(
+  reviews: ReviewService,
+  seen: SeenRemarkService,
+  requireRole: RequireRole,
+): FastifyPluginAsyncZod {
+  const owner = requireRole('owner');
   const member = requireRole('operator');
   const ownerOrMember = requireRole('owner', 'operator');
   return (app) => {
@@ -72,6 +84,39 @@ export function createReviewRoutes(reviews: ReviewService, requireRole: RequireR
       { preValidation: ownerOrMember, schema: { params: RemarkParamsSchema, body: RuleRemarkBodySchema } },
       async (request, reply) => {
         await reviews.rule(actorOf(request), request.params.remarkId, request.body);
+        return reply.code(204).send();
+      },
+    );
+
+    app.get(
+      '/team/review/pending',
+      {
+        preValidation: owner,
+        schema: { querystring: ReviewShiftQuerySchema, response: { 200: PendingRemarksSchema } },
+      },
+      async (request) => seen.pending(userOf(request), request.query.creatorId),
+    );
+
+    app.post(
+      '/team/review/pending/:remarkId/decision',
+      { preValidation: owner, schema: { params: RemarkParamsSchema, body: DecideRemarkBodySchema } },
+      async (request, reply) => {
+        await seen.decide(userOf(request), request.params.remarkId, request.body);
+        return reply.code(204).send();
+      },
+    );
+
+    app.get(
+      '/team/review/faults',
+      { preValidation: owner, schema: { response: { 200: FaultSettingsSchema } } },
+      async (request) => seen.faults(userOf(request)),
+    );
+
+    app.put(
+      '/team/review/faults/:faultCode',
+      { preValidation: owner, schema: { params: FaultParamsSchema, body: SaveFaultBodySchema } },
+      async (request, reply) => {
+        await seen.saveFault(userOf(request), request.params.faultCode, request.body);
         return reply.code(204).send();
       },
     );

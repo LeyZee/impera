@@ -189,6 +189,20 @@ export class ReviewRulingForbidden extends DomainError {
   }
 }
 
+/** The owner's queue of remarks and his faults (ADR 0170 § 46): his alone. */
+export class ReviewQueueForbidden extends DomainError {
+  constructor() {
+    super('review_queue_forbidden', 'Réservé au propriétaire');
+  }
+}
+
+/** A fault is sent once its level and its words are entered (ADR 0170 § 28). */
+export class ReviewFaultUnsaved extends DomainError {
+  constructor() {
+    super('review_fault_unsaved_conflict', 'Donne d’abord un niveau et un nom à cette faute');
+  }
+}
+
 /** ADR 0166 § 1: one departure waiting per member, and only a waiting one is cancelled. */
 export class MemberDepartureConflict extends DomainError {
   constructor(message = 'Ce membre a déjà un départ prévu') {
