@@ -74,13 +74,18 @@ import { Failure } from '@/shell/states';
 export function ApercuSheet({
   creator,
   isOwner,
+  day = null,
 }: {
   creator: CreatorSummary;
   isOwner: boolean;
+  /** The day she opens on; the month running today without one. */
+  day?: string | null;
 }): JSX.Element {
   const now = useNow();
   const tip = useFloatingTip();
-  const [selection, setSelection] = useState<AgencySelection>(DEFAULT_SELECTION);
+  const [selection, setSelection] = useState<AgencySelection>(
+    day === null ? DEFAULT_SELECTION : { unit: 'day', at: day },
+  );
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [settingUp, setSettingUp] = useState(false);
   const overview = useCreatorsOverview();

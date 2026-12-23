@@ -1,0 +1,415 @@
+/*
+ * « Ton point du matin » (ADR 0202, maquette v3): flat, above the one lit place. Yesterday at the left, each creator at
+ * its right, the gesture on the title's row; on a phone everything stacks and the gesture is under the thumb.
+ */
+.mbr:not(:has(> .mbr-card)) {
+  position: absolute;
+}
+.mbr-card {
+  --lyah-name: 1.25em;
+  display: grid;
+  grid-template-columns: 336px minmax(0, 1fr);
+  grid-template-areas:
+    'title acts'
+    'total detail'
+    'since since';
+  align-items: start;
+  row-gap: var(--nv-space-3);
+  padding: var(--nv-plate-pad);
+}
+/* Nothing since midnight: no empty row at the foot. */
+.mbr-card:not(:has(> .mbr-since)) {
+  grid-template-areas:
+    'title acts'
+    'total detail';
+}
+.mbr-card__h {
+  grid-area: title;
+  align-self: center;
+}
+.mbr-card p {
+  margin: 0;
+}
+.mbr-quiet {
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.mbr-chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-muted);
+}
+
+/* ── Yesterday. */
+.mbr-total {
+  grid-area: total;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-right: var(--nv-space-6);
+}
+.mbr-total__day {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.mbr-total__day::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.mbr-total__day:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mbr-total__figure {
+  font-size: var(--nv-text-large-title);
+  line-height: 44px;
+  letter-spacing: var(--nv-text-large-title-tracking);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.mbr-total__sofar {
+  font-size: var(--nv-text-callout);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--nv-ink-muted);
+}
+.mbr-total__against {
+  font-size: var(--nv-text-callout);
+  line-height: 22px;
+  color: var(--nv-ink);
+}
+
+/* ── Each creator. */
+.mbr-detail {
+  grid-area: detail;
+  align-self: stretch;
+  min-width: 0;
+  padding-left: var(--nv-space-6);
+  border-left: 1px solid var(--nv-hairline);
+}
+.mbr-caption {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-3);
+  padding-right: 28px;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.mbr-caption__days {
+  width: 124px;
+  margin-right: var(--nv-space-6);
+  white-space: nowrap;
+}
+.mbr-caption__day {
+  min-width: 56px;
+  text-align: right;
+}
+.mbr-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mbr-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 56px;
+}
+.mbr-row + .mbr-row {
+  border-top: 1px solid var(--nv-hairline);
+}
+.mbr-row--rest {
+  min-height: 48px;
+}
+.mbr-row > svg {
+  flex: none;
+}
+.mbr-row__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--nv-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+/* The whole line opens; her columns stay above, for their tip. */
+.mbr-row__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--nv-radius-control);
+}
+.mbr-row__open:focus-visible {
+  outline: none;
+}
+.mbr-row__open:focus-visible::after {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.mbr-row:hover .mbr-row__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mbr-row__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--nv-text-body);
+  line-height: 21px;
+  font-weight: 500;
+}
+.mbr-row__none {
+  font-weight: 500;
+  color: var(--nv-warning);
+}
+.mbr-row__amount {
+  min-width: 56px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: var(--nv-text-body);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.mbr-row__unread {
+  white-space: nowrap;
+}
+
+/* ── Eight small columns: the shared ones without their axis nor their labels. */
+.mbr-days {
+  --mbr-before: color-mix(in srgb, var(--nv-ink-faint) 45%, transparent);
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 124px;
+  margin-right: var(--nv-space-6);
+}
+.mbr-days .nv-cols {
+  height: 32px;
+  padding-left: 0;
+}
+.mbr-days .nv-cols__bars {
+  column-gap: var(--nv-space-1);
+}
+.mbr-days .nv-cols__grid,
+.mbr-days .nv-col:nth-child(n) .nv-col__label {
+  display: none;
+}
+.mbr-days .nv-col::after {
+  inset: calc(-1 * var(--nv-space-2)) 0;
+}
+.mbr-days .nv-col__part {
+  min-height: 4px;
+}
+/* A day without a sale keeps its place on the line. */
+.mbr-days .nv-col__stack:empty {
+  border-radius: 0;
+  border-bottom: 2px solid var(--mbr-before);
+}
+.mbr-days .nv-col:last-child .nv-col__stack:empty {
+  border-bottom: 2px solid var(--nv-ink);
+}
+
+/* ── A single creator. */
+.mbr-alone {
+  display: flex;
+  gap: var(--nv-space-6);
+  min-height: 104px;
+}
+.mbr-alone__facts {
+  flex: 1;
+  display: flex;
+  gap: var(--nv-space-6);
+  margin: 0;
+}
+.mbr-alone__facts > div {
+  flex: 0 1 200px;
+}
+.mbr-alone__facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.mbr-alone__figure {
+  font-size: var(--nv-text-title-2);
+  line-height: 44px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mbr-alone__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.mbr-alone__days .mbr-caption__days {
+  margin: 0;
+}
+.mbr-alone .mbr-days {
+  width: 248px;
+  margin: 0;
+}
+.mbr-alone .mbr-days .nv-cols {
+  height: 56px;
+}
+
+/* ── Since midnight, then the gesture. */
+.mbr-since {
+  grid-area: since;
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.mbr-since b {
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.mbr-acts {
+  grid-area: acts;
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.mbr-acts__main {
+  min-width: 0;
+  max-width: 320px;
+}
+.mbr-acts__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mbr-acts__seen {
+  color: var(--nv-ink-muted);
+}
+.mbr-acts__refusal {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-warning);
+}
+
+@media (max-width: 1100px) {
+  .mbr-card {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+  .mbr-row .mbr-days,
+  .mbr-caption,
+  .mbr-alone__days {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .mbr-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'total'
+      'detail'
+      'since'
+      'acts';
+  }
+  .mbr-card:not(:has(> .mbr-since)) {
+    grid-template-areas:
+      'title'
+      'total'
+      'detail'
+      'acts';
+  }
+  .mbr-card__h {
+    margin-bottom: calc(-1 * var(--nv-space-1));
+  }
+  .mbr-total {
+    padding-right: 0;
+  }
+  .mbr-detail {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--nv-hairline);
+  }
+  .mbr-row {
+    gap: var(--nv-space-2);
+  }
+  .mbr-row__since {
+    display: none;
+  }
+  .mbr-row__amount {
+    min-width: 0;
+  }
+  .mbr-alone {
+    min-height: 0;
+    padding-top: var(--nv-space-3);
+  }
+  .mbr-alone__facts {
+    gap: var(--nv-space-4);
+  }
+  .mbr-alone__facts > div {
+    flex: 1;
+  }
+  .mbr-alone__figure {
+    line-height: 28px;
+  }
+  .mbr-acts {
+    flex-direction: row;
+    gap: var(--nv-space-2);
+    margin-top: var(--nv-space-1);
+  }
+  .mbr-acts .nv-btn {
+    height: 44px;
+  }
+  .mbr-acts__main {
+    flex: 1;
+    max-width: none;
+    padding: 0 var(--nv-space-3);
+  }
+  .mbr-acts__refusal {
+    flex-basis: 100%;
+  }
+}
+
+/* ── Its setting, on Notifications. */
+.mbr-set__hour {
+  width: 104px;
+}
+.mbr-set__label {
+  font-weight: 500;
+}
+.mbr-set .nv-stepper .nv-btn {
+  width: 44px;
+  height: 44px;
+}
+.mbr-set .nv-stepper output {
+  min-width: 40px;
+}
+.mbr-set .nv-stepper output[data-empty] {
+  font-size: var(--nv-text-body);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}

@@ -88,6 +88,7 @@ export const JOB_NAMES = [
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'weekly_review.compute',
+  'morning_brief.announce',
   'scheduling.make_shifts',
   'scheduling.lapse_swaps',
   'scheduling.check_agency_shares',
@@ -193,6 +194,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'weekly_review.compute': 'Bilan de la semaine du propriétaire',
+  'morning_brief.announce': 'Point du matin du propriétaire',
   'scheduling.make_shifts': 'Création des shifts réguliers',
   'scheduling.lapse_swaps': 'Échanges de shift expirés',
   'scheduling.check_agency_shares': 'Contrôle des pourcentages de l’agence',
@@ -513,6 +515,11 @@ export const JOB_PAYLOADS = {
    * and frozen. Replayable: one snapshot per week, a snapshot already there is kept.
    */
   'weekly_review.compute': z.object({}),
+  /**
+   * « Ton point du matin est prêt » (ADR 0202 § 1): each hour, to each owner who turned it on and whose hour has come.
+   * Replayable: once per account and morning.
+   */
+  'morning_brief.announce': z.object({}),
   'scheduling.make_shifts': z.object({}),
   'scheduling.lapse_swaps': z.object({}),
   /**
@@ -902,6 +909,8 @@ export const JOB_MAX_ATTEMPTS = {
   'creator_week.plan': 1,
   // Each hour: the next run is the retry, and a week is frozen once.
   'weekly_review.compute': 1,
+  // Each hour: the next run is the retry, and an account is told once a morning.
+  'morning_brief.announce': 1,
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.

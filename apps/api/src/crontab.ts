@@ -189,6 +189,12 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '40 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['weekly_review.compute'] },
   },
+  // « Ton point du matin » (ADR 0202 § 1): just after each hour, so that an owner's 9 o'clock rings at 9 o'clock.
+  {
+    task: 'morning_brief.announce',
+    match: '2 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['morning_brief.announce'] },
+  },
   {
     task: 'scripts.ask_scripts',
     match: '25 * * * *',

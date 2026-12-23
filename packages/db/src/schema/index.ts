@@ -23,6 +23,7 @@ export * from './media';
 export * from './memory';
 export * from './inbox';
 export * from './screen-usage';
+export * from './morning-brief';
 export * from './notifications';
 export * from './owner-weekly-review';
 export * from './payroll';

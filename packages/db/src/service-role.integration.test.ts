@@ -128,6 +128,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * The daily simulated fan quota (ADR 0172) is only read and changed by the owner through the API. What a person put
  * aside in « À toi » (ADR 0188 § 4) is his alone, read by no job.
  * What the owner opens (ADR 0201) is his alone too.
+ * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  */
 const CLOSED: readonly string[] = [
   'chatter_sample_removal_reasons',
@@ -136,6 +137,7 @@ const CLOSED: readonly string[] = [
   'cut_verdicts',
   'fan_sim_daily_usage',
   'inbox_snoozes',
+  'morning_brief_settings',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',

@@ -32,6 +32,8 @@ import './canal.css';
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { Inbox } from '@/inbox/Inbox';
+import { MorningBriefCard } from '@/morning-brief/MorningBriefCard';
+import { useMorningBrief } from '@/morning-brief/api';
 import { useNow } from '@/scheduling/useNow';
 import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
@@ -60,7 +62,8 @@ export function AgencyPage({
 }: {
   selection: AgencySelection;
   onSelection: (selection: AgencySelection) => void;
-  onCreator: (creatorId: string) => void;
+  /** Opens her page, on one day when it names it. */
+  onCreator: (creatorId: string, day?: string) => void;
   /** The owner also reads the daily export and the invoices' paperwork, and links the registers. */
   forOwner: boolean;
   /** The account reviews the team's reports (ADR 0073). */
@@ -87,7 +90,11 @@ export function AgencyPage({
   // The objectives' editor, under the creators' table: opened by the card's button (Design 22/12).
   const [editing, setEditing] = useState(false);
   const overview = useCreatorsOverview();
-  const fans = useWaiting(opensTracking).data;
+  const waiting = useWaiting(opensTracking);
+  const fans = waiting.data;
+  const morning = useMorningBrief(forOwner);
+  // Once the fans are read, or cannot be: before, the card would name one gesture, then another.
+  const brief = opensTracking && waiting.isPending ? null : morning;
   const narrow = useNarrow();
   const now = useNow();
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
@@ -115,7 +122,8 @@ export function AgencyPage({
       ? null
       : data;
   const pace = data === undefined ? null : paceOf(data.objectives);
-  const today = todayAndYesterday(steering.data);
+  // The morning brief says yesterday and today above: the hero does not say them again (ADR 0202).
+  const today = brief === null ? todayAndYesterday(steering.data) : null;
   const several = (data?.creators.length ?? 0) >= 2;
   const lines =
     data === undefined
@@ -171,6 +179,20 @@ export function AgencyPage({
 
       {/* His week, frozen on Monday (ADR 0194 § 5): the way into « Ta semaine », the Dashboard's head unchanged. */}
       {forOwner ? <WeekReadyCard /> : null}
+
+      {forOwner ? (
+        <MorningBriefCard
+          brief={brief}
+          fans={fans}
+          creators={creators.data ?? []}
+          now={now}
+          tip={tip}
+          onYesterday={(day) => {
+            onSelection({ unit: 'day', at: day });
+          }}
+          onCreator={onCreator}
+        />
+      ) : null}
 
       <div className="cnl-top" aria-busy={insights.isPlaceholderData}>
         {insights.error instanceof NotYours || down ? null : data === undefined ? (
