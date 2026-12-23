@@ -68,6 +68,12 @@ export interface GuardSettings {
   readonly ageGame?: boolean;
 }
 
+/** A sentence of a bank reply that writes a sum, normalised, and the same sentence joined with each neighbour. */
+export interface BankSumSentence {
+  readonly own: string;
+  readonly joined: readonly string[];
+}
+
 /**
  * What the draft is written into (P3-13): what it carries and what she already sent him. Each guard that needs a
  * fact here is read only when the fact is given.
@@ -90,6 +96,11 @@ export interface GuardContext {
    * § 4), decided by code. Any other sum stays a `price_outside_offer`. Absent, no price passes.
    */
   readonly allowedPriceMinor?: number;
+  /**
+   * The sentences of the bank reply picked for his price objection that write a sum (Charles 23/12), normalised
+   * (`bankSumSentencesOf`): she may say such a sum in that same turn of phrase, never as a price or an agreement.
+   */
+  readonly bankSumSentences?: readonly BankSumSentence[];
   /** They flirt now (a heated reading of his message, outside care): two kinds of emoji instead of one. */
   readonly flirting?: boolean;
   /**
