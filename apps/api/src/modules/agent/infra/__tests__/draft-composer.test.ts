@@ -179,6 +179,15 @@ const withMedia = (
 });
 
 describe('createDraftComposer', () => {
+  it('calls the AI no more once he wrote again: the voice of an answer nobody will read is not paid', async () => {
+    const { draftComposer, seen } = composer();
+    const turn = new AbortController();
+    const composing = draftComposer.compose({ ...INPUT, abandoned: turn.signal });
+    turn.abort();
+    expect(await composing).toMatchObject({ kind: 'held', reason: 'llm_unavailable' });
+    expect(seen.voiceCalls).toBe(0);
+  });
+
   it('writes a draft for a human to approve, and ties its calls to the draft', async () => {
     const { draftComposer, seen } = composer();
     expect(await draftComposer.compose(INPUT)).toEqual({

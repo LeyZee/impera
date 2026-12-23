@@ -247,6 +247,11 @@ export interface AppOptions {
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
+  /**
+   * Her answers are written during the usual wait, then held until its end: always, except beside a composer plugged by
+   * a test, whose answer is written at once. A test on the agent's own composer says false.
+   */
+  readonly answersAhead?: boolean;
   /** Tests plug a vision with a fixed description here, for a marked post's captures; the app's gateway otherwise. */
   readonly trendVision?: Pick<LlmGateway, 'describeTrendCaptures'>;
   /** Tests plug a vision with a fixed description here, for her dropped media (ADR 0083); the app's gateway otherwise. */
@@ -612,6 +617,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     alerts: alerts.module,
     agent,
     media,
+    answersAhead: options.answersAhead ?? options.composer === undefined,
     customOrders: customOrders.module,
     copilot: {
       // The copilot panel writes with the person's extension link (ADR 0086 § 8), read as a session would read him:
