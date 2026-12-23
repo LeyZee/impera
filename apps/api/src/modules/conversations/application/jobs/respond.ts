@@ -522,6 +522,7 @@ export function createRespondJob({
         scriptAbandon: await scriptAbandonOf(tx, conversation.id, scriptRun),
         // His custom order kept by its module (ADR 0159 § A.2); undefined when no store is wired.
         openCustomOrder: await tx.customOrders?.open(conversation.fanId),
+        paidCams: (await tx.customOrders?.paidCams(conversation.fanId)) ?? [],
         lastInbound: lastInboundKey(conversation),
         flags: await tx.gate.fanFlags(conversation),
         unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
@@ -610,6 +611,7 @@ export function createRespondJob({
       }),
       ...(read.sales.customOrderOpen && { customOrderOpen: true }),
       ...(read.openCustomOrder !== undefined && { openCustomOrder: read.openCustomOrder }),
+      ...(read.paidCams.length > 0 && { paidCams: read.paidCams }),
       ...(read.sales.usedObjectionReplies.length > 0 && {
         usedObjectionReplies: read.sales.usedObjectionReplies,
       }),

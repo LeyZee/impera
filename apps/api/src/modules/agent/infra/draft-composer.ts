@@ -19,6 +19,7 @@ import type {
   MessageOrigin,
   ObjectionReplies,
   OpenCustomOrder,
+  PaidCamTime,
   Result,
   ScriptAfterMediaTrigger,
 } from '@impera/contracts';
@@ -269,6 +270,8 @@ export interface AgentComposeInput {
    * `null`, none open. Absent, no order is kept and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** His cams paid and still to give: their hour is told again when he asks (Charles 23/12). Absent: none. */
+  readonly paidCams?: readonly PaidCamTime[];
   /** The replies of her objection bank he already received (ADR 0090 § B): never twice. */
   readonly usedObjectionReplies?: readonly string[];
   /** His latest script run, open or ended (ADR 0098); `null` when he never had one. */
@@ -1210,6 +1213,8 @@ function withSales(result: AgentComposeResult, composed: ComposedTurn): AgentCom
 /** What her answer does with his custom order, as the copilot names the gesture (ADR 0141 § 1). */
 function customOrderMove(composed: ComposedTurn): 'decline' | 'wait' | undefined {
   const turn = composed.customOrderTurn;
+  // The hour of a cam he paid, told again: nothing of a new order waits.
+  if (composed.customOrder?.kind === 'reply' && composed.customOrder.camTime !== undefined) return undefined;
   if (turn?.kind === 'reply' && turn.event?.type === 'custom_order_declined') return 'decline';
   if (turn?.kind === 'reply' || composed.customOrder?.kind === 'reply') return 'wait';
   return undefined;
@@ -1715,6 +1720,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
             order: input.openCustomOrder,
             grid: deps.gridOf === undefined ? null : await deps.gridOf(input.creatorId),
           }),
+          ...(input.paidCams !== undefined && { paidCams: input.paidCams }),
         },
         ...(withHer.objectionReplies !== undefined && {
           objections: {
