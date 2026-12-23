@@ -44,7 +44,14 @@
   color: var(--nv-warning);
 }
 .mca-row .nv-tags {
+  align-items: center;
   margin-top: var(--nv-space-2);
+}
+/* « Peut lire », « Peut faire »: the same width, so that the tags of both lines start together. */
+.mca-row__word {
+  min-width: 5.5em;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
 }
 .mca-row__end {
   display: flex;
@@ -61,7 +68,7 @@
   .mca-row__end {
     grid-column: 2;
     justify-content: flex-start;
-    margin-inline-start: calc(-1 * var(--nv-space-4));
+    margin-inline-start: calc(-1 * var(--nv-space-3));
   }
 }
 

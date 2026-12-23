@@ -32,6 +32,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const owner: ActorView = {
   role: 'owner',
@@ -39,7 +40,7 @@ const owner: ActorView = {
   secondFactorEnabled: true,
   readableCreatorIds: 'all',
 };
-const context = { grant, actor: owner, creatorId: nora };
+const context = { grant, actor: owner, creatorId: nora, requestId: 'req-1' };
 const at = new Date('2026-11-10T18:00:00.000Z');
 const drop = newId(ContentDropIdSchema);
 const request = newId(ContentRequestIdSchema);

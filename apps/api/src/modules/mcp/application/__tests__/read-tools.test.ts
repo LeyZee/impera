@@ -36,6 +36,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const manager: ActorView = {
   role: 'operator',
@@ -66,12 +67,17 @@ describe('the creator tools (ADR 0026 § 5)', () => {
     const tools = creatorTools(directory);
     const list = tools['creators_list'];
     if (list === undefined) throw new Error('no creators_list');
-    expect(await list.run({ grant, actor: manager, creatorId: nora }, {})).toEqual({
+    expect(await list.run({ grant, actor: manager, creatorId: nora, requestId: 'req-1' }, {})).toEqual({
       creators: [{ id: nora, displayName: 'Nora', timezone: 'Europe/Paris' }],
     });
-    await list.run({ grant, actor: manager, creatorId: null }, {});
+    await list.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, {});
     await list.run(
-      { grant, actor: { ...manager, role: 'owner', readableCreatorIds: 'all' }, creatorId: null },
+      {
+        grant,
+        actor: { ...manager, role: 'owner', readableCreatorIds: 'all' },
+        creatorId: null,
+        requestId: 'req-1',
+      },
       {},
     );
     expect(directory.asked).toEqual([[nora], [lea], 'all']);
@@ -81,10 +87,12 @@ describe('the creator tools (ADR 0026 § 5)', () => {
     const directory = reader();
     const get = creatorTools(directory)['creator_get'];
     if (get === undefined) throw new Error('no creator_get');
-    expect(await get.run({ grant, actor: manager, creatorId: lea }, {})).toEqual({
+    expect(await get.run({ grant, actor: manager, creatorId: lea, requestId: 'req-1' }, {})).toEqual({
       creator: { id: lea, displayName: 'Léa', timezone: 'America/Montreal' },
     });
-    expect(await get.run({ grant, actor: manager, creatorId: newId(CreatorIdSchema) }, {})).toEqual({
+    expect(
+      await get.run({ grant, actor: manager, creatorId: newId(CreatorIdSchema), requestId: 'req-1' }, {}),
+    ).toEqual({
       creator: null,
     });
   });
@@ -173,7 +181,7 @@ describe('the fan tools (ADR 0105 § 4, read:fans)', () => {
 
   it('give a fan of the access’s creator, his texts marked untrusted, nothing of his platform nor a chatter’s note', async () => {
     const value = McpFanGetSchema.parse(
-      await fanGet.run({ grant, actor: manager, creatorId: lea }, { fanId: theo }),
+      await fanGet.run({ grant, actor: manager, creatorId: lea, requestId: 'req-1' }, { fanId: theo }),
     );
     expect(value).toEqual({
       fan: {
@@ -200,7 +208,7 @@ describe('the fan tools (ADR 0105 § 4, read:fans)', () => {
 
   it('give his card with the count of values to check, never who noted it nor the message', async () => {
     const value = McpFanCardGetSchema.parse(
-      await cardGet.run({ grant, actor: manager, creatorId: lea }, { fanId: theo }),
+      await cardGet.run({ grant, actor: manager, creatorId: lea, requestId: 'req-1' }, { fanId: theo }),
     );
     expect(value.card?.fields).toEqual([
       {
@@ -230,14 +238,14 @@ describe('the fan tools (ADR 0105 § 4, read:fans)', () => {
   it('give null for a fan of another creator, without asking his card', async () => {
     const reader = fans();
     const tools = fanTools(reader);
-    const context = { grant, actor: manager, creatorId: nora };
+    const context = { grant, actor: manager, creatorId: nora, requestId: 'req-1' };
     expect(await tools['fan_get']?.run(context, { fanId: theo })).toEqual({ fan: null });
     expect(await tools['fan_card_get']?.run(context, { fanId: theo })).toEqual({ card: null });
     expect(reader.asked).toEqual([`getFan:${nora}`, `getFan:${nora}`]);
   });
 
   it('give no free text outside a field marked untrusted: ids, dates and closed codes only', async () => {
-    const context = { grant, actor: manager, creatorId: lea };
+    const context = { grant, actor: manager, creatorId: lea, requestId: 'req-1' };
     const fan = await fanGet.run(context, { fanId: theo });
     const card = await cardGet.run(context, { fanId: theo });
     const free = new Set(freeStrings([fan, card]));

@@ -28,6 +28,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const manager: ActorView = {
   role: 'operator',
@@ -90,10 +91,15 @@ describe('on_shift_now (ADR 0026 § 5, read:team)', () => {
     const source = shifts();
     const tool = teamTools(source, noTeam, () => now)['on_shift_now'];
     if (tool === undefined) throw new Error('no on_shift_now');
-    await tool.run({ grant, actor: manager, creatorId: nora }, {});
-    await tool.run({ grant, actor: manager, creatorId: null }, {});
+    await tool.run({ grant, actor: manager, creatorId: nora, requestId: 'req-1' }, {});
+    await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, {});
     await tool.run(
-      { grant, actor: { ...manager, role: 'owner', readableCreatorIds: 'all' }, creatorId: null },
+      {
+        grant,
+        actor: { ...manager, role: 'owner', readableCreatorIds: 'all' },
+        creatorId: null,
+        requestId: 'req-1',
+      },
       {},
     );
     expect(source.asked).toEqual([
@@ -106,7 +112,9 @@ describe('on_shift_now (ADR 0026 § 5, read:team)', () => {
   it('gives the shift, its member by name and its end; never an account nor a rate', async () => {
     const tool = teamTools(shifts(), noTeam, () => now)['on_shift_now'];
     if (tool === undefined) throw new Error('no on_shift_now');
-    const value = McpOnShiftNowSchema.parse(await tool.run({ grant, actor: manager, creatorId: null }, {}));
+    const value = McpOnShiftNowSchema.parse(
+      await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, {}),
+    );
     expect(value).toEqual({
       onShift: [
         {
@@ -129,8 +137,8 @@ describe('shifts_list (ADR 0026 § 5, read:team)', () => {
     const source = shifts();
     const tool = teamTools(source, noTeam, () => now)['shifts_list'];
     if (tool === undefined) throw new Error('no shifts_list');
-    await tool.run({ grant, actor: manager, creatorId: nora }, week);
-    await tool.run({ grant, actor: manager, creatorId: null }, week);
+    await tool.run({ grant, actor: manager, creatorId: nora, requestId: 'req-1' }, week);
+    await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, week);
     const range = { from: new Date(week.from), to: new Date(week.to) };
     expect(source.ranges).toEqual([
       [{ userId: grant.userId, role: 'operator' }, [nora], range],
@@ -141,7 +149,9 @@ describe('shifts_list (ADR 0026 § 5, read:team)', () => {
   it('gives each shift, its member by name, its times; never an account, a rate nor an amount', async () => {
     const tool = teamTools(shifts(), noTeam, () => now)['shifts_list'];
     if (tool === undefined) throw new Error('no shifts_list');
-    const value = McpShiftsListSchema.parse(await tool.run({ grant, actor: manager, creatorId: null }, week));
+    const value = McpShiftsListSchema.parse(
+      await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, week),
+    );
     expect(value).toEqual({
       shifts: [
         {
@@ -178,8 +188,8 @@ describe('team_import_list (ADR 0076, read:team)', () => {
     };
     const tool = teamTools(shifts(), team, () => now)['team_import_list'];
     if (tool === undefined) throw new Error('no team_import_list');
-    await tool.run({ grant, actor: manager, creatorId: null }, {});
-    await tool.run({ grant, actor: manager, creatorId: null }, { platform: 'onlyfans' });
+    await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, {});
+    await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, { platform: 'onlyfans' });
     expect(asked).toEqual([
       [grant.userId, 'reveal'],
       [grant.userId, 'onlyfans'],
@@ -208,7 +218,7 @@ describe('team_import_list (ADR 0076, read:team)', () => {
     const tool = teamTools(shifts(), team, () => now)['team_import_list'];
     if (tool === undefined) throw new Error('no team_import_list');
     const value = McpTeamImportListSchema.parse(
-      await tool.run({ grant, actor: manager, creatorId: null }, {}),
+      await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, {}),
     );
     expect(value).toEqual({
       platform: 'reveal',

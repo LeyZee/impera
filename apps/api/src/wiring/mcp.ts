@@ -1,9 +1,11 @@
-import { DomainError, UserIdSchema } from '@impera/contracts';
+import { DomainError, UserIdSchema, type CreatorId } from '@impera/contracts';
 
 import { resolveActor } from '../auth';
 import type { AiUsageModule } from '../modules/ai-usage';
 import type { ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
+import type { ConversationsModule } from '../modules/conversations';
+import type { CreatorTasksModule } from '../modules/creator-tasks';
 import type { FansModule } from '../modules/fans';
 import {
   createMcpModule,
@@ -18,6 +20,7 @@ import type { SchedulingModule, ShiftCreators } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 import type { SupervisionModule } from '../modules/supervision';
 
+import { gesturePort } from './mcp-gestures';
 import type { Routes, Shared } from './shared';
 
 export interface WiredMcp {
@@ -66,12 +69,20 @@ export async function refusedAsMcp<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The MCP server (ADR 0026, 0105), lot a: the owner's agent accesses, and `POST /v1/mcp`. */
+/** The conversations' reader for a call `decideCall` already confined to this creator, with the person's rights of now. */
+const confinedTo = (userId: string, creatorId: CreatorId) => ({
+  userId: UserIdSchema.parse(userId),
+  wholeCreators: [creatorId],
+  shiftCreators: [],
+  routedCreators: [],
+});
+
+/** The MCP server (ADR 0026, 0105): the owner's agent accesses, and `POST /v1/mcp`; its gestures behind `MCP_GESTURES`. */
 export function wireMcp(
   shared: Shared,
   shiftCreators: ShiftCreators,
   persona: Pick<PersonaModule, 'creators'>,
-  fans: Pick<FansModule, 'getFan' | 'activeFacts' | 'flags' | 'card'>,
+  fans: Pick<FansModule, 'getFan' | 'activeFacts' | 'flags' | 'card' | 'brakeFlag'>,
   content: {
     readonly drops: Pick<ContentDropsModule, 'reads'>;
     readonly scripts: Pick<ScriptsModule, 'reads'>;
@@ -83,6 +94,8 @@ export function wireMcp(
   supervision: Pick<SupervisionModule, 'reads'>,
   /** The playground's simulated fans (`playground.fanSim`); `null` without a playground (ADR 0172, 10/12/2026). */
   fanSim: FanSimRunnerPort | null,
+  conversations: Pick<ConversationsModule, 'reads' | 'rejectDraft' | 'handOff' | 'setMode' | 'setAgentMode'>,
+  creatorTasks: Pick<CreatorTasksModule, 'suggestByAgent'>,
 ): WiredMcp {
   const module = createMcpModule({
     db: shared.db,
@@ -134,6 +147,30 @@ export function wireMcp(
       periodState: (reader, period) => refusedAsMcp(() => payroll.reads.periodState(reader, period)),
     },
     fanSim,
+    conversations: {
+      list: async (reader, creatorId, page) => {
+        const { items, nextCursor } = await conversations.reads.list(
+          confinedTo(reader.userId, creatorId),
+          creatorId,
+          { limit: page.limit, ...(page.after !== null && { cursor: page.after }) },
+        );
+        return { items, next: nextCursor };
+      },
+      openDrafts: async (reader, creatorId, conversationId) =>
+        (
+          await conversations.reads.get(
+            confinedTo(reader.userId, creatorId),
+            creatorId,
+            conversationId,
+            // Read whole, nothing is traced by the module: the call's own line in the journal is the trace.
+            { ip: '' },
+          )
+        ).openDrafts,
+    },
+    gestures:
+      shared.config.MCP_GESTURES === 'on'
+        ? gesturePort({ conversations, fans, creatorTasks, now: () => new Date() })
+        : null,
   });
   return {
     module,

@@ -1,6 +1,6 @@
 # Serveur MCP, lot b : freins, dépôts de l'agent d'une créatrice et actions préparées
 
-Statut : proposed
+Statut : in_progress (freins, refus d'un brouillon et tâche codés le 23/12/2026, éteints par `MCP_GESTURES` ; restent les dépôts et les actions préparées)
 Phase : MCP (ADR 0026, amendée par 0105), après le lot a
 Dépend de : lot a du MCP (`PROPOSED-mcp-read`), gardes G5 à l'approbation (dans `main`), ADR 0100 et ses fiches pour le script préparé, EQ-09 pour `creator_task_create`
 Branche : task/<id>-mcp-guarded-writes
@@ -17,8 +17,8 @@ ADR 0026 § 5 et § 6, ADR 0105 en entier, ADR 0019, 0022, 0058, 0076, 0083, 010
 
 Freins (inchangés depuis 0026) :
 
-- [ ] `draft_reject`, `conversation_handoff`, `agent_set_mode` (vers le plus prudent seulement), `fan_flag_set` (liste exacte de 0026 § 5), `creator_task_create` quand EQ-09 existe. `idempotencyKey` obligatoire (clé de la commande si elle existe, sinon table `mcp_idempotency` à clé unique). Pas de `draft_approve`.
-- [ ] Domaine de `mcp` : la règle « freiner, jamais accélérer », pure et testée sur chaque transition.
+- [x] `draft_reject`, `conversation_handoff`, `agent_set_mode` (vers le plus prudent seulement), `fan_flag_set` (liste exacte de 0026 § 5), `creator_task_create` quand EQ-09 existe. `idempotencyKey` obligatoire (clé de la commande si elle existe, sinon table à clé unique : `mcp_gestures`). Pas de `draft_approve`.
+- [x] Domaine de `mcp` : la règle « freiner, jamais accélérer », pure et testée sur chaque transition.
 
 Dépôts (`write:drops`) :
 

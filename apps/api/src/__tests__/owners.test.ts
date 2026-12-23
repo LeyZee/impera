@@ -1,4 +1,4 @@
-import type { SecurityAlertPayload } from '@impera/contracts';
+import { McpGrantIdSchema, newId, type SecurityAlertPayload } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { ownerNotice } from '../owners';
@@ -31,6 +31,20 @@ describe('what the owners are told in the app (ADR 0096 §§ 2 and 5)', () => {
       expect(ownerNotice({ reason, ...account, role: 'operator' })).toBeNull();
       expect(ownerNotice({ reason, ...account, userId: null })).toBeNull();
     }
+  });
+
+  it('tells every owner that a connected agent was stopped, without its name nor its id', () => {
+    const grantId = newId(McpGrantIdSchema);
+    const notice = ownerNotice({ reason: 'agent_access_suspended', userId: 'owner-1', grantId });
+    expect(notice).toEqual({
+      message: {
+        title: 'Assistant connecté suspendu',
+        body: 'Trop de gestes d’un coup : il ne peut plus rien lire ni faire.',
+        url: '/reglages/agents-connectes',
+      },
+      also: null,
+      except: null,
+    });
   });
 
   it('relays nothing else, and every message opens Réglages › Sécurité without a name or an id', () => {
