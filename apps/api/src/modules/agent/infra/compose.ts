@@ -338,6 +338,8 @@ function answeredTurn(
     ...(decided.saleTrouble !== undefined && { saleTrouble: decided.saleTrouble }),
     // Teased only if the voice wrote it: a tease never written is still due.
     ...(teases !== null && voice.ok && { abandonTeased: teases }),
+    // Her silence starts only if the voice wrote what hurt her: without that line he would not understand it.
+    ...(decided.silenceUntil !== null && voice.ok && { shortSilenceUntil: decided.silenceUntil }),
     ...(meeting !== undefined && voice.ok && { meetingAnswer: meeting }),
     voiceBrief: decided.voiceBrief,
     voiceInput: written.voiceInput,

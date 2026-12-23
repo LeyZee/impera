@@ -49,6 +49,7 @@ export type { SaleTroubleSeen } from './domain/sale-trouble';
 export { withoutOrders } from './domain/injection';
 /** The safety net in code, read by `conversation.respond` to answer a fan in distress out of her hours (ADR 0088). */
 export { safetySigns } from './domain/safety-net';
+export { silenceEnd, type SilenceEnd } from './domain/short-silence';
 export { declaredAdultAge } from './domain/sexualization';
 export { fanStanding, type FanStanding } from './domain/standing';
 export {
@@ -275,6 +276,7 @@ export function composerFields(
       guardSettings,
       splitMessages: persona.splitMessages,
       playsJealous: persona.playsJealous,
+      ...(persona.shortSilence !== undefined && { shortSilence: persona.shortSilence }),
       resumedKyc: persona.resumedKyc,
       ...(profileBio !== null && profileBio.trim() !== '' && { profileBio }),
       ...(baseStyle !== null && {

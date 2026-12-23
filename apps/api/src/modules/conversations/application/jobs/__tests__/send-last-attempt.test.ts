@@ -131,6 +131,7 @@ function world(
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
+      shortSilence: unused,
       abandonTeases: unused,
       salesState: unused,
     },

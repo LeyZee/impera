@@ -636,6 +636,73 @@ describe('createDraftComposer', () => {
     ).toBe(true);
   });
 
+  describe('her short silence (Charles 23/12/2026)', () => {
+    const insult: Brief = { ...BRIEF, intent: 'complaint', risks: ['insult'] };
+    // Invented settings: the agency's own are entered in her sheet, never written here.
+    const silent = {
+      persona: {
+        creatorName: 'Lina',
+        personaSheet: 'fiche',
+        guardSettings: DEFAULT_GUARD_SETTINGS,
+        ...FRENCH,
+        shortSilence: { hours: 5, gapHours: 31 },
+      },
+    };
+    const hours = (n: number): number => n * 3_600_000;
+
+    it('says once what hurt her, then keeps quiet for her setting', async () => {
+      const { draftComposer, seen } = composer({ brief: insult }, undefined, undefined, silent);
+      const result = await draftComposer.compose(INPUT);
+      expect(result).toMatchObject({
+        kind: 'draft',
+        shortSilenceUntil: new Date(INPUT.now.getTime() + hours(5)),
+      });
+      const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.includes('vexée ou blessée') && hint.includes('n’annonce pas'))).toBe(
+        true,
+      );
+    });
+
+    it('never starts without her setting, within her gap, or for a fan in money trouble', async () => {
+      const off = composer({ brief: insult });
+      expect(await off.draftComposer.compose(INPUT)).not.toHaveProperty('shortSilenceUntil');
+
+      const recent = composer({ brief: insult }, undefined, undefined, silent);
+      const lastSince = new Date(INPUT.now.getTime() - hours(30));
+      expect(
+        await recent.draftComposer.compose({ ...INPUT, shortSilence: { lastSince, backFrom: false } }),
+      ).not.toHaveProperty('shortSilenceUntil');
+
+      const broke = composer(
+        { brief: { ...insult, risks: ['insult', 'no_budget'] } },
+        undefined,
+        undefined,
+        silent,
+      );
+      expect(await broke.draftComposer.compose(INPUT)).not.toHaveProperty('shortSilenceUntil');
+
+      const bought = composer({ brief: insult }, undefined, undefined, silent);
+      expect(
+        await bought.draftComposer.compose({
+          ...INPUT,
+          fan: { ...INPUT.fan, lastPurchaseAt: new Date('2026-10-17T09:58:30Z') },
+        }),
+      ).not.toHaveProperty('shortSilenceUntil');
+    });
+
+    it('comes back with a short reserved line, never money', async () => {
+      const { draftComposer, seen } = composer({ brief: BRIEF }, undefined, undefined, silent);
+      await draftComposer.compose({
+        ...INPUT,
+        shortSilence: { lastSince: new Date(INPUT.now.getTime() - hours(6)), backFrom: true },
+      });
+      const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.includes('sur la réserve') && hint.includes('jamais d’argent'))).toBe(
+        true,
+      );
+    });
+  });
+
   it('keeps a broke fan who already paid warm with words only, a fan who never paid as before (passe 11a, Charles 21/11)', async () => {
     const broke: Brief = { ...BRIEF, intent: 'sexting', risks: ['no_budget'] };
     const payer = composer({ brief: broke });

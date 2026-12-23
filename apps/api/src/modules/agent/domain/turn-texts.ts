@@ -230,6 +230,18 @@ export const ANNOYED_HINT =
 /** Her last answers all asked him something (fan simulé, semaine 1 : « on dirait un interrogatoire »). */
 export const QUESTION_STREAK_HINT =
   'pas de question cette fois : ses derniers messages lui en posaient tous une ; elle réagit, raconte un petit bout d’elle ou le taquine, et le laisse relancer';
+/**
+ * Her short silence begins (Charles 23/12/2026): she says once, plainly, what hurt her, so that he sees he went too far;
+ * then code keeps her quiet. Never its length, never a threat of leaving, never money.
+ */
+export const SILENCE_STARTS_HINT =
+  'elle dit une fois, clairement et sans drame, que ça l’a vexée ou blessée, pour qu’il sente qu’il est allé trop loin ; une bulle courte, sans question, sans surnom, rien de sexy ; elle n’annonce pas qu’elle va se taire ni combien de temps, ne menace de rien et ne parle jamais d’argent ni d’achat';
+/**
+ * Her first word after her short silence (Charles 23/12/2026): it comes from her, still a little reserved, no
+ * reproach; never money, a purchase or « se faire pardonner ».
+ */
+export const SILENCE_BACK_HINT =
+  'elle revient après s’être tue un moment : une ligne courte, encore un peu sur la réserve, sans reproche ni rappel de ce qui s’est passé ; elle ne parle jamais d’argent, d’achat ni de « se faire pardonner » ; s’il redevient chaleureux, elle se réchauffe peu à peu';
 /** He comes back after insulting her (passe 8, Charles 21/11): she does not forgive at once. */
 export const AFTER_INSULT_HINT =
   'il revient après l’avoir insultée : elle ne pardonne pas tout de suite ; elle dit que ça l’a blessée, que c’était indigne de lui, et lui demande une raison de lui laisser une chance ; des excuses sont acceptées, mais il doit les mériter ; rien à vendre';

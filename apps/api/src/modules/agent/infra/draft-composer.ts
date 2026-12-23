@@ -142,6 +142,14 @@ function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?
   return note === undefined ? {} : { originNote: note };
 }
 
+/** He bought something since her last answer (or before any): her short silence never follows a purchase. */
+function boughtSinceHerAnswer(input: AgentComposeInput): boolean {
+  const bought = input.fan.lastPurchaseAt;
+  if (bought === undefined || bought === null) return false;
+  const herLast = input.history.findLast((message) => message.direction !== 'inbound')?.at;
+  return herLast === undefined || bought.getTime() >= herLast.getTime();
+}
+
 /** A proof he asks her, whoever he is: counted for his third doubt (method § 10.25.1). */
 const proofAsked = (occasion: string | undefined): FanSign[] =>
   occasion === 'asks_proof' ? ['asks_proof'] : [];
@@ -155,6 +163,11 @@ export interface AgentComposeInput {
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
   readonly proofAsksBefore?: number;
+  /**
+   * Her short silence (Charles 23/12/2026), read by `conversations`: when her last one for him began, and whether this
+   * answer is her first word since one ended. Absent, none was ever kept.
+   */
+  readonly shortSilence?: { readonly lastSince: Date | null; readonly backFrom: boolean };
   readonly creatorId: string;
   readonly conversationId: string;
   readonly fanId: string;
@@ -388,6 +401,8 @@ type AgentComposeResult = (
   readonly saleTrouble?: SaleTroubleKind;
   /** She teased him in this draft about the run he left (`script_abandon_teased`, Charles 20/11). */
   readonly abandonTeased?: true;
+  /** She said what hurt her in this draft: her short silence holds until then (Charles 23/12/2026). */
+  readonly shortSilenceUntil?: Date;
   /** What code read in a time-waster's turn (`fan_signs_seen`, ADR 0135, Charles 27/11); absent for anyone else. */
   readonly fanSigns?: readonly FanSign[];
   /** What she answered in this draft to his asking to see her (Charles 21/11): the reason given, never twice. */
@@ -1195,6 +1210,8 @@ function withSales(result: AgentComposeResult, composed: ComposedTurn): AgentCom
     ...(composed.saleTrouble?.kind === 'answer' &&
       result.kind === 'draft' && { saleTrouble: composed.saleTrouble.trouble }),
     ...(composed.abandonTeased !== undefined && result.kind === 'draft' && { abandonTeased: true }),
+    ...(composed.shortSilenceUntil !== undefined &&
+      result.kind === 'draft' && { shortSilenceUntil: composed.shortSilenceUntil }),
     ...(composed.meetingAnswer !== undefined &&
       result.kind === 'draft' && { meetingAnswer: composed.meetingAnswer }),
     ...(composed.customOrderTurn !== undefined && { customOrderTurn: composed.customOrderTurn }),
@@ -1640,6 +1657,17 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         ...meetingTiersOf(input),
         ...(input.standing !== undefined && { standing: input.standing }),
         ...(input.proofAsksBefore !== undefined && { proofAsksBefore: input.proofAsksBefore }),
+        shortSilence: {
+          lastSince: input.shortSilence?.lastSince ?? null,
+          backFrom: input.shortSilence?.backFrom === true,
+          protectedFan:
+            careForced ||
+            stop.flags?.fragile === true ||
+            stop.flags?.salesFrozen !== undefined ||
+            stop.flags?.doNotContact === true ||
+            stop.flags?.ageDisputed !== undefined,
+          justBought: boughtSinceHerAnswer(input),
+        },
         spenderRegister: spenderRegisterOf(input.fan.tier, {
           fragile: stop.flags?.fragile === true,
           care: careForced,
