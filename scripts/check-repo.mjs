@@ -19,6 +19,7 @@
 //     two through to main, in Markdown that no compiler reads).
 // 11. No real creator's name in a path or a text file, brainstorm/ included (CLAUDE.md, rule 8 bis): the names are
 //     kept hashed in scripts/real-names.mjs.
+// 12. Every workflow job that reads an AI key (`secrets.LLM_*`) runs in the environment `ai-keys`, open to `main` alone.
 // No dependency: Node 22 only.
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -266,6 +267,22 @@ if (!stagedOnly) {
           errors.push(
             `.github/workflows/evals.yml: the evals job runs \`pnpm probe\` and \`pnpm evals\` whenever the xAI key is set, not on \`${condition ?? ''}\``,
           );
+}
+
+// 12. The AI keys are read only through their protected environment
+if (!stagedOnly) {
+  const dir = join(root, '.github/workflows');
+  for (const name of readdirSync(dir).filter((file) => /\.ya?ml$/.test(file))) {
+    const [head = '', ...jobs] = readFileSync(join(dir, name), 'utf8').split(
+      /^(?= {2}[A-Za-z_][\w-]*:[ \t]*$)/m,
+    );
+    const readsKey = /secrets\.LLM_/;
+    const inEnvironment = /^ {4}environment:\n {6}name: ai-keys[ \t]*$/m;
+    if (readsKey.test(head) || jobs.some((job) => readsKey.test(job) && !inEnvironment.test(job)))
+      errors.push(
+        `.github/workflows/${name}: a job that reads \`secrets.LLM_*\` must run in the environment \`ai-keys\` (docs/playbooks/write-an-eval.md)`,
+      );
+  }
 }
 
 // 9. The session journal: one file per session, and the index of LOG.md stays frozen
