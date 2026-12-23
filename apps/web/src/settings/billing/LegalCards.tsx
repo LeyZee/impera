@@ -29,6 +29,7 @@ import { useBillingRegimes, useContractTexts } from '@/contractors/api';
 import { TEXT_KINDS, TEXT_NAMES, askedText, dayText } from '@/contractors/model';
 import { shortHash } from '@/payroll/model';
 import { useSchedulingSettings } from '@/reports/api';
+import { StateWord } from '@/shell/StateWord';
 
 /** What a card opened: the accounts, a new version of a text, or a new regime. */
 type Opened =
@@ -233,7 +234,7 @@ function TextVersions({
         <li key={text.id} className="bf-version">
           <div className="bf-version__head">
             <span className="bf-version__name">Version {text.version}</span>
-            {at === 0 ? <span className="rp-chip rp-chip--ok">En vigueur</span> : null}
+            {at === 0 ? <StateWord tone="quiet">En vigueur</StateWord> : null}
           </div>
           <p className="bf-version__facts nv-num">
             {timeZone === null ? '' : `Écrite le ${dayText(text.createdAt, timeZone)} · `}
