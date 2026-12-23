@@ -1,12 +1,13 @@
 name: Resolve PR 1332 dependencies
 on:
-  push:
-    branches: [task/ops-departs-pool-20261223]
+  pull_request:
+    types: [synchronize]
     paths: [.github/workflows/resolve-1332.yml]
 permissions:
   contents: read
 jobs:
   resolve:
+    if: github.head_ref == 'task/ops-departs-pool-20261223' && github.event.pull_request.number == 1332
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
