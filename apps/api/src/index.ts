@@ -20,7 +20,10 @@ const errorReporter = startErrorReporting(config);
 reportCrashes(errorReporter, logger, 'api');
 // Before anything starts: a SIGTERM during the start is kept for the stop below (`shutdown.ts`).
 const graceful = exitGracefully(logger);
-const app = await createApp(config, logger, { errorReporter });
+const app = await createApp(config, logger, {
+  errorReporter,
+  warmCounters: config.NODE_ENV === 'production',
+});
 const server = await buildServer({
   config,
   logger,

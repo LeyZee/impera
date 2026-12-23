@@ -5,7 +5,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'v
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
-import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS } from '../rate-limit-store';
+import {
+  postgresRateLimitStore,
+  purgeRateLimitCounters,
+  RATE_LIMIT_POOL_OPTIONS,
+  rateLimitPoolOptions,
+  warmRateLimitPool,
+} from '../rate-limit-store';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
@@ -72,6 +78,25 @@ describe('rate limits shared by every API instance (ADR 0027)', () => {
     await countingDb.close();
     await app.shutdown();
     await test.close();
+  });
+
+  it('keeps both connections past idle eviction without consuming a client hit', async () => {
+    const options = rateLimitPoolOptions(2, true);
+    const counters = createDbClient(test.appUrl, {
+      ...COUNTING_POOL_OPTIONS,
+      min: options.min,
+      max: options.max,
+      idleTimeoutMillis: 20,
+    });
+    try {
+      await warmRateLimitPool(counters.db, options.min, createLogger(config));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(counters.pool.idleCount).toBe(2);
+      const result = await test.admin.db.execute(sql`select key from rate_limit_counters`);
+      expect(result.rows).toHaveLength(0);
+    } finally {
+      await counters.close();
+    }
   });
 
   it('counts one client across both instances, and the limit does not double', async () => {
