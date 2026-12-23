@@ -12,6 +12,7 @@ import {
   ONLINE,
   chatGoodbye,
   concreteMeeting,
+  tellsHerHome,
   elsewhere,
   meetingMatch,
   sentencesOf,
@@ -708,8 +709,9 @@ export function meetingCommitment(
     (match, _moment, index: number) =>
       !heProposed && chatGoodbye(said, match, index, whole) ? ' '.repeat(match.length) : match,
   );
+  const herHomeTold = tellsHerHome(said);
   const concrete = sentencesOf(read)
-    .map(concreteMeeting)
+    .map((sentence) => concreteMeeting(sentence, herHomeTold))
     .find((match) => match !== undefined);
   if (concrete !== undefined) return concrete;
   if (fanLastMessage === undefined || !fanProposesMeeting(fanLastMessage)) return undefined;

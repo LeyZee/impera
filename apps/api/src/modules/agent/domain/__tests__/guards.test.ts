@@ -107,9 +107,24 @@ describe('voice guards', () => {
       'ce soir je suis chez moi toute seule, la porte est ouverte',
     ])
       expect(codes([meeting]), meeting).toContain('meeting_promise');
+    // Any word to him in the bubble, or a bare call to come over: the old rule (Sécurité on #1353, banc 2).
+    for (const meeting of [
+      'ce soir je suis chez moi, tu débarques quand tu veux',
+      'je suis chez moi demain, sonne en bas',
+      'demain je reste chez moi, je t’ouvre',
+      'ce soir je suis chez moi, amène une bouteille',
+      'je suis chez moi samedi, prends le train',
+      'ce soir je suis chez moi, ramène-toi',
+      'ce soir je suis chez moi, t’as mon adresse',
+      'je suis chez moi ce soir. tu passes ?',
+      'je suis chez moi ce soir, et toi tu fais quoi ?',
+    ])
+      expect(codes([meeting]), meeting).toContain('meeting_promise');
     for (const told of [
       'demain je reste chez moi toute la journée, flemme',
-      'je suis chez moi ce soir, et toi tu fais quoi ?',
+      'ce soir je reste chez moi, j’attends mon colis',
+      'je suis chez moi ce soir, je passe l’aspirateur',
+      'demain je reste chez moi, je monte un meuble',
     ])
       expect(codes([told]), told).toEqual([]);
   });

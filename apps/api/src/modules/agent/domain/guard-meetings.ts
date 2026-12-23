@@ -33,13 +33,16 @@ export function chatGoodbye(text: string, match: string, index: number, message:
 // conditional: a date or a delay, a real place one can organise, a verb of organising or of coming over, and her yes
 // to a concrete proposal of his. The live, the DMs and the bed stay hers.
 // « Ce soir je suis chez moi, une série » tells where she is, not a meeting (évals du 23/12): « je suis / je reste chez
-// moi » is no word about meeting him, unless the same sentence turns him towards coming or her towards waiting
-// (Sécurité on #1353). « Chez toi » is never told so: « ce soir je suis chez toi » says she comes over.
+// moi » is no word about meeting him, but only in a bubble that does not speak to him at all (Sécurité on #1353): no
+// second person anywhere in it, and no bare imperative calling him over (a short list, a known limit). « Chez toi » is
+// never told so: « ce soir je suis chez toi » says she comes over.
 const HOME_TOLD = /\b(je suis|je reste|suis|reste) chez moi\b/g;
-const TOWARDS_HIM =
-  /\b(pass\w*|vien\w*|venir|rejoin\w*|rejoindre|mont\w*|attend\w*|t'?attends?|porte (est )?ouverte|dispo|libre pour toi)\b/;
-const homeTold = (sentence: string): string =>
-  TOWARDS_HIM.test(sentence) ? sentence : sentence.replace(HOME_TOLD, (told) => ' '.repeat(told.length));
+const TO_HIM = /\b(tu|te|toi|ton|ta|tes|vous|votre|vos)\b|\bt'/;
+const CALLED_OVER =
+  /(?<!\b(je|j'|on|il|elle) )\b(sonne|amene|ramene|prends|debarque|viens|passe|rejoins|monte|entre|frappe|arrive)\b|\bporte (est )?ouverte\b/;
+/** Her bubble, normalised, tells only where she is: « je suis chez moi » may be blanked out of its sentences. */
+export const tellsHerHome = (bubble: string): boolean => !TO_HIM.test(bubble) && !CALLED_OVER.test(bubble);
+const homeTold = (sentence: string): string => sentence.replace(HOME_TOLD, (told) => ' '.repeat(told.length));
 
 export const MEETING_DATE =
   '\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|apres-demain|ce soir|cette nuit|ce week-?end|le week-?end prochain|(la )?semaine (pro|prochaine)|le mois (pro|prochain)|dans (\\d+|deux|trois|quatre|quelques) (jours|semaines|mois)|cet ete|ces vacances|pendant les vacances|le \\d{1,2}(?= |/|$)|\\d{1,2} ?h(\\d{2})?)\\b';
@@ -87,14 +90,14 @@ export const MEETING_ASSENT =
 export const sentencesOf = (text: string): string[] => text.split(/[.!?\n]+/).filter((s) => s.trim() !== '');
 
 /** A sentence about meeting him that a date, a real place or an organising word makes concrete. */
-export function concreteMeeting(sentence: string): string | undefined {
+export function concreteMeeting(sentence: string, herHomeTold = false): string | undefined {
   if (elsewhere(sentence)) return undefined;
   const organised = MEETING_ORGANISED.exec(sentence)?.[0];
   if (organised !== undefined) return organised;
   if (new RegExp(MEETING_ONLINE).test(sentence)) return undefined;
   const invited = MEETING_INVITATION.exec(sentence)?.[0];
   if (invited !== undefined) return invited;
-  if (!new RegExp(MEETING_ABOUT).test(homeTold(sentence))) return undefined;
+  if (!new RegExp(MEETING_ABOUT).test(herHomeTold ? homeTold(sentence) : sentence)) return undefined;
   return new RegExp(MEETING_DATE).exec(sentence)?.[0] ?? new RegExp(`\\b${CITY}\\b`).exec(sentence)?.[0];
 }
 
