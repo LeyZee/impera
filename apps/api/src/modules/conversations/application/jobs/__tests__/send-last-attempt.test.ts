@@ -84,6 +84,7 @@ function world(
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
+      isHeldByRefusal: () => Promise.resolve(false),
       isAgeHoldCleared: unused,
       isAgentStopDue: unused,
     },

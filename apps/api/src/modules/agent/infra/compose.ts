@@ -10,13 +10,14 @@ import { salesHeld } from '../domain/frozen-sales';
 import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
-import { asksAboutHer } from '../domain/pace';
+import { asksAboutHer, mayAskHer } from '../domain/pace';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
 import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
+import { isOrdinaryTurn } from '../domain/voice-leads';
 
 import { askBrain, type BrainTurn } from './compose-brain';
 import { decideTurn, type DecidedTurn } from './compose-decision';
@@ -124,11 +125,30 @@ export async function composeTurn(
     turn: input.history.length,
   });
   const bubbleChars = persona.guardSettings.bubbleCharsTarget;
+  // An ordinary turn is hers (`VOICE_LEADS`): nothing the code leads, or she follows the brief as before.
+  const speaksFreely =
+    input.voiceLeads === true &&
+    isOrdinaryTurn({
+      brief,
+      voiceBrief: decided.voiceBrief,
+      led:
+        ledByCode(decided) ||
+        openAccounts.length > 0 ||
+        slowsByRule ||
+        input.timeWaster !== undefined ||
+        input.herDayEnds === true,
+      hasMedia: input.media.length > 0,
+    });
+  // A detail of her life only when he may be asking for one: offered every turn, she placed one every turn.
+  const { selfDisclosure, ...briefWithout } = decided.voiceBrief;
+  const voiceBrief =
+    selfDisclosure !== undefined && mayAskHer(input.fanText) ? decided.voiceBrief : briefWithout;
   const voiceInput: VoiceInput = voiceTraced(
     {
       ...prepared.base,
       language: prepared.voiceLanguage,
-      brief: decided.voiceBrief,
+      brief: voiceBrief,
+      ...(speaksFreely && { speaksFreely }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
@@ -205,6 +225,55 @@ export async function composeTurn(
     }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
+}
+
+const neutral = (): boolean => false;
+
+/**
+ * What each decision of the turn means for her voice (`VOICE_LEADS`): true, code leads her answer and she keeps the
+ * prepared brief. Every field is named here, so a decision added later does not compile until it is sorted.
+ */
+const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = {
+  care: ({ care }) => care,
+  trap: ({ trap }) => trap.isTrap,
+  noExplicit: ({ noExplicit }) => noExplicit,
+  customOrder: ({ customOrder }) => customOrder !== undefined,
+  objectionReply: ({ objectionReply }) => objectionReply !== undefined,
+  scriptStep: ({ scriptStep }) => scriptStep !== undefined,
+  waitingStep: ({ waitingStep }) => waitingStep !== undefined,
+  saleTrouble: ({ saleTrouble }) => saleTrouble !== undefined,
+  offerRefused: ({ offerRefused }) => offerRefused !== undefined,
+  meeting: ({ meeting }) => meeting !== undefined,
+  fantasy: ({ fantasy }) => fantasy !== undefined,
+  doubt: ({ doubt }) => doubt !== null,
+  teases: ({ teases }) => teases !== null,
+  farewell: ({ farewell }) => farewell !== null,
+  opening: ({ opening }) => opening.notch !== null,
+  asking: ({ asking }) => asking,
+  complaint: ({ complaint }) => complaint,
+  moreTonight: ({ moreTonight }) => moreTonight,
+  sexting: ({ sexting }) =>
+    sexting.register !== null ||
+    sexting.running !== null ||
+    sexting.sexualTurn ||
+    sexting.inAction ||
+    sexting.inPlay,
+  // Her short silence starts (Charles 23/12/2026): code decides she stays quiet, the voice does not answer alone.
+  silenceUntil: ({ silenceUntil }) => silenceUntil !== null,
+  // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
+  ageDeclared: neutral,
+  ageConfirmed: neutral,
+  sexualization: neutral,
+  customOrderKept: neutral,
+  moment: neutral,
+  scripts: neutral,
+  desire: neutral,
+  worn: neutral,
+  voiceBrief: neutral,
+};
+
+function ledByCode(decided: DecidedTurn): boolean {
+  return Object.values(LEADS_HER).some((leads) => leads(decided));
 }
 
 /** His media carry a safety flag: a human takes over, nothing was written and nothing was called. */

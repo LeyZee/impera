@@ -119,13 +119,15 @@ export const RECEIVE_METHODS: Readonly<
 /** The prefix a phone of this country starts with, as the form puts it first: « +229 ». */
 export const dialPrefix = (country: PayoutCountry): string => `+${PAYOUT_DIAL_CODES[country]}`;
 
-/** A phone as one reads it: its country code, then the rest by twos. */
+/** A phone as one reads it: its country code, then the rest by twos, an odd digit first (« +33 6 12 … »). */
 export function phoneLine(phone: string, country: PayoutCountry): string {
   const prefix = dialPrefix(country);
   const known = phone.startsWith(prefix);
   const head = known ? prefix : phone.slice(0, 4);
-  const rest = phone.slice(head.length).match(/.{1,2}/gu) ?? [];
-  return [head, ...rest].join(' ');
+  const digits = phone.slice(head.length);
+  const odd = digits.length % 2;
+  const rest = digits.slice(odd).match(/.{2}/gu) ?? [];
+  return [head, ...(odd === 1 ? [digits.slice(0, 1)] : []), ...rest].join(' ');
 }
 
 /** The number the transfer goes to, as one reads it: the wallet by twos, the account by fours; none for cash. */
