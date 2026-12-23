@@ -103,3 +103,4 @@ Charles, 23/12/2026, sur « laisser une IA écrire dans le CRM » : « Bah, oui,
 - **Une clé, un effet** : `idempotencyKey` obligatoire, gardée dans `mcp_gestures` avec la réponse donnée. Une clé réutilisée pour une autre demande est refusée ; un geste dont l'issue est inconnue le dit, sans être rejoué.
 - **Le journal garde l'avant et l'après** de chaque geste, sans aucun texte.
 - **Une rafale suspend l'accès pour de bon** : au-delà d'un nombre de gestes par minute, l'appel est refusé ; au-delà d'une rafale, l'accès est suspendu, et seul le propriétaire en crée un autre. Une alerte de sécurité le dit aux groupes urgents et aux propriétaires, sans le nom de l'agent. Les nombres sont dans `transport.ts`.
+- **Un arrêt de Lyah par un agent se dit aux propriétaires**, aux mêmes endroits et sans le nom de l'agent. Seule une personne la relance.

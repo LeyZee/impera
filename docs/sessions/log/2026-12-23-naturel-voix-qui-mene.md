@@ -1,0 +1,7 @@
+# 2026-12-23 — Naturel : moins de répétitions, et un essai où la voix répond elle-même — agent, voix
+Fait : suites de l'audit du naturel (Charles, « Corrections + essai à l'aveugle »). Répétitions : exemple d'auto-dérision sur la cuisine retiré (voix 1.32.0) ; `selfDisclosure` demandé et transmis seulement quand il peut l'interroger sur elle (cerveau 1.30.0, `mayAskHer`) ; « un peu d'elle » retiré des consignes de rythme ; `toldTopics` prévient la voix d'un sujet de sa vie déjà raconté sous d'autres mots. Forme : emojis mal placés ou en trop corrigés par le code (`tidyEmojis`), sans réécriture ; un sigle courant (« FIFA ») n'est plus un cri. Essai : `VOICE_LEADS`, éteint par défaut ; `pnpm blind-pairs` et `blind-pairs.yml` écrivent 20 paires à l'aveugle.
+Pas fait : rien de payant lancé. Rappel d'un détail ancien, questions répétées et vrais échanges de la créatrice : autres fils.
+Décisions : un tour est ordinaire seulement si rien ne le mène dans le code (`isOrdinaryTurn`) ; au moindre doute, la consigne du cerveau reste. Aucune garde de sécurité, d'argent, d'âge ou de contact n'est modifiée. Les thèmes de `toldTopics` sont généraux et en français, une limite technique, pas un réglage.
+Découvertes : allumé, l'essai laisse aussi à la voix l'envie de faire connaissance : le cerveau ne lui souffle plus ce qu'il reste à apprendre de lui. La PR #1144 (prompt par phase, ADR 0182) découpe les mêmes passages : à fermer ou à reprendre si l'essai est gardé.
+Candidats à suppression : aucun.
+Vérifié : `pnpm check`, `pnpm test`.

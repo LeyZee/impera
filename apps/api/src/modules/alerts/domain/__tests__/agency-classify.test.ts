@@ -590,6 +590,12 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     });
     expect(stopped?.body).toContain('Un assistant connecté a fait trop de gestes d’un coup');
     expect(stopped?.link?.path).toBe('/reglages/agents-connectes');
+    const halted = bodyOf({
+      kind: 'security_alert',
+      alert: { reason: 'agent_stopped_creator', userId: 'owner-1' },
+    });
+    expect(halted?.body).toContain('Un assistant connecté a mis Lyah à l’arrêt');
+    expect(halted?.link?.path).toBe('/reglages/mode');
     // The owners (ADR 0096): never a name, and the notice said in hours, not as a date of some zone.
     const owner = { userId: 'owner-2', role: 'owner' as const, network: null };
     expect(

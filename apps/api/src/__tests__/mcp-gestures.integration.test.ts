@@ -16,7 +16,7 @@ import {
   type CreatorId,
   type PlatformAccountId,
 } from '@impera/contracts';
-import { and, eq, schema } from '@impera/db';
+import { and, eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
@@ -159,6 +159,21 @@ describe('/v1/mcp, the gestures', () => {
       .from(schema.conversationEvents)
       .where(eq(schema.conversationEvents.type, type))
       .orderBy(schema.conversationEvents.createdAt);
+  /** Her security alerts of one reason, oldest first. */
+  const securityAlerts = async (reason: string) =>
+    (
+      await test.admin.db
+        .select({ payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(
+          and(
+            eq(schema.domainEvents.type, 'security_alert'),
+            eq(schema.domainEvents.creatorId, nora),
+            sql`${schema.domainEvents.payload}->>'reason' = ${reason}`,
+          ),
+        )
+        .orderBy(schema.domainEvents.createdAt)
+    ).map((alert) => alert.payload);
   const flagsOf = async (fanId: string) =>
     (
       await test.admin.db
@@ -395,7 +410,11 @@ describe('/v1/mcp, the gestures', () => {
     expect(await call(grant.token, 'agent_set_mode', { idempotencyKey: newKey(), mode: 'copilot' })).toEqual({
       refusal: 'would_accelerate',
     });
-    // A person resumes her, on the screen.
+    // Told to the owners once, in the switch's own transaction: neither Copilote, nor the stop that changed nothing.
+    expect(await securityAlerts('agent_stopped_creator')).toEqual([
+      { reason: 'agent_stopped_creator', userId: ownerId },
+    ]);
+    // A person resumes her, on the screen: theirs is not told.
     const resumed = await asOwner('PUT', '/v1/agent/mode', { creatorId: nora, mode: 'copilot' });
     expect(resumed.json()).toEqual({ mode: 'copilot', globalStop: false, pausedUntil: null });
   });
@@ -541,11 +560,7 @@ describe('/v1/mcp, the gestures', () => {
     expect(refusals[MCP_GESTURES_PER_ACCESS_PER_MINUTE]).toBe('rate_limited');
     expect(refusals.at(-1)).toBe('access_suspended');
     // The urgent groups are told, once, without the name he gave it.
-    const alerts = await test.admin.db
-      .select({ payload: schema.domainEvents.payload })
-      .from(schema.domainEvents)
-      .where(and(eq(schema.domainEvents.type, 'security_alert'), eq(schema.domainEvents.creatorId, nora)));
-    expect(alerts.map((alert) => alert.payload)).toEqual([
+    expect(await securityAlerts('agent_access_suspended')).toEqual([
       { reason: 'agent_access_suspended', userId: ownerId, grantId: grant.id },
     ]);
     // Its token opens nothing more, and the owner sees why.

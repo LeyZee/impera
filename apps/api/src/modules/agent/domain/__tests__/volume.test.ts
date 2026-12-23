@@ -41,3 +41,10 @@ describe('checkVolume (Charles 04/12): no shouting', () => {
     }
   });
 });
+
+describe('a name written in capitals is no shout (audit du 23/12/2026)', () => {
+  it('lets « FIFA » through, still reads a shouted word beside it', () => {
+    expect(checkVolume(['passer de FIFA au noir complet'])).toEqual([]);
+    expect(checkVolume(['FIFA encore, NON'])).toMatchObject([{ code: 'shouting', match: 'NON' }]);
+  });
+});
