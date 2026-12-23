@@ -180,6 +180,31 @@ describe('Créatrices › Demandes (MED-09)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('says a script for day and night plays in both, never « de jour » (recette du 23/12)', async () => {
+    serve({
+      ...base(),
+      [ASK]: (body) => ({
+        status: 200,
+        body: requestOf({
+          ...CreateContentRequestBodySchema.parse(body),
+          category: 'script',
+          structureId: NIGHT.id,
+          moment: 'both',
+        }),
+      }),
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
+    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Vidéo short/u }));
+    fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: 'Le script du soir' } });
+    fireEvent.change(within(dialog).getByLabelText('Pour le'), { target: { value: '12/11/2026' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Demander' }));
+    expect(
+      await screen.findByText('Demandé : Lina le voit dans son Contenu. Il se joue de jour comme de nuit.'),
+    ).toBeDefined();
+  });
+
   it('counts her sentence, and never cuts a long one in silence (recette CRE-32)', async () => {
     const calls = serve(base());
     show();
@@ -202,9 +227,7 @@ describe('Créatrices › Demandes (MED-09)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
     const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
     fireEvent.click(within(dialog).getByRole('radio', { name: /Script/u }));
-    expect(
-      within(dialog).getByText('Jour ou Nuit se fixe tout seul : l’autre moment que son dernier script.'),
-    ).toBeDefined();
+    expect(within(dialog).getByText('Jour, Nuit ou les deux : c’est la structure qui le dit.')).toBeDefined();
     fireEvent.change(within(dialog).getByLabelText('Pourquoi'), {
       target: { value: 'Le script de la semaine' },
     });
