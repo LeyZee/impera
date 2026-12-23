@@ -704,6 +704,9 @@ button.sc-duty__one:active {
   .sc-track__block > * > .sc-slot__hours {
     white-space: normal;
   }
+  .sc-track > .sc-track__block > .sc-slot__fill {
+    padding-inline: var(--nv-space-1);
+  }
   .sc-track__block .sc-chip__name {
     -webkit-line-clamp: 1;
     line-clamp: 1;
@@ -714,28 +717,50 @@ button.sc-duty__one:active {
     padding-inline: var(--nv-space-1);
   }
 }
-/* A short block says its name, on one line; its hours are in its label, its tip and its panel. */
-.sc-track__block:is([data-room='name'], [data-room='line']) :is(.sc-chip__name, .sc-slot__label) {
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
+/* What a block says goes by its height, whatever the scale of the day: everything, its name and one line, or its name
+   alone, never a line cut in two; its hours are in its label, its tip and its panel. */
+@container (max-height: 73px) {
+  .sc-track__block .sc-slot__several:has(+ .sc-slot__dispos) {
+    display: none;
+  }
 }
-.sc-track > .sc-track__block[data-room='name'] > * {
-  padding-block: 0;
-  justify-content: center;
+@container (max-height: 57px) {
+  .sc-track > .sc-track__block > * {
+    gap: 0;
+    padding-block: 0;
+  }
+  .sc-track__block :is(.sc-chip__name, .sc-slot__label) {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .sc-track__block :is(.sc-chip__left, .sc-slot__several, .sc-slot__dispos),
+  .sc-track__block > .sc-chip[data-away='true'] > .sc-chip__hours {
+    display: none;
+  }
 }
-.sc-track__block[data-room='name']
-  :is(.sc-chip__hours, .sc-chip__left, .sc-slot__hours, .sc-slot__dispos, .sc-track__hours) {
-  display: none;
+@container (max-height: 41px) {
+  .sc-track > .sc-track__block > * {
+    padding-block: 0;
+    justify-content: center;
+  }
+  .sc-track__block :is(.sc-chip__hours, .sc-chip__away, .sc-slot__hours, .sc-track__hours) {
+    display: none;
+  }
 }
-.sc-track > .sc-track__block[data-room='line'] > * {
-  gap: 0;
-  padding-block: 0;
+/* Narrower than its hours, beside someone's shift: « Libre » alone. */
+@container (max-width: 56px) {
+  .sc-track__block > .sc-slot__fill > :is(.sc-slot__hours, .sc-slot__dispos) {
+    display: none;
+  }
 }
-.sc-track__block[data-room='line'] :is(.sc-chip__left, .sc-slot__several, .sc-slot__dispos) {
-  display: none;
+/* Under way: the line of now runs along its top, its words start under it. */
+.sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+  padding-top: 4px;
 }
-.sc-track__block[data-room='line'] > .sc-chip[data-away='true'] > .sc-chip__hours {
-  display: none;
+@container (min-height: 58px) {
+  .sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+    padding-top: var(--nv-space-2);
+  }
 }
 
 /* The places to fill, in words above the grid: those of the next day in amber. */

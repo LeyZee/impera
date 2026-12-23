@@ -811,7 +811,7 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
  * when he wrote under it. The state shows only where it tells something: in « À toi », why a person must act; elsewhere
  * the group's title says it, but for a pause and another person's hand (CHAT-22, EQ-13).
  */
-/** Where a line stands: a draft held by her emergency stop never says « À valider » (CHAT-07). */
+/** Where a line stands: a draft held by her emergency stop never says « Réponse prête » (CHAT-07). */
 function rowSituation(conversation: ConversationSummary, selfScope: boolean, stopped: boolean): Situation {
   return stopped && conversation.state === 'awaiting_approval'
     ? STOP_SITUATION
@@ -854,7 +854,7 @@ function Row({
   selfScope: boolean;
   /** Shown beside his pseudo when the account sees several creators, never cut. */
   creatorName: string | undefined;
-  /** Her emergency stop is on: a draft waits for it to be lifted, so the line never says « À valider » (CHAT-07). */
+  /** Her emergency stop is on: a draft waits for it to be lifted, so the line never says « Réponse prête » (CHAT-07). */
   stopped: boolean;
   now: Date;
   isOpen: boolean;

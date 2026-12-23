@@ -56,7 +56,6 @@ import {
   dayMonthText,
   daysLeft,
   gaugePercent,
-  goalSpanBps,
   lateWords,
   rateOverdue,
   momentAt,
@@ -884,7 +883,6 @@ function Summary({
       />,
     );
   if (goal !== null) {
-    const span = goalSpanBps(goal);
     const forecastBps =
       !data.ended && forecast !== null ? (data.pace.goal?.forecastReachedBps ?? null) : null;
     const tier = tierAt(goal.tiers, forecastBps ?? reached);
@@ -896,8 +894,9 @@ function Summary({
         value={percentText(Math.floor(reached / 100) * 100)}
         extra={
           <Gauge
-            value={gaugePercent(reached, span)}
-            mark={forecastBps === null ? null : gaugePercent(forecastBps, span)}
+            // The figure above it is a share of the goal: a full bar is 100 %, its forecast on the same scale.
+            value={gaugePercent(reached, 10_000)}
+            mark={forecastBps === null ? null : gaugePercent(forecastBps, 10_000)}
           />
         }
         note={
@@ -990,6 +989,7 @@ function SalesFold({ data, names }: { data: PayrollPeriod; names: PayNames }): J
   return (
     <Fold
       title="Ventes par créatrice et par plateforme"
+      long
       sum={[...creators, ...platforms]
         .map((share) => `${share.name} ${percentText(roundedPercent(share))}`)
         .join(' · ')}

@@ -419,8 +419,9 @@ function ToValidate({
     );
   }
   const names = namesOf(list);
-  // What the tab counts (ADR 0073), cut in two: those one touch validates, and the gaps read one by one. The rest
-  // waits for someone else: its member, another of the agency, or the check that validates it by itself.
+  // What the tab counts (ADR 0073), cut in two: those nothing compares, that one touch validates on the reader's word,
+  // and the gaps read one by one. The rest waits for someone else: its member, another of the agency, or the check,
+  // which validates by itself a report that matches the sales read. So none here is ever « sans écart ».
   const ordered = waiting.toSorted((a, b) =>
     (names.shifts.get(a.shiftId)?.startsAt ?? '').localeCompare(names.shifts.get(b.shiftId)?.startsAt ?? ''),
   );
@@ -455,6 +456,7 @@ function ToValidate({
       now={now}
       held={held.has(report.id)}
       most={most}
+      unread={unread}
       onAccept={() => {
         onValidate([report]);
       }}
@@ -474,7 +476,7 @@ function ToValidate({
               label="Rapports à décider"
               parts={[
                 { key: 'gap', label: 'Avec un écart', value: gaps.length, colour: 'var(--nv-ink)' },
-                { key: 'plain', label: 'Sans écart', value: plain.length, colour: 'var(--nv-mean-team)' },
+                { key: 'plain', label: 'Pas comparés', value: plain.length, colour: 'var(--nv-mean-team)' },
               ]}
             />
           )
@@ -486,7 +488,7 @@ function ToValidate({
       {plain.length === 0 ? null : (
         <Panel
           className="rp-group nv-enter"
-          title={`${String(plain.length)} sans écart`}
+          title={plain.length === 1 ? '1 pas comparé' : `${String(plain.length)} pas comparés`}
           actions={
             free.length === 0 ? null : (
               <button
@@ -629,6 +631,7 @@ function Review({
   now,
   held,
   most,
+  unread,
   onAccept,
 }: {
   report: ShiftReport;
@@ -639,6 +642,8 @@ function Review({
   held: boolean;
   /** The largest amount of the gaps, declared or read: where a full bar stands. */
   most: number;
+  /** No sale of the platform is read: said once above the list, never on each line. */
+  unread: boolean;
   onAccept: () => void;
 }): JSX.Element {
   const [refusing, setRefusing] = useState(false);
@@ -689,6 +694,7 @@ function Review({
           waits={waits}
           today={dayOf(now, zone)}
           zone={zone}
+          unread={unread}
         />
         {report.canReview ? null : (
           <p className="rp-row__quiet">
@@ -775,6 +781,7 @@ function ReviewCheck({
   waits,
   today,
   zone,
+  unread,
 }: {
   report: ShiftReport;
   platform: string;
@@ -782,9 +789,16 @@ function ReviewCheck({
   waits: boolean;
   today: string;
   zone: string;
+  unread: boolean;
 }): JSX.Element | null {
   const { check } = report;
-  if (check === null) return null;
+  if (check === null) {
+    const why =
+      report.correctsId !== null
+        ? 'Une correction n’est comparée à aucune vente.'
+        : `Les ventes de ce compte ne sont pas lues sur ${platform}.`;
+    return unread ? null : <p className="rp-row__quiet">{why}</p>;
+  }
   const { currency } = report.amount;
   // Said once above the list for all his reports (GES-25).
   if (check.state === 'unavailable' && check.reason === 'chatter_unlinked') return null;

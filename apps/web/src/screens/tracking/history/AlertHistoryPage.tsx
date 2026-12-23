@@ -36,6 +36,7 @@ import { useNow } from '@/scheduling/useNow';
 import { useAlerts } from '@/settings/alerts/api';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
+import { UrgentTag } from '@/shell/WaitLine';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure } from '@/shell/states';
@@ -519,19 +520,13 @@ function Line({
           </span>
         </span>
         <span className="nv-convo__side hi-line__side">
-          {isUrgent(item) && !isSeen ? <Urgent /> : null}
+          {isUrgent(item) && !isSeen ? <UrgentTag /> : null}
           <span className="nv-convo__time">{when}</span>
         </span>
       </button>
     </li>
   );
 }
-
-const Urgent = (): JSX.Element => (
-  <span className="nv-tag nv-tag--tint" style={{ '--_c': 'var(--nv-danger)' }}>
-    Urgent
-  </span>
-);
 
 /** The alert in plain words, with its two gestures. */
 function Detail({
@@ -561,7 +556,7 @@ function Detail({
       </button>
       <header className="hi-detail__head">
         <h2 className="nv-h2 hi-detail__title">{item.alertName}</h2>
-        {isUrgent(item) ? <Urgent /> : null}
+        {isUrgent(item) ? <UrgentTag /> : null}
       </header>
       <p className="hi-detail__who">
         {fanOf(item)}

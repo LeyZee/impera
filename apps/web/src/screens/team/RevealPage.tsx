@@ -24,7 +24,7 @@ import {
   linkedChoiceOf,
   matchLine,
   modelsLine,
-  toConfirmLine,
+  removedToConfirmLine,
   optionsOf,
   removalsLine,
   removedLine,
@@ -45,6 +45,7 @@ import { initialsOf } from '@/settings/sales-feed/importing';
 import { platformName, shownOf } from '@/settings/sales-feed/shown';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, type ShownError } from '@/settings/services/api';
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import { Answer } from '@/shell/answer/Answer';
@@ -333,7 +334,7 @@ export function RevealPage({
               value={
                 toConfirm.length === 0
                   ? 'Il ne reste que des bots'
-                  : `${String(toConfirm.length)} ${toConfirm.length === 1 ? 'compte' : 'comptes'}`
+                  : accountsLine(data.newCount === 0 ? toConfirm.length : data.newCount)
               }
               action={
                 <button
@@ -351,7 +352,7 @@ export function RevealPage({
               }
             >
               {tickedFolded === 0
-                ? toConfirmLine(data.newCount, toConfirm, name)
+                ? removedToConfirmLine(data.newCount, toConfirm, name)
                 : tickedCount(items.length, tickedFolded)}
             </Answer>
             {failed === null ? null : (
@@ -391,45 +392,49 @@ export function RevealPage({
           </Section>
         )}
 
-        {/* Already linked, nothing waits: folded, but for a removal, that is said and shown. */}
-        {linked.length === 0 ? null : (
-          <details className="nv-disclosure nv-plate rv-linked-fold" open={data.removalCount > 0}>
-            <summary>
-              <span className="nv-disclosure__title">Déjà reliés</span>
-              <span className={data.removalCount > 0 ? 'nv-disclosure__sum rv-warn' : 'nv-disclosure__sum'}>
-                {data.removalCount > 0 ? removalsLine(data.removalCount, name) : linked.length}
-              </span>
-            </summary>
-            <ul className="sf-import__list" aria-label={`Comptes de ${name} reliés`}>
-              {linked.map(linkedRow)}
-            </ul>
-          </details>
-        )}
-
-        {folded.length === 0 ? null : (
-          <details className="sf-dismissed nv-plate rv-fold">
-            <summary className="sf-dismissed__title">
-              Bots et comptes écartés <span className="sf-faint">{folded.length}</span>
-            </summary>
-            <ul className="sf-import__list">
-              {folded.map((row) =>
-                row.dismissedAt !== null ? (
-                  <DismissedRow
-                    key={row.chatter.platformChatterId}
-                    {...rowProps(row)}
-                    isTaking={busy?.kind === 'dismissal' && busy.id === row.chatter.platformChatterId}
-                    onTake={() => {
-                      dismissal(row, false);
-                    }}
-                  />
-                ) : row.link === null ? (
-                  toConfirmRow(row)
-                ) : (
-                  linkedRow(row)
-                ),
-              )}
-            </ul>
-          </details>
+        {linked.length === 0 && folded.length === 0 ? null : (
+          <Panel className="rv-folds">
+            {/* Already linked, nothing waits: folded, but for a removal, that is said and shown. */}
+            {linked.length === 0 ? null : (
+              <Fold
+                title="Déjà reliés"
+                open={data.removalCount > 0}
+                sum={
+                  data.removalCount > 0 ? (
+                    <span className="rv-warn">{removalsLine(data.removalCount, name)}</span>
+                  ) : (
+                    linked.length
+                  )
+                }
+              >
+                <ul className="sf-import__list" aria-label={`Comptes de ${name} reliés`}>
+                  {linked.map(linkedRow)}
+                </ul>
+              </Fold>
+            )}
+            {folded.length === 0 ? null : (
+              <Fold title="Bots et comptes écartés" sum={folded.length}>
+                <ul className="sf-import__list">
+                  {folded.map((row) =>
+                    row.dismissedAt !== null ? (
+                      <DismissedRow
+                        key={row.chatter.platformChatterId}
+                        {...rowProps(row)}
+                        isTaking={busy?.kind === 'dismissal' && busy.id === row.chatter.platformChatterId}
+                        onTake={() => {
+                          dismissal(row, false);
+                        }}
+                      />
+                    ) : row.link === null ? (
+                      toConfirmRow(row)
+                    ) : (
+                      linkedRow(row)
+                    ),
+                  )}
+                </ul>
+              </Fold>
+            )}
+          </Panel>
         )}
       </div>
 
@@ -450,6 +455,9 @@ export function RevealPage({
     </Page>
   );
 }
+
+/** « 9 comptes »: the figure of the tab. */
+const accountsLine = (count: number): string => `${String(count)} ${count === 1 ? 'compte' : 'comptes'}`;
 
 function Section({
   title,

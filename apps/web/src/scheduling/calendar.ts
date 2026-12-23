@@ -314,9 +314,13 @@ export const nameFor = (member: PlanningMember | undefined, me: string | null): 
  */
 export function monthWindow(month: string, zone: string): { days: string[]; from: Date; to: Date } {
   const start = mondayOf(`${month.slice(0, 7)}-01`);
-  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index));
+  const next = `${addMonths(month, 1)}-01`;
+  // Whole weeks as long as one of their days is the month's: a last one all of the next month says nothing of it.
+  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index)).filter(
+    (_, index) => addDays(start, index - (index % 7)) < next,
+  );
   const from = zonedInstant(start, 0, zone);
-  const end = zonedInstant(addDays(start, CALENDAR_MAX_DAYS), 0, zone);
+  const end = zonedInstant(addDays(start, days.length), 0, zone);
   return { days, from, to: new Date(Math.min(end.getTime(), from.getTime() + CALENDAR_MAX_DAYS * DAY_MS)) };
 }
 

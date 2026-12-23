@@ -315,7 +315,7 @@ describe('Équipe › Membres', () => {
       ['Son relevé', `/paie/quinzaine?membre=${THEO.id}`],
       ['Son dossier', `/equipe/membres/${THEO.id}/dossier`],
     ]);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer la fiche' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Équipe' }));
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
     });
@@ -1103,7 +1103,7 @@ describe('a link from the sheet', () => {
         .getAllByRole('button')
         .find((row) => row.getAttribute('aria-current') === 'true')?.textContent,
     ).toContain('Théo');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer la fiche' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Équipe' }));
     await screen.findByText('Aucune fiche ouverte');
     expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
   });

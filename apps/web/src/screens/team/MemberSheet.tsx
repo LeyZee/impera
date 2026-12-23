@@ -126,9 +126,6 @@ export function MemberSheet({
           {!gone && !isSelf && (canManage || (seesSetup && member.teamRole === 'chatter')) ? (
             <ViewScreen key={member.id} memberId={member.id} name={member.displayName} />
           ) : null}
-          <button type="button" className="tm-close" aria-label="Fermer la fiche" onClick={onClose}>
-            <Icon name="close" />
-          </button>
         </header>
 
         {/* A state, not news: said as long as it lasts, nothing turned off; his departure stays Équipe's (ADR 0076 § 5). */}

@@ -148,9 +148,11 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
       'tom_bzh : ouvrir sa conversation',
     ]);
     await waitFor(() => {
-      expect(lines[0]?.textContent).toContain('chez Nina, Hugo a la main, mais n’est plus en poste');
+      expect(lines[0]?.textContent).toContain('Hugo a la main, mais n’est plus en poste');
     });
-    expect(lines[1]?.textContent).toContain('chez Léa');
+    // Whose fans they are is said by the title of a group that is one creator's, never again on its lines.
+    expect(screen.getByRole('region', { name: 'Personne ne répond' }).textContent).toContain('1 chez Nina');
+    for (const line of lines) expect(line.textContent).not.toContain('chez');
     // Each under the hand that takes care of him.
     expect(
       within(screen.getByRole('region', { name: 'Personne ne répond' })).getAllByRole('listitem'),

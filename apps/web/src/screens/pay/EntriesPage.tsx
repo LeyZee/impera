@@ -381,12 +381,7 @@ function EntryItem({
         <p className="py-entry__by">{by}</p>
       </div>
       <div className="py-entry__side">
-        <span
-          className="py-entry__amount nv-num"
-          data-gain={!row.struck && row.minor !== null && row.minor > 0 ? 'true' : undefined}
-        >
-          {row.amount}
-        </span>
+        <span className="py-entry__amount nv-num">{row.amount}</span>
         {taken === null ? null : <small className="py-entry__taken nv-num">{taken}</small>}
         {row.cancellable && mayCancel && !own && !isFrozen && !armed ? (
           <button

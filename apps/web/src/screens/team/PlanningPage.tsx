@@ -1132,6 +1132,8 @@ interface Placed {
   readonly key: string;
   readonly from: number;
   readonly to: number;
+  /** A place to fill: beside someone's shift, it gives them the room. */
+  readonly open?: boolean;
   readonly node: JSX.Element;
 }
 
@@ -1146,14 +1148,18 @@ interface OpenRun {
   readonly slot: SlotCell;
 }
 
-/** What overlaps sits side by side: each block takes the first lane free at its start. */
+/**
+ * What overlaps sits side by side: each block takes the first lane free at its start. A lane of places to fill alone is
+ * half as wide as one of shifts, whose names must read.
+ */
 function lanesOf(
   blocks: readonly Placed[],
-): readonly { readonly block: Placed; readonly lane: number; readonly lanes: number }[] {
+): readonly { readonly block: Placed; readonly left: number; readonly width: number }[] {
   const sorted = blocks.toSorted((a, b) => a.from - b.from || b.to - a.to);
   const ends: number[] = [];
   const placed: { block: Placed; lane: number; group: number }[] = [];
-  const widths: number[] = [];
+  // The share of each lane, run by run.
+  const shares: number[][] = [];
   let group = -1;
   for (const block of sorted) {
     // Nothing goes on at its start: a new run of blocks, as wide as the column again.
@@ -1164,17 +1170,17 @@ function lanesOf(
     const free = ends.findIndex((end) => end <= block.from);
     const lane = free === -1 ? ends.length : free;
     ends[lane] = block.to;
-    widths[group] = Math.max(widths[group] ?? 1, ends.length);
+    const run = (shares[group] ??= []);
+    run[lane] = Math.max(run[lane] ?? 1, block.open === true ? 1 : 2);
     placed.push({ block, lane, group });
   }
-  return placed.map(({ block, lane, group: run }) => ({ block, lane, lanes: widths[run] ?? 1 }));
+  return placed.map(({ block, lane, group: run }) => {
+    const lanes = shares[run] ?? [];
+    const whole = lanes.reduce((sum, one) => sum + one, 0) / 100;
+    const before = lanes.slice(0, lane).reduce((sum, one) => sum + one, 0);
+    return { block, left: before / whole, width: (lanes[lane] ?? 1) / whole };
+  });
 }
-
-/** How much a block has room to say: its name alone, its name and hours on one line, or everything. */
-const roomOf = (from: number, to: number): 'name' | 'line' | 'full' => {
-  const hours = (to - from) / 3_600_000;
-  return hours < 3 ? 'name' : hours < 5 ? 'line' : 'full';
-};
 
 function Cell({
   day,
@@ -1299,6 +1305,7 @@ function Cell({
       key: `open-${String(one.first.from.getTime())}`,
       from: one.first.from.getTime(),
       to: one.to.getTime(),
+      open: true,
       node: (
         <OpenStretch
           open={one.first}
@@ -1337,16 +1344,15 @@ function Cell({
             aria-hidden="true"
           />
         ))}
-        {lanesOf(blocks).map(({ block, lane, lanes }) => (
+        {lanesOf(blocks).map(({ block, left, width }) => (
           <div
             key={block.key}
             className="sc-track__block"
-            data-room={roomOf(block.from, block.to)}
             style={{
               top: `${String(percent(block.from, window))}%`,
               height: `${String(percent(block.to, window) - percent(block.from, window))}%`,
-              left: `${String((lane / lanes) * 100)}%`,
-              width: `${String(100 / lanes)}%`,
+              left: `${String(left)}%`,
+              width: `${String(width)}%`,
             }}
           >
             {block.node}
@@ -1428,6 +1434,7 @@ function OpenStretch({
       className="sc-slot__fill"
       data-second={second ? 'true' : undefined}
       data-soon={soon ? 'true' : undefined}
+      data-now={open.now ? 'true' : undefined}
       aria-label={`${second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'} : ${hours}${several === null ? '' : `, ${several}`}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
       onClick={() => {
         const endMinute = minuteOf(open.to, agency);

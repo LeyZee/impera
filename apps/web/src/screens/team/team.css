@@ -981,17 +981,14 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.rv-linked-fold {
-  padding: 4px 0;
+/* Both folds in one card, as every list of folds. */
+.rv-folds {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
 }
-.rv-linked-fold > .sf-import__list > .sf-imp:first-child {
-  border-top: 1px solid var(--nv-hairline);
+.rv-folds .sf-import__list {
+  margin-inline: calc(-1 * var(--nv-plate-pad));
 }
-.rv-fold.sf-dismissed {
-  border-top: 0;
-  padding: 4px 0;
-}
-.rv-fold > .sf-import__list > .sf-imp:first-child {
+.rv-folds .sf-import__list > .sf-imp:first-child {
   border-top: 1px solid var(--nv-hairline);
 }
 /* `rva-`, not `rv-row`: that one is the review card's flex row, loaded on Aujourd'hui, and it broke this grid (L05-127).
@@ -1091,6 +1088,12 @@
   .tm-row__version {
     display: none;
   }
+}
+/* A state that lasts, in amber words: no pill for what is only said. */
+.tm-row__state {
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
 }
 .tm-row__pills {
   display: flex;

@@ -774,9 +774,6 @@
     background: var(--nv-glass-fill);
   }
 }
-.py-entry__amount[data-gain='true'] {
-  color: var(--nv-success);
-}
 .py-entry__main {
   display: flex;
   flex-direction: column;

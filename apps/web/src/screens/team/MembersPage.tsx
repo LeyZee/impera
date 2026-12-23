@@ -11,9 +11,10 @@ import {
   listMembers,
   removalPill,
   ROLE_LABELS,
+  STATUS_LABELS,
   type ExtensionLine,
 } from './model';
-import { Avatar, Notice, StatusPill } from './parts';
+import { Avatar, Notice } from './parts';
 import { useSoldThisMonth } from './sold';
 import './team.css';
 
@@ -263,7 +264,7 @@ function Row({
     ) : access !== null ? (
       <span className="tm-invited">Invitation envoyée</span>
     ) : member.status === 'active' ? null : (
-      <StatusPill member={member} />
+      <span className="tm-row__state">{STATUS_LABELS[member.status]}</span>
     );
   const outdated = extension?.outdated === true;
   const pills =

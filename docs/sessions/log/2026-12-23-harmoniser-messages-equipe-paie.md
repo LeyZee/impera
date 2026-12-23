@@ -8,6 +8,7 @@ Fait :
 - Messages : « À répondre » groupé par qui s'en occupe, l'interrupteur de Lyah dans la conversation, la première ouverte au PC. Alertes : « À lire », « Déjà vues » pliées, l'alerte en phrase à côté.
 - Équipe : semaine du planning sur une échelle d'heures commune, l'équipe à l'encre et Lyah en violet, mois en couverture ; fiche d'un membre avec ce qui manque dit une fois ; l'onglet Managers a rejoint la liste des membres, Rapports et Annonces allégés.
 - Paie : une réponse et un bouton par onglet, le relevé d'un membre à côté de la liste au PC, quinzaines en colonnes, objectif en anneau, un seul choix de période pour les exports.
+- Relecture Design : un rapport que rien n'a comparé se dit « Pas comparé » avec sa raison, jamais « sans écart » ; l'objectif collectif est plein à 100 % ; un bloc court du planning ne coupe plus une ligne ; Comptes Reveal dit le même nombre que son onglet ; « Réponse prête » partout ; la barre d'onglets n'affiche sa flèche que s'il manque vraiment de la place.
 - Aucune règle de paie, de droit ni d'envoi ne change ; l'API n'est pas touchée.
 
 Reste : Créatrices, Diffusion et Lyah ; Réglages, Moi, Notifications, Aide et connexion ; les autres pages du chatteur et de la créatrice ; les premiers écrans de chaque rôle.

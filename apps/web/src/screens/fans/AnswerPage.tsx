@@ -288,14 +288,15 @@ function Group({
           const wait = waitOf(item, now);
           const isOpen = item.conversationId !== null && item.conversationId === openId;
           const { shown } = shownStates(item.states);
+          const under =
+            shown.map((state) => STATE_WORDS[state].label).join(', ') ||
+            whoShort(item, now, only === null ? creator : null);
           const row = (
             <>
               <Avatar kind="creator" name={creator.displayName} tint={creator.tint ?? null} size={32} />
               <span className="nv-convo__main">
                 <span className="nv-convo__name ans-row__name">{nameOf(item)}</span>
-                <span className="nv-convo__preview">
-                  {shown.map((state) => STATE_WORDS[state].label).join(', ') || whoShort(item, now, creator)}
-                </span>
+                {under === '' ? null : <span className="nv-convo__preview">{under}</span>}
               </span>
               <span className="nv-convo__side ans-row__side">
                 <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
@@ -342,9 +343,9 @@ function Group({
   );
 }
 
-/** Under his name: whose fan he is, and who holds him when it is worth a word. */
-function whoShort(item: FanWaitingItem, now: Date, creator: Creator): string {
-  if (item.holder === 'human' && item.hold?.by === 'member')
-    return `chez ${creator.displayName}, ${whoLine(item, now).text}`;
-  return `chez ${creator.displayName}`;
+/** Under his name: whose fan he is, unless the title of his group says it (`creator` null), and who holds him when it is worth a word. */
+function whoShort(item: FanWaitingItem, now: Date, creator: Creator | null): string {
+  const held = item.holder === 'human' && item.hold?.by === 'member' ? whoLine(item, now).text : null;
+  const hers = creator === null ? null : `chez ${creator.displayName}`;
+  return [hers, held].filter((part) => part !== null).join(', ');
 }

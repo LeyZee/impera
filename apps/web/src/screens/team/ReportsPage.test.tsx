@@ -753,6 +753,20 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     ).toBeTruthy();
   });
 
+  it('says why a report has nothing to be compared with, when others have (Design, 23/12)', async () => {
+    open = [
+      report(1, 0),
+      report(2, 1, { check: { state: 'unavailable', reason: 'feed_off' } }),
+      report(3, 2, { correctsId: id(390) }),
+    ];
+    renderPage();
+    await screen.findByRole('heading', { name: '3 pas comparés' });
+    const said = [...document.querySelectorAll('.rp-row')].map(text).join(' ');
+    expect(said).toContain('Les ventes de ce compte ne sont pas lues sur Reveal.');
+    expect(said).toContain('Les ventes de Reveal ne sont pas lues en ce moment');
+    expect(said).toContain('Une correction n’est comparée à aucune vente.');
+  });
+
   it('says what the platform read, or why nothing is compared, beside the declared amount (§ 2, § 7)', async () => {
     open = [
       report(1, 0, {
@@ -779,6 +793,9 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     expect(
       screen.getByText('1 membre n’est pas relié à Reveal : ses rapports ne sont pas comparés.'),
     ).toBeTruthy();
+    // Neither is called « sans écart »: nothing says so (Design, 23/12). The matching one is in no group to validate.
+    expect(screen.getByRole('heading', { name: '2 pas comparés' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/sans écart/iu);
     // Nothing the comparison cannot say holds a validation back.
     expect(screen.getByRole('button', { name: 'Valider les deux' })).toBeTruthy();
   });
