@@ -5,3 +5,5 @@ Le contrôle horaire passe par une fonction dédiée aux départs appliqués, no
 Le test d’intégration utilise la connexion du worker, vérifie le refus de lecture directe et le refus d’appel par le rôle applicatif. Les tests de budget couvrent les deux processus séparés avec une limite explicite et son dépassement.
 
 Le plafond réel se règle dans Coolify avec `DATABASE_POOLER_POOL_SIZE` selon le runbook de déploiement (§ 1.1). Une nouvelle exécution horaire suffit pour contrôler les départs en attente. Aucune reprise en masse des tâches historiques.
+
+L’audit de la PR a demandé deux mises à jour complémentaires. Better Auth et son plugin de clés d’accès passent ensemble en 1.7.16. L’outillage de construction de l’extension utilise domutils 4.1.0. Le verrouillage est résolu avec pnpm 10.17.0 et un délai de 14 jours, sans nouvelle exception d’audit.
