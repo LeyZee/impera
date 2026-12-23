@@ -37,6 +37,7 @@ export function wireMorningBrief(
     sources: {
       feeds: deps.salesFeeds,
       // The owner reads every creator, whatever his own list holds (`readAgencyInsights`).
+      // Fixed because the routes let the owner alone in: any other caller of this reading must check the role first.
       insights: (userId, asked) => reads.agencySpan({ userId, role: 'owner', creatorIds: [] }, asked),
       agent: (userId, window) => reads.lyahRange(userId, window),
     },

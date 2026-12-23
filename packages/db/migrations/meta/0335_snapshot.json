@@ -1,5 +1,5 @@
 {
-  "id": "3d66ab4c-06d8-49ce-98c6-a212e1333a57",
+  "id": "eec2f2ef-6f4b-4710-8b86-d20ed0487c2c",
   "prevId": "6a7d01ec-dd1f-4a26-a98b-e9c6f4d86a86",
   "version": "7",
   "dialect": "postgresql",
@@ -12808,84 +12808,6 @@
         }
       },
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.morning_brief_settings": {
-      "name": "morning_brief_settings",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hour": {
-          "name": "hour",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "silent_from_days": {
-          "name": "silent_from_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "seen_day": {
-          "name": "seen_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "morning_brief_settings_user_id_user_id_fk": {
-          "name": "morning_brief_settings_user_id_user_id_fk",
-          "tableFrom": "morning_brief_settings",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "own_rows": {
-          "name": "own_rows",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "\"morning_brief_settings\".\"user_id\" = nullif(current_setting('app.user_id', true), '')",
-          "withCheck": "\"morning_brief_settings\".\"user_id\" = nullif(current_setting('app.user_id', true), '')"
-        }
-      },
-      "checkConstraints": {
-        "morning_brief_settings_hour_check": {
-          "name": "morning_brief_settings_hour_check",
-          "value": "\"morning_brief_settings\".\"hour\" between 0 and 23"
-        },
-        "morning_brief_settings_silent_check": {
-          "name": "morning_brief_settings_silent_check",
-          "value": "\"morning_brief_settings\".\"silent_from_days\" between 1 and 7"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.notification_deliveries": {
