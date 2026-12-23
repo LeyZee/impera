@@ -67,6 +67,7 @@ const CAM_TIME_REFUSED: Readonly<Record<CamTimeRefusal, string>> = {
   past: 'Cette heure est déjà passée',
   taken: 'Une autre de ses cams est déjà à cette heure',
   away: 'Elle est absente ce jour-là',
+  paused: 'Cette cam est en pause : plus personne n’écrit à ce fan',
   minutes_unknown: 'La durée de cette cam n’est pas connue',
 };
 

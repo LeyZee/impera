@@ -406,6 +406,24 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     expect(audit.map((row) => row.details)).toEqual(
       expect.arrayContaining([{ moved: false }, { moved: true }]),
     );
+
+    // Nobody writes to him any more: the cam is paused, no hour is agreed (Charles 18/12/2026).
+    const [paid] = await test.admin.db
+      .select({ fanId: schema.customOrders.fanId })
+      .from(schema.customOrders)
+      .where(eq(schema.customOrders.id, id));
+    const flagged = (flags: object) =>
+      test.admin.db
+        .update(schema.fans)
+        .set({ flags })
+        .where(eq(schema.fans.id, paid?.fanId ?? ''));
+    await flagged({ doNotContact: true });
+    expect((await time({ startsAt: at(120) })).json()).toMatchObject({
+      error: { details: { why: 'paused' } },
+    });
+    const list = CustomOrderListSchema.parse((await call('GET', `${nora}/custom-orders`, 'owner')).json());
+    expect(list.orders.find((order) => order.id === id)?.paused).toBe(true);
+    await flagged({});
     for (const order of [id, other])
       await call('POST', `${nora}/custom-orders/${order}/advance`, 'owner', { to: 'cancelled' });
   });

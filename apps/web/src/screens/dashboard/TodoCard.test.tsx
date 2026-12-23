@@ -325,6 +325,19 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     expect(line.getAttribute('href')).toContain('vue=commandes');
   });
 
+  it('never asks for her orders for a manager: the owner alone notes the hour', async () => {
+    serve({
+      ...NOTHING,
+      '/v1/creators': { creators: [{ id: CREATOR, displayName: 'Lina', timezone: 'Europe/Paris' }] },
+      [`/v1/creators/${CREATOR}/prepared-scripts`]: [],
+    });
+    renderCard(false, true);
+    await waitFor(() => {
+      expect(reads).toContain(`/v1/creators/${CREATOR}/prepared-scripts`);
+    });
+    expect(reads.filter((read) => read.includes('custom-orders'))).toEqual([]);
+  });
+
   it('raises a script « prêt à copier » for more than a day, to her « À copier dans Reveal » (audit métier 06/12)', async () => {
     serve({
       ...NOTHING,

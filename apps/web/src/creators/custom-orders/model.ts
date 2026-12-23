@@ -186,7 +186,7 @@ export const isCam = (order: Pick<CustomOrderView, 'format'>): boolean =>
  * none yet. Null for anything that is not a cam, or before he paid.
  */
 export function camLine(
-  order: Pick<CustomOrderView, 'format' | 'state' | 'cam'>,
+  order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>,
   zone: string,
   today: string,
 ): { readonly booked: boolean; readonly text: string } | null {
@@ -195,15 +195,23 @@ export function camLine(
     return { booked: false, text: 'Le créneau se réserve dans ses dispos cam dès qu’il a tout payé' };
   if (order.state !== 'deposit_paid' && order.state !== 'delivered') return null;
   if (order.cam === null)
-    return order.state === 'delivered' ? null : { booked: false, text: 'Payée, pas encore d’heure convenue' };
+    return order.state === 'delivered'
+      ? null
+      : {
+          booked: false,
+          text: order.paused
+            ? 'Payée, en pause : plus personne ne lui écrit'
+            : 'Payée, pas encore d’heure convenue',
+        };
   const start = clockOf(minuteOf(order.cam.startsAt, zone));
   const end = clockOf(minuteOf(order.cam.endsAt, zone));
   return { booked: true, text: `${dayWordOf(order.cam.startsAt, zone, today)} · ${start} – ${end}` };
 }
 
-/** A paid cam with no hour yet: nobody knows when it happens, so it comes before what runs by itself. */
-export const awaitsCamTime = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam'>): boolean =>
-  isCam(order) && order.state === 'deposit_paid' && order.cam === null;
+/** A paid cam with no hour yet: nobody knows when it happens, so it comes before what runs by itself. A paused one waits for no
+ * hour. */
+export const awaitsCamTime = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>): boolean =>
+  isCam(order) && order.state === 'deposit_paid' && order.cam === null && !order.paused;
 
 /** Her state in words: « Payé » once a call or a video call is paid in full, never « Acompte reçu ». */
 export function stateLabelOf(order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'priceMinor'>): string {

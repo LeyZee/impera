@@ -24,6 +24,7 @@ import type { CreatorSheet } from '@/creators/search';
 import { awaitsDecision, gapWaits, hasGap, vatText } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
 import { platformName } from '@/scheduling/model';
+import { dayOf } from '@/scheduling/time';
 import { vatGapOf } from '@/settings/pay/PayRulesSection';
 import { firstPayoutSummary, gapCount, type FirstPayoutGaps } from '@/setup/first-payout';
 
@@ -369,6 +370,13 @@ export function agencyShareItems(
       ];
 }
 
+/** « sans heure depuis 3 jours », in her days: since he paid, or since a cam he missed freed its hour. */
+function untimedSince(since: string, zone: string, now: Date): string {
+  const days = Math.round((Date.parse(dayOf(now, zone)) - Date.parse(dayOf(since, zone))) / 86_400_000);
+  if (days <= 0) return 'sans heure depuis aujourd’hui';
+  return days === 1 ? 'sans heure depuis hier' : `sans heure depuis ${String(days)} jours`;
+}
+
 /**
  * Her paid cams with no hour yet (Charles, 23/12): the fan has paid and nobody knows when it happens. One line per creator,
  * red so that « À toi » never folds nor puts it aside, to her Commandes where the owner notes the hour agreed; nothing while none waits or while a list is unread.
@@ -377,11 +385,16 @@ export function camTimeItems(
   lists: readonly {
     readonly creatorId: CreatorId;
     readonly name: string;
+    readonly zone: string;
     readonly orders: readonly CustomOrderView[] | undefined;
   }[],
+  now: Date,
 ): TodoItem[] {
-  return lists.flatMap(({ creatorId, name, orders }) => {
-    const waiting = (orders ?? []).filter(awaitsCamTime);
+  return lists.flatMap(({ creatorId, name, zone, orders }) => {
+    // The longest without an hour first: nothing moves such an order but its payment, or its hour freed.
+    const waiting = (orders ?? [])
+      .filter(awaitsCamTime)
+      .sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
     const [first] = waiting;
     if (first === undefined) return [];
     return [
@@ -391,8 +404,12 @@ export function camTimeItems(
         title:
           waiting.length === 1
             ? `Cam payée de ${first.fanName} avec ${name} : heure à convenir`
-            : `${String(waiting.length)} cams payées avec ${name} : heure à convenir`,
-        detail: [],
+            : `${String(waiting.length)} cams payées avec ${name} : heures à convenir`,
+        detail: [
+          waiting.length === 1
+            ? untimedSince(first.updatedAt, zone, now)
+            : `la plus ancienne ${untimedSince(first.updatedAt, zone, now)}`,
+        ],
         to: '/creatrices',
         where: 'Commandes',
         members: [],

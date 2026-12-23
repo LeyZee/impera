@@ -1,4 +1,6 @@
 import {
+  ageMutedOf,
+  FanFlagsSchema,
   isPerMinute,
   type CamTimeRefusal,
   type CustomFormat,
@@ -54,6 +56,15 @@ export function bookedAsBusy(booked: readonly CamInterval[], marginMinutes: numb
     startsAt: new Date(cam.startsAt.getTime() - margin),
     endsAt: new Date(cam.endsAt.getTime() + margin),
   }));
+}
+
+/**
+ * A fan she is no longer pushed towards: his age in real doubt or a « Bloquer et signaler » decided (a weak signal
+ * alone keeps the cam, Charles 10/12/2026), or « Ne plus lui écrire ». Unreadable flags count (fail closed).
+ */
+export function unreachable(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
 }
 
 /** The cam an agreed hour makes, or why it is not kept: a person agreed it, so neither her dispos nor her delays count. */

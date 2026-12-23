@@ -93,7 +93,7 @@ export function OrderCard({
           <span className={cam.booked ? 'nv-num' : undefined}>{cam.text}</span>
         </p>
       )}
-      {canAnswer && isCam(order) && order.state === 'deposit_paid' ? (
+      {canAnswer && isCam(order) && order.state === 'deposit_paid' && !order.paused ? (
         <CamTime creatorId={creatorId} order={order} zone={zone} />
       ) : null}
 

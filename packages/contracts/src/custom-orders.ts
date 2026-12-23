@@ -215,6 +215,8 @@ export const CustomOrderViewSchema = z.object({
    * and him (`POST …/cam-time`).
    */
   cam: CustomOrderCamSchema.nullable().default(null),
+  /** Nobody writes to this fan any more: his paid cam is paused, no hour is agreed, the agency decides. */
+  paused: z.boolean().default(false),
   /**
    * « Reconnu seul » (ADR 0159 § 5, Charles 06/12/2026): the code read his tip as the deposit, no person did. Only such
    * a deposit may be undone (`POST …/undo-deposit`).
@@ -282,10 +284,10 @@ export const AgreeCamTimeBodySchema = z.strictObject({
 export type AgreeCamTimeBody = z.infer<typeof AgreeCamTimeBodySchema>;
 
 /**
- * Why an agreed hour is not kept: it is past, another of her cams is there, she is away that day, or how long the cam
- * lasts is not known.
+ * Why an agreed hour is not kept: it is past, another of her cams is there, she is away that day, how long the cam
+ * lasts is not known, or his orders are paused (`CustomOrderView.paused`).
  */
-export const CAM_TIME_REFUSALS = ['past', 'taken', 'away', 'minutes_unknown'] as const;
+export const CAM_TIME_REFUSALS = ['past', 'taken', 'away', 'minutes_unknown', 'paused'] as const;
 export const CamTimeRefusalSchema = z.enum(CAM_TIME_REFUSALS);
 export type CamTimeRefusal = z.infer<typeof CamTimeRefusalSchema>;
 

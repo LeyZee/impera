@@ -103,8 +103,10 @@ export function useTodoLines(
         (creators.data ?? []).map((creator, index) => ({
           creatorId: creator.id,
           name: creator.displayName,
+          zone: creator.timezone,
           orders: orders[index]?.data,
         })),
+        now,
       )
     : [];
   // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.

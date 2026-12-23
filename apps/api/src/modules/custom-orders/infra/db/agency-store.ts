@@ -29,7 +29,14 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import { agreedCamAt, camSlotOf, needsCamSlot, type CamDelays, type CamSlotPorts } from '../../domain/cam';
+import {
+  agreedCamAt,
+  camSlotOf,
+  needsCamSlot,
+  unreachable,
+  type CamDelays,
+  type CamSlotPorts,
+} from '../../domain/cam';
 import type { CustomPriceActor } from '../../domain/ports';
 
 type SQL = ReturnType<typeof sql>;
@@ -88,6 +95,7 @@ const COLUMNS = {
   id: customOrders.id,
   fanId: customOrders.fanId,
   fanName: fans.displayName,
+  fanFlags: fans.flags,
   state: customOrders.state,
   format: customOrders.format,
   supplements: customOrders.supplements,
@@ -125,7 +133,7 @@ type Row = Awaited<ReturnType<typeof select>>[number];
 /** A row as the contract has it: written by this module and the agent's turn, still parsed on the way out. */
 export function viewOf(row: Row): CustomOrderView {
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
-  const { camStartsAt, camEndsAt, depositSaleId, ...rest } = row;
+  const { camStartsAt, camEndsAt, depositSaleId, fanFlags, ...rest } = row;
   return CustomOrderViewSchema.parse({
     ...rest,
     depositByTip: depositSaleId !== null,
@@ -133,6 +141,7 @@ export function viewOf(row: Row): CustomOrderView {
       camStartsAt === null || camEndsAt === null
         ? null
         : { startsAt: camStartsAt.toISOString(), endsAt: camEndsAt.toISOString() },
+    paused: unreachable(fanFlags),
     // A card the contract cannot read stays out rather than breaking the list: the boxes beside it still show.
     card: !card?.success ? null : card.data,
     createdAt: row.createdAt.toISOString(),
@@ -368,6 +377,8 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
         // Only a paid cam: no hour is promised to him before (ADR 0159 § 5).
         if (from !== 'deposit_paid' || !needsCamSlot(CustomFormatSchema.nullable().parse(before.format)))
           return { kind: 'refused', state: from };
+        // Paused (Charles 18/12/2026): the next run would free the hour again, and nobody may tell it to him.
+        if (unreachable(before.fanFlags)) return { kind: 'cam_refused', why: 'paused' };
         await lockCams(tx, creatorId);
         const at = new Date();
         const agreed = await agreedCamAt(

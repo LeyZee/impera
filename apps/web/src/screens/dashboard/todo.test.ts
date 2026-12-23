@@ -383,29 +383,56 @@ describe('« À faire »: her paid cams with no hour agreed (Charles, 23/12)', (
       ...overrides,
     });
   const lines = (orders: readonly CustomOrderView[] | undefined) =>
-    camTimeItems([{ creatorId: NORA, name: 'Nora', orders }]);
+    camTimeItems(
+      [{ creatorId: NORA, name: 'Nora', zone: 'Europe/Paris', orders }],
+      new Date('2026-11-23T10:00:00.000Z'),
+    );
 
   it('says in red who has paid and waits, to her Commandes, and counts several', () => {
     expect(lines([cam()])).toEqual([
       expect.objectContaining({
         tone: 'danger',
         title: 'Cam payée de Basile avec Nora : heure à convenir',
+        detail: ['sans heure depuis 2 jours'],
         to: '/creatrices',
         where: 'Commandes',
         creatorId: NORA,
         sheet: 'custom',
       }),
     ]);
-    expect(lines([cam(), cam({ fanName: 'Hugo' })]).map((line) => line.title)).toEqual([
-      '2 cams payées avec Nora : heure à convenir',
+    // 23 h 30 in Paris on the 22nd: yesterday, in her days.
+    const late = cam({ fanName: 'Hugo', updatedAt: '2026-11-22T22:30:00.000Z' });
+    expect(lines([late, cam()])).toEqual([
+      expect.objectContaining({
+        title: '2 cams payées avec Nora : heures à convenir',
+        detail: ['la plus ancienne sans heure depuis 2 jours'],
+      }),
+    ]);
+    expect(lines([late])[0]?.detail).toEqual(['sans heure depuis hier']);
+    expect(lines([cam({ updatedAt: '2026-11-23T08:00:00.000Z' })])[0]?.detail).toEqual([
+      'sans heure depuis aujourd’hui',
     ]);
   });
 
-  it('says nothing of a cam with its hour, unpaid, of a video, nor of a list unread', () => {
-    const booked = { startsAt: '2026-11-22T20:00:00.000Z', endsAt: '2026-11-22T20:30:00.000Z' };
-    expect(lines([cam({ cam: booked }), cam({ state: 'creator_yes' }), cam({ format: 'video' })])).toEqual(
-      [],
-    );
+  it.each<[string, Partial<CustomOrderView>]>([
+    [
+      'its hour is noted',
+      { cam: { startsAt: '2026-11-25T20:00:00.000Z', endsAt: '2026-11-25T20:30:00.000Z' } },
+    ],
+    [
+      'its hour is past, not delivered yet',
+      { cam: { startsAt: '2026-11-22T20:00:00.000Z', endsAt: '2026-11-22T20:30:00.000Z' } },
+    ],
+    ['it is cancelled', { state: 'cancelled' }],
+    ['it is delivered', { state: 'delivered' }],
+    ['it is not paid', { state: 'creator_yes' }],
+    ['nobody writes to him any more', { paused: true }],
+    ['it is a video', { format: 'video' }],
+  ])('says nothing once %s', (_, overrides) => {
+    expect(lines([cam(overrides)])).toEqual([]);
+  });
+
+  it('says nothing of a list unread', () => {
     expect(lines(undefined)).toEqual([]);
   });
 });
