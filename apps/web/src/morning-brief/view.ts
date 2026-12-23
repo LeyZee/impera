@@ -131,6 +131,8 @@ export type Gesture =
   | {
       readonly kind: 'fans';
       readonly label: string;
+      /** Whether it reaches every waiting fan; false when it names one creator while others wait elsewhere. */
+      readonly all: boolean;
       /** Her oldest waiting fan; null opens the list of all. */
       readonly fan: { readonly creatorId: CreatorId; readonly conversationId: ConversationId } | null;
     };
@@ -156,7 +158,7 @@ export function gestureOf(
     hers === undefined || brief.creators.length < 2
       ? `Répondre à ${plural(total, 'fan', 'fans')}`
       : `Répondre aux fans ${deOf(firstNameOf(hers.creator.name))}`;
-  return { kind: 'fans', label, fan };
+  return { kind: 'fans', label, all: hers === undefined || hers.waits?.count === total, fan };
 }
 
 /** The most lines before the others fold in one; a creator without a sale is never folded. */

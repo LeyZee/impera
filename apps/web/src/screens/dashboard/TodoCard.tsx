@@ -196,6 +196,43 @@ export function TodoCard({
   );
 }
 
+/** The members' files a line leads to, each by its name. */
+function TodoMembers({ item }: { item: TodoItem }): JSX.Element | null {
+  if (item.members.length === 0) return null;
+  return (
+    <span className="db-todo__who">
+      {item.members.map((member) => (
+        <Link
+          key={member.memberId}
+          to="/equipe/membres/$memberId/dossier"
+          params={{ memberId: member.memberId }}
+          className="nv-btn nv-btn--soft nv-btn--sm"
+        >
+          {member.name}
+        </Link>
+      ))}
+      {item.more ? <span aria-hidden="true">…</span> : null}
+    </span>
+  );
+}
+
+/** Where a line is settled, as search and address: the creator's sheet it opens when it names one. */
+const wayOf = (item: TodoItem) =>
+  item.to === '/creatrices' && item.creatorId !== undefined
+    ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
+    : {};
+
+/** The gesture of a line that leads « À toi »: a button to where it is settled, or the files it names. */
+export function TodoGesture({ item }: { item: TodoItem }): JSX.Element | null {
+  if (item.to === null) return <TodoMembers item={item} />;
+  return (
+    <Link to={item.to} {...wayOf(item)} className="nv-btn nv-btn--neon inb__lead-act">
+      {item.where}
+      <Icon name="next" />
+    </Link>
+  );
+}
+
 /** One line of « À faire », leading where it is settled: shared with « À toi » (ADR 0188). */
 export function TodoRow({
   item,
@@ -219,21 +256,7 @@ export function TodoRow({
             {line}
           </span>
         ))}
-        {item.members.length === 0 ? null : (
-          <span className="db-todo__who">
-            {item.members.map((member) => (
-              <Link
-                key={member.memberId}
-                to="/equipe/membres/$memberId/dossier"
-                params={{ memberId: member.memberId }}
-                className="nv-btn nv-btn--soft nv-btn--sm"
-              >
-                {member.name}
-              </Link>
-            ))}
-            {item.more ? <span aria-hidden="true">…</span> : null}
-          </span>
-        )}
+        <TodoMembers item={item} />
       </span>
     </>
   );
@@ -245,13 +268,7 @@ export function TodoRow({
       </div>
     );
   return (
-    <Link
-      to={item.to}
-      {...(item.to === '/creatrices' && item.creatorId !== undefined
-        ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-        : {})}
-      className="db-todo__row db-todo__row--link"
-    >
+    <Link to={item.to} {...wayOf(item)} className="db-todo__row db-todo__row--link">
       {body}
       {badge}
       <span className="db-todo__where">{item.where}</span>

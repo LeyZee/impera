@@ -206,7 +206,7 @@ export function Vitrine(): JSX.Element {
 
       <section className="dsv-band" aria-labelledby="dsv-quay">
         <h2 id="dsv-quay" className="nv-h2">
-          Le canal : l’endroit éclairé d’un écran
+          La courbe en néon : le seul endroit éclairé d’un écran
         </h2>
         {(['neon', 'agent'] as const).map((tone) => (
           <Quay
