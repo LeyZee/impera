@@ -99,6 +99,17 @@ export function threadExpiry(
   return { dueOn, expiresAt: new Date(due + (FAN_MEMORY.graceDays + 1) * DAY_MS) };
 }
 
+/** What only the two of them share has no date: it is kept `sharedDays` after the evening. */
+function sharedExpiry(endedAt: Date): { readonly dueOn: null; readonly expiresAt: Date } {
+  return { dueOn: null, expiresAt: new Date(endedAt.getTime() + FAN_MEMORY.sharedDays * DAY_MS) };
+}
+
+/** His life rests on a message of his, her promise on one of hers; a joke or a nickname they share, on either. */
+function byRightAuthor(kind: FanThreadKind, from: MemorySource['from']): boolean {
+  if (kind === 'shared') return true;
+  return from === (kind === 'his_life' ? 'fan' : 'creator');
+}
+
 /** Lower-cased, trimmed, each once, in the brain's order. */
 function keywordsOf(keywords: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -133,9 +144,8 @@ export function checkedMemory(
   const threads: MemoryToKeep['threads'][number][] = [];
   for (const thread of write.threads) {
     const source = byNumber.get(thread.message);
-    const author = thread.kind === 'his_life' ? 'fan' : 'creator';
     const text = thread.text.trim().replace(/\s+/g, ' ');
-    if (source?.from !== author || texts.has(text.toLowerCase())) {
+    if (source === undefined || !byRightAuthor(thread.kind, source.from) || texts.has(text.toLowerCase())) {
       dropped += 1;
       continue;
     }
@@ -144,7 +154,7 @@ export function checkedMemory(
       kind: thread.kind,
       text,
       sourceMessageId: source.messageId,
-      ...threadExpiry(thread.dueOn, last.at),
+      ...(thread.kind === 'shared' ? sharedExpiry(last.at) : threadExpiry(thread.dueOn, last.at)),
     });
   }
   const closes = [
@@ -185,6 +195,7 @@ const dayMonth = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)
 /** One line of a thread, as she reads it. */
 export function threadLine(thread: Pick<OpenThread, 'kind' | 'text' | 'dueOn'>): string {
   const due = thread.dueOn === null ? '' : ` (prévu le ${dayMonth(thread.dueOn)})`;
+  if (thread.kind === 'shared') return `Entre vous : ${thread.text}`;
   return thread.kind === 'his_life'
     ? `À reprendre : ${thread.text}${due}`
     : `Tu lui as dit : ${thread.text}${due}`;
@@ -218,8 +229,11 @@ export function memoryLines(
     .sort((a, b) => b.endedAt.getTime() - a.endedAt.getTime())
     .slice(0, FAN_MEMORY.memoriesInContext)
     .reverse();
+  const shared = threads.filter((thread) => thread.kind === 'shared');
+  const toTakeUp = threads.filter((thread) => thread.kind !== 'shared');
   return [
-    ...liveThreads(threads, now, FAN_MEMORY.openThreadsInContext).map(threadLine),
+    ...liveThreads(toTakeUp, now, FAN_MEMORY.openThreadsInContext).map(threadLine),
+    ...liveThreads(shared, now, FAN_MEMORY.sharedInContext).map(threadLine),
     ...recent.map((memory) => memoryLine(memory, now)),
   ];
 }

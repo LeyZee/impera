@@ -27,9 +27,13 @@ export const FAN_MEMORY = {
   dueMaxDays: 90,
   /** An undated thread is kept this long. */
   undatedDays: 14,
+  /** Something only the two of them share (a joke, a nickname) is kept this long: weeks, not days. */
+  sharedDays: 60,
   /** What she reads before answering: her last memories, her open threads. */
   memoriesInContext: 3,
   openThreadsInContext: 5,
+  /** And what only the two of them share, at most. */
+  sharedInContext: 5,
   /** Threads given numbered to the next memory, to close those taken up. */
   openThreadsToWriter: 10,
   /** « Notre histoire » is rewritten every this many memories (lot 2). */
@@ -42,8 +46,11 @@ export const FAN_MEMORY = {
  */
 export const WITHHELD_MEMORY_SUMMARY = 'Soirée sans souvenir gardé.';
 
-/** The kinds of a thread, a closed list (ADR 0198 § 3): his life to ask about again, or what she said she would do. */
-export const FanThreadKindSchema = z.enum(['his_life', 'her_promise']);
+/**
+ * The kinds of a thread, a closed list (ADR 0198 § 3): his life to ask about again, what she said she would do, or
+ * what only the two of them share, a joke or a nickname to come back to (Charles 23/12/2026).
+ */
+export const FanThreadKindSchema = z.enum(['his_life', 'her_promise', 'shared']);
 export type FanThreadKind = z.infer<typeof FanThreadKindSchema>;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

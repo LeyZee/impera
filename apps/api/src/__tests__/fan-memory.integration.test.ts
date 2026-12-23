@@ -203,6 +203,8 @@ describe('fans.refresh_summary, her memory of an evening', () => {
       threads: [
         { kind: 'his_life', text: 'Son entretien', message: 3, dueOn: null },
         { kind: 'her_promise', text: 'Lui demander comment ça s’est passé', message: 4, dueOn: null },
+        // What only they share, born in a message of hers (Charles 23/12/2026).
+        { kind: 'shared', text: 'Leur blague sur le « promis »', message: 4, dueOn: null },
         // Hers, written as his: left out by code.
         { kind: 'his_life', text: 'Ce qu’elle a dit', message: 2, dueOn: null },
       ],
@@ -221,11 +223,12 @@ describe('fans.refresh_summary, her memory of an evening', () => {
     ]);
     expect(input?.openThreads).toEqual([]);
     const lines = await fans.memoryLines(creatorId, fanId, new Date());
-    expect(lines).toHaveLength(3);
+    expect(lines).toHaveLength(4);
     expect(lines).toEqual(
       expect.arrayContaining([
         'À reprendre : Son entretien',
         'Tu lui as dit : Lui demander comment ça s’est passé',
+        'Entre vous : Leur blague sur le « promis »',
         'Souvenir, ce jour : Soirée tranquille. (ton : doux)',
       ]),
     );
