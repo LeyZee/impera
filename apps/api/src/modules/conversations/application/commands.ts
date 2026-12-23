@@ -179,8 +179,8 @@ export interface ConversationCommands {
    * `reason` names a stop that does not come from the Dashboard (her archiving, ADR 0071 § 2). `until` makes Arrêt
    * a pause that lifts itself then (ADR 0148 § 1): the fans who wrote meanwhile are answered at its end. `brakeOnly`
    * (a connected agent, ADR 0026 § 5) refuses what would speed her up, read under the lock: any Automatique, and
-   * Copilote while she is stopped; its Arrêt is told to the owners (`security_alert`), since a fan's words could have
-   * led it there. `before`: what she was set to, under the same lock.
+   * Copilote while she is stopped; its Arrêt is told to the owners (`security_alert`).
+   * `before`: what she was set to, under the same lock.
    */
   setAgentMode(
     input: Omit<ConversationCommand, 'conversationId'> & {
