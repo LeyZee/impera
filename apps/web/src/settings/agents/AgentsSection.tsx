@@ -635,13 +635,13 @@ export function AgentsSection(): JSX.Element {
               {needsCreator && !mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
                   {ticked.some(isGesture)
-                    ? 'Un agent n’agit que pour une créatrice : choisis-la à l’étape 2.'
-                    : 'Les fans simulés ne tournent que pour une créatrice : choisis-la à l’étape 2.'}
+                    ? 'Un agent n’agit que pour une créatrice\u00a0: choisis-la à l’étape 2.'
+                    : 'Les fans simulés ne tournent que pour une créatrice\u00a0: choisis-la à l’étape 2.'}
                 </p>
               ) : null}
               {mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
-                  Un agent qui lit les mots des fans ne propose pas de tâche : un fan pourrait la lui
+                  Un agent qui lit les mots des fans ne propose pas de tâche&nbsp;: un fan pourrait la lui
                   souffler. Éteins l’un des deux, ou crée deux agents.
                 </p>
               ) : null}

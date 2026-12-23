@@ -37,7 +37,7 @@ import type { FloatingTip } from '@/shell/figures/tip';
 const TITLE_ID = 'morning-brief-title';
 
 /**
- * « Ton point du matin » at the head of the owner's Dashboard (ADR 0202; « Ok maquette », Charles, 23/12): was
+ * « Ton point du matin » on the owner's Dashboard, where « À toi » leads the rest of the day (ADR 0202; « Ok maquette », Charles, 23/12): was
  * yesterday good, what to do now, then the detail. The words that announce its end stay once it is gone.
  */
 export function MorningBriefCard({
@@ -222,9 +222,9 @@ function Brief({
   );
 }
 
-/** The one gesture of the morning. */
+/** The one gesture of the morning, and the page's one filled button while the card stands (Charles, 23/12). */
 function Forward({ gesture }: { gesture: Gesture }): JSX.Element {
-  const className = 'nv-btn nv-btn--soft mbr-acts__main';
+  const className = 'nv-btn nv-btn--neon mbr-acts__main';
   const label = <span className="mbr-acts__label">{gesture.label}</span>;
   if (gesture.kind === 'key')
     return (

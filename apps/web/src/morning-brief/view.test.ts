@@ -125,16 +125,21 @@ describe('the one gesture', () => {
     expect(gesture(both)).toEqual({
       kind: 'fans',
       label: 'Répondre aux fans de Maya',
+      // Lina's three wait too: « À toi » keeps saying them.
+      all: false,
       fan: { creatorId: MAYA, conversationId: TALK },
     });
     const calm = gesture(both, [lina, { ...maya, silent: false }]);
     expect(plain(calm?.label ?? null)).toBe('Répondre à 13 fans');
-    expect(calm).toMatchObject({ fan: null });
+    expect(calm).toMatchObject({ fan: null, all: true });
   });
 
   it('names her when every fan who waits is hers, and never when she is alone', () => {
     const hers = page([[LINA, 1, '2026-12-21T07:00:00.000Z']]);
-    expect(gesture(hers, [lina, { ...maya, silent: false }])?.label).toBe('Répondre aux fans de Lina');
+    expect(gesture(hers, [lina, { ...maya, silent: false }])).toMatchObject({
+      label: 'Répondre aux fans de Lina',
+      all: true,
+    });
     expect(plain(gesture(hers, [lina])?.label ?? null)).toBe('Répondre à 1 fan');
   });
 

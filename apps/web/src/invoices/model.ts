@@ -189,14 +189,6 @@ export function settleAmountMax(
     : PAY_AMOUNT_MAX_MINOR;
 }
 
-/** The contests the owner has to settle first, then the rest, each group in the server's order. */
-export function contestsFirst<T extends Pick<InvoiceListItem, 'acceptance'>>(items: readonly T[]): T[] {
-  return [
-    ...items.filter((item) => item.acceptance.state === 'contested'),
-    ...items.filter((item) => item.acceptance.state !== 'contested'),
-  ];
-}
-
 const EVENT_WORDS: Readonly<Record<InvoiceEventKind, (kind: InvoiceListItem['kind']) => string>> = {
   issued: (kind) => agreed(kind, 'Émis'),
   accepted: (kind) => agreed(kind, 'Accepté'),
