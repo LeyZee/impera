@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { AccountPayRulesSchema } from '@impera/contracts';
+import { AccountPayRulesSchema, type Me } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RouterContextProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PayRulesSection, vatGapOf } from './PayRulesSection';
 
+import { createAppRouter } from '@/router';
 import { SCHEDULING_SETTINGS } from '@/test/pay';
 import { chooseValue, valuesOf } from '@/test/select';
 
@@ -14,6 +16,21 @@ vi.mock('@/settings/services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/settings/services/api')>()),
   confirmIdentity: (password: string, code: string) => confirmIdentity(password, code),
 }));
+
+/* An invented owner, only for the links of the page. */
+const OWNER: Me = {
+  id: 'u1',
+  email: 'membre@example.test',
+  name: 'Nora',
+  role: 'owner',
+  team: null,
+  teamScope: 'owner',
+  creatorIds: [],
+  routedCreatorIds: [],
+  shiftCreatorIds: [],
+  preferences: { sounds: true },
+  viewAs: null,
+};
 
 /** The server's answer to a write whose password and code are not recent (EQ-15). */
 const REAUTH = {
@@ -113,7 +130,9 @@ function serve(): void {
 function renderSection(): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PayRulesSection />
+      <RouterContextProvider router={createAppRouter({ user: OWNER, onSignOut: () => undefined })}>
+        <PayRulesSection />
+      </RouterContextProvider>
     </QueryClientProvider>,
   );
 }
@@ -154,12 +173,10 @@ describe('Réglages › Règles de paie', () => {
       },
     ];
     renderSection();
-    const note = await screen.findByText('TVA différente de celle de Reveal');
-    const block = note.closest('.nv-note');
-    expect(plain(block?.textContent)).toContain(
-      'Reveal lit 20 % de TVA sur ses ventes des 30 derniers jours ; tes règles disent 0 %. La paie prend la TVA lue par Reveal ; tes règles ne servent qu’aux quinzaines sans vente lue. Corrige-les pour qu’elles disent la même chose.',
-    );
-    expect(screen.getAllByText('TVA différente de celle de Reveal')).toHaveLength(1);
+    const notes = await screen.findAllByText(/tes règles disent/u);
+    expect(notes.map((note) => plain(note.textContent))).toEqual([
+      'Reveal lit 20 % de TVA, tes règles disent 0 %. La paie prend celle de Reveal : corrige-les.',
+    ]);
     expect(writes).toEqual([]);
   });
 
@@ -175,32 +192,34 @@ describe('Réglages › Règles de paie', () => {
   it('asks for nothing the page cannot do when there is no account yet', async () => {
     accounts = [];
     renderSection();
-    expect(await screen.findByText('Aucun compte plateforme')).toBeTruthy();
+    expect(await screen.findByText('Aucune créatrice n’est encore reliée à une plateforme.')).toBeTruthy();
     expect(screen.queryByText(/Ajoute un compte/u)).toBeNull();
   });
 
   it('puts the account without rules first, then each account’s rules in force and to come', async () => {
     renderSection();
-    expect(await screen.findByText('Un compte sans règles de paie')).toBeTruthy();
-    // One account: its reports, in the singular.
-    expect(plain(screen.getByText(/rapports de fin de shift sont refusés/u).textContent)).toMatch(
-      /^Ses rapports/u,
-    );
-    const cards = screen.getAllByRole('listitem').filter((item) => item.classList.contains('rp-account'));
-    expect(cards.map((card) => within(card).getByText(/Anna Lys|Inès Moreau/u).textContent)).toEqual([
+    const card = await screen.findByRole('region', { name: 'Par créatrice' });
+    const lines = within(card)
+      .getAllByRole('listitem')
+      .filter((item) => item.classList.contains('set-line'));
+    expect(lines.map((item) => item.querySelector('.set-line__name')?.textContent)).toEqual([
       'Inès Moreau',
       'Anna Lys',
     ]);
-    const anna = plain(cards[1]?.textContent);
-    expect(anna).toContain('En vigueur');
+    expect(
+      within(lines[0] ?? card)
+        .getByText(/ses rapports sont refusés$/u)
+        .getAttribute('data-tone'),
+    ).toBe('warn');
+    const anna = plain(lines[1]?.textContent);
     expect(anna).toContain('Euros · TVA 20 % · plateforme 15 % · rapports de fin de shift');
-    expect(anna).toContain('À venir');
+    expect(anna).toContain('1 à venir');
     expect(anna).toContain('TVA 5,5 %');
   });
 
   it('offers the current period for an account’s first rules, and posts them after a recap', async () => {
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Poser les règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     const from = within(dialog).getByRole('combobox', { name: 'À partir de la quinzaine' });
     expect(valuesOf(from).slice(0, 2)).toEqual(['2026-10-16', '2026-11-01']);
@@ -212,7 +231,7 @@ describe('Réglages › Règles de paie', () => {
 
   it('sends nothing until the recap is confirmed, then the rules once', async () => {
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Poser les règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('TVA'), { target: { value: '20' } });
     fireEvent.change(within(dialog).getByLabelText('Commission de la plateforme'), {
@@ -248,7 +267,7 @@ describe('Réglages › Règles de paie', () => {
       return Promise.resolve('ok');
     });
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Poser les règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('TVA'), { target: { value: '20' } });
     fireEvent.change(within(dialog).getByLabelText('Commission de la plateforme'), {
@@ -282,9 +301,8 @@ describe('Réglages › Règles de paie', () => {
       return Promise.resolve('ok');
     });
     renderSection();
-    const delay = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
-    if (delay === null) throw new Error('No delay');
-    fireEvent.click(await within(delay).findByRole('button', { name: 'Changer' }));
+    const delay = await screen.findByRole('listitem', { name: 'Délai de versement' });
+    fireEvent.click(await within(delay).findByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Délai de versement' });
     fireEvent.change(within(dialog).getByLabelText('Jours ouvrés après la validation'), {
       target: { value: '3' },
@@ -315,10 +333,9 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    const minimum = (await screen.findByText('Minimum de versement')).closest<HTMLElement>('.rp-account');
-    if (minimum === null) throw new Error('No minimum');
-    fireEvent.click(await within(minimum).findByRole('button', { name: 'Changer' }));
-    expect(plain(minimum.querySelector('.rp-account__rules')?.textContent)).toBe('15,00 €');
+    const minimum = await screen.findByRole('listitem', { name: 'Minimum de versement' });
+    fireEvent.click(await within(minimum).findByRole('button', { name: /: changer$/u }));
+    expect(plain(minimum.querySelector('.set-line__value')?.textContent)).toBe('15,00 €');
     const dialog = screen.getByRole('dialog', { name: 'Minimum de versement' });
     expect(
       within(dialog)
@@ -348,9 +365,8 @@ describe('Réglages › Règles de paie', () => {
 
   it('says the ceiling of a minimum too large, not decimals (recette 05/11, PRO-09)', async () => {
     renderSection();
-    const minimum = (await screen.findByText('Minimum de versement')).closest<HTMLElement>('.rp-account');
-    if (minimum === null) throw new Error('No minimum');
-    fireEvent.click(await within(minimum).findByRole('button', { name: 'Changer' }));
+    const minimum = await screen.findByRole('listitem', { name: 'Minimum de versement' });
+    fireEvent.click(await within(minimum).findByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Minimum de versement' });
     fireEvent.change(within(dialog).getByLabelText('Minimum'), { target: { value: '5000,01' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
@@ -364,9 +380,8 @@ describe('Réglages › Règles de paie', () => {
     // Sunday 1 November in Paris: today's period has not begun yet (PAIE-22).
     vi.setSystemTime(new Date('2026-11-01T09:00:00Z'));
     renderSection();
-    const minimum = (await screen.findByText('Minimum de versement')).closest<HTMLElement>('.rp-account');
-    if (minimum === null) throw new Error('No minimum');
-    fireEvent.click(await within(minimum).findByRole('button', { name: 'Changer' }));
+    const minimum = await screen.findByRole('listitem', { name: 'Minimum de versement' });
+    fireEvent.click(await within(minimum).findByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Minimum de versement' });
     expect(
       within(dialog).getByRole('radio', { name: '1er – 15 novembre' }).getAttribute('aria-checked'),
@@ -391,9 +406,12 @@ describe('Réglages › Règles de paie', () => {
       lateUnlock: OFF,
     };
     renderSection();
-    expect(plain((await screen.findByText(/^Puis/u)).textContent)).toBe(
-      'Puis aucun minimum à partir de la quinzaine du 1er au 15 décembre.',
-    );
+    const line = await screen.findByRole('listitem', { name: 'Minimum de versement' });
+    await vi.waitFor(() => {
+      expect(plain(line.querySelector('.set-line__value')?.textContent)).toBe(
+        '15,00 €, puis aucun minimum à partir de la quinzaine du 1er au 15 décembre',
+      );
+    });
   });
 
   it('sets the windows of a PPV bought after the shift, with the delay as it stands (ADR 0101 § 26)', async () => {
@@ -407,10 +425,9 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    const card = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No card');
+    const card = await screen.findByRole('listitem', { name: 'PPV acheté après le shift' });
     expect(await within(card).findByText('Chaque vente est à décider')).toBeTruthy();
-    fireEvent.click(within(card).getByRole('button', { name: 'Changer' }));
+    fireEvent.click(within(card).getByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'PPV acheté après le shift' });
     const after = within(dialog).getByLabelText('Heures après l’envoi');
     const decisive = within(dialog).getByLabelText('Heures de relance décisive');
@@ -439,10 +456,9 @@ describe('Réglages › Règles de paie', () => {
       lateUnlock: { afterSendHours: 30, decisiveHours: 3 },
     };
     renderSection();
-    const set = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
-    if (set === null) throw new Error('No card');
+    const set = await screen.findByRole('listitem', { name: 'PPV acheté après le shift' });
     expect(await within(set).findByText('À son envoyeur pendant 30 heures après l’envoi')).toBeTruthy();
-    expect(within(set).getByText(/moins de 3 heures avant l’achat, la vente va à Lyah/u)).toBeTruthy();
+    expect(within(set).getByText(/^À Lyah si elle a relancé moins de 3 heures avant l’achat/u)).toBeTruthy();
   });
 
   it('announces a payout delay the owner sets, and withdraws it', async () => {
@@ -451,10 +467,9 @@ describe('Réglages › Règles de paie', () => {
       body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF },
     };
     renderSection();
-    const delay = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
-    if (delay === null) throw new Error('No delay');
+    const delay = await screen.findByRole('listitem', { name: 'Délai de versement' });
     expect(await within(delay).findByText('Aucun délai annoncé')).toBeTruthy();
-    fireEvent.click(await within(delay).findByRole('button', { name: 'Changer' }));
+    fireEvent.click(await within(delay).findByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Délai de versement' });
     const days = within(dialog).getByLabelText('Jours ouvrés après la validation');
     fireEvent.change(days, { target: { value: '0' } });
@@ -480,12 +495,11 @@ describe('Réglages › Règles de paie', () => {
     writes.length = 0;
     settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF };
     renderSection();
-    const set = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
-    if (set === null) throw new Error('No delay');
+    const set = await screen.findByRole('listitem', { name: 'Délai de versement' });
     expect(plain((await within(set).findByText(/ouvrés/u)).textContent)).toBe(
       '3 jours ouvrés après la validation',
     );
-    fireEvent.click(within(set).getByRole('button', { name: 'Changer' }));
+    fireEvent.click(within(set).getByRole('button', { name: /: changer$/u }));
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Délai de versement' })).getByRole('button', {
         name: 'Ne plus annoncer de délai',
@@ -497,13 +511,9 @@ describe('Réglages › Règles de paie', () => {
 
   it('changes the threshold of a report against the platform after a recap (ADR 0073 § 3)', async () => {
     renderSection();
-    const card = (await screen.findByText('Seuil d’écart des rapports')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No threshold');
-    fireEvent.click(await within(card).findByRole('button', { name: 'Changer' }));
-    expect(plain(card.querySelector('.rp-account__rules')?.textContent)).toBe('1 % ou 5,00 €');
-    expect(plain(card.textContent)).toContain(
-      'Sur un compte dont les ventes sont lues, un rapport se valide tout seul s’il n’est pas au-dessus des ventes lues et s’en écarte de 1 % au plus, ou de 5,00 € au plus.',
-    );
+    const card = await screen.findByRole('listitem', { name: 'Écart accepté dans un rapport' });
+    fireEvent.click(await within(card).findByRole('button', { name: /: changer$/u }));
+    expect(plain(card.querySelector('.set-line__value')?.textContent)).toBe('1 % ou 5,00 €');
     const dialog = screen.getByRole('dialog', { name: 'Seuil d’écart' });
     expect(within(dialog).getByLabelText('Écart en pourcentage')).toHaveProperty('value', '1');
     fireEvent.change(within(dialog).getByLabelText('Écart en pourcentage'), { target: { value: '120' } });
@@ -534,9 +544,8 @@ describe('Réglages › Règles de paie', () => {
       return Promise.resolve('ok');
     });
     renderSection();
-    const card = (await screen.findByText('Seuil d’écart des rapports')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No threshold');
-    fireEvent.click(await within(card).findByRole('button', { name: 'Changer' }));
+    const card = await screen.findByRole('listitem', { name: 'Écart accepté dans un rapport' });
+    fireEvent.click(await within(card).findByRole('button', { name: /: changer$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Seuil d’écart' });
     fireEvent.change(within(dialog).getByLabelText('Écart en pourcentage'), { target: { value: '2,5' } });
     fireEvent.change(within(dialog).getByLabelText('Ou écart en montant'), { target: { value: '0' } });
@@ -561,9 +570,8 @@ describe('Réglages › Règles de paie', () => {
   it('says a threshold at zero lets only a report equal to the platform through', async () => {
     threshold = { bps: 0, minor: 0 };
     renderSection();
-    const card = (await screen.findByText('Aucun écart')).closest<HTMLElement>('.rp-account');
-    expect(plain(card?.querySelector('.rp-account__name')?.textContent)).toBe('Seuil d’écart des rapports');
-    expect(plain(card?.textContent)).toContain('seul un rapport égal aux ventes lues se valide tout seul.');
+    const card = await screen.findByRole('listitem', { name: 'Écart accepté dans un rapport' });
+    expect(await within(card).findByText('Aucun écart')).toBeTruthy();
   });
 
   it('starts new rules of an account from its last ones, never from a period that has begun', async () => {
@@ -579,7 +587,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelles règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     const from = within(dialog).getByRole('combobox', { name: 'À partir de la quinzaine' });
     // 1 November already has rules: the next free periods only.
@@ -606,7 +614,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelles règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Poser ces règles' }));
@@ -618,9 +626,8 @@ describe('Réglages › Règles de paie', () => {
   it('says « Ventes relevées » needs a clean check before the password, and does not go on without one (L08-M04)', async () => {
     accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: null }];
     renderSection();
-    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No card');
-    fireEvent.click(within(card).getByRole('button', { name: 'Poser les règles' }));
+    const card = await screen.findByRole('listitem', { name: 'Inès Moreau' });
+    fireEvent.click(within(card).getByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
     expect(plain(dialog.textContent)).toContain(
@@ -634,12 +641,11 @@ describe('Réglages › Règles de paie', () => {
     accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: '2026-10-01' }];
     answer = { status: 201, body: rules(9, 2, '2026-10-01', { earningsSource: 'detected' }) };
     renderSection();
-    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No card');
+    const card = await screen.findByRole('listitem', { name: 'Inès Moreau' });
     expect(plain(card.textContent)).toContain(
-      'Ventes vérifiéespeut passer aux ventes relevées dès la quinzaine du 1er au 15 octobre',
+      'Ventes vérifiées : peut passer aux ventes relevées dès la quinzaine du 1er au 15 octobre',
     );
-    fireEvent.click(within(card).getByRole('button', { name: 'Poser les règles' }));
+    fireEvent.click(within(card).getByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     const from = within(dialog).getByRole('combobox', { name: 'À partir de la quinzaine' });
     // The reports never start with a fortnight over: the checked one comes with « Ventes relevées » only.
@@ -684,8 +690,7 @@ describe('Réglages › Règles de paie', () => {
       },
     ];
     renderSection();
-    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
-    if (card === null) throw new Error('No card');
+    const card = await screen.findByRole('listitem', { name: 'Inès Moreau' });
     expect(plain(card.textContent)).toContain(
       'Euros · ventes relevées par le connecteur · net de la plateforme',
     );
@@ -698,9 +703,8 @@ describe('Réglages › Règles de paie', () => {
       { account: { ...account(3, 'Léa Brun', 'lea'), platform: 'onlyfans' }, rules: [], checkedPeriod: null },
     ];
     renderSection();
-    const ines = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
-    if (ines === null) throw new Error('No card');
-    fireEvent.click(within(ines).getByRole('button', { name: 'Poser les règles' }));
+    const ines = await screen.findByRole('listitem', { name: 'Inès Moreau' });
+    fireEvent.click(within(ines).getByRole('button', { name: /: poser les règles$/u }));
     let dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     const from = within(dialog).getByRole('combobox', { name: 'À partir de la quinzaine' });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
@@ -711,9 +715,8 @@ describe('Réglages › Règles de paie', () => {
     expect(within(dialog).queryByText(/^Cette quinzaine (a déjà commencé|est déjà finie)/u)).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
-    const lea = screen.getByText('Léa Brun').closest<HTMLElement>('.rp-account');
-    if (lea === null) throw new Error('No card');
-    fireEvent.click(within(lea).getByRole('button', { name: 'Poser les règles' }));
+    const lea = screen.getByRole('listitem', { name: 'Léa Brun' });
+    fireEvent.click(within(lea).getByRole('button', { name: /: poser les règles$/u }));
     dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     expect(
       within(dialog)
@@ -741,7 +744,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Poser les règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: poser les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
@@ -764,7 +767,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelles règles' }));
+    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Poser ces règles' }));

@@ -239,8 +239,8 @@ describe('Réglages › Agents connectés', () => {
     const live = await screen.findByRole('list', { name: 'Agents connectés' });
     expect(within(live).getByText(/Suspendu par Impera/u)).toBeTruthy();
     const does = within(live).getByRole('group', { name: 'Peut faire' });
-    expect(within(does).getByText('Freiner Lyah')).toBeTruthy();
-    expect(within(does).queryByText('Chiffres et état')).toBeNull();
+    expect(within(does).getByText(/Freiner Lyah/u)).toBeTruthy();
+    expect(within(does).queryByText(/Chiffres et état/u)).toBeNull();
     expect(within(live).getByRole('button', { name: /Révoquer/u })).toBeTruthy();
   });
 
@@ -252,9 +252,10 @@ describe('Réglages › Agents connectés', () => {
     show();
     const live = await screen.findByRole('list', { name: 'Agents connectés' });
     expect(within(live).getByText('Claude du PC')).toBeTruthy();
-    expect(within(live).getByText('Chiffres et état')).toBeTruthy();
-    expect(within(live).getByText('Ventes')).toBeTruthy();
-    expect(within(live).queryByText('Peut faire')).toBeNull();
+    const reads = within(live).getByRole('group', { name: 'Peut lire' });
+    expect(reads.textContent).toContain('Chiffres et état');
+    expect(reads.textContent).toContain('Ventes');
+    expect(within(live).queryByRole('group', { name: 'Peut faire' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Agents révoqués ou expirés' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Voir les révoqués ou expirés (1)' }));
     const past = screen.getByRole('list', { name: 'Agents révoqués ou expirés' });

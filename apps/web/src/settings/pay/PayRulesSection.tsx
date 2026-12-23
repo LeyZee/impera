@@ -13,6 +13,7 @@ import {
   type Platform,
   type PlanningAccount,
 } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { LateUnlock } from './LateUnlock';
@@ -37,8 +38,10 @@ import '@/scheduling/scheduling.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
 import '@/screens/team/team.css';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
-import { Failure } from '@/shell/states';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
+import { Empty, Failure } from '@/shell/states';
 
 type Entry = AccountPayRulesList['accounts'][number];
 
@@ -131,52 +134,38 @@ export function PayRulesSection(): JSX.Element {
 
   return (
     <section className="rp-rules">
-      <p className="rp-rules__lede nv-enter">
-        Ce que la paie lit : le minimum de versement de toute l’équipe, le seuil d’écart des rapports, puis
-        pour chaque compte la devise, la TVA, la commission de la plateforme et la source des ventes. Les
-        règles d’un compte ne changent jamais : de nouvelles prennent la suite à une quinzaine qui n’a pas
-        commencé, ou à la quinzaine vérifiée pour passer aux ventes relevées.
-      </p>
-      <MinimumPayout />
-      <PayoutDelay />
-      <LateUnlock />
-      <ReportGap />
-      {missing.length === 0 ? null : (
-        <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>
-          <p className="rp-notice__title">
-            {missing.length === 1
-              ? 'Un compte sans règles de paie'
-              : `${String(missing.length)} comptes sans règles de paie`}
-          </p>
-          <p className="rp-notice__text">
-            {missing.length === 1 ? 'Ses' : 'Leurs'} rapports de fin de shift sont refusés tant qu’elles ne
-            sont pas posées pour la quinzaine {periodLine(currentPeriod)}.
-          </p>
-        </div>
-      )}
+      <SettingCard title="Pour toute l’équipe">
+        <MinimumPayout />
+        <PayoutDelay />
+        <LateUnlock />
+        <ReportGap />
+      </SettingCard>
       {accounts.length === 0 ? (
-        <div className="nv-plate rp-rules__cover nv-enter">
-          <p className="rp-notice__title">Aucun compte plateforme</p>
-          {/* No screen creates an account yet (recette du 28/10): the text asks for nothing the page cannot do. */}
-          <p className="rp-notice__text">
-            Les règles de paie se posent sur le compte plateforme d’une créatrice, son compte Reveal par
-            exemple. Aucun n’est encore relié à Impera : chaque compte relié apparaîtra ici.
-          </p>
-        </div>
+        // No screen creates an account yet (recette du 28/10): the text asks for nothing the page cannot do.
+        <section className="nv-plate" aria-label="Par créatrice">
+          <Empty
+            icon={<Icon name="link" size={20} />}
+            title="Aucune créatrice n’est encore reliée à une plateforme."
+            action={
+              <Link to="/reglages/ventes" className="nv-btn nv-btn--soft">
+                Ouvrir Plateformes
+              </Link>
+            }
+          />
+        </section>
       ) : (
-        <ul className="rp-accounts">
-          {ordered.map((entry, index) => (
+        <SettingCard title="Par créatrice">
+          {ordered.map((entry) => (
             <AccountRules
               key={entry.account.id}
               entry={entry}
-              index={index}
               currentPeriod={currentPeriod}
               onAdd={() => {
                 setOpen(entry);
               }}
             />
           ))}
-        </ul>
+        </SettingCard>
       )}
       {open === null ? null : (
         <RulesPanel
@@ -191,14 +180,13 @@ export function PayRulesSection(): JSX.Element {
   );
 }
 
+/** One creator's account: the rules in force, what is wrong with them, and what came before or comes next, folded. */
 function AccountRules({
   entry,
-  index,
   currentPeriod,
   onAdd,
 }: {
   entry: Entry;
-  index: number;
   currentPeriod: PayPeriod;
   onAdd: () => void;
 }): JSX.Element {
@@ -208,80 +196,77 @@ function AccountRules({
     .toSorted((a, b) => a.fromPeriod.localeCompare(b.fromPeriod));
   const past = entry.rules.filter((one) => one.fromPeriod <= currentPeriod && one.id !== inForce?.id);
   const vatGap = vatGapOf(inForce, entry.account.platform, entry.observedVatBps);
+  const platform = platformName(entry.account.platform);
+  const label = inForce === null && coming.length === 0 ? 'Poser les règles' : 'Nouvelles règles';
   return (
-    <li className="nv-plate rp-account nv-enter" style={{ '--nv-i': Math.min(index + 1, 8) }}>
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <p className="nv-h3 rp-account__name">{entry.account.creatorName}</p>
-          <p className="rp-account__handle">{accountLine(entry.account)}</p>
-        </div>
-        <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onAdd}>
-          {inForce === null && coming.length === 0 ? 'Poser les règles' : 'Nouvelles règles'}
-        </button>
-      </div>
-      {inForce === null ? (
-        <p className="rp-account__none">
-          {coming.length === 0 ? 'Aucune règle pour l’instant.' : 'Aucune règle pour la quinzaine en cours.'}
-        </p>
-      ) : (
-        <div className="rp-account__now">
-          <span className="rp-chip rp-chip--ok">En vigueur</span>
-          <p className="rp-account__rules nv-num">{rulesLine(inForce, entry.account.platform)}</p>
-          <p className="rp-account__since">
-            depuis la quinzaine {periodLineFrom(inForce.fromPeriod, currentPeriod)}
-          </p>
-        </div>
-      )}
-      {vatGap === null ? null : (
-        <div className="nv-note nv-note--warn rp-account__vat" role="status">
-          <p className="nv-note__title">TVA différente de celle de {platformName(entry.account.platform)}</p>
-          <span className="nv-num">
-            {platformName(entry.account.platform)} lit {percentText(vatGap.read)} de TVA sur ses ventes des 30
-            derniers jours ; tes règles disent {percentText(vatGap.rules)}. La paie prend la TVA lue par{' '}
-            {platformName(entry.account.platform)} ; tes règles ne servent qu’aux quinzaines sans vente lue.
-            Corrige-les pour qu’elles disent la même chose.
-          </span>
-        </div>
-      )}
-      {entry.checkedPeriod === null ? null : (
-        <div className="rp-account__next rp-account__checked">
-          <span className="rp-chip rp-chip--ok">Ventes vérifiées</span>
-          <p className="rp-account__since">
-            peut passer aux ventes relevées dès la quinzaine{' '}
-            {periodLineFrom(entry.checkedPeriod, currentPeriod)}
-          </p>
-        </div>
-      )}
-      {coming.map((rules) => (
-        <div key={rules.id} className="rp-account__next">
-          <span className="rp-chip">À venir</span>
-          <p className="rp-account__rules nv-num">{rulesLine(rules, entry.account.platform)}</p>
-          <p className="rp-account__since">
-            à partir de la quinzaine {periodLineFrom(rules.fromPeriod, currentPeriod)}
-          </p>
-        </div>
-      ))}
-      {past.length === 0 ? null : (
-        <details className="nv-disclosure nv-disclosure--flush">
-          <summary>
-            <span className="nv-disclosure__title">Avant</span>
-            <span className="nv-disclosure__sum">
-              {past.length} règle{past.length > 1 ? 's' : ''} précédente{past.length > 1 ? 's' : ''}
+    <SettingLine
+      name={entry.account.creatorName}
+      value={
+        inForce === null
+          ? `Aucune règle pour la quinzaine ${periodLine(currentPeriod)} : ses rapports sont refusés`
+          : `${rulesLine(inForce, entry.account.platform)}, depuis la quinzaine ${periodLineFrom(inForce.fromPeriod, currentPeriod)}`
+      }
+      tone={inForce === null ? 'warn' : 'quiet'}
+      hint={
+        <>
+          {accountLine(entry.account)}
+          {vatGap === null ? null : (
+            <span className="rp-account__gap" role="status">
+              {`${platform} lit ${percentText(vatGap.read)} de TVA, tes règles disent ${percentText(vatGap.rules)}. La paie prend celle de ${platform} : corrige-les.`}
             </span>
-          </summary>
-          <ul className="nv-disclosure__body rp-lines">
-            {past.map((rules) => (
-              <li key={rules.id} className="rp-account__old">
-                <span className="nv-num">{rulesLine(rules, entry.account.platform)}</span>
-                <span className="rp-account__since">
-                  dès la quinzaine {periodLineFrom(rules.fromPeriod, currentPeriod)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </li>
+          )}
+          {entry.checkedPeriod === null ? null : (
+            <span className="rp-account__ready">
+              Ventes vérifiées : peut passer aux ventes relevées dès la quinzaine{' '}
+              {periodLineFrom(entry.checkedPeriod, currentPeriod)}.
+            </span>
+          )}
+        </>
+      }
+      below={
+        coming.length + past.length === 0 ? null : (
+          <details className="nv-disclosure nv-disclosure--flush">
+            <summary>
+              <span className="nv-disclosure__title">
+                {coming.length === 0 ? 'Avant' : 'Ses autres règles'}
+              </span>
+              <span className="nv-disclosure__sum">
+                {coming.length === 0
+                  ? `${String(past.length)} règle${past.length > 1 ? 's' : ''} précédente${past.length > 1 ? 's' : ''}`
+                  : `${String(coming.length)} à venir`}
+              </span>
+            </summary>
+            <ul className="nv-disclosure__body rp-lines">
+              {coming.map((rules) => (
+                <li key={rules.id} className="rp-account__old">
+                  <span className="nv-num">{rulesLine(rules, entry.account.platform)}</span>
+                  <span className="rp-account__since">
+                    à partir de la quinzaine {periodLineFrom(rules.fromPeriod, currentPeriod)}
+                  </span>
+                </li>
+              ))}
+              {past.map((rules) => (
+                <li key={rules.id} className="rp-account__old">
+                  <span className="nv-num">{rulesLine(rules, entry.account.platform)}</span>
+                  <span className="rp-account__since">
+                    dès la quinzaine {periodLineFrom(rules.fromPeriod, currentPeriod)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      }
+    >
+      <button
+        type="button"
+        className="nv-btn nv-btn--soft nv-btn--sm"
+        aria-label={`${entry.account.creatorName} : ${label.toLowerCase()}`}
+        onClick={onAdd}
+      >
+        {label}
+      </button>
+    </SettingLine>
   );
 }
 

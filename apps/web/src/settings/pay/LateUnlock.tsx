@@ -10,7 +10,7 @@ import { payRefusalText } from '@/payroll/model';
 import '@/payroll/pay.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 /** A whole number of hours from 1 to `max`, `null` for an empty field, `undefined` for a typo. */
 function parseHours(text: string, max: number): number | null | undefined {
@@ -34,57 +34,41 @@ export function LateUnlock(): JSX.Element {
   const windows = data?.lateUnlock;
 
   return (
-    <div className="nv-plate rp-account rp-account--setting nv-enter">
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <p className="nv-h3 rp-account__name">PPV acheté après le shift</p>
-          <p className="rp-account__handle">à qui revient la vente</p>
-        </div>
-        {data === undefined ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            Changer
-          </button>
-        )}
-      </div>
-      {windows === undefined ? (
-        settings.isError ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void settings.refetch();
-            }}
-          />
-        ) : (
-          <div className="sc-skeleton" aria-hidden="true">
-            <i />
-          </div>
-        )
-      ) : (
-        <div className="rp-account__now">
-          {windows.afterSendHours === null ? (
-            <span className="rp-chip rp-chip--neutral">Pas encore</span>
-          ) : (
-            <span className="rp-chip rp-chip--ok">En vigueur</span>
-          )}
-          <p className="rp-account__rules">
-            {windows.afterSendHours === null
-              ? 'Chaque vente est à décider'
-              : `À son envoyeur pendant ${hoursText(windows.afterSendHours)} après l’envoi`}
-          </p>
-          <p className="rp-account__since">
-            {windows.afterSendHours === null
-              ? 'Un PPV acheté après le shift de celui qui l’a envoyé arrive dans «\u00a0Ventes en attente\u00a0».'
-              : windows.decisiveHours === null
-                ? 'Si quelqu’un a écrit au fan après la fin du shift, la vente reste à décider.'
-                : `Si Lyah a relancé ce PPV moins de ${hoursText(windows.decisiveHours)} avant l’achat, la vente va à Lyah. Si un chatteur a écrit au fan dans ce délai, elle reste à décider.`}
-          </p>
-        </div>
+    <SettingLine
+      name="PPV acheté après le shift"
+      value={
+        windows === undefined
+          ? undefined
+          : windows.afterSendHours === null
+            ? 'Chaque vente est à décider'
+            : `À son envoyeur pendant ${hoursText(windows.afterSendHours)} après l’envoi`
+      }
+      tone={windows?.afterSendHours === null ? 'warn' : 'quiet'}
+      hint={
+        windows === undefined
+          ? undefined
+          : windows.afterSendHours === null
+            ? 'Elle arrive dans «\u00a0Ventes en attente\u00a0».'
+            : windows.decisiveHours === null
+              ? 'Si quelqu’un a écrit au fan après la fin du shift, la vente reste à décider.'
+              : `À Lyah si elle a relancé moins de ${hoursText(windows.decisiveHours)} avant l’achat ; à décider si un chatteur a écrit dans ce délai.`
+      }
+      failed={settings.isError}
+      onRetry={() => {
+        void settings.refetch();
+      }}
+    >
+      {windows === undefined ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label="PPV acheté après le shift : changer"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Changer
+        </button>
       )}
       {open && windows !== undefined && data !== undefined ? (
         <LateUnlockDialog
@@ -95,7 +79,7 @@ export function LateUnlock(): JSX.Element {
           }}
         />
       ) : null}
-    </div>
+    </SettingLine>
   );
 }
 

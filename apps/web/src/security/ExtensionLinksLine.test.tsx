@@ -3,7 +3,7 @@ import { ExtensionLinkSchema } from '@impera/contracts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ExtensionLinksPanel, labelProblem, linksTitle, suggestedLabel } from './ExtensionLinksPanel';
+import { ExtensionLinksLine, labelProblem, linksTitle, suggestedLabel } from './ExtensionLinksLine';
 
 /** Invented links and an invented token: nothing real. */
 const LINK_A = {
@@ -81,20 +81,19 @@ describe('Relier l’extension', () => {
   // Recette du 16/11, EXT-02: the whole team links its extension, a chatter for his copilot gestures.
   it('says what the link is for: the copilot for a chatter, the watch too for whom it is theirs', async () => {
     serve({ 'GET ': [{ status: 200, body: { items: [] } }] });
-    render(<ExtensionLinksPanel watches={false} />);
-    expect(await screen.findByRole('heading', { name: 'Aucun navigateur relié' })).toBeDefined();
-    expect(screen.getByText('Extension Impera')).toBeDefined();
-    const chatter = screen.getByText(/tes gestes du copilote comptent alors à ton nom/u).textContent;
+    render(<ExtensionLinksLine watches={false} />);
+    expect(await screen.findByText('Aucun navigateur relié')).toBeDefined();
+    const chatter = screen.getByText(/gestes du copilote comptent à ton nom/u).textContent;
     expect(chatter).not.toContain('Instagram');
     cleanup();
     serve({ 'GET ': [{ status: 200, body: { items: [] } }] });
-    render(<ExtensionLinksPanel watches />);
-    expect(await screen.findByText(/relève les posts qui marchent/u)).toBeDefined();
+    render(<ExtensionLinksLine watches />);
+    expect(await screen.findByText(/relève les posts Instagram qui marchent/u)).toBeDefined();
   });
 
   it('lists the linked browsers with when each last sent something', async () => {
     serve({ 'GET ': [{ status: 200, body: { items: [LINK_A, LINK_B] } }] });
-    render(<ExtensionLinksPanel watches />);
+    render(<ExtensionLinksLine watches />);
     const list = await screen.findByRole('list', { name: 'Navigateurs reliés' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
@@ -119,8 +118,8 @@ describe('Relier l’extension', () => {
         },
       ],
     });
-    render(<ExtensionLinksPanel watches />);
-    await screen.findByRole('heading', { name: 'Aucun navigateur relié' });
+    render(<ExtensionLinksLine watches />);
+    await screen.findByText('Aucun navigateur relié');
     fireEvent.click(screen.getByRole('button', { name: 'Relier l’extension' }));
     const field = screen.getByLabelText('Nom de ce navigateur');
     fireEvent.change(field, { target: { value: '  ' } });
@@ -140,8 +139,8 @@ describe('Relier l’extension', () => {
 
   it('says the three browsers are linked instead of offering a fourth', async () => {
     serve({ 'GET ': [{ status: 200, body: { items: [LINK_A, LINK_B, LINK_C] } }] });
-    render(<ExtensionLinksPanel watches />);
-    expect(await screen.findByText(/3 navigateurs sont reliés/u)).toBeTruthy();
+    render(<ExtensionLinksLine watches />);
+    expect(await screen.findByText(/3 navigateurs sont reliés : délies-en/u)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Relier l’extension' })).toBeNull();
   });
 
@@ -150,7 +149,7 @@ describe('Relier l’extension', () => {
       'GET ': [{ status: 200, body: { items: [] } }],
       'POST ': [{ status: 409, body: apiError('extension_links_full_conflict') }],
     });
-    render(<ExtensionLinksPanel watches />);
+    render(<ExtensionLinksLine watches />);
     fireEvent.click(await screen.findByRole('button', { name: 'Relier l’extension' }));
     fireEvent.click(screen.getByRole('button', { name: 'Relier' }));
     expect(
@@ -170,7 +169,7 @@ describe('Relier l’extension', () => {
       ],
       'POST /v1/auth/reauthenticate': [{ status: 200, body: {} }],
     });
-    render(<ExtensionLinksPanel watches />);
+    render(<ExtensionLinksLine watches />);
     fireEvent.click(await screen.findByRole('button', { name: 'Relier l’extension' }));
     fireEvent.click(screen.getByRole('button', { name: 'Relier' }));
     expect(
@@ -203,7 +202,7 @@ describe('Relier l’extension', () => {
       ],
       [`DELETE /${LINK_A.id}`]: [{ status: 204 }],
     });
-    render(<ExtensionLinksPanel watches />);
+    render(<ExtensionLinksLine watches />);
     const list = await screen.findByRole('list', { name: 'Navigateurs reliés' });
     const first = within(list).getAllByRole('listitem')[0];
     if (first === undefined) throw new Error('row expected');
@@ -226,7 +225,7 @@ describe('Relier l’extension', () => {
 
   it('says when the links cannot be read', async () => {
     serve({ 'GET ': [{ status: 500 }] });
-    render(<ExtensionLinksPanel watches />);
+    render(<ExtensionLinksLine watches />);
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Le serveur ne répond pas. Réessaie dans un instant.',
     );

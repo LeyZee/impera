@@ -59,96 +59,118 @@ export function LegalCards({
   const mandate = latestOf(all, 'billing_mandate');
   const given = givenCount(settings.accounts);
 
+  const contracts = regimes.data?.regimes;
   return (
     <>
-      <Card
-        index={5}
-        title="Comptes du journal"
-        sub="Dans l’export du journal pour le comptable"
-        onChange={() => {
-          setOpened({ kind: 'accounts' });
-        }}
-      >
-        {given === JOURNAL_ACCOUNT_NAMES.length ? null : (
-          <p className="tm-hint cf-amber">
-            {given === 0
-              ? 'Aucun compte encore : le journal ne s’exporte pas sans les huit, que ton comptable donne.'
-              : `${String(given)} sur 8 : le journal ne s’exporte pas sans les huit, que ton comptable donne.`}
-          </p>
-        )}
-        <dl className="bf-facts">
-          {JOURNAL_ACCOUNT_NAMES.map((name) => (
-            <Fact key={name} label={ACCOUNT_LABELS[name]}>
-              <AccountValue code={settings.accounts?.[name] ?? null} />
-            </Fact>
-          ))}
-        </dl>
-      </Card>
-      <Card index={6} title="Délais" sub="Ce que la paie et les rappels attendent" onChange={onReminder}>
-        <dl className="bf-facts">
-          <Fact label="Rappel des pièces">
-            {reminderDaysText(settings.documentReminderDays)}
-            <span className="bf-fact-note">L’attestation de résidence fiscale garde le 1er décembre.</span>
-          </Fact>
-          <Fact label="Échéance des factures">
-            {dueText(settings.dueDays)}
-            <span className="bf-fact-note">Se change dans Paiement.</span>
-          </Fact>
-          <Fact label="Contestation">
-            <ContestDelay days={mandate?.contestDelayDays ?? null} />
-            <span className="bf-fact-note">
-              Celui de la dernière version du mandat. Chaque prestataire garde celui de la version qu’il a
-              acceptée, jusqu’à ce qu’il accepte la nouvelle.
-            </span>
-          </Fact>
-        </dl>
-      </Card>
-      {TEXT_KINDS.map((kind, at) => (
+      <section className="nv-plate nv-plate--pad" aria-labelledby="bf-legal">
+        <h2 id="bf-legal" className="nv-h2">
+          Avec ton comptable
+        </h2>
         <Card
-          key={kind}
-          index={7 + at}
-          title={TEXT_NAMES[kind]}
-          sub={TEXT_LEADS[kind]}
-          action="Nouvelle version"
+          title="Comptes du journal"
+          sum={`${String(given)} sur ${String(JOURNAL_ACCOUNT_NAMES.length)}`}
+          warn={given < JOURNAL_ACCOUNT_NAMES.length}
+          sub="Dans l’export du journal pour le comptable"
           onChange={() => {
-            setOpened({ kind: 'text', text: kind });
+            setOpened({ kind: 'accounts' });
           }}
         >
-          <TextVersions
-            kind={kind}
-            texts={all}
-            timeZone={timeZone}
-            failed={texts.isError}
-            loading={texts.data === undefined}
-          />
-        </Card>
-      ))}
-      <Card
-        index={9}
-        title="Régimes de facturation"
-        sub="Ce que chaque facture imprime selon le pays du prestataire"
-        action="Nouveau régime"
-        onChange={() => {
-          setOpened({ kind: 'regime' });
-        }}
-      >
-        <p className="tm-hint">{PRINTED_BY_CODE}</p>
-        {regimes.isError && regimes.data === undefined ? (
-          <p className="tm-warn">Les régimes n’ont pas pu être lus. Recharge la page dans un instant.</p>
-        ) : regimes.data === undefined ? (
-          <p className="tm-hint">Lecture des régimes…</p>
-        ) : regimes.data.regimes.length === 0 ? (
-          <p className="tm-hint cf-amber">
-            Aucun régime : sans régime, aucune facture ne part. Écris celui que ton comptable a rédigé.
-          </p>
-        ) : (
-          <ul className="bf-regimes">
-            {regimesToShow(regimes.data.regimes).map((regime) => (
-              <RegimeItem key={regime.id} regime={regime} />
+          {given === JOURNAL_ACCOUNT_NAMES.length ? null : (
+            <p className="tm-hint cf-amber">
+              {given === 0
+                ? 'Aucun compte encore : le journal ne s’exporte pas sans les huit, que ton comptable donne.'
+                : `${String(given)} sur 8 : le journal ne s’exporte pas sans les huit, que ton comptable donne.`}
+            </p>
+          )}
+          <dl className="bf-facts">
+            {JOURNAL_ACCOUNT_NAMES.map((name) => (
+              <Fact key={name} label={ACCOUNT_LABELS[name]}>
+                <AccountValue code={settings.accounts?.[name] ?? null} />
+              </Fact>
             ))}
-          </ul>
-        )}
-      </Card>
+          </dl>
+        </Card>
+        <Card
+          title="Délais"
+          sum={`Rappel ${reminderDaysText(settings.documentReminderDays).toLowerCase()}`}
+          sub="Ce que la paie et les rappels attendent"
+          onChange={onReminder}
+        >
+          <dl className="bf-facts">
+            <Fact label="Rappel des pièces">
+              {reminderDaysText(settings.documentReminderDays)}
+              <span className="bf-fact-note">L’attestation de résidence fiscale garde le 1er décembre.</span>
+            </Fact>
+            <Fact label="Échéance des factures">
+              {dueText(settings.dueDays)}
+              <span className="bf-fact-note">Se change dans Paiement.</span>
+            </Fact>
+            <Fact label="Contestation">
+              <ContestDelay days={mandate?.contestDelayDays ?? null} />
+              <span className="bf-fact-note">
+                Celui de la dernière version du mandat. Chaque prestataire garde celui de la version qu’il a
+                acceptée, jusqu’à ce qu’il accepte la nouvelle.
+              </span>
+            </Fact>
+          </dl>
+        </Card>
+        {TEXT_KINDS.map((kind) => (
+          <Card
+            key={kind}
+            title={TEXT_NAMES[kind]}
+            sum={texts.data === undefined ? '' : (versionSum(latestOf(all, kind)) ?? 'Aucune version')}
+            warn={texts.data !== undefined && latestOf(all, kind) === null}
+            sub={TEXT_LEADS[kind]}
+            action="Nouvelle version"
+            onChange={() => {
+              setOpened({ kind: 'text', text: kind });
+            }}
+          >
+            <TextVersions
+              kind={kind}
+              texts={all}
+              timeZone={timeZone}
+              failed={texts.isError}
+              loading={texts.data === undefined}
+            />
+          </Card>
+        ))}
+        <Card
+          title="Régimes de facturation"
+          sum={
+            contracts === undefined
+              ? ''
+              : contracts.length === 0
+                ? 'Aucun'
+                : regimesToShow(contracts).length === 1
+                  ? 'Un en place'
+                  : `${String(regimesToShow(contracts).length)} en place`
+          }
+          warn={contracts?.length === 0}
+          sub="Ce que chaque facture imprime selon le pays du prestataire"
+          action="Nouveau régime"
+          onChange={() => {
+            setOpened({ kind: 'regime' });
+          }}
+        >
+          <p className="tm-hint">{PRINTED_BY_CODE}</p>
+          {regimes.isError && regimes.data === undefined ? (
+            <p className="tm-warn">Les régimes n’ont pas pu être lus. Recharge la page dans un instant.</p>
+          ) : regimes.data === undefined ? (
+            <p className="tm-hint">Lecture des régimes…</p>
+          ) : regimes.data.regimes.length === 0 ? (
+            <p className="tm-hint cf-amber">
+              Aucun régime : sans régime, aucune facture ne part. Écris celui que ton comptable a rédigé.
+            </p>
+          ) : (
+            <ul className="bf-regimes">
+              {regimesToShow(regimes.data.regimes).map((regime) => (
+                <RegimeItem key={regime.id} regime={regime} />
+              ))}
+            </ul>
+          )}
+        </Card>
+      </section>
       {opened === null ? null : opened.kind === 'accounts' ? (
         <AccountsDialog accounts={settings.accounts} onClose={close} />
       ) : opened.kind === 'text' ? (
@@ -159,6 +181,10 @@ export function LegalCards({
     </>
   );
 }
+
+/** « Version 2 ». */
+const versionSum = (text: ContractText | null): string | null =>
+  text === null ? null : `Version ${String(text.version)}`;
 
 function ContestDelay({ days }: { days: number | null }): JSX.Element {
   return days === null ? (

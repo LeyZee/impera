@@ -32,7 +32,7 @@ import { ago, dayText } from '@/security/view';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { CopyButton } from '@/shell/CopyButton';
 import { Panel, PanelSection } from '@/shell/layout';
-import { Empty } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 
 const DAY_MS = 86_400_000;
 /** An access that ends within a week says so in amber. */
@@ -75,11 +75,6 @@ export function daysLeft(grant: McpGrant, now: Date): number {
   const dayOf = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
   // Rounded: a day of a clock change lasts 23 or 25 hours.
   return Math.max(0, Math.round((dayOf(new Date(grant.expiresAt)) - dayOf(now)) / DAY_MS));
-}
-
-/** The dot of a live access: green once it called within a day, grey while it never called or keeps quiet. */
-function calledToday(grant: McpGrant, now: Date): boolean {
-  return grant.lastUsedAt !== null && now.getTime() - Date.parse(grant.lastUsedAt) < DAY_MS;
 }
 
 function scopeText(creatorId: CreatorId | null, creators: readonly CreatorSummary[]): string {
@@ -127,7 +122,7 @@ export function summarySentence(
   return `${name} ${what}, pour ${scope}, pendant ${String(days)} jours. ${writes}`;
 }
 
-/** One line of what an access opens, its word before its tags; nothing when it opens none of them. */
+/** One line of what an access opens, its word first; nothing when it opens none of them. */
 function CapabilityLine({
   word,
   capabilities,
@@ -137,14 +132,9 @@ function CapabilityLine({
 }): JSX.Element | null {
   if (capabilities.length === 0) return null;
   return (
-    <div className="nv-tags" role="group" aria-label={word}>
-      <span className="mca-row__word">{word}</span>
-      {capabilities.map((one) => (
-        <span key={one} className="nv-tag nv-tag--declared">
-          {capabilityLabel(one)}
-        </span>
-      ))}
-    </div>
+    <p className="mca-row__meta" role="group" aria-label={word}>
+      {word}&nbsp;: {capabilities.map(capabilityLabel).join(', ')}
+    </p>
   );
 }
 
@@ -294,8 +284,7 @@ export function AgentsSection(): JSX.Element {
       )}
 
       <Panel
-        title="Tes agents"
-        eyebrow="Serveur MCP"
+        title="Tes assistants"
         actions={
           ready && !creating ? (
             <button
@@ -314,9 +303,7 @@ export function AgentsSection(): JSX.Element {
       >
         <PanelSection>
           {loadError !== null ? (
-            <p className="text-sm text-[var(--nv-warning)]" role="alert">
-              {loadError}
-            </p>
+            <Failure inline onRetry={() => void load()} />
           ) : grants === null ? (
             <p className="text-sm text-[var(--nv-ink-muted)]">Chargement…</p>
           ) : live.length === 0 ? (
@@ -332,16 +319,6 @@ export function AgentsSection(): JSX.Element {
                 const suspended = grantState(grant, now) === 'suspended';
                 return (
                   <li key={grant.id} className={grant.id === fresh ? 'mca-row nv-enter' : 'mca-row'}>
-                    <span
-                      className={
-                        suspended
-                          ? 'nv-dot nv-tone--warn'
-                          : calledToday(grant, now)
-                            ? 'nv-dot nv-tone--ok'
-                            : 'nv-dot'
-                      }
-                      aria-hidden="true"
-                    />
                     <div className="min-w-0">
                       <p className="mca-row__name">{grant.label}</p>
                       <p className="mca-row__meta">
@@ -447,7 +424,6 @@ export function AgentsSection(): JSX.Element {
         <section ref={newCard} className="nv-plate nv-panel" aria-labelledby={`${labelId}-title`}>
           <div className="nv-panel__head">
             <div className="min-w-0 flex-1">
-              <p className="nv-eyebrow">Nouvel agent</p>
               <h2 id={`${labelId}-title`} className="nv-h2">
                 Connecter un agent
               </h2>
@@ -727,7 +703,6 @@ function CreatedToken({ created, onDone }: { created: McpGrantCreated; onDone: (
     <section ref={card} className="nv-plate nv-panel nv-enter" aria-label={`Jeton de ${created.label}`}>
       <div className="nv-panel__head">
         <div className="min-w-0 flex-1">
-          <p className="nv-eyebrow">Jeton créé</p>
           <h2 className="nv-h2">{`Branche ${created.label}`}</h2>
         </div>
       </div>

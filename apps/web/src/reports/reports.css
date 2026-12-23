@@ -1201,110 +1201,24 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rp-rules__lede {
-  margin: 0;
-  max-width: 64ch;
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
+/* What a line of an account adds under its rules: a VAT to correct, sales checked. */
+.rp-account__gap,
+.rp-account__ready {
+  display: block;
+  margin-top: var(--nv-space-1);
 }
-.rp-rules__cover {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
+.rp-account__gap {
+  color: var(--nv-warning);
 }
-.rp-accounts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rp-account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-4) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.rp-account:hover {
-  background: var(--nv-plate-hover);
-}
-.rp-account__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-4);
-}
-.rp-account__who {
-  min-width: 0;
-}
-/* A team-wide setting (minimum, payout delay): its « Changer » stays at the right of the title on a phone, its
-   subtitle wraps under the title instead, so that the two cards line up. */
-.rp-account--setting .rp-account__head {
-  flex-wrap: nowrap;
-}
-.rp-account--setting .rp-account__who {
-  flex: 1 1 auto;
-}
-.rp-account--setting .rp-account__handle {
-  text-wrap: balance;
-}
-.rp-account--setting .rp-account__head > .nv-btn {
-  flex-shrink: 0;
-}
-.rp-account__name {
-  margin: 0;
-}
-.rp-account__handle,
 .rp-account__since {
   margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-/* An account without rules: the notice above the list says it once, the card stays neutral and its button acts. */
-.rp-account__none {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.rp-account__now,
-.rp-account__next {
-  display: grid;
-  /* The chips share one column, so that the rules line up whatever the chip says. */
-  grid-template-columns: var(--rp-chip-column, 92px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--nv-space-1) var(--nv-space-3);
-}
-/* « Ventes vérifiées » is the widest chip (ADR 0084): every card of Règles de paie gives its chips that width, so that the
-   rules of the team's cards and of the accounts' start on one line (recette visuelle 16/11, GES-12). */
-.rp-rules {
-  --rp-chip-column: 128px;
-}
-.rp-account__now .rp-account__since,
-.rp-account__next .rp-account__since {
-  grid-column: 2;
-}
-.rp-account__rules {
-  margin: 0;
-  font-weight: 600;
-}
-.rp-account__now .rp-chip,
-.rp-account__next .rp-chip {
-  justify-self: start;
-}
-.rp-account__next .rp-account__rules {
-  color: var(--nv-ink-muted);
-}
 .rp-account__old {
   display: flex;
   flex-direction: column;
-  gap: 1px;
   padding: var(--nv-space-1) 0;
   font-size: var(--nv-text-footnote);
 }
@@ -1465,19 +1379,6 @@ a.sc-sheet__report:focus-visible,
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-  }
-  .rp-account__now,
-  .rp-account__next {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--nv-space-1);
-  }
-  .rp-account__now .rp-chip,
-  .rp-account__next .rp-chip {
-    justify-self: start;
-  }
-  .rp-account__now .rp-account__since,
-  .rp-account__next .rp-account__since {
-    grid-column: auto;
   }
 }
 
@@ -1804,8 +1705,7 @@ a.sc-sheet__report:focus-visible,
   .rp-incident-line,
   .rp-correction,
   .rp-todo__go,
-  .rp-review,
-  .rp-account {
+  .rp-review {
     transition: none;
   }
 }
