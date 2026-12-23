@@ -433,7 +433,7 @@ export function applyOwnerRemovalsUnscoped(
 /** The screen every notification of the owners opens. */
 const OWNERS_PATH = '/reglages/securite';
 
-/** The alerts the job's second half relays to the owners in the app (§§ 2 and 5; a stopped agent, ADR 0105). */
+/** The alerts the job's second half relays to the owners in the app (§§ 2 and 5; a connected agent suspended, or that stopped Lyah: ADR 0105). */
 const RELAYED_REASONS = [
   'owner_added',
   'owner_removal_requested',
@@ -442,6 +442,7 @@ const RELAYED_REASONS = [
   'new_device_sign_in',
   'passkey_new_sign_in',
   'agent_access_suspended',
+  'agent_stopped_creator',
 ] as const satisfies readonly SecurityAlertPayload['reason'][];
 
 /** How far back the relay reads: an event is told once per account, so reading it again changes nothing. */
@@ -500,6 +501,16 @@ export function ownerNotice(
           title: 'Assistant connecté suspendu',
           body: 'Trop de gestes d’un coup : il ne peut plus rien lire ni faire.',
           url: '/reglages/agents-connectes',
+        },
+        also: null,
+        except: null,
+      };
+    case 'agent_stopped_creator':
+      return {
+        message: {
+          title: 'Lyah mise à l’arrêt par un assistant',
+          body: 'Elle ne répond plus aux fans d’une de tes créatrices. Relance-la si ce n’est pas voulu.',
+          url: '/reglages/mode',
         },
         also: null,
         except: null,
