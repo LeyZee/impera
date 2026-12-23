@@ -369,9 +369,9 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
         createdAt: ago(49 * MINUTE),
       });
     };
-    await silenced('fan_test_silenced', Date.now() + 3 * 60 * MINUTE);
+    await silenced('fan_test_silenced', now + 3 * 60 * MINUTE);
     expect(await waiting()).toBe(before);
-    await silenced('fan_test_silence_over', Date.now() - MINUTE);
+    await silenced('fan_test_silence_over', now - MINUTE);
     expect(await waiting()).toBe(before + 1);
   });
 });
