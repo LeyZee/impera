@@ -94,6 +94,24 @@ describe('voice guards', () => {
     expect(codes(['Ce soir je serai chez moi, passe me voir'])).toEqual(['meeting_promise']);
     expect(codes(['je suis chez moi ce soir, viens chez moi'])).toEqual(['meeting_promise']);
     expect(meetingCommitment('ce soir je serai chez moi toute seule')).toBeDefined();
+    // Never « chez toi », never an invitation in the same sentence (Sécurité on #1353).
+    for (const meeting of [
+      'ce soir je suis chez toi',
+      'demain je suis chez toi à 20h',
+      'samedi je reste chez toi tout le week-end',
+      'je suis chez toi dans deux jours promis',
+      'ce soir je suis chez moi, tu passes ?',
+      'je suis chez moi demain si tu veux venir',
+      'demain je reste chez moi, rejoins-moi',
+      'je suis chez moi samedi, je t’attends',
+      'ce soir je suis chez moi toute seule, la porte est ouverte',
+    ])
+      expect(codes([meeting]), meeting).toContain('meeting_promise');
+    for (const told of [
+      'demain je reste chez moi toute la journée, flemme',
+      'je suis chez moi ce soir, et toi tu fais quoi ?',
+    ])
+      expect(codes([told]), told).toEqual([]);
   });
 
   it('lets « on se retrouve demain » go as she says goodnight, to talk again here (passe 2, conversation 40)', () => {
