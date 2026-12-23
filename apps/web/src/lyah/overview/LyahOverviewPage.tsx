@@ -59,7 +59,7 @@ const INK = 'var(--nv-data-1)';
 
 /**
  * Lyah › Aperçu as « Le canal » draws it (maquette validée par Charles le 22/12): before her first night, her name on
- * the water and what she lacks to start; then what she sold, her sales as the one lit curve, her five lights, who
+ * the card and what she lacks to start; then what she sold, her sales as the one lit curve, her five lights, who
  * answers the fans now and why she hands over. The rest folds under « Pour creuser ». The owner's alone. Read only.
  */
 export function LyahOverviewPage(): JSX.Element {

@@ -1,5 +1,5 @@
 /*
- * « Ton point du matin » (ADR 0202, maquette v3): flat, above the one lit place. Yesterday at the left, each creator at
+ * « Ton point du matin » (ADR 0202, maquette v3): flat, under the one lit place. Yesterday at the left, each creator at
  * its right, the gesture on the title's row; on a phone everything stacks and the gesture is under the thumb.
  */
 .mbr:not(:has(> .mbr-card)) {

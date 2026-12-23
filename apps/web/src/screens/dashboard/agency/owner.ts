@@ -1,17 +1,7 @@
 import type { AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import type { MoneyPart } from './MoneyBar';
-import {
-  bestSlot,
-  euros,
-  frNumber,
-  moneyShares,
-  moneyTip,
-  OTHER,
-  sellerRanking,
-  shareOf,
-  slotLabel,
-} from './view';
+import type { MoneyPart } from './MoneyDonut';
+import { bestSlot, euros, frNumber, moneyShares, OTHER, sellerRanking, shareOf, slotLabel } from './view';
 
 /*
  * The owner's Dashboard (maquette du 27/11, lot 1): what its money band and its folded cards say, computed from the
@@ -89,23 +79,20 @@ export function moneyThirds(
   ];
 }
 
-const GOES: Readonly<Record<MoneyThird['key'], { readonly colour: string; readonly note: string }>> = {
-  agency: {
-    colour: 'var(--nv-mean-agency)',
-    note: 'Ce que la plateforme verse à l’agence, son propre chiffre.',
-  },
-  creator: {
-    colour: 'var(--nv-mean-creator)',
-    note: 'Ce que la plateforme verse aux créatrices, son propre chiffre.',
-  },
-  rest: {
-    colour: OTHER,
-    note: 'La TVA payée par les fans, reversée à l’État, et la commission que garde la plateforme.',
-  },
+const GOES: Readonly<Record<MoneyThird['key'], string>> = {
+  agency: 'var(--nv-mean-agency)',
+  creator: 'var(--nv-mean-creator)',
+  rest: OTHER,
 };
+/** The one part whose name does not say what it holds. */
+const REST_NOTE = 'La TVA reversée à l’État et la commission que garde la plateforme.';
 
-/** The three destinations as the bar draws them, each with its colour and how it moved. */
-export function goesParts(insights: Pick<AgencyInsights, 'totals'>, several: boolean): MoneyPart[] {
+/** The three destinations as the ring draws them, each with its colour, what it was and what it holds. */
+export function goesParts(
+  insights: Pick<AgencyInsights, 'totals'>,
+  several: boolean,
+  compared: boolean,
+): MoneyPart[] {
   const { current, previous } = insights.totals;
   const before: Readonly<Record<MoneyThird['key'], number>> = {
     agency: previous.agencyMinor,
@@ -114,16 +101,9 @@ export function goesParts(insights: Pick<AgencyInsights, 'totals'>, several: boo
   };
   return moneyThirds(current, several).map((third) => ({
     ...third,
-    colour: GOES[third.key].colour,
-    tip: moneyTip({
-      title: third.label,
-      cents: third.cents,
-      previousCents: before[third.key],
-      revenueMinor: current.revenueMinor,
-      netMinor: null,
-      text: GOES[third.key].note,
-      revenueShare: third.share,
-    }),
+    colour: GOES[third.key],
+    previousCents: compared ? before[third.key] : null,
+    ...(third.key === 'rest' ? { note: REST_NOTE } : {}),
   }));
 }
 
@@ -196,4 +176,50 @@ export function subscribersLine(subscribers: AgencyInsights['subscribers']): str
 /** « Net 6 970 € · 94 ventes »: the answer of the detail of the money. */
 export function detailLine(current: AgencyInsights['totals']['current']): string {
   return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ${current.sales > 1 ? 'ventes' : 'vente'}`;
+}
+
+/** A tile of « Pour creuser »: the figure of an answer, then the words that make it a sentence. */
+export interface TileWords {
+  readonly value: string;
+  readonly words: string;
+}
+
+export function sellerTile(insights: Pick<AgencyInsights, 'sellers' | 'totals'>): TileWords | null {
+  const top = sellerRanking(insights.sellers).ranked[0];
+  const total = insights.totals.current.revenueMinor;
+  if (top === undefined || total <= 0) return null;
+  const value = top.seller.kind === 'member' ? top.seller.name : SELLER_SHORT[top.seller.kind];
+  return { value, words: `${String(shareOf(top.revenueMinor, total))}\u00a0% des ventes` };
+}
+
+export function trafficTile(traffic: AgencySteering['traffic']): TileWords | null {
+  if (traffic.firstPurchase === 0) return null;
+  return {
+    value: `${frNumber(traffic.firstPurchase)} ${traffic.firstPurchase === 1 ? 'premier achat' : 'premiers achats'}`,
+    words:
+      traffic.regular === 0 ? 'sur 30 jours' : `sur 30 jours, dont ${frNumber(traffic.regular)} déjà revenus`,
+  };
+}
+
+export function dependencyTile(dependency: AgencySteering['dependency']): TileWords | null {
+  if (dependency.totalMinor <= 0 || dependency.payingFans === 0) return null;
+  const few = dependency.payingFans <= 5;
+  const gone = dependency.lapsed.length;
+  const share = shareOf(dependency.topOneMinor + dependency.nextFourMinor, dependency.totalMinor);
+  const one = few && dependency.payingFans === 1;
+  return {
+    value: few ? `${String(dependency.payingFans)} ${one ? 'fan' : 'fans'}` : '5 fans',
+    words: `${one ? 'fait' : 'font'} ${few ? 'tout le chiffre' : `${String(share)}\u00a0% du chiffre`}${
+      gone === 0 ? '' : `, ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`
+    }`,
+  };
+}
+
+export function subscribersTile(subscribers: AgencyInsights['subscribers']): TileWords | null {
+  if (subscribers === null) return null;
+  const { activeAtEnd, newSubscribers } = subscribers.current;
+  return {
+    value: `+${frNumber(newSubscribers)}`,
+    words: activeAtEnd === null ? 'sur la période' : `sur la période, ${frNumber(activeAtEnd)} actifs`,
+  };
 }
