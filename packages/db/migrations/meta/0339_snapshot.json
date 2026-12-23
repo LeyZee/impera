@@ -1,5 +1,5 @@
 {
-  "id": "dac31ced-948a-47f4-8f58-28ad86ab9230",
+  "id": "7d1f0e7f-4ad2-4158-9b4b-71f86f5cd181",
   "prevId": "338a5ae7-3c9a-4773-b232-f41c88c10ace",
   "version": "7",
   "dialect": "postgresql",
@@ -2126,6 +2126,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "everyday_subject_id": {
+          "name": "everyday_subject_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2248,6 +2254,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "content_drops_everyday_subject_fk": {
+          "name": "content_drops_everyday_subject_fk",
+          "tableFrom": "content_drops",
+          "tableTo": "everyday_subjects",
+          "columnsFrom": ["everyday_subject_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "content_drops_request_fk": {
           "name": "content_drops_request_fk",
           "tableFrom": "content_drops",
@@ -2329,15 +2344,19 @@
       "checkConstraints": {
         "content_drops_category_check": {
           "name": "content_drops_category_check",
-          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
+          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday')"
         },
         "content_drops_corrected_from_check": {
           "name": "content_drops_corrected_from_check",
-          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
+          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday')"
         },
         "content_drops_ready_video_check": {
           "name": "content_drops_ready_video_check",
           "value": "\"content_drops\".\"ready_video_id\" is null or (\"content_drops\".\"category\" = 'sale_video' and \"content_drops\".\"ready_video_id\" ~ '^rv_[0-9a-f]{8}$')"
+        },
+        "content_drops_everyday_check": {
+          "name": "content_drops_everyday_check",
+          "value": "(\"content_drops\".\"category\" = 'everyday') = (\"content_drops\".\"everyday_subject_id\" is not null)"
         },
         "content_drops_state_check": {
           "name": "content_drops_state_check",
@@ -2616,7 +2635,7 @@
       "checkConstraints": {
         "content_requests_category_check": {
           "name": "content_requests_category_check",
-          "value": "\"content_requests\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
+          "value": "\"content_requests\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday')"
         },
         "content_requests_origin_check": {
           "name": "content_requests_origin_check",
@@ -25157,12 +25176,12 @@
           "using": "\"everyday_subjects\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
           "withCheck": "\"everyday_subjects\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
         },
-        "creator_no_insert": {
-          "name": "creator_no_insert",
+        "creator_names": {
+          "name": "creator_names",
           "as": "RESTRICTIVE",
           "for": "INSERT",
           "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' or (\"everyday_subjects\".\"state\" = 'accepted' and \"everyday_subjects\".\"answered_by\" = nullif(current_setting('app.user_id', true), '') and \"everyday_subjects\".\"fans\" = 0)"
         },
         "creator_answers": {
           "name": "creator_answers",

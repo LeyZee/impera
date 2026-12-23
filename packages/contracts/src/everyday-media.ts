@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { EverydaySubjectIdSchema, FanIdSchema } from './ids';
+import { ContentDropFileIdSchema, ContentDropIdSchema, EverydaySubjectIdSchema, FanIdSchema } from './ids';
 
 /**
  * Her everyday subjects (ADR 0203): ordinary, dressed things seen on a photo or a video of hers, which fans talk
@@ -23,15 +23,39 @@ export type EverydaySubjectState = z.infer<typeof EverydaySubjectStateSchema>;
 
 export const EverydayLabelSchema = z.string().trim().min(1).max(EVERYDAY_LABEL_MAX);
 
-/** A subject as she and her team read it: how many fans spoke of it, never which ones. */
+/**
+ * Where a photo or a video of her folder stands: `ready`, Lyah may send it; `to_validate`, the agency has not looked at
+ * its description yet; `pending`, it is still being received or described; `not_everyday`, what it shows is not
+ * dressed, so it never leaves from here.
+ */
+export const EVERYDAY_MEDIUM_STATES = ['ready', 'to_validate', 'pending', 'not_everyday'] as const;
+export const EverydayMediumStateSchema = z.enum(EVERYDAY_MEDIUM_STATES);
+export type EverydayMediumState = z.infer<typeof EverydayMediumStateSchema>;
+
+/** A medium of a subject: alone in its drop, so withdrawing the drop takes it back and nothing else. */
+export const EverydayFolderMediumSchema = z.strictObject({
+  dropId: ContentDropIdSchema,
+  fileId: ContentDropFileIdSchema,
+  kind: EverydayMediumSchema,
+  state: EverydayMediumStateSchema,
+  /** How many fans received it. */
+  sentTo: z.number().int().min(0),
+  droppedAt: z.iso.datetime(),
+});
+export type EverydayFolderMedium = z.infer<typeof EverydayFolderMediumSchema>;
+
+/** A subject as she and her team read it: how many fans spoke of it, never which ones, and what she dropped of it. */
 export const EverydaySubjectSchema = z.strictObject({
   id: EverydaySubjectIdSchema,
   label: EverydayLabelSchema,
   medium: EverydayMediumSchema,
   state: EverydaySubjectStateSchema,
-  fans: z.number().int().min(1),
+  /** None when she named it herself. */
+  fans: z.number().int().min(0),
   firstMentionAt: z.iso.datetime(),
   lastMentionAt: z.iso.datetime(),
+  /** The newest first. */
+  media: z.array(EverydayFolderMediumSchema),
 });
 export type EverydaySubject = z.infer<typeof EverydaySubjectSchema>;
 
@@ -48,6 +72,16 @@ export const TeamEverydaySubjectsSchema = z.strictObject({
   ),
 });
 export type TeamEverydaySubjects = z.infer<typeof TeamEverydaySubjectsSchema>;
+
+/**
+ * `POST /v1/creator-space/everyday-subjects` → 200: a subject she names herself, before she drops its first photo. The
+ * same name, said another way, answers the subject she already has.
+ */
+export const NameEverydaySubjectBodySchema = z.strictObject({
+  label: EverydayLabelSchema,
+  medium: EverydayMediumSchema,
+});
+export type NameEverydaySubjectBody = z.infer<typeof NameEverydaySubjectBodySchema>;
 
 /** `POST /v1/creator-space/everyday-subjects/:id/answer` → 200: her yes, her no, or neither (« Annuler »). */
 export const AnswerEverydaySubjectBodySchema = z.strictObject({ state: EverydaySubjectStateSchema });

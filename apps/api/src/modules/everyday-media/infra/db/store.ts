@@ -6,7 +6,9 @@ import {
   FanIdSchema,
   newId,
   type CreatorId,
+  type EverydayFolderMedium,
   type EverydaySubject,
+  type NameEverydaySubjectBody,
   type EverydaySubjectId,
   type EverydaySubjects,
   type EverydaySubjectState,
@@ -53,6 +55,8 @@ export interface EverydayStore {
   readonly turn: EverydayTurnStore;
   forCreator(userId: string): Promise<EverydaySubjects>;
   forTeam(creatorId: CreatorId, userId: string): Promise<TeamEverydaySubjects>;
+  /** A subject she names herself, before its first photo: hers already said another way, that one answers. */
+  name(userId: string, subject: NameEverydaySubjectBody, now: Date): Promise<EverydaySubject>;
   answer(
     userId: string,
     id: EverydaySubjectId,
@@ -61,7 +65,16 @@ export interface EverydayStore {
   ): Promise<EverydaySubject>;
 }
 
-const subjectOf = (row: typeof everydaySubjects.$inferSelect): EverydaySubject => ({
+/** Her folder by subject, in the caller's transaction (`content-drops`'s, plugged by the composition root). */
+export type FolderIn = (
+  tx: Transaction,
+  creatorId: string,
+) => Promise<readonly { readonly subjectId: string; readonly medium: EverydayFolderMedium }[]>;
+
+const subjectOf = (
+  row: typeof everydaySubjects.$inferSelect,
+  folder: Awaited<ReturnType<FolderIn>>,
+): EverydaySubject => ({
   id: EverydaySubjectIdSchema.parse(row.id),
   label: row.label,
   medium: EverydayMediumSchema.parse(row.medium),
@@ -69,11 +82,17 @@ const subjectOf = (row: typeof everydaySubjects.$inferSelect): EverydaySubject =
   fans: row.fans,
   firstMentionAt: row.createdAt.toISOString(),
   lastMentionAt: row.lastMentionAt.toISOString(),
+  media: folder.filter((one) => one.subjectId === row.id).map((one) => one.medium),
 });
 
-async function subjectsIn(tx: Transaction, creatorId: string): Promise<EverydaySubject[]> {
+async function subjectsIn(
+  tx: Transaction,
+  creatorId: string,
+  folderIn: FolderIn,
+): Promise<EverydaySubject[]> {
   const rows = await tx.select().from(everydaySubjects).where(eq(everydaySubjects.creatorId, creatorId));
-  return inHerOrder(rows.map(subjectOf));
+  const folder = await folderIn(tx, creatorId);
+  return inHerOrder(rows.map((row) => subjectOf(row, folder)));
 }
 
 /** The wish's subject: hers by its id, or the one of that name, opened when none is. `null` for another creator's. */
@@ -91,7 +110,6 @@ async function subjectFor(
     return row?.id ?? null;
   }
   const labelKey = labelKeyOf(wish.label);
-  if (labelKey === '') return null;
   await tx
     .insert(everydaySubjects)
     .values({
@@ -139,13 +157,13 @@ const turnStore: EverydayTurnStore = {
   },
 };
 
-export function createDrizzleEverydayStore(db: Database): EverydayStore {
+export function createDrizzleEverydayStore(db: Database, folderIn: FolderIn): EverydayStore {
   return {
     turn: turnStore,
 
     forCreator: (userId) =>
       withCreatorAccount(db, userId, async (tx, creatorId) => ({
-        subjects: await subjectsIn(tx, creatorId),
+        subjects: await subjectsIn(tx, creatorId, folderIn),
       })),
 
     // The owner, and an active manager for the creators of his own list, as her coffre is read.
@@ -165,7 +183,7 @@ export function createDrizzleEverydayStore(db: Database): EverydayStore {
           .where(eq(everydayMentions.creatorId, creatorId))
           .orderBy(sql`${everydayMentions.at} desc`);
         return {
-          subjects: (await subjectsIn(tx, creatorId)).map((subject) => ({
+          subjects: (await subjectsIn(tx, creatorId, folderIn)).map((subject) => ({
             ...subject,
             mentions: mentions
               .filter((mention) => mention.subjectId === subject.id)
@@ -187,7 +205,33 @@ export function createDrizzleEverydayStore(db: Database): EverydayStore {
           .where(and(eq(everydaySubjects.id, id), eq(everydaySubjects.creatorId, creatorId)))
           .returning();
         if (row === undefined) throw new EverydaySubjectNotFound();
-        return subjectOf(row);
+        return subjectOf(row, await folderIn(tx, creatorId));
+      }),
+
+    name: (userId, { label, medium }, now) =>
+      withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const labelKey = labelKeyOf(label);
+        await tx
+          .insert(everydaySubjects)
+          .values({
+            id: newId(EverydaySubjectIdSchema),
+            creatorId,
+            label,
+            labelKey,
+            medium,
+            state: 'accepted',
+            answeredAt: now,
+            answeredBy: userId,
+            lastMentionAt: now,
+            createdAt: now,
+          })
+          .onConflictDoNothing({ target: [everydaySubjects.creatorId, everydaySubjects.labelKey] });
+        const [row] = await tx
+          .select()
+          .from(everydaySubjects)
+          .where(and(eq(everydaySubjects.creatorId, creatorId), eq(everydaySubjects.labelKey, labelKey)));
+        if (row === undefined) throw new EverydaySubjectNotFound();
+        return subjectOf(row, await folderIn(tx, creatorId));
       }),
   };
 }

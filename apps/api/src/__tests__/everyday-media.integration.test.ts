@@ -1,11 +1,20 @@
+import { randomUUID } from 'node:crypto';
+
 import {
+  CONTENT_DROP_EVERYDAY_UNPROCESSABLE,
+  ContentDropFileIdSchema,
+  ContentDropIdSchema,
   CreatorIdSchema,
-  EverydaySubjectsSchema,
   EverydaySubjectIdSchema,
+  EverydaySubjectSchema,
+  EverydaySubjectsSchema,
+  FanIdSchema,
+  MEDIA_VOCABULARY_VERSION,
   newId,
   PlatformAccountIdSchema,
   TeamEverydaySubjectsSchema,
   type CreatorId,
+  type DropMediaDescription,
   type PlatformAccountId,
 } from '@impera/contracts';
 import { eq, schema } from '@impera/db';
@@ -15,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { everydayOffersFor } from '../modules/content-drops/infra/db/everyday-folder';
 import type { DraftComposer } from '../modules/conversations';
 import { buildServer, type Server } from '../server';
 
@@ -43,6 +53,7 @@ describe('her everyday subjects, from a message to her answer', () => {
   let wish: Wish | undefined;
   let seen: ComposeInput | undefined;
   let messages = 0;
+  let owner = '';
   const cookies = { nora: '', ines: '', owner: '', manager: '', stranger: '', chatter: '' };
 
   const composer: DraftComposer = {
@@ -58,7 +69,7 @@ describe('her everyday subjects, from a message to her answer', () => {
     },
   };
 
-  const call = (method: 'GET' | 'POST', url: string, who: keyof typeof cookies, body?: object) =>
+  const call = (method: 'GET' | 'POST' | 'DELETE', url: string, who: keyof typeof cookies, body?: object) =>
     server.inject({
       method,
       url,
@@ -111,6 +122,62 @@ describe('her everyday subjects, from a message to her answer', () => {
     );
   }
 
+  /** Its file received, cleaned and described by the vision: nobody validated it yet. */
+  async function arrives(
+    drop: { readonly id: string; readonly files: readonly { readonly id: string }[] },
+    intensity: DropMediaDescription['intensity'],
+  ): Promise<string> {
+    const mediaAssetId = randomUUID();
+    await test.admin.db.insert(schema.mediaAssets).values({
+      id: mediaAssetId,
+      creatorId: nora,
+      kind: 'image',
+      origin: 'creator',
+      storageKey: `creators/${nora}/${mediaAssetId}`,
+      mime: 'image/jpeg',
+      bytes: 1000,
+      sha256: mediaAssetId.replace(/-/gu, '').padEnd(64, '0'),
+    });
+    await test.admin.db
+      .update(schema.contentDropFiles)
+      .set({ state: 'kept', mediaAssetId })
+      .where(eq(schema.contentDropFiles.id, drop.files[0]?.id ?? ''));
+    await test.admin.db
+      .update(schema.contentDrops)
+      .set({ state: 'ready' })
+      .where(eq(schema.contentDrops.id, drop.id));
+    await test.admin.db.insert(schema.mediaDescriptions).values({
+      id: randomUUID(),
+      creatorId: nora,
+      mediaAssetId,
+      vocabularyVersion: MEDIA_VOCABULARY_VERSION,
+      content: {
+        vocabularyVersion: MEDIA_VOCABULARY_VERSION,
+        kind: 'image',
+        detailed: 'Média inventé pour le test.',
+        factualDescription: 'Média inventé.',
+        durationS: null,
+        segments: [],
+        intensity,
+        anatomyVisible: [],
+        castMode: 'solo',
+        mood: [],
+        setting: null,
+        audio: null,
+        textVisible: null,
+        quality: 'good',
+        confidenceLow: false,
+        notVisible: false,
+        flags: [],
+      },
+      model: 'vision-test',
+      promptHash: 'drop-v2',
+      author: 'sense',
+      reviewReasons: [],
+    });
+    return mediaAssetId;
+  }
+
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
     const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
@@ -135,6 +202,8 @@ describe('her everyday subjects, from a message to her answer', () => {
       .insert(schema.platformAccounts)
       .values({ id: platformAccountId, creatorId: nora, platform: 'reveal', handle: 'everyday' });
     cookies.owner = await account('owner@example.test', { role: 'owner' });
+    owner =
+      (await test.admin.db.select().from(schema.user).where(eq(schema.user.role, 'owner')))[0]?.id ?? '';
     cookies.manager = await account(
       'manager@example.test',
       { role: 'operator', creatorIds: [nora] },
@@ -207,12 +276,76 @@ describe('her everyday subjects, from a message to her answer', () => {
     expect(await hers()).toMatchObject([{ state: 'accepted' }]);
   });
 
+  it('keeps one photo a drop under its subject, sendable once validated and dressed, and hers to take back', async () => {
+    const name = (label: string, who: keyof typeof cookies = 'nora') =>
+      call('POST', '/v1/creator-space/everyday-subjects', who, { label, medium: 'photo' });
+    const named = EverydaySubjectSchema.parse((await name('Mon jardin')).json());
+    expect(named).toMatchObject({ label: 'Mon jardin', state: 'accepted', fans: 0, media: [] });
+    // The same said another way answers the one she has.
+    expect(EverydaySubjectSchema.parse((await name('le jardin')).json()).id).toBe(named.id);
+    expect((await name('Mon jardin', 'owner')).statusCode).toBe(403);
+
+    const file = () => ({ id: newId(ContentDropFileIdSchema), mime: 'image/jpeg', bytes: 1000 });
+    const body = (over: object = {}) => ({
+      id: newId(ContentDropIdSchema),
+      category: 'everyday',
+      sentence: null,
+      everydaySubjectId: named.id,
+      files: [file()],
+      ...over,
+    });
+    const drops = (payload: object, who: keyof typeof cookies = 'nora') =>
+      call('POST', '/v1/creator-space/drops', who, payload);
+    for (const refused of [
+      body({ everydaySubjectId: null }),
+      body({ category: 'whale_gift' }),
+      body({ everydaySubjectId: newId(EverydaySubjectIdSchema) }),
+    ]) {
+      const response = await drops(refused);
+      expect(response.statusCode).toBe(422);
+      expect(response.json()).toMatchObject({ error: { code: CONTENT_DROP_EVERYDAY_UNPROCESSABLE } });
+    }
+    expect((await drops(body({ files: [file(), file()] }))).statusCode).toBe(422);
+    // Another creator's subject is none of hers.
+    expect((await drops(body(), 'ines')).statusCode).toBe(422);
+
+    const dressed = body();
+    const undressed = body();
+    for (const drop of [dressed, undressed]) expect((await drops(drop)).statusCode).toBe(200);
+    const media = async () => (await hers()).find((subject) => subject.id === named.id)?.media ?? [];
+    expect((await media()).map((medium) => medium.state)).toEqual(['pending', 'pending']);
+
+    const shown = await arrives(dressed, 'soft');
+    await arrives(undressed, 'explicit');
+    const stateOf = async (dropId: string) =>
+      (await media()).find((medium) => medium.dropId === dropId)?.state;
+    expect(await stateOf(dressed.id)).toBe('to_validate');
+    expect(await stateOf(undressed.id)).toBe('not_everyday');
+    const [fan] = await test.admin.db
+      .select()
+      .from(schema.fans)
+      .where(eq(schema.fans.platformFanId, 'fan-a'));
+    const offers = () => everydayOffersFor(app.db.db, { creatorId: nora, fanId: FanIdSchema.parse(fan?.id) });
+    expect(await offers()).toEqual([]);
+    await test.admin.db.update(schema.mediaDescriptions).set({ validatedAt: new Date(), validatedBy: owner });
+    expect(await stateOf(dressed.id)).toBe('ready');
+    expect(await stateOf(undressed.id)).toBe('not_everyday');
+    expect(await offers()).toEqual([
+      { subjectId: named.id, mediaAssetId: shown, kind: 'photo', shows: 'Média inventé.' },
+    ]);
+
+    // She takes it back: alone in its drop, the other one stays.
+    expect((await call('DELETE', `/v1/creator-space/drops/${dressed.id}`, 'nora')).statusCode).toBe(204);
+    expect((await media()).map((medium) => medium.dropId)).toEqual([undressed.id]);
+    expect(await offers()).toEqual([]);
+  });
+
   it('shows her team who spoke of it: the owner and a manager of hers, nobody else', async () => {
     const url = `/v1/creators/${nora}/everyday-subjects`;
     for (const who of ['owner', 'manager'] as const) {
       const response = await call('GET', url, who);
       expect(response.statusCode).toBe(200);
-      const [subject] = TeamEverydaySubjectsSchema.parse(response.json()).subjects;
+      const subject = TeamEverydaySubjectsSchema.parse(response.json()).subjects.find((one) => one.fans > 0);
       expect(subject?.mentions.map((mention) => mention.fanName)).toEqual(['fan-c', 'fan-b', 'fan-a']);
     }
     for (const who of ['stranger', 'chatter', 'nora'] as const)

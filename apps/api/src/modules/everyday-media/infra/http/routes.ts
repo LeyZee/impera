@@ -5,6 +5,7 @@ import {
   EverydaySubjectIdSchema,
   EverydaySubjectSchema,
   EverydaySubjectsSchema,
+  NameEverydaySubjectBodySchema,
   TeamEverydaySubjectsSchema,
   type UserRole,
 } from '@impera/contracts';
@@ -46,6 +47,15 @@ export function createEverydayRoutes(
       '/creator-space/everyday-subjects',
       { ...creatorOnly, schema: { response: { 200: EverydaySubjectsSchema } } },
       (request) => asCreator(() => store.forCreator(signedIn(request.user))),
+    );
+
+    app.post(
+      '/creator-space/everyday-subjects',
+      {
+        ...creatorOnly,
+        schema: { body: NameEverydaySubjectBodySchema, response: { 200: EverydaySubjectSchema } },
+      },
+      (request) => asCreator(() => store.name(signedIn(request.user), request.body, clock())),
     );
 
     app.post(

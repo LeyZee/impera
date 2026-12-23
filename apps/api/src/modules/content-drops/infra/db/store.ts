@@ -64,6 +64,7 @@ import {
   ContentDropIdConflict,
   ContentDropNotFound,
   ContentDropRequestUnprocessable,
+  ContentDropEverydayUnprocessable,
   ContentDropReadyVideoUnprocessable,
   ContentDropScriptUnprocessable,
   ContentDropSettled,
@@ -336,6 +337,14 @@ async function typeChecked(
   if (!offered) throw new ContentDropReadyVideoUnprocessable('Ce type de vidéo n’est plus proposé');
 }
 
+/** An everyday photo says what it shows, one of her subjects (its foreign key holds it to hers); nothing else does. */
+function everydayChecked(body: CreateContentDropBody): void {
+  if (body.category === 'everyday' && body.everydaySubjectId === null)
+    throw new ContentDropEverydayUnprocessable();
+  if (body.category !== 'everyday' && body.everydaySubjectId !== null)
+    throw new ContentDropEverydayUnprocessable('Seule une photo du quotidien porte un sujet');
+}
+
 /**
  * A drop and its declared files, by her or by the agency for her (ADR 0044 § 1): its format checked first, a script
  * only from her open request of that category, a request answered once. A replay of the same drop answers it.
@@ -350,13 +359,18 @@ async function dropIn(
   const known = await readDrop(tx, body.id);
   if (known !== undefined) {
     const stored = await viewOf(tx, known);
-    if (!sameDrop(stored, body) || known.readyVideoId !== body.readyVideoId)
+    if (
+      !sameDrop(stored, body) ||
+      known.readyVideoId !== body.readyVideoId ||
+      known.everydaySubjectId !== body.everydaySubjectId
+    )
       throw new ContentDropIdConflict();
     return stored;
   }
   const refusals = dropRefusals(body);
   if (refusals.length > 0) throw new ContentDropFormatUnprocessable(refusals);
   await typeChecked(body, creatorId, readyVideos);
+  everydayChecked(body);
   if (needsRequest(body.category) && body.requestId === null) throw new ContentDropScriptUnprocessable();
   if (body.requestId !== null) {
     const request = await readRequest(tx, body.requestId);
@@ -376,6 +390,7 @@ async function dropIn(
       sentence: body.sentence,
       requestId: body.requestId,
       readyVideoId: body.readyVideoId,
+      everydaySubjectId: body.everydaySubjectId,
       createdBy: userId,
     });
     await tx.insert(contentDropFiles).values(
@@ -391,6 +406,8 @@ async function dropIn(
     );
   } catch (error) {
     const failure = pgErrorOf(error);
+    if (failure?.constraint === 'content_drops_everyday_subject_fk')
+      throw new ContentDropEverydayUnprocessable('Ce sujet n’existe plus');
     if (failure?.code !== '23505') throw error;
     if (failure.constraint === 'content_drops_request_live_unique')
       throw new ContentDropRequestUnprocessable();
@@ -983,6 +1000,11 @@ export function createDrizzleAgencyContentStore(
         // A video to sell carries its type (ADR 0163 § 7): withdrawn and dropped again, never moved to another use.
         if (row.readyVideoId !== null)
           throw new ContentDropReadyVideoUnprocessable('Une vidéo à vendre garde sa catégorie');
+        // An everyday photo is filed under its subject (ADR 0203), given at the drop: the same both ways.
+        if (row.everydaySubjectId !== null || category === 'everyday')
+          throw new ContentDropEverydayUnprocessable(
+            'Une photo du quotidien se dépose avec son sujet : retire ce dépôt et dépose-la à nouveau',
+          );
         // Nor does a drop become one by a correction: it would have no type, so the AI could never sell it.
         if (category === 'sale_video')
           throw new ContentDropReadyVideoUnprocessable(

@@ -58,6 +58,7 @@ export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<Drop
       voice_beep: BONUS,
       voice_real: BONUS,
       sale_video: BONUS,
+      everyday: BONUS,
       instagram_post: BONUS,
       instagram_reel: BONUS,
       instagram_story: BONUS,
@@ -77,6 +78,8 @@ export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<Drop
     voice_real: count('file', rhythm.voiceRealsInStock),
     // No stock asked yet (Charles, 21/11: « pas encore décidé »): shown, never lacking.
     sale_video: BONUS,
+    // Offered in a talk, subject by subject (ADR 0203): no stock is asked of her.
+    everyday: BONUS,
     instagram_post: days('file', rhythm.instagramPostsPerDay, rhythm.instagramDaysAhead),
     instagram_reel: days('file', rhythm.instagramReelsPerDay, rhythm.instagramDaysAhead),
     instagram_story: days('file', rhythm.instagramStoriesPerDay, rhythm.instagramDaysAhead),
@@ -95,13 +98,17 @@ const STOCK_PLATFORM_OF: Readonly<Record<DropCategory, StockCategory['platform']
   voice_beep: 'reveal',
   voice_real: 'reveal',
   sale_video: 'reveal',
+  everyday: 'reveal',
   instagram_post: 'instagram',
   instagram_reel: 'instagram',
   instagram_story: 'instagram',
   telegram_post: 'telegram',
 };
 
-/** The order of the screen: Reveal, then Instagram, then Telegram, each in the order of its day. */
+/**
+ * The order of the screen: Reveal, then Instagram, then Telegram, each in the order of its day. Her everyday photos are
+ * read by subject, on their own card (ADR 0203): never here.
+ */
 export const STOCK_ORDER: readonly DropCategory[] = [
   'feed_video',
   'feed_shoot',

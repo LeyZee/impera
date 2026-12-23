@@ -42,12 +42,14 @@ import {
   createDrizzleCreatorDescriptionReview,
   createDrizzleDescriptionReview,
 } from './infra/db/description-review-store';
+import { everydayFolderIn, type EverydayFolderRow } from './infra/db/everyday-folder';
 import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/reserved-media';
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
 import { createDrizzleScriptSummaryStore } from './infra/db/script-summary-store';
 import { createDrizzleStockStore, type RhythmIn } from './infra/db/stock-store';
 export { giftsInStockUnscoped } from './infra/db/stock-store';
+export { everydayFolderIn, type EverydayFolderRow };
 import {
   createDrizzleAgencyContentStore,
   createDrizzleCreatorContentStore,

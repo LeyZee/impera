@@ -14,7 +14,7 @@ import {
  * offers is tested without it.
  */
 
-export type OutCategory = Exclude<DropCategory, 'script'>;
+export type OutCategory = Exclude<DropCategory, 'script' | 'everyday'>;
 
 /** What the team says once it put the drop out, as its button and its state say it. */
 export const OUT_LABELS: Readonly<Record<OutCategory, string>> = {
@@ -73,9 +73,10 @@ export interface HerDropRow {
 const SETTLED: ReadonlySet<ContentDrop['state']> = new Set(['ready', 'scheduled', 'published']);
 const AFTER_EXPORT_MS = 30 * 86_400_000;
 
-const isOut = (category: DropCategory): category is OutCategory => category !== 'script';
+const isOut = (category: DropCategory): category is OutCategory =>
+  category !== 'script' && category !== 'everyday';
 
-/** Her drops but her scripts (they have their own tab), the latest first; a withdrawn one is gone. */
+/** Her drops but her scripts and her everyday photos (nothing to publish there: they have their own place), the latest first; a withdrawn one is gone. */
 export function herDrops(content: CreatorContent): readonly HerDropRow[] {
   return content.drops
     .flatMap((drop) => {

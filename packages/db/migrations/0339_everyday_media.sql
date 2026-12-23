@@ -29,16 +29,25 @@ CREATE TABLE "everyday_subjects" (
 );
 --> statement-breakpoint
 ALTER TABLE "everyday_subjects" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "content_drops" DROP CONSTRAINT "content_drops_category_check";--> statement-breakpoint
+ALTER TABLE "content_drops" DROP CONSTRAINT "content_drops_corrected_from_check";--> statement-breakpoint
+ALTER TABLE "content_requests" DROP CONSTRAINT "content_requests_category_check";--> statement-breakpoint
+ALTER TABLE "content_drops" ADD COLUMN "everyday_subject_id" uuid;--> statement-breakpoint
 ALTER TABLE "everyday_mentions" ADD CONSTRAINT "everyday_mentions_subject_fk" FOREIGN KEY ("subject_id","creator_id") REFERENCES "public"."everyday_subjects"("id","creator_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "everyday_mentions" ADD CONSTRAINT "everyday_mentions_fan_fk" FOREIGN KEY ("fan_id","creator_id") REFERENCES "public"."fans"("id","creator_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "everyday_subjects" ADD CONSTRAINT "everyday_subjects_creator_id_creators_id_fk" FOREIGN KEY ("creator_id") REFERENCES "public"."creators"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "everyday_subjects" ADD CONSTRAINT "everyday_subjects_answered_by_user_id_fk" FOREIGN KEY ("answered_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "everyday_mentions_fan_idx" ON "everyday_mentions" USING btree ("fan_id");--> statement-breakpoint
 CREATE INDEX "everyday_subjects_last_mention_idx" ON "everyday_subjects" USING btree ("creator_id","last_mention_at");--> statement-breakpoint
+ALTER TABLE "content_drops" ADD CONSTRAINT "content_drops_everyday_subject_fk" FOREIGN KEY ("everyday_subject_id","creator_id") REFERENCES "public"."everyday_subjects"("id","creator_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "content_drops" ADD CONSTRAINT "content_drops_everyday_check" CHECK (("content_drops"."category" = 'everyday') = ("content_drops"."everyday_subject_id" is not null));--> statement-breakpoint
+ALTER TABLE "content_drops" ADD CONSTRAINT "content_drops_category_check" CHECK ("content_drops"."category" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday'));--> statement-breakpoint
+ALTER TABLE "content_drops" ADD CONSTRAINT "content_drops_corrected_from_check" CHECK ("content_drops"."corrected_from" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday'));--> statement-breakpoint
+ALTER TABLE "content_requests" ADD CONSTRAINT "content_requests_category_check" CHECK ("content_requests"."category" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'everyday'));--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "everyday_mentions" AS PERMISSIVE FOR ALL TO public USING ("everyday_mentions"."creator_id" = nullif(current_setting('app.creator_id', true), '')::uuid) WITH CHECK ("everyday_mentions"."creator_id" = nullif(current_setting('app.creator_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "creator_closed" ON "everyday_mentions" AS RESTRICTIVE FOR ALL TO public USING (current_setting('app.account_role', true) is distinct from 'creator');--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "everyday_subjects" AS PERMISSIVE FOR ALL TO public USING ("everyday_subjects"."creator_id" = nullif(current_setting('app.creator_id', true), '')::uuid) WITH CHECK ("everyday_subjects"."creator_id" = nullif(current_setting('app.creator_id', true), '')::uuid);--> statement-breakpoint
-CREATE POLICY "creator_no_insert" ON "everyday_subjects" AS RESTRICTIVE FOR INSERT TO public WITH CHECK (current_setting('app.account_role', true) is distinct from 'creator');--> statement-breakpoint
+CREATE POLICY "creator_names" ON "everyday_subjects" AS RESTRICTIVE FOR INSERT TO public WITH CHECK (current_setting('app.account_role', true) is distinct from 'creator' or ("everyday_subjects"."state" = 'accepted' and "everyday_subjects"."answered_by" = nullif(current_setting('app.user_id', true), '') and "everyday_subjects"."fans" = 0));--> statement-breakpoint
 CREATE POLICY "creator_answers" ON "everyday_subjects" AS RESTRICTIVE FOR UPDATE TO public WITH CHECK (current_setting('app.account_role', true) is distinct from 'creator' or "everyday_subjects"."answered_by" is null or "everyday_subjects"."answered_by" = nullif(current_setting('app.user_id', true), ''));--> statement-breakpoint
 -- ADR 0203: her everyday subjects and who spoke of each. The agent's turn writes them under her RLS (`withTenant`); she
 -- reads her subjects and answers, never who spoke. A name never changes once written; nothing is deleted by the app.

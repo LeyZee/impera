@@ -26,7 +26,8 @@ export function labelKeyOf(label: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
   const short = words.replace(LEADING_WORDS, '');
-  return (short === '' ? words : short).slice(0, EVERYDAY_LABEL_MAX).trim();
+  const key = short === '' ? words : short;
+  return (key === '' ? label.trim().toLowerCase() : key).slice(0, EVERYDAY_LABEL_MAX).trim();
 }
 
 /** Her lists: what waits for her first, then what she will make, then her noes; the latest spoken of first. */

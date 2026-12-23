@@ -98,14 +98,27 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
     expect(await withTenant(test.app.db, ines, (tx) => tx.select().from(s.everydayMentions))).toEqual([]);
   });
 
-  it('she reads her subjects, not who spoke, opens none, and signs her own answer', async () => {
+  it('she reads her subjects, not who spoke, names only her own, and signs her own answer', async () => {
     const asNora = <T>(fn: Parameters<typeof withCreatorAccount<T>>[2]) =>
       withCreatorAccount(test.app.db, noraUser, fn);
     expect(await asNora((tx) => tx.select().from(s.everydaySubjects))).toHaveLength(1);
     expect(await asNora((tx) => tx.select().from(s.everydayMentions))).toEqual([]);
-    expect(await failure(asNora((tx) => tx.insert(s.everydaySubjects).values(row(nora, 'piano'))))).toMatch(
-      /row-level security/u,
-    );
+    // One she names is hers and accepted; she never writes that fans asked for it.
+    const named = { state: 'accepted', answeredAt: at, answeredBy: noraUser };
+    for (const refused of [
+      row(nora, 'piano'),
+      { ...row(nora, 'piano'), ...named, fans: 3 },
+      { ...row(nora, 'piano'), ...named, answeredBy: inesUser },
+      { ...row(ines, 'piano'), ...named },
+    ])
+      expect(await failure(asNora((tx) => tx.insert(s.everydaySubjects).values(refused)))).toMatch(
+        /row-level security/u,
+      );
+    expect(
+      await failure(
+        asNora((tx) => tx.insert(s.everydaySubjects).values({ ...row(nora, 'piano'), ...named })),
+      ),
+    ).toBe('no error');
     const answered = (answeredBy: string) =>
       asNora((tx) =>
         tx

@@ -2,7 +2,7 @@
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { createDrizzleEverydayStore, type EverydayTurnStore } from './infra/db/store';
+import { createDrizzleEverydayStore, type EverydayTurnStore, type FolderIn } from './infra/db/store';
 import { createEverydayRoutes, type RequireRole } from './infra/http/routes';
 
 export interface EverydayMediaModule {
@@ -16,10 +16,12 @@ export interface EverydayMediaModule {
 export function createEverydayMediaModule(deps: {
   readonly db: Database;
   readonly requireRole: RequireRole;
+  /** Her folder by subject, from the module that owns her drops. */
+  readonly folderIn: FolderIn;
   /** Tests only: another clock than the server's. */
   readonly clock?: () => Date;
 }): EverydayMediaModule {
-  const store = createDrizzleEverydayStore(deps.db);
+  const store = createDrizzleEverydayStore(deps.db, deps.folderIn);
   return {
     name: 'everyday-media',
     routes: createEverydayRoutes(store, deps.requireRole, deps.clock ?? (() => new Date())),
