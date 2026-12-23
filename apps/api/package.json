@@ -23,6 +23,7 @@
     "judge-items": "tsx --env-file-if-exists=../../.env src/scripts/judge-items.ts",
     "persona:validate": "tsx src/scripts/persona-validate.ts",
     "script-texts:trial": "tsx --env-file-if-exists=../../.env src/scripts/script-texts-trial.ts",
+    "latency:trial": "tsx src/scripts/latency-trial.ts",
     "persona:load": "tsx --env-file-if-exists=../../.env src/scripts/persona-load.ts",
     "rebuild-projections": "tsx --env-file-if-exists=../../.env src/scripts/rebuild-projections.ts",
     "ops:kill-switch": "tsx --env-file-if-exists=../../.env src/scripts/ops-kill-switch.ts",
