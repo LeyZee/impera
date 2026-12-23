@@ -1,6 +1,13 @@
 import { randomBytes } from 'node:crypto';
 
-import { CreatorIdSchema, CreatorTaskIdSchema, newId, type CreatorId } from '@impera/contracts';
+import {
+  CreateSuggestionBodySchema,
+  CreatorIdSchema,
+  CreatorTaskIdSchema,
+  newId,
+  SuggestionIdSchema,
+  type CreatorId,
+} from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -9,6 +16,7 @@ import { z } from 'zod';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { createReminderSource } from '../modules/creator-tasks/infra/db/reminder-source';
 import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../modules/scheduling/pure';
 import { buildServer, type Server } from '../server';
 
@@ -155,5 +163,41 @@ describe('creator_tasks.remind', () => {
       title: 'Répondre aux commentaires',
     });
     expect(await jobOf(quiet)).toEqual([]);
+  });
+
+  it('knows a task a connected agent wrote, so that its title never rings (ADR 0105)', async () => {
+    const owner = await createOwner(app.auth, app.db.db, {
+      email: 'owner@example.test',
+      name: 'Owner',
+      password: PASSWORD,
+    });
+    const now = new Date();
+    const suggested = await app.modules.creatorTasks.suggestByAgent(
+      nora,
+      owner.userId,
+      CreateSuggestionBodySchema.parse({
+        id: newId(SuggestionIdSchema),
+        when: { kind: 'day', day: nextWednesday },
+        category: 'socials',
+        title: 'Titre écrit par un agent',
+      }),
+      now,
+    );
+    const [account] = await test.admin.db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, 'nora@example.test'));
+    const task = await app.modules.creatorTasks.accept(account?.id ?? '', suggested.id, now);
+    const source = createReminderSource(test.service.db);
+    expect(await source.reminderOf(task.id)).toMatchObject({ byAgent: true });
+
+    const hers = newId(CreatorTaskIdSchema);
+    await call('POST', '/v1/creator-space/tasks', {
+      id: hers,
+      when: { kind: 'day', day: nextWednesday },
+      category: 'socials',
+      title: 'La sienne',
+    });
+    expect(await source.reminderOf(hers)).toMatchObject({ byAgent: false });
   });
 });

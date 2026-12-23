@@ -9,6 +9,7 @@ import type { CreatorTask, PushMessage } from '@impera/contracts';
  */
 
 const MINUTE_MS = 60_000;
+const AGENT_TASK_TITLE = 'Rappel : une tâche que tu as acceptée';
 
 /** When a task's reminder rings, or null when it has none (a task of a day, routine, or no reminder chosen). */
 export function reminderAt(task: CreatorTask): Date | null {
@@ -56,12 +57,14 @@ export function untilWords(minutes: number): string {
 /**
  * The notification of a task's reminder at `now`, or null when it no longer rings: removed, no longer at an hour, no
  * reminder, moved since the job was scheduled (`scheduledStart`, whose own job rings instead), or already started.
+ * A task a connected agent wrote (`byAgent`) rings with words of ours: its title is read in the app only (ADR 0105).
  */
 export function reminderMessage(
   task: CreatorTask | null,
   scheduledStart: string,
   timeZone: string,
   now: Date,
+  byAgent = false,
 ): PushMessage | null {
   if (task?.when.kind !== 'timed' || task.reminderMinutes === null) return null;
   const start = Date.parse(task.when.startsAt);
@@ -70,7 +73,7 @@ export function reminderMessage(
   const from = wallClock(new Date(start), timeZone);
   const to = wallClock(new Date(task.when.endsAt), timeZone);
   return {
-    title: task.title,
+    title: byAgent ? AGENT_TASK_TITLE : task.title,
     body: `Dans ${untilWords(left)} · ${from.clock} – ${to.clock}`,
     url: `/agenda?jour=${from.day}`,
     tag: `task:${task.id}`,

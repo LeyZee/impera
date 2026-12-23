@@ -29,6 +29,9 @@ const REFUSALS: Readonly<Record<McpGrantRefusalKind, string>> = {
   capability_repeated: 'Une capacité est cochée deux fois : décoche le doublon.',
   owner_only: 'Cette capacité ne se coche que sur un accès à ton nom.',
   role_forbidden: 'Ce rôle ne peut pas recevoir cette capacité.',
+  fan_text_mixed:
+    'Un agent qui lit les mots des fans ne peut que freiner : décoche les tâches, ou les lectures de fans.',
+  gestures_closed: 'Les gestes des agents sont éteints sur ce serveur.',
 };
 
 function ownerOf(request: FastifyRequest): McpOwner {
@@ -44,12 +47,8 @@ export function createMcpRoutes(grants: GrantsApi, options: McpRoutesOptions): F
   return (app) => {
     app.addHook('preValidation', options.guard);
 
-    app.get(
-      '/settings/mcp-grants',
-      { schema: { response: { 200: McpGrantListSchema } } },
-      async (request) => ({
-        items: [...(await grants.list(ownerOf(request)))],
-      }),
+    app.get('/settings/mcp-grants', { schema: { response: { 200: McpGrantListSchema } } }, (request) =>
+      grants.list(ownerOf(request)),
     );
 
     app.post(

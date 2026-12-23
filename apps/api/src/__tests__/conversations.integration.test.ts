@@ -311,7 +311,7 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending', unreadCount: 1 });
   });
 
-  it('answers a burst of three messages once, after the last one and the debounce', async () => {
+  it('answers a burst of three messages once, after the last one and a short silence', async () => {
     const { conversationId } = await ingest('c-burst');
     clock.advance(10);
     await ingest('c-burst');
@@ -321,7 +321,7 @@ describe('conversations module (P0-05)', () => {
     const pending = (await jobs('conversation.respond')).filter((job) => job.key?.endsWith(conversationId));
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ queue_name: `conv:${conversationId}` });
-    expect(pending[0]!.run_at.toISOString()).toBe(new Date(T0.getTime() + (20 + 45) * 1_000).toISOString());
+    expect(pending[0]!.run_at.toISOString()).toBe(new Date(T0.getTime() + (20 + 15) * 1_000).toISOString());
 
     // Bring it forward and let Graphile run what is due: one job, one draft.
     await test.admin.db.execute(
@@ -390,7 +390,7 @@ describe('conversations module (P0-05)', () => {
     clock.advance(3_600);
     await ingest('c-pace');
     const after = (await jobs('conversation.respond')).filter((job) => job.key?.endsWith(conversationId));
-    expect(after[0]!.run_at.toISOString()).toBe(new Date(clock.now().getTime() + 45_000).toISOString());
+    expect(after[0]!.run_at.toISOString()).toBe(new Date(clock.now().getTime() + 15_000).toISOString());
   });
 
   it('keeps 4 000 characters and 20 media of a fan message, and still takes it', async () => {

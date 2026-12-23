@@ -320,6 +320,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
       });
     const attempts: LlmFailure['attempts'][number][] = [];
+    const askedAt = now().getTime();
 
     for (const { ref, isFallback, maxOutputTokens, timeoutMs } of targets) {
       // Checked before each model: a costly failure can spend the last euros before the fallback.
@@ -358,8 +359,13 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         continue;
       }
 
-      /** One request to this model: its answer or what it threw, and how long it took; never throws. */
-      const request = async (messages: ModelMessage[]) => {
+      /**
+       * One request to this model: its answer or what it threw, and how long it took; never throws. `lane`: xAI keeps
+       * its prompt cache per server and sends one key to one server, so every turn finds the head of the prompt (rules,
+       * sheet) already read. The hedged request takes a lane of its own: on the same server it would wait behind the
+       * slow one. The key names the prompt only, never a fan nor a creator.
+       */
+      const request = async (messages: ModelMessage[], lane: 'main' | 'hedge') => {
         const startedAt = now().getTime();
         try {
           const answer = await generateText({
@@ -375,10 +381,16 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
             maxRetries: 0,
             abortSignal: AbortSignal.timeout(timeoutMs),
             ...(ref.provider === 'google' && { providerOptions: GOOGLE_SAFETY }),
-            ...(ref.provider === 'xai' &&
-              roleConfig.reasoningEffort !== undefined && {
-                providerOptions: { xai: { reasoningEffort: roleConfig.reasoningEffort } },
-              }),
+            ...(ref.provider === 'xai' && {
+              providerOptions: {
+                xai: {
+                  promptCacheKey: `${role}-${prompt.hash.slice(0, 16)}-${lane}`,
+                  ...(roleConfig.reasoningEffort !== undefined && {
+                    reasoningEffort: roleConfig.reasoningEffort,
+                  }),
+                },
+              },
+            }),
           });
           return { latencyMs: now().getTime() - startedAt, answer };
         } catch (error) {
@@ -473,7 +485,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
        * journaled as the `loser`, which latency reads and health leave out: nobody waited for it.
        */
       const attempt = async (messages: ModelMessage[], mayRetryEmpty: boolean): Promise<Step<T>> => {
-        const first = request(messages);
+        const first = request(messages, 'main');
         // Only the main model: the fallback is there because it was slow, and Charles agreed the extra cost for Grok.
         const hedgeAfterMs = isFallback ? undefined : roleConfig.hedgeAfterMs;
         if (hedgeAfterMs === undefined) return judge(await first, mayRetryEmpty);
@@ -487,7 +499,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         if (early !== undefined) return judge(early, mayRetryEmpty);
         // The second request is a call like any other: the cap may refuse it.
         if (deps.overBudget(trace.purpose) !== undefined) return judge(await first, mayRetryEmpty);
-        const second = request(messages);
+        const second = request(messages, 'hedge');
         const winner = await Promise.race([
           first.then((settled) => ({ settled, other: second })),
           second.then((settled) => ({ settled, other: first })),
@@ -511,7 +523,12 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       let hasRetriedEmpty = ref.provider === 'google';
       for (;;) {
         const step = await attempt(messages, !hasRetriedEmpty);
-        if (step.kind === 'success') return ok(step.value);
+        if (step.kind === 'success') {
+          // What the caller waited: the head start of a hedge, failed tries and a model given up on included. The
+          // journal keeps each request's own time.
+          const { output, meta } = step.value;
+          return ok({ output, meta: { ...meta, latencyMs: now().getTime() - askedAt } });
+        }
         if (step.kind === 'empty') {
           hasRetriedEmpty = true;
           continue;

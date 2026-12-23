@@ -179,6 +179,15 @@ const withMedia = (
 });
 
 describe('createDraftComposer', () => {
+  it('calls the AI no more once he wrote again: the voice of an answer nobody will read is not paid', async () => {
+    const { draftComposer, seen } = composer();
+    const turn = new AbortController();
+    const composing = draftComposer.compose({ ...INPUT, abandoned: turn.signal });
+    turn.abort();
+    expect(await composing).toMatchObject({ kind: 'held', reason: 'llm_unavailable' });
+    expect(seen.voiceCalls).toBe(0);
+  });
+
   it('writes a draft for a human to approve, and ties its calls to the draft', async () => {
     const { draftComposer, seen } = composer();
     expect(await draftComposer.compose(INPUT)).toEqual({
@@ -5327,14 +5336,11 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(PACK_SOURCE, never),
       );
+      // First haggle: playful (Charles 23/12); the sulk rather than an insult comes when he keeps at it.
       await draftComposer.compose({ ...says('tu me la fais gratuite ?'), scriptRun: running });
-      expect(
-        hints(seen).some(
-          (hint) =>
-            hint.startsWith('il marchande') &&
-            hint.endsWith('plutôt bouder, chouiner ou une pique détournée sur son ego qu’une insulte'),
-        ),
-      ).toBe(true);
+      expect(hints(seen).some((hint) => hint.startsWith('il marchande') && hint.includes('joueuse'))).toBe(
+        true,
+      );
     });
   });
 

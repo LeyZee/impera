@@ -201,11 +201,6 @@ export function followUpQuietAt(hours: AgentHours, timeZone: string, at: Date): 
   return inMinuteRange(hours.followUpQuiet, localClock(at, timeZone).minute);
 }
 
-/** It is her night at `at`: the Nuit scripts apply. */
-export function nightAt(hours: AgentHours, timeZone: string, at: Date): boolean {
-  return inMinuteRange(hours.night, localClock(at, timeZone).minute);
-}
-
 const MINUTE_MS = 60_000;
 
 /**

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   acceptanceChip,
-  contestsFirst,
   deadlineText,
   dueChip,
   dueText,
@@ -152,16 +151,6 @@ describe('a document in words', () => {
     expect(
       flat(eventLine({ kind: 'issued', at: '2026-11-02T09:00:00.000Z' }, 'credit_note', 'Europe/Paris')),
     ).toBe('Émis le lundi 2 novembre à 10 h');
-  });
-});
-
-describe('the contests first', () => {
-  it('keeps the server’s order inside each group', () => {
-    const contested = { state: 'contested' as const, deadline: '2026-11-09T22:59:00.000Z', reason: 'Faux' };
-    const a = invoiceOf(1, THEO, NOV1);
-    const b = invoiceOf(2, LOU, NOV1, { acceptance: contested });
-    const c = invoiceOf(3, THEO, NOV1);
-    expect(contestsFirst([a, b, c]).map((one) => one.number)).toEqual([b.number, a.number, c.number]);
   });
 });
 

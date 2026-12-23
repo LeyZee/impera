@@ -53,21 +53,6 @@ export function shotOf(days: readonly HerShootDay[]): { readonly done: number; r
   );
 }
 
-/** Everything her week asks her to drop, and what arrived: the second step. */
-export function droppedOf(lines: readonly DeliveryLine[]): { readonly done: number; readonly total: number } {
-  return lines.reduce(
-    (sum, line) => ({ done: sum.done + Math.min(line.received, line.asked), total: sum.total + line.asked }),
-    { done: 0, total: 0 },
-  );
-}
-
-/** « mer. 25 et sam. 28 »: her shooting days, short, in one glance. */
-export function shootDaysWords(days: readonly HerShootDay[]): string {
-  const words = days.map((day) => shortDay(day.day));
-  if (words.length <= 1) return words.join('');
-  return `${words.slice(0, -1).join(', ')} et ${words.at(-1) ?? ''}`;
-}
-
 /** « Aujourd’hui », « Demain », « Dans 3 jours », « Passé »: how far her shooting day is. */
 export function dayWhen(day: string, today: string): string {
   const days = daysFrom(today, day);

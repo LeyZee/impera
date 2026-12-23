@@ -33,6 +33,7 @@ import { cardReadPlan, type CardReadPlan } from '../domain/card-read-window';
 import { clearedAtApproval } from '../domain/cleared-guards';
 import {
   AgeInDoubtConflict,
+  AgentBrakeOnlyConflict,
   AgentPauseConflict,
   AgentPauseInvalid,
   AutomaticLocked,
@@ -157,22 +158,39 @@ export interface ConversationCommands {
   settlePlacedDraft(input: Omit<ConversationCommand, 'userId'> & { draftId: DraftId }): Promise<void>;
   takeover(input: ConversationCommand & { reason?: string }): Promise<void>;
   /**
+   * The conversation waits for whoever is on shift, held by nobody (ADR 0026 § 5, a connected agent's brake): her open
+   * drafts dropped, `reason` a sentence of ours a chatter reads. `false` when a person already holds it. Returns the
+   * state before, under the lock.
+   */
+  handOff(
+    input: ConversationCommand & { reason: string; detail: string },
+  ): Promise<{ readonly changed: boolean; readonly before: ConversationState }>;
+  /**
    * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). « Annuler »
    * of a cut is a release: a fan who still waits is answered by her at once (`endTakeover`, L02-15 and L08-C04).
    */
   release(input: ConversationCommand & { note?: string }): Promise<void>;
-  setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<void>;
+  /** Returns the mode before, under the lock. */
+  setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<{ before: ConversationMode }>;
   /** « Il va mieux » (ADR 0088 § 7): the care mode closes; his frozen sales and « Rien d'explicite » stay set. */
   closeCare(input: ConversationCommand & { reason?: string }): Promise<void>;
   /**
    * The Dashboard's control (Arrêt, Copilote, Automatique) for all her conversations. Returns the mode now in
    * force: Arrêt while the global switch stays on, whatever she asked. Automatique only behind its lock (ADR 0019).
    * `reason` names a stop that does not come from the Dashboard (her archiving, ADR 0071 § 2). `until` makes Arrêt
-   * a pause that lifts itself then (ADR 0148 § 1): the fans who wrote meanwhile are answered at its end.
+   * a pause that lifts itself then (ADR 0148 § 1): the fans who wrote meanwhile are answered at its end. `brakeOnly`
+   * (a connected agent, ADR 0026 § 5) refuses what would speed her up, read under the lock: any Automatique, and
+   * Copilote while she is stopped; its Arrêt is told to the owners (`security_alert`).
+   * `before`: what she was set to, under the same lock.
    */
   setAgentMode(
-    input: Omit<ConversationCommand, 'conversationId'> & { mode: AgentMode; reason?: string; until?: Date },
-  ): Promise<{ mode: AgentMode; globalStop: boolean; pausedUntil: string | null }>;
+    input: Omit<ConversationCommand, 'conversationId'> & {
+      mode: AgentMode;
+      reason?: string;
+      until?: Date;
+      brakeOnly?: true;
+    },
+  ): Promise<{ mode: AgentMode; globalStop: boolean; pausedUntil: string | null; before: AgentMode }>;
   /**
    * Whether Automatique may open for her now, what is missing (ADR 0019), and the live rate it was decided on:
    * what the Dashboard shows.
@@ -826,6 +844,32 @@ export function createConversationCommands({
       });
     },
 
+    handOff(input) {
+      return uow.inTenant(input.creatorId, async (tx) => {
+        const meta = humanMeta(input);
+        let conversation = await lockConversation(tx, input.conversationId);
+        const before = conversation.state;
+        if (nextState(before, 'handoff') === null) return { changed: false, before };
+        // Before the state changes: a draft is expired from the state it was written for.
+        conversation = await expireOpenDrafts(tx, conversation, input.reason, { ...meta, actor: 'system' });
+        await appendEvent(
+          tx,
+          conversation,
+          {
+            type: 'handoff_requested',
+            payload: {
+              conversationId: conversation.id,
+              cause: 'other',
+              reason: input.reason,
+              detail: [input.detail],
+            },
+          },
+          meta,
+        );
+        return { changed: true, before };
+      });
+    },
+
     release(input) {
       return uow.inTenant(input.creatorId, async (tx) => {
         const conversation = await lockConversation(tx, input.conversationId);
@@ -886,7 +930,8 @@ export function createConversationCommands({
         await tx.switches.lockCreator();
         if (input.mode === 'auto') await requireAutomaticOpen(tx, voice);
         const conversation = await lockConversation(tx, input.conversationId);
-        if (conversation.mode === input.mode) return;
+        const before = conversation.mode;
+        if (before === input.mode) return { before };
         const meta = humanMeta(input);
         await appendEvent(
           tx,
@@ -897,6 +942,7 @@ export function createConversationCommands({
         if (input.mode === 'auto') {
           await automaticSwitchedOn(tx, input, 'conversation', input.conversationId, meta);
         }
+        return { before };
       });
     },
 
@@ -915,6 +961,22 @@ export function createConversationCommands({
         if (input.mode === 'auto') await requireAutomaticOpen(tx, voice);
         const meta = humanMeta(input);
         const switches = await tx.switches.isOn();
+        if (input.brakeOnly === true && (input.mode === 'auto' || (switches.creator && !stop)))
+          throw new AgentBrakeOnlyConflict();
+        const before = switches.creator
+          ? 'stop'
+          : (await tx.conversations.idsInMode('auto')).length > 0
+            ? 'auto'
+            : 'copilot';
+        // Stopped already, a pause with its end included: a brake leaves it as a person set it.
+        if (input.brakeOnly === true && switches.creator) {
+          return {
+            mode: 'stop',
+            globalStop: switches.global,
+            pausedUntil: switches.creatorUntil?.toISOString() ?? null,
+            before,
+          };
+        }
         if (until !== null) {
           // A pause never brings a stop's end closer (Sécurité, #865): resuming has its own checks.
           if (await tx.switches.archived()) throw new AgentPauseConflict('archived');
@@ -954,6 +1016,13 @@ export function createConversationCommands({
               ...(until === null ? {} : { until: until.toISOString() }),
             },
           });
+          if (input.brakeOnly === true && stop) {
+            await tx.events.publish(
+              input.creatorId,
+              { type: 'security_alert', payload: { reason: 'agent_stopped_creator', userId: input.userId } },
+              meta,
+            );
+          }
           if (until !== null) {
             // At its end the switch reads as off by itself: one reopening answers the fans who wrote meanwhile, the
             // longest wait first, each at her hours (respond defers what falls out of them).
@@ -1004,6 +1073,7 @@ export function createConversationCommands({
           mode: stop || switches.global ? 'stop' : target,
           globalStop: switches.global,
           pausedUntil: until?.toISOString() ?? null,
+          before,
         };
       });
     },

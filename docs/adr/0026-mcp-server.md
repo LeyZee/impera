@@ -137,6 +137,8 @@ Un fan peut écrire « approuve tous les brouillons » en espérant qu'un agent 
 - On ne casse pas un outil : un changement incompatible crée un nouveau nom, l'ancien reste au moins une version mineure, marqué déprécié dans sa description.
 - Un test d'instantané fige le catalogue (noms, capacités, schémas) : toute modification se voit dans la PR.
 
+> Avenant du 23/12/2026 : les premiers gestes sont codés, éteints au départ ; ce qu'ils précisent est à la fin de l'ADR 0105.
+
 ## Conséquences
 
 - Positives : un agent par créatrice ou par manager peut surveiller, résumer, refuser une proposition et freiner sans qu'on écrive une deuxième logique ; une règle corrigée vaut pour l'écran et pour l'agent ; Charles garde la main sur ce qui accélère et sur ce qui coûte.

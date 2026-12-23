@@ -83,7 +83,12 @@ import { INERT_ERROR_REPORTER, type ErrorReporter } from './observability/error-
 import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscoped } from './owners';
 import { createPwnedPasswordsCheck, type PasswordBreachCheck } from './password-breaches';
 import { createPasswordResetRoutes } from './password-reset';
-import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS } from './rate-limit-store';
+import {
+  postgresRateLimitStore,
+  purgeRateLimitCounters,
+  rateLimitPoolOptions,
+  warmRateLimitPool,
+} from './rate-limit-store';
 import { checkReadiness, sharedReadiness, type Readiness } from './readiness';
 import { installSandboxGuard, sandboxOf, sdkBaseUrlsOf } from './sandbox';
 import { createSecuritySettingsRoutes } from './security-settings';
@@ -232,6 +237,8 @@ export const rateJobSince = (
 const POOL_OPTIONS = { connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000 };
 
 export interface AppOptions {
+  /** Only the production HTTP entry point opens connections for the request counters. */
+  readonly warmCounters?: boolean;
   /** Tests plug a `FakeConnector` or FakeReveal here; the real adapters otherwise (Reveal's private API, P2-02). */
   readonly connectorRegistry?: ConnectorRegistry;
   /** Tests plug FakeReveal's CRM API here; Reveal's own (`api.reveal.me`) otherwise. */
@@ -240,6 +247,11 @@ export interface AppOptions {
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
+  /**
+   * Her answers are written during the usual wait, then held until its end: always, except beside a composer plugged by
+   * a test, whose answer is written at once. A test on the agent's own composer says false.
+   */
+  readonly answersAhead?: boolean;
   /** Tests plug a vision with a fixed description here, for a marked post's captures; the app's gateway otherwise. */
   readonly trendVision?: Pick<LlmGateway, 'describeTrendCaptures'>;
   /** Tests plug a vision with a fixed description here, for her dropped media (ADR 0083); the app's gateway otherwise. */
@@ -270,6 +282,8 @@ export interface AppOptions {
   readonly decisionsClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
   readonly briefClock?: () => Date;
+  /** Tests only: the clock of the Dashboard and of Lyah's nights, so that a night's facts never straddle its start. */
+  readonly supervisionClock?: () => Date;
   /**
    * Tests set the connectors' clock here, to make an unreachable register last a quarter of an hour (Telegram P3-12);
    * the system's otherwise.
@@ -326,10 +340,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...POOL_OPTIONS,
     max: config.DATABASE_SERVICE_POOL_MAX,
   });
-  const rateLimitDb = createDbClient(config.DATABASE_URL, {
-    ...RATE_LIMIT_POOL_OPTIONS,
-    max: config.RATE_LIMIT_POOL_MAX,
-  });
+  const counterOptions = rateLimitPoolOptions(config.RATE_LIMIT_POOL_MAX, options.warmCounters === true);
+  const rateLimitDb = createDbClient(config.DATABASE_URL, counterOptions);
   // The connections this process may hold, for the budget of the pooler (ADR 0152 § 2, deploy.md).
   logger.info(
     {
@@ -367,6 +379,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     await Promise.all([db.close(), adminDb.close(), rateLimitDb.close()]);
     throw error;
   }
+  if (counterOptions.min > 0) await warmRateLimitPool(rateLimitDb.db, counterOptions.min, logger);
   const jobs = await createJobQueue(adminDb.pool);
   const auth = createAuth(config, db.db, logger);
   // A chatter's shift opens his creators for its length (ADR 0025, EQ-13), read at each of his requests.
@@ -606,6 +619,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     alerts: alerts.module,
     agent,
     media,
+    answersAhead: options.answersAhead ?? options.composer === undefined,
     customOrders: customOrders.module,
     copilot: {
       // The copilot panel writes with the person's extension link (ADR 0086 § 8), read as a session would read him:
@@ -640,6 +654,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     pushOn: () => notifications.module.notify !== null,
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
+    ...(options.supervisionClock !== undefined && { now: options.supervisionClock }),
   });
   const weeklyReview = wireWeeklyReview(shared, {
     allCreatorIds: persona.allCreatorIds,
@@ -696,6 +711,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     payroll.module,
     supervision.module,
     playground.module?.fanSim ?? null,
+    conversations.module,
+    creatorTasks.module,
   );
 
   const modules: Modules = {
