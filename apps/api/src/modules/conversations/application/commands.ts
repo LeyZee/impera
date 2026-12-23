@@ -11,6 +11,7 @@ import {
   newId,
   pauseEndJobKey,
   queueNameFor,
+  settlePlacedJobKey,
   resumeRunAt,
   type AgentMode,
   type AutomaticGate,
@@ -42,7 +43,7 @@ import {
   ScriptStepCut,
   SendBlocked,
 } from '../domain/errors';
-import { placedDraftFor, placedVerdict } from '../domain/placed-draft';
+import { CORRECTED_QUIET_MS, placedDraftFor, placedVerdict } from '../domain/placed-draft';
 import type {
   BubbleGuard,
   Clock,
@@ -476,6 +477,17 @@ export function createConversationCommands({
           message.text.trim() !== ''
             ? placedDraftFor(await tx.drafts.openFor(conversation.id), new Date(message.createdAt))
             : null;
+        // He refused her draft and wrote his own answer (Charles 23/12): with a human deciding each message (Copilote),
+        // the hand comes back to Lyah, who drafts for the fan's next message. A takeover, a handoff, a conversation
+        // routed to someone or « Automatique » keep waiting for « Rendre la main ».
+        const answeredAfterRefusal =
+          author === 'human' &&
+          conversation.state === 'human' &&
+          conversation.mode === 'copilot' &&
+          conversation.routedToUserId === null &&
+          conversation.careSince === null &&
+          (await tx.conversations.isHeldByRefusal(conversation.id)) &&
+          (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
         const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
@@ -511,7 +523,7 @@ export function createConversationCommands({
             byHand?.id ?? null,
           );
         // An expired draft already put him at rest; otherwise the message itself does.
-        const answersFan = answered && AWAITING_AGENT.includes(conversation.state);
+        const answersFan = answeredAfterRefusal || (answered && AWAITING_AGENT.includes(conversation.state));
         conversation = await appendEvent(
           tx,
           conversation,
@@ -529,10 +541,29 @@ export function createConversationCommands({
           },
           meta,
         );
-        // Every bubble of the placed draft left: what left decides it now (ADR 0086 § 5); else its window does.
+        // Every bubble of the placed draft left as it was: decided now (ADR 0086 § 5). As many bubbles but other words:
+        // decided once no other follows for a moment, so his whole answer is kept. Fewer: its window decides.
         if (byHand !== null) {
           const sent = await tx.messages.textsForDraft(byHand.id);
-          if (sent.length >= byHand.bubbles.length)
+          if (
+            sent.length >= byHand.bubbles.length &&
+            placedVerdict(byHand.bubbles, sent).kind !== 'validated'
+          )
+            await tx.jobs.enqueue(
+              'conversation.settle_placed',
+              {
+                creatorId: input.creatorId,
+                conversationId: conversation.id,
+                draftId: byHand.id,
+                correlationId: input.correlationId,
+              },
+              {
+                queueName: queueNameFor(conversation.id),
+                jobKey: settlePlacedJobKey(byHand.id),
+                runAt: new Date(at.getTime() + CORRECTED_QUIET_MS),
+              },
+            );
+          else if (sent.length >= byHand.bubbles.length)
             conversation = await settleSentByHand(tx, conversation, byHand, sent, {
               ...meta,
               actor: 'system',

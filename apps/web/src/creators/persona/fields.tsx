@@ -410,6 +410,26 @@ export function SwitchRow({
   );
 }
 
+interface Refused {
+  entry: string;
+  why: string;
+}
+
+/** Enough of an entry to recognise it: one refused for its length would fill the line. */
+const NAMED_ENTRY_MAX = 24;
+const named = (entry: string): string =>
+  `« ${entry.length > NAMED_ENTRY_MAX ? `${entry.slice(0, NAMED_ENTRY_MAX).trimEnd()}…` : entry} »`;
+
+/** Each reason once; as soon as several entries are refused, each reason names its own. */
+function refusalOf(refused: readonly Refused[]): string | null {
+  if (refused.length === 0) return null;
+  const byReason = new Map<string, string[]>();
+  for (const { entry, why } of refused) byReason.set(why, [...(byReason.get(why) ?? []), named(entry)]);
+  return [...byReason]
+    .map(([why, entries]) => (refused.length === 1 ? `${why}.` : `${why} (${entries.join(', ')}).`))
+    .join(' ');
+}
+
 /**
  * A list of short entries (hobbies, pet names, keywords): Entrée or a comma adds, × removes, a double is refused
  * here already (the schema refuses it too), and so is an entry with nothing `keyOf` keeps (« !!! » as a keyword);
@@ -436,19 +456,25 @@ export function Entries({
 
   const shown = values.filter((v) => !isPlaceholder(v));
 
+  // A list pasted, or typed on a phone whose keyboard names no key, still holds its commas: each part is one entry.
   const add = (): void => {
-    const entry = text.trim();
-    if (entry === '') return;
-    if (keyOf(entry) === '') {
-      setRefusal('Il faut au moins une lettre ou un chiffre.');
-      return;
+    const added: string[] = [];
+    const refused: Refused[] = [];
+    for (const entry of text.split(',').map((part) => part.trim())) {
+      if (entry === '') continue;
+      if (keyOf(entry) === '') {
+        refused.push({ entry, why: 'Il faut au moins une lettre ou un chiffre' });
+      } else if (entry.length > maxLength) {
+        refused.push({ entry, why: `Trop long : ${String(maxLength)} caractères au plus` });
+      } else if ([...values, ...added].some((v) => keyOf(v) === keyOf(entry))) {
+        refused.push({ entry, why: 'Déjà dans la liste' });
+      } else {
+        added.push(entry);
+      }
     }
-    if (values.some((v) => keyOf(v) === keyOf(entry))) {
-      setRefusal('Déjà dans la liste.');
-      return;
-    }
-    onChange([...shown, entry]);
-    setText('');
+    if (added.length > 0) onChange([...shown, ...added]);
+    setText(refused.map(({ entry }) => entry).join(', '));
+    setRefusal(refusalOf(refused));
   };
 
   const onKey = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -485,7 +511,6 @@ export function Entries({
           id={id}
           className="ps-entries__input"
           value={text}
-          maxLength={maxLength}
           placeholder={placeholder}
           aria-invalid={refusal === null ? undefined : true}
           aria-describedby={refusal === null ? undefined : `${id}-refusal`}
