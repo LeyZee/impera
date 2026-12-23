@@ -123,6 +123,7 @@ export async function composeTurn(
     defaultLanguage: persona.spokenLanguages[0],
     guardSettings: persona.guardSettings,
     turn: input.history.length,
+    fanText: input.fanText,
   });
   const bubbleChars = persona.guardSettings.bubbleCharsTarget;
   // An ordinary turn is hers (`VOICE_LEADS`): nothing the code leads, or she follows the brief as before.
