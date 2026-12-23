@@ -5,3 +5,4 @@ Décisions : une mesure payante passe par un workflow déjà fusionné sur `main
 Découvertes : si le dépôt devient privé, l'environnement et sa règle de branche demandent GitHub Pro.
 Candidats à suppression : aucun.
 Vérifié : `pnpm check` ; la règle 12 rend rouge un job qui lit une clé sans l'environnement.
+Suite du 23/12 au soir : la première passe a échoué au démarrage, GitHub refusant par défaut `pull_request_target` sur un dépôt public. Plutôt que d'assouplir ce réglage, `evals-pr.yml` se lance à la main sur `main` avec le numéro de la PR et son dernier commit ; l'étiquette `evals-avant-fusion` ne sert plus.

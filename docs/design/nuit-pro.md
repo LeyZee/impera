@@ -100,25 +100,42 @@ Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est ne
 
 ### Le canal : un seul endroit éclairé
 
-Direction choisie par Charles le 21/12/2026 (carte « Choisis la direction visuelle à appliquer partout dans Impera » : « C. Le canal »). Tout reste plat, sauf un endroit par écran, qui porte la marque : une lumière de néon au bord d'un canal, la nuit, et son reflet dans l'eau.
+Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'essentiel le 23/12/2026 (carte « Retirer aussi les bâtiments et l'eau de ton Dashboard ? » : « Oui, juste la courbe en néon »). Tout reste plat, sauf un endroit par écran, qui porte la marque : une courbe en néon, sur le fond de sa carte. Ni bâtiments, ni eau, ni reflet, nulle part : le décor brouillait la lecture.
 
-| Écran                                  | Ce qui est éclairé                                                          |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| Dashboard, Aujourd'hui de la créatrice | la courbe du mois, en néon rouge ; la période comparée en pointillé fin     |
-| Lyah › Aperçu                          | son nom en violet avant sa première nuit, puis la courbe de ce qu'elle vend |
-| Tout autre écran                       | rien : il reste plat                                                        |
+| Écran                                                             | Ce qui est éclairé                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Dashboard, page d'une créatrice, Aujourd'hui de la créatrice      | la courbe du mois, en néon rouge ; la période comparée en pointillé fin |
+| Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
+| Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
 
-- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille.
-- **Le chiffre est en encre**, dans sa zone à lui : ni la courbe ni son halo ne le traversent, même quand la courbe monte au maximum ou reste à zéro.
-- **Rien n'est écrit sur l'eau.** Dates et légende vont dessous, sur la carte.
-- **Le reflet est un décor** : masqué aux lecteurs d'écran, il ne porte aucune information. La courbe a son résumé en texte.
-- **Le mouvement** : l'eau ne bouge pas toute seule. La lumière s'allume une fois à l'entrée, et pas du tout quand la personne demande moins d'animation.
+- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
+- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro.
+- **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
+- **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
+- **Sous la main ou au clavier**, la lampe se pose sur le jour lu, et l'info-bulle dit ses chiffres. La courbe a son résumé en texte pour un lecteur d'écran.
+- **Le mouvement** : la lumière court une fois le long de la courbe à l'entrée et à chaque nouvelle période, puis la lampe s'allume. Rien ne bouge quand la personne demande moins d'animation.
 - **De jour, la courbe est un trait plein**, sans cœur blanc : le halo se réduit, la couleur suffit.
-- **Sans aucune vente, la lumière est éteinte** : la courbe est une ligne grise au ras de l'eau, et une phrase dit qu'elle s'allumera à la première vente.
+- **Sans aucune vente, la lumière est éteinte** : la courbe est une ligne grise au bas de la carte, et une phrase dit qu'elle s'allumera à la première vente.
 - **L'urgence ne brille pas** : un aplat `--nv-danger` et le mot « Urgent ». Elle ne se confond jamais avec la marque.
-- **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
+- **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche, sans halo, même en grand avant sa première nuit. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
-- **Jamais** : une personne, un corps ou une silhouette dans la lumière, la mascotte de Lyah dans cette ambiance, un montant sous le portrait d'une créatrice.
+- **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
+
+### Hiérarchie d'un écran de chiffres
+
+Principe validé par Charles le 23/12/2026 sur le Dashboard, à suivre sur tout écran de synthèse.
+
+- **Un fait se dit à un seul endroit.** Un compte écrit sur une carte ne revient ni dans le titre, ni dans une autre carte, ni en chiffre dans le menu.
+- **Une seule chose à faire en grand**, avec le seul bouton plein de l'écran. Les autres urgences restent visibles dessous, en ligne ; le reste se replie sous une phrase qui dit combien et si ça presse. Le matin, « Ton point du matin » porte ce bouton jusqu'à « C'est vu » : « À toi » reste dessous, sans rien en grand, ses urgences toujours visibles.
+- **Rien n'est supprimé** : une analyse tient sur une tuile qui répond déjà, et s'ouvre en entier dessous.
+- **Un tout et ses parts : un anneau** et sa légende chiffrée. Sous la main ou au clavier, la part sort de l'anneau et prend le milieu, les autres s'effacent.
+
+### Survol
+
+- **Tout ce qui s'ouvre répond à la main** : fond de ligne qui s'éclaire, chevron qui avance. Ce qui ne s'ouvre pas ne fait pas semblant.
+- **Une carte sous la main** éclaire son filet, et une lueur neutre suit la souris (`shell/hand-light.ts`). Neutre, jamais rouge : le néon reste au héros.
+- **Le survol n'apporte jamais une information absente ailleurs** : au doigt et au clavier, tout se lit aussi.
+- Durées et courbes par les jetons `--nv-dur-*` et `--nv-ease-*` ; aucun mouvement quand la personne en demande moins.
 
 ### Contrôles et bords
 

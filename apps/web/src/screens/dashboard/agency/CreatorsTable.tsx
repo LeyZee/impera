@@ -1,101 +1,104 @@
+import type { AgencyInsights } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import type { CreatorLine, CreatorLyah } from './creator-lines';
+import { wholeEuros } from './Objectives';
+import { lastDaysOf, type CreatorLine } from './creator-lines';
+import { shortDate } from './period';
 import { euros, frNumber } from './view';
 
 import { Avatar } from '@/shell/Avatar';
+import { Icon } from '@/shell/Icon';
 import { Meter } from '@/shell/figures/figures';
+import type { FloatingTip } from '@/shell/figures/tip';
 
-const DOT: Readonly<Record<CreatorLyah['tone'], string>> = {
-  ok: ' nv-tone--ok',
-  calm: '',
-  warn: ' nv-tone--warn',
-  bad: ' nv-tone--bad',
-};
-
-/** What Lyah does for her, its dot first. */
-function LyahDoes({ lyah }: { lyah: CreatorLyah }): JSX.Element {
-  return (
-    <span className="ovw-lyah">
-      <span className={`nv-dot${DOT[lyah.tone]}`} aria-hidden="true" />
-      {lyah.does}
-    </span>
-  );
+/** What stands under her name: who waits, and Lyah only when someone stopped her; what she lacks is on Lyah's card. */
+function underName(line: CreatorLine): string {
+  const words: string[] = [];
+  if (line.waiting !== null)
+    words.push(
+      line.waiting === 0
+        ? 'à jour'
+        : `${frNumber(line.waiting)} ${line.waiting > 1 ? 'fans attendent' : 'fan attend'}`,
+    );
+  const kind = line.lyah?.kind;
+  if (kind === 'paused' || kind === 'off' || kind === 'outage') words.push(`Lyah ${line.lyah?.does ?? ''}`);
+  return words.join(' · ');
 }
 
 /**
- * One line per creator: her revenue, her objective (or the gesture to set it), Lyah, what waits. Her
- * name opens her Dashboard.
+ * One line per creator, the way into her Dashboard: who waits, her last days, her revenue, how far her objective is.
  */
 export function CreatorsTable({
   lines,
+  days,
   monthly,
+  tip,
   onCreator,
 }: {
   lines: readonly CreatorLine[];
+  days: AgencyInsights['days'];
   /** A month is read: the objective column has a meaning. */
   monthly: boolean;
+  tip: FloatingTip;
   onCreator: (creatorId: string) => void;
 }): JSX.Element {
-  const waits = lines.some((line) => line.waiting !== null);
-  const lyah = lines.some((line) => line.lyah !== null);
+  const aims = monthly && lines.some((line) => line.objective !== null);
+  // One day has no shape to show.
+  const count = days.length < 2 ? 0 : lastDaysOf(days, '').length;
   return (
-    <table className="ovw-table">
-      <thead>
-        <tr>
-          <th scope="col">Créatrice</th>
-          <th scope="col" className="ovw-table__num">
-            Chiffre d’affaires
-          </th>
-          {monthly ? <th scope="col">Objectif</th> : null}
-          {lyah ? <th scope="col">Lyah</th> : null}
-          {waits ? (
-            <th scope="col" className="ovw-table__num">
-              Fans sans réponse
-            </th>
-          ) : null}
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((line) => (
-          <tr key={line.creatorId}>
-            <th scope="row">
+    <div className="cnl-crew" data-days={count > 0} data-aims={aims}>
+      <div className="cnl-crew__line cnl-crew__head" aria-hidden="true">
+        <span className="cnl-crew__days">{count > 0 ? `${String(count)} derniers jours` : ''}</span>
+        <span className="cnl-crew__goal">{aims ? 'Objectif' : ''}</span>
+      </div>
+      <ul className="cnl-crew__list">
+        {lines.map((line) => {
+          const mine = count > 0 ? lastDaysOf(days, line.creatorId) : [];
+          const most = Math.max(1, ...mine.map((one) => one.cents));
+          return (
+            <li key={line.creatorId}>
               <button
                 type="button"
-                className="ovw-table__who"
+                className="cnl-crew__line cnl-crew__row"
                 onClick={() => {
                   onCreator(line.creatorId);
                 }}
               >
-                <Avatar kind="creator" name={line.name} size={34} tint={line.tint} />
-                <span>{line.name}</span>
+                <Avatar kind="creator" name={line.name} size={36} tint={line.tint} />
+                <span className="cnl-crew__who">
+                  <span className="cnl-crew__name">{line.name}</span>
+                  <span className="cnl-crew__under">{underName(line)}</span>
+                </span>
+                <span className="cnl-crew__days" aria-hidden="true">
+                  {mine.map((one, i) => (
+                    <span
+                      key={one.day}
+                      className="cnl-crew__day"
+                      style={{ '--_h': Math.max(0.05, one.cents / most), '--_i': i }}
+                      {...tip.bind({ title: shortDate(one.day), text: euros(one.cents) }, { above: true })}
+                    />
+                  ))}
+                </span>
+                <b className="cnl-crew__money nv-num">{wholeEuros(line.revenueMinor)}</b>
+                <span className="cnl-crew__goal">
+                  {!aims ? null : line.objective === null ? (
+                    'pas fixé'
+                  ) : (
+                    <>
+                      <Meter
+                        percent={Math.min(100, line.objective)}
+                        label={`${String(line.objective)} % de son objectif`}
+                      />
+                      <span className="nv-num">{line.objective}&nbsp;%</span>
+                    </>
+                  )}
+                </span>
+                <Icon name="next" />
               </button>
-            </th>
-            <td className="ovw-table__num ovw-table__money">
-              <span className="nv-num">{euros(line.revenueMinor)}</span>
-            </td>
-            {monthly ? (
-              <td className="ovw-table__goal">
-                {line.objective !== null ? (
-                  <>
-                    <span className="ovw-table__k">Objectif </span>
-                    <Meter percent={line.objective} label={`${String(line.objective)} % de son objectif`} />
-                    <span className="nv-num">{line.objective}&nbsp;%</span>
-                  </>
-                ) : (
-                  <span className="ovw-table__none">pas fixé</span>
-                )}
-              </td>
-            ) : null}
-            {lyah ? <td>{line.lyah === null ? null : <LyahDoes lyah={line.lyah} />}</td> : null}
-            {waits ? (
-              <td className="ovw-table__num nv-num" data-label="sans réponse">
-                {line.waiting === null ? null : frNumber(line.waiting)}
-              </td>
-            ) : null}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

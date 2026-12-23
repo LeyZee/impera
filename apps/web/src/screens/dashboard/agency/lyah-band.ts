@@ -5,8 +5,8 @@ import { nightVerdict, sinceLabel, stoppedOf } from './lyah-today';
 import { euros, frNumber } from './view';
 
 /*
- * Lyah's band on the owner's Dashboard (« Le canal », Charles 22/12): what she does now, or what she lacks to start,
- * and the one gesture that gives it to her. Pure: the sentences, from the lines the creators' table already reads.
+ * Lyah's card on the owner's Dashboard (« Le canal », Charles 22/12 and 23/12): what she does now, or what she lacks to
+ * start, each thing on its own line. Nowhere else on the page says it. Pure: the sentences, from the lines the creators' table already reads.
  */
 
 /** Something of a creator's that Lyah waits for, and where it is given. */
@@ -20,11 +20,6 @@ const THING: Readonly<Record<Missing['what'], string>> = {
   scripts: 'les scripts',
   persona: 'la persona',
   session: 'la session Reveal',
-};
-const GESTURE: Readonly<Record<Missing['what'], string>> = {
-  scripts: 'Donner les scripts',
-  persona: 'Activer la persona',
-  session: 'Reconnecter la session',
 };
 const COUNT = ['une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'] as const;
 
@@ -41,10 +36,12 @@ export function missingCount(missing: readonly Missing[]): string {
 }
 
 export interface LyahBand {
+  /** She answers for a creator now: her window on the quay is lit. */
+  readonly works: boolean;
+  /** What she waits for, each on its own line; empty when nothing is missing. */
+  readonly missing: readonly Missing[];
   readonly title: string;
   readonly detail: string | null;
-  /** The gesture that unblocks her first; null when nothing is missing. */
-  readonly action: (Pick<Missing, 'creatorId' | 'what'> & { readonly label: string }) | null;
 }
 
 export function missingOf(lines: readonly CreatorLine[]): Missing[] {
@@ -61,13 +58,6 @@ function ofName(name: string): string {
   return /^[aeiouyhàâéèêëîïôöùûü]/iu.test(name) ? `d’${name}` : `de ${name}`;
 }
 
-/** « les scripts de Lina, la persona de Maya et 2 autres ». */
-function missingWords(missing: readonly Missing[]): string {
-  const shown = missing.slice(0, 3).map((one) => `${THING[one.what]} ${ofName(one.name)}`);
-  const more = missing.length - shown.length;
-  return `${shown.join(', ')}${more > 0 ? ` et ${String(more)} ${more > 1 ? 'autres' : 'autre'}` : ''}`;
-}
-
 /** Her name stands just before the sentence: « Lyah » is not said twice. */
 function afterName(text: string): string {
   const rest = text.replace(/^Lyah /u, '');
@@ -77,28 +67,28 @@ function afterName(text: string): string {
 /** `null` while neither her night nor her state is read: the band is left out. */
 export function lyahBandOf(today: LyahToday | undefined, lines: readonly CreatorLine[]): LyahBand | null {
   const missing = missingOf(lines);
-  const first = missing[0];
-  const action =
-    first === undefined ? null : { creatorId: first.creatorId, what: first.what, label: GESTURE[first.what] };
+  const works = lines.some((line) => line.lyah?.kind === 'on');
   const stopped = stoppedOf(lines);
   if (stopped !== null) {
-    if (first === undefined) return { title: afterName(stopped.text), detail: null, action };
+    if (missing.length === 0) return { works, missing, title: afterName(stopped.text), detail: null };
     return {
-      title: missingCount(missing),
-      detail: missingWords(missing),
-      action,
+      works,
+      missing,
+      title: `${missingCount(missing)} pour travailler`,
+      detail: null,
     };
   }
   if (today === undefined) return null;
   const quiet = today.conversations === 0 && today.aiCostMinor === 0;
   return {
+    works,
+    missing,
     title: afterName(nightVerdict(today, lines).text),
     detail:
-      first !== undefined
-        ? `Il lui manque encore ${missingWords(missing)}`
+      missing.length > 0
+        ? `${missingCount(missing).replace('manque', 'manque encore')} :`
         : quiet
           ? null
           : `${frNumber(today.conversations)} ${today.conversations > 1 ? 'conversations' : 'conversation'}, ${euros(today.salesMinor)} de ventes, ${euros(today.aiCostMinor)} d’IA, ${sinceLabel(today.window.from)}`,
-    action,
   };
 }

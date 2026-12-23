@@ -1,5 +1,6 @@
 import type { AgencyInsights, DashboardSalesSeller } from '@impera/contracts';
 
+import type { TileWords } from './owner';
 import { monthLabel, shortDate, spanText } from './period';
 import { euros, SELLER_NAME } from './view';
 
@@ -169,4 +170,12 @@ export function refundsLine(insights: Pick<AgencyInsights, 'refundsArrived'>): s
   const { count, cents, unpriced } = refundSum(insights.refundsArrived);
   if (count === 0) return null;
   return unpriced === count ? refundCount(count) : `${String(count)}, pour ${euros(cents)}`;
+}
+
+/** The same on a tile: the amount in large, how many under it; without a rate, the count alone. */
+export function refundsTile(insights: Pick<AgencyInsights, 'refundsArrived'>): TileWords | null {
+  const { count, cents, unpriced } = refundSum(insights.refundsArrived);
+  if (count === 0) return null;
+  if (unpriced === count) return { value: String(count), words: 'en dollars, sans taux de change' };
+  return { value: euros(cents), words: count === 1 ? 'un seul' : `en ${String(count)} fois` };
 }

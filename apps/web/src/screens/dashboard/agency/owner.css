@@ -3,18 +3,19 @@
  * curve reuses the lead curve's classes (`ins-curve`), drawn in by a clip and still under reduced motion.
  */
 
-/* « À toi » says nothing when nothing waits: its heading goes with its last card. */
-.own-todo:not(:has(.own-todo__body > *)) {
-  display: none;
-}
-.own-todo__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-card-gap);
-}
-
+/* As high as the hero it stands for (`QUAY_SPANS` and its dates): nothing moves when the figures come. */
 .own-loading {
-  min-height: 320px;
+  min-height: 360px;
+}
+@media (max-width: 591px) {
+  .own-loading {
+    min-height: 320px;
+  }
+}
+@media (max-width: 591px) and (max-height: 789px) {
+  .own-loading {
+    min-height: 286px;
+  }
 }
 /* The objectives' editor under the creators' table: the card is the plate. */
 .own-dig__stack > .nv-plate {
@@ -27,9 +28,6 @@
   gap: var(--nv-space-4);
 }
 .ovw-urgent:empty {
-  display: none;
-}
-.ovw-table__k {
   display: none;
 }
 .ovw-card {
@@ -47,87 +45,6 @@
 }
 .ovw-card__h {
   margin: 0;
-}
-.ovw-todo .own-todo__body {
-  gap: var(--nv-space-4);
-}
-/* What Lyah does for her: her dot, then her word. */
-.ovw-lyah {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-}
-.ovw-lyah {
-  font-size: var(--nv-text-footnote);
-}
-/* The creators' table: one line per creator. */
-.ovw-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--nv-text-callout);
-}
-.ovw-table th,
-.ovw-table td {
-  padding: var(--nv-space-3) var(--nv-space-2);
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--nv-hairline);
-}
-.ovw-table thead th {
-  padding-top: 0;
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
-  color: var(--nv-ink-faint);
-}
-.ovw-table tbody tr:last-child :is(th, td) {
-  border-bottom: 0;
-}
-.ovw-table :is(th, td):first-child {
-  padding-left: 0;
-}
-.ovw-table :is(th, td):last-child {
-  padding-right: 0;
-}
-.ovw-table .ovw-table__num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.ovw-table__who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-.ovw-table__who:hover span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ovw-table .ovw-table__money {
-  white-space: nowrap;
-  font-size: var(--nv-text-body);
-  font-weight: 600;
-}
-.ovw-table__goal {
-  white-space: nowrap;
-}
-.ovw-table__goal .nv-meter {
-  display: inline-block;
-  width: min(170px, calc(100% - 56px));
-  margin-right: var(--nv-space-3);
-  vertical-align: middle;
-}
-.ovw-table__none {
-  color: var(--nv-ink-faint);
-}
-.ovw-todo:has(.own-todo__body:empty) {
-  display: none;
 }
 .ovw-period {
   display: contents;
@@ -157,45 +74,6 @@
   }
   .ovw-period[data-open='false'] .ovw-period__bar {
     display: none;
-  }
-}
-@media (max-width: 720px) {
-  /* A phone reads each creator on two lines: her name and her revenue, then her objective, Lyah and what waits. */
-  .ovw-table thead {
-    display: none;
-  }
-  .ovw-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--nv-space-3);
-    padding: var(--nv-space-2) 0;
-    border-bottom: 1px solid var(--nv-hairline);
-  }
-  .ovw-table tbody tr:last-child {
-    border-bottom: 0;
-  }
-  .ovw-table :is(th, td) {
-    padding: 0;
-    border-bottom: 0;
-  }
-  .ovw-table td:nth-child(n + 3) {
-    font-size: var(--nv-text-footnote);
-  }
-  .ovw-table td:nth-child(n + 3):not(:last-child) {
-    grid-column: 1;
-  }
-  .ovw-table__k {
-    display: inline;
-    color: var(--nv-ink-faint);
-  }
-  /* The gesture is the card's own button, once (« Fixer les objectifs »): not again on each creator. */
-  .ovw-table__goal:has(.ovw-table__none) {
-    display: none;
-  }
-  .ovw-table td[data-label]::after {
-    content: ' ' attr(data-label);
-    color: var(--nv-ink-faint);
   }
 }
 /* The ring's changes in quiet text (Design 10/12): the cards above carry the warning pills. */
