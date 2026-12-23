@@ -40,7 +40,7 @@ const PAGE_BLOCKS = [
   'sv-page',
   'bk-page',
   'me-cards',
-  'me-profile',
+  'me-her',
   'ct-sections',
   'ct-skeleton',
   'cr-profile',

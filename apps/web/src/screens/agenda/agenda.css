@@ -71,7 +71,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--nv-space-3);
-  margin-bottom: var(--nv-space-4);
+  width: 100%;
+}
+.ag-nav__label {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.ag-nav__label::first-letter {
+  text-transform: uppercase;
 }
 .ag-views {
   min-width: 150px;
@@ -87,16 +95,33 @@
   gap: var(--nv-space-2);
 }
 /* « Aujourd’hui » keeps its place on today, unseen: the arrows stay where her thumb is (CRE-20). */
+.ag-today {
+  margin-left: auto;
+}
 .ag-today:not([data-away]) {
   visibility: hidden;
 }
-/* On a phone the views, « Aujourd’hui » and the arrows hold on one line (CRE-20). */
-@media (max-width: 420px) {
+/* On a phone: the views and « Aujourd’hui », then the days shown between their two arrows. */
+@media (max-width: 720px) {
   .ag-nav {
-    gap: var(--nv-space-1);
+    flex-basis: 100%;
   }
-  .ag-nav .ag-today {
-    padding: 0 var(--nv-space-2);
+  .ag-nav__label {
+    flex: 1;
+  }
+}
+@media (max-width: 820px) {
+  /* « Ajouter » stays beside the title: under the days, it would push her day down. */
+  .ag-page .nv-page__head:has(> .nv-page__help) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .ag-page .nv-page__head > .nv-page__actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .ag-page .nv-page__head > .nv-page__help.nv-btn {
+    grid-column: 3;
   }
 }
 /* « Mise à jour… »: her kept copy is being read again (CRE-02). Quiet, under the bar. */
@@ -423,7 +448,7 @@
   gap: var(--nv-space-5);
 }
 @media (min-width: 900px) {
-  .ag-cols {
+  .ag-cols:has(> :nth-child(2)) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
     align-items: start;
   }
@@ -1453,13 +1478,60 @@ summary.ag-brief__title:focus-visible {
 }
 
 /* « Dans mon téléphone » (lot c2): a quiet line under her agenda, and its dialog's column. */
-.ag-foot {
+/* Under her week: who answers her fans, and the ways out of it. */
+.ag-beside {
+  display: grid;
+  gap: var(--nv-space-4);
+  margin-top: var(--nv-space-4);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .ag-beside:has(> .ag-replies) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ag-doors {
+  margin: 0;
+  padding: var(--nv-space-2) 0;
+  list-style: none;
+}
+.ag-door {
   display: flex;
-  flex-wrap: wrap;
-  /* On the content's edge, not floating in the middle under it (recette visuelle 16/11, CRE-11). */
-  justify-content: flex-start;
-  gap: var(--nv-space-2);
-  margin: var(--nv-space-4) 0 0;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--nv-dur-fast);
+}
+.ag-door > :first-child {
+  margin-left: auto;
+}
+.ag-door > :last-child {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.ag-door__value {
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+  font-weight: 400;
+}
+.ag-door:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ag-door:hover {
+    background: var(--nv-plate-hover);
+  }
 }
 /* `ag-callink`, not `ag-phone`: that one is the reel's phone frame (reel-brief.css), which boxed this dialog (CRE-17). */
 .ag-callink {
@@ -1510,21 +1582,43 @@ summary.ag-brief__title:focus-visible {
 
 /* ── « Qui répond à tes fans » (CR-05 c3): her accounts' shifts, discreet, never on the frieze ──────────────────── */
 .ag-replies {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.ag-replies__head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: var(--nv-space-3);
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
 }
-.ag-replies p {
+.ag-replies__head > .nv-btn {
+  margin-right: calc(var(--nv-space-3) * -1);
+}
+.ag-replies__day {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.ag-replies__day > ul {
   margin: 0;
-}
-.ag-replies__who {
-  color: var(--nv-ink);
+  padding: 0;
+  list-style: none;
 }
 .ag-replies__one {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 44px;
+}
+.ag-replies__one > b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ag-replies__one > .nv-num {
+  flex: none;
+  margin-left: auto;
+  color: var(--nv-ink-muted);
 }
 /*
  * Someone answers her fans that day: a discreet dot by the day's number, said once under the month, never a name in
@@ -1588,8 +1682,5 @@ summary.ag-brief__title:focus-visible {
   .ag-task__body {
     min-height: 44px;
     justify-content: center;
-  }
-  .ag-foot .nv-btn {
-    height: 44px;
   }
 }

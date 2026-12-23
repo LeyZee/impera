@@ -16,6 +16,7 @@ const SRC = new URL('../', import.meta.url);
  */
 const WITHOUT_LEAD: readonly string[] = [
   'creators/CreatorsPage.tsx',
+  'screens/content/ContentPage.tsx',
   'screens/fans/AnswerPage.tsx',
   'screens/tracking/history/AlertHistoryPage.tsx',
   'screens/pay/EntriesPage.tsx',
@@ -30,7 +31,14 @@ const WITHOUT_LEAD: readonly string[] = [
   'screens/team/MembersPage.tsx',
   'screens/team/PlanningPage.tsx',
   'screens/team/ReportsPage.tsx',
+  'screens/me/HerProfilePage.tsx',
+  'screens/me/HerTrophiesPage.tsx',
+  'screens/me/MyLinksPage.tsx',
+  'screens/me/MyTrophiesPage.tsx',
+  'screens/sales/EarningsPage.tsx',
+  'screens/sales/HerFansPage.tsx',
   'screens/team/RevealPage.tsx',
+  'stock/MyStockPage.tsx',
 ];
 
 /** Each `<PageHeader … />` of a source, cut at its own closing: a `/>` inside a prop's braces is not it. */

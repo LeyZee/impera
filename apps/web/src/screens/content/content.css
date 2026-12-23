@@ -1,9 +1,21 @@
 /* Contenu, the creator's (CR-06 d): sections, tiles, cards, the drop sheet. Amber only where she has to act. */
 
 .ct-sections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+.ct-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
+}
+/* What she sends beside what became of it, once there is something on its way or out. */
+@media (min-width: 1100px) {
+  .ct-sections[data-two] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 .ct-section {
   display: flex;
@@ -22,7 +34,7 @@
   margin: 0;
 }
 
-/* ---- Déposer: one tile per category, its emoji, its name, what goes in it ---- */
+/* ---- Déposer: one tile per category, its icon, its name, what goes in it ---- */
 .ct-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -45,7 +57,9 @@
   align-items: flex-start;
   gap: var(--nv-space-1);
   min-height: 112px;
-  padding: var(--nv-plate-pad);
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-fast) var(--nv-ease-out);
@@ -63,24 +77,26 @@
 .ct-tile .ct-kind {
   margin-bottom: var(--nv-space-1);
 }
-/* A kind without a colour: its emoji on the same plate, size and radius, in neutral (Design, 27/11). */
-.ct-kind--emoji {
-  --wk-c: var(--nv-ink-muted);
-  font-size: 18px;
-  line-height: 1;
+.ct-kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink-muted);
 }
-.ct-kind--emoji[data-size='sm'] {
-  font-size: 14px;
+.ct-tile .ct-kind {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--nv-ink);
 }
 /* A smaller mark in a card's head and the « Publié » rows. */
 .ct-kind[data-size='sm'] {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-}
-.ct-kind[data-size='sm'] .wk-icon {
-  width: 16px;
-  height: 16px;
 }
 .ct-tile__name {
   font-weight: 650;
@@ -250,26 +266,6 @@
 .ct-begun__count {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
-}
-
-/* A drop's state, calm unless she has something to do. */
-.ct-state {
-  flex: none;
-  padding: 2px var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ct-state--warn {
-  background: color-mix(in srgb, var(--nv-warning) 16%, transparent);
-  color: var(--nv-warning);
-}
-.ct-state--ok {
-  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
-  color: var(--nv-success);
 }
 
 /* ---- A drop's files, and their sends ---- */

@@ -1,9 +1,4 @@
-import {
-  CREATOR_ORDER_STEPS,
-  type CreatorCustomOrder,
-  type CreatorOrderStep,
-  type CustomOrderId,
-} from '@impera/contracts';
+import { type CreatorCustomOrder, type CustomOrderId } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
@@ -29,26 +24,14 @@ import { detailLines } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
 import { readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
-import type { IconName } from '@/shell/icons';
 import { Page, PageHeader } from '@/shell/layout';
-
-/** The round icon of each step of the pipeline (maquette v4), from the icon dictionary. */
-const STEP_ICONS: Readonly<Record<CreatorOrderStep, IconName>> = {
-  decide: 'message',
-  payment: 'money',
-  todo: 'video',
-  done: 'ok',
-};
-
-function StepIcon({ step }: { step: CreatorOrderStep }): JSX.Element {
-  return <Icon name={STEP_ICONS[step]} size={20} className="ho-icon" />;
-}
+import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
  * Semaine › Commandes de fans, hers (maquette « Commandes de fans » v4, Charles 06/12/2026): every order of her fans in
- * one place, so that none is forgotten. On top a sentence and the pipeline, a step touched shows it alone; below,
- * the orders grouped by what she must do, the most urgent first. One opened (`?commande=`): what he wants, what he
- * has spent with her, and her answer, a price then « Oui » or « Non ». Nothing is said to him before she answers.
+ * one place, so that none is forgotten. The one that waits on her first stands open, large, its price and her answer with
+ * it (« ok maquette » du 23/12); under it the others, grouped by what she must do, the most urgent first. One opened
+ * (`?commande=`): what he wants, what he has spent with her, and her answer. Nothing is said to him before she answers.
  */
 export function HerOrdersPage({
   selected,
@@ -63,117 +46,91 @@ export function HerOrdersPage({
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
-  const [only, setOnly] = useState<CreatorOrderStep | null>(null);
   const zone = readerZone();
   const at = now();
   const orders = query.data ?? [];
   const groups = groupsOf(orders);
   const open = selected === null ? null : (orders.find((order) => order.id === selected) ?? null);
+  // Nothing opened: the first that waits on her leads, answered where it stands.
+  const lead = open === null ? groups.decide[0] : undefined;
+  const late = lateLeadOf(groups, at);
 
   return (
     <Page className="ho-page">
       <PageHeader eyebrow="Semaine" title="Commandes de fans" />
       {query.data === undefined ? (
         query.isError ? (
-          <div className="nv-plate ho-panel">
-            <p className="ho-muted">Tes commandes ne se chargent pas.</p>
-            <button type="button" className="nv-btn nv-btn--soft" onClick={() => void query.refetch()}>
-              Réessayer
-            </button>
-          </div>
+          <Failure onRetry={() => void query.refetch()} />
         ) : (
-          <div className="nv-plate ho-panel ho-skeleton" aria-busy="true" aria-label="Commandes de fans" />
+          <Skeleton label="Chargement de tes commandes…">
+            <SkeletonCard lines={4} />
+          </Skeleton>
         )
       ) : (
         <div className="ho-md" data-open={open === null ? undefined : 'true'}>
           <div className="ho-list">
-            <p className="ho-lead">
-              {lateLeadOf(groups, at) === null ? null : (
-                <>
-                  <span className="ho-warn">{lateLeadOf(groups, at)}</span>{' '}
-                </>
-              )}
-              {leadOf(groups, zone, at)}
-            </p>
-            <ol className="ho-pipe" aria-label="Où en sont tes commandes">
-              {CREATOR_ORDER_STEPS.map((step) => (
-                <li key={step}>
-                  <button
-                    type="button"
-                    className="ho-pipe__step"
-                    aria-pressed={only === step}
-                    onClick={() => {
-                      setOnly(only === step ? null : step);
-                    }}
-                  >
-                    <span className="ho-pipe__ic">
-                      <StepIcon step={step} />
-                    </span>
-                    <b className="ho-num">{groups[step].length}</b>
-                    <span>{STEP_LABELS[step]}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            {orders.length === 0 ? (
-              <p className="ho-muted ho-empty">
-                Aucune commande pour l’instant. Quand un fan en demande une, elle arrive ici.
+            {orders.length === 0 ? null : (
+              <p className="ho-lead">
+                {late === null ? null : (
+                  <>
+                    <span className="ho-warn">{late}</span>{' '}
+                  </>
+                )}
+                {leadOf(groups, zone, at)}
               </p>
+            )}
+            {orders.length === 0 ? (
+              <Empty
+                plate
+                icon={<Icon name="message" size={20} />}
+                title="Quand un fan te demande quelque chose, ça arrive ici."
+              />
             ) : null}
-            {GROUP_ORDER.filter((step) => (only === null ? groups[step].length > 0 : step === only)).map(
-              (step) => (
+            {lead === undefined ? null : (
+              <OrderDetail key={lead.id} order={lead} zone={zone} now={at} onDeposit={onDeposit} />
+            )}
+            {GROUP_ORDER.map((step) => {
+              const rows = groups[step].filter((order) => order !== lead);
+              if (rows.length === 0) return null;
+              return (
                 <section key={step} className="ho-group" aria-label={STEP_LABELS[step]}>
                   <h2 className="nv-h3 ho-group__title">
-                    {STEP_LABELS[step]} · {groups[step].length}
+                    {step === 'decide' && lead !== undefined ? 'Ensuite, à décider' : STEP_LABELS[step]}
                     <small>{STEP_HINTS[step]}</small>
                   </h2>
-                  {groups[step].length === 0 ? (
-                    <p className="ho-muted">Rien ici.</p>
-                  ) : (
-                    <ul className="nv-plate ho-rows">
-                      {groups[step].map((order) => (
-                        <li key={order.id}>
-                          <button
-                            type="button"
-                            className="ho-row"
-                            aria-current={order.id === selected ? 'true' : undefined}
-                            onClick={() => {
-                              onSelect(order.id);
-                            }}
-                          >
-                            <span className="ho-row__text">
-                              <b>{titleOf(order)}</b>
-                              <small className={isLate(order, at) ? 'ho-warn' : undefined}>
-                                {rowLine(order, zone, at)}
-                              </small>
-                            </span>
-                            <span className="ho-row__side">
-                              {order.step === 'decide' && order.suggestedMinor !== null ? (
-                                <b className="ho-num">{euros(order.suggestedMinor)}</b>
-                              ) : null}
-                              {order.answerBy === null ? null : (
-                                <small className="ho-warn">{beforeWords(order.answerBy, zone, at)}</small>
-                              )}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul className="nv-plate ho-rows">
+                    {rows.map((order) => (
+                      <li key={order.id}>
+                        <button
+                          type="button"
+                          className="ho-row"
+                          aria-current={order.id === selected ? 'true' : undefined}
+                          onClick={() => {
+                            onSelect(order.id);
+                          }}
+                        >
+                          <span className="ho-row__text">
+                            <b>{titleOf(order)}</b>
+                            <small className={isLate(order, at) ? 'ho-warn' : undefined}>
+                              {rowLine(order, zone, at)}
+                            </small>
+                          </span>
+                          <span className="ho-row__side">
+                            {order.step === 'decide' && order.suggestedMinor !== null ? (
+                              <b className="ho-num">{euros(order.suggestedMinor)}</b>
+                            ) : null}
+                            {order.answerBy === null ? null : (
+                              <small className="ho-warn">{beforeWords(order.answerBy, zone, at)}</small>
+                            )}
+                          </span>
+                          <Icon name="next" className="ho-row__go" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
-              ),
-            )}
-            {only === null ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain ho-all"
-                onClick={() => {
-                  setOnly(null);
-                }}
-              >
-                Tout voir
-              </button>
-            )}
+              );
+            })}
           </div>
           {open === null ? null : (
             <OrderDetail
@@ -216,7 +173,8 @@ function OrderDetail({
   order: CreatorCustomOrder;
   zone: string;
   now: Date;
-  onBack: () => void;
+  /** Back to the list, on a phone; none where the order leads the list. */
+  onBack?: () => void;
   onDeposit: () => void;
 }): JSX.Element {
   const id = useId();
@@ -293,10 +251,12 @@ function OrderDetail({
 
   return (
     <article className="nv-plate ho-detail" aria-labelledby={`${id}-title`}>
-      <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ho-back" onClick={onBack}>
-        <Icon name="back" />
-        Commandes de fans
-      </button>
+      {onBack === undefined ? null : (
+        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ho-back" onClick={onBack}>
+          <Icon name="back" />
+          Commandes de fans
+        </button>
+      )}
       <header className="ho-detail__head">
         <h2 className="nv-h2" id={`${id}-title`}>
           {order.step === 'decide'
@@ -315,17 +275,9 @@ function OrderDetail({
       </header>
 
       <div className="ho-block">
-        <p className="nv-eyebrow ho-block__title">Le fan</p>
-        <div className="ho-chips">
-          <span className="nv-tag">{euros(order.fanSpentMinor)} dépensés chez toi</span>
-        </div>
-      </div>
-
-      <div className="ho-block">
-        <p className="nv-eyebrow ho-block__title">Sa demande</p>
         <dl className="ho-facts">
           <div>
-            <dt>Type</dt>
+            <dt>Sa demande</dt>
             <dd className="ho-cap">
               {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
             </dd>
@@ -336,6 +288,10 @@ function OrderDetail({
               <dd>{line.value}</dd>
             </div>
           ))}
+          <div>
+            <dt>Chez toi</dt>
+            <dd className="nv-num">{euros(order.fanSpentMinor)} dépensés</dd>
+          </div>
         </dl>
       </div>
 

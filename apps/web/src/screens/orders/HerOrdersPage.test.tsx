@@ -92,29 +92,37 @@ afterEach(() => {
 });
 
 describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () => {
-  it('leads with what waits on her, counts each step, and groups the orders', async () => {
-    serve();
+  it('opens on what waits on her first, its answer with it, and groups the others', async () => {
+    const posts = serve();
     const onSelect = vi.fn();
     show(null, onSelect);
     expect(await screen.findByText(/^1 réponse à donner, la première avant/u)).toBeDefined();
-    const pipe = screen.getByRole('list', { name: 'Où en sont tes commandes' });
-    expect(within(pipe).getByRole('button', { name: /1\s*À décider/u })).toBeDefined();
-    expect(within(pipe).getByRole('button', { name: /0\s*Il doit payer/u })).toBeDefined();
-    expect(screen.getByRole('region', { name: 'À décider' })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: /Nathan · cam habillée, 15 min/u }));
-    expect(onSelect).toHaveBeenCalledWith(ASK);
-    // A step touched shows it alone; « Tout voir » brings everything back.
-    fireEvent.click(within(pipe).getByRole('button', { name: /À faire/u }));
+    expect(screen.getByRole('heading', { name: 'Nathan veut une cam avec toi' })).toBeDefined();
+    // It is said once: the group it comes from holds nothing else.
     expect(screen.queryByRole('region', { name: 'À décider' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Tout voir' }));
-    expect(screen.getByRole('region', { name: 'À décider' })).toBeDefined();
+    fireEvent.click(within(screen.getByRole('region', { name: 'À faire' })).getByRole('button'));
+    expect(onSelect).toHaveBeenCalledWith(PAID);
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, à 75 €' }));
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+  });
+
+  it('says in one sentence that nothing was asked yet', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ orders: [] })))),
+    );
+    show(null);
+    expect(await screen.findByText('Quand un fan te demande quelque chose, ça arrive ici.')).toBeDefined();
+    expect(screen.queryByText(/Aucune réponse/u)).toBeNull();
   });
 
   it('opens a request with what he wants and what he spent, and sends her yes at her price', async () => {
     const posts = serve();
     show(ASK);
     expect(await screen.findByRole('heading', { name: 'Nathan veut une cam avec toi' })).toBeDefined();
-    expect(screen.getByText('210 € dépensés chez toi')).toBeDefined();
+    expect(screen.getByText(/210 € dépensés/u)).toBeDefined();
     expect(screen.getByText('Parler de sa journée')).toBeDefined();
     const price = screen.getByLabelText('Ton prix');
     expect(price).toHaveProperty('value', '75');

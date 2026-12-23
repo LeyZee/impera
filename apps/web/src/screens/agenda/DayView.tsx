@@ -1,4 +1,4 @@
-import type { CreatorAccountShift, CreatorAgenda, CreatorSuggestion, CreatorTask } from '@impera/contracts';
+import type { CreatorAgenda, CreatorSuggestion, CreatorTask } from '@impera/contracts';
 import { CREATOR_TASK_CATEGORY_LABELS } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import {
@@ -12,7 +12,6 @@ import {
 
 import type { AddPreset } from './AddDialog';
 import { DayDispos } from './DayDispos';
-import { DayReplies } from './ReplyLines';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { useWaiting } from './api';
 import { CATEGORY_EMOJI, CategoryMark } from './category';
@@ -33,7 +32,6 @@ import {
   type DayTask,
   type ProposedAt,
 } from './model';
-import { repliesOn } from './replies';
 
 import { useOnline } from '@/pwa/online';
 import { useHerTrophyCase } from '@/rewards/api';
@@ -72,7 +70,6 @@ export function DayView({
   day,
   monday,
   wide,
-  shifts,
   onDay,
   onSuggestion,
   ...actions
@@ -82,8 +79,6 @@ export function DayView({
   monday: string;
   /** A computer: the proportional bar of her day under the glance. */
   wide: boolean;
-  /** Her accounts' shifts: a line under the Programme, never on the frieze. */
-  shifts: readonly CreatorAccountShift[];
   onDay: (day: string | null) => void;
   /** A suggestion at an hour, touched in the Programme: opened to decide. */
   onSuggestion: (suggestion: CreatorSuggestion) => void;
@@ -164,7 +159,6 @@ export function DayView({
             {...actions}
           />
           <DayDispos windows={plan.windows} agenda={agenda} />
-          <DayReplies lines={repliesOn(shifts, day, agenda.timeZone)} />
         </section>
       </div>
     </div>
@@ -330,26 +324,22 @@ export function Glance({
   return (
     <section className="nv-plate ag-glance nv-enter" aria-label="Ta journée">
       <div className="ag-glance__top">
-        <Ring
-          className="ag-ring"
-          share={share}
-          full={total > 0 && left === 0}
-          label={
-            essentialOnly !== null
-              ? `L’essentiel du jour : ${String(essentialOnly.done)} sur ${String(essentialOnly.total)} fait`
-              : total === 0
-                ? pending
-                  ? 'Rien à l’agenda'
-                  : 'Rien à faire'
+        {total === 0 && essentialOnly === null ? null : (
+          <Ring
+            className="ag-ring"
+            share={share}
+            full={total > 0 && left === 0}
+            label={
+              essentialOnly !== null
+                ? `L’essentiel du jour : ${String(essentialOnly.done)} sur ${String(essentialOnly.total)} fait`
                 : `${String(done)} sur ${String(total)} fait`
-          }
-        >
-          {essentialOnly !== null
-            ? `${String(essentialOnly.done)}/${String(essentialOnly.total)}`
-            : total === 0
-              ? '–'
+            }
+          >
+            {essentialOnly !== null
+              ? `${String(essentialOnly.done)}/${String(essentialOnly.total)}`
               : `${String(done)}/${String(total)}`}
-        </Ring>
+          </Ring>
+        )}
         <div className="ag-glance__text">
           <b>{title}</b>
           <span>

@@ -2,9 +2,10 @@ import type { CreatorFan } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { CreatorReader } from './CreatorReader';
-import { EarningsCard } from './EarningsCard';
 import { FanInsights, FanInsightsWaitLine } from './FanInsights';
+import { FiguresNav } from './FiguresNav';
 import { useCreatorFanInsights, useCreatorFans } from './api';
+import { insightsWaitLine } from './insights-view';
 import { fanName, seenOf, unlockedOf } from './view';
 import './sales.css';
 
@@ -16,13 +17,12 @@ import { Page, PageHeader, Panel, PanelSection } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
- * Ventes, the creator's (CR-02 c3, ADR 0042 § 8): her part and her sales first (CR-04, « Ta part »), then her fans, what
- * each unlocked and when he was last seen; a fan opens his conversation, read only. « Qui sont tes fans » comes after
- * them (choice of 21/11). Beside a fan, the price is said « avant parts », what he paid and not what she earns (recette
- * 05/11, reco 20). No note of a fan:
- * what the agency knows of him is its own (Charles, 03/11).
+ * Chiffres › Fans, the creator's (CR-02 c3, ADR 0042 § 8): her fans, what each unlocked and when he was last seen; a fan
+ * opens his conversation, read only. « Qui sont tes fans » stands beside them, after them on a phone (choice of 21/11). Beside a fan, the price
+ * is said « avant parts », what he paid and not what she earns (recette 05/11, reco 20). No note of a fan: what the
+ * agency knows of him is its own (Charles, 03/11).
  */
-export function CreatorSalesPage({
+export function HerFansPage({
   selected,
   onSelect,
 }: {
@@ -45,7 +45,7 @@ export function CreatorSalesPage({
 
   return (
     <Page className={selected === null ? 'vt-page' : 'vt-page vt-page--reading'}>
-      <PageHeader title="Chiffres" lead="Ouvre un fan pour lire sa conversation, en lecture seule." />
+      <PageHeader title="Chiffres" tabs={<FiguresNav />} />
       {silent ? (
         <Failure
           onRetry={() => {
@@ -54,7 +54,6 @@ export function CreatorSalesPage({
           }}
         />
       ) : null}
-      {silent ? null : <EarningsCard />}
       {silent ? null : (
         <div className="vt-cols">
           <div className="vt-list">
@@ -72,7 +71,8 @@ export function CreatorSalesPage({
                   ) : (
                     <>
                       <p className="vt-note">
-                        À côté de chacun, le prix des messages qu’il a débloqués, TVA comprise, avant parts.
+                        Touche un fan pour lire sa conversation. À côté, le prix des messages qu’il a
+                        débloqués, TVA comprise, avant parts.
                       </p>
                       <ul className="vt-rows">
                         {list.map((fan) => (
@@ -105,11 +105,16 @@ export function CreatorSalesPage({
           </div>
           <div className="vt-side">
             {selected === null ? (
-              <Empty
-                plate
-                icon={<Icon name="message" size={20} />}
-                title="Choisis un fan pour lire sa conversation."
-              />
+              // Nothing opened: what they are like, together, stands beside their list, once enough of them said it.
+              insights.data === undefined || insightsWaitLine(insights.data) === null ? (
+                <FanInsights silent={silent} />
+              ) : (
+                <Empty
+                  plate
+                  icon={<Icon name="message" size={20} />}
+                  title="Choisis un fan pour lire sa conversation."
+                />
+              )
             ) : (
               <CreatorReader
                 key={selected}
@@ -123,8 +128,6 @@ export function CreatorSalesPage({
           </div>
         </div>
       )}
-      {/* Her fans first, what they are like after, once there is enough to say it (choice of 21/11). */}
-      <FanInsights silent={silent} />
     </Page>
   );
 }

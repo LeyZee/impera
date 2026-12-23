@@ -61,13 +61,8 @@ function ChatterTrophiesPage({ user }: { user: Me }): JSX.Element {
   const shift = read?.streaks.find((streak) => streak.kind === 'shift');
   const shown = read === undefined ? null : chatterCase(read, current, net, currency, tiersOf(period));
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        title={screenLabel('/moi/trophees')}
-        lead="Ce que tu as gagné, et ce qui vient ensuite."
-        tabs={<MeNav trophies />}
-      />
+    <Page>
+      <PageHeader eyebrow="Moi" title={screenLabel('/moi/trophees')} tabs={<MeNav trophies />} />
       {shown === null ? (
         caseRead.isError ? (
           <TrophyCaseDown onRetry={() => void caseRead.refetch()} />
