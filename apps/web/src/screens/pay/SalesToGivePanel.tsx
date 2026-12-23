@@ -77,7 +77,8 @@ export function SalesToGivePanel({
       <div className="rp-sec">
         <p className="py-quiet">
           Un autre membre a convaincu le fan ? Retrouve la vente par son jour : seules s’affichent celles où
-          un autre membre était en poste sur le compte, d’un chatteur ou de Lyah.
+          un autre membre était en poste sur le compte, d’un chatteur ou de Lyah. Une vente de Mass DM ne
+          compte pour personne tant que tu ne l’as pas attribuée ici.
         </p>
         <div className="py-give__day" role="group" aria-label="Jour de la vente">
           <button

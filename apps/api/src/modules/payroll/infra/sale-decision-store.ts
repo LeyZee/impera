@@ -338,7 +338,8 @@ export function createDrizzleSaleDecisionStore(db: Database, reads: PayInputRead
         });
       }),
 
-    // The reader's own sales and those no one they may name was on shift for are left out: they give none of them.
+    // The reader's own sales and those no one they may name was on shift for are left out: they give none of them. A Mass DM
+    // nobody else was on shift for stays, to be counted by hand (ADR 0101 § 30).
     salesToGive: (userId, period, day) =>
       withMember(db, userId, async (tx, scope) => {
         if (scope === 'self') throw new PayrollForbidden();
@@ -349,7 +350,11 @@ export function createDrizzleSaleDecisionStore(db: Database, reads: PayInputRead
           day,
           sales: salesToGive(sales, place, day, timeZone, signals)
             .map((one) => heldSaleOf(one, leftOn, barred, own))
-            .filter((one) => one.recipients.length > 0 && (own === null || one.memberId !== own)),
+            .filter(
+              (one) =>
+                (one.recipients.length > 0 || (one.reason === null && one.outcomes.includes('count'))) &&
+                (own === null || one.memberId !== own),
+            ),
         });
       }),
 
