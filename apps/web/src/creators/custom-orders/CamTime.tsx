@@ -8,13 +8,11 @@ import { DayField, NO_SUCH_DAY } from '@/scheduling/DayField';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { clockOf, dayOf, dayWordOf, minuteOf, zonedInstant } from '@/scheduling/time';
 
-/** The hour the form opens on when the cam has none: a typed one replaces it. */
-const EVENING = 21 * 60;
-
 /**
  * « Heure convenue » of a paid cam (Charles 23/12/2026): the owner types the day and the hour agreed with him and with
  * her, where no dispo cam had room, after he missed it, or to move it. In her time, said back in full on the button
- * before it is kept. Her agenda, her reminder, the chatter's panel and Lyah then read it as any booked cam.
+ * before it is kept. Her orders, her agenda, her reminder and the chatter's panel then read it as any booked cam; nobody
+ * tells the fan, which the form says.
  */
 export function CamTime({
   creatorId,
@@ -65,7 +63,7 @@ function CamTimeForm({
   const id = useId();
   const today = dayOf(new Date(), zone);
   const [day, setDay] = useState(order.cam === null ? '' : dayOf(order.cam.startsAt, zone));
-  const [minute, setMinute] = useState(order.cam === null ? EVENING : minuteOf(order.cam.startsAt, zone));
+  const [minute, setMinute] = useState(order.cam === null ? null : minuteOf(order.cam.startsAt, zone));
   const [minutes, setMinutes] = useState('');
   const [dayFault, setDayFault] = useState<'none' | 'unreadable' | 'no_such_day'>('none');
   const [busy, setBusy] = useState(false);
@@ -73,8 +71,16 @@ function CamTimeForm({
   const { unreadable, onUnreadable } = useUnreadableTimes();
 
   const lasts = order.minutes ?? (/^\d{1,3}$/u.test(minutes.trim()) ? Number(minutes) : 0);
-  const ready = day !== '' && dayFault === 'none' && !unreadable && lasts >= 1 && lasts <= CUSTOM_MINUTES_MAX;
-  const startsAt = day === '' ? null : zonedInstant(day, minute, zone);
+  const startsAt = day === '' || minute === null ? null : zonedInstant(day, minute, zone);
+  // The hour it already has is nothing to keep again.
+  const moved = order.cam === null || startsAt?.getTime() !== Date.parse(order.cam.startsAt);
+  const ready =
+    startsAt !== null &&
+    moved &&
+    dayFault === 'none' &&
+    !unreadable &&
+    lasts >= 1 &&
+    lasts <= CUSTOM_MINUTES_MAX;
 
   const save = async (at: Date): Promise<void> => {
     setBusy(true);
@@ -98,7 +104,7 @@ function CamTimeForm({
       aria-label={`Heure convenue avec ${order.fanName}`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !busy && startsAt !== null) void save(startsAt);
+        if (ready && !busy) void save(startsAt);
       }}
     >
       <div className="cso-time__fields">
@@ -157,7 +163,7 @@ function CamTimeForm({
           ? NO_SUCH_DAY
           : unreadable
             ? 'Écris l’heure comme 21 h 30.'
-            : 'L’heure chez elle, convenue avec elle et avec lui.'}
+            : 'L’heure chez elle. Elle la lit dans ses commandes et son agenda, sans notification. Lui n’est pas prévenu : dis-lui l’heure.'}
       </p>
       {problem === null ? null : (
         <p className="ps-error cso-problem" role="alert">
@@ -166,9 +172,11 @@ function CamTimeForm({
       )}
       <div className="cso-time__gestures">
         <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={!ready || busy}>
-          {ready && startsAt !== null
-            ? `Noter ${dayWordOf(startsAt.toISOString(), zone, today).toLocaleLowerCase('fr')} à ${clockOf(minuteOf(startsAt, zone))}`
-            : 'Noter l’heure'}
+          {ready
+            ? `${order.cam === null ? 'Noter' : 'Changer pour'} ${dayWordOf(startsAt.toISOString(), zone, today).toLocaleLowerCase('fr')} à ${clockOf(minuteOf(startsAt, zone))}`
+            : order.cam === null
+              ? 'Noter l’heure'
+              : 'Changer l’heure'}
         </button>
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" disabled={busy} onClick={onClose}>
           Fermer

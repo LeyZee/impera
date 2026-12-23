@@ -19,8 +19,8 @@ export function TimeField({
   onChange,
   onUnreadable,
 }: {
-  /** Minutes from midnight. */
-  value: number;
+  /** Minutes from midnight; null while the form has no hour yet: the field is empty, never an hour nobody chose. */
+  value: number | null;
   label: string;
   className?: string;
   disabled?: boolean;
@@ -62,7 +62,7 @@ export function TimeField({
       maxLength={6}
       placeholder="HH:MM"
       className={`nv-field__control nv-glass nv-num${className === undefined ? '' : ` ${className}`}`}
-      value={draft ?? (spoken && !focused ? clockOf(value) : inputOf(value))}
+      value={draft ?? (value === null ? '' : spoken && !focused ? clockOf(value) : inputOf(value))}
       aria-label={label}
       disabled={disabled}
       aria-invalid={unreadable ? true : undefined}

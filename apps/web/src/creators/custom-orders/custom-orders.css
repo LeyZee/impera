@@ -132,6 +132,11 @@
 .cso-time__open {
   align-self: flex-start;
 }
+/* 16 px before the steps: the gesture is about the hour, not about them. */
+.cso-time__open,
+.cso-time {
+  margin-bottom: var(--nv-space-1);
+}
 .cso-time {
   display: flex;
   flex-direction: column;
@@ -157,6 +162,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--nv-space-2);
+}
+/* The longest date holds on a small phone: it wraps inside the card, never past it. */
+.cso-time__gestures .nv-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--nv-space-8);
+  padding-block: var(--nv-space-1);
+  white-space: normal;
 }
 
 .cso-price {

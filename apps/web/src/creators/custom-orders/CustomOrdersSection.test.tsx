@@ -140,6 +140,9 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
       true,
     );
     fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '05/03/2030' } });
+    // No hour nobody chose: the field starts empty.
+    expect(within(form).getByLabelText<HTMLInputElement>('Heure').value).toBe('');
+    fireEvent.change(within(form).getByLabelText('Heure'), { target: { value: '21h' } });
     fireEvent.click(within(form).getByRole('button', { name: /^Noter demain à 21\sh$/u }));
     expect((await within(form).findByRole('alert')).textContent).toBe(
       'Une autre de ses cams est déjà à cette heure.',
@@ -154,7 +157,13 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
       { url, body: { startsAt: '2030-03-05T20:00:00.000Z' } },
       { url, body: { startsAt: '2030-03-05T21:15:00.000Z' } },
     ]);
-    expect(await screen.findByRole('button', { name: 'Changer l’heure' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer l’heure' }));
+    const again = screen.getByRole('form', { name: 'Heure convenue avec Basile' });
+    expect(within(again).getByRole<HTMLButtonElement>('button', { name: 'Changer l’heure' }).disabled).toBe(
+      true,
+    );
+    fireEvent.change(within(again).getByLabelText('Heure'), { target: { value: '23h' } });
+    expect(within(again).getByRole('button', { name: /^Changer pour demain à 23\sh$/u })).toBeTruthy();
   });
 
   it('a manager reads the same card without a button', async () => {
