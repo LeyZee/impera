@@ -23,6 +23,7 @@ export function createDrizzleJournal(db: Database): McpJournal {
             outcome: entry.outcome,
             creatorId: entry.creatorId,
             subject: entry.subject,
+            ...(entry.gesture !== undefined && { gesture: entry.gesture }),
             requestId: entry.requestId,
           },
         });

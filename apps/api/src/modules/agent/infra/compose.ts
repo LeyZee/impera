@@ -360,7 +360,7 @@ function answeredTurn(
     isBlocked: isBlocked(violations) || !voice.ok || kept.length === 0,
     costUsd:
       brainCost.costUsd + firstCostUsd + confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
-    latencyMs: brainCost.latencyMs + (voice.ok ? voice.value.meta.latencyMs : 0),
+    latencyMs: brainCost.latencyMs + written.answer.latencyMs,
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,
     ...(retried !== undefined && { rewritten: true }),

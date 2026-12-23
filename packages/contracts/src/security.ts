@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { REAUTHENTICATION_ERROR_CODE, UserRoleSchema } from './auth';
 import { PlatformSchema } from './enums';
-import { PlatformAccountIdSchema } from './ids';
+import { McpGrantIdSchema, PlatformAccountIdSchema } from './ids';
 
 /**
  * The security alerts (ADR 0046 § 8): told to the urgent Telegram groups, each after its own line of `audit_log`.
@@ -21,6 +21,7 @@ export const SECURITY_ALERT_REASONS = [
   'owner_removal_requested',
   'owner_removal_cancelled',
   'owner_removed',
+  'agent_access_suspended',
 ] as const;
 export const SecurityAlertReasonSchema = z.enum(SECURITY_ALERT_REASONS);
 export type SecurityAlertReason = z.infer<typeof SecurityAlertReasonSchema>;
@@ -92,6 +93,8 @@ export const SecurityAlertPayloadSchema = z.discriminatedUnion('reason', [
     platformAccountId: PlatformAccountIdSchema,
     platform: PlatformSchema,
   }),
+  /** Impera stopped a connected agent's access after a burst of gestures (ADR 0105): never the name he gave it. */
+  z.object({ reason: z.literal('agent_access_suspended'), ...actor, grantId: McpGrantIdSchema }),
 ]);
 export type SecurityAlertPayload = z.infer<typeof SecurityAlertPayloadSchema>;
 

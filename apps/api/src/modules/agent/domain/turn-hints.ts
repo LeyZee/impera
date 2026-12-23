@@ -28,6 +28,7 @@ import {
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
   BOT_PROOF_HINT,
+  BOT_PROOF_REASSURE_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
   TELLS_FANTASY_HINT,
@@ -43,7 +44,7 @@ import {
   PREPARE_SALE_HINT,
   GAUGE_HINT,
   NO_FREE_FINISH_HINT,
-  HAGGLE_HINT,
+  HAGGLE_HINTS,
   AFTERGLOW_HINTS,
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   HE_CAME_EARLY_HINT,
@@ -184,8 +185,9 @@ export function occasionHintsOf(
     ? []
     : [
         // A proof demanded as a bot test: one short refusal, never the bot hint and the proof hint stacked.
+        // Reassured first, a new fan or a payer; the short refusal only when asked again or to a proven time-waster.
         ...(botProof
-          ? [BOT_PROOF_HINT]
+          ? [proof === 'relay' ? BOT_PROOF_REASSURE_HINT : BOT_PROOF_HINT]
           : brief.intent === 'asks_if_bot'
             ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
             : []),
@@ -314,7 +316,15 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(workHint === null ? [] : [workHint]),
     ...(facts.noSale ? [FREE_SEXTING_HINT] : []),
     ...(facts.backToSale ? [MEDIA_IS_HER_TRADE_HINT] : []),
-    ...(sexting.haggling ? [HAGGLE_HINT] : []),
+    ...(sexting.haggling
+      ? [
+          sexting.hagglesBefore === 0
+            ? HAGGLE_HINTS[0]
+            : sexting.hagglesBefore === 1
+              ? HAGGLE_HINTS[1]
+              : HAGGLE_HINTS[2],
+        ]
+      : []),
     ...(sexting.murmur ? [MURMUR_HINT] : []),
     ...(sexting.inPlay && register !== null
       ? [sexting.otherManWanted ? MOOD_KILLER_HINT : `${MOOD_KILLER_HINT}, ${MOOD_KILLER_OTHER_MAN_HINT}`]

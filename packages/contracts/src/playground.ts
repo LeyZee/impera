@@ -291,6 +291,8 @@ export const PlaygroundStateSchema = z.object({
    * shows it while the voice writes (a turn takes about 20 s). Absent otherwise.
    */
   reading: PlaygroundBriefSchema.exactOptional(),
+  /** True while an answer is being written: a screen whose request was cut asks again until it is there. */
+  isWriting: z.boolean().exactOptional(),
   /**
    * The persona the playground plays: its first name, and `played`, the creator's version chosen at the head of the
    * screen (recette PRO-21), active or not; `null` for the invented persona (`PLAYGROUND_PERSONA_PATH`, the demo's by

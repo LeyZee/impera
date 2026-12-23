@@ -5418,14 +5418,11 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(PACK_SOURCE, never),
       );
+      // First haggle: playful (Charles 23/12); the sulk rather than an insult comes when he keeps at it.
       await draftComposer.compose({ ...says('tu me la fais gratuite ?'), scriptRun: running });
-      expect(
-        hints(seen).some(
-          (hint) =>
-            hint.startsWith('il marchande') &&
-            hint.endsWith('plutôt bouder, chouiner ou une pique détournée sur son ego qu’une insulte'),
-        ),
-      ).toBe(true);
+      expect(hints(seen).some((hint) => hint.startsWith('il marchande') && hint.includes('joueuse'))).toBe(
+        true,
+      );
     });
   });
 

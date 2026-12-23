@@ -16,9 +16,14 @@ export function createReminderSource(adminDb: Database): ReminderSource {
     reminderOf: (taskId) =>
       withAdmin(adminDb, async (tx) => {
         const [row] = await tx
-          .select({ task: tasks, timeZone: schema.creators.timezone })
+          .select({
+            task: tasks,
+            timeZone: schema.creators.timezone,
+            byAgent: schema.creatorSuggestions.byAgent,
+          })
           .from(tasks)
           .innerJoin(schema.creators, eq(schema.creators.id, tasks.creatorId))
+          .leftJoin(schema.creatorSuggestions, eq(schema.creatorSuggestions.id, tasks.suggestionId))
           .where(and(eq(tasks.id, taskId), sql`${tasks.archivedAt} is null`));
         if (row === undefined) return null;
         const accounts = await tx
@@ -33,6 +38,7 @@ export function createReminderSource(adminDb: Database): ReminderSource {
           .orderBy(schema.user.id);
         return {
           task: taskOf(row.task),
+          byAgent: row.byAgent === true,
           timeZone: row.timeZone,
           accounts: accounts.map((account) => account.id),
         };

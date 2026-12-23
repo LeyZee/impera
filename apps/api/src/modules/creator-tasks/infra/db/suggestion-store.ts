@@ -169,7 +169,7 @@ function momentOf(columns: {
 /** `withTenantMember` for the owner and an active manager; a chatter is refused before any read. */
 export function createDrizzleSuggestionStore(db: Database): AgencySuggestionStore {
   return {
-    create: (creatorId, userId, body, now, check) =>
+    create: (creatorId, userId, body, now, check, byAgent) =>
       withTenantMember(db, creatorId, userId, async (tx, scope) => {
         if (!readsTeam(scope)) throw new SuggestionForbidden();
         const zone = await zoneOf(tx, creatorId);
@@ -238,6 +238,7 @@ export function createDrizzleSuggestionStore(db: Database): AgencySuggestionStor
             // Parsed with the body on its way in (docs/architecture/jsonb.md).
             reelBrief: body.reelBrief,
             createdBy: userId,
+            byAgent,
           })
           // An id already used for another creator, which her RLS hides: a conflict, never a 500.
           .onConflictDoNothing()

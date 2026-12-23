@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cameBeforeFinale,
   haggles,
+  hagglesBefore,
   insistsForMore,
   mentionsOtherWoman,
   isBareMurmur,
@@ -105,5 +106,24 @@ describe('wantsMadeForHim (Charles 27/11)', () => {
     expect(wantsMadeForHim('Mmh t’es trop bonne')).toBe(false);
     expect(wantsMadeForHim('On parle d’autre chose ?')).toBe(false);
     expect(wantsMadeForHim('Je camoufle rien')).toBe(false);
+  });
+});
+
+describe('hagglesBefore', () => {
+  const start = new Date('2030-01-01T20:00:00Z');
+  const at = (minutes: number): Date => new Date(start.getTime() + minutes * 60_000);
+  it('counts his haggles since her script started, before her last answer only', () => {
+    const history = [
+      { from: 'fan' as const, text: 'tu me la fais gratuite ?', at: at(-10) },
+      { from: 'creator' as const, text: 'non mon cœur', at: at(-9) },
+      { from: 'fan' as const, text: 'allez une petite réduc', at: at(1) },
+      { from: 'creator' as const, text: 'nope', at: at(2) },
+      { from: 'fan' as const, text: 'c’est trop cher', at: at(3) },
+      { from: 'creator' as const, text: 'toujours pas', at: at(4) },
+      { from: 'fan' as const, text: 'gratos stp', at: at(5) },
+    ];
+    expect(hagglesBefore(history, start)).toBe(2);
+    expect(hagglesBefore(history.slice(0, 4), start)).toBe(1);
+    expect(hagglesBefore([{ from: 'fan', text: 'j’adore', at: at(1) }], start)).toBe(0);
   });
 });
