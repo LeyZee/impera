@@ -13,7 +13,6 @@ import {
   flagError,
   flagsSummary,
   attentionTone,
-  isBlocking,
   sheetSummary,
   switchDetail,
   switchTone,
@@ -36,12 +35,6 @@ describe('the fan’s limits', () => {
     expect(euros(4990)).toBe('49,90\u00a0€');
     expect(euros(1250)).toBe('12,50\u00a0€');
     expect(euros(5000)).toBe('50\u00a0€');
-  });
-
-  it('stops the agent only when it forbids writing or selling', () => {
-    expect(isBlocking({ fragile: true, noExplicit: true, spendingLimitMinor: 0 })).toBe(false);
-    expect(isBlocking({ doNotContact: true })).toBe(true);
-    expect(isBlocking({ salesFrozen: { reason: 'distress', since: '2026-10-23T10:00:00.000Z' } })).toBe(true);
   });
 
   it('colours a fan’s states by one rule: red to stop writing or a strong suspicion, amber for a doubt or frozen sales (IA-06, ADR 0178)', () => {

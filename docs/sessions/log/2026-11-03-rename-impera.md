@@ -1,6 +1,6 @@
 # 2026-11-03 — Renommer Nirvana en Impera : la PR mécanique (ADR 0062) — done
 
-Fait : `scripts/rename-impera.mjs` (idempotent, testé par `scripts/rename-impera.test.mjs`) a tourné sur `main` à jour (e0b0f08), pendant le gel convenu avec le coordinateur. Il a modifié 1 056 fichiers et en a renommé 6 (`brand/nirvana-*.svg`, `apps/web/public/nirvana-mark.svg`), puis a régénéré `pnpm-lock.yaml` et passé Prettier.
+Fait : le script rename-impera.mjs (idempotent, avec ses tests ; retiré du dépôt le 23/12/2026) a tourné sur `main` à jour (e0b0f08), pendant le gel convenu avec le coordinateur. Il a modifié 1 056 fichiers et en a renommé 6 (`brand/nirvana-*.svg`, `apps/web/public/nirvana-mark.svg`), puis a régénéré `pnpm-lock.yaml` et passé Prettier.
 
 Ajouts faits à la main, dans la même PR :
 

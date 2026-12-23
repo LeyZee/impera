@@ -6,7 +6,6 @@ import {
   MinuteRangeSchema,
   nextFollowUpAllowed,
   nextReplyOpening,
-  nightAt,
   followUpQuietAt,
   replyOpenAt,
   replyOpenedAt,
@@ -32,13 +31,11 @@ const SUGGESTED = withSlots(...SUGGESTED_REPLY_SLOTS);
 const paris = (iso: string): Date => new Date(`${iso}+01:00`);
 
 describe('agent hours (P3-14)', () => {
-  it('keeps today’s behaviour without a setting: always open, quiet 23:00–9:00, night 22:00–7:00', () => {
+  it('keeps today’s behaviour without a setting: always open, quiet 23:00–9:00', () => {
     expect(AgentHoursSchema.parse(DEFAULT_AGENT_HOURS)).toEqual(DEFAULT_AGENT_HOURS);
     expect(replyOpenAt(DEFAULT_AGENT_HOURS, PARIS, paris('2026-10-27T03:00:00'))).toBe(true);
     expect(followUpQuietAt(DEFAULT_AGENT_HOURS, PARIS, paris('2026-10-27T23:00:00'))).toBe(true);
     expect(followUpQuietAt(DEFAULT_AGENT_HOURS, PARIS, paris('2026-10-27T09:00:00'))).toBe(false);
-    expect(nightAt(DEFAULT_AGENT_HOURS, PARIS, paris('2026-10-27T22:30:00'))).toBe(true);
-    expect(nightAt(DEFAULT_AGENT_HOURS, PARIS, paris('2026-10-27T07:00:00'))).toBe(false);
   });
 
   it('answers a message at 3:00 when her 9:00 slot opens, and at midnight at once', () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { CreatorIdSchema, PreparedScriptIdSchema, type Me } from '@impera/contracts';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,11 +8,11 @@ import {
   legacyCreatorsSearch,
   parseCreatorsSearch,
   rememberCreatorTab,
-  rememberedSheet,
   scriptSearch,
   sheetOf,
   sheetsFor,
   tabOf,
+  useRememberedSheet,
 } from './search';
 
 const member = (over: Pick<Me, 'role' | 'teamScope'>): Pick<Me, 'role' | 'teamScope'> => over;
@@ -203,10 +204,15 @@ describe('her sheet opens on Aperçu (« ok maquette fiche », 12/12)', () => {
   it('opens on Aperçu for whoever has it, whatever tab was left open, and the tab left for the others', () => {
     localStorage.clear();
     rememberCreatorTab('requests');
-    expect(rememberedSheet(owner)).toBe('overview');
-    expect(rememberedSheet(chatter)).toBeUndefined();
-    rememberCreatorTab('persona');
-    expect(rememberedSheet(chatter)).toBe('persona');
+    const { result: owners } = renderHook(() => useRememberedSheet(owner));
+    const { result: chatters } = renderHook(() => useRememberedSheet(chatter));
+    expect(owners.current).toBe('overview');
+    expect(chatters.current).toBeUndefined();
+    act(() => {
+      rememberCreatorTab('persona');
+    });
+    expect(owners.current).toBe('overview');
+    expect(chatters.current).toBe('persona');
   });
 });
 

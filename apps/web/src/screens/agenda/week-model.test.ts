@@ -4,14 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   aboutWords,
   dayWhen,
-  droppedOf,
   dueIn,
   dueWords,
   hasWeek,
   heldByWeek,
   leftToDrop,
   progressOf,
-  shootDaysWords,
   weekHeadline,
 } from './week-model';
 
@@ -65,23 +63,7 @@ describe('her week, as she reads it', () => {
     ).toEqual([{ need: 'reveal_story', asked: 7, received: 3 }]);
   });
 
-  it('says her week in three short words: her days, what arrived, how long she has left', () => {
-    const day = (on: string) =>
-      HerShootDaySchema.parse({
-        suggestionId: '0192f3a0-0000-7000-8000-000000000301',
-        taskId: null,
-        state: 'suggested',
-        day: on,
-        items: [],
-      });
-    expect(shootDaysWords([day('2026-11-25')])).toBe('mer. 25');
-    expect(shootDaysWords([day('2026-11-25'), day('2026-11-28')])).toBe('mer. 25 et sam. 28');
-    expect(
-      droppedOf([
-        { need: 'feed_shoot', asked: 2, received: 5 },
-        { need: 'reveal_story', asked: 7, received: 3 },
-      ]),
-    ).toEqual({ done: 5, total: 9 });
+  it('says how far her shooting day is, and how long she has left', () => {
     expect(dayWhen('2026-11-25', '2026-11-25')).toBe('Aujourd’hui');
     expect(dayWhen('2026-11-26', '2026-11-25')).toBe('Demain');
     expect(dayWhen('2026-11-28', '2026-11-25')).toBe('Dans 3 jours');
