@@ -35,6 +35,12 @@
       "outputs": [],
       "cache": false
     },
+    "@impera/api#test:e2e": {
+      "dependsOn": ["build", "@impera/web#build"],
+      "outputs": [],
+      "cache": false,
+      "passThroughEnv": ["IMPERA_TEST_PG_URL", "IMPERA_TEST_CHROME", "DOCKER_HOST", "TESTCONTAINERS_*"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

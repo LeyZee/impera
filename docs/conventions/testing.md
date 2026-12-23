@@ -9,7 +9,7 @@ Six couches, chacune avec un outil et un but. Une PR touche la couche qui corres
 | Intégration | Vitest + Testcontainers (Postgres) | Repositories, RLS, jobs Graphile, cas d'usage de bout en bout sur une base réelle | s | `pnpm test:integration` (Docker requis), CI |
 | Parcours | Vitest + Testcontainers, dans `apps/api/src/__tests__/journeys/` | Un parcours d'un rôle joué d'un seul tenant par HTTP, vraie base, vrai composeur de l'agent sur un faux LLM (`support/llm.ts`, `support/agent-journey.ts`), faux Reveal, horloge fixée : gardes de l'IA, vente jusqu'à Reveal, budget, quinzaine de paie, session du chatteur, journée de la modèle | s | avec l'intégration, CI |
 | Contrat connecteur | Vitest | La **même suite** tourne contre `FakeConnector`, `FakeReveal` (serveur mock) et, à la main, contre Reveal réel en lecture | s | CI (Fake) ; manuel (réel) |
-| E2E | Vitest, serveur réel sur un port (`apps/api/src/__tests__/e2e/`) ; Playwright pour le dashboard et l'extension est prévu, pas encore écrit | Un message de fan jusqu'au brouillon envoyé | min | `pnpm test:e2e`, CI |
+| E2E | Vitest, serveur réel sur un port, base réelle, worker, et le tableau de bord construit pour la production ouvert dans un vrai Chrome par `playwright-core` (`apps/api/src/__tests__/e2e/`) ; plateforme et modèles d'IA simulés, donc sans dépense ; l'extension n'y est pas | Un message de fan jusqu'au brouillon envoyé ; chaque écran ouvert par chaque rôle, sur PC et sur téléphone, sans erreur ni page vide ; les gestes du quotidien faits à l'écran (`shift-on-screen`) | min | `pnpm test:e2e`, CI |
 | Qualité IA | Exécuteur maison (`apps/api/src/scripts/evals.ts`) et juge LLM | Scénarios, rubriques, adversarial, régression de prompts et de modèles, sur le vrai chemin de l’agent | min, coûte des tokens | `pnpm evals` : sous-ensemble en CI chaque dimanche soir, et la nuit quand l'IA a changé sur `main` dans les dernières 24 heures (workflows `evals.yml` et `evals-nightly.yml`, sauté sans clé xAI) ; complet avant changement de persona/modèle |
 
 `pnpm check` est statique (typecheck, lint, format, knip, `check-repo`) et ne lance aucun test ; `pnpm test:all` enchaîne unitaire et intégration.
@@ -22,6 +22,8 @@ Six couches, chacune avec un outil et un but. Une PR touche la couche qui corres
 - Les fixtures sont inventées, courtes, nommées (`fixtures/fans.ts: theQuietFan`), avec des fabriques (`makeFan(overrides)`) plutôt que des objets copiés. Jamais de donnée réelle.
 - Les tests de politique et de gardes couvrent systématiquement : le cas nominal, le cas limite, le cas adversarial.
 - Un test d'écran déclare `// @vitest-environment jsdom` en tête de fichier (le reste d'`apps/web` tourne sous Node), cherche par rôle et par nom accessible comme le ferait un lecteur d'écran, et ne remplace que ce que jsdom n'a pas (`matchMedia`, `ResizeObserver`, `scrollTo`).
+- Une page ajoutée au routeur du tableau de bord entre dans `SCREENS` de `e2e/screens.e2e.test.ts` (ou dans `NOT_SCREENS`, avec sa raison) : le test échoue sinon. Les tests e2e prennent le Chrome de la machine ; `IMPERA_TEST_CHROME` donne le chemin d'un autre. Ils lisent `apps/web/dist` : `pnpm test:e2e` le construit d'abord.
+- Un test ne garde pas en vie un code que l'application n'appelle plus : une fonction exportée que seuls ses tests utilisent part avec eux, sauf si elle attend une fonction décidée.
 - Un test flaky est corrigé ou supprimé dans la journée, jamais mis en `retry`.
 
 ## FakeReveal

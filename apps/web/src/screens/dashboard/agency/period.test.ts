@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   againstText,
-  canConclude,
   conclusionWait,
   CONCLUDE_MIN_REGISTER_DAYS,
   CONCLUDE_MIN_SALES,
@@ -169,13 +168,13 @@ describe('no conclusion on too few sales (ADR 0092 § 5)', () => {
 
   it('concludes only with enough sales and enough days of register, both', () => {
     const week = { from: '2026-11-10', to: '2026-11-16', registerSince: '2026-09-01' };
-    expect(canConclude(read({ ...week, sales: CONCLUDE_MIN_SALES }))).toBe(true);
-    expect(canConclude(read({ ...week, sales: CONCLUDE_MIN_SALES - 1 }))).toBe(false);
+    expect(conclusionWait(read({ ...week, sales: CONCLUDE_MIN_SALES }))).toBeNull();
+    expect(conclusionWait(read({ ...week, sales: CONCLUDE_MIN_SALES - 1 }))).not.toBeNull();
     const young = { ...week, registerSince: '2026-11-11', sales: CONCLUDE_MIN_SALES * 10 };
     expect(registerDays(read(young))).toBe(CONCLUDE_MIN_REGISTER_DAYS - 1);
-    expect(canConclude(read(young))).toBe(false);
+    expect(conclusionWait(read(young))).not.toBeNull();
     // A single day never holds enough days of register, however many sales.
-    expect(canConclude(read({ ...week, from: TODAY, sales: CONCLUDE_MIN_SALES * 10 }))).toBe(false);
+    expect(conclusionWait(read({ ...week, from: TODAY, sales: CONCLUDE_MIN_SALES * 10 }))).not.toBeNull();
   });
 
   it('says why: too little hindsight first, then too few sales', () => {
