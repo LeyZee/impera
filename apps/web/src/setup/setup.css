@@ -36,7 +36,7 @@
   inset-block: 0;
   inset-inline-start: 0;
   border-radius: inherit;
-  background: var(--nv-success);
+  background: var(--nv-ink-muted);
   transition: inline-size var(--nv-dur-slow) var(--nv-ease-out);
 }
 .su-list {
@@ -180,9 +180,6 @@
 }
 .su-slim .su-count {
   margin: 0;
-}
-.su-slim .su-meter__fill {
-  background: var(--nv-ink-muted);
 }
 .su-slim__go {
   color: var(--nv-ink-faint);

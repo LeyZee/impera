@@ -130,7 +130,7 @@ function renderPage(user: Me, initial = `/paie/objectifs?quinzaine=${NOV1}`): vo
 const valueOf = (element: HTMLElement): string => (element instanceof HTMLInputElement ? element.value : '');
 
 const ticks = (): string[] =>
-  [...document.querySelectorAll('.py-ticks li')].map(
+  [...document.querySelectorAll('.py-goal__tiers li')].map(
     (one) => `${text(one)}${one.getAttribute('data-reached') === 'true' ? ' (atteint)' : ''}`,
   );
 
@@ -210,22 +210,20 @@ afterEach(() => {
 });
 
 describe('Paie › Objectifs', () => {
-  it('shows where the team is on its goal and where its pace leads, each tier on the gauge, then the tiers in force', async () => {
+  it('shows where the team is on its goal and where its pace leads, its tiers, then the tiers in force and each chatter’s way to the next one', async () => {
     renderPage(OWNER);
-    expect(await screen.findByRole('heading', { name: /de net pour l’équipe$/u })).toBeTruthy();
-    expect(text(screen.getByRole('heading', { name: /de net pour l’équipe$/u }))).toBe(
-      '1 500,00 € de net pour l’équipe',
-    );
-    expect(text(document.querySelector('.py-goal__value'))).toBe('500,00 € 33 % à ce jour');
-    expect(text(document.querySelector('.py-goal__top .py-quiet'))).toBe(
+    await screen.findByText(/^Encore/u);
+    expect(text(document.querySelector('.py-goal__value'))).toBe('Encore 1 000,00 €');
+    expect(screen.getByRole('img', { name: /^33\s% de l’objectif à ce jour$/u })).toBeTruthy();
+    expect(text(screen.getByText(/de net sur/u))).toBe('500,00 € de net sur 1 500,00 €');
+    expect(text(screen.getByText(/^prévu le/u))).toBe(
       'prévu le dimanche 15 novembre : 1 500,00 €, 100 %, +25,00 € par chatteur',
     );
-    expect(document.querySelector('.nv-gauge')?.className).toBe('nv-gauge nv-gauge--neon');
     expect(ticks()).toEqual(['80 %+10 €', '100 %+25 €']);
     expect(text(screen.getByText(/^Posé le/u))).toBe('Posé le vendredi 30 octobre à 18 h par Charles.');
 
-    expect(text(screen.getByRole('heading', { name: /^En vigueur/u }))).toBe(
-      'En vigueur depuis la quinzaine du 1er au 15 octobre',
+    expect(text(screen.getByText(/^En vigueur/u))).toContain(
+      'En vigueur depuis la quinzaine du 1er au 15 octobre. ',
     );
     expect([...document.querySelectorAll('.py-tier')].map((one) => text(one))).toEqual([
       'Bronze+10,00 €à 500,00 € de net',
@@ -356,8 +354,20 @@ describe('Paie › Objectifs', () => {
 
   it('lets the owner set a goal no more once its period’s 3rd day is gone', async () => {
     renderPage(OWNER);
-    expect(await screen.findByRole('heading', { name: /de net pour l’équipe$/u })).toBeTruthy();
+    await screen.findByText(/de net sur/u);
     expect(screen.queryByRole('button', { name: 'Changer' })).toBeNull();
+  });
+
+  it('measures everyone on one scale, the best first, each tier at the same place on every line', async () => {
+    renderPage(OWNER);
+    const list = await screen.findByRole('list', { name: 'Où en est chacun' });
+    const lines = within(list).getAllByRole('listitem');
+    expect(lines.map((line) => line.querySelector('.py-each__who')?.textContent)).toEqual(['Théo', 'Basile']);
+    const marks = lines.map((line) =>
+      [...line.querySelectorAll<HTMLElement>('.nv-meter__mark')].map((mark) => mark.getAttribute('style')),
+    );
+    expect(marks[0]).toHaveLength(TIERS.tiers.length);
+    expect(marks[1]).toEqual(marks[0]);
   });
 
   it('freezes a closed period’s goal as the statements reached it, and says so', async () => {
@@ -365,10 +375,8 @@ describe('Paie › Objectifs', () => {
     expect(text(await screen.findByText(/^Close le/u))).toBe(
       'Close le lundi 2 novembre à 9 h 41 : l’objectif de cette quinzaine ne change plus.',
     );
-    expect(text(document.querySelector('.py-goal__value'))).toBe('1 275,00 € 85 % atteint');
-    expect(text(document.querySelector('.py-goal__top .py-quiet'))).toBe(
-      'palier 80 % : +10,00 € par chatteur',
-    );
+    expect(text(document.querySelector('.py-goal__value'))).toBe('225,00 € ont manqué');
+    expect(screen.getByRole('img', { name: /^85\s% de l’objectif atteint$/u })).toBeTruthy();
     expect(ticks()).toEqual(['80 %+10 € (atteint)', '100 %+25 €']);
     expect(screen.queryByRole('button', { name: 'Changer' })).toBeNull();
   });

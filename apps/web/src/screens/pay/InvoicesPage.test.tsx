@@ -216,9 +216,9 @@ describe('Paie › Factures', () => {
 
     const dues = panelOf('Échéances proches ou passées');
     const soon = rowIn(dues, BASILE_SOON.number);
-    expect(within(soon).getByText('Bientôt due').className).toBe('rp-chip rp-chip--warn');
+    expect(within(soon).getByText('Bientôt due').dataset['tone']).toBe('warn');
     const late = rowIn(dues, THEO_LATE.number);
-    expect(within(late).getByText('En retard').className).toBe('rp-chip iv-chip--danger');
+    expect(within(late).getByText('En retard').dataset['tone']).toBe('danger');
     // Pastilles only: the chip says the due date, never a coloured edge on the row.
     expect([soon.dataset['due'], late.dataset['due']]).toEqual([undefined, undefined]);
     expect(within(late).getByRole('link', { name: 'Voir le relevé' }).getAttribute('href')).toBe(
@@ -229,7 +229,8 @@ describe('Paie › Factures', () => {
     await waitFor(() => {
       expect(screen.getByRole('group', { name: 'Quinzaine' }).textContent).toContain('16 – 31 octobre 2026');
     });
-    const documents = panelOf('Documents de la quinzaine');
+    // What is already above is not listed twice.
+    const documents = panelOf('Les autres documents de la quinzaine');
     await waitFor(() => rowIn(documents, THEO_CREDIT.number));
     expect(reads).toContain(`?period=${OCT2}`);
     const credit = rowIn(documents, THEO_CREDIT.number);

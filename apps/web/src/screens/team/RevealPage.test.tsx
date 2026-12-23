@@ -230,14 +230,16 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
       }),
     });
     renderPage();
-    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal à confirmer' });
+    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal reconnus' });
     expect(within(toConfirm).getByText('Même e-mail')).toBeTruthy();
-    expect(screen.getByText('2 nouveaux chatteurs sur Reveal')).toBeTruthy();
+    // A ticked bot sits in the closed fold: the count says it.
+    expect(screen.getByText('2 cochés, dont 1 dans « Bots et comptes écartés »')).toBeTruthy();
     // The invitation is one row at a time: no box to tick, a button instead.
-    expect(within(toConfirm).queryByRole('checkbox', { name: 'Confirmer Nora Test' })).toBeNull();
-    expect(within(toConfirm).getByRole('button', { name: 'Inviter Nora Test' })).toBeTruthy();
+    const unnamed = screen.getByRole('list', { name: 'Comptes de Reveal sans nom' });
+    expect(within(unnamed).queryByRole('checkbox', { name: 'Confirmer Nora Test' })).toBeNull();
+    expect(within(unnamed).getByRole('button', { name: 'Inviter Nora Test' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer la sélection (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Relier les 2 cochés' }));
     await waitFor(() => {
       expect(screen.getByText('Ce compte n’est plus dans la liste de la plateforme.')).toBeTruthy();
     });
@@ -302,7 +304,7 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
       [`GET ${BASE}`]: ok(overview([removed], { newCount: 0, removalCount: 0 })),
     });
     renderPage();
-    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal à confirmer' });
+    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal reconnus' });
     expect(within(toConfirm).getByText('Même e-mail · parti le 1er novembre 2026')).toBeTruthy();
     expect(within(toConfirm).getByText('Retiré de Reveal le 5 nov.')).toBeTruthy();
     expect(within(toConfirm).queryByRole('button', { name: 'Inviter Hugo Test' })).toBeNull();

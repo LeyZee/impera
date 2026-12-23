@@ -5,6 +5,8 @@ import { TROPHY_NAMES, TrophyBadge, type TrophyKind } from './TrophyBadge';
 import { useMemberTrophyCase } from './api';
 import './rewards.css';
 
+import { Fold } from '@/shell/Fold';
+
 const isTrophy = (kind: string): kind is TrophyKind => kind in TROPHY_NAMES;
 
 const plural = (count: number, one: string, many: string): string => (count > 1 ? many : one);
@@ -29,8 +31,7 @@ export function MemberGameBlock({ memberId, name }: { memberId: string; name: st
   ).size;
   const { level } = trophyCase;
   return (
-    <section className="tm-block nv-enter rw-member" style={{ '--nv-i': 5 }} aria-label="Jeu">
-      <h3 className="nv-h3">Jeu</h3>
+    <Fold title="Ses trophées" sum={`${String(earned.length)} sur ${String(trophies.length)}`}>
       <div className="rw-member__rank">
         <LevelInsignia rank={level?.rank ?? 1} earned={level !== null} size={56} />
         <div>
@@ -64,12 +65,6 @@ export function MemberGameBlock({ memberId, name }: { memberId: string; name: st
           </dd>
         </div>
       </dl>
-      <p className="rw-member__label">
-        Trophées{' '}
-        <span className="nv-num">
-          {earned.length} sur {trophies.length}
-        </span>
-      </p>
       {earned.length === 0 ? (
         <p className="tm-muted rw-member__none">Aucun trophée pour l’instant.</p>
       ) : (
@@ -85,6 +80,6 @@ export function MemberGameBlock({ memberId, name }: { memberId: string; name: st
         </ul>
       )}
       <p className="tm-hint rw-member__foot">En lecture seule. Rien ici ne touche la paie de {name}.</p>
-    </section>
+    </Fold>
   );
 }

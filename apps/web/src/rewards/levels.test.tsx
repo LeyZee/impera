@@ -230,13 +230,14 @@ describe('MemberGameBlock (ADR 0104 § 20)', () => {
     expect(screen.getByText('Première vente')).toBeTruthy();
     expect(screen.queryByText('Record du jour')).toBeNull();
     // The rank comes first, then the two figures, then the trophies, the latest first (Charles, 16/11).
-    const block = document.querySelector('.rw-member');
+    const block = document.querySelector('details');
     const order = ['.rw-member__rank', '.rw-member__facts', '.rw-member__trophies'].map((selector) =>
       [...(block?.querySelectorAll('*') ?? [])].indexOf(block?.querySelector(selector) ?? document.body),
     );
     expect(order).toEqual(order.toSorted((a, b) => a - b));
     expect(order.every((at) => at >= 0)).toBe(true);
-    expect(block?.querySelector('.rw-member__label')?.textContent).toBe('Trophées 2 sur 3');
+    // Counted on the line itself, before it is opened.
+    expect(block?.querySelector('summary')?.textContent).toBe('Ses trophées2 sur 3');
     expect(
       [...(block?.querySelectorAll('.rw-member__trophies li > span') ?? [])].map((one) => one.textContent),
     ).toEqual(['Série de 5', 'Première vente']);
