@@ -1,6 +1,6 @@
 # 0106. Le Dashboard de l'agence sépare le chiffre d'affaires, le net, la part de la créatrice et celle de l'agence, et estime la TVA des virements
 
-Statut : accepted (« ok 0106 » de Charles le 13/11/2026, 0 h 52, fil « Afficher parts modèle, agence et TVA » ; numéro attribué par le coordinateur). Amendée : § 10 à § 14 (« ok phrases 0106 », 13/11/2026, 1 h 11, même fil), qui remplacent « une encre en quatre pas » du § 5. Avenant du 17/11/2026 au § 10 (part de l'agence au bleu du logo, courbes selon la tendance, barres des sortes de vente en cyan : décisions de Charles des 17 et 19/11/2026). Avenant du 11/12/2026 (couleurs de sens : courbes en encre, une vraie couleur par source, bleu de l'agence en Jour).
+Statut : accepted (« ok 0106 » de Charles le 13/11/2026, 0 h 52, fil « Afficher parts modèle, agence et TVA » ; numéro attribué par le coordinateur). Amendée : § 10 à § 14 (« ok phrases 0106 », 13/11/2026, 1 h 11, même fil), qui remplacent « une encre en quatre pas » du § 5. Avenant du 17/11/2026 au § 10 (part de l'agence au bleu du logo, courbes selon la tendance, barres des sortes de vente en cyan : décisions de Charles des 17 et 19/11/2026). Avenant du 11/12/2026 (couleurs de sens : courbes en encre, une vraie couleur par source, bleu de l'agence en Jour). Avenant du 23/12/2026 (teintes des sources pour les anneaux du Dashboard, liens de paiement à part).
 Date : 2026-11-13
 Précise : l'ADR 0078 (insights de l'agence lus dans le registre des ventes) et l'ADR 0054 § 2 (sur Reveal, la part de la créatrice est le chiffre de Reveal). Ne remplace rien.
 
@@ -68,6 +68,14 @@ Audit des graphiques (06/12/2026) puis planche « couleurs de sens et survol uni
    Trois paires restent proches et ne vont jamais dans un même graphique : tips et part de la créatrice, tips et Lyah, Mass DM et part de l'agence.
 3. **La part de l'agence en Jour passe du marine du logo (#001A33) à un vrai bleu.** Le marine se lisait comme l'encre du chiffre d'affaires (écart 11). La Nuit garde son bleu.
 4. **Un sens, une couleur, sur tous les graphiques** : alias `--nv-mean-*` (chiffre d'affaires, part de la créatrice, part de l'agence, Lyah, équipe en gris, fans et abonnés, autres). Un graphique neuf choisit un sens, jamais « la série 3 ». Les statuts ne servent jamais de série, et le néon ne se pose jamais sur une donnée. La carte des heures passe à l'encre : son violet se lisait comme Lyah.
+
+## Avenant du 23/12/2026 : les sources en anneau
+
+Maquette du Dashboard validée par Charles le 23/12/2026 (« ok maquette »). Elle remplace les teintes du point 2 de l'avenant du 11/12 ; le reste de cet avenant tient.
+
+1. **Teintes** : PPV en magenta, abonnements en cyan, tips en indigo, Mass DM en or, liens de paiement en mauve pâle, « Autres » en gris. En anneau, chaque part touche deux voisines : deux voisines restent distinctes pour un daltonien (8 au moins au validateur dataviz, Nuit et Jour), en plus des écarts de 15 déjà exigés entre toutes les sources et face aux statuts, au néon et à l'encre.
+2. **Les liens de paiement sortent de « Autres ventes »** (`--nv-kind-5`) : c'est une vente à part entière, que le repli cachait.
+3. **« D'où vient l'argent » et « Où va l'argent » sont deux anneaux.** La barre empilée disparaît. La légende porte tous les montants : l'anneau ne dit rien de plus que ce qui se lit sans la main.
 
 ## Conséquences
 

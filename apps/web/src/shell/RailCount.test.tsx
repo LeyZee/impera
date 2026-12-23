@@ -63,10 +63,13 @@ describe('the count of a tab of the rail (ADR 0134 § 8)', () => {
     expect(document.querySelector('.nv-rail__count')).toBeNull();
   });
 
-  it('counts the statements to validate on Paie, and nothing on a tab that has no queue', () => {
+  it('marks the statements to validate on Paie with a dot, its count in words, and nothing on a tab without a queue', () => {
     read.statements = 2;
     show(<RailCount section="/paie" />);
-    expect(screen.getByText('2').getAttribute('title')).toBe('2 relevés à valider');
+    // One figure in the menu, the fans who wait (« ok maquette », 23/12).
+    expect(screen.queryByText('2')).toBeNull();
+    expect(screen.getByTitle('2 relevés à valider')).toBeTruthy();
+    expect(screen.getByText(', 2 relevés à valider').className).toBe('sr-only');
     cleanup();
     show(<RailCount section="/creatrices" />);
     expect(document.body.textContent).toBe('');

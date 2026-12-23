@@ -163,7 +163,7 @@ describe.each<Theme>(['dark', 'light'])('%s theme', (theme) => {
     },
   );
 
-  const SOURCES = ['kind-1', 'kind-2', 'kind-3', 'kind-4', 'series-other'];
+  const SOURCES = ['kind-1', 'kind-2', 'kind-3', 'kind-4', 'kind-5', 'series-other'];
 
   it('the sources of money (and « Autres ») are told apart: 15 at least between any two', () => {
     for (const [index, one] of SOURCES.entries()) {
@@ -175,7 +175,7 @@ describe.each<Theme>(['dark', 'light'])('%s theme', (theme) => {
     }
   });
 
-  it.each(['kind-1', 'kind-2', 'kind-3', 'kind-4'])(
+  it.each(['kind-1', 'kind-2', 'kind-3', 'kind-4', 'kind-5'])(
     '%s, a source of money, never reads as a state, the neon or the ink',
     (kind) => {
       for (const state of ['warning', 'success', 'switch-on', 'danger', 'neon', 'data-1']) {
@@ -184,7 +184,7 @@ describe.each<Theme>(['dark', 'light'])('%s theme', (theme) => {
     },
   );
 
-  it.each(['kind-1', 'kind-3', 'kind-4', 'series-other'])(
+  it.each(['kind-1', 'kind-2', 'kind-3', 'kind-4', 'kind-5', 'series-other'])(
     '%s, a source of money, stands out from void',
     (kind) => {
       expect(contrast(token(theme, kind), ground.void)).toBeGreaterThanOrEqual(AA_NON_TEXT);

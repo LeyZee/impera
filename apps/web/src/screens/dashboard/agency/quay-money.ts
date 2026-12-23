@@ -79,6 +79,14 @@ export function againstWords(insights: AgencyInsights): string | null {
   return `${wholeEuros(Math.abs(gap))} de ${gap > 0 ? 'plus' : 'moins'} ${whom}`;
 }
 
+/** « novembre à la même date », « le 22 déc., journée entière »: what the period is read against, after « sur ». */
+export function versusName({ span, from, previousFrom, previousTo }: AgencyInsights): string {
+  const name = named(span.unit, previousFrom, previousTo, span.today);
+  if (span.unit === 'month') return `${name}${span.partial ? ' à la même date' : ''}`;
+  if (previousFrom === previousTo) return `le ${name}${from === span.today ? ', journée entière' : ''}`;
+  return `la période du ${spanText(previousFrom, previousFrom, span.today)} au ${spanText(previousTo, previousTo, span.today)}`;
+}
+
 /** Today's own sales when the period runs to today over several days; null otherwise, the figure already says it. */
 export function todayOf(insights: AgencyInsights): number | null {
   const last = insights.days.at(-1);
