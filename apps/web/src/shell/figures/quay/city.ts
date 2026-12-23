@@ -68,8 +68,66 @@ function seeded(seed: number): () => number {
 
 const channel = (from: number, spread: number): string => String(Math.trunc(from + spread));
 
-/** Where Lyah's window stands on the quay. */
-export const lyahWindowAt = (width: number): number => Math.round(width * 0.865);
+interface House {
+  readonly x: number;
+  readonly width: number;
+  /** From the shore to its cornice. */
+  readonly height: number;
+  /** Which gable and which shade, 0 to 1. */
+  readonly kind: number;
+  readonly columns: number;
+  /** One chance a pane, row after row from the top: what lights it. */
+  readonly panes: readonly number[];
+  /** It has a window lit in red on the quay. */
+  readonly lit: boolean;
+}
+
+const PANES_FROM = 9;
+const PANES_TO = 20;
+const PANE_ROW = 13;
+
+function housesOf(width: number): House[] {
+  const next = seeded(77);
+  const houses: House[] = [];
+  let x = -8;
+  while (x < width) {
+    const wide = 26 + next() * 22;
+    const height = 34 + next() * 46;
+    const kind = next();
+    const columns = wide > 36 ? 3 : 2;
+    const rows = Math.max(0, Math.ceil((height - PANES_FROM - PANES_TO) / PANE_ROW));
+    const panes = Array.from({ length: rows * columns }, next);
+    const lit = next() > 0.42;
+    if (lit) next();
+    houses.push({ x, width: wide, height, kind, columns, panes, lit });
+    x += wide + (next() > 0.85 ? 10 : 1);
+  }
+  return houses;
+}
+
+const LYAH_WINDOW = 25;
+/** A house wide enough to hold her window between its walls. */
+const LYAH_HOUSE = 34;
+
+/** The house that holds Lyah's window: the nearest to her place on the quay, whole in the picture. */
+function lyahHouse(width: number): House | undefined {
+  const place = width * 0.88;
+  const away = (house: House): number => Math.abs(house.x + house.width / 2 - place);
+  return housesOf(width)
+    .filter((house) => house.width >= LYAH_HOUSE && house.x + house.width <= width)
+    .reduce<House | undefined>(
+      (best, house) => (best === undefined || away(house) < away(best) ? house : best),
+      undefined,
+    );
+}
+
+/** The left edge of Lyah's window, in the middle of its house. */
+export function lyahWindowAt(width: number): number {
+  const house = lyahHouse(width);
+  return house === undefined
+    ? Math.round(width * 0.865)
+    : Math.round(house.x + (house.width - LYAH_WINDOW) / 2);
+}
 
 function trace(ink: Ink, points: QuayCityDrawing['now']): void {
   ink.beginPath();
@@ -84,13 +142,10 @@ function trace(ink: Ink, points: QuayCityDrawing['now']): void {
   });
 }
 
-function drawHouses(ink: Ink, width: number, shore: number, night: boolean): void {
-  const next = seeded(77);
-  let x = -8;
-  while (x < width) {
-    const w = 26 + next() * 22;
-    const y = shore - (34 + next() * 46);
-    const kind = next();
+/** `hers` is the house of Lyah's window, which takes the place of its red one. */
+function drawHouses(ink: Ink, width: number, shore: number, night: boolean, hers: number | null): void {
+  for (const { x, width: w, height, kind, columns, panes, lit } of housesOf(width)) {
+    const y = shore - height;
     ink.fillStyle = night
       ? `rgba(${channel(14, kind * 8)},4,${channel(11, kind * 6)},.94)`
       : `rgba(${channel(214, -kind * 16)},${channel(142, -kind * 16)},${channel(152, -kind * 12)},.5)`;
@@ -117,15 +172,13 @@ function drawHouses(ink: Ink, width: number, shore: number, night: boolean): voi
     ink.lineTo(x + w, shore);
     ink.fill();
 
-    const columns = w > 36 ? 3 : 2;
     const pane = w / (columns * 2 + 1);
-    for (let row = y + 9; row < shore - 20; row += 13)
-      for (let i = 0; i < columns; i += 1) {
-        ink.fillStyle = paneColour(next(), night);
-        ink.fillRect(x + pane * (1 + i * 2), row, pane, 7);
-      }
-    if (next() > 0.42) {
-      next();
+    panes.forEach((chance, i) => {
+      ink.fillStyle = paneColour(chance, night);
+      const row = Math.floor(i / columns);
+      ink.fillRect(x + pane * (1 + (i % columns) * 2), y + PANES_FROM + row * PANE_ROW, pane, 7);
+    });
+    if (lit && x !== hers) {
       const left = x + w * 0.24;
       const wide = w * 0.52;
       if (night) {
@@ -140,7 +193,6 @@ function drawHouses(ink: Ink, width: number, shore: number, night: boolean): voi
       ink.fillStyle = night ? 'rgba(20,4,12,.8)' : 'rgba(255,255,255,.6)';
       ink.fillRect(left + wide / 2 - 0.7, shore - 15, 1.4, 13);
     }
-    x += w + (next() > 0.85 ? 10 : 1);
   }
 }
 
@@ -151,7 +203,12 @@ function paneColour(chance: number, night: boolean): string {
 }
 
 /** All that stands above the water but what moves; `reach` is how far the light has run along the tube, 0 to 1. */
-function drawSky(ink: Ink, { width, shape, drawing }: CityPicture, night: boolean, reach: number): void {
+function drawSky(
+  ink: Ink,
+  { width, shape, drawing, lyah }: CityPicture,
+  night: boolean,
+  reach: number,
+): void {
   const { shore } = shape;
   const colour = night ? NIGHT : DAY;
   ink.clearRect(0, 0, width, shore);
@@ -161,7 +218,7 @@ function drawSky(ink: Ink, { width, shape, drawing }: CityPicture, night: boolea
   });
   ink.fillStyle = air;
   ink.fillRect(0, 0, width, shore);
-  drawHouses(ink, width, shore, night);
+  drawHouses(ink, width, shore, night, lyah === null ? null : (lyahHouse(width)?.x ?? null));
 
   ink.lineCap = 'round';
   ink.lineJoin = 'round';
@@ -253,7 +310,7 @@ function drawLyahWindow(ink: Ink, width: number, shore: number, night: boolean, 
   }
   if (on) ink.fillStyle = night ? '#c9a8ff' : '#6a45d6';
   else ink.fillStyle = night ? '#1d1422' : '#b98f9f';
-  ink.fillRect(x, y, 25, 17);
+  ink.fillRect(x, y, LYAH_WINDOW, 17);
   const edge = on ? 1 : 0.5;
   ink.strokeStyle = night ? `rgba(185,162,255,${String(edge)})` : `rgba(91,52,201,${String(edge)})`;
   ink.lineWidth = 1;

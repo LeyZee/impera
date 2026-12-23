@@ -7,7 +7,7 @@
   gap: var(--nv-card-gap);
 }
 @media (min-width: 1025px) {
-  .ovw > .nv-page__head {
+  .ovw > .nv-page__head:has(> .nv-page__guides:not([open])) {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .ovw .nv-page__guides:not([open]) {
@@ -513,8 +513,8 @@
 .cnl-dig__body {
   padding: var(--nv-space-2) 0 var(--nv-space-5);
 }
-/* The card is the plate: what a fold holds has none of its own. */
-.cnl-dig__body > .nv-plate {
+/* The card is the plate: what a fold holds has none of its own, however deep. */
+.cnl-dig__body .nv-plate {
   padding-inline: 0;
   border: 0;
   background: none;
@@ -524,7 +524,7 @@
 @media (min-width: 721px) and (max-width: 1200px) {
   /* The title keeps its row: the period's controls, too wide beside it, take the one under. */
   .ovw > .nv-page__head {
-    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--nv-space-3);
   }
   .ovw > .nv-page__head > .nv-page__actions {
     grid-row: 2;
@@ -536,6 +536,7 @@
   /* The ring over its legend: two cards side by side leave no room for both. */
   .cnl-pair .cnl-money {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: var(--nv-space-4) 0;
   }
   .cnl-tiles {
@@ -626,6 +627,10 @@
   );
   opacity: 0;
   pointer-events: none;
+}
+/* A plate inside another is flat: the light is the outer card's. */
+.ovw .nv-plate .nv-plate::before {
+  display: none;
 }
 @media (hover: hover) {
   .ovw .nv-plate:hover {

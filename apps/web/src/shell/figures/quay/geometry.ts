@@ -75,8 +75,8 @@ export interface QuayCityDrawing {
 
 /** How far above the water the lowest step stands. */
 const CITY_FLOOR = 26;
-/** The objective's ring stands whole inside the picture. */
-const GOAL_INSET = 40;
+/** The objective's ring ends on the margin of the words over it, on a computer and on a phone. */
+const GOAL_INSET = { wide: 38, phone: 22 } as const;
 
 /** The running total over the city: from the left edge to now, the objective hung at the period's end. */
 export function quayCityDrawing(
@@ -113,7 +113,7 @@ export function quayCityDrawing(
     points,
     now: [start, ...points],
     before: behind.some((value) => value > 0) ? [start, ...place(behind)] : [],
-    goal: ahead ? { x: width - GOAL_INSET, y: yOf(aim) } : null,
+    goal: ahead ? { x: width - GOAL_INSET[width < QUAY_PHONE ? 'phone' : 'wide'], y: yOf(aim) } : null,
     passed: passedAt < 0 ? null : (points[passedAt] ?? null),
     lit: totals.some((value) => value > 0),
   };

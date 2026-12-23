@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { lyahWindowAt } from './city';
 import { QUAY_CITIES, QUAY_SHAPES, quayCityDrawing, quayDrawing, quayStreaks } from './geometry';
 
 const shape = QUAY_SHAPES.wide;
@@ -82,5 +83,15 @@ describe('quayCityDrawing (« ok maquette », 23/12)', () => {
       before: [],
       goal: null,
     });
+  });
+});
+
+describe('Lyah’s window', () => {
+  it('stands whole in the picture at every width, on the quay’s right side', () => {
+    for (let width = 320; width <= 1600; width += 40) {
+      const left = lyahWindowAt(width);
+      expect(left).toBeGreaterThan(width * 0.6);
+      expect(left + 25).toBeLessThanOrEqual(width);
+    }
   });
 });

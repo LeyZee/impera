@@ -73,7 +73,8 @@ export function AgencyPage({
 }): JSX.Element {
   const tip = useFloatingTip();
   const page = useRef<HTMLDivElement>(null);
-  useHandLight(page, '.nv-plate');
+  // The outer card alone: a plate inside another has no light of its own.
+  useHandLight(page, '.nv-plate:not(.nv-plate .nv-plate)');
   const client = useQueryClient();
   // The followed creator's Dashboard also carries what is the agency's (the day's AI budget, the stuck jobs), and
   // says when there is no creator yet: then the screen leads to Créatrices, never to empty charts.

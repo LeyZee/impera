@@ -130,7 +130,7 @@
 }
 .quay__goal {
   position: absolute;
-  right: 28px;
+  right: var(--nv-space-8);
   translate: 0 calc(-100% - 12px);
   font-size: var(--nv-text-footnote);
   font-weight: 500;
@@ -346,6 +346,9 @@
 @media (max-width: 720px) {
   .quay__words {
     padding: var(--nv-space-4) var(--nv-space-4) 0;
+  }
+  .quay__goal {
+    right: var(--nv-space-4);
   }
   .quay__foot {
     padding-inline: var(--nv-space-4);
