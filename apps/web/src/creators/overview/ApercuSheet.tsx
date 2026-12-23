@@ -67,20 +67,25 @@ import { Failure } from '@/shell/states';
 
 /**
  * Aperçu, the first tab of her sheet and the one page of a creator (« Oui, une seule page », « Ok maquette », Charles,
- * 21/12; ADR 0200): what her Dashboard and her sheet said twice, said here once. Her month over the water, what waits on her, four
+ * 21/12; ADR 0200): what her Dashboard and her sheet said twice, said here once. Her month as one lit curve, what waits on her, four
  * figures, then Lyah, who answers her fans and her week; every analysis folded on the line that answers it; her « Mise
  * en route » at the foot, the owner's. Nothing new is read: the register, her card of the list, Messages, her planning.
  */
 export function ApercuSheet({
   creator,
   isOwner,
+  day = null,
 }: {
   creator: CreatorSummary;
   isOwner: boolean;
+  /** The day she opens on; the month running today without one. */
+  day?: string | null;
 }): JSX.Element {
   const now = useNow();
   const tip = useFloatingTip();
-  const [selection, setSelection] = useState<AgencySelection>(DEFAULT_SELECTION);
+  const [selection, setSelection] = useState<AgencySelection>(
+    day === null ? DEFAULT_SELECTION : { unit: 'day', at: day },
+  );
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [settingUp, setSettingUp] = useState(false);
   const overview = useCreatorsOverview();

@@ -131,16 +131,22 @@ export function isChore(line: InboxLine): boolean {
 
 /**
  * The list cut for the eye (« ok maquette », Charles 23/12): the first line in large, alone; every other urgent one
- * right under it, never behind a tap; the rest folded, the paperwork last. Nothing is dropped, only folded.
+ * right under it, never behind a tap; the rest folded, the paperwork last. Nothing is dropped, only folded. `led`:
+ * another card already gives the first thing to do, so none is in large here.
  */
-export function inboxFold(lines: readonly InboxLine[]): {
+export function inboxFold(
+  lines: readonly InboxLine[],
+  led = false,
+): {
   readonly lead: InboxLine | null;
   readonly urgent: readonly InboxLine[];
   readonly more: readonly InboxLine[];
   readonly chores: readonly InboxLine[];
 } {
   const chores = lines.filter(isChore);
-  const [lead = null, ...rest] = lines.filter((line) => !isChore(line));
+  const kept = lines.filter((line) => !isChore(line));
+  const lead = led ? null : (kept[0] ?? null);
+  const rest = lead === null ? kept : kept.slice(1);
   return {
     lead,
     urgent: rest.filter((line) => line.level === 'urgent'),

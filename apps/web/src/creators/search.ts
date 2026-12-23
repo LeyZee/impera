@@ -7,6 +7,8 @@ import {
 } from '@impera/contracts';
 import { useSyncExternalStore } from 'react';
 
+import { isDay } from '@/screens/dashboard/agency/period';
+
 /**
  * The tab of a creator's sheet, the view inside it and the creator picked, in the address
  * (`?onglet=contenu&vue=coffre&creatrice=<id>`), so that a link, a reload or a step back lands on the same view of the
@@ -37,6 +39,8 @@ export interface CreatorsSearch {
    * longer lists shows the folders. Kept by nothing else: a tab or a creator changed leaves it out.
    */
   readonly dossier?: string;
+  /** The day Aperçu opens on (`jour`, « Ton point du matin »); without it, the month running today. */
+  readonly jour?: string;
   /**
    * The script in preparation open in Scripts (`script`, its id), so that a reload or a step back lands on it (PRO1-06);
    * one the list no longer holds shows the list. Kept by nothing else, like `dossier`.
@@ -243,6 +247,9 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
     folder.trim() !== '' &&
     folder.length <= FOLDER_ID_MAX
       ? { dossier: folder }
+      : {}),
+    ...((tab === undefined || tab === TAB_SLUGS.overview) && isDay(search['jour'])
+      ? { jour: search['jour'] }
       : {}),
     ...(tab === TAB_SLUGS.content && view === 'scripts' && script.success ? { script: script.data } : {}),
   };

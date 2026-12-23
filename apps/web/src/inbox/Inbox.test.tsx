@@ -81,11 +81,18 @@ function serve() {
   return fetchMock;
 }
 
-function show(opensTracking = false): void {
+function show(opensTracking = false, led: 'fans' | 'key' | null = null): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <Inbox forOwner={false} reviewsReports opensTracking={opensTracking} creators={[]} quiet={false} />
+      <Inbox
+        forOwner={false}
+        reviewsReports
+        opensTracking={opensTracking}
+        creators={[]}
+        quiet={false}
+        led={led}
+      />
     </QueryClientProvider>,
   );
 }
@@ -136,6 +143,19 @@ it('leads with the fans to answer, one button, the rest folded with its count (�
   expect(screen.queryByText('Une créatrice t’a écrit')).toBeNull();
   fireEvent.click(fold);
   expect(screen.getByText('Une créatrice t’a écrit')).toBeTruthy();
+});
+
+it('leaves the lead to the morning’s point: no second big button, its fans not said twice (Charles, 23/12)', async () => {
+  serve();
+  show(true, 'fans');
+  expect(await screen.findByRole('button', { name: '1 chose à voir, avant ce soir' })).toBeTruthy();
+  expect(screen.queryByText('Réponds à 2 fans')).toBeNull();
+  expect(document.querySelector('.nv-btn--neon')).toBeNull();
+  cleanup();
+  // The point asks for something else: the fans stay in sight, as a line.
+  show(true, 'key');
+  expect(await screen.findByText('Réponds à 2 fans')).toBeTruthy();
+  expect(document.querySelector('.nv-btn--neon')).toBeNull();
 });
 
 it('folds all but the first thing to do, the paperwork last under its name, in one tap', async () => {

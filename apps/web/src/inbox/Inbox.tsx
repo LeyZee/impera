@@ -16,6 +16,7 @@ import {
 } from './model';
 import './inbox.css';
 
+import type { Gesture } from '@/morning-brief/view';
 import { useNow } from '@/scheduling/useNow';
 import { MessagesTodo } from '@/screens/dashboard/MessagesTodo';
 import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
@@ -28,7 +29,8 @@ import { Icon } from '@/shell/Icon';
 /**
  * « À toi » (ADR 0188, lot 1): one list in place of « Ils t'attendent », « À faire » and « Elle n'a pas encore
  * répondu », the first thing to do in large with its one gesture, every urgent one in sight, the rest folded (« ok
- * maquette », Charles 23/12). A queue of fans that could not be read says so, never « nobody waits ». « Plus tard » on any line but an urgent one.
+ * maquette », Charles 23/12). A queue of fans that could not be read says so, never « nobody waits ».
+ * « Plus tard » on any line but an urgent one.
  */
 export function Inbox({
   forOwner,
@@ -36,6 +38,7 @@ export function Inbox({
   opensTracking,
   creators,
   quiet,
+  led = null,
 }: {
   forOwner: boolean;
   reviewsReports: boolean;
@@ -43,6 +46,11 @@ export function Inbox({
   creators: readonly CreatorSummary[];
   /** The page already says the server is down, above: no second failure here. */
   quiet: boolean;
+  /**
+   * What the morning's point already asks for, just above: nothing is in large here then, and the fans it sends to
+   * answer are not said twice. Every other urgent line stays in sight.
+   */
+  led?: Gesture['kind'] | null;
 }): JSX.Element | null {
   const now = useNow();
   const [all, setAll] = useState(false);
@@ -60,19 +68,19 @@ export function Inbox({
       endsSoon: decisions.some((one) => dueOf(one.decision.expiresAt, now).soon),
     },
   });
-  const shown = shownLines(lines, snoozes, now);
+  const shown = shownLines(lines, snoozes, now).filter((line) => led !== 'fans' || line.kind !== 'fans');
   const unread = waiting.unread && !quiet;
-  const aside = lines.filter((line) => !shown.includes(line));
+  const aside = lines.filter((line) => line.level !== 'urgent' && !shown.includes(line));
   // While a line is aside, its foot stays, alone if need be: « Les remettre » before its time (Design, 11/12).
   if (shown.length === 0 && aside.length === 0 && !unread)
     // Said of the fans alone, and only once their queue is read: another list still loading is never « nothing ».
-    return waiting.read && !quiet ? (
+    return waiting.read && !quiet && led === null ? (
       <Plate level={null}>
         <p className="inb__lead-title">Aucun fan ne t’attend</p>
       </Plate>
     ) : null;
 
-  const { lead, urgent, more, chores } = inboxFold(shown);
+  const { lead, urgent, more, chores } = inboxFold(shown, led !== null);
   const folded = [...more, ...chores];
   const line = (one: InboxLine): JSX.Element => (
     <Line key={one.key} line={one} canAnswer={forOwner} creators={creators} messages={written} />
@@ -97,7 +105,9 @@ export function Inbox({
               setAll((was) => !was);
             }}
           >
-            <span className="nv-num">{all ? 'Replier' : foldWords(folded, lead === null)}</span>
+            <span className="nv-num">
+              {all ? 'Replier' : foldWords(folded, lead === null && urgent.length === 0)}
+            </span>
             <Icon name="expand" />
           </button>
           {all ? (
