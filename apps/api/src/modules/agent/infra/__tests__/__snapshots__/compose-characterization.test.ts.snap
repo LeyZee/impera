@@ -8578,7 +8578,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
 }
 `;
 
-exports[`composeTurn, characterized (refactor compose-split) > sexting goes too fast, age unknown 1`] = `
+exports[`composeTurn, characterized (refactor compose-split) > sexting with an age he never gave: she follows (Charles 23/12) 1`] = `
 {
   "brainInputs": [
     {
@@ -8672,8 +8672,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
     "model": "grok-4.7",
     "sexualTurn": true,
     "sexualization": {
-      "kind": "steer_back",
-      "reason": "age_unconfirmed",
+      "kind": "free",
     },
     "violations": [],
     "voiceBrief": {
@@ -8684,10 +8683,11 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
       "factsProposed": [],
       "intent": "sexting",
       "kycMissing": [],
-      "replyBrief": "Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.",
+      "replyBrief": "Lui demander sa journée.",
       "risks": [],
       "sentiment": "aroused",
       "toneHints": [
+        "elle lui a posé une question à son dernier message : pas de question cette fois, une réaction, une taquinerie ou un peu d’elle",
         "pas de bruits de plaisir écrits à ce stade",
         "jamais crue hors de l’action : un peu chaude, joueuse, frivole, suggestive",
       ],
@@ -8701,10 +8701,11 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "factsProposed": [],
         "intent": "sexting",
         "kycMissing": [],
-        "replyBrief": "Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.",
+        "replyBrief": "Lui demander sa journée.",
         "risks": [],
         "sentiment": "aroused",
         "toneHints": [
+          "elle lui a posé une question à son dernier message : pas de question cette fois, une réaction, une taquinerie ou un peu d’elle",
           "pas de bruits de plaisir écrits à ce stade",
           "jamais crue hors de l’action : un peu chaude, joueuse, frivole, suggestive",
         ],
@@ -8767,10 +8768,11 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "factsProposed": [],
         "intent": "sexting",
         "kycMissing": [],
-        "replyBrief": "Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.",
+        "replyBrief": "Lui demander sa journée.",
         "risks": [],
         "sentiment": "aroused",
         "toneHints": [
+          "elle lui a posé une question à son dernier message : pas de question cette fois, une réaction, une taquinerie ou un peu d’elle",
           "pas de bruits de plaisir écrits à ce stade",
           "jamais crue hors de l’action : un peu chaude, joueuse, frivole, suggestive",
         ],

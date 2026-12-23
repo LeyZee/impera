@@ -111,7 +111,7 @@ export async function composeTurn(
   // Her voice shown, not described (audit du 03/12): a few of her exchanges of his moment, as his age allows.
   const pairs = pickExamplePairs(persona.examplePairs ?? [], {
     ...(brief !== undefined && { intent: brief.intent }),
-    explicitAllowed: decided.ageConfirmed && !decided.noExplicit && !care,
+    explicitAllowed: decided.ageClear && !decided.noExplicit && !care,
     language: prepared.voiceLanguage.reply,
     defaultLanguage: persona.spokenLanguages[0],
     guardSettings: persona.guardSettings,
@@ -161,7 +161,7 @@ export async function composeTurn(
       ownAccountsOpen,
       languages: guardLanguages(persona),
     },
-    checksExplicit: !(decided.ageConfirmed && !decided.noExplicit && !care),
+    checksExplicit: !(decided.ageClear && !decided.noExplicit && !care),
     sexualTurn: sexting.sexualTurn,
     veryExplicit: sexting.register === 'very_explicit',
     inPlay: sexting.inPlay,
@@ -177,12 +177,12 @@ export async function composeTurn(
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
     // answer (passe 2 du 26/11, conversation 21).
     checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
-    // Once she may follow him there, or he asks to see her with his age confirmed, she never closes the door she
+    // Once she may follow him there, or he asks to see her with no doubt on his age, she never closes the door she
     // opened (écarts vs vrais chatteurs, 03/12); her script's tension and her holding him back stay hers.
     checksDoor:
       (decided.sexualization?.kind === 'free' ||
         decided.sexualization?.kind === 'suggestive_only' ||
-        (brief?.intent === 'asks_for_media' && decided.ageConfirmed)) &&
+        (brief?.intent === 'asks_for_media' && decided.ageClear)) &&
       !care &&
       !slowsByRule &&
       sexting.running === null &&

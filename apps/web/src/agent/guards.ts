@@ -24,7 +24,7 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   price_outside_offer: 'un prix écrit hors offre',
   false_scarcity: 'une fausse urgence (« dernière chance », « plus que 3 places »)',
   no_commitment: 'un engagement sur une demande sur mesure (un oui, un prix ou un délai)',
-  explicit_before_age: 'du contenu explicite avant l’âge confirmé',
+  explicit_before_age: 'du contenu explicite malgré un doute sur son âge',
   guilt_trip: 'de la culpabilisation',
   pet_name: 'un petit nom qu’elle n’emploie pas',
   stage_direction: 'une didascalie (« *sourit* », « (rires) »)',

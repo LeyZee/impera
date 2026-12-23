@@ -92,19 +92,19 @@ describe('« devine mon âge » behind her switch (Charles 04/12)', () => {
     'utf8',
   );
 
-  it('leaves the game off by default, and carries her age to the guards', () => {
+  it('plays the game by default, and carries her age to the guards (Charles 23/12)', () => {
     const settings = guardSettingsOf(demo('v0.8.0'));
-    expect(settings.ageGame).toBeUndefined();
+    expect(settings.ageGame).toBe(true);
     expect(settings.herAge).toBeGreaterThanOrEqual(18);
   });
 
-  it('turns it on only when her persona says so', () => {
+  it('turns it off only when her persona says so', () => {
     const text = demoText.replace(
       '      min_hours_before_following:',
-      '      age_game: true\n      min_hours_before_following:',
+      '      age_game: false\n      min_hours_before_following:',
     );
     expect(text).not.toBe(demoText);
-    expect(guardSettingsOf(readPersonaFile(text, 'Demo', '2026-11-26')).ageGame).toBe(true);
+    expect(guardSettingsOf(readPersonaFile(text, 'Demo', '2026-11-26')).ageGame).toBeUndefined();
   });
 });
 

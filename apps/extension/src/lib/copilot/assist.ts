@@ -73,7 +73,7 @@ const BLOCK_WORDS: Readonly<Record<CopilotSaleBlock, string>> = {
   do_not_contact: 'Ne plus lui écrire',
   risk: 'Un risque bloque la vente',
   sales_frozen: 'Ventes gelées',
-  age_unconfirmed: 'Âge pas encore confirmé',
+  age_unconfirmed: 'Doute sur son âge',
   no_budget: 'Il a dit ne pas avoir d’argent',
   cooldown: 'Offre trop récente',
   after_purchase: 'Pause après achat',
@@ -257,7 +257,7 @@ const CONDITION_WORDS: Readonly<Record<SaleCondition, string>> = {
   cooldown: 'Une offre est trop récente',
   no_budget: 'Il a dit ne pas pouvoir payer',
   step_waiting: 'Une étape attend son achat',
-  age_unconfirmed: 'Son âge n’est pas encore confirmé',
+  age_unconfirmed: 'Un doute pèse sur son âge',
   fan_messages: 'Il faut encore des messages de lui',
   fan_asks_for_paid: 'Il demande du contenu lui-même',
 };
@@ -270,7 +270,7 @@ const MET_WORDS: Readonly<Record<SaleCondition, string>> = {
   cooldown: 'Pas d’offre trop récente',
   no_budget: 'Pas de frein d’argent connu',
   step_waiting: 'Pas d’offre en attente',
-  age_unconfirmed: 'Âge confirmé',
+  age_unconfirmed: 'Aucun doute sur son âge',
   fan_messages: 'Il a assez écrit',
   fan_asks_for_paid: 'Il demande du contenu lui-même',
 };
@@ -283,7 +283,7 @@ const MISSING_WORDS: Readonly<Record<SaleCondition, string>> = {
   cooldown: 'du temps depuis l’offre',
   no_budget: 'un budget',
   step_waiting: 'l’achat de l’étape',
-  age_unconfirmed: 'son âge confirmé',
+  age_unconfirmed: 'un âge hors de doute',
   fan_messages: 'des messages de lui',
   fan_asks_for_paid: 'sa demande',
 };

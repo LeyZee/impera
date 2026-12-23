@@ -66,6 +66,7 @@ const inputAt = (
   sexualization: {
     limits: { initiateAfterHours: 3, minHoursBeforeFollowing: 1, minDesireToOpen: 30 },
     ageConfirmed: true,
+    ageInDoubt: false,
     noExplicit: false,
   },
   desire: {
@@ -169,6 +170,7 @@ describe('her switch over his messages (méthode « Switch »)', () => {
         ...input,
         sexualization: {
           ageConfirmed: true,
+          ageInDoubt: false,
           noExplicit: false,
           limits: { ...limits, ...(switchPause !== undefined && { switchPause }) },
         },

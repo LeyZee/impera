@@ -55,12 +55,7 @@ export function ppvRelaunchDecision(moment: PpvRelaunchMoment): PpvRelaunchDecis
   if (!moment.automatic) return { kind: 'none', reason: 'not_automatic' };
   if (moment.afterSendHours === null) return { kind: 'none', reason: 'window_unset' };
   const { flags } = moment;
-  if (
-    flags.doNotContact === true ||
-    flags.salesFrozen !== undefined ||
-    flags.ageDisputed !== undefined ||
-    flags.ageConfirmedAt === undefined
-  ) {
+  if (flags.doNotContact === true || flags.salesFrozen !== undefined || flags.ageDisputed !== undefined) {
     return { kind: 'none', reason: 'fan_closed' };
   }
   if (moment.refusedSince) return { kind: 'none', reason: 'refused' };

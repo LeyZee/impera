@@ -1649,6 +1649,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           sexualization: {
             limits: withHer.sexualizationLimits,
             ageConfirmed: stop.flags?.ageConfirmedAt !== undefined || adultOnCard(input, stop.flags),
+            ageInDoubt: stop.flags?.ageDisputed !== undefined,
             noExplicit: stop.flags?.noExplicit === true,
           },
         }),

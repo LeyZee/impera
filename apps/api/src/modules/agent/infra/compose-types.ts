@@ -138,12 +138,15 @@ export interface ComposeTurnInput {
   /** He is a time-waster at this level (ADR 0135 § 7): one short bubble, busy and kind. Absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
   /**
-   * When she may go sexual (`sexualizationDecision`): her limits, and whether his age is confirmed. Absent, it is
-   * as if his age were unknown: she does not open it, and steers back a fan who does.
+   * When she may go sexual (`sexualizationDecision`): her limits, whether his age is confirmed and whether it is in
+   * doubt. An age he never gave blocks nothing (Charles 23/12/2026): only a doubt does (a weak signal or a real doubt,
+   * `ageDisputed`). Absent, it is as if his age were in doubt: she does not open it, and steers back a fan who does.
    */
   readonly sexualization?: {
     readonly limits: SexualizationLimits;
     readonly ageConfirmed: boolean;
+    /** His age in doubt (`ageDisputed`, a weak signal or a real doubt): neutral, nothing sexual, no sale. */
+    readonly ageInDoubt: boolean;
     /** A human's « rien d'explicite » for him. */
     readonly noExplicit: boolean;
   };

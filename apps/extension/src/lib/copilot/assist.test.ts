@@ -308,7 +308,7 @@ describe('the moment to sell (ADR 0141 § 4 bis)', () => {
     expect(conditionWords({ code: 'cooldown', met: true })).toBe('Pas d’offre trop récente');
     expect(conditionWords({ code: 'no_budget', met: true })).toBe('Pas de frein d’argent connu');
     expect(conditionWords({ code: 'step_waiting', met: true })).toBe('Pas d’offre en attente');
-    expect(conditionWords({ code: 'age_unconfirmed', met: true })).toBe('Âge confirmé');
+    expect(conditionWords({ code: 'age_unconfirmed', met: true })).toBe('Aucun doute sur son âge');
     expect(conditionWords({ code: 'fan_messages', met: true, remaining: null })).toBe('Il a assez écrit');
   });
 

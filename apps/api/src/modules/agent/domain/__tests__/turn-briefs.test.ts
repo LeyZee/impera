@@ -100,7 +100,8 @@ describe('the brief as code reshapes it', () => {
   it('asks a fan resumed his age by a detour when he goes too fast without it (fil Trous, 03/12)', () => {
     const steer = { kind: 'steer_back', reason: 'age_unconfirmed' } as const;
     expect(withinCursor(READ, steer, false, true).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed_resumed);
-    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('par détour');
+    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('jamais comme une inconnue');
+    expect(STEER_BACK_BRIEF.age_unconfirmed).toContain('sans lui demander son âge');
     expect(withinCursor(READ, steer, true, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
     const early = { kind: 'steer_back', reason: 'too_early' } as const;
     expect(withinCursor(READ, early, false, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);

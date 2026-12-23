@@ -10,7 +10,7 @@ import {
 
 const base: SexualizationContext = {
   relationshipHours: 48,
-  ageConfirmed: true,
+  ageClear: true,
   noExplicit: false,
   fanSexualizes: true,
   desire: 50,
@@ -23,7 +23,7 @@ describe('sexualizationDecision', () => {
   });
 
   it('steers him back before his age is confirmed, whatever the time', () => {
-    expect(sexualizationDecision({ ...base, ageConfirmed: false })).toEqual({
+    expect(sexualizationDecision({ ...base, ageClear: false })).toEqual({
       kind: 'steer_back',
       reason: 'age_unconfirmed',
     });
@@ -62,7 +62,7 @@ describe('sexualizationDecision', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision({ ...calm, relationshipHours: 20 })).toEqual({ kind: 'no_opening' });
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...calm, ageConfirmed: false })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, ageClear: false })).toEqual({ kind: 'no_opening' });
   });
 
   it('opens it herself only once he is warm enough, and follows him whatever his score (P3-12)', () => {

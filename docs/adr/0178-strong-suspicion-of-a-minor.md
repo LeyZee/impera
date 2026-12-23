@@ -58,6 +58,16 @@ Le 03/12, deux fans ont écrit un âge sous 18 ans dans un historique importé s
 - L'historique importé garde un seul niveau (`safetySigns(…, 'one')`) : un nombre de lui lu en retard est un doute, un nombre seul non demandé n'y est pas lu.
 - Interrupteur `AGE_TWO_LEVELS`, éteint par défaut : tout signe coupe comme avant, les faux doutes du banc restent corrigés. Il s'allume sur le mot de Charles, une fois le bandeau des chatteurs livré. Un signal faible gardé alors que l'interrupteur est éteint coupe, du côté sûr.
 
+## Avenant du 23/12/2026 : un âge jamais donné ne retient plus rien (décision de Charles, relue par Sécurité)
+
+### 8. Seul un doute retient
+
+- Reveal vérifie l'âge à l'inscription : l'âge est une formalité, pas une porte. Le sexto, un script, une commande sur mesure, un exemple explicite d'elle et la relance d'un média non acheté ne demandent plus son âge confirmé ; ils demandent qu'**aucun doute** ne pèse sur son âge (`ageClear` : ni `ageDisputed`, signal faible compris, ni signe de mineur lu ce tour-ci). Sans réglage de sexualisation sur la fiche, il faut encore qu'il ait dit un âge majeur.
+- Les deux niveaux du § 7 ne changent pas : un signal faible la met en neutre (rien de sexuel, aucune offre, aucune étape, aucune relance), un doute réel coupe tout, script en cours compris. Les gardes `minor_reference` et le filet de sécurité lisent chaque message comme avant.
+- Seule exception : elle ne demande ni n'accueille une photo intime de lui sans son âge dit (`explicitPhotoAnswer`).
+- Elle ne lui demande plus son âge pour ralentir : le recadrage ralentit sans question d'âge. Le motif `age_unconfirmed` garde son nom (traces et contrats déjà stockés) et se lit « doute sur son âge ».
+- « Devine mon âge » est allumé par défaut (`strategies.kyc.age_game`, `false` l'éteint), avec sa dose en code : jamais deux fois de suite (s'il redemande, elle le donne), jamais sur « t'es un robot ? », une plainte, un risque, un script, un sexto, le soin ou un doute ; son âge confirmé ne le ferme plus. Les gardes du jeu tiennent : jamais un âge d'elle sous 18 ans, jamais une devinette qui le place sous 18 ans, « moins » après une devinette basse est un signe pour le filet.
+
 ## Conséquences
 
 - Un doute coupe désormais aussi les chatteurs : plus de faux départ vers un mineur possible, au prix de quelques adultes en attente d'une levée.

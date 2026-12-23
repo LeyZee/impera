@@ -386,6 +386,7 @@ async function runTurn(
       sexualization: {
         limits: persona.sexualizationLimits,
         ageConfirmed: situation.age_confirmed,
+        ageInDoubt: false,
         noExplicit: false,
       },
       // His score as stored just before; no clock per message here, so his reply speed is not measured.
