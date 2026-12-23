@@ -856,6 +856,13 @@ button.sc-duty__one:active {
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-muted);
 }
+.sc-zone {
+  margin: 0;
+  padding-inline: var(--nv-plate-pad);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-muted);
+}
 .sc-legend__one {
   display: inline-flex;
   align-items: center;

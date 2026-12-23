@@ -84,14 +84,6 @@
     transform var(--nv-dur-base) var(--nv-ease-spring);
   animation: shares-in var(--nv-dur-data) var(--nv-ease-out) both;
 }
-.shares__part:first-child {
-  border-start-start-radius: var(--nv-radius-control);
-  border-end-start-radius: var(--nv-radius-control);
-}
-.shares__part:last-child {
-  border-start-end-radius: var(--nv-radius-control);
-  border-end-end-radius: var(--nv-radius-control);
-}
 .shares.is-lit .shares__part {
   opacity: 0.35;
 }

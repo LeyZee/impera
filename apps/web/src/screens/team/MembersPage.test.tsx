@@ -1108,9 +1108,9 @@ describe('a link from the sheet', () => {
     expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
   });
 
-  it('keeps the hint on a narrower screen: nothing opens by itself (GES-21)', async () => {
+  it('opens nothing by itself on a phone, where the sheet takes the list’s place (GES-21)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: !query.includes('1280px'),
+      matches: !query.includes('900px'),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));

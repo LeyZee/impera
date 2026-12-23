@@ -8,7 +8,7 @@
   gap: var(--nv-space-4);
   padding: var(--nv-space-3) var(--nv-space-2);
 }
-.ans-group__title {
+.ans-group > .ans-group__title {
   display: flex;
   align-items: baseline;
   gap: var(--nv-space-2);

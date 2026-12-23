@@ -1,5 +1,5 @@
 import type { TeamMember, TeamPlatformRemoval } from '@impera/contracts';
-import { useState, useSyncExternalStore, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { AddMemberPanel } from './AddMemberPanel';
 import { MemberSheet } from './MemberSheet';
@@ -23,25 +23,7 @@ import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
-
-/** Wide enough for the list and a member's sheet side by side with room to spare: the first member opens there. */
-const WIDE = '(min-width: 1280px)';
-
-function subscribeWide(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => undefined;
-  const query = window.matchMedia(WIDE);
-  // An old engine, or a stand-in, without the listener: read once, never followed.
-  if (typeof query.addEventListener !== 'function') return () => undefined;
-  query.addEventListener('change', onChange);
-  return () => {
-    query.removeEventListener('change', onChange);
-  };
-}
-
-const isWide = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches;
-
-/** Whether the screen is wide (1280 px and more), kept up to date as the window changes. */
-const useWide = (): boolean => useSyncExternalStore(subscribeWide, isWide, () => false);
+import { useBesideList } from '@/shell/useBesideList';
 
 /**
  * Équipe › Membres (EQ-01, ADR 0024): the agency's chatters and managers in one list, searched by name, each with
@@ -90,7 +72,7 @@ export function MembersPage({
   const onlyGone = searching && lists.current.length === 0 && lists.gone.length > 0;
   // Nothing chosen on a wide screen: the first member of the list opens rather than a column that says « nothing »
   // (recette visuelle 16/11, GES-21). The address stays the list's; closing that sheet leaves the column to its hint.
-  const wide = useWide();
+  const wide = useBesideList();
   const [dismissed, setDismissed] = useState(false);
   const first = selected === null && wide && !dismissed ? (lists.current[0] ?? null) : null;
   const open = all.find((member) => member.id === selected) ?? first;

@@ -1032,6 +1032,16 @@
     min-height: 44px;
     align-items: center;
   }
+  /* No box to tick: the face starts the line there too. */
+  .rva-row:has(> .rv-tick-space) {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .rva-row > .rv-tick-space {
+    display: none;
+  }
+  .rva-row:has(> .rv-tick-space) > .sf-imp__who {
+    grid-column: 2 / -1;
+  }
   /* A row that invites carries two buttons: they go under the menu, at the right. */
   .rv-inviting > .sf-imp__act {
     grid-column: 1 / -1;

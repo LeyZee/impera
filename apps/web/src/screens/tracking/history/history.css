@@ -50,7 +50,7 @@
   min-height: 44px;
   padding: var(--nv-space-2) var(--nv-space-1) 0 var(--nv-space-3);
 }
-.hi-head__title {
+.hi-head > .hi-head__title {
   color: var(--nv-ink);
 }
 .hi-head__title span {

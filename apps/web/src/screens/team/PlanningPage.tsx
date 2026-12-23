@@ -453,7 +453,7 @@ export function PlanningPage({
             />
           )}
           {agency === null ? null : (
-            <p className="sc-legend">
+            <p className="sc-zone">
               À l’heure {zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}
             </p>
           )}
