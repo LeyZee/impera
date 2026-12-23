@@ -5,3 +5,5 @@ Décisions : aucune ADR.
 Découvertes : aucune.
 Candidats à suppression : aucun.
 Vérifié : pnpm check ✓, vitest llm ✓ (193), agent + playground ✓ (3 082).
+
+Ajout (même jour, choix de Charles) : la garde `price_outside_offer` laisse passer un montant écrit dans la réplique de la banque d'objections choisie pour ce tour, quand Lyah le dit dans la même tournure (mêmes nombres, au moins 4 mots dont 70 % pris dans la réplique) ; sur-mesure, accord (« ok 50 € ») et phrase courte restent coupés. `GuardContext.bankSumSentences`, rempli par `compose` depuis la réplique choisie. Tests : `guard-bank-sums.test.ts` (phrases inventées), agent + playground ✓ (3 093), pnpm check ✓.

@@ -81,6 +81,9 @@ export function priceOutsideOffer(
     return false;
   const offered = amount !== undefined && amount === context.allowedPriceMinor;
   if (AGREEMENT_WORDS.test(sentence)) return !offered;
+  // A sum of the bank reply picked for his objection, said in the same turn of phrase (Charles 23/12): « si je faisais
+  // escort, je serais à 200 € ? ». Read after a made-to-measure and an agreement, which stay cut.
+  if (saidAsBankReply(sentence, context.bankSumSentences ?? [])) return false;
   // A bubble of a sum alone (« 15 euros »), or a sum right after he asked a price, is a price of hers (Sécurité).
   const priced =
     SALE_WORDS.test(sentence) ||
@@ -89,6 +92,48 @@ export function priceOutsideOffer(
     context.fanAskedPrice === true;
   if (!priced) return false;
   return !offered && !(amount !== undefined && (context.fanAmountsMinor ?? []).includes(amount));
+}
+
+// A sentence of hers needs this many words to be read as a bank sentence, and this share of them found in it.
+const BANK_SENTENCE_MIN_WORDS = 4;
+const BANK_SENTENCE_SHARE = 0.7;
+
+function wordsOf(sentence: string): string[] {
+  return sentence.split(/[^\p{L}\d']+/u).filter((word) => word.length >= 3 && !/\d/.test(word));
+}
+
+function digitRunsOf(sentence: string): string[] {
+  return [...sentence.matchAll(/\d+/g)].map((run) => run[0]).sort();
+}
+
+/**
+ * Whether her sentence says a bank sentence again: every number of hers written in it, and most of her words found in
+ * it. Her words alone never pass a sum: a short sentence (« 200 € et je viens ») is never read as one.
+ */
+function saidAsBankReply(sentence: string, bankSentences: readonly string[]): boolean {
+  const words = wordsOf(sentence);
+  if (words.length < BANK_SENTENCE_MIN_WORDS) return false;
+  const digits = digitRunsOf(sentence);
+  return bankSentences.some((bank) => {
+    const bankDigits = digitRunsOf(bank);
+    if (!digits.every((run) => bankDigits.includes(run))) return false;
+    const bankWords = new Set(wordsOf(bank));
+    return words.filter((word) => bankWords.has(word)).length / words.length >= BANK_SENTENCE_SHARE;
+  });
+}
+
+/**
+ * The sentences of a bank reply that write a sum, normalised: what `GuardContext.bankSumSentences` holds. A reply's
+ * bubbles are split on « / », as the screen writes them.
+ */
+export function bankSumSentencesOf(reply: string): string[] {
+  const text = normalise(reply);
+  const sentences = text
+    .split(/[.!?\n/]+/u)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => /\d/.test(sentence));
+  // Her bubbles are also read joined, as the fan reads them: the whole reply, its bubbles joined, is one more.
+  return sentences.length === 0 ? [] : [...sentences, text.replaceAll('/', ' ')];
 }
 
 /** The sums a text names, in minor units: what he wrote, for `GuardContext.fanAmountsMinor`. */
