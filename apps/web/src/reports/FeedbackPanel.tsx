@@ -15,6 +15,8 @@ import {
 } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   DRAFT_REASON_WORDS,
   FEEDBACK_ERRORS,
@@ -32,6 +34,7 @@ import { clockAt, dayMonth, dayOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Steps } from '@/shell/figures/figures';
 import { Failure } from '@/shell/states';
+
 import '@/scheduling/exchanges.css';
 
 const TEXT_MAX = 1000;
@@ -220,11 +223,7 @@ function Sent({
   );
 }
 
-const CHECK = (
-  <svg className="rp-option-check" viewBox="0 0 16 16" aria-hidden="true">
-    <path d="m3.5 8.5 3 3 6-7" />
-  </svg>
-);
+const CHECK = <Icon name="done" className="rp-option-check" />;
 
 /** One choice of a closed list, the planning's `sc-option` with its tick. */
 function Choice({

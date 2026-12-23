@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { EditMemberPanel, RatePanel, StatusPanel } from './EditMember';
 import { ShareLink } from './ShareLink';
 import { addNote, useNotes, useRates, useTimeZoneChanges } from './api';
@@ -105,9 +107,7 @@ export function MemberSheet({
           <StatusPill member={member} />
         </div>
         <button type="button" className="tm-close" aria-label="Fermer la fiche" onClick={onClose}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
+          <Icon name="close" />
         </button>
       </header>
 

@@ -7,6 +7,8 @@ import {
 } from '@impera/contracts';
 import { useCallback, useRef, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { setMyAvailability, useMyAvailability, useRefreshPlanning, type Refusal } from '@/scheduling/api';
 import {
@@ -283,9 +285,7 @@ export function AvailabilityPanel({
                           remove(draft.key);
                         }}
                       >
-                        <svg viewBox="0 0 16 16" aria-hidden="true">
-                          <path d="m4 4 8 8M12 4l-8 8" />
-                        </svg>
+                        <Icon name="close" />
                       </button>
                     </div>
                   ))}

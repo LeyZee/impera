@@ -5,6 +5,8 @@ packages:
 
 # Security fixes for transitive dev dependencies (security.md §5). Remove an entry once the parent ships the fix.
 overrides:
+  # WXT uses linkedom through css-select and htmlparser2. Remove once both require domutils >=4.1.0.
+  domutils: 4.1.0
   # eslint-plugin-boundaries pins handlebars 4.7.9 (GHSA-8r5x-fm3f-whwj, GHSA-p8wg-vrv2-v86f, ...). 4.7.10 is a patch release.
   handlebars: 4.7.10
   # Fastify's validator takes fast-uri 3 and 4 (GHSA-333x-w4r6-6crp and its siblings); both fixes are of 19/10/2026,
@@ -56,11 +58,6 @@ auditConfig:
     # braces (via micromatch, in eslint-plugin-boundaries and knip): no patched version exists. Denial of service
     # on deeply nested brace patterns; only our own lint and knip globs reach it, never untrusted input.
     - GHSA-vfj7-8cjw-p6xm
-    # domutils (via wxt > linkedom, extension build only): the fix is in domutils 4.1, but htmlparser2 10 still asks
-    # for domutils 3. Denial of service on huge documents; only our own extension HTML reaches it at build time.
-    # Remove once wxt's linkedom takes htmlparser2 12 (domutils 4.1+).
-    - GHSA-42h4-gpjh-8xhf
-    - GHSA-67qx-9g9r-35qr
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.
