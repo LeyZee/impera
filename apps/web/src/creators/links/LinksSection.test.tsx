@@ -42,20 +42,34 @@ const OLD = {
   attached: false,
 };
 
+const NOW = new Date('2026-11-26T15:20:00Z');
+const hour = (linkId: string, hoursAgo: number, clicks: number, robots = 0) => ({
+  linkId,
+  hour: new Date(Date.parse('2026-11-26T15:00:00Z') - hoursAgo * 3_600_000).toISOString(),
+  pageviews: clicks * 2,
+  clicks,
+  robots,
+  closed: hoursAgo > 0,
+});
+
 interface Write {
   readonly method: string;
   readonly path: string;
   readonly body: unknown;
 }
 
-function serve(links: unknown[], answer: (write: Write) => Response = () => new Response('{}')): Write[] {
+function serve(
+  links: unknown[],
+  answer: (write: Write) => Response = () => new Response('{}'),
+  hours: unknown[] = [],
+): Write[] {
   const writes: Write[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string, init?: RequestInit) => {
       const path = new URL(input, 'http://localhost').pathname;
       if (init?.method === undefined || init.method === 'GET')
-        return Promise.resolve(new Response(JSON.stringify({ links })));
+        return Promise.resolve(new Response(JSON.stringify(path.endsWith('/hours') ? { hours } : { links })));
       const body: unknown = JSON.parse(typeof init.body === 'string' ? init.body : 'null');
       const write = { method: init.method, path, body };
       writes.push(write);
@@ -68,7 +82,7 @@ function serve(links: unknown[], answer: (write: Write) => Response = () => new 
 function renderSection(canEdit = true): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <LinksSection creatorId={CREATOR} creatorName="Nora" canEdit={canEdit} />
+      <LinksSection creatorId={CREATOR} creatorName="Nora" canEdit={canEdit} now={NOW} />
     </QueryClientProvider>,
   );
 }
@@ -93,15 +107,46 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
     const list = await screen.findByRole('list', { name: 'Liens de redirection' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0] ?? list).getByText('Story du jour', { selector: '.nv-tag' })).toBeDefined();
-    expect(within(rows[1] ?? list).getByText('Endroit à renseigner')).toBeDefined();
+    // Neither is counted yet: by name. The place is not said twice when the link already bears its name.
+    expect(rows.map((row) => row.querySelector('.lk-row')?.textContent)).toEqual([
+      'Ancien lienEndroit à renseigner',
+      'Story du jour',
+    ]);
     expect(screen.queryByRole('button', { name: /Retirer|Supprimer/u })).toBeNull();
   });
 
-  it('switches a link off with the rest of it unchanged', async () => {
+  it('answers with the clicks of the day against the day before, then ranks her links by them', async () => {
+    const canal = { ...STORY, id: OLD.id, name: 'Canal', placement: 'telegram_channel', attached: true };
+    serve([{ ...STORY, attached: true }, canal], undefined, [
+      hour(STORY.id, 30, 4),
+      hour(STORY.id, 2, 3, 1),
+      hour(canal.id, 1, 5),
+    ]);
+    renderSection();
+    expect(await screen.findByText(/sur la veille/u)).toBeDefined();
+    expect(screen.getByText('+100 %')).toBeDefined();
+    expect(screen.getByRole('group', { name: /^Clics heure par heure sur 24 h/u })).toBeDefined();
+    const rows = within(screen.getByRole('list', { name: 'Liens de redirection' })).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'CanalCanal Telegram5 clics',
+      'Story du jour3 clics',
+    ]);
+  });
+
+  it('shows no clicks while none of her links is counted', async () => {
+    serve([STORY]);
+    renderSection();
+    await screen.findByRole('list', { name: 'Liens de redirection' });
+    expect(screen.queryByText('Clics sur 24 h')).toBeNull();
+  });
+
+  it('switches a link off from its own dialog, with the rest of it unchanged', async () => {
     const writes = serve([STORY], () => new Response(JSON.stringify({ ...STORY, enabled: false })));
     renderSection();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Lien « Story du jour » : allumé' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Allumé' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => {
       expect(writes).toHaveLength(1);
     });
@@ -184,52 +229,19 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
         ),
     );
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Modifier le lien « Story du jour »' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await within(dialog).findByText('Un autre lien porte déjà ce nom.')).toBeDefined();
   });
 
-  it('lets a manager read her links, with no switch, no « Modifier » and no « Ajouter »', async () => {
+  it('lets a manager read her links, with nothing to press', async () => {
     serve([STORY, OLD]);
     renderSection(false);
     const list = await screen.findByRole('list', { name: 'Liens de redirection' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Modifier/u })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Ajouter un lien/u })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Seul le propriétaire ajoute ou modifie un lien.')).toBeDefined();
-  });
-
-  it('asks the password and the code when the sign-in is old, before a switch is written', async () => {
-    const writes = serve(
-      [STORY],
-      () =>
-        new Response(
-          JSON.stringify({
-            error: { code: REAUTHENTICATION_ERROR_CODE, message: 'x', details: {}, requestId: 'r1' },
-          }),
-          {
-            status: 403,
-          },
-        ),
-    );
-    renderSection();
-    const toggle = await screen.findByRole<HTMLInputElement>('switch');
-    const before = toggle.getAttribute('aria-label');
-    const wasOn = toggle.checked;
-    fireEvent.click(toggle);
-    // The prompt names the gesture and sits in the link's own row; the switch keeps its state, « Annuler » too.
-    const lead = await screen.findByText(
-      /^Pour (allumer|éteindre) « .+ », confirme ton mot de passe et ton code\.$/u,
-    );
-    expect(lead.closest('li')).toBe(toggle.closest('li'));
-    expect(writes).toHaveLength(1);
-    expect(screen.getByRole<HTMLInputElement>('switch').checked).toBe(wasOn);
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.queryByText(/confirme ton mot de passe/u)).toBeNull();
-    expect(screen.getByRole('switch').getAttribute('aria-label')).toBe(before);
-    expect(writes).toHaveLength(1);
   });
 
   it('asks the password and the code outside the dialog’s own form when saving needs it (PRO1-01)', async () => {
@@ -244,7 +256,7 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
         ),
     );
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Modifier le lien « Story du jour »' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await within(dialog).findByText('Pour changer un de ses liens, confirme ton mot de passe et ton code.');
@@ -401,10 +413,12 @@ describe('« Détecter ses liens » (INS-02)', () => {
     expect(screen.queryByRole('button', { name: 'Détecter ses liens' })).toBeNull();
   });
 
-  it('lets the owner link a link to the service, says « Relié » to all once done, and nothing to a manager', async () => {
+  it('lets the owner have a link counted, and offers it to no manager', async () => {
     const writes = serve([STORY], () => new Response(JSON.stringify({ ...STORY, attached: true })));
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /^Relier le lien « Story du jour »/u }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Compter les clics du lien « Story du jour »' }),
+    );
     await waitFor(() => {
       expect(writes).toEqual([
         { method: 'POST', path: `/v1/creators/${CREATOR}/redirect-links/${STORY.id}/attach`, body: null },
@@ -413,8 +427,8 @@ describe('« Détecter ses liens » (INS-02)', () => {
     cleanup();
     serve([{ ...STORY, attached: true }, OLD]);
     renderSection(false);
-    await screen.findByText('Relié');
-    expect(screen.queryByRole('button', { name: /^Relier/u })).toBeNull();
+    await screen.findByText('0 clic');
+    expect(screen.queryByRole('button', { name: /^Compter/u })).toBeNull();
   });
 
   it('says why a link could not be linked, in the words of the screen', async () => {
@@ -431,7 +445,9 @@ describe('« Détecter ses liens » (INS-02)', () => {
         ),
     );
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /^Relier le lien « Story du jour »/u }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Compter les clics du lien « Story du jour »' }),
+    );
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Aucun lien du service de redirection n’a cette adresse.',
     );

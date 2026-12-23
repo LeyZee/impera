@@ -166,11 +166,11 @@ describe('Playground', () => {
     expect(await screen.findByText('Coucou toi')).toBeTruthy();
     expect(screen.queryByText('Tu fais quoi ?')).toBeNull();
     expect(screen.getByText('Elle écrit…')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Valider/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Oui/ })).toBeNull();
     // Nothing to rate yet: the box says she writes, not « Note d’abord la réponse » (avis Design 16/11).
     expect(screen.getByPlaceholderText('Elle écrit…')).toBeTruthy();
     expect(await screen.findByText('Tu fais quoi ?')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: /Valider/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Oui/ })).toBeTruthy();
   });
 
   it('shows the brain’s reading while the voice still writes (two steps)', async () => {
@@ -386,7 +386,7 @@ describe('Playground', () => {
       return undefined;
     };
     open();
-    fireEvent.click(await screen.findByRole('button', { name: /Corriger/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /je corrige/ }));
     fireEvent.change(screen.getByLabelText('Ce qu’elle aurait écrit, une ligne par bulle'), {
       target: { value: 'Hey toi 😘' },
     });

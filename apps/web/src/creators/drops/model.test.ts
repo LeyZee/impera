@@ -61,10 +61,8 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
       sentence: 'Au salon',
     });
     expect(rows[2]?.originalsUntil).toBe('2026-12-08T12:00:00.000Z');
-    expect(summaryLine(rows)).toBe('4 dépôts · 1 à publier');
-    expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe(
-      '1 dépôt · tous publiés',
-    );
+    expect(summaryLine(rows)).toBe('Un dépôt à publier');
+    expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe('Tout est publié');
   });
 
   it('says what a drop holds', () => {

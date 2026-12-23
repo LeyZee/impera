@@ -24,6 +24,7 @@ const WITHOUT_LEAD: readonly string[] = [
   'screens/pay/InvoicesPage.tsx',
   'screens/pay/PeriodPage.tsx',
   'screens/pay/PeriodsPage.tsx',
+  'screens/publications/PublicationsPage.tsx',
   'screens/team/AnnouncementsPage.tsx',
   'screens/team/MemberFilePage.tsx',
   'screens/team/MembersPage.tsx',

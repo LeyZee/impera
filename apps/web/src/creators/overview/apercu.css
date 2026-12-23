@@ -1,23 +1,20 @@
 /*
- * Aperçu, the one page of a creator (« Ok maquette », 21/12): her month as one lit curve beside what waits on her, four
- * figures in one strip, three cards, then every analysis folded. One lit place, the curve; everything else is flat.
+ * Aperçu, the one page of a creator (« Ok maquette », 23/12): her month as one lit curve, the one thing to do beside who
+ * answers, two rings of money, then every analysis behind a tile. One lit place, the curve; everything else is flat.
  */
 .ap-page {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-4);
+  gap: var(--nv-card-gap);
 }
 .ap-page > .nv-h3,
 .ap-page h2 {
   margin: 0;
 }
-.ap-top {
+.ap-now {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--nv-space-4);
-}
-.ap-top[data-alone] {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: var(--nv-card-gap);
 }
 
 /* ── Her month */
@@ -146,122 +143,45 @@ button.ap-month__begin {
   gap: var(--nv-space-4);
 }
 
-/* ── À traiter */
-.ap-todo {
+/* ── Who answers: the name in large, Lyah and her gestures, then who comes next */
+.ap-who {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-2);
-  min-width: 0;
-  padding: var(--nv-plate-pad);
-}
-.ap-figure {
-  margin: 0;
-  font-size: var(--nv-text-metric);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--nv-ink);
-}
-
-/* ── Lyah, who answers, her week */
-.ap-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--nv-space-4);
-}
-.ap-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
   min-width: 0;
   padding: var(--nv-plate-pad);
 }
-.ap-card__middle {
-  margin-block: auto;
-}
-.ap-sold {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--nv-space-1) var(--nv-space-3);
-}
-.ap-card__lead {
+.ap-who__lead {
   margin: 0;
-  font-size: var(--nv-text-body);
-  font-weight: 500;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
   color: var(--nv-ink);
 }
-.ap-card__lead--cut {
-  display: flex;
-  white-space: pre;
-}
-.ap-card__lead--cut > span {
+.ap-who__lead--cut,
+.ap-who__name {
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ap-card__note,
-.ap-card__quiet {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-.ap-card > .ap-card__open {
-  justify-content: center;
-  width: 100%;
-  margin-block-start: auto;
-}
-.ap-next {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding-block-start: var(--nv-space-3);
-  border-top: 1px solid var(--nv-hairline);
-}
-.ap-next__one {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-}
-.ap-next__who {
-  min-width: 0;
-}
-.ap-next__name {
-  overflow: hidden;
-  margin: 0;
-  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* ── Pour creuser */
-.ap-dig {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-2);
+.ap-who__note {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
 }
-.ap-dig > p {
-  margin: 0 0 var(--nv-space-3);
+.ap-who > .ap-who__next {
+  margin-block: auto calc(-1 * var(--nv-space-3));
+  border-top: 1px solid var(--nv-hairline);
 }
 
 @media (max-width: 1180px) {
-  .ap-top {
+  .ap-now {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ap-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ap-card--week {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 720px) {
   div.ap-month--loading {
     min-height: 316px;
-  }
-  .ap-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

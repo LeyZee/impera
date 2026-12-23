@@ -13,6 +13,7 @@ import {
   type HerDropRow,
 } from './model';
 
+import { Part } from '@/creators/content/Part';
 import { ScriptReview } from '@/creators/scripts/ScriptReview';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { dayLabel } from '@/creators/scripts/model';
@@ -55,44 +56,43 @@ export function DropsSection({
         </Empty>
       );
     const first = rows.find((row) => row.standing === 'to_publish');
+    const out = rows.filter((row) => row.standing === 'out');
+    const cards = (shown: readonly HerDropRow[]): JSX.Element => (
+      <ul className="sx-list">
+        {shown.map((row, index) => (
+          <DropCard
+            key={row.dropId}
+            row={row}
+            index={index}
+            creatorId={creatorId}
+            timezone={timezone}
+            // One neon per screen: the next drop to put out carries it.
+            leading={row.dropId === first?.dropId}
+            onConfirm={() => {
+              setConfirming(row);
+            }}
+            onRedo={() => {
+              setRedoing(row);
+            }}
+          />
+        ))}
+      </ul>
+    );
     return (
       <>
-        <p className="aa-summary nv-num">{summaryLine(rows)}</p>
-        <ul className="sx-list">
-          {rows.map((row, index) => (
-            <DropCard
-              key={row.dropId}
-              row={row}
-              index={index}
-              creatorId={creatorId}
-              timezone={timezone}
-              // One neon per screen: the next drop to put out carries it.
-              leading={row.dropId === first?.dropId}
-              onConfirm={() => {
-                setConfirming(row);
-              }}
-              onRedo={() => {
-                setRedoing(row);
-              }}
-            />
-          ))}
-        </ul>
+        <h2 className="nv-h2 sx-answer nv-num">{summaryLine(rows)}</h2>
+        {out.length === rows.length ? null : cards(rows.filter((row) => row.standing !== 'out'))}
+        {out.length === 0 ? null : (
+          <Part title="Déjà publiés" state={{ text: String(out.length), warn: false }}>
+            {cards(out)}
+          </Part>
+        )}
       </>
     );
   };
 
   return (
     <section className="ps-page aa-page sx-page" aria-label={`Contenu de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <p className="ps-title">Son contenu</p>
-            <p className="ps-muted">
-              Relis les descriptions, télécharge l’archive, publie-la à la main, puis confirme.
-            </p>
-          </div>
-        </div>
-      </div>
       {list()}
       {confirming === null ? null : (
         <ConfirmOut

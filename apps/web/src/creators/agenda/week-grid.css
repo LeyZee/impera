@@ -1,0 +1,130 @@
+/*
+ * Her week, seven days side by side (« ok maquette », 23/12); one day per line on a phone. Today's number is in solid
+ * ink, as on every calendar of Impera. What waits for her answer is dashed; what is done is quiet with its tick.
+ */
+.wg {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wg-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  min-width: 0;
+}
+.wg-day__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nv-space-1);
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.wg-day__name > b {
+  padding: 0 var(--nv-space-2);
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+  border-radius: var(--nv-radius-control);
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.wg-day__name > b[data-today='true'] {
+  margin-inline-start: 0;
+  background: var(--nv-ink);
+  color: var(--nv-void);
+}
+.wg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wg-free {
+  margin: 0;
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  box-shadow: inset 0 0 0 1px var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+.wg-entry {
+  display: grid;
+  gap: var(--nv-space-1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--nv-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.wg-entry[data-state='waiting'] {
+  border: 1px dashed var(--nv-ink-faint);
+  background: transparent;
+}
+.wg-entry > svg {
+  color: var(--nv-ink-muted);
+}
+.wg-entry[data-state='done'] > svg {
+  color: var(--nv-success);
+}
+.wg-entry__title {
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wg-entry__sub {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-muted);
+}
+.wg-entry__sub[data-warn='true'] {
+  color: var(--nv-warning);
+}
+@media (hover: hover) {
+  .wg-entry:hover {
+    background: var(--nv-fill-track);
+  }
+}
+@media (max-width: 900px) {
+  .wg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .wg-day {
+    flex-direction: row;
+    gap: var(--nv-space-4);
+    padding-block: var(--nv-space-3);
+  }
+  .wg-day + .wg-day {
+    border-top: 1px solid var(--nv-hairline);
+  }
+  .wg-day__name {
+    flex: 0 0 44px;
+  }
+  .wg-list {
+    flex: 1;
+    min-width: 0;
+  }
+  .wg-free {
+    padding: var(--nv-space-1) 0;
+    align-self: center;
+    box-shadow: none;
+  }
+  .wg-entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--nv-space-3);
+    min-height: 44px;
+  }
+}

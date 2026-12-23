@@ -6,116 +6,94 @@
  */
 
 /* ── Library: each structure as a small card in its own colour ── */
-.st-library {
+.sg-split {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: var(--nv-space-4);
-  margin: 0;
+  align-items: start;
+}
+@media (max-width: 1023px) {
+  .sg-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sg-title {
+  margin: 0 0 var(--nv-space-3);
+}
+/* The rows run to the edges of their card, their words on its margin. */
+.sg-rows {
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
   padding: 0;
   list-style: none;
 }
-.st-tile {
+.sg-row {
   appearance: none;
-  border: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
   width: 100%;
-  padding: var(--nv-space-2);
-  display: flex;
-  flex-direction: column;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  align-items: center;
   gap: var(--nv-space-3);
-  transition:
-    transform var(--nv-dur-base) var(--nv-ease-spring),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out),
-    background var(--nv-dur-base) var(--nv-ease-out);
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink);
+  text-align: left;
 }
-.st-tile:hover {
-  transform: translateY(-3px);
-  background: var(--nv-plate-hover);
-  box-shadow: var(--nv-shadow-lift);
+button.sg-row {
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
-.st-tile:active {
-  transform: translateY(-1px) scale(0.99);
+@media (hover: hover) {
+  button.sg-row:hover {
+    background: var(--nv-plate-hover);
+  }
 }
-.st-tile:focus-visible {
+.sg-row:focus-visible {
   outline: 2px solid var(--nv-focus);
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
-.st-tile__cover {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--nv-radius-card);
-  padding: var(--nv-space-4) var(--nv-space-4);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+.sg-row__color {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nv-radius-control);
 }
-/* A sheen that crosses the cover on hover, as light on a printed card. */
-.st-tile__cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
-  transform: translateX(-120%);
-  transition: transform var(--nv-dur-morph) var(--nv-ease-out);
-  pointer-events: none;
-}
-.st-tile:hover .st-tile__cover::after {
-  transform: translateX(120%);
-}
-.st-tile__moment {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 600;
-}
-.st-tile__title {
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.st-tile__body {
+.sg-row__words {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-1);
-  padding: 0 var(--nv-space-2) var(--nv-space-2);
 }
-.st-tile__name {
+.sg-row__name {
   font-weight: 600;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
-.st-tile__sub {
+.sg-row__sub,
+.sg-row__who {
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
-.st-tile__color {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--nv-radius-card);
-  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
+.sg-row__go {
+  color: var(--nv-ink-faint);
 }
-.st-starters {
-  gap: var(--nv-space-3);
-  padding-top: 20px;
+@media (max-width: 639px) {
+  /* Who has it in her queue goes under what it is. */
+  .sg-row:not(.sg-row--still) {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .sg-row:not(.sg-row--still) > .sg-row__who {
+    grid-area: 2 / 2;
+  }
+  .sg-row:not(.sg-row--still) > .sg-row__go {
+    grid-area: 1 / 3;
+  }
 }
-.st-starter {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--nv-space-4);
-}
-.st-starter__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  min-width: 0;
+.sg-queues__stop {
+  color: var(--nv-danger);
 }
 
 /* ── The bar: back, name, state, save, kept in view while the stack scrolls ── */
@@ -1099,8 +1077,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st-tile,
-  .st-tile__cover::after,
   .st-swatch,
   .st-step,
   .st-step__tools,
@@ -1118,7 +1094,6 @@
   .st-preview__img {
     animation: none;
   }
-  .st-tile:hover,
   .st-swatch:hover,
   .st-step__tools,
   .st-flow__item[data-kind='stage'][data-current='true'] .st-flow__node,
@@ -1159,98 +1134,10 @@
   display: none;
 }
 
-/* ── Library or queues: the two views of the screen ── */
-.st-tabs {
-  display: flex;
-  margin-bottom: var(--nv-space-1);
-}
-
-/* ── As a view of a creator's sheet (Scripts › Structures): the views and « Nouvelle structure » on one row ── */
-.st-tabs--embedded {
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-}
-
-/* ── Queues: the creators on the left, her queue beside ── */
-.st-queues {
-  display: grid;
-  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
-  gap: var(--nv-space-4);
-  align-items: start;
-}
-@media (max-width: 760px) {
-  .st-queues {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.st-queues__who {
-  position: sticky;
-  top: 12px;
+/* ── Her queue, in her line beside the library ── */
+.st-queue {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-1);
-  padding: var(--nv-space-2);
-}
-@media (max-width: 760px) {
-  .st-queues__who {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-}
-.st-who {
-  appearance: none;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--nv-ink-muted);
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  white-space: nowrap;
-  transition:
-    background var(--nv-dur-base) var(--nv-ease-out),
-    color var(--nv-dur-base) var(--nv-ease-out);
-}
-.st-who:hover {
-  color: var(--nv-ink);
-  background: var(--nv-plate-hover);
-}
-.st-who[aria-current='true'] {
-  color: var(--nv-ink);
-  background: var(--nv-select);
-  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
-}
-.st-who:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-}
-.st-who__initial {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--nv-radius-full);
-  display: grid;
-  place-items: center;
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
-  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
-}
-.st-who__name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.st-queue {
   gap: var(--nv-space-4);
   animation: nv-enter var(--nv-dur-slow) var(--nv-ease-spring) both;
 }
@@ -1260,12 +1147,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--nv-space-2) var(--nv-space-4);
-}
-.st-queue__head .nv-eyebrow {
-  margin: 0 0 var(--nv-space-1);
-}
-.st-queue__title {
-  margin: 0;
 }
 .st-queue__state {
   display: flex;
@@ -1452,7 +1333,6 @@
   .st-queue {
     animation: none;
   }
-  .st-who,
   .st-qrow,
   .st-pick__button {
     transition: none;

@@ -118,14 +118,11 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 }
 
-/** « 2 à publier », « tous publiés », as the summary line counts them. */
+/** The answer first: what is to put out by hand, or that nothing is. */
 export function summaryLine(rows: readonly HerDropRow[]): string {
-  const head = rows.length === 1 ? '1 dépôt' : `${String(rows.length)} dépôts`;
   const waiting = rows.filter((row) => row.standing === 'to_publish').length;
-  if (waiting > 0) return `${head} · ${String(waiting)} à publier`;
-  return rows.every((row) => row.standing === 'out')
-    ? `${head} · tous publiés`
-    : `${head} · aucun à publier pour l’instant`;
+  if (waiting > 0) return waiting === 1 ? 'Un dépôt à publier' : `${String(waiting)} dépôts à publier`;
+  return rows.every((row) => row.standing === 'out') ? 'Tout est publié' : 'Rien à publier pour l’instant';
 }
 
 /** « 2 photos · 1 vidéo · 1 vocal · 12 Mo » */
