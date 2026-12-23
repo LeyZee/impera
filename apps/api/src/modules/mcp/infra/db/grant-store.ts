@@ -22,6 +22,7 @@ const columns = {
   expiresAt: mcpGrants.expiresAt,
   lastUsedAt: mcpGrants.lastUsedAt,
   revokedAt: mcpGrants.revokedAt,
+  suspendedAt: mcpGrants.suspendedAt,
 };
 
 type Row = Pick<typeof mcpGrants.$inferSelect, keyof typeof columns>;
@@ -37,6 +38,7 @@ function recordOf(row: Row): GrantRecord {
     expiresAt: row.expiresAt,
     lastUsedAt: row.lastUsedAt,
     revokedAt: row.revokedAt,
+    suspendedAt: row.suspendedAt,
   };
 }
 
@@ -102,6 +104,16 @@ export function createDrizzleGrantStore(db: Database, serviceDb: Database): McpG
         return true;
       }),
 
+    suspend: (owner, id) =>
+      withMember(db, owner.userId, async (tx) => {
+        const suspended = await tx
+          .update(mcpGrants)
+          .set({ suspendedAt: sql`now()` })
+          .where(and(eq(mcpGrants.id, id), sql`${mcpGrants.suspendedAt} is null`))
+          .returning({ id: mcpGrants.id });
+        if (suspended.length > 0) await audit(tx, owner, 'mcp_grant.suspend', id);
+      }),
+
     findByTokenHashUnscoped: (tokenHash) =>
       withAdmin(serviceDb, async (tx) => {
         const [row] = await tx
@@ -110,7 +122,7 @@ export function createDrizzleGrantStore(db: Database, serviceDb: Database): McpG
           .where(
             and(
               eq(mcpGrants.tokenHash, tokenHash),
-              sql`${mcpGrants.revokedAt} is null and ${mcpGrants.expiresAt} > now()`,
+              sql`${mcpGrants.revokedAt} is null and ${mcpGrants.suspendedAt} is null and ${mcpGrants.expiresAt} > now()`,
             ),
           );
         return row === undefined ? null : recordOf(row);

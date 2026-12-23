@@ -270,6 +270,8 @@ export interface AppOptions {
   readonly decisionsClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
   readonly briefClock?: () => Date;
+  /** Tests only: the clock of the Dashboard and of Lyah's nights, so that a night's facts never straddle its start. */
+  readonly supervisionClock?: () => Date;
   /**
    * Tests set the connectors' clock here, to make an unreachable register last a quarter of an hour (Telegram P3-12);
    * the system's otherwise.
@@ -640,6 +642,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     pushOn: () => notifications.module.notify !== null,
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
+    ...(options.supervisionClock !== undefined && { now: options.supervisionClock }),
   });
   const weeklyReview = wireWeeklyReview(shared, {
     allCreatorIds: persona.allCreatorIds,
@@ -696,6 +699,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     payroll.module,
     supervision.module,
     playground.module?.fanSim ?? null,
+    conversations.module,
+    creatorTasks.module,
   );
 
   const modules: Modules = {

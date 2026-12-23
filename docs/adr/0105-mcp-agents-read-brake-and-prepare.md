@@ -88,3 +88,18 @@ Une écriture gardée de plus, capacité `write:drops` (jamais cochée d'office)
 - **Laisser l'agent créer un membre avec son jeton** : un jeton volé suffirait pour ajouter un compte à l'équipe ou changer un taux, sans second facteur.
 - **Confirmer par un code collé dans le fil de l'agent** : le code passerait par le fournisseur du modèle et par la conversation ; il se tape dans le CRM, nulle part ailleurs.
 - **Rester en lecture seule** : sûr, mais ne répond pas au besoin de Charles.
+
+## Avenant du 23/12/2026 : les premiers gestes, codés
+
+Charles, 23/12/2026, sur « laisser une IA écrire dans le CRM » : « Bah, oui, pourquoi pas », puis « applique tout ça ». Cet avenant dit ce qui est codé et ce qu'il précise de l'ADR 0026 § 5 à § 8 ; rien n'y est élargi.
+
+- **Cinq gestes** : `draft_reject`, `conversation_handoff`, `agent_set_mode`, `fan_flag_set`, `creator_task_create`, et deux lectures qui les servent, `conversations_list` et `drafts_pending`. Chacun passe par la commande du CRM, sous l'identité de la personne de l'accès. Les dépôts et les actions préparées restent à faire.
+- **Un interrupteur, éteint au départ** : `MCP_GESTURES`. Éteint, aucun geste n'est servi ni proposé à l'écran, et un accès qui en demande un est refusé. Il s'allume en production sur le mot écrit de Charles.
+- **Freiner, jamais accélérer** : jamais Automatique, jamais sortir d'un arrêt ni d'une pause, jamais relever un plafond de dépense, jamais retirer une limite. Un gel déjà posé garde sa raison. L'inverse se fait à l'écran, par une personne.
+- **L'âge n'est pas touché**, dans aucun sens : le retrait de `ageConfirmedAt`, permis par 0026 § 5, n'est pas servi.
+- **Passer à une personne** pose la conversation « à reprendre », sans la mettre au nom de qui que ce soit : la personne en poste la prend.
+- **Aucun texte libre de l'agent**, sauf le titre et le but d'une tâche, montrés tels quels à la créatrice, qui l'accepte ou non. Les raisons sont des listes fermées et leurs phrases sont écrites par le serveur. Un tournage ne se propose pas par cette porte.
+- **Les mots des fans et une tâche ne vont pas ensemble** : un accès qui lit les fans ou leurs messages peut freiner, jamais proposer une tâche. Refusé à la création, et relu à chaque appel.
+- **Une clé, un effet** : `idempotencyKey` obligatoire, gardée dans `mcp_gestures` avec la réponse donnée. Une clé réutilisée pour une autre demande est refusée ; un geste dont l'issue est inconnue le dit, sans être rejoué.
+- **Le journal garde l'avant et l'après** de chaque geste, sans aucun texte.
+- **Une rafale suspend l'accès pour de bon** : au-delà d'un nombre de gestes par minute, l'appel est refusé ; au-delà d'une rafale, l'accès est suspendu, et seul le propriétaire en crée un autre. Les nombres sont dans `transport.ts`.

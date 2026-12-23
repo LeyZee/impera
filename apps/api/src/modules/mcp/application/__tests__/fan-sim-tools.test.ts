@@ -17,6 +17,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-11T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const owner: ActorView = {
   role: 'owner',
@@ -24,7 +25,7 @@ const owner: ActorView = {
   secondFactorEnabled: true,
   readableCreatorIds: 'all',
 };
-const context = { grant, actor: owner, creatorId: nora };
+const context = { grant, actor: owner, creatorId: nora, requestId: 'req-1' };
 const RUN = '00000000-0000-4000-8000-0000000000aa';
 
 const entry: FanSimRunEntry = {

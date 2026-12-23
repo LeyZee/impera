@@ -13,7 +13,7 @@ import {
   serverUrl,
   summarySentence,
 } from './AgentsSection';
-import { CAPABILITY_CHOICES } from './capabilities';
+import { CAPABILITY_CHOICES, GESTURE_CHOICES } from './capabilities';
 
 /** Invented accesses and an invented token: nothing real. */
 const id = (n: number): string => `0199f2a0-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -26,6 +26,7 @@ const LIVE = McpGrantSchema.parse({
   expiresAt: '2099-12-20T09:00:00Z',
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 });
 const REVOKED = McpGrantSchema.parse({
   ...LIVE,
@@ -109,7 +110,10 @@ describe('the rules of the screen', () => {
   });
 
   it('stops the name where the server would refuse it', async () => {
-    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    serve({
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
+      'GET /v1/creators': [CREATORS],
+    });
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
     expect(screen.getByLabelText('Nom de l’agent').getAttribute('maxlength')).toBe('40');
@@ -130,6 +134,18 @@ describe('the rules of the screen', () => {
         (choice) => choice.capability.startsWith('read:') || choice.capability === 'run:fan_sim',
       ),
     ).toBe(true);
+    expect(GESTURE_CHOICES.map((choice) => choice.capability)).toEqual([
+      'write:brakes',
+      'write:drafts',
+      'write:tasks',
+    ]);
+  });
+
+  it('tells an access the server suspended, until it is revoked or expired', () => {
+    const now = new Date('2026-11-26T12:00:00Z');
+    const suspended = McpGrantSchema.parse({ ...LIVE, suspendedAt: '2026-11-26T10:00:00Z' });
+    expect(grantState(suspended, now)).toBe('suspended');
+    expect(grantState({ ...suspended, revokedAt: '2026-11-26T11:00:00Z' }, now)).toBe('revoked');
   });
 });
 
@@ -141,7 +157,10 @@ describe('Réglages › Agents connectés', () => {
     expect(summarySentence('Claude du PC', ['read:sales'], 'toute l’agence', 30)).toBe(
       'Claude du PC lira «\u00a0Ventes\u00a0», pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
     );
-    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    serve({
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
+      'GET /v1/creators': [CREATORS],
+    });
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
     fireEvent.click(screen.getByRole('switch', { name: /Fans simulés/u }));
@@ -152,9 +171,68 @@ describe('Réglages › Agents connectés', () => {
     expect(screen.getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(false);
   });
 
+  it('shows no gesture while the server serves none', async () => {
+    serve({
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
+      'GET /v1/creators': [CREATORS],
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    expect(screen.queryByText('Ce qu’il peut faire')).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Freiner Lyah/u })).toBeNull();
+  });
+
+  it('offers the gestures unticked, for one creator, never a task beside a fan’s words', async () => {
+    const calls = serve({
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: true } }],
+      [`POST ${GRANTS}`]: [{ status: 201, body: { ...LIVE, token: TOKEN } }],
+      'GET /v1/creators': [CREATORS],
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    const create = () => screen.getByRole('button', { name: 'Créer le jeton' });
+    for (const one of screen.getAllByRole('switch')) expect(one.matches(':checked')).toBe(false);
+    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Veilleur' } });
+    fireEvent.click(screen.getByRole('switch', { name: /^Freiner Lyah/u }));
+    expect(screen.getByText(/n’agit que pour une créatrice/u)).toBeTruthy();
+    expect(create().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Lune' }));
+    expect(create().hasAttribute('disabled')).toBe(false);
+    expect(screen.getByLabelText('Résumé').textContent).toBe(
+      'Veilleur pourra freiner Lyah, pour Lune, pendant 30 jours. Il n’écrira jamais à un fan et ne touchera aucun prix.',
+    );
+
+    // The brakes go with the messages; a task does not.
+    fireEvent.click(screen.getByRole('switch', { name: /^Messages et brouillons/u }));
+    expect(create().hasAttribute('disabled')).toBe(false);
+    fireEvent.click(screen.getByRole('switch', { name: /^Proposer une tâche/u }));
+    expect(screen.getByText(/ne propose pas de tâche/u)).toBeTruthy();
+    expect(create().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('switch', { name: /^Proposer une tâche/u }));
+    fireEvent.click(create());
+    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      creatorId: id(2),
+      capabilities: ['write:brakes', 'read:conversation_content'],
+    });
+  });
+
+  it('says an access was suspended, and lets it be revoked', async () => {
+    serve({
+      [`GET ${GRANTS}`]: [
+        { status: 200, body: { items: [{ ...LIVE, suspendedAt: '2026-11-26T10:00:00Z' }], gestures: true } },
+      ],
+      'GET /v1/creators': [CREATORS],
+    });
+    show();
+    const live = await screen.findByRole('list', { name: 'Agents connectés' });
+    expect(within(live).getByText(/Suspendu par Impera/u)).toBeTruthy();
+    expect(within(live).getByRole('button', { name: /Révoquer/u })).toBeTruthy();
+  });
+
   it('lists the live accesses and keeps the revoked ones folded apart', async () => {
     serve({
-      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [LIVE, REVOKED] } }],
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [LIVE, REVOKED], gestures: false } }],
       'GET /v1/creators': [CREATORS],
     });
     show();
@@ -170,7 +248,7 @@ describe('Réglages › Agents connectés', () => {
 
   it('ticks the accounting reads in one tap, and names the agent', async () => {
     const calls = serve({
-      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }],
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
       [`POST ${GRANTS}`]: [{ status: 201, body: { ...LIVE, token: TOKEN } }],
       'GET /v1/creators': [CREATORS],
     });
@@ -192,7 +270,7 @@ describe('Réglages › Agents connectés', () => {
 
   it('ticks nothing by default and sends only what the owner ticked', async () => {
     const calls = serve({
-      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }],
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
       [`POST ${GRANTS}`]: [{ status: 201, body: { ...LIVE, capabilities: ['read:sales'], token: TOKEN } }],
       'GET /v1/creators': [CREATORS],
     });
@@ -204,7 +282,7 @@ describe('Réglages › Agents connectés', () => {
     ).toBe(true);
     fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Clairière' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
-    expect(await screen.findByText('Coche au moins une lecture.')).toBeTruthy();
+    expect(await screen.findByText('Coche au moins une case.')).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: /^Ventes/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
@@ -218,7 +296,10 @@ describe('Réglages › Agents connectés', () => {
   });
 
   it('says in amber what leaves for the agent’s provider when a text is ticked', async () => {
-    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    serve({
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
+      'GET /v1/creators': [CREATORS],
+    });
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
     expect(screen.queryByRole('note')).toBeNull();
@@ -230,7 +311,7 @@ describe('Réglages › Agents connectés', () => {
 
   it('asks for the password and a code when the sign-in is old', async () => {
     serve({
-      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }],
+      [`GET ${GRANTS}`]: [{ status: 200, body: { items: [], gestures: false } }],
       [`POST ${GRANTS}`]: [{ status: 403, body: apiError(REAUTHENTICATION_ERROR_CODE) }],
       'GET /v1/creators': [CREATORS],
     });
@@ -248,8 +329,8 @@ describe('Réglages › Agents connectés', () => {
   it('creates the token once the password and the code are confirmed (recette L08-D01)', async () => {
     const calls = serve({
       [`GET ${GRANTS}`]: [
-        { status: 200, body: { items: [] } },
-        { status: 200, body: { items: [LIVE] } },
+        { status: 200, body: { items: [], gestures: false } },
+        { status: 200, body: { items: [LIVE], gestures: false } },
       ],
       [`POST ${GRANTS}`]: [
         { status: 403, body: apiError(REAUTHENTICATION_ERROR_CODE) },
@@ -283,8 +364,8 @@ describe('Réglages › Agents connectés', () => {
   it('revokes after a confirmation', async () => {
     const calls = serve({
       [`GET ${GRANTS}`]: [
-        { status: 200, body: { items: [LIVE] } },
-        { status: 200, body: { items: [{ ...LIVE, revokedAt: '2026-11-26T10:00:00Z' }] } },
+        { status: 200, body: { items: [LIVE], gestures: false } },
+        { status: 200, body: { items: [{ ...LIVE, revokedAt: '2026-11-26T10:00:00Z' }], gestures: false } },
       ],
       [`DELETE ${GRANTS}/${LIVE.id}`]: [{ status: 204 }],
       'GET /v1/creators': [CREATORS],

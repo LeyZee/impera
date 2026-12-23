@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { AgeDisputeForbidden, AgeDisputeReasonInvalid } from '../errors';
+import { AgeDisputeForbidden, AgeDisputeReasonInvalid, SpendingLimitRaised } from '../errors';
 import {
   mayConfirmDisputedAge,
   requestedChange,
   withAgeDisputed,
+  withBrake,
   withDeclaredAge,
   withFlag,
   withFlagIfUnset,
@@ -149,5 +150,31 @@ describe('his age taken back, and confirmed again', () => {
     expect(mayConfirmDisputedAge('agency')).toBe(true);
     expect(mayConfirmDisputedAge('self')).toBe(false);
     expect(mayConfirmDisputedAge(null)).toBe(false);
+  });
+});
+
+describe('withBrake', () => {
+  const since = '2026-12-01T10:00:00.000Z';
+
+  it('sets a limit that was not there, and writes nothing when it was', () => {
+    expect(withBrake({}, { flag: 'fragile', value: true })).toEqual({ fragile: true });
+    expect(withBrake({ fragile: true }, { flag: 'fragile', value: true })).toBeNull();
+  });
+
+  it('keeps the reason and the start of a freeze already set', () => {
+    expect(
+      withBrake(
+        { salesFrozen: { reason: 'distress', since } },
+        { flag: 'salesFrozen', value: { reason: 'operator', since: '2026-12-20T10:00:00.000Z' } },
+      ),
+    ).toBeNull();
+  });
+
+  it('lowers a spending limit, never raises it', () => {
+    const limit = (value: number) => ({ flag: 'spendingLimitMinor', value }) as const;
+    expect(withBrake({}, limit(700))).toEqual({ spendingLimitMinor: 700 });
+    expect(withBrake({ spendingLimitMinor: 700 }, limit(300))).toEqual({ spendingLimitMinor: 300 });
+    expect(withBrake({ spendingLimitMinor: 700 }, limit(700))).toBeNull();
+    expect(() => withBrake({ spendingLimitMinor: 700 }, limit(701))).toThrow(SpendingLimitRaised);
   });
 });
