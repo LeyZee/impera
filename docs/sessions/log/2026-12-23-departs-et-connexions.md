@@ -1,0 +1,7 @@
+# 2026-12-23 - Contrôle des départs et budget de connexions
+
+Le contrôle horaire passe par une fonction dédiée aux départs appliqués, non annulés, sans retrait confirmé ni alerte antérieure. La table du personnel reste fermée au service. Le contrôle garde le délai métier et la règle d’une alerte par départ (ADR 0166, § 8).
+
+Le test d’intégration utilise la connexion du worker, vérifie le refus de lecture directe et le refus d’appel par le rôle applicatif. Les tests de budget couvrent les deux processus séparés avec une limite explicite et son dépassement.
+
+Le plafond réel se règle dans Coolify avec `DATABASE_POOLER_POOL_SIZE` selon le runbook de déploiement (§ 1.1). Une nouvelle exécution horaire suffit pour contrôler les départs en attente. Aucune reprise en masse des tâches historiques.
