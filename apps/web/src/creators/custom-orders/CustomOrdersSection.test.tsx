@@ -176,6 +176,37 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
     );
   });
 
+  it('says a paid cam is paused and what the owner can do, never that it waits for its hour', async () => {
+    const paused: CustomOrderView = {
+      ...ORDER,
+      state: 'deposit_paid',
+      format: 'video_call_talk',
+      minutes: 30,
+      priceMinor: 5000,
+      depositMinor: 5000,
+      paused: true,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes('/custom-prices')
+            ? new Response('{}', { status: 403 })
+            : new Response(JSON.stringify({ orders: [paused] }), { status: 200 }),
+        ),
+      ),
+    );
+    renderSection(true);
+    const card = await screen.findByRole('article', { name: 'Basile' });
+    expect(screen.getByRole('heading', { name: '1 cam payée est en pause' })).toBeTruthy();
+    expect(within(card).getByText('Payée, en pause : plus personne ne lui écrit')).toBeTruthy();
+    expect(
+      within(card).getByText(/^À toi de décider : rembourse-le dans Reveal puis annule ici/u),
+    ).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Noter l’heure convenue' })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Annuler' })).toBeTruthy();
+  });
+
   it('a manager reads the same card without a button', async () => {
     serve();
     renderSection(false);

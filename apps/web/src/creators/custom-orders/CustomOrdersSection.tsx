@@ -6,7 +6,7 @@ import { lineName } from '../custom-prices/model';
 
 import { OrderCard } from './OrderCard';
 import { CUSTOM_ORDERS_ERRORS, customOrdersErrorKind, useCustomOrders, type CustomOrdersScope } from './api';
-import { awaitsCamTime, STATE_TONES } from './model';
+import { awaitsCamTime, isCamPaused, STATE_TONES } from './model';
 import './custom-orders.css';
 
 /**
@@ -92,13 +92,13 @@ export function CustomOrdersSection({
 }
 
 /**
- * What waits on her first, then what runs, then the rest; inside what runs, the paid cams without an hour, then the
+ * What waits on her first, then what runs, then the rest; inside what runs, the paid cams without an hour or paused, then the
  * cams booked, the soonest first (Charles, 27/11: « un suivi des cams »); else the latest first.
  */
 function sorted(orders: readonly CustomOrderView[]): CustomOrderView[] {
   const rank = { warn: 0, info: 1, ok: 2, muted: 3 } as const;
   const camAt = (order: CustomOrderView): number =>
-    awaitsCamTime(order)
+    awaitsCamTime(order) || isCamPaused(order)
       ? -Infinity
       : order.state === 'deposit_paid' && order.cam !== null
         ? Date.parse(order.cam.startsAt)
@@ -126,6 +126,9 @@ function headline(
     return untimed === 1
       ? '1 cam payée attend son heure'
       : `${String(untimed)} cams payées attendent leur heure`;
+  const paused = orders.filter(isCamPaused).length;
+  if (paused > 0)
+    return paused === 1 ? '1 cam payée est en pause' : `${String(paused)} cams payées sont en pause`;
   const moving = orders.filter((order) => STATE_TONES[order.state] === 'info').length;
   if (moving > 0)
     return `Rien n’attend, ${moving === 1 ? '1 commande avance' : `${String(moving)} commandes avancent`}`;

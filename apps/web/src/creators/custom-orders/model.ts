@@ -213,6 +213,10 @@ export function camLine(
 export const awaitsCamTime = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>): boolean =>
   isCam(order) && order.state === 'deposit_paid' && order.cam === null && !order.paused;
 
+/** A paid cam nobody can bring forward: nobody writes to him any more, and the owner decides of it. */
+export const isCamPaused = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>): boolean =>
+  isCam(order) && order.state === 'deposit_paid' && order.cam === null && order.paused;
+
 /** Her state in words: « Payé » once a call or a video call is paid in full, never « Acompte reçu ». */
 export function stateLabelOf(order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'priceMinor'>): string {
   if (order.state === 'deposit_paid' && order.priceMinor !== null && order.depositMinor === order.priceMinor)

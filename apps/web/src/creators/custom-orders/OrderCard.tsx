@@ -12,6 +12,7 @@ import {
   detailLines,
   headlineOf,
   isCam,
+  isCamPaused,
   priceLine,
   proposedMinor,
   quoteLine,
@@ -95,6 +96,13 @@ export function OrderCard({
       )}
       {canAnswer && isCam(order) && order.state === 'deposit_paid' && !order.paused ? (
         <CamTime creatorId={creatorId} order={order} zone={zone} />
+      ) : null}
+
+      {canAnswer && isCamPaused(order) ? (
+        <p className="cso-time__hint">
+          À toi de décider : rembourse-le dans Reveal puis annule ici, ou attends qu’on puisse lui réécrire
+          pour convenir d’une heure.
+        </p>
       ) : null}
 
       <Steps
