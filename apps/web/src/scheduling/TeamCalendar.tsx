@@ -214,8 +214,8 @@ export function TeamWeek({ calendar, days, today, now, me, focus, loading }: Cal
   const slotCount = slotLinesOf(rows.map((row) => row.days));
   if (rows.length === 0) {
     return (
-      <Empty title="Aucune créatrice à afficher">
-        Le planning de l’équipe apparaît ici dès qu’une créatrice a un compte.
+      <Empty title="Aucune créatrice à afficher.">
+        Le planning apparaît dès qu’une créatrice a un compte.
       </Empty>
     );
   }

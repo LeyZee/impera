@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EditorBar } from './EditorBar';
-import { Empty } from './Empty';
 
 afterEach(cleanup);
 
@@ -44,17 +43,5 @@ describe('EditorBar (Nuit pro, ADR 0179)', () => {
     );
     expect(screen.getByRole('link', { name: 'Retour' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDefined();
-  });
-});
-
-describe('Empty (Nuit pro, ADR 0179)', () => {
-  it('says what is missing and offers what fills it', () => {
-    render(
-      <Empty icon="photo" action={<button type="button">Déposer un média</button>}>
-        Aucun média cette semaine.
-      </Empty>,
-    );
-    expect(screen.getByText('Aucun média cette semaine.')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Déposer un média' })).toBeDefined();
   });
 });

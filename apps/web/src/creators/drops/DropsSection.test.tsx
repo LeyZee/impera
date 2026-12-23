@@ -158,7 +158,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(sent).toEqual([{ sentence: 'C’est flou, refais-la plus nette, au salon' }]);
-    expect(await screen.findByText('Aucun dépôt')).toBeDefined();
+    expect(await screen.findByText('Aucun dépôt.')).toBeDefined();
   });
 
   it('says why the drop was not sent back, and keeps the dialog open', async () => {
@@ -207,7 +207,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
   it('says when she has dropped nothing but scripts', async () => {
     serve({ [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [SCRIPT], redone: [] } }) });
     show();
-    expect(await screen.findByText('Aucun dépôt')).toBeDefined();
+    expect(await screen.findByText('Aucun dépôt.')).toBeDefined();
     // Nuit pro: the icon of the dictionary above the sentence, no picture.
     expect(document.querySelector('.nv-empty__icon svg')).not.toBeNull();
   });

@@ -75,7 +75,7 @@ export function PeriodsPage({
             <Empty
               icon="document"
               whisper="Aucune quinzaine pour l’instant."
-              text="Une quinzaine apparaît ici dès qu’un rapport de fin de shift est validé : son relevé se calcule aussitôt."
+              text="Elle arrive avec le premier rapport de fin de shift validé."
             />
           ) : (
             <div className="rp-sec">

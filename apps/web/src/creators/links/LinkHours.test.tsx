@@ -83,6 +83,6 @@ describe('Trafic › Ses clics, heure par heure (INS-02 lot e3)', () => {
   it('says what to do while no link is linked', async () => {
     serve([{ ...STORY, attached: false }], []);
     renderHours();
-    expect(await screen.findByText(/Aucun lien relié pour l’instant/u)).toBeDefined();
+    expect(await screen.findByText('Aucun lien relié.')).toBeDefined();
   });
 });

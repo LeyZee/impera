@@ -85,6 +85,17 @@ function serve(): void {
           return json(SCHEDULING_SETTINGS);
         case '/v1/team/members':
           return team === null ? json(null, 404) : json(team);
+        case `/v1/payroll/contractors/${THEO.id}/file`:
+          return json({
+            memberId: THEO.id,
+            today: '2026-11-05',
+            country: 'FR',
+            profile: null,
+            prefixFrozen: false,
+            acceptances: [],
+            regimes: [],
+            documents: [],
+          });
         default:
           return json({ items: [], nextCursor: null });
       }
@@ -357,7 +368,10 @@ describe('Commissions › Factures', () => {
     team = { members: [THEO] };
     years = new Map();
     renderPage();
-    expect(await screen.findByText('Pas encore de facture.')).toBeTruthy();
+    expect(await screen.findByText('Remplis ton dossier pour recevoir ta première facture.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ouvrir mon dossier' }).getAttribute('href')).toBe(
+      '/moi/dossier',
+    );
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Plus anciennes' })).toBeNull();
     });
@@ -368,13 +382,10 @@ describe('Commissions › Factures', () => {
     years = new Map();
     renderPage();
     // A sentence for him, not a notice on how the list reads (CHA-18); the way back further stays.
-    expect(await screen.findByText('Pas encore de facture.')).toBeTruthy();
     expect(
-      screen.getByText('Elle arrive avec ton premier relevé validé, une fois ton dossier rempli.'),
+      await screen.findByText('Ta première facture arrive avec ton premier relevé validé.'),
     ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Ouvrir mon dossier' }).getAttribute('href')).toBe(
-      '/moi/dossier',
-    );
+    expect(screen.queryByRole('link', { name: 'Ouvrir mon dossier' })).toBeNull();
     expect(screen.queryByText(/remonte d’une année à la fois/u)).toBeNull();
     expect(screen.getByRole('button', { name: 'Plus anciennes' })).toBeTruthy();
     // Read further, a year without a document is said by its days.

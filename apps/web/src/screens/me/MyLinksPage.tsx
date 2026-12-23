@@ -95,7 +95,7 @@ export function MyLinksPage(): JSX.Element {
       <PageHeader
         eyebrow="Moi"
         title="Liens"
-        lead="Tes liens à coller, chacun avec l’endroit où il va. Touche « Copier », puis colle-le."
+        lead={links?.length === 0 ? undefined : 'Touche « Copier », puis colle-le au bon endroit.'}
         actions={<MeNav creator />}
       />
       {links === undefined ? (
@@ -108,8 +108,8 @@ export function MyLinksPage(): JSX.Element {
           </ul>
         )
       ) : links.length === 0 ? (
-        <Empty plate icon={<Icon name="link" size={20} />} title="Pas encore de lien">
-          Ton agence n’a pas encore placé de lien pour toi. Dès qu’elle le fait, il apparaît ici.
+        <Empty plate icon={<Icon name="link" size={20} />} title="Pas encore de lien.">
+          Tes liens apparaissent ici dès que ton agence les ajoute.
         </Empty>
       ) : (
         <ul className="my-links">

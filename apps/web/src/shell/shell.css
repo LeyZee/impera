@@ -1772,15 +1772,20 @@
 .nv-subnav__count {
   flex: none;
 }
-/* In a card's block, which already has its insets: on the card's text line. */
+/* In a card's block, which already has its insets: on the card's text line, only what is missing for the height of the
+   other empty cards; nothing more under a title. */
 .nv-panel__sec > .nv-empty,
 .rp-sec > .nv-empty {
-  padding: var(--nv-space-1) 0;
+  padding: calc(var(--nv-space-6) - var(--nv-plate-pad)) 0;
+}
+.nv-panel__head + .rp-sec > .nv-empty {
+  padding-top: 0;
 }
 
 /* ── An empty state on a card of its own (`Empty plate`): the card the height of its words ── */
 .nv-empty-plate {
-  justify-content: center;
+  align-self: start;
+  width: 100%;
 }
 
 /* ── A page that leads nowhere: a card the height of its words, under a compass (CRE-35) ── */

@@ -74,10 +74,7 @@ export function RequestsSection({
       return (
         <div className="nv-plate aa-empty">
           <p className="aa-empty__title">Aucune demande pour l’instant</p>
-          <p className="ps-muted">
-            Ce que tu demandes à {creatorName} arrive sur son téléphone, dans Contenu, avec le jour et ta
-            raison.
-          </p>
+          <p className="ps-muted">Chaque demande arrive sur son téléphone, avec le jour et ta raison.</p>
         </div>
       );
     return (
@@ -141,8 +138,7 @@ export function RequestsSection({
           <div className="ps-head__who">
             <p className="ps-title">Ses demandes</p>
             <p className="ps-muted">
-              Ce que l’agence demande à {creatorName}, et le rythme de ses scripts. Elle reçoit chaque demande
-              sur son téléphone et peut la refuser.
+              {creatorName} reçoit chaque demande sur son téléphone et peut la refuser.
             </p>
           </div>
           <button
@@ -390,10 +386,7 @@ function CancelDialog({
       onClose={onClose}
     >
       <div className="tm-dialog__body">
-        <p className="rq-dialog__text">
-          Elle ne la verra plus dans son Contenu. Une demande annulée ne revient pas : pour la lui redemander,
-          fais une nouvelle demande.
-        </p>
+        <p className="rq-dialog__text">Elle ne la verra plus. Une demande annulée ne revient pas.</p>
         {error === null ? null : (
           <p className="rq-error nv-swap" role="alert">
             {error}

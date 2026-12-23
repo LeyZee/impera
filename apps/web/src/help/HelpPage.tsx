@@ -151,10 +151,7 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
 export function HelpPage({ user }: { user: Me }): JSX.Element {
   return (
     <Page width="narrow">
-      <PageHeader
-        title="Aide"
-        lead="Ce qu’il faut savoir pour ton travail, et les gestes difficiles pas à pas."
-      />
+      <PageHeader title="Aide" />
       <HelpContent audience={audienceOf(user)} />
     </Page>
   );

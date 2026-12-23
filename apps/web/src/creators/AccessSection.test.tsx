@@ -61,7 +61,7 @@ describe('AccessSection (CR-02)', () => {
       { email: 'nora@example.test', invitationPending: true, invitationExpiresAt: LINK.expiresAt },
     ]);
     show();
-    expect(await screen.findByText(/n’a pas encore de compte/u)).toBeDefined();
+    expect(await screen.findByText(/Son e-mail crée son compte et un lien d’accès/u)).toBeDefined();
     const make = screen.getByRole('button', { name: 'Créer son lien' });
     // No link without an e-mail that reads as one.
     expect(make).toHaveProperty('disabled', true);

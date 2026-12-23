@@ -831,7 +831,7 @@ function Rate({
         <Field
           id={`${id}-share`}
           label="Part du net de l’équipe"
-          hint="Ce que ce membre touche sur le net de son équipe, en plus de ses ventes. Laisse vide s’il n’y en a pas."
+          hint="Sur le net de son équipe, en plus de ses ventes. Vide : pas de part."
           problem={problems.teamShare}
         >
           <span className="tm-percent">

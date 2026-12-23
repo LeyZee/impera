@@ -174,16 +174,14 @@ export function GoalsPage({
                         </button>
                       ),
                     }
-                  : {})}
-              >
-                {!open
-                  ? 'La quinzaine est close : son objectif ne change plus.'
-                  : goalWindow(data.period) === 'closed'
-                    ? 'L’objectif d’une quinzaine se pose au plus tard son 3e jour : celle-ci n’en aura pas.'
-                    : owner
-                      ? 'Une cible de net pour l’équipe et ses paliers : chaque chatteur touche la prime du plus haut palier atteint.'
-                      : 'Le propriétaire pose l’objectif d’une quinzaine.'}
-              </Empty>
+                  : {
+                      children: !open
+                        ? 'La quinzaine est close.'
+                        : goalWindow(data.period) === 'closed'
+                          ? 'Il se posait au plus tard le 3e jour.'
+                          : 'Le propriétaire le pose.',
+                    })}
+              />
             ) : (
               <GoalGauge data={data} goal={goal} />
             )}

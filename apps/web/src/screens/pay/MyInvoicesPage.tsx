@@ -8,6 +8,8 @@ import { InvoiceYears } from './InvoiceYears';
 import { useAgencySettingsDown, useAgencyToday } from './data';
 import { Loading, Unreachable } from './parts';
 
+import { useBillingRegimes, useContractorFile, useContractTexts } from '@/contractors/api';
+import { fileToDos, regimeInForce } from '@/contractors/model';
 import { useInvoiceYears } from '@/invoices/api';
 import '@/payroll/pay.css';
 import { useSchedulingSettings } from '@/reports/api';
@@ -21,6 +23,17 @@ import { Page, PageHeader, Panel, type PageWidth } from '@/shell/layout';
 type Opened =
   | { readonly kind: 'answer'; readonly item: InvoiceListItem; readonly answer: 'accept' | 'contest' }
   | { readonly kind: 'detail'; readonly item: InvoiceListItem };
+
+/** Whether his file still holds his invoices back, as Moi › Dossier reads it; false while it is not read. */
+function useFileIncomplete(memberId: string | null): boolean {
+  const file = useContractorFile(memberId).data;
+  const texts = useContractTexts().data?.texts;
+  const regimes = useBillingRegimes().data?.regimes;
+  if (file === undefined) return false;
+  if (file.profile === null) return true;
+  const regime = regimes?.find((one) => one.id === regimeInForce(file)?.regimeId) ?? null;
+  return fileToDos(file, regime, texts ?? []).length > 0;
+}
 
 /**
  * Commissions › Factures (EQ-06 lot 8, the chatter's) and Moi › Factures (the manager's own, lot 8b): the invoices the agency
@@ -57,6 +70,7 @@ export function MyInvoicesPage({
         ? members[0]
         : undefined
       : members?.find((member) => member.id === memberId);
+  const incomplete = useFileIncomplete(memberId ?? mine?.id ?? null);
   const [opened, setOpened] = useState<Opened | null>(null);
 
   return (
@@ -82,15 +96,18 @@ export function MyInvoicesPage({
               first="Aucune facture sur les dix dernières années : la première s’émet quand ton premier relevé est validé, une fois ton dossier complet."
               older="Les factures plus anciennes n’ont pas pu être lues : réessaie dans un instant."
               since={mine?.joinedOn ?? null}
-              none={{
-                whisper: 'Pas encore de facture.',
-                text: 'Elle arrive avec ton premier relevé validé, une fois ton dossier rempli.',
-                action: (
-                  <Link to="/moi/dossier" className="nv-btn nv-btn--soft">
-                    Ouvrir mon dossier
-                  </Link>
-                ),
-              }}
+              none={
+                incomplete
+                  ? {
+                      whisper: 'Remplis ton dossier pour recevoir ta première facture.',
+                      action: (
+                        <Link to="/moi/dossier" className="nv-btn nv-btn--soft">
+                          Ouvrir mon dossier
+                        </Link>
+                      ),
+                    }
+                  : { whisper: 'Ta première facture arrive avec ton premier relevé validé.' }
+              }
               row={(item) => (
                 <InvoiceRow
                   item={item}

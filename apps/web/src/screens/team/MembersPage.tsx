@@ -128,7 +128,8 @@ export function MembersPage({
         eyebrow="Équipe"
         title={screenLabel('/equipe/membres')}
         // A sentence, as on the other tabs: who is active is counted in the capsule (GES-21).
-        lead="Qui travaille pour l’agence, à quel taux, sur quels comptes."
+
+        lead="Qui travaille, à quel taux."
         tabs={<TeamNav />}
         {...(all.length === 0 || add === undefined ? {} : { actions: add })}
       />
@@ -148,17 +149,13 @@ export function MembersPage({
         </Panel>
       ) : all.length === 0 ? (
         canManage ? (
-          <Notice
-            icon={<Icon name="fans" size={20} />}
-            title="Ton équipe commence ici"
-            text="Ajoute un chatteur ou un manager : tu lui envoies ensuite son lien d’invitation, et il choisit son mot de passe."
-          >
+          <Notice icon={<Icon name="fans" size={20} />} title="Ajoute ton premier chatteur ou manager.">
             {add}
           </Notice>
         ) : (
           <Notice
             icon={<Icon name="fans" size={20} />}
-            title="Personne dans l’équipe pour l’instant"
+            title="Personne dans l’équipe pour l’instant."
             text="Les membres ajoutés par l’agence arrivent ici."
           />
         )

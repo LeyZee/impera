@@ -113,15 +113,12 @@ function NothingListed(): JSX.Element {
     <Empty
       plate
       icon={<Icon name="message" size={20} />}
-      title="Aucune conversation pour l’instant"
+      title="Aucune conversation pour l’instant."
       action={
         <Link to="/aujourdhui" className="nv-btn nv-btn--soft">
           Voir mon shift
         </Link>
       }
-    >
-      Pendant ton shift, toutes les conversations de ta créatrice arrivent ici, ce qui attend une réponse en
-      tête. Tu y valides les brouillons de Lyah ; tu réponds aux fans dans Reveal.
-    </Empty>
+    />
   );
 }

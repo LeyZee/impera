@@ -50,9 +50,8 @@ export function DropsSection({
     const rows = herDrops(content.data);
     if (rows.length === 0)
       return (
-        <Empty plate icon={<Icon name="photo" size={20} />} title="Aucun dépôt">
-          Quand {creatorName} dépose une séance, une story ou une relance depuis son téléphone, elle arrive
-          ici avec ses médias et leurs descriptions. Ses scripts ont leur onglet.
+        <Empty plate icon={<Icon name="photo" size={20} />} title="Aucun dépôt.">
+          Ce que {creatorName} dépose depuis son téléphone arrive ici.
         </Empty>
       );
     const first = rows.find((row) => row.standing === 'to_publish');
@@ -89,8 +88,7 @@ export function DropsSection({
           <div className="ps-head__who">
             <p className="ps-title">Son contenu</p>
             <p className="ps-muted">
-              Ce que {creatorName} dépose hors scripts, le plus récent d’abord{'\u00a0'}: relis les
-              descriptions, télécharge l’archive, publie-la à la main, puis confirme.
+              Relis les descriptions, télécharge l’archive, publie-la à la main, puis confirme.
             </p>
           </div>
         </div>

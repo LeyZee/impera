@@ -49,15 +49,19 @@ export function Notice({
   children,
 }: {
   title: string;
-  text: string;
+  /** What brings it; left out when there is a gesture. */
+  text?: string;
   /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
   icon?: JSX.Element;
   children?: ReactNode;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(icon === undefined ? {} : { icon })}>
-      {text}
-    </Empty>
+    <Empty
+      plate
+      title={title}
+      {...(icon === undefined ? {} : { icon })}
+      {...(children === undefined ? { children: text } : { action: children })}
+    />
   );
 }
 
