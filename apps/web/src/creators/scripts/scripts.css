@@ -40,6 +40,10 @@
 .sx-state {
   margin-left: auto;
 }
+/* Alone above the title (a drop): it starts the line, like the title. */
+.sx-state:first-child {
+  margin-left: 0;
+}
 .sx-state[data-tone='todo'] {
   color: var(--nv-ink);
 }
@@ -397,6 +401,16 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
   font-style: italic;
+}
+/* Asked again of her: said once, plain; the card above already frames it. */
+.sx-medium__asked {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-warning);
+}
+.sx-review .aa-pill[data-tone='warn']::before {
+  background: var(--nv-warning);
 }
 .sx-review .aa-pill[data-tone='ok']::before {
   background: var(--nv-success);

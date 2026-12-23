@@ -9,17 +9,20 @@ import { useGrowingArea } from '@/lib/growing-area';
 import { Dialog } from '@/shell/Dialog';
 
 /** A start for the sentence, one tap: the team then says it in its words (trou 7 du 21/11). */
-export const REDO_STARTS: readonly string[] = [
+export const OFF_BRIEF = 'Ce n’est pas ce qui était demandé';
+export const PICTURE_STARTS: readonly string[] = [
   'Trop sombre, refais-la avec plus de lumière',
   'C’est flou, refais-la plus nette',
-  'Ce n’est pas ce qui était demandé',
+  OFF_BRIEF,
 ];
 
 /**
- * « À refaire » (trou 7 du 21/11), of a whole drop or of one medium: the sentence she reads on her card, what happens
+ * « Tout refaire » of a whole drop, or « À refaire » of one medium (trou 7 du 21/11): the sentence she reads on her card, what happens
  * to what she sent, and the refusal said here, the dialog kept open.
  */
 export function RedoDialog({
+  title,
+  starts,
   lead,
   text,
   warning,
@@ -27,6 +30,8 @@ export function RedoDialog({
   onSend,
   onClose,
 }: {
+  title: string;
+  starts: readonly string[];
   lead: string;
   text: string;
   /** What it costs, in amber; `null` when it costs nothing. */
@@ -59,7 +64,7 @@ export function RedoDialog({
   };
 
   return (
-    <Dialog title="À refaire ?" lead={lead} busy={busy} onClose={onClose}>
+    <Dialog title={title} lead={lead} busy={busy} onClose={onClose}>
       <form
         className="tm-dialog__body"
         onSubmit={(event) => {
@@ -87,7 +92,7 @@ export function RedoDialog({
           />
         </div>
         <div className="sx-redo__starts">
-          {REDO_STARTS.map((start) => (
+          {starts.map((start) => (
             <button
               key={start}
               type="button"

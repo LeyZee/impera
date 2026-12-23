@@ -35,7 +35,7 @@ import {
   type ReviewOutcome,
 } from './review-api';
 
-import { RedoFileButton, RedoFileNote } from '@/creators/drops/RedoFile';
+import { RedoFileButton, useRedone } from '@/creators/drops/RedoFile';
 import { useGrowingArea } from '@/lib/growing-area';
 import { Dialog } from '@/shell/Dialog';
 import { NavIcon } from '@/shell/NavIcon';
@@ -59,6 +59,7 @@ export function ScriptReview({
 }): JSX.Element {
   const client = useQueryClient();
   const review = useDropReview(creatorId, dropId, true);
+  const redone = useRedone(creatorId, dropId);
   const [busy, setBusy] = useState<string | null>(null);
   // The refusal, and what it answers: one of the synthesis is said in its form, beside « Enregistrer et valider ».
   const [error, setError] = useState<{ readonly what: string; readonly message: string } | null>(null);
@@ -98,12 +99,12 @@ export function ScriptReview({
   }
 
   const data = review.data;
-  const steps = reviewSteps(data);
+  const steps = reviewSteps(data, redone);
   // Any other drop than a script (recette créatrice 1): its media as one list, and no synthesis.
   const flat = data.steps.length === 0;
   return (
     <div className="sx-review nv-swap" aria-label={`Descriptions de ${code}`} role="region">
-      <p className="sx-review__standing nv-num">{standingLine(data)}</p>
+      <p className="sx-review__standing nv-num">{standingLine(data, redone)}</p>
       {error === null || error.what === 'summary' ? null : (
         <p className="sx-error nv-swap" role="alert">
           {error.message}
@@ -150,10 +151,8 @@ export function ScriptReview({
                   key={media.fileId}
                   media={media}
                   code={flat ? code : step.code}
-                  redo={{
-                    button: <RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />,
-                    note: <RedoFileNote creatorId={creatorId} dropId={dropId} fileId={media.fileId} />,
-                  }}
+                  redo={<RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />}
+                  asked={redone.get(media.fileId) ?? null}
                   urls={{
                     thumbnail: thumbnailUrl(creatorId, dropId, media.fileId),
                     media: mediaUrl(creatorId, dropId, media.fileId),
@@ -442,13 +441,16 @@ function MediaRow({
   code,
   urls,
   redo,
+  asked,
   ...actions
 }: MediaActions & {
   media: DropMediaReview;
   code: string;
   urls: MediaUrls;
-  /** « À refaire » on this medium alone (trou 7 du 21/11), or that it is asked already. */
-  redo: { readonly button: ReactNode; readonly note: ReactNode };
+  /** « À refaire » on this medium alone (trou 7 du 21/11). */
+  redo: ReactNode;
+  /** The sentence it was asked again with: it is about to be replaced, so only read, never corrected nor validated. */
+  asked: string | null;
 }): JSX.Element {
   const id = useId();
   const [viewing, setViewing] = useState(false);
@@ -495,11 +497,17 @@ function MediaRow({
           <span id={`${id}-kind`} className="sx-medium__kind">
             {KIND_LABELS[media.kind]}
           </span>
-          <DescriptionPill media={media} />
+          <DescriptionPill media={media} asked={asked !== null} />
         </div>
-        {redo.note}
-        {describable(media) && description !== null ? (
-          <DescriptionBlock description={description} redo={redo.button} {...actions} />
+        {asked !== null ? (
+          <>
+            {description === null ? null : <p className="sx-medium__text">{description.detailed}</p>}
+            <p className="sx-medium__asked">
+              {`«\u00a0${asked}\u00a0». Elle le remplace depuis son téléphone.`}
+            </p>
+          </>
+        ) : describable(media) && description !== null ? (
+          <DescriptionBlock description={description} redo={redo} {...actions} />
         ) : (
           <>
             {describable(media) ? (
@@ -507,7 +515,7 @@ function MediaRow({
             ) : (
               <p className="ps-muted sx-medium__text">Une note vocale n’est pas décrite.</p>
             )}
-            <div className="sx-actions">{redo.button}</div>
+            <div className="sx-actions">{redo}</div>
           </>
         )}
       </div>
@@ -516,6 +524,7 @@ function MediaRow({
           media={media}
           code={code}
           urls={urls}
+          asked={asked}
           {...actions}
           onClose={() => {
             setViewing(false);
@@ -526,8 +535,14 @@ function MediaRow({
   );
 }
 
-function DescriptionPill({ media }: { media: DropMediaReview }): JSX.Element | null {
+function DescriptionPill({ media, asked }: { media: DropMediaReview; asked: boolean }): JSX.Element | null {
   const description = media.description;
+  if (asked)
+    return (
+      <span className="aa-pill" data-tone="warn">
+        À refaire
+      </span>
+    );
   if (description === null) return null;
   return description.validatedAt !== null ? (
     <span className="aa-pill" data-tone="ok">
@@ -796,12 +811,14 @@ function MediaViewer({
   media,
   code,
   urls,
+  asked,
   onClose,
   ...actions
 }: MediaActions & {
   media: DropMediaReview;
   code: string;
   urls: MediaUrls;
+  asked: string | null;
   onClose: () => void;
 }): JSX.Element {
   const blurred = useMediaBlur();
@@ -867,9 +884,11 @@ function MediaViewer({
         <div className="sx-viewer__side">
           <div className="sx-medium__top">
             <span className="sx-medium__kind">Sa description</span>
-            <DescriptionPill media={media} />
+            <DescriptionPill media={media} asked={asked !== null} />
           </div>
-          {description === null ? (
+          {asked !== null ? (
+            <p className="sx-medium__text">{description?.detailed ?? 'Pas encore décrite.'}</p>
+          ) : description === null ? (
             <Undescribed media={media} {...actions} />
           ) : (
             <DescriptionBlock description={description} {...actions} />

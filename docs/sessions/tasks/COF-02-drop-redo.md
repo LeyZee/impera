@@ -32,7 +32,7 @@ Le rapport du 21/11 : un dépôt raté ne pouvait que disparaître de son écran
 - [x] Serveur : `POST /v1/creators/:creatorId/drops/:id/files/:fileId/redo` (204) et `POST /v1/creator-space/drops/:id/files/:fileId/replace` (200, le dépôt) ; journal `content_drop_file.redo` et `content_drop_file.replace` ; l'archive refuse (`redo_pending`) tant qu'un média attend d'être remplacé ou que son remplaçant n'est pas reçu.
 - [x] Contrat : `ContentDropFile.redo`, `replacementRefusal`, `REDOABLE_DROP_STATES`.
 - [x] Web : `redoDropFile` (agence, pour l'écran du coffre), `replaceDropFile` puis `queueSend` ; carte de la créatrice : la phrase en ambre sur la ligne du média et « Remplacer » (aussi sur un fichier refusé) ; le remplaçant montre son envoi, la carte dit « En envoi » puis « Reçu » jusqu'à sa réception.
-- [x] Écran agence (23/12) : « À refaire » sous chaque média dans « Relire les descriptions », dépôts et scripts ; la phrase en ambre jusqu'au remplacement, l'archive retirée de l'écran pendant ce temps (le serveur la refuse déjà).
+- [x] Écran agence (23/12) : « À refaire » sous chaque média dans « Relire les descriptions », dépôts et scripts ; la phrase en ambre jusqu'au remplacement, l'archive retirée de l'écran pendant ce temps (le serveur la refuse déjà). Le geste du dépôt entier devient « Tout refaire ».
 - [x] Tests : contrat, base, intégration, écrans.
 - [x] Captures de « Remplacer », avis Design ; validées par Charles le 21/11 (lot remplacer-1, sans retouche).
 

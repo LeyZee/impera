@@ -8,7 +8,7 @@ import {
 } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
-import { RedoDialog } from './RedoDialog';
+import { OFF_BRIEF, PICTURE_STARTS, RedoDialog } from './RedoDialog';
 import { redoDropFile } from './api';
 
 import { useCreatorContent } from '@/creators/scripts/api';
@@ -25,6 +25,13 @@ export const mayRedoFile = (drop: ContentDrop, file: ContentDropFile): boolean =
   file.state !== 'awaiting' &&
   file.state !== 'received';
 
+/** A start for the sentence, one tap, that fits what she sent: light says nothing to a voice note. */
+const FILE_STARTS: Readonly<Record<ContentDropFile['kind'], readonly string[]>> = {
+  image: PICTURE_STARTS,
+  video: ['Trop sombre, refais-la avec plus de lumière', 'Ça bouge trop, pose ton téléphone', OFF_BRIEF],
+  audio: ['Il y a du bruit, refais-le au calme', 'On t’entend mal, parle plus près', OFF_BRIEF],
+};
+
 interface MediumOf {
   readonly creatorId: CreatorId;
   readonly dropId: ContentDropId;
@@ -38,14 +45,15 @@ function useMedium({ creatorId, dropId, fileId }: MediumOf) {
   return drop === undefined || file === undefined ? null : { drop, file };
 }
 
-/** The sentence said to her about this medium, in amber until she replaces it. */
-export function RedoFileNote(medium: MediumOf): JSX.Element | null {
-  const redo = useMedium(medium)?.file.redo ?? null;
-  if (redo === null) return null;
-  return (
-    <p className="sx-note" data-tone="warn">
-      {`À refaire : «\u00a0${redo.sentence}\u00a0». Elle le remplace depuis son téléphone.`}
-    </p>
+/** The media of a drop asked again, each with the sentence said to her, until she replaces it. */
+export function useRedone(
+  creatorId: CreatorId,
+  dropId: ContentDropId,
+): ReadonlyMap<ContentDropFileId, string> {
+  const content = useCreatorContent(creatorId);
+  const drop = content.data?.drops.find((one) => one.id === dropId);
+  return new Map(
+    (drop?.files ?? []).flatMap((file) => (file.redo === null ? [] : [[file.id, file.redo.sentence]])),
   );
 }
 
@@ -73,8 +81,10 @@ export function RedoFileButton(medium: MediumOf): JSX.Element | null {
       </button>
       {asking ? (
         <RedoDialog
+          title="À refaire ?"
+          starts={FILE_STARTS[file.kind]}
           lead={`${KIND_LABELS[file.kind]} · ce média seulement`}
-          text="Elle voit ta phrase sur ce média et le remplace depuis son téléphone. Le reste du dépôt ne bouge pas."
+          text="Elle voit ta phrase sur ce média et le remplace depuis son téléphone. Le reste du dépôt ne bouge pas. Une fois envoyée, elle ne s’annule pas."
           warning={
             drop.exportedAt === null
               ? null

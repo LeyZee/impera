@@ -38,6 +38,10 @@ function serve(first: ContentDrop, refuse?: { status: number; code: string }): {
     vi.fn((url: string, init?: RequestInit) => {
       if (url.endsWith('/content')) return json(200, { requests: [], drops: [drop], redone: [] });
       if (url.endsWith('/descriptions')) return json(200, review);
+      if (url.endsWith('/descriptions/validate')) {
+        sent.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
+        return json(200, review);
+      }
       if (url !== PATH || init?.method !== 'POST') return json(404, {});
       if (refuse !== undefined)
         return json(refuse.status, {
@@ -93,12 +97,39 @@ describe('« À refaire » on one medium (trou 7 du 21/11)', () => {
     expect(within(card).queryByRole('button', { name: 'Publié sur Reveal' })).toBeNull();
   });
 
+  it('leaves a medium asked again out of what is validated: « Tout valider » sends the others only', async () => {
+    const sent = serve(asked(SEANCE));
+    wrap(<DropsSection creatorId={CREATOR} creatorName="Lina" timezone="Europe/Paris" />);
+    const card = await screen.findByRole('listitem', { name: 'Feed · Séance boudoir' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Relire les descriptions' }));
+    expect(await within(card).findByText('2 descriptions à valider')).toBeDefined();
+    // Its own row says so in place of « À valider », with nothing to correct.
+    expect(within(card).getAllByText('À valider')).toHaveLength(2);
+    expect(within(card).getAllByRole('button', { name: 'Corriger' })).toHaveLength(2);
+    fireEvent.click(within(card).getByRole('button', { name: 'Tout valider' }));
+    const media = reviewOf(SEANCE.id, [PHOTO.id, VIDEO.id, LAST.id]).media;
+    const idOf = (fileId: string) => media.find((one) => one.fileId === fileId)?.description?.id;
+    await waitFor(() => {
+      expect(sent).toEqual([{ body: { descriptionIds: [idOf(PHOTO.id), idOf(LAST.id)] } }]);
+    });
+  });
+
+  it('starts the sentence of a voice note with what one hears', async () => {
+    const vocal = fileOf({ kind: 'audio', mime: 'audio/mp4' });
+    serve({ ...SEANCE, files: [vocal] });
+    wrap(<RedoFileButton creatorId={CREATOR} dropId={SEANCE.id} fileId={vocal.id} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^À refaire/u }));
+    const dialog = await screen.findByRole('dialog', { name: 'À refaire ?' });
+    expect(within(dialog).getByRole('button', { name: /du bruit/u })).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: /lumière/u })).toBeNull();
+  });
+
   it('says why it was refused, the dialog kept open', async () => {
     serve(SEANCE, { status: 409, code: 'content_drop_file_settled_conflict' });
     wrap(<RedoFileButton creatorId={CREATOR} dropId={SEANCE.id} fileId={VIDEO.id} />);
     fireEvent.click(await screen.findByRole('button', { name: 'À refaire : vidéo seule' }));
     const dialog = await screen.findByRole('dialog', { name: 'À refaire ?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'C’est flou, refais-la plus nette' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ça bouge trop, pose ton téléphone' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lui demander de refaire' }));
     expect((await within(dialog).findByRole('alert')).textContent).toMatch(/pas encore arrivé/u);
   });
