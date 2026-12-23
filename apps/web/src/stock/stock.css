@@ -594,7 +594,7 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
-.st-uses {
+.st-rings {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
@@ -602,7 +602,7 @@
   padding: 0;
   list-style: none;
 }
-.st-uses > li {
+.st-rings > li {
   display: flex;
 }
 .st-ring {
@@ -643,7 +643,7 @@
   text-align: center;
 }
 @media (max-width: 480px) {
-  .st-uses {
+  .st-rings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .st-grid {
