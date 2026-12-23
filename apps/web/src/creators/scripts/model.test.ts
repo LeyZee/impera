@@ -75,6 +75,21 @@ describe('Créatrices › Scripts, her sent scripts (SC-03 c2b)', () => {
     expect(rows.map((row) => row.blocker)).toEqual(['too_large', 'not_ready']);
   });
 
+  it('offers no archive while a medium is asked again or its replacement is on its way, copied already or not', () => {
+    const slotKey = 'salon::0';
+    const redo = { sentence: 'Trop sombre', at: '2026-11-10T10:00:00.000Z' };
+    const asked = scriptOf(1, NIGHT.id, 'night', {
+      files: [fileOf({ slotKey, redo })],
+      exportedAt: '2026-11-06T15:00:00.000Z',
+    });
+    const replaced = scriptOf(2, NIGHT.id, 'night', { files: [fileOf({ slotKey, state: 'awaiting' })] });
+    const rows = sentScripts(
+      { requests: [asked.request, replaced.request], drops: [asked.drop, replaced.drop], redone: [] },
+      [NIGHT],
+    );
+    expect(rows.map((row) => row.blocker)).toEqual(['not_ready', 'redo_pending']);
+  });
+
   it('says when her originals go once the copy is confirmed: 30 days later', () => {
     const done = scriptOf(5, NIGHT.id, 'night', { exportedAt: '2026-11-06T15:00:00.000Z' });
     const [row] = sentScripts({ requests: [done.request], drops: [done.drop], redone: [] }, []);
