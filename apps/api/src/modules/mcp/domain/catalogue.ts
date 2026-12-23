@@ -8,9 +8,10 @@ import type { McpCapability } from '@impera/contracts';
 
 /**
  * What a tool does: lot a only reads (ADR 0105 § 6); `simulate` runs a simulated fan on the server, which spends the
- * agency's AI and writes nothing but the calls' journal (ADR 0172, avenant du 10/12/2026).
+ * agency's AI and writes nothing but the calls' journal (ADR 0172, avenant du 10/12/2026); `gesture` writes, by the
+ * command of the CRM's own screen, and only the names of `MCP_GESTURES` may be one (`never-exposed.ts`).
  */
-type McpToolKind = 'read' | 'simulate';
+type McpToolKind = 'read' | 'simulate' | 'gesture';
 
 /**
  * What the tool reaches: one creator (the access's, which it must have), the agency (within the person's team scope),
@@ -38,7 +39,7 @@ export interface McpToolSpec {
 }
 
 /** Semver of the catalogue, announced in `serverInfo` (`impera-mcp`). */
-export const MCP_CATALOGUE_VERSION = '0.2.0';
+export const MCP_CATALOGUE_VERSION = '0.3.0';
 
 export const MCP_CATALOGUE: readonly McpToolSpec[] = [
   { name: 'whoami', capability: null, kind: 'read', scope: 'access' },
@@ -81,6 +82,12 @@ export const MCP_CATALOGUE: readonly McpToolSpec[] = [
   // A simulated fan against her active persona, on the server's keys (ADR 0172, avenant du 10/12/2026), the owner's.
   { name: 'fan_sim_start', capability: 'run:fan_sim', kind: 'simulate', scope: 'creator' },
   { name: 'fan_sim_get', capability: 'run:fan_sim', kind: 'simulate', scope: 'creator' },
+  // Gestures (ADR 0026 § 5): four brakes, and a task proposed to her. Behind the switch `MCP_GESTURES`.
+  { name: 'draft_reject', capability: 'write:drafts', kind: 'gesture', scope: 'creator' },
+  { name: 'conversation_handoff', capability: 'write:brakes', kind: 'gesture', scope: 'creator' },
+  { name: 'agent_set_mode', capability: 'write:brakes', kind: 'gesture', scope: 'creator' },
+  { name: 'fan_flag_set', capability: 'write:brakes', kind: 'gesture', scope: 'creator' },
+  { name: 'creator_task_create', capability: 'write:tasks', kind: 'gesture', scope: 'creator' },
 ];
 
 /** The tool of that name, or `undefined`: an unknown name is refused, never guessed. */
