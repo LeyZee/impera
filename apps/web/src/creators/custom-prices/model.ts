@@ -27,9 +27,9 @@ export const FORMAT_LABELS: Readonly<Record<CustomFormat, string>> = {
   reaction_video: 'Réaction filmée à sa photo',
   rating: 'Note de sa photo',
   call: 'Appel',
-  video_call_talk: 'Visio pour parler',
-  video_call_dressed: 'Visio habillée',
-  video_call_sexual: 'Visio sexuelle',
+  video_call_talk: 'Cam pour parler',
+  video_call_dressed: 'Cam habillée',
+  video_call_sexual: 'Cam sexuelle',
 };
 
 export const FORMAT_HINTS: Readonly<Record<CustomFormat, string>> = {
