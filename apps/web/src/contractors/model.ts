@@ -293,6 +293,57 @@ export function fileToDos(
   return toDos;
 }
 
+/** One thing a file needs before its invoices leave, and who does it while it is missing. */
+export interface FileNeed {
+  readonly key: string;
+  readonly title: string;
+  /** Whose turn it is: the contractor's, the owner's, or nobody's once it is done. */
+  readonly waitsOn: 'contractor' | 'owner' | null;
+  /** The part of the file where it is done. */
+  readonly part: 'identity' | 'regime' | 'texts' | 'documents';
+}
+
+/** Everything a file needs, in its own order, done or not: what is missing is said once, at the top of the file. */
+export function fileNeeds(
+  file: ContractorFile,
+  regime: Pick<BillingRegime, 'documents'> | null,
+  texts: readonly ContractText[],
+): FileNeed[] {
+  const { profile } = file;
+  return [
+    {
+      key: 'identity',
+      title: 'Identité',
+      waitsOn: profile === null ? 'contractor' : profile.verifiedAt === null ? 'owner' : null,
+      part: 'identity',
+    },
+    {
+      key: 'regime',
+      title: 'Régime de facturation',
+      waitsOn: regimeInForce(file) === null ? 'owner' : null,
+      part: 'regime',
+    },
+    ...TEXT_KINDS.map((kind): FileNeed => {
+      const standing = textStanding(kind, texts, file.acceptances);
+      return {
+        key: `text-${kind}`,
+        title: TEXT_NAMES[kind],
+        waitsOn: standing.kind === 'none' ? 'owner' : standing.kind === 'to_accept' ? 'contractor' : null,
+        part: 'texts',
+      };
+    }),
+    ...(regime?.documents ?? []).map((kind): FileNeed => {
+      const standing = documentStanding(kind, file.documents, file.today);
+      return {
+        key: `document-${kind}`,
+        title: DOCUMENT_NAMES[kind],
+        waitsOn: standing.kind === 'accepted' ? null : standing.kind === 'pending' ? 'owner' : 'contractor',
+        part: 'documents',
+      };
+    }),
+  ];
+}
+
 /** A document's dates, as the file shows them: its issue, and the end it states. */
 export function documentDatesText(document: ContractorFileDocument): string {
   const issued = `délivrée le ${fullDay(document.issuedOn)}`;
