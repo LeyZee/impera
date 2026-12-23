@@ -142,6 +142,11 @@ describe('« Ton point du matin » on the Dashboard', () => {
     expect(document.querySelector('.cnl-hero__today')).toBeNull();
   });
 
+  it('says on a line that sold how many of her fans wait, since the line opens them', async () => {
+    show(BRIEF, waiting([[LINA, 20]]));
+    expect(words(await card())).toContain('6 ventes, dont 1 de Lyah, 20 fans attendent');
+  });
+
   it('puts one gesture forward, and opens her yesterday or the day', async () => {
     const { onSelection, onCreator } = show(BRIEF);
     const brief = within(await card());

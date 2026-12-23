@@ -244,16 +244,18 @@ const fanSearch = (
 ): { readonly fan?: string; readonly creatrice?: string } =>
   fan === null ? {} : { fan: fan.conversationId, creatrice: fan.creatorId };
 
-/** « 6 ventes, dont 1 de Lyah ». */
-function Sold({ creator }: { creator: MorningBriefCreator }): JSX.Element {
+/** « 6 ventes, dont 1 de Lyah, 20 fans attendent »: a line that opens her fans says so; a phone drops Lyah's part. */
+function Sold({ creator, waits }: { creator: MorningBriefCreator; waits: Waits | null }): JSX.Element {
+  const waiting = waits !== null && waits.count > 0;
   return (
     <>
       {salesText(creator.sales)}
       {creator.agentSales === 0 ? null : (
-        <>
+        <span className={waiting ? 'mbr-row__agent' : undefined}>
           , dont {frNumber(creator.agentSales)} de <LyahName />
-        </>
+        </span>
       )}
+      {waiting ? <>, {waitingText(waits.count)}</> : null}
     </>
   );
 }
@@ -293,7 +295,7 @@ function Row({
   ) : unread ? (
     waiting
   ) : (
-    <Sold creator={creator} />
+    <Sold creator={creator} waits={waits} />
   );
   const body = (
     <>

@@ -74,7 +74,7 @@ export function MorningBriefSettings(): JSX.Element {
       ) : null}
       {data.enabled ? (
         <PanelSection>
-          <div className="nv-notif__row">
+          <div className="nv-notif__row mbr-set__silent">
             <span className="nv-notif__label">
               <span className="mbr-set__label">Signaler une créatrice sans vente</span>
               <span className="nv-notif__hint">

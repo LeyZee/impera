@@ -80,7 +80,9 @@
   font-weight: 600;
   color: var(--nv-ink);
 }
+/* With the space of the sentence, 8 px. */
 .mbr-total__sofar {
+  margin-left: var(--nv-space-1);
   font-size: var(--nv-text-callout);
   line-height: 1;
   font-weight: 400;
@@ -169,7 +171,7 @@
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
-.mbr-row:hover .mbr-row__name {
+.mbr-row:hover:not(:has(.mbr-days:hover)) .mbr-row__name {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -223,6 +225,12 @@
 }
 .mbr-days .nv-col__part {
   min-height: 4px;
+}
+/* So thin, a rounded foot would read as a pill: they stand flat on their line. */
+.mbr-days .nv-col__stack,
+.mbr-days .nv-col__part:only-child {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 /* A day without a sale keeps its place on the line. */
 .mbr-days .nv-col__stack:empty {
@@ -357,7 +365,12 @@
   .mbr-row {
     gap: var(--nv-space-2);
   }
-  .mbr-row__since {
+  /* The last line keeps the room of the others before the next rule. */
+  .mbr-card:has(> .mbr-since) .mbr-detail:not(.mbr-alone) {
+    margin-bottom: calc(-1 * var(--nv-space-3));
+  }
+  .mbr-row__since,
+  .mbr-row__agent {
     display: none;
   }
   .mbr-row__amount {
@@ -412,4 +425,10 @@
   font-size: var(--nv-text-body);
   font-weight: 400;
   color: var(--nv-ink-muted);
+}
+@media (max-width: 720px) {
+  .mbr-set .mbr-set__silent {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
