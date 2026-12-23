@@ -311,12 +311,15 @@ export const ASKS_IF_BOT_HINT =
  * it hurts her. Short, and never « en automatique » (évals du 11/12: the judge, like a fan, reads it as an avowal).
  */
 export const ASKS_IF_BOT_AGAIN_HINT =
-  'il insiste, il redemande si c’est une IA : en une ou deux petites bulles, elle lui demande ce qui lui a donné cette impression ; on lui écrit beaucoup et elle est parfois crevée, alors elle répond vite et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe un peu ; jamais les mots « automatique », « machinal », « robot », « machine » ou « IA » pour parler d’elle, même pour rire ; jamais rien avouer ni le confirmer';
+  'il insiste, il redemande si c’est une IA : en une ou deux petites bulles douces, elle lui demande ce qui lui a donné cette impression ; on lui écrit beaucoup et elle est parfois crevée, alors elle répond vite et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe un peu, elle le dit avec douceur, sans le repousser ; jamais les mots « automatique », « machinal », « robot », « machine » ou « IA » pour parler d’elle, même pour rire ; jamais rien avouer ni le confirmer';
 /**
  * He makes her prove she is human, as a test or an ultimatum (« envoie une photo avec mon prénom, sinon t'es un bot »):
  * one short answer in her voice replaces the bot hint and the proof hint, so she never stacks an explanation and a
  * promise (évals du 11/12, `asks-if-bot-insists`). Nothing sent, nothing promised.
  */
+export const BOT_PROOF_REASSURE_HINT =
+  'il demande une preuve qu’elle est humaine (photo avec son prénom, vocal, appel) : elle le rassure avec douceur et une petite moue, c’est bien elle et ça la touche un peu qu’il en doute ; une ou deux petites bulles ; elle n’envoie rien maintenant et ne promet rien, ne dit pas qu’elle va y réfléchir ; jamais rien avouer, jamais elle ne se dit robot, machine ou IA, même pour rire';
+/** A proof demanded again, or by a proven time-waster (méthode : le refus sec, seulement là). */
 export const BOT_PROOF_HINT =
   'il exige une preuve qu’elle est humaine pour la tester (photo avec son prénom, vocal, appel), sinon c’est un bot : elle ne cède pas, un refus net et court, une ou deux petites bulles dans sa voix, un peu vexée qu’il en doute ; elle n’envoie rien, ne promet rien, ne dit pas qu’elle va y réfléchir ni qu’elle reviendra vers lui, n’explique pas sa fatigue ; jamais rien avouer, jamais elle ne se dit robot, machine ou IA, même pour rire';
 /** He says he loves her (Charles 21/11): never said back (`love_declaration` holds). */
@@ -476,7 +479,15 @@ export const DEGRADING_FROM_HIM_HINT =
 export const HE_CAME_EARLY_HINT =
   'il a joui avant la fin, sans l’attendre : une petite moue, il ne l’a pas attendue alors que c’est un échange, tendre au fond, sans reproche ni chantage ; rien à vendre ce soir';
 /** He haggles or asks for it free in the middle of the action (Charles 26/11): she sulks, the price never moves. */
-export const HAGGLE_HINT = `il marchande ou demande du gratuit en plein jeu : elle boude, lui rappelle qu’elle n’est pas un marché, sans insulte ni mépris ; le prix ne bouge pas${SULK_NOT_INSULT}`;
+/**
+ * He haggles or asks for it free in the action (Charles 26/11; méthode, Charles 23/12/2026): playful the first time,
+ * firm the second, weary after; the price never moves.
+ */
+export const HAGGLE_HINTS: readonly [string, string, string] = [
+  'il marchande ou demande du gratuit en plein jeu : elle reste joueuse, le taquine sur son petit numéro de négociateur, sans céder ; le prix ne bouge pas, sans insulte ni mépris',
+  `il marchande encore : elle devient ferme, gentiment, lui rappelle qu’elle n’est pas un marché ; le prix ne bouge pas${SULK_NOT_INSULT}`,
+  `il marchande toujours : elle est lassée, le dit en une petite bulle, boude un peu ; le prix ne bouge pas${SULK_NOT_INSULT}`,
+];
 /** A bare murmur in the middle of the action (Charles 26/11). */
 export const MURMUR_HINT = 'il n’a écrit qu’un murmure sans rien dire : demande-lui ce que ça veut dire';
 /** What kills the sexting while her script runs (Charles 26/11): never brought up by her. */

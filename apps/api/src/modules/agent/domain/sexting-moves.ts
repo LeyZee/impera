@@ -75,6 +75,30 @@ export function haggles(intent: string, fanText: string): boolean {
   return intent === 'price_objection' || ASKS_FREE.test(normalise(fanText));
 }
 
+// His haggling read on his words alone, for the messages the brain no longer reads: free, a discount, too dear.
+const HAGGLED =
+  /\b(gratuit|gratuite|gratos|offert|offerte|cadeau|reduc\w*|remise|ristourne|moins cher|trop cher|fais[- ]moi un prix|baisse\w* (?:le |ton )?prix|for free|discount|too expensive|cheaper)\b/;
+
+/**
+ * How many times he already haggled since her script started (méthode : joueuse d'abord, puis ferme, puis lassée), his
+ * messages before her last answer only: the one she answers now is read by `haggles`.
+ */
+export function hagglesBefore(
+  history: readonly { readonly from: 'fan' | 'creator'; readonly text: string; readonly at?: Date }[],
+  since: Date,
+): number {
+  const lastHers = history.findLastIndex((turn) => turn.from === 'creator');
+  return history
+    .slice(0, lastHers + 1)
+    .filter(
+      (turn) =>
+        turn.from === 'fan' &&
+        turn.at !== undefined &&
+        turn.at >= since &&
+        HAGGLED.test(normalise(turn.text)),
+    ).length;
+}
+
 // A fantasy of sharing her with another man, in the generic words of his card.
 const OTHER_MAN_FANTASY =
   /\b(candaul\w*|cocu\w*|cuckold\w*|hotwife|partage\w*|un autre (homme|mec)|avec un autre|plan a trois|another (man|guy))\b/;
