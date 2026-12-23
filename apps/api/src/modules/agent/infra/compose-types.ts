@@ -3,6 +3,7 @@ import type {
   FanAvailabilityRecord,
   FanFlags,
   FanTier,
+  FreeSextingSetting,
   GuardCode,
   Language,
   LanguageExamples,
@@ -10,7 +11,9 @@ import type {
   MeetingTierSettings,
   ObjectionReplies,
   OpenCustomOrder,
+  ProofRefusalSetting,
   VoiceExamplePair,
+  WorkTeaseSetting,
 } from '@impera/contracts';
 import type {
   AgencyStyleText,
@@ -247,6 +250,12 @@ export interface ComposeTurnInput {
    * him eligible to a sexting without a sale as two scripts bought do. Absent: his scripts alone decide.
    */
   readonly fanTier?: FanTier | null;
+  /** Her sexting without a sale (Charles 26/11), set by the owner; absent, off. */
+  readonly freeSexting?: FreeSextingSetting;
+  /** Her exception « au travail » (Charles 26/11), set by the owner; absent, off. */
+  readonly workTease?: WorkTeaseSetting;
+  /** Her refusal of a proof after his doubts, set by the owner; absent, his doubts never make him a time-waster. */
+  readonly proofRefusal?: ProofRefusalSetting;
   /**
    * Her last outgoing messages to all her fans, newest first (passe 2 du 26/11): what comes back in too many of them
    * is worn, and she does not say it again; only what came back to several fans counts (`WORN_MIN_CONVERSATIONS`).

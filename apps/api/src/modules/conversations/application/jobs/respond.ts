@@ -532,6 +532,8 @@ export function createRespondJob({
       conversationId: read.conversation.id,
       fanId: read.conversation.fanId,
       setting: read.stats.timeWaster,
+      dormant: read.stats.timeWasterDormant,
+      proofRefusal: read.stats.proofRefusal,
       flags: read.flags,
       careOpen: read.conversation.careSince !== null,
       firstMessageAt: read.stats.firstMessageAt,

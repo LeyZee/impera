@@ -1,4 +1,9 @@
-import { FREE_SEXTING_SESSIONS_KEPT, type FanAvailabilityRecord, type FanTier } from '@impera/contracts';
+import {
+  FREE_SEXTING_SESSIONS_KEPT,
+  type FanAvailabilityRecord,
+  type FanTier,
+  type FreeSextingSetting,
+} from '@impera/contracts';
 
 /**
  * The sexting without a sale (Charles 26/11, ADR 0098 amendement du 26/11): with a fan who pays well, now and then a hot
@@ -8,27 +13,23 @@ import { FREE_SEXTING_SESSIONS_KEPT, type FanAvailabilityRecord, type FanTier } 
  * again: the advantage stops when he stops buying.
  */
 
-/** Scripts he bought from her (one paid step at least) before a session may go without a sale. */
-export const FREE_SEXTING_MIN_SCRIPTS_BOUGHT = 2;
-/** The chance that a hot session of an eligible fan goes without a sale: about one in four or five. */
-export const FREE_SEXTING_CHANCE = 2 / 9;
 /** The tiers of « Fans » (`fanTierOf`, the owner's thresholds) that make him a good payer, whatever his scripts. */
 const GOOD_PAYER_TIERS: readonly FanTier[] = ['good', 'very_good', 'whale'];
-/** After this many sessions without a sale and no purchase since the first of them, no new one. */
-const FREE_SEXTING_LAPSE_SESSIONS = 2;
-/** Past this span after the last of them with still no purchase, the advantage is lost, not merely waiting. */
-export const FREE_SEXTING_LAPSE_MS = 30 * 24 * 60 * 60_000;
+
+const DAY_MS = 24 * 60 * 60_000;
 
 type FreeSexting = NonNullable<FanAvailabilityRecord['freeSexting']>;
 
 /**
- * Whether he may still have a session without a sale. `eligible`: yes. `awaiting_purchase`: two sessions without a sale
- * and no purchase since, code waits to see whether he buys again. `lapsed`: still none past the span, the advantage is
- * over until he buys again. `not_faithful`: too few scripts bought.
+ * Whether he may still have a session without a sale. `eligible`: yes. `awaiting_purchase`: her count of sessions without
+ * a sale and no purchase since, code waits to see whether he buys again. `lapsed`: still none past her span, the
+ * advantage is over until he buys again. `not_faithful`: too few scripts bought. `off`: she has no setting for it.
  */
-export type FreeSextingStanding = 'eligible' | 'awaiting_purchase' | 'lapsed' | 'not_faithful';
+export type FreeSextingStanding = 'eligible' | 'awaiting_purchase' | 'lapsed' | 'not_faithful' | 'off';
 
 export interface FreeSextingFacts {
+  /** Her setting, entered by the owner (no value in the repository); absent, never a session without a sale. */
+  readonly setting: FreeSextingSetting | undefined;
   readonly scriptsBought: number;
   /** His tier in « Fans » (`fanTierOf`), when known: good, very good or whale makes him faithful too. */
   readonly fanTier?: FanTier | null;
@@ -39,15 +40,17 @@ export interface FreeSextingFacts {
 }
 
 export function freeSextingStanding(input: FreeSextingFacts): FreeSextingStanding {
+  const { setting } = input;
+  if (setting === undefined) return 'off';
   const goodPayer =
     input.fanTier !== undefined && input.fanTier !== null && GOOD_PAYER_TIERS.includes(input.fanTier);
-  if (input.scriptsBought < FREE_SEXTING_MIN_SCRIPTS_BOUGHT && !goodPayer) return 'not_faithful';
+  if (input.scriptsBought < setting.minScriptsBought && !goodPayer) return 'not_faithful';
   const sessions = input.record?.noSaleSessions ?? [];
   const lastSpent = input.lastSpentAt?.getTime() ?? Number.NEGATIVE_INFINITY;
   const unpaidSince = sessions.filter((at) => at.getTime() >= lastSpent);
-  if (unpaidSince.length < FREE_SEXTING_LAPSE_SESSIONS) return 'eligible';
+  if (unpaidSince.length < setting.lapseSessions) return 'eligible';
   const latest = Math.max(...unpaidSince.map((at) => at.getTime()));
-  return input.now.getTime() - latest >= FREE_SEXTING_LAPSE_MS ? 'lapsed' : 'awaiting_purchase';
+  return input.now.getTime() - latest >= setting.lapseDays * DAY_MS ? 'lapsed' : 'awaiting_purchase';
 }
 
 /**
@@ -107,7 +110,11 @@ export function freeSextingTurn(input: FreeSextingInput): FreeSextingOutcome {
   }
   // A new hot session: one draw, never two sessions without a sale in a row.
   const drawn =
-    freeSextingDue(input) && input.allowed && !input.asksForMedia && input.random() < FREE_SEXTING_CHANCE;
+    freeSextingDue(input) &&
+    input.allowed &&
+    !input.asksForMedia &&
+    input.setting !== undefined &&
+    input.random() < input.setting.chancePercent / 100;
   const sessions = record?.noSaleSessions ?? [];
   return {
     noSale: drawn,

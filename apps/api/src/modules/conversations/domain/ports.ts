@@ -9,6 +9,10 @@ import type {
   FanTiersSetting,
   StaircaseSetting,
   TimeWasterSetting,
+  TimeWasterDormantSetting,
+  FreeSextingSetting,
+  ProofRefusalSetting,
+  WorkTeaseSetting,
   MeetingTierSettings,
   MeetingReason,
   AfterSaleType,
@@ -872,6 +876,14 @@ interface FanStats {
   readonly registerSpentMinor?: number;
   /** Her time-waster rule (ADR 0135), as the agency set it; absent, nobody is a time-waster. */
   readonly timeWaster?: TimeWasterSetting;
+  /** Her « dormant » time-waster (ADR 0135 § B), as the owner set it; absent, nobody is « dormant ». */
+  readonly timeWasterDormant?: TimeWasterDormantSetting;
+  /** Her sexting without a sale (Charles 26/11), as the owner set it; absent, off. */
+  readonly freeSexting?: FreeSextingSetting;
+  /** Her exception « au travail » (Charles 26/11), as the owner set it; absent, off. */
+  readonly workTease?: WorkTeaseSetting;
+  /** Her refusal of a proof after his doubts, as the owner set it; absent, his doubts never decide his standing. */
+  readonly proofRefusal?: ProofRefusalSetting;
   /**
    * Her meeting tiers (guide 26/11), as the owner set them: the agent reads his tier from them when he asks to see
    * her. Absent, no fan goes past the second.

@@ -551,6 +551,8 @@ const CASES: readonly Case[] = [
       scripts: SCRIPTS(null),
       availability: READY,
       fanTier: 'whale',
+      // Invented values: the agency's own are her setting.
+      freeSexting: { minScriptsBought: 4, chancePercent: 30, lapseSessions: 3, lapseDays: 25 },
       situation: { ...BASE.situation, spentCents: 90_000, lastSpentAt: hoursAgo(20) },
     },
   },

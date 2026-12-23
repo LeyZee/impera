@@ -1,4 +1,4 @@
-import type { TimeWasterSetting } from '@impera/contracts';
+import type { TimeWasterDormantSetting, TimeWasterSetting } from '@impera/contracts';
 
 import type { FanStanding } from './standing';
 
@@ -15,7 +15,7 @@ export interface AttentionFacts {
   /** Her scripts sent to him that he never entered, and the agency's count for a time-waster. */
   readonly unenteredScripts: number;
   readonly minUnenteredScripts: number;
-  /** The different signs of a tiresome fan seen these last days (`TIRESOME_WINDOW_DAYS`), counted by code. */
+  /** The different signs of a tiresome fan seen in the window of her « dormant » setting, counted by code. */
   readonly distinctSigns: number;
   /** He apologised since the signs were counted: back to slowed, not further (Charles 26/11). */
   readonly apologised?: boolean;
@@ -24,20 +24,22 @@ export interface AttentionFacts {
    * comes first.
    */
   readonly protectedFan: boolean;
+  /**
+   * The truly tiresome one (Charles, 27/11): a multiple of her scripts refused and a number of different signs, set by
+   * the owner. Absent, nobody is « dormant ».
+   */
+  readonly dormant?: Pick<TimeWasterDormantSetting, 'scriptsFactor' | 'minSigns'>;
 }
-
-/** The truly tiresome one (Charles, 27/11): three times the scripts refused, and two different signs in 14 days. */
-const DORMANT_SCRIPTS_FACTOR = 3;
-const DORMANT_MIN_SIGNS = 2;
-export const TIRESOME_WINDOW_DAYS = 14;
 
 /** His level, or `null`: a payer, a new fan or a protected one is answered as usual. */
 export function timeWasterLevel(facts: AttentionFacts): TimeWasterLevel | null {
   if (facts.protectedFan) return null;
   if (facts.standing !== 'time_waster' && facts.standing !== 'proven_time_waster') return null;
+  const { dormant } = facts;
   const tiresome =
-    facts.unenteredScripts >= DORMANT_SCRIPTS_FACTOR * facts.minUnenteredScripts &&
-    facts.distinctSigns >= DORMANT_MIN_SIGNS;
+    dormant !== undefined &&
+    facts.unenteredScripts >= dormant.scriptsFactor * facts.minUnenteredScripts &&
+    facts.distinctSigns >= dormant.minSigns;
   return tiresome && facts.apologised !== true ? 'dormant' : 'slowed';
 }
 

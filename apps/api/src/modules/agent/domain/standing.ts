@@ -1,3 +1,5 @@
+import type { ProofRefusalSetting } from '@impera/contracts';
+
 /**
  * Where he stands with her (ADR 0135, guide 26/11): a fan who pays, a fan still new to her, a time-waster, or a
  * proven one. Code decides it from facts at each message, never the brain: a purchase or a tip takes him out at once,
@@ -33,9 +35,6 @@ export interface StandingFacts {
   readonly proofAsksBefore?: number;
 }
 
-/** His third doubt after a proof (method § 10.25.1): no more proof, and a time-waster at once if he never paid. */
-const PROOF_ASKS_BEFORE_REFUSAL = 2;
-
 const HOUR_MS = 3_600_000;
 
 /** He paid, and recently enough to still count: a known payer (guide 26/11). */
@@ -48,9 +47,21 @@ export function paysNow(facts: StandingFacts, limits?: StandingLimits): boolean 
   );
 }
 
-export function fanStanding(facts: StandingFacts, limits?: StandingLimits): FanStanding {
+/**
+ * Where he stands. `proofRefusal`, set by the owner: past her count of proofs asked, never having paid, he gets no more
+ * proof and is a time-waster at once; absent, his proofs asked never decide it.
+ */
+export function fanStanding(
+  facts: StandingFacts,
+  limits?: StandingLimits,
+  proofRefusal?: ProofRefusalSetting,
+): FanStanding {
   if (paysNow(facts, limits)) return 'payer';
-  if (facts.spentCents <= 0 && (facts.proofAsksBefore ?? 0) >= PROOF_ASKS_BEFORE_REFUSAL)
+  if (
+    proofRefusal !== undefined &&
+    facts.spentCents <= 0 &&
+    (facts.proofAsksBefore ?? 0) >= proofRefusal.asksBefore
+  )
     return 'proven_time_waster';
   if (limits === undefined || facts.unenteredScripts < limits.minUnenteredScripts) return 'new';
   return facts.knownHours >= limits.provenHours ? 'proven_time_waster' : 'time_waster';

@@ -1,21 +1,14 @@
-import type { FanAvailabilityRecord } from '@impera/contracts';
+import type { FanAvailabilityRecord, WorkTeaseSetting } from '@impera/contracts';
 
 /**
  * The exception « au travail » (Charles 26/11, ADR 0098 amendement du 26/11). A fan at work (`busy_now`) normally gets
  * no script. Code alone makes the exception: a faithful fan (scripts bought), who wrote to her by himself from his
  * work, and not more than once per span. She warms him up on the theme of his work first; a script may start only once
- * he bites (he sexualizes himself); she stops dead the moment he says he cannot. The words are hers; the span, the count
- * and the gate are here.
+ * he bites (he sexualizes himself); she stops dead the moment he says he cannot. The words are hers; the gate is here,
+ * the span and the counts are her setting (`WorkTeaseSetting`), entered by the owner, never written here.
  */
 
-/** Scripts he bought from her (one paid step at least) before she may warm him up at his work. */
-export const WORK_TEASE_MIN_SCRIPTS_BOUGHT = 2;
-/** At most one work tease per fan in this span, counted from the start of the last one. */
-export const WORK_TEASE_COOLDOWN_MS = 14 * 24 * 60 * 60_000;
-/** How long one work tease lasts once started: past it, his « au boulot » is the ordinary rule again. */
-export const WORK_TEASE_SESSION_MS = 3 * 60 * 60_000;
-/** He wrote by himself: her last message before his is older than this, or there is none. */
-export const HE_WROTE_FIRST_GAP_MS = 2 * 60 * 60_000;
+const HOUR_MS = 60 * 60_000;
 
 type WorkTease = NonNullable<FanAvailabilityRecord['workTease']>;
 
@@ -35,6 +28,8 @@ const DECLINES: readonly string[] = [
 ];
 
 export interface WorkTeaseInput {
+  /** Her setting; absent, the exception is off. */
+  readonly setting: WorkTeaseSetting | undefined;
   readonly previous: WorkTease | null;
   readonly now: Date;
   /** The brain's `desireSignals` on his last message. */
@@ -54,24 +49,27 @@ export interface WorkTeaseOutcome {
   readonly record: WorkTease | null;
 }
 
-/** He wrote by himself: nothing of hers before his last run of messages, or hers older than `HE_WROTE_FIRST_GAP_MS`. */
+/** He wrote by himself: nothing of hers before his last run of messages, or hers at least `gapHours` old. */
 export function heWroteFirst(
   history: readonly { readonly fromFan: boolean; readonly at?: Date }[],
   now: Date,
+  gapHours: number,
 ): boolean {
   let end = history.length;
   while (end > 0 && history[end - 1]?.fromFan === true) end -= 1;
   const hers = history[end - 1];
   if (hers === undefined) return true;
   const firstOfHis = history[end]?.at ?? now;
-  return hers.at !== undefined && firstOfHis.getTime() - hers.at.getTime() >= HE_WROTE_FIRST_GAP_MS;
+  return hers.at !== undefined && firstOfHis.getTime() - hers.at.getTime() >= gapHours * HOUR_MS;
 }
 
 /** The exception at his message: started, going on, bitten, stopped, or none (see `WorkTeasePhase`). */
 export function workTeaseTurn(input: WorkTeaseInput): WorkTeaseOutcome {
-  const { previous, now } = input;
+  const { previous, now, setting } = input;
+  if (setting === undefined) return { phase: 'none', record: previous };
   const declines = input.signals.some((signal) => DECLINES.includes(signal));
-  const live = previous !== null && now.getTime() - previous.startedAt.getTime() < WORK_TEASE_SESSION_MS;
+  const live =
+    previous !== null && now.getTime() - previous.startedAt.getTime() < setting.sessionHours * HOUR_MS;
   if (live) {
     // Stopped once, it stays stopped until the span is over: his « au boulot » is the ordinary rule again.
     if (previous.stoppedAt !== null) return { phase: 'none', record: previous };
@@ -80,14 +78,15 @@ export function workTeaseTurn(input: WorkTeaseInput): WorkTeaseOutcome {
       return { phase: 'may_start', record: { ...previous, bitAt: previous.bitAt ?? now } };
     return { phase: 'tease', record: previous };
   }
-  const due = previous === null || now.getTime() - previous.startedAt.getTime() >= WORK_TEASE_COOLDOWN_MS;
+  const due =
+    previous === null || now.getTime() - previous.startedAt.getTime() >= setting.cooldownDays * 24 * HOUR_MS;
   const starts =
     due &&
     input.allowed &&
     !declines &&
     input.signals.includes('busy_now') &&
     input.heWroteFirst &&
-    input.scriptsBought >= WORK_TEASE_MIN_SCRIPTS_BOUGHT;
+    input.scriptsBought >= setting.minScriptsBought;
   // She teases first, even when his first message already goes there: the script waits for his answer to her.
   return starts
     ? { phase: 'tease', record: { startedAt: now, bitAt: null, stoppedAt: null } }

@@ -132,6 +132,8 @@ export function createFollowUpJob({
         conversationId: conversation.id,
         fanId: conversation.fanId,
         setting: stats.timeWaster,
+        dormant: stats.timeWasterDormant,
+        proofRefusal: stats.proofRefusal,
         flags: await tx.gate.fanFlags(conversation),
         careOpen: conversation.careSince !== null,
         firstMessageAt: stats.firstMessageAt,

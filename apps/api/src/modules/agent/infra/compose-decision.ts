@@ -227,7 +227,9 @@ export function decideTurn(
   // Where he stands, read once by `conversations` with her time-waster rule (ADR 0135): the same for the proof, his photo
   // and her rhythm. Computed here only where nobody read it (the playground).
   const proofAsksBefore = input.proofAsksBefore ?? 0;
-  const standing = input.standing ?? fanStanding({ ...standingFacts, proofAsksBefore }, input.standingLimits);
+  const standing =
+    input.standing ??
+    fanStanding({ ...standingFacts, proofAsksBefore }, input.standingLimits, input.proofRefusal);
   // A proof he asks of her (« un selfie avec deux doigts sur la joue »), relayed by where he stands: made for him, so a
   // custom order the team takes; she never promises it herself (passe 2 du 26/11, conversation 31).
   const proofRelayed = brief?.occasion === 'asks_proof' && proofAnswer(standing, proofAsksBefore) === 'relay';
@@ -265,6 +267,8 @@ export function decideTurn(
     scriptsBought: scriptsBoughtOf(input.scripts?.history),
     sexAllowed,
     fanTier: input.fanTier,
+    ...(input.freeSexting !== undefined && { freeSexting: input.freeSexting }),
+    ...(input.workTease !== undefined && { workTease: input.workTease }),
     random: input.random ?? Math.random,
     // Active selling (ADR 0196): only with her settings entered.
     ...(input.offer?.limits.activeSelling !== undefined && {

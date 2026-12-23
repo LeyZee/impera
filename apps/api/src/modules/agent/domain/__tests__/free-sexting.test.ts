@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  FREE_SEXTING_CHANCE,
-  FREE_SEXTING_LAPSE_MS,
-  FREE_SEXTING_MIN_SCRIPTS_BOUGHT,
-  freeSextingDue,
-  freeSextingStanding,
-  freeSextingTurn,
-  type FreeSextingInput,
-} from '../free-sexting';
+import { freeSextingDue, freeSextingStanding, freeSextingTurn, type FreeSextingInput } from '../free-sexting';
 
 const NOW = new Date('2026-11-26T21:00:00Z');
 const DAY = 24 * 60 * 60_000;
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
 const lucky = () => 0;
 const unlucky = () => 0.99;
+// Invented values: the agency's own are her setting, never in the repository.
+const SETTING = { minScriptsBought: 4, chancePercent: 30, lapseSessions: 3, lapseDays: 25 };
+const LAPSE_MS = SETTING.lapseDays * DAY;
 
 const NEW_SESSION: FreeSextingInput = {
+  setting: SETTING,
   record: null,
   sessionAt: NOW,
-  scriptsBought: FREE_SEXTING_MIN_SCRIPTS_BOUGHT,
+  scriptsBought: SETTING.minScriptsBought,
   lastSpentAt: ago(DAY),
   now: NOW,
   asksForMedia: false,
@@ -28,9 +24,9 @@ const NEW_SESSION: FreeSextingInput = {
 };
 
 describe('the sexting without a sale (Charles 26/11)', () => {
-  it('draws a new hot session without a sale, about one in four or five', () => {
-    expect(FREE_SEXTING_CHANCE).toBeGreaterThan(1 / 5);
-    expect(FREE_SEXTING_CHANCE).toBeLessThan(1 / 4);
+  it('draws a new hot session without a sale at her chance', () => {
+    expect(freeSextingTurn({ ...NEW_SESSION, random: () => 0.29 }).noSale).toBe(true);
+    expect(freeSextingTurn({ ...NEW_SESSION, random: () => 0.3 }).noSale).toBe(false);
     expect(freeSextingTurn(NEW_SESSION)).toEqual({
       noSale: true,
       backToSale: false,
@@ -43,8 +39,8 @@ describe('the sexting without a sale (Charles 26/11)', () => {
     });
   });
 
-  it('only for a faithful fan: two scripts bought, or a good payer, a very good one or a whale', () => {
-    const one = { ...NEW_SESSION, scriptsBought: FREE_SEXTING_MIN_SCRIPTS_BOUGHT - 1 };
+  it('only for a faithful fan: her count of scripts bought, or a good payer, a very good one or a whale', () => {
+    const one = { ...NEW_SESSION, scriptsBought: SETTING.minScriptsBought - 1 };
     expect(freeSextingTurn(one)).toMatchObject({ noSale: false, standing: 'not_faithful' });
     expect(freeSextingTurn({ ...one, fanTier: 'whale' }).noSale).toBe(true);
     expect(freeSextingTurn({ ...one, fanTier: 'good' }).noSale).toBe(true);
@@ -86,18 +82,28 @@ describe('the sexting without a sale (Charles 26/11)', () => {
     });
   });
 
-  it('stops when he stops buying: waits after two sessions unpaid, lost past the span', () => {
-    const two = { sessionAt: ago(3 * DAY), noSale: false, noSaleSessions: [ago(10 * DAY), ago(5 * DAY)] };
-    const facts = { scriptsBought: 3, record: two, now: NOW };
+  it('stops when he stops buying: waits after her count of sessions unpaid, lost past her span', () => {
+    const two = {
+      sessionAt: ago(3 * DAY),
+      noSale: false,
+      noSaleSessions: [ago(12 * DAY), ago(10 * DAY), ago(5 * DAY)],
+    };
+    const facts = { setting: SETTING, scriptsBought: SETTING.minScriptsBought, record: two, now: NOW };
     expect(freeSextingStanding({ ...facts, lastSpentAt: ago(20 * DAY) })).toBe('awaiting_purchase');
     expect(freeSextingStanding({ ...facts, lastSpentAt: null })).toBe('awaiting_purchase');
     // He bought again since the first of them: eligible.
     expect(freeSextingStanding({ ...facts, lastSpentAt: ago(7 * DAY) })).toBe('eligible');
     const old = {
       ...two,
-      noSaleSessions: [ago(FREE_SEXTING_LAPSE_MS + 9 * DAY), ago(FREE_SEXTING_LAPSE_MS)],
+      noSaleSessions: [ago(LAPSE_MS + 9 * DAY), ago(LAPSE_MS + 5 * DAY), ago(LAPSE_MS)],
     };
     expect(freeSextingStanding({ ...facts, record: old, lastSpentAt: null })).toBe('lapsed');
     expect(freeSextingTurn({ ...NEW_SESSION, record: old, lastSpentAt: null }).noSale).toBe(false);
+  });
+
+  it('never without her setting, whatever he bought', () => {
+    const off = { ...NEW_SESSION, setting: undefined, scriptsBought: 50, fanTier: 'whale' as const };
+    expect(freeSextingTurn(off)).toMatchObject({ noSale: false, standing: 'off' });
+    expect(freeSextingDue(off)).toBe(false);
   });
 });

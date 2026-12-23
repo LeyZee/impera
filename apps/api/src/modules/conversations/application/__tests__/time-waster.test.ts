@@ -115,50 +115,67 @@ describe('timeWasterWait (ADR 0135 § 6)', () => {
   });
 
   describe('the truly tiresome one (Charles, 27/11)', () => {
-    const tripled = { ...base, unboughtRuns: 3 };
+    // Invented values: the agency's own are her setting, never in the repository.
+    const dormant = { scriptsFactor: 2, minSigns: 3, windowDays: 10, repeats: 3, promiseKeptHours: 30 };
+    const tripled = { ...base, dormant, unboughtRuns: 2 };
     const sign = (s: TimeWasterRead['fanSigns'][number]['sign'], iso: string) => ({ sign: s, at: at(iso) });
 
-    it('answers rarely with three times the scripts refused and two different signs', () => {
-      const fanSigns = [sign('haggles', '2026-11-24T10:00:00Z'), sign('pressure', '2026-11-25T10:00:00Z')];
+    it('answers rarely past her multiple of scripts refused and her count of different signs', () => {
+      const fanSigns = [
+        sign('haggles', '2026-11-24T10:00:00Z'),
+        sign('pressure', '2026-11-25T10:00:00Z'),
+        sign('free_after_refusal', '2026-11-25T12:00:00Z'),
+      ];
       expect(timeWasterWait({ ...tripled, fanSigns })?.level).toBe('dormant');
-      expect(timeWasterWait({ ...base, unboughtRuns: 2, fanSigns })?.level).toBe('slowed');
-      expect(timeWasterWait({ ...tripled, fanSigns: fanSigns.slice(0, 1) })?.level).toBe('slowed');
+      expect(timeWasterWait({ ...tripled, unboughtRuns: 1, fanSigns })?.level).toBe('slowed');
+      // Without her setting, nobody is « dormant ».
+      expect(timeWasterWait({ ...base, unboughtRuns: 9, fanSigns })?.level).toBe('slowed');
+      expect(timeWasterWait({ ...tripled, fanSigns: fanSigns.slice(0, 2) })?.level).toBe('slowed');
     });
 
     it('counts a script he left in plan as a sign', () => {
-      const fanSigns = [sign('haggles', '2026-11-24T10:00:00Z')];
+      const fanSigns = [sign('haggles', '2026-11-24T10:00:00Z'), sign('pressure', '2026-11-25T10:00:00Z')];
       const left = [stalled(at('2026-11-25T20:00:00Z'))];
       expect(timeWasterWait({ ...tripled, fanSigns, stalledRuns: left })?.level).toBe('dormant');
     });
 
-    it('counts a contact asked and a promise broken only from the second', () => {
+    it('counts a contact asked and a promise broken only from her count of repeats', () => {
       const once = [
-        sign('haggles', '2026-11-20T10:00:00Z'),
+        sign('haggles', '2026-11-19T10:00:00Z'),
+        sign('pressure', '2026-11-19T12:00:00Z'),
+        sign('contact_insistence', '2026-11-20T10:00:00Z'),
         sign('contact_insistence', '2026-11-21T10:00:00Z'),
       ];
       expect(timeWasterWait({ ...tripled, fanSigns: once })?.level).toBe('slowed');
-      const twice = [...once, sign('contact_insistence', '2026-11-22T10:00:00Z')];
-      expect(timeWasterWait({ ...tripled, fanSigns: twice })?.level).toBe('dormant');
+      const thrice = [...once, sign('contact_insistence', '2026-11-22T10:00:00Z')];
+      expect(timeWasterWait({ ...tripled, fanSigns: thrice })?.level).toBe('dormant');
       const promises = [
-        sign('haggles', '2026-11-20T10:00:00Z'),
+        sign('haggles', '2026-11-19T10:00:00Z'),
+        sign('pressure', '2026-11-19T12:00:00Z'),
+        sign('purchase_promise', '2026-11-20T10:00:00Z'),
         sign('purchase_promise', '2026-11-22T10:00:00Z'),
         sign('purchase_promise', '2026-11-26T10:00:00Z'),
       ];
-      // The second promise is not broken yet: less than 48 h old.
+      // The last promise is not broken yet: younger than her span.
       expect(timeWasterWait({ ...tripled, fanSigns: promises })?.level).toBe('slowed');
-      expect(timeWasterWait({ ...tripled, fanSigns: promises, now: at('2026-11-28T12:00:00Z') })?.level).toBe(
+      expect(timeWasterWait({ ...tripled, fanSigns: promises, now: at('2026-11-27T18:00:00Z') })?.level).toBe(
         'dormant',
       );
     });
 
-    it('brings him back to slowed when he apologises, and forgets signs older than 14 days', () => {
+    it('brings him back to slowed when he apologises, and forgets signs older than her window', () => {
       const fanSigns = [
         sign('haggles', '2026-11-24T10:00:00Z'),
         sign('pressure', '2026-11-25T10:00:00Z'),
+        sign('free_after_refusal', '2026-11-25T12:00:00Z'),
         sign('apologised', '2026-11-26T10:00:00Z'),
       ];
       expect(timeWasterWait({ ...tripled, fanSigns })?.level).toBe('slowed');
-      const old = [sign('haggles', '2026-11-01T10:00:00Z'), sign('pressure', '2026-11-25T10:00:00Z')];
+      const old = [
+        sign('haggles', '2026-11-01T10:00:00Z'),
+        sign('pressure', '2026-11-25T10:00:00Z'),
+        sign('free_after_refusal', '2026-11-25T12:00:00Z'),
+      ];
       expect(timeWasterWait({ ...tripled, fanSigns: old })?.level).toBe('slowed');
     });
   });
@@ -176,14 +193,23 @@ describe('one reading of where he stands (ADR 0135, method § 10.25.1)', () => {
     expect(standingOf({ ...base, setting: undefined })).toBe('new');
   });
 
-  it('makes a time-waster of his third doubt never having paid, even without her rule, but never counts it as a sign', () => {
-    const doubting = { ...base, unboughtRuns: 0, fanSigns: asked(2) };
-    expect(proofAsksOf(doubting)).toBe(2);
+  it('makes a time-waster past her count of doubts never having paid, even without her rule, but never counts it as a sign', () => {
+    // An invented count: the agency's own is her setting.
+    const doubting = { ...base, unboughtRuns: 0, fanSigns: asked(3), proofRefusal: { asksBefore: 3 } };
+    expect(proofAsksOf(doubting)).toBe(3);
     expect(standingOf({ ...doubting, setting: undefined })).toBe('proven_time_waster');
+    expect(standingOf({ ...doubting, setting: undefined, proofRefusal: undefined })).toBe('new');
     expect(timeWasterWait({ ...doubting, setting: undefined })).toBeNull();
     expect(timeWasterWait(doubting)?.level).toBe('slowed');
-    // Many proofs asked by a fan otherwise tiresome: one kind, never the two signs « endormi » asks.
-    expect(timeWasterWait({ ...base, unboughtRuns: 9, fanSigns: asked(6) })?.level).toBe('slowed');
+    // Many proofs asked by a fan otherwise tiresome: one kind, never the different signs « endormi » asks.
+    expect(
+      timeWasterWait({
+        ...base,
+        dormant: { scriptsFactor: 2, minSigns: 3, windowDays: 10, repeats: 3, promiseKeptHours: 30 },
+        unboughtRuns: 9,
+        fanSigns: asked(6),
+      })?.level,
+    ).toBe('slowed');
   });
 });
 
