@@ -1,6 +1,6 @@
 # Module `custom-orders` : les commandes sur mesure (ADR 0159)
 
-Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réaction, un appel, une visio. Premier lot : la **grille des prix sur mesure** de chaque créatrice. Deuxième : **comprendre la demande avant son oui** (`customOrderTurn`). Le prix annoncé, l'acompte et la livraison viennent dans les lots suivants de l'ADR 0159.
+Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réaction, un appel, une cam. Premier lot : la **grille des prix sur mesure** de chaque créatrice. Deuxième : **comprendre la demande avant son oui** (`customOrderTurn`). Le prix annoncé, l'acompte et la livraison viennent dans les lots suivants de l'ADR 0159.
 
 - **Peut dépendre de** : aucun module (feuille).
 - **Tables possédées** : `custom_price_grids` (migration 0236).
@@ -9,7 +9,7 @@ Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réact
 
 ## La grille
 
-Un prix par format (fixe, ou à la minute avec un minimum pour un appel ou une visio ; une vidéo a des minutes comprises et un pourcentage par minute en plus), puis des suppléments en pourcentage du prix du format, qui s'ajoutent quel que soit le format. Chaque ligne porte « Elle le fait ? » : sur non, la demande est déclinée sans lui demander. Le calcul est `quoteCustomOrder` du contrat (`@impera/contracts`), le même pour l'écran et pour le serveur : jamais un modèle de langage ne calcule un prix.
+Un prix par format (fixe, ou à la minute avec un minimum pour un appel ou une cam ; une vidéo a des minutes comprises et un pourcentage par minute en plus), puis des suppléments en pourcentage du prix du format, qui s'ajoutent quel que soit le format. Chaque ligne porte « Elle le fait ? » : sur non, la demande est déclinée sans lui demander. Le calcul est `quoteCustomOrder` du contrat (`@impera/contracts`), le même pour l'écran et pour le serveur : jamais un modèle de langage ne calcule un prix.
 
 ## Qui lit, qui écrit
 

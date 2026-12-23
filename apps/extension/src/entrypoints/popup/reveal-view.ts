@@ -434,6 +434,8 @@ const named = (account: Account): string => `${account.creatorName} (@${account.
  * refusal stays the rule.
  */
 function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): readonly HTMLElement[] {
+  // The CRM can know the model from the sales feed before any session: a match is then still a first sync.
+  const first = confirm.seen !== 'other' && (confirm.seen === 'unknown' || account.sessionState === 'none');
   const sentence =
     confirm.seen === 'other'
       ? h(
@@ -442,7 +444,7 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
           `Cet onglet montre un autre modèle qu’à la dernière synchro de ${named(account)} : ouvre la bonne créatrice dans Reveal, puis réessaie.`,
         )
       : text(
-          confirm.seen === 'same'
+          !first
             ? `Cet onglet montre le même modèle qu’à la dernière synchro de ${named(account)}.`
             : `Première synchro de ce compte : vérifie que cet onglet montre bien ${named(account)}.`,
         );
@@ -456,7 +458,7 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
     sentence,
     // The gravest warning of the popup, read before the button (avis Design du 27/11): the first « Sync » pins the
     // Reveal member the AI will speak and sell as.
-    ...(confirm.seen === 'unknown'
+    ...(first
       ? [
           h(
             'div',
@@ -473,10 +475,8 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
     h(
       'div',
       { class: 'pp-actions pp-actions--row' },
-      button('Annuler', actions.cancel, 'plain', { focus: confirm.seen !== 'same' }),
-      confirm.seen === 'other'
-        ? null
-        : button('Envoyer la session', actions.send, 'soft', { focus: confirm.seen === 'same' }),
+      button('Annuler', actions.cancel, 'plain', { focus: first || confirm.seen === 'other' }),
+      confirm.seen === 'other' ? null : button('Envoyer la session', actions.send, 'soft', { focus: !first }),
     ),
   ];
 }

@@ -441,6 +441,8 @@ export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
   readonly naturalForm?: true;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: true;
   /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
   readonly guardConfirm?: true;
   /**
@@ -1644,6 +1646,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         keptLanguage,
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
+        ...(deps.voiceLeads === true && { voiceLeads: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),

@@ -30,6 +30,7 @@ import {
   refusalText,
   SOURCE_LABELS,
   startablePeriods,
+  vatText,
 } from '@/reports/model';
 import '@/reports/reports.css';
 import { accountLine, platformName } from '@/scheduling/model';
@@ -236,7 +237,7 @@ function AccountRules({
         <div className="nv-note nv-note--warn rp-account__vat" role="status">
           <p className="nv-note__title">TVA différente de celle de {platformName(entry.account.platform)}</p>
           <span className="nv-num">
-            {platformName(entry.account.platform)} lit {percentText(vatGap.read)} de TVA sur ses ventes des 30
+            {platformName(entry.account.platform)} lit {vatText(vatGap.read)} de TVA sur ses ventes des 30
             derniers jours ; tes règles disent {percentText(vatGap.rules)}. La paie prend la TVA lue par{' '}
             {platformName(entry.account.platform)} ; tes règles ne servent qu’aux quinzaines sans vente lue.
             Corrige-les pour qu’elles disent la même chose.

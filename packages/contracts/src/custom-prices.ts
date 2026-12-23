@@ -80,7 +80,7 @@ export const CustomFormatLineSchema = z
   })
   .strict()
   .refine((line) => isPerMinute(line.format) || line.minMinutes === null, {
-    message: 'Un minimum de minutes ne vaut que pour un appel ou une visio',
+    message: 'Un minimum de minutes ne vaut que pour un appel ou une cam',
     path: ['minMinutes'],
   })
   .refine(

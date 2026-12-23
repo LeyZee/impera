@@ -2,7 +2,7 @@ import type { CreatorId } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { RedoDialog } from './RedoDialog';
+import { PICTURE_STARTS, RedoDialog } from './RedoDialog';
 import { confirmOut, dropArchiveHref, redoDrop } from './api';
 import {
   OUT_LABELS,
@@ -107,9 +107,11 @@ export function DropsSection({
       )}
       {redoing === null ? null : (
         <RedoDialog
+          title="Tout refaire ?"
+          starts={PICTURE_STARTS}
           lead={`${redoing.label} · déposé le ${dayLabel(redoing.sentAt, timezone)}`}
           text={`${creatorName} voit ta phrase sur sa carte, et ce qu’on lui avait demandé revient dans «\u00a0À tourner\u00a0».`}
-          warning="Ses fichiers de ce dépôt partent dans l’heure. Télécharge l’archive avant si tu veux les garder."
+          warning="Tous ses fichiers de ce dépôt partent dans l’heure. Télécharge l’archive avant si tu veux les garder."
           creatorId={creatorId}
           onSend={(sentence) => redoDrop(creatorId, redoing.dropId, sentence)}
           onClose={() => {
@@ -216,7 +218,7 @@ function DropCard({
             final gesture last on the right (avis Design 21/11). */}
         {row.standing === 'out' ? null : (
           <button type="button" className="nv-btn nv-btn--sm nv-btn--plain sx-redo" onClick={onRedo}>
-            À refaire
+            Tout refaire
           </button>
         )}
         {/* Nothing kept, nothing to read: a blocked drop says why above, and holds no description. */}
