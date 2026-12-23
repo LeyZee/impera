@@ -1,6 +1,8 @@
 import { attachGlassLight, countUp } from '@impera/design-system';
 import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import type { Tone } from './model';
 
 declare module 'react' {
@@ -47,19 +49,7 @@ export function CountUp({
 }
 
 export function Chevron({ className }: { className: string }): JSX.Element {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
+  return <Icon name="next" className={className} />;
 }
 
 /** A section of the screen: an eyebrow title, its one-line reading guide, and an optional control. */

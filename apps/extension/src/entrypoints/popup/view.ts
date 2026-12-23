@@ -255,7 +255,7 @@ function account(me: Me, onOpen: () => void): HTMLElement {
     'button',
     {
       type: 'button',
-      class: 'pp-account nv-glass nv-enter',
+      class: 'pp-account nv-plate nv-enter',
       style: '--nv-i: 2',
       // No native tooltip (V-EXT-21): the name says it to screen readers.
       'aria-label': `${name}, ton compte dans le CRM`,
@@ -728,7 +728,7 @@ export function render(root: HTMLElement, screen: Screen, frame: Frame, actions:
   revert?.addEventListener('click', actions.revertCrm);
   const main = h(
     'main',
-    { class: 'nv-aura nv-popup pp', 'data-screen': screen.kind },
+    { class: 'nv-popup pp', 'data-screen': screen.kind },
     h(
       'header',
       { class: 'nv-popup__head nv-enter', style: '--nv-i: 0' },

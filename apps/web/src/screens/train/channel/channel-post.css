@@ -4,6 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
+  align-content: start;
   gap: var(--nv-space-4);
   width: 100%;
   min-width: 0;
@@ -39,7 +40,7 @@
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
   max-width: 460px;
 }

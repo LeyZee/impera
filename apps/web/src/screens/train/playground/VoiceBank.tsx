@@ -2,6 +2,8 @@ import type { PlaygroundState, VoiceBank, VoiceBankExample } from '@impera/contr
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { Icon } from '../../../shell/Icon';
+
 import { inSentence } from './model';
 import type { Playground } from './usePlayground';
 
@@ -91,9 +93,7 @@ export function VoiceBankFold({
         </p>
         {withdrawnAt === state.rate.rated ? (
           <p className="pg-bank__done" role="status">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3.5 8.5l3 3 6-7" />
-            </svg>
+            <Icon name="done" />
             Exemple retiré. Ses vrais brouillons ne le lisent plus ; ici, ce sera à la prochaine conversation.
           </p>
         ) : null}

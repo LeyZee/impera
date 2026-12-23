@@ -80,7 +80,7 @@ describe('popup', () => {
   it('mounts in #app and keeps the design system frame and the mark', () => {
     expect(html).toContain('<div id="app"></div>');
     const { root } = draw({ kind: 'signed_out' });
-    expect(root.querySelector('main')?.className).toContain('nv-aura nv-popup');
+    expect(root.querySelector('main')?.className).toContain('nv-popup');
     expect(root.querySelector('img')?.getAttribute('src')).toBe('/icon/mark.svg');
     expect(root.querySelector('.nv-popup__brand')?.textContent).toBe('Impera');
   });

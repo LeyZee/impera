@@ -1,6 +1,7 @@
 import { Link, useCanGoBack, useRouter } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 
 import { ExtensionAddressRecovery } from './ExtensionAddressRecovery';
@@ -77,11 +78,13 @@ export function ExtensionLinkPage(): JSX.Element {
                 router.history.back();
               }}
             >
-              ← Extension
+              <Icon name="back" />
+              Extension
             </button>
           ) : (
             <Link to="/aide/extension" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-              ← Extension
+              <Icon name="back" />
+              Extension
             </Link>
           )
         }

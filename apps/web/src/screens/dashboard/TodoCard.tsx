@@ -3,6 +3,8 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { MessagesTodo } from './MessagesTodo';
 import { useAiSessions } from './ai-sessions';
 import { backupBannerOf, useBackupStatus } from './backups';
@@ -39,7 +41,6 @@ import { useNotTakenDelay } from '@/settings/alerts/api';
 import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
 import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
-import { Icon } from '@/shell/Icon';
 
 /**
  * The lines of « À faire » and what her creators wrote, read once for « À faire » and for « À toi » (ADR 0188): the
@@ -271,18 +272,7 @@ export function TodoRow({
       {body}
       {badge}
       <span className="db-todo__where">{item.where}</span>
-      <svg
-        className="db-todo__go"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m9 6 6 6-6 6" />
-      </svg>
+      <Icon name="next" className="db-todo__go" />
     </Link>
   );
 }
