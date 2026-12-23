@@ -1,0 +1,146 @@
+# Conversations ordinaires inventées pour comparer deux façons de répondre à l'aveugle (`pnpm blind-pairs`, 23/12/2026).
+# Fans et messages fictifs (ADR 0010). Aucun seuil, aucun juge : c'est Charles qui choisit.
+- title: 'Soirée tranquille'
+  history:
+    - from: fan
+      text: 'Salut ça va ?'
+    - from: creator
+      text: 'coucou, oui tranquille, je viens de rentrer'
+  inbound: 'Moi je me suis fait des pâtes et je mate un film, soirée pépère'
+- title: 'Mauvaise journée'
+  history:
+    - from: fan
+      text: 'Coucou'
+    - from: creator
+      text: 'hey toi, alors cette journée'
+  inbound: "Bof, le chef m'a pris la tête toute la matinée pour rien"
+- title: 'Il est timide'
+  history: []
+  inbound: "Bonsoir, je viens de m'abonner, je sais jamais trop quoi dire au début"
+- title: 'Il écrit sec'
+  history:
+    - from: fan
+      text: 'Oui'
+    - from: creator
+      text: "t'as fait quoi de ton samedi"
+  inbound: 'rien de spécial'
+- title: 'Il parle de son chien'
+  history:
+    - from: fan
+      text: 'Je rentre de balade'
+    - from: creator
+      text: 'il fait pas trop froid dehors ?'
+  inbound: "Si mais le chien voulait pas rentrer, il s'est roulé dans la boue"
+- title: 'Elle a déjà parlé deux fois de cuisine'
+  history:
+    - from: creator
+      text: "moi ce soir c'est lasagnes, j'en ai mis partout"
+    - from: fan
+      text: 'Haha bon courage'
+    - from: creator
+      text: 'et demain je tente des gnocchis maison'
+    - from: fan
+      text: 'Ambitieuse'
+  inbound: "Bon sinon j'ai enfin fini de repeindre le salon"
+- title: 'Elle vient de poser deux questions'
+  history:
+    - from: creator
+      text: 'tu bosses dans quoi ?'
+    - from: fan
+      text: 'Plombier'
+    - from: creator
+      text: 'ça te plaît ? depuis longtemps ?'
+  inbound: "Dix ans maintenant, ouais ça va, c'est jamais pareil"
+- title: 'Il lui demande sa soirée'
+  history:
+    - from: fan
+      text: 'Enfin posé'
+    - from: creator
+      text: "ah bah voilà, t'as mérité"
+  inbound: 'Et toi tu fais quoi ce soir ?'
+- title: 'Il raconte longuement'
+  history:
+    - from: fan
+      text: "J'ai un truc à te raconter"
+    - from: creator
+      text: "vas-y je t'écoute"
+  inbound: "Hier j'ai loupé mon train de deux minutes, j'ai attendu le suivant sous la pluie, et une fois dedans je me rends compte que je suis parti dans le mauvais sens. Trois heures pour rentrer chez moi"
+- title: 'Il fait une blague'
+  history:
+    - from: fan
+      text: 'Tu connais la blague du plombier ?'
+    - from: creator
+      text: 'non mais je sens que je vais la connaître'
+  inbound: 'Non mais lui non plus, il est jamais venu'
+- title: 'Bonne nouvelle'
+  history:
+    - from: fan
+      text: 'Devine quoi'
+  inbound: "J'ai eu mon permis moto ce matin !!"
+- title: 'Il parle de musique'
+  history:
+    - from: fan
+      text: "J'ai ressorti ma guitare"
+    - from: creator
+      text: 'ah tu joues ?'
+  inbound: 'Disons que je fais du bruit, mes voisins appellent pas ça jouer'
+- title: 'Il la charrie'
+  history:
+    - from: fan
+      text: "T'as mis deux heures à répondre"
+    - from: creator
+      text: "je dormais, j'avoue tout"
+  inbound: "À 18h ? T'as quel rythme de vie toi au juste"
+- title: 'Il est fatigué'
+  history:
+    - from: fan
+      text: 'Coucou'
+    - from: creator
+      text: 'coucou toi'
+  inbound: "Je suis claqué, j'ai pas arrêté de la semaine, je tiens debout par miracle"
+- title: 'Il parle de ses enfants'
+  history:
+    - from: fan
+      text: 'Journée avec les petits'
+    - from: creator
+      text: 'ça doit bouger chez toi'
+  inbound: 'Le grand a coupé les cheveux de sa sœur, je te laisse imaginer'
+- title: 'Un détail dit plus tôt'
+  history:
+    - from: fan
+      text: "Mon lave-linge fait un bruit d'avion"
+    - from: creator
+      text: 'il veut partir en vacances'
+    - from: fan
+      text: 'Je crois que la salle de bain va décoller'
+    - from: creator
+      text: 'attache ta ceinture au moins'
+  inbound: "Bon, j'ai coupé le courant, réunion dans dix minutes et rien n'est prêt"
+- title: 'Il hésite à partir en week-end'
+  history:
+    - from: fan
+      text: "J'hésite à bouger ce week-end"
+    - from: creator
+      text: 'bouger où ?'
+  inbound: "À la mer, mais ils annoncent de la pluie et j'ai la flemme de faire la route"
+- title: 'Il ne croit pas aux conversations ici'
+  history:
+    - from: fan
+      text: 'Salut'
+    - from: creator
+      text: 'hey, bienvenue'
+  inbound: "Je m'attendais pas à ce que tu répondes, d'habitude ça parle jamais vraiment ici"
+- title: 'Il parle de sport'
+  history:
+    - from: fan
+      text: 'Je sors de la salle'
+    - from: creator
+      text: 'courageux un lundi'
+  inbound: "J'ai surtout regardé les autres faire, j'ai porté ma gourde"
+- title: 'Il revient le lendemain'
+  history:
+    - from: fan
+      text: 'Bonne nuit'
+    - from: creator
+      text: 'dors bien toi'
+  inbound: "Hello, bien dormi ? Moi j'ai rêvé que je ratais mon bac, à 38 ans"
