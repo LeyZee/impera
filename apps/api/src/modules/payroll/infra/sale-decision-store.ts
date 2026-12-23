@@ -125,6 +125,7 @@ const heldSaleOf = (
     platformSaleId: one.line.platformSaleId,
     event: one.line.event,
     platformAccountId: one.line.platformAccountId,
+    saleType: one.line.saleType,
     status: one.line.status,
     occurredAt: one.line.occurredAt.toISOString(),
     saleOccurredAt: one.line.saleOccurredAt?.toISOString() ?? null,

@@ -1976,12 +1976,35 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Jour précédent' }));
-    expect(
-      await within(panel).findByText('Aucune vente ce jour où un autre membre était en poste sur le compte.'),
-    ).toBeTruthy();
+    expect(await within(panel).findByText('Aucune vente à donner ce jour-là.')).toBeTruthy();
     expect(text(panel)).toContain('Dimanche 1er novembre');
     expect(within(panel).getByRole('button', { name: 'Jour précédent' })).toHaveProperty('disabled', true);
     expect(reads).toContain(`/v1/payroll/periods/${NOV1}/sales-to-give?day=2026-11-01`);
+  });
+
+  it('tells a Mass DM from an ordinary sale of the same day, and counts it by hand only', async () => {
+    const at = {
+      occurredAt: '2026-11-02T07:30:00.000Z',
+      saleOccurredAt: '2026-11-02T07:30:00.000Z',
+      salePeriod: PayPeriodSchema.parse(NOV1),
+      reason: null,
+    };
+    toGive[`${NOV1} 2026-11-02`] = [
+      heldSaleOf({
+        ...at,
+        platformSaleId: 'vente-ppv',
+        outcomes: ['exclude', 'give'],
+        recipients: [LOU.id],
+      }),
+      heldSaleOf({ ...at, platformSaleId: 'vente-dm', saleType: 'mass_dm', outcomes: ['count'] }),
+    ];
+    renderPage(OWNER, `/paie/quinzaine?quinzaine=${NOV1}`);
+    const panel = await panelNamed('Donner une vente');
+    const said = await within(panel).findAllByText('Mass DM : ne compte pour personne.');
+    expect(said).toHaveLength(1);
+    const count = within(panel).getByRole('button', { name: 'Compter pour Théo' });
+    expect(said[0]?.closest('li')?.contains(count)).toBe(true);
+    expect(count.className).toContain('nv-btn--plain');
   });
 
   it('shows the owner how many sales each validator gave in the month, never a manager', async () => {
@@ -2000,7 +2023,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     reads.length = 0;
     renderPage(IRIS_ME, `/paie/quinzaine?quinzaine=${NOV1}`);
     const forIris = await panelNamed('Donner une vente');
-    await within(forIris).findByText('Aucune vente ce jour où un autre membre était en poste sur le compte.');
+    await within(forIris).findByText('Aucune vente à donner ce jour-là.');
     expect(within(forIris).queryByText('Ventes données en novembre')).toBeNull();
     expect(reads.some((path) => path.endsWith('/sale-gifts'))).toBe(false);
   });
