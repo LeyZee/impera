@@ -3,24 +3,45 @@ import type { AgencyBurnedFans, AgencyInsights, AgencySteering } from '@impera/c
 import { Comparable, Figures, Hours, Ring, Sellers, Settled, Subscribers } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
 import type { DigItem } from './Dig';
+import { HourBars } from './HourBars';
 import { aboutEuros, ObjectivesCard, objectiveEuros, wholeEuros } from './Objectives';
 import { Refunds } from './Refunds';
 import { DayCard, DependencyCard, TrafficCard } from './Steering';
-import { refundsLine } from './arrivals';
-import { burnedLine } from './burned';
+import { refundsLine, refundsTile } from './arrivals';
+import { burnedLine, burnedTile } from './burned';
 import {
   dependencyLine,
   detailLine,
   hoursLine,
   paceOf,
   sellersLine,
+  sellerTile,
   subscribersLine,
+  subscribersTile,
   trafficLine,
+  trafficTile,
+  dependencyTile,
 } from './owner';
 import { conclusionWait } from './period';
-import { kindLead, ringSlices } from './view';
+import { bestSlot, frNumber, kindLead, ringSlices, slotLabel } from './view';
 
 import type { FloatingTip } from '@/shell/figures/tip';
+
+/** A tile's figure and words, left out when there is nothing to say. */
+const tiled = (tile: { value: string; words: string } | null): Pick<DigItem, 'tile'> =>
+  tile === null ? {} : { tile };
+
+/** « 21 h à 0 h », over the day drawn hour by hour. */
+function hoursTile(hours: AgencyInsights['hours']): Pick<DigItem, 'tile'> {
+  const slot = bestSlot(hours);
+  if (slot === null) return {};
+  return {
+    tile: {
+      value: slotLabel(slot.from).replace('\u00a0–\u00a0', ' à '),
+      words: <HourBars hours={hours} best={slot.from} />,
+    },
+  };
+}
 
 /** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
 export function digItems({
@@ -41,6 +62,7 @@ export function digItems({
       key: 'sellers',
       title: 'Qui a vendu',
       answer: sellersLine(insights),
+      ...tiled(sellerTile(insights)),
       body: () => <Sellers insights={insights} tip={tip} />,
     },
   ];
@@ -50,12 +72,14 @@ export function digItems({
         key: 'traffic',
         title: 'Du trafic à l’argent',
         answer: trafficLine(steering.traffic),
+        ...tiled(trafficTile(steering.traffic)),
         body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
       },
       {
         key: 'fans',
         title: 'Gros fans',
         answer: dependencyLine(steering.dependency),
+        ...tiled(dependencyTile(steering.dependency)),
         body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
       },
     );
@@ -66,12 +90,14 @@ export function digItems({
       title: 'Quand ça vend',
       // Too few sales to say when it sells (ADR 0092 § 5): the card waits (D5).
       answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
+      ...hoursTile(insights.hours),
       body: () => <Hours insights={insights} tip={tip} />,
     },
     {
       key: 'subscribers',
       title: 'Les abonnés',
       answer: subscribersLine(insights.subscribers),
+      ...tiled(subscribersTile(insights.subscribers)),
       body: () => (
         <Comparable.Provider value>
           <Settled.Provider value>
@@ -84,12 +110,17 @@ export function digItems({
       key: 'refunds',
       title: 'Les remboursements',
       answer: refundsLine(insights),
+      ...tiled(refundsTile(insights)),
       body: () => <Refunds insights={insights} />,
     },
     {
       key: 'detail',
       title: 'Le détail de l’argent',
       answer: insights.totals.current.revenueMinor > 0 ? detailLine(insights.totals.current) : null,
+      ...tiled({
+        value: wholeEuros(insights.totals.current.netMinor),
+        words: `net, sur ${frNumber(insights.totals.current.sales)} ${insights.totals.current.sales > 1 ? 'ventes' : 'vente'}`,
+      }),
       body: () => (
         <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
       ),
@@ -99,6 +130,7 @@ export function digItems({
       key: 'burned',
       title: 'Fans brûlés',
       answer: burnedLine(burned),
+      ...tiled(burnedTile(burned)),
       body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
   );

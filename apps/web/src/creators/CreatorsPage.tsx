@@ -146,6 +146,7 @@ const CONTENT_FILTERS: Partial<
 export function CreatorsPage({
   tab,
   creatorId,
+  day = null,
   onCreator,
   folderId = null,
   onFolder,
@@ -153,6 +154,8 @@ export function CreatorsPage({
   tab: CreatorTab;
   /** The creator in the address; none, or one the list does not hold, shows the list. */
   creatorId: CreatorId | null;
+  /** The day her Aperçu opens on, from the address (`jour`). */
+  day?: string | null;
   onCreator: (id: CreatorId) => void;
   /** Her vault folder opened in Médias, from the address (`dossier`). */
   folderId?: string | null;
@@ -334,7 +337,7 @@ export function CreatorsPage({
         />
       );
     if (shown === 'overview' && current !== undefined)
-      return <ApercuSheet key={current.id} creator={current} isOwner={isOwner} />;
+      return <ApercuSheet key={`${current.id} ${day ?? ''}`} creator={current} isOwner={isOwner} day={day} />;
     if (shownTab === 'week' && current !== undefined) {
       // One page (navigation du 06/12): her week open, the rest folded; the part the address names opens.
       return (

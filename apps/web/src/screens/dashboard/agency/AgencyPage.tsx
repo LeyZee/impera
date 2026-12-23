@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 
 import { NoCreator } from '../DashboardPage';
 import { MinorCases } from '../minor/MinorCases';
@@ -9,10 +9,10 @@ import '../dashboard.css';
 import { AgencyInsightsPanel, Comparable, Settled } from './AgencyInsights';
 import { AgencyNow } from './AgencyNow';
 import { CreatorsTable } from './CreatorsTable';
-import { Dig, type DigItem } from './Dig';
+import { DigTiles } from './Dig';
 import { LyahBand } from './LyahBand';
-import { MoneyBar, type MoneyPart } from './MoneyBar';
-import { MonthHero, TodayRow } from './MonthHero';
+import { MoneyDonut, type MoneyPart } from './MoneyDonut';
+import { MonthHero } from './MonthHero';
 import { ObjectivesCard, wholeEuros } from './Objectives';
 import { Card, PeriodControls } from './Overview';
 import { PeriodBar } from './PeriodBar';
@@ -23,21 +23,25 @@ import { digItems } from './dig-items';
 import { lyahBandOf } from './lyah-band';
 import { goesParts, paceOf, todayAndYesterday } from './owner';
 import { comparable, conclusionWait, readName, type AgencySelection } from './period';
+import { versusName } from './quay-money';
 import { unreadOf } from './unread';
-import { useNarrow } from './useNarrow';
-import { frNumber, kindLead, moneyTip, OTHER_KINDS_NOTE, ringSlices, sharesOf } from './view';
+import { frNumber, OTHER_KINDS_NOTE, ringSlices, sharesOf } from './view';
 import './owner.css';
 import './canal.css';
 
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { Inbox } from '@/inbox/Inbox';
+import { MorningBriefCard } from '@/morning-brief/MorningBriefCard';
+import { useMorningBrief } from '@/morning-brief/api';
+import { gestureOf } from '@/morning-brief/view';
 import { useNow } from '@/scheduling/useNow';
 import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
 import { AgencySetupBlock } from '@/setup/SetupBlocks';
-import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
+import { useFloatingTip } from '@/shell/figures/tip';
+import { useHandLight } from '@/shell/hand-light';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';
@@ -45,8 +49,8 @@ import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';
 /**
  * The Dashboard of the owner and of an active manager while the menu's selector is on « Toutes » (ADR 0078, ADR 0134
  * § 3), as « Le canal » draws it (maquette validée par Charles le 22/12): the period on the title's row; the month's
- * light beside what waits on the reader; Lyah across; the creators; where the money comes from and goes; what the
- * agency runs; then every analysis folded on the line that answers it. A creator chosen in the selector opens her
+ * light across; the one thing to do beside Lyah; where the money comes from and goes; the creators; every analysis on
+ * the tile that answers it; then what the agency runs. A fact is said in one place only (« ok maquette », 23/12). A creator chosen in the selector opens her
  * Dashboard, which keeps its own layout.
  */
 export function AgencyPage({
@@ -60,7 +64,8 @@ export function AgencyPage({
 }: {
   selection: AgencySelection;
   onSelection: (selection: AgencySelection) => void;
-  onCreator: (creatorId: string) => void;
+  /** Opens her page, on one day when it names it. */
+  onCreator: (creatorId: string, day?: string) => void;
   /** The owner also reads the daily export and the invoices' paperwork, and links the registers. */
   forOwner: boolean;
   /** The account reviews the team's reports (ADR 0073). */
@@ -71,6 +76,9 @@ export function AgencyPage({
   canAddCreator: boolean;
 }): JSX.Element {
   const tip = useFloatingTip();
+  const page = useRef<HTMLDivElement>(null);
+  // The outer card alone: a plate inside another has no light of its own.
+  useHandLight(page, '.nv-plate:not(.nv-plate .nv-plate)');
   const client = useQueryClient();
   // The followed creator's Dashboard also carries what is the agency's (the day's AI budget, the stuck jobs), and
   // says when there is no creator yet: then the screen leads to Créatrices, never to empty charts.
@@ -83,22 +91,17 @@ export function AgencyPage({
   const steering = useAgencySteering(null);
   const burned = useBurnedFans(selection);
   const lyahToday = useLyahToday(forOwner);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [opened, setOpened] = useState<string | null>(null);
   // The objectives' editor, under the creators' table: opened by the card's button (Design 22/12).
   const [editing, setEditing] = useState(false);
   const overview = useCreatorsOverview();
-  const fans = useWaiting(opensTracking).data;
-  const narrow = useNarrow();
+  const waiting = useWaiting(opensTracking);
+  const fans = waiting.data;
+  const morning = useMorningBrief(forOwner);
+  // Once the fans are read, or cannot be: before, the card would name one gesture, then another.
+  const brief = opensTracking && waiting.isPending ? null : morning;
   const now = useNow();
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
-  const toggle = (key: string, open: boolean): void => {
-    setOpened((now) => {
-      const next = new Set(now);
-      if (open) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  };
   // The card's button opens the objectives' editor under the creators' table and leads there.
   const openObjectives = (): void => {
     setEditing(true);
@@ -115,7 +118,9 @@ export function AgencyPage({
       ? null
       : data;
   const pace = data === undefined ? null : paceOf(data.objectives);
-  const today = todayAndYesterday(steering.data);
+  // The morning brief says yesterday and today under it: the hero does not say them again (ADR 0202).
+  const gesture = brief === null ? null : gestureOf(brief, fans, now);
+  const today = brief === null ? todayAndYesterday(steering.data) : null;
   const several = (data?.creators.length ?? 0) >= 2;
   const lines =
     data === undefined
@@ -134,7 +139,7 @@ export function AgencyPage({
       ? null
       : digItems({ insights: ready, steering: steering.data, burned: burned.data, opensTracking, tip });
   return (
-    <div className="db own ovw">
+    <div className="db own ovw" ref={page}>
       {/* A fan presented as a minor heads the page, above its title (maquette du 10/12): one red line, stuck to the top
           while the page scrolls, that opens the cases (ADR 0178). */}
       <MinorCases creators={creators.data ?? []} enabled part="banner" />
@@ -172,58 +177,82 @@ export function AgencyPage({
       {/* His week, frozen on Monday (ADR 0194 § 5): the way into « Ta semaine », the Dashboard's head unchanged. */}
       {forOwner ? <WeekReadyCard /> : null}
 
-      <div className="cnl-top" aria-busy={insights.isPlaceholderData}>
-        {insights.error instanceof NotYours || down ? null : data === undefined ? (
-          <div
-            className="db-loading nv-plate own-loading"
-            role="status"
-            aria-busy="true"
-            aria-label="Chargement des chiffres"
-          />
-        ) : ready === null ? (
-          // No creator linked to the register yet: the panel says so and leads to the setting, as before.
-          <AgencyInsightsPanel
-            index={2}
-            ownsPeriod={false}
-            selection={selection}
-            onSelection={onSelection}
-            creatorId={null}
-            onCreator={onCreator}
-            canOpenSettings={forOwner}
-            tip={tip}
-          />
-        ) : (
+      {insights.error instanceof NotYours || down ? null : data === undefined ? (
+        <div
+          className="db-loading nv-plate own-loading"
+          role="status"
+          aria-busy="true"
+          aria-label="Chargement des chiffres"
+        />
+      ) : ready === null ? (
+        // No creator linked to the register yet: the panel says so and leads to the setting, as before.
+        <AgencyInsightsPanel
+          index={2}
+          ownsPeriod={false}
+          selection={selection}
+          onSelection={onSelection}
+          creatorId={null}
+          onCreator={onCreator}
+          canOpenSettings={forOwner}
+          tip={tip}
+        />
+      ) : (
+        <div aria-busy={insights.isPlaceholderData}>
           <MonthHero insights={ready} pace={pace} today={today} unread={unread} />
-        )}
-        {narrow && ready !== null ? <TodayRow insights={ready} today={today} /> : null}
-        <section className="nv-plate ovw-card ovw-todo" aria-labelledby="own-todo-title">
-          <h2 className="nv-h3 ovw-card__h" id="own-todo-title">
-            À toi
-          </h2>
-          <div className="own-todo__body">
-            <Inbox
-              forOwner={forOwner}
-              reviewsReports={reviewsReports}
-              opensTracking={opensTracking}
-              creators={creators.data ?? []}
-              quiet={down}
-            />
-          </div>
-        </section>
-      </div>
+        </div>
+      )}
 
-      {lyah === null ? null : <LyahBand band={lyah} />}
+      {/* The morning's point stands where « À toi » leads until « C'est vu »; what it does not say stays under it. */}
+      {forOwner ? (
+        <MorningBriefCard
+          brief={brief}
+          fans={fans}
+          creators={creators.data ?? []}
+          now={now}
+          tip={tip}
+          onYesterday={(day) => {
+            onSelection({ unit: 'day', at: day });
+          }}
+          onCreator={onCreator}
+        />
+      ) : null}
+
+      {/* What to do now, beside what Lyah does: one thing in large, the rest folded (« ok maquette », 23/12). */}
+      <div className="cnl-day">
+        <Inbox
+          forOwner={forOwner}
+          reviewsReports={reviewsReports}
+          opensTracking={opensTracking}
+          creators={creators.data ?? []}
+          quiet={down}
+          led={gesture === null ? null : gesture.kind === 'fans' && gesture.all ? 'fans' : 'other'}
+        />
+        {lyah === null ? null : <LyahBand band={lyah} />}
+      </div>
 
       {ready === null || digs === null ? null : (
         <Comparable.Provider value={comparable(ready)}>
           <Settled.Provider value={conclusionWait(ready) === null}>
+            {ready.totals.current.revenueMinor > 0 ? (
+              <div className="cnl-pair">
+                {ready.kinds.length === 0 ? null : (
+                  <Card title="D’où vient l’argent">
+                    <MoneyFrom insights={ready} />
+                  </Card>
+                )}
+                <Card title={`Où vont les ${wholeEuros(ready.totals.current.revenueMinor)}`}>
+                  <MoneyGoes insights={ready} several={several} />
+                </Card>
+              </div>
+            ) : null}
+
             <Card
               title={several ? 'Créatrices' : 'La créatrice'}
               link={
                 ready.objectives === null || !forOwner ? undefined : (
                   <button
                     type="button"
-                    className="nv-btn nv-btn--soft nv-btn--sm"
+                    className="nv-btn nv-btn--plain nv-btn--sm"
                     aria-expanded={editing}
                     onClick={() => {
                       if (editing) setEditing(false);
@@ -241,7 +270,13 @@ export function AgencyPage({
                 )
               }
             >
-              <CreatorsTable lines={lines} monthly={ready.objectives !== null} onCreator={onCreator} />
+              <CreatorsTable
+                lines={lines}
+                days={ready.days}
+                monthly={ready.objectives !== null}
+                tip={tip}
+                onCreator={onCreator}
+              />
               {editing && ready.objectives !== null ? (
                 <div className="own-dig__stack" id="creuser-creators">
                   <ObjectivesCard insights={ready} objectives={ready.objectives} canEdit={forOwner} />
@@ -249,53 +284,14 @@ export function AgencyPage({
               ) : null}
             </Card>
 
-            {narrow ? (
-              // A phone reads where the money goes; the rest of the analyses open under it, on their line.
-              <Card title={goesTitle(ready)}>
-                <MoneyGoes insights={ready} several={several} tip={tip} />
-                <Dig
-                  items={[
-                    ...(ready.kinds.length === 0 ? [] : [kindsItem(ready, tip)]),
-                    {
-                      key: 'more',
-                      title: 'Pour creuser',
-                      answer: `${String(digs.filter((dig) => dig.answer !== null).length)} chiffres`,
-                      body: () => <Dig items={digs} opened={opened} onToggle={toggle} />,
-                    },
-                  ]}
-                  opened={opened}
-                  onToggle={toggle}
-                />
-              </Card>
-            ) : (
-              <div className="cnl-pair">
-                {ready.kinds.length === 0 ? null : (
-                  <Card title="D’où vient l’argent">
-                    <MoneyFrom insights={ready} tip={tip} />
-                  </Card>
-                )}
-                {ready.totals.current.revenueMinor > 0 ? (
-                  <Card title={goesTitle(ready)}>
-                    <MoneyGoes insights={ready} several={several} tip={tip} />
-                  </Card>
-                ) : null}
-              </div>
-            )}
+            <Card title="Pour creuser">
+              <DigTiles items={digs} opened={opened} onOpen={setOpened} />
+            </Card>
           </Settled.Provider>
         </Comparable.Provider>
       )}
 
       <AgencyNow agency={view.status === 'live' ? view.data.agency : null} forOwner={forOwner} />
-
-      {ready === null || digs === null || narrow ? null : (
-        <Comparable.Provider value={comparable(ready)}>
-          <Settled.Provider value={conclusionWait(ready) === null}>
-            <Card title="Pour creuser">
-              <Dig items={digs} opened={opened} onToggle={toggle} />
-            </Card>
-          </Settled.Provider>
-        </Comparable.Provider>
-      )}
       {tip.element}
     </div>
   );
@@ -303,75 +299,53 @@ export function AgencyPage({
 
 type Insights = NonNullable<ReturnType<typeof useAgencyInsights>['data']>;
 
-/** « Où vont les 2 164 € »; without a sale, the question alone. */
-const goesTitle = ({ totals }: Insights): string =>
-  totals.current.revenueMinor > 0
-    ? `Où vont les ${wholeEuros(totals.current.revenueMinor)}`
-    : 'Où va l’argent';
+/** « par rapport à novembre à la même date », « par rapport au 22 déc. ». */
+const againstOf = (insights: Insights): string => {
+  const name = versusName(insights);
+  return `par rapport ${name.startsWith('le ') ? `au ${name.slice(3)}` : `à ${name}`}`;
+};
 
-/** Where the money comes from: the sales' kinds, the biggest first, each in its fixed colour. */
-function MoneyFrom({ insights, tip }: { insights: Insights; tip: FloatingTip }): JSX.Element {
-  const slices = ringSlices(insights.kinds)
-    .filter((slice) => slice.cents > 0)
-    .toSorted((a, b) => Number(a.key === 'other') - Number(b.key === 'other') || b.cents - a.cents);
+/** Where the money comes from: the sales' kinds in their fixed order and colours; how many sales, at rest. */
+function MoneyFrom({ insights }: { insights: Insights }): JSX.Element {
+  const slices = ringSlices(insights.kinds).filter((slice) => slice.cents > 0);
   const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
   if (total <= 0) return <p className="ins-empty">Aucune vente sur la période.</p>;
   const shares = sharesOf(
     slices.map((slice) => slice.cents),
     total,
   );
-  const parts = slices.map((slice, i): MoneyPart => {
-    const share = shares[i] ?? 0;
-    return {
-      key: slice.key,
-      label: slice.label,
-      cents: slice.cents,
-      share,
-      colour: slice.colour,
-      tip: moneyTip({
-        title: slice.label,
-        cents: slice.cents,
-        previousCents: slice.previousCents,
-        revenueMinor: total,
-        netMinor: null,
-        revenueShare: share,
-        text: slice.key === 'other' ? OTHER_KINDS_NOTE : '',
-      }),
-    };
-  });
-  return <MoneyBar parts={parts} tip={tip} />;
-}
-
-/** Where it goes: the agency, the creators, the platform and the VAT; then how many sales made it. */
-function MoneyGoes({
-  insights,
-  several,
-  tip,
-}: {
-  insights: Insights;
-  several: boolean;
-  tip: FloatingTip;
-}): JSX.Element {
-  const { current } = insights.totals;
-  if (current.revenueMinor <= 0) return <p className="ins-empty">Aucune vente sur la période.</p>;
-  const average = current.sales > 0 ? Math.round(current.revenueMinor / current.sales) : null;
+  const compared = comparable(insights);
+  const parts = slices.map((slice, i): MoneyPart => ({
+    key: slice.key,
+    label: slice.label,
+    cents: slice.cents,
+    share: shares[i] ?? 0,
+    colour: slice.colour,
+    previousCents: compared ? slice.previousCents : null,
+    ...(slice.key === 'other' ? { note: OTHER_KINDS_NOTE } : {}),
+  }));
+  const { revenueMinor, sales } = insights.totals.current;
   return (
-    <>
-      <MoneyBar parts={goesParts(insights, several)} tip={tip} />
-      <p className="cnl-money__foot">
-        <span>
-          {frNumber(current.sales)} {current.sales > 1 ? 'ventes' : 'vente'}
-        </span>
-        {average === null ? null : <span className="cnl-money__share">{wholeEuros(average)} en moyenne</span>}
-      </p>
-    </>
+    <MoneyDonut
+      title="D’où vient l’argent"
+      parts={parts}
+      middle={{
+        value: `${frNumber(sales)} ${sales > 1 ? 'ventes' : 'vente'}`,
+        words: sales > 0 ? `${wholeEuros(revenueMinor / sales)} en moyenne` : '',
+      }}
+      against={againstOf(insights)}
+    />
   );
 }
 
-/** « D'où vient l'argent » as a folded line, for a phone. */
-const kindsItem = (insights: Insights, tip: FloatingTip): DigItem => ({
-  key: 'kinds',
-  title: 'D’où vient l’argent',
-  answer: kindLead(ringSlices(insights.kinds)) ?? null,
-  body: () => <MoneyFrom insights={insights} tip={tip} />,
-});
+/** Where it goes: the agency, the creators, the platform and the VAT; what the agency keeps, at rest. */
+function MoneyGoes({ insights, several }: { insights: Insights; several: boolean }): JSX.Element {
+  return (
+    <MoneyDonut
+      title="Où va l’argent"
+      parts={goesParts(insights, several, comparable(insights))}
+      middle={{ value: wholeEuros(insights.totals.current.agencyMinor), words: 'pour l’agence' }}
+      against={againstOf(insights)}
+    />
+  );
+}

@@ -8,6 +8,7 @@ import {
   refundParts,
   refundsKept,
   refundsLine,
+  refundsTile,
   saleDayLabel,
   unpricedText,
   type RefundArrived,
@@ -101,6 +102,16 @@ describe('the refunds that arrived in the period (ADR 0092, 22/12/2026)', () => 
     expect(plain(refundsLine({ refundsArrived: LIST }))).toBe('5, pour 106 €');
     expect(refundsLine({ refundsArrived: LIST.slice(0, 1).map(dollars) })).toBe('1 remboursement');
     expect(unpricedText(1)).toContain('dans aucun montant');
+  });
+
+  it('answers the same on a tile', () => {
+    expect(refundsTile({ refundsArrived: [] })).toBeNull();
+    expect(plain(refundsTile({ refundsArrived: LIST })?.value ?? null)).toBe('106 €');
+    expect(refundsTile({ refundsArrived: LIST })?.words).toBe('en 5 fois');
+    expect(refundsTile({ refundsArrived: LIST.slice(0, 1).map(dollars) })).toEqual({
+      value: '1',
+      words: 'en dollars, sans taux de change',
+    });
   });
 
   it('gives a sale’s day its year when it is not today’s', () => {

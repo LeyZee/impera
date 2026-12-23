@@ -5,18 +5,17 @@ import type { JSX } from 'react';
 import { CountUp } from '../parts';
 
 import { wholeEuros } from './Objectives';
-import { goalWord, todayWord } from './hero';
+import { heroSpan, passedWord, todayWord, versusOf } from './hero';
 import type { Pace, todayAndYesterday } from './owner';
-import { againstWords, quayMoney } from './quay-money';
+import { quayMoney } from './quay-money';
 import type { Unread } from './unread';
 
-import { Meter } from '@/shell/figures/figures';
 import { Quay } from '@/shell/figures/quay/Quay';
 
 /**
- * The one lit place of the Dashboard (« Le canal », Charles 22/12): the period's revenue in ink, what it is against the
- * days compared and the objective beside it, over its running total in neon. The figure keeps its own ground: the curve
- * never crosses it.
+ * The one lit place of the Dashboard, the page's whole width: the period's revenue in ink and how it stands against the
+ * one before, over its running total in neon (« juste la courbe en néon », Charles 23/12). The curve stops at now; the
+ * objective hangs at the period's end.
  */
 export function MonthHero({
   insights,
@@ -31,12 +30,17 @@ export function MonthHero({
   unread: Unread | null;
 }): JSX.Element {
   const money = quayMoney(insights, new Date());
-  const against = againstWords(insights);
+  const span = heroSpan(insights, money, pace);
+  const versus = versusOf(insights);
   const now = todayWord(insights, today);
+  const yesterday = now?.yesterday ?? null;
+  const passed = passedWord(money, pace);
   return (
     <section className="cnl-hero" aria-label="Le chiffre d’affaires de la période">
       <Quay
         {...money}
+        axis={span.axis}
+        span={{ slots: span.slots, goal: span.goal, goalWord: span.goalWord }}
         format={wholeEuros}
         phone="bleed"
         more={(index) => [
@@ -54,6 +58,16 @@ export function MonthHero({
               value={insights.totals.current.revenueMinor}
               format={wholeEuros}
             />
+            {versus === null ? null : (
+              <span className="cnl-hero__versus">
+                {versus.change === null ? null : (
+                  <b className="nv-num" data-up={versus.up}>
+                    {versus.change}
+                  </b>
+                )}{' '}
+                {versus.text}
+              </span>
+            )}
             {unread === null ? null : (
               <Link to="/reglages/ventes" className="cnl-hero__unread" data-tone={unread.tone}>
                 <span className={`nv-dot nv-tone--${unread.tone}`} aria-hidden="true" />
@@ -61,22 +75,21 @@ export function MonthHero({
               </Link>
             )}
           </div>
-          <div className="cnl-hero__facts">
-            {against === null ? null : <p>{against}</p>}
-            {pace === null ? null : (
-              <p className="cnl-hero__goal">
-                <Meter
-                  percent={pace.fill}
-                  {...(pace.mark === null ? {} : { mark: pace.mark })}
-                  label={pace.word}
-                />
-                <span className="nv-num">{goalWord(pace)}</span>
-              </p>
+          <div className="cnl-hero__facts nv-num">
+            {passed === null ? null : (
+              <span>
+                <b>{passed}</b>
+              </span>
             )}
             {now === null ? null : (
-              <p className="cnl-hero__today">
-                {now.today} aujourd’hui{now.yesterday === null ? '' : `, ${now.yesterday} hier`}
-              </p>
+              <span>
+                <b>{now.today}</b> aujourd’hui
+              </span>
+            )}
+            {yesterday === null || passed !== null ? null : (
+              <span>
+                <b>{yesterday}</b> hier
+              </span>
             )}
           </div>
         </div>
@@ -88,26 +101,5 @@ export function MonthHero({
         </p>
       ) : null}
     </section>
-  );
-}
-
-/** A phone gives today its own row, under the hero, where the thumb already is. */
-export function TodayRow({
-  insights,
-  today,
-}: {
-  insights: AgencyInsights;
-  today: ReturnType<typeof todayAndYesterday>;
-}): JSX.Element | null {
-  const now = todayWord(insights, today);
-  if (now === null) return null;
-  return (
-    <p className="nv-plate cnl-today">
-      <span className="cnl-today__name">Aujourd’hui</span>
-      <span className="nv-num">
-        <b>{now.today}</b>
-        {now.yesterday === null ? '' : `, hier ${now.yesterday}`}
-      </span>
-    </p>
   );
 }

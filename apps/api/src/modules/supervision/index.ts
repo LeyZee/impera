@@ -2,6 +2,7 @@
 import type {
   AgencyInsights,
   AgencyPeriod,
+  AgencySpanQuery,
   CreatorId,
   LyahRange,
   Platform,
@@ -53,6 +54,8 @@ export interface SupervisionModule {
       period: AgencyPeriod,
       creatorId?: CreatorId,
     ): Promise<AgencyInsights | null>;
+    /** The same figures over the days the Dashboard's calendar asks (ADR 0146 § 6), by the same rule. */
+    agencySpan(reader: AgencyReader, asked: AgencySpanQuery): Promise<AgencyInsights | null>;
     /**
      * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
      * by side, in euro cents. The owner's alone: anyone else reads `null`.
@@ -144,6 +147,10 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
           { kind: 'rolling', period },
           creatorId,
         );
+        return answer.kind === 'read' ? answer.insights : null;
+      },
+      agencySpan: async (reader, asked) => {
+        const answer = await readAgencyInsights({ ...deps, agency, agencyTimeZone }, reader, asked);
         return answer.kind === 'read' ? answer.insights : null;
       },
       scriptsExhausted: async (userId) => {

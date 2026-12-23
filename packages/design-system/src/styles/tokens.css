@@ -163,22 +163,22 @@
   --nv-trend-up-text: var(--nv-trend-up);
   --nv-trend-down-text: var(--nv-trend-down);
   /*
-   * The sources of money, one true hue each (Charles, 11/12, « ok maquette graphiques », replacing the cyan ramp of
-   * his choice B of 19/11): 1 PPV copper, 2 subscriptions sky (also the fans' and subscribers' colour), 3 tips pink,
-   * 4 mass DMs indigo; « Autres » folds into --nv-series-other. Fixed order, following the source, never its rank.
-   * Dataviz validator: 15.9 apart at least between them and from « Autres », 8.3 for colour-blind readers, 15 and
-   * more from the warning, success, switch, danger, neon and the ink. Never in one figure with what they come near:
-   * tips with the creator's part or the agent, mass DMs with the agency's part. Labelled in the legend and the tip.
+   * The sources of money, one true hue each (« ok maquette » of 23/12, in place of the hues of 11/12): 1 PPV magenta,
+   * 2 subscriptions cyan (also the fans' and subscribers' colour), 3 tips indigo, 4 mass DMs gold; two greys for what
+   * is small, 5 payment links pale and « Autres » --nv-series-other. Fixed order, following the source, never its rank.
+   * No failure at the dataviz validator, neighbours 8.9 apart at least for colour-blind readers; apart from the
+   * agency's blue and the creators' pink, which stand in the ring beside. Labelled in the legend and in the middle.
    */
-  --nv-kind-1: #a97339;
-  --nv-kind-2: #6fd0ff;
-  --nv-kind-3: #f27cc9;
-  --nv-kind-4: #6d6cd0;
+  --nv-kind-1: #b74ec2;
+  --nv-kind-2: #00adca;
+  --nv-kind-3: #5f64db;
+  --nv-kind-4: #b08b00;
+  --nv-kind-5: #bba4ac;
   /*
    * One colour, one meaning, on every figure (audit des graphiques, Charles 06/12 and 11/12): a new figure picks its
    * meaning here, never « the third series ». Turnover in the data's ink (its trend says itself in the pill), the
    * money's parts, the agent, the team in grey so that the agent stands out, the fans and subscribers in the
-   * subscriptions' sky. Statuses are never a series; the neon never sits on a figure.
+   * subscriptions' cyan. Statuses are never a series; the neon never sits on a figure.
    */
   --nv-mean-revenue: var(--nv-data-1);
   --nv-mean-creator: var(--nv-money-creator);
@@ -331,11 +331,12 @@
   --nv-trend-down: #c27400;
   --nv-trend-up-text: #1b7a49;
   --nv-trend-down-text: var(--nv-warning);
-  /* The same hues by day, only their lightness moved (16.1 apart at least, 10.4 colour-blind). */
-  --nv-kind-1: #ac8455;
-  --nv-kind-2: #32b1f0;
-  --nv-kind-3: #7c0f5f;
-  --nv-kind-4: #7374d1;
+  /* The same hues by day, only their lightness moved. */
+  --nv-kind-1: #a32bb6;
+  --nv-kind-2: #2b8fb6;
+  --nv-kind-3: #5657cf;
+  --nv-kind-4: #ad8400;
+  --nv-kind-5: #ae7d94;
   --nv-mean-team: #7a7076;
 
   --nv-shadow-glass:

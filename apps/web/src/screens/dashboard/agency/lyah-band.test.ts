@@ -2,7 +2,7 @@ import type { LyahToday } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { CreatorLine, CreatorLyah } from './creator-lines';
-import { lyahBandOf } from './lyah-band';
+import { lyahBandOf, missingThing } from './lyah-band';
 
 /* Invented creators and night (CLAUDE.md § 8 bis). */
 const STATES = {
@@ -38,26 +38,29 @@ const night = (over: Partial<LyahToday> = {}): LyahToday => ({
 });
 
 describe('Lyah’s band', () => {
-  it('counts what she lacks, names whose it is, and gives the first gesture', () => {
+  it('counts what she lacks, and names each thing with whose it is', () => {
     const band = lyahBandOf(undefined, [line('Lina', 'scripts'), line('Élise', 'persona')]);
     expect(band).toEqual({
-      title: 'Il lui manque deux choses',
-      detail: 'les scripts de Lina, la persona d’Élise',
-      action: { creatorId: 'Lina', what: 'scripts', label: 'Donner les scripts' },
+      works: false,
+      missing: [
+        { creatorId: 'Lina', name: 'Lina', what: 'scripts' },
+        { creatorId: 'Élise', name: 'Élise', what: 'persona' },
+      ],
+      title: 'Il lui manque deux choses pour travailler',
+      detail: null,
     });
-    expect(lyahBandOf(night(), [line('Maya', 'persona')])?.title).toBe('Il lui manque une chose');
-  });
-
-  it('names three at most, then how many others', () => {
-    const many = ['A', 'B', 'C', 'D', 'F'].map((name) => line(name, 'scripts'));
-    expect(lyahBandOf(undefined, many)?.detail).toMatch(/ et 2 autres$/u);
+    expect(band?.missing.map(missingThing)).toEqual(['Les scripts de Lina', 'La persona d’Élise']);
+    expect(lyahBandOf(night(), [line('Maya', 'persona')])?.title).toBe(
+      'Il lui manque une chose pour travailler',
+    );
   });
 
   it('says a stop someone chose without a gesture', () => {
     expect(lyahBandOf(night(), [line('Lina', 'off')])).toEqual({
+      works: false,
+      missing: [],
       title: 'Coupée',
       detail: null,
-      action: null,
     });
   });
 
@@ -65,10 +68,11 @@ describe('Lyah’s band', () => {
     const running = lyahBandOf(night(), [line('Lina', 'on')]);
     expect(running?.title).toBe('Tient la nuit.');
     expect(running?.detail).toMatch(/^12 conversations, 45\u00a0€ de ventes, 1,50\u00a0€ d’IA, /u);
-    expect(running?.action).toBeNull();
+    expect(running).toMatchObject({ works: true, missing: [] });
     expect(lyahBandOf(night(), [line('Lina', 'on'), line('Maya', 'persona')])).toMatchObject({
-      detail: 'Il lui manque encore la persona de Maya',
-      action: { creatorId: 'Maya', what: 'persona' },
+      works: true,
+      detail: 'Il lui manque encore une chose :',
+      missing: [{ creatorId: 'Maya', what: 'persona' }],
     });
   });
 
