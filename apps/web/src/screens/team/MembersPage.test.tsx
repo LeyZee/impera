@@ -238,7 +238,7 @@ describe('Équipe › Membres', () => {
     renderPage();
     await screen.findByRole('list', { name: 'Chatteurs' });
     // A sentence under the title, as on the other tabs: who is active is counted in the capsule (GES-21).
-    expect(screen.getByText('Qui travaille pour l’agence, à quel taux, sur quels comptes.')).toBeDefined();
+    expect(screen.getByText('Qui travaille, à quel taux.')).toBeDefined();
     expect(names('Chatteurs')).toEqual(['Théo', 'Basile']);
     expect(within(screen.getByRole('radio', { name: /Chatteurs/u })).getByText('2')).toBeDefined();
     expect(within(screen.getByRole('radio', { name: /Managers/u })).getByText('1')).toBeDefined();
@@ -330,7 +330,7 @@ describe('Équipe › Membres', () => {
     renderPage(`/equipe/membres?membre=${THEO.id}`);
     const sheet = await screen.findByRole('region', { name: 'Théo' });
     const block = await within(sheet).findByRole('region', { name: 'Fuseau du téléphone' });
-    expect(within(block).getByText(/sa paie reste à l’heure de l’agence/u)).toBeDefined();
+    expect(within(block).getByText(/Sa paie reste à l’heure de l’agence/u)).toBeDefined();
     const rows = () =>
       within(block)
         .getAllByRole('listitem')
@@ -487,7 +487,7 @@ describe('Équipe › Membres', () => {
   it('offers the first member to an empty team, and says when the server does not answer', async () => {
     serve({ members: { status: 200, body: { members: [] } } });
     renderPage();
-    expect(await screen.findByText('Ton équipe commence ici')).toBeDefined();
+    expect(await screen.findByText('Ajoute ton premier chatteur ou manager.')).toBeDefined();
     expect(screen.getAllByRole('button', { name: 'Ajouter un membre' })).toHaveLength(1);
     cleanup();
     serve({ members: { status: 503 } });

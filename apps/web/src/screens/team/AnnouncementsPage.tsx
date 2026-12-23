@@ -38,7 +38,7 @@ export function AnnouncementsPage({ owner }: { owner: boolean }): JSX.Element {
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/annonces')}
-        lead="Un mot à toute l’équipe ou aux membres d’une créatrice, lu dans leur Aujourd’hui."
+        lead="L’équipe les lit dans son Aujourd’hui."
         tabs={<TeamNav />}
       />
       {/* The page's body is one row: its two cards keep their own height, « Envoyées » right under the composer. */}

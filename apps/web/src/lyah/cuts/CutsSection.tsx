@@ -48,7 +48,7 @@ export function CutsSection({ creatorId }: { creatorId: string }): JSX.Element {
         <p className="lc-cuts__lead">
           {mine.length === 0
             ? 'Aucune coupure ces 7 derniers jours.'
-            : `${String(mine.length)} sur 7 jours${cuts.data.truncated ? ', les plus récentes' : ''} · ${String(judged)} jugée${judged > 1 ? 's' : ''}. Dis si chacune était bête ou juste : une garde souvent bête est à resserrer.`}
+            : `${String(mine.length)} sur 7 jours${cuts.data.truncated ? ', les plus récentes' : ''} · ${String(judged)} jugée${judged > 1 ? 's' : ''}. Dis si chacune était bête ou juste.`}
         </p>
       </div>
       {mine.length === 0 ? null : (

@@ -400,11 +400,11 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       tone: 'warn',
       stalled: true,
       headline: 'L’IA qui écrit **attend sa clé**',
-      lead: 'Pose-la dans Réglages › Modèles et budget. D’ici là, les conversations restent aux chatteurs dans Reveal.',
+      lead: 'Pose-la dans Réglages › Modèles et budget. D’ici là, les chatteurs répondent dans Reveal.',
       action: 'Poser la clé',
       actionTo: '/reglages/modeles-ia',
       leadWithoutAction:
-        'Le propriétaire la pose dans Réglages › Modèles et budget. D’ici là, les conversations restent aux chatteurs dans Reveal.',
+        'Le propriétaire la pose dans Réglages. D’ici là, les chatteurs répondent dans Reveal.',
       foldTitle: 'Une étape reste à faire',
     };
   }

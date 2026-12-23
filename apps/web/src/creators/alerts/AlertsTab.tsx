@@ -91,8 +91,7 @@ export function AlertsTab({
           Ses alertes
         </h2>
         <p className="ps-lead ca-head__lead">
-          Qui est prévenu quand il se passe quelque chose chez {creatorName} : toi, le manager qui la suit, le
-          chatteur en shift sur elle. Elle ne voit pas cet onglet.
+          Qui est prévenu quand il se passe quelque chose chez {creatorName}. Elle ne voit pas cet onglet.
         </p>
         <ul className="ca-legend" aria-label="Les trois choix">
           {CREATOR_ALERT_MODES.map((mode) => (

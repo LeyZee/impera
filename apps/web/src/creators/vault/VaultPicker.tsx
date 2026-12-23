@@ -80,7 +80,7 @@ export function VaultPicker({
   return (
     <Dialog
       title="Choisir dans Reveal"
-      lead="Coche ce qui entre dans Impera : seuls ces médias servent à construire ses scripts et à Lyah. Rien ne change dans Reveal."
+      lead="Seuls les médias cochés servent à Lyah et aux scripts. Rien ne change dans Reveal."
       busy={saving}
       className="vk"
       onClose={onClose}

@@ -15,6 +15,23 @@ describe('the database connection budget (deploy.md § 1.1, step 9)', () => {
     expect(testConfig({ DATABASE_POOLER_POOL_SIZE: '' }).DATABASE_POOLER_POOL_SIZE).toBeUndefined();
   });
 
+  it('accepts two separate processes at the budget boundary and rejects a smaller pool', () => {
+    const shared = {
+      DATABASE_POOLER_POOL_SIZE: '15',
+      DATABASE_POOL_MAX: '5',
+      RATE_LIMIT_POOL_MAX: '2',
+      WORKER_CONCURRENCY: '5',
+      IMPERA_INLINE_WORKER: '0',
+    };
+    for (const kind of ['api', 'worker'] as const) {
+      const config = budget({ ...shared, DATABASE_SERVICE_POOL_MAX: kind === 'api' ? '5' : '8' });
+      expect(connectionBudgetProblems(config, kind)).toEqual([]);
+      expect(() => {
+        assertConnectionBudget({ ...config, DATABASE_POOLER_POOL_SIZE: 13 }, kind);
+      }).toThrow(/connection budget refused/u);
+    }
+  });
+
   it('gives each process half of the pool for the application role', () => {
     const fits = budget({ DATABASE_POOL_MAX: '7', RATE_LIMIT_POOL_MAX: '3', WORKER_CONCURRENCY: '4' });
     expect(connectionBudgetProblems(fits, 'api')).toEqual([]);

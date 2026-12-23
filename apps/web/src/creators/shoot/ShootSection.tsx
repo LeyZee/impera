@@ -169,10 +169,7 @@ export function ShootSection({
               Commencer son gabarit
             </button>
           }
-        >
-          Commence son gabarit : son temps de tournage, puis ce qu’elle tourne chaque semaine. Chaque réglage
-          est le tien, rien n’est prérempli.
-        </Empty>
+        />
         {settings === null ? null : (
           <SettingsDialog
             title="Son gabarit"

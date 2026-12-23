@@ -197,8 +197,8 @@ function RateSheet({
           </span>
         </div>
         <p className="ps-muted">
-          Sur Reveal, la part de l’agence est celle que donne Reveal, lue ci-dessous et jamais recalculée. Le
-          pourcentage est facultatif : s’il est réglé, un écart avec la part lue t’est signalé.
+          La part de l’agence est lue dans Reveal, jamais recalculée. Le pourcentage est facultatif : réglé,
+          il te signale un écart.
         </p>
         {notice === null ? null : (
           <p className="ps-muted ar-notice" role="status">

@@ -776,11 +776,13 @@ describe('Messages › Alertes (P4-01, ADR 0134 § 5)', () => {
 describe('an address that leads nowhere (recette 28/10, M1)', () => {
   it('says so in French, lights no tab, and leads back to the first one', async () => {
     renderApp(owner, '/nimporte-quoi');
-    expect(await screen.findByRole('heading', { name: 'Cette page n’existe pas' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { name: 'L’adresse est mal écrite, ou la page a changé de place.' }),
+    ).toBeDefined();
     expect(screen.queryByText('Not Found')).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('[aria-current="page"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Retour : Dashboard' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Retour au Dashboard' }).getAttribute('href')).toBe('/');
     expect(document.title).toBe('Page introuvable · Impera');
   });
 });
@@ -830,7 +832,9 @@ describe('the shell’s landmarks (design 29/10)', () => {
 
   it('lights no tab on an unknown screen inside a section (NAV-01)', async () => {
     renderApp(owner, '/equipe/nexiste-pas');
-    expect(await screen.findByRole('heading', { name: 'Cette page n’existe pas' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { name: 'L’adresse est mal écrite, ou la page a changé de place.' }),
+    ).toBeDefined();
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('[aria-current="page"]')).toBeNull();
   });

@@ -3,7 +3,7 @@ import { useEffect, type JSX } from 'react';
 
 import { NavIcon } from './NavIcon';
 import { Page, PageHeader, Panel } from './layout';
-import { railOf, sectionLabel } from './nav';
+import { railOf, sectionLabel, toSection } from './nav';
 
 import { reportError } from '@/lib/error-reports';
 
@@ -32,7 +32,7 @@ export function ErrorPage({ error }: ErrorComponentProps): JSX.Element {
             Le lien est peut-être abîmé. Recharge la page, ou repars de {sectionLabel(home)}.
           </p>
           <Link to={home} className="nv-btn nv-btn--soft nv-btn--sm nv-notfound__back">
-            Retour : {sectionLabel(home)}
+            Retour {toSection(home)}
           </Link>
         </div>
       </Panel>

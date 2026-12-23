@@ -62,8 +62,8 @@ export function LinkHours({ creatorId, now }: { creatorId: string; now?: Date })
           Ses clics, heure par heure
         </h3>
         {view.links.length === 0 ? (
-          <Empty icon={<Chain />} title="Aucun lien relié pour l’instant">
-            Relie un lien dans {'«\u00a0Ses liens\u00a0»'} : ses clics arrivent ici à chaque heure.
+          <Empty icon={<Chain />} title="Aucun lien relié.">
+            Ajoute-le dans {'«\u00a0Ses liens\u00a0»'}, plus bas.
           </Empty>
         ) : (
           <>

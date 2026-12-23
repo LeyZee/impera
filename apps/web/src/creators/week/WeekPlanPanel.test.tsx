@@ -79,7 +79,7 @@ describe('her week, as the owner reads it', () => {
     // A week not computed yet is a normal answer, 204, never a 404 (MAN-08, DS-14).
     serve(null, 204);
     show(true);
-    expect(await screen.findByText(/Pas encore préparée/)).toBeTruthy();
+    expect(await screen.findByText(/Elle se prépare le dimanche à partir de 18 h/)).toBeTruthy();
   });
 
   it('warns amber over a day’s capacity, and sends the week as corrected', async () => {

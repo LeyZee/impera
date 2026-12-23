@@ -133,8 +133,7 @@ function Days({
           Jours modifiés
         </p>
         <p className="ps-hint">
-          Un jour peut sortir de la semaine type : ce jour-là, ses plages remplacent celles de la semaine. La
-          pause et l’arrêt l’emportent toujours.
+          Ce jour-là, ses plages remplacent celles de la semaine. La pause et l’arrêt l’emportent toujours.
         </p>
         {ahead.length === 0 ? (
           <p className="ps-muted">Aucun jour modifié : Lyah suit sa semaine type.</p>

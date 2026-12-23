@@ -491,7 +491,7 @@ describe('Équipe › Rapports', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
     const dialog = await screen.findByRole('dialog', { name: 'Corriger le rapport de Théo' });
     // No rules for the period: the owner is led to them, never told to warn the agency.
-    expect(await within(dialog).findByText('Pas encore de règles de paie')).toBeTruthy();
+    expect(await within(dialog).findByText('Pas encore de règles de paie.')).toBeTruthy();
     expect(within(dialog).getByRole('link', { name: 'Poser les règles' })).toBeTruthy();
     expect(dialog.textContent).not.toContain('Préviens l’agence');
   });

@@ -18,8 +18,8 @@ const {
 } = schema;
 
 /**
- * `team.check_departures` (ADR 0166 § 8), on the admin connection, which no account runs: the departures applied
- * `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, not cancelled, without « Accès Reveal retiré » and not yet said; for each,
+ * `team.check_departures` (ADR 0166 § 8), on the service connection, through the restricted reader: the departures
+ * applied `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, not cancelled, without « Accès Reveal retiré » and not yet said; for each,
  * its member's accounts on Reveal's team list as the last reading saw them (ADR 0076 § 5). One `departure_reveal_open`
  * per departure (index `domain_events_departure_reveal_open_unique`), so a run again publishes nothing new. It writes
  * nothing but the outbox: the tick stays the owner's, dated and signed.
@@ -31,24 +31,16 @@ export function createDrizzleDepartureCheck(adminDb: Database): {
     run: (now, correlationId) =>
       withAdmin(adminDb, async (tx) => {
         const before = new Date(now.getTime() - DEPARTURE_REVEAL_ALERT_HOURS * 3_600_000);
+        // The service cannot read the underlying personnel table. The function only returns
+        // applied, uncancelled departures without a removal tick or a previous alert.
         const departures = await tx
           .select({
-            id: teamMemberDepartures.id,
-            memberId: teamMemberDepartures.memberId,
-            appliedAt: teamMemberDepartures.appliedAt,
-            cancelledAt: teamMemberDepartures.cancelledAt,
-            revealRemovedAt: teamMemberDepartures.revealRemovedAt,
+            id: sql<string>`d.id`,
+            memberId: sql<string>`d.member_id`,
+            appliedAt: sql<Date>`d.applied_at`.mapWith(teamMemberDepartures.appliedAt),
           })
-          .from(teamMemberDepartures)
-          .where(
-            and(
-              sql`${teamMemberDepartures.appliedAt} <= ${before}`,
-              sql`${teamMemberDepartures.cancelledAt} is null`,
-              sql`${teamMemberDepartures.revealRemovedAt} is null`,
-              sql`not exists (select 1 from ${domainEvents} e where e.type = 'departure_reveal_open' and e.payload->>'departureId' = ${teamMemberDepartures.id}::text)`,
-            ),
-          )
-          .orderBy(teamMemberDepartures.appliedAt);
+          .from(sql`departure_check.candidates(${before.toISOString()}::timestamptz) as d`)
+          .orderBy(sql`d.applied_at, d.id`);
         if (departures.length === 0) return 0;
         const seen = await tx
           .select({
@@ -77,8 +69,12 @@ export function createDrizzleDepartureCheck(adminDb: Database): {
         }
         let published = 0;
         for (const departure of departures) {
-          const reveal = departureRevealOpen(departure, accounts.get(departure.memberId) ?? [], now);
-          if (reveal === null || departure.appliedAt === null) continue;
+          const reveal = departureRevealOpen(
+            { appliedAt: departure.appliedAt, cancelledAt: null, revealRemovedAt: null },
+            accounts.get(departure.memberId) ?? [],
+            now,
+          );
+          if (reveal === null) continue;
           const rows = await tx
             .insert(domainEvents)
             .values({

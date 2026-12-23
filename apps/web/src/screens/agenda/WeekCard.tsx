@@ -144,8 +144,7 @@ export function WeekCard({
       ) : null}
       <div className="wk-offer">
         <p className="wk-offer__text">
-          Ce sont des propositions. Tu choisis les tenues, le décor et le moment. Une idée ne te ressemble pas
-          ?
+          Tenues, décor, moment : c’est toi qui choisis. Une idée ne te ressemble pas ?
         </p>
         <Link
           to="/aujourdhui"
@@ -158,8 +157,7 @@ export function WeekCard({
       {week.toAccept ? (
         <div className="wk-ask">
           <p className="wk-ask__text">
-            L’agence a préparé ta semaine. Si elle te va, accepte-la : tes jours de tournage arrivent dans ton
-            agenda et tu coches au fur et à mesure.
+            L’agence a préparé ta semaine. Accepte-la : tes jours de tournage arrivent dans ton agenda.
           </p>
           <button
             type="button"
