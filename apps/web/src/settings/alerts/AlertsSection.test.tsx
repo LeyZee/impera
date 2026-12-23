@@ -258,6 +258,27 @@ describe('her own alerts', () => {
     });
   });
 
+  it('reads a list pasted, or typed on a phone, as one keyword per comma', async () => {
+    const calls = serve({ ...BASE, 'POST /v1/alerts': () => ({ status: 500, body: {} }) });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle alerte' }));
+    const form = screen.getByRole('form', { name: 'Nouvelle alerte' });
+    fireEvent.change(within(form).getByLabelText('Nom'), { target: { value: 'Appel' } });
+    const words = within(form).getByLabelText('Mots-clés');
+    fireEvent.change(words, { target: { value: 'appel, facetime,, visio , Appel' } });
+    fireEvent.blur(words);
+    expect(within(form).getByText('Déjà dans la liste.')).toBeTruthy();
+    expect(words).toHaveProperty('value', 'Appel');
+    fireEvent.change(words, { target: { value: '' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Créer l’alerte' }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    });
+    expect(
+      CreateCustomAlertBodySchema.parse(calls.find((call) => call.method === 'POST')?.body),
+    ).toMatchObject({ keywords: ['appel', 'facetime', 'visio'] });
+  });
+
   it('says another active alert already has the name, and keeps the form open to rename it', async () => {
     serve({
       ...BASE,

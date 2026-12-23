@@ -1141,6 +1141,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         rule: [
           'Ce que tu envoies dans les 15 minutes compte comme le brouillon : tel quel, il est validé ; changé, il est corrigé avec ton texte ; rien d’envoyé, il expire.',
+          'Brouillon refusé : réponds toi-même au fan, et Lyah te propose à nouveau à son message suivant.',
           'En vert, on propose l’étape et le prix choisis par Impera, jamais un autre.',
           'Une cam payée de ce fan : la carte « Cam payée » dit quand, et son Insta (ou « à lui demander »).',
         ],

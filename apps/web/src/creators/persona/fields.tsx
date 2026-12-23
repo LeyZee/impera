@@ -436,19 +436,29 @@ export function Entries({
 
   const shown = values.filter((v) => !isPlaceholder(v));
 
+  // A list pasted, or typed on a phone whose keyboard names no key, still holds its commas: each part is one entry.
   const add = (): void => {
-    const entry = text.trim();
-    if (entry === '') return;
-    if (keyOf(entry) === '') {
-      setRefusal('Il faut au moins une lettre ou un chiffre.');
-      return;
+    const added: string[] = [];
+    const refused: string[] = [];
+    let why: string | null = null;
+    for (const entry of text.split(',').map((part) => part.trim())) {
+      if (entry === '') continue;
+      if (keyOf(entry) === '') {
+        refused.push(entry);
+        why = 'Il faut au moins une lettre ou un chiffre.';
+      } else if (entry.length > maxLength) {
+        refused.push(entry);
+        why = `Trop long : ${String(maxLength)} caractères au plus.`;
+      } else if ([...values, ...added].some((v) => keyOf(v) === keyOf(entry))) {
+        refused.push(entry);
+        why = 'Déjà dans la liste.';
+      } else {
+        added.push(entry);
+      }
     }
-    if (values.some((v) => keyOf(v) === keyOf(entry))) {
-      setRefusal('Déjà dans la liste.');
-      return;
-    }
-    onChange([...shown, entry]);
-    setText('');
+    if (added.length > 0) onChange([...shown, ...added]);
+    setText(refused.join(', '));
+    setRefusal(why);
   };
 
   const onKey = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -485,7 +495,6 @@ export function Entries({
           id={id}
           className="ps-entries__input"
           value={text}
-          maxLength={maxLength}
           placeholder={placeholder}
           aria-invalid={refusal === null ? undefined : true}
           aria-describedby={refusal === null ? undefined : `${id}-refusal`}
