@@ -52,6 +52,7 @@
     "playground": "pnpm --filter @impera/api run playground",
     "comment-calibration": "pnpm --filter @impera/api run comment-calibration",
     "fan-sim": "pnpm --filter @impera/api run fan-sim",
+    "blind-pairs": "pnpm --filter @impera/api run blind-pairs",
     "judge-items": "pnpm --filter @impera/api run judge-items",
     "sandbox:world": "pnpm --filter @impera/api sandbox:world"
   },
