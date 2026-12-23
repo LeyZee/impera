@@ -116,7 +116,6 @@ function GridSheet({
   view: CustomPriceGridView;
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
-  const id = useId();
   const queryClient = useQueryClient();
   const saved = useMemo(() => draftOf(view.grid), [view.grid]);
   const [draft, setDraft] = useState<GridDraft>(saved);
@@ -197,15 +196,10 @@ function GridSheet({
         : `${String(changes)} modifications`;
 
   return (
-    <section className="ps-page smp-page" aria-labelledby={`${id}-title`}>
-      <div className="nv-plate ps-head smp-head" ref={head}>
-        <p className="nv-eyebrow">Réservé au propriétaire</p>
-        <h2 className="ps-title nv-h2" id={`${id}-title`}>
-          Prix sur mesure de {creatorName}
-        </h2>
+    <section className="ps-page smp-page" aria-label={`Prix sur mesure de ${creatorName}`}>
+      <div className="smp-head" ref={head}>
         <p className="ps-muted">
-          Le prix du format, plus chaque supplément en pourcentage. {creatorName} l’accepte ou le change, et
-          rien n’est annoncé au fan avant son oui.
+          {creatorName} accepte ou change chaque prix : rien n’est annoncé au fan avant son oui.
         </p>
         <p className="ps-muted smp-saved">{savedLine(view.updatedAt)}</p>
         {problem === null ? null : (

@@ -9,6 +9,7 @@ import type {
 } from '@impera/contracts';
 
 import { DROP_OUTPUTS } from '@/screens/content/model';
+import type { IconName } from '@/shell/icons';
 
 /*
  * Coffre Impera (ADR 0163): what each category is for, its colour, where it goes out, and the sentences the screens
@@ -102,6 +103,23 @@ export const STOCK_COLOURS: Readonly<Record<DropCategory, string>> = {
   telegram_post: 'var(--nv-content-10)',
 };
 
+/** Each category's mark beside its name: what the medium is or what it is for, one drawing per meaning (shell/icons). */
+export const STOCK_ICONS: Readonly<Record<DropCategory, IconName>> = {
+  feed_video: 'video',
+  feed_shoot: 'session',
+  reveal_story: 'story',
+  mass_dm: 'message',
+  script: 'document',
+  whale_gift: 'gift',
+  voice_beep: 'voice',
+  voice_real: 'voice',
+  sale_video: 'forSale',
+  instagram_post: 'photo',
+  instagram_reel: 'video',
+  instagram_story: 'story',
+  telegram_post: 'message',
+};
+
 export const PLATFORM_NAMES: Readonly<Record<StockCategory['platform'], string>> = {
   reveal: 'Reveal',
   instagram: 'Instagram',
@@ -153,6 +171,28 @@ export function fillOf(category: StockCategory): number {
   if (category.target === null || category.target === 0) return category.stockUnits > 0 ? 100 : 0;
   const value = category.mode === 'days' ? (category.daysAhead ?? 0) : category.stockUnits;
   return Math.min(100, Math.round((value / category.target) * 100));
+}
+
+/** How its ring is drawn: enough, filling past half, lacking under it; quiet while nothing is asked of it. */
+export function ringTone(
+  category: StockCategory,
+  paced: boolean,
+): 'enough' | 'filling' | 'lacking' | 'quiet' {
+  if (!paced || category.mode === 'bonus' || (category.target ?? 0) === 0) return 'quiet';
+  const fill = fillOf(category);
+  return fill >= 100 ? 'enough' : fill >= 50 ? 'filling' : 'lacking';
+}
+
+/** Under its ring: the days it holds, or how many it takes; « au complet » once enough; nothing without a rhythm. */
+export function aheadOf(category: StockCategory, paced: boolean): string | null {
+  if (!paced) return null;
+  if (category.mode === 'bonus' || (category.target ?? 0) === 0) return 'en bonus';
+  if (fillOf(category) >= 100) return 'au complet';
+  if (category.mode === 'count') return `il en faut ${String(category.target ?? 0)}`;
+  const days = category.daysAhead ?? 0;
+  return days < 1
+    ? `il faut ${daysLabel(category.target ?? 0)} d’avance`
+    : `${daysLabel(days)} sur ${daysLabel(category.target ?? 0)} d’avance`;
 }
 
 /** The weekday a stock of so many days runs dry on, from today: « dimanche ». */
@@ -220,7 +260,7 @@ export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
       : '';
     return {
       title: 'Aucun rythme réglé',
-      lead: `Le coffre ne sait pas ce qu’il lui faut : le propriétaire règle son rythme dans sa fiche, onglet Semaine, « Tournage ».${empty}${look}`,
+      lead: `Le propriétaire le règle dans Semaine : sans lui, rien ne dit ce qui manque.${empty}${look}`,
       tone: 'warn',
     };
   }

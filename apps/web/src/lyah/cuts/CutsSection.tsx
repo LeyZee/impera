@@ -3,8 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { useCutVerdict, useLyahCuts } from './api';
-import { CUT_KIND_LABELS, cutCodesText, cutsOf } from './model';
+import { CUT_KIND_LABELS, cutCodesText, cutGroups, cutsOf } from './model';
 
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -25,8 +26,8 @@ const VERDICTS: readonly { readonly value: LyahCutVerdict; readonly label: strin
 
 /**
  * Lyah › À relire, « Ses coupures » (ADR 0193 § 2): what the code did on its own to this creator's conversations over
- * seven days, each with his message before it, and the owner's verdict, « Coupure bête » or « Coupure juste ». The
- * verdict undoes nothing by itself: lifting a freeze or closing care stay the gestures of the conversation.
+ * seven days, one line per cause, the commonest first; a line opens on its cuts, each with his message before it and
+ * the owner's verdict, « Coupure bête » or « Coupure juste ». The verdict undoes nothing by itself: lifting a freeze or closing care stay the gestures of the conversation.
  */
 export function CutsSection({ creatorId }: { creatorId: string }): JSX.Element {
   const cuts = useLyahCuts('week');
@@ -38,26 +39,44 @@ export function CutsSection({ creatorId }: { creatorId: string }): JSX.Element {
     );
   if (cuts.isError) return <Failure inline onRetry={() => void cuts.refetch()} />;
   const mine = cutsOf(cuts.data.cuts, creatorId);
-  const judged = mine.filter((cut) => cut.verdict !== null).length;
+  const groups = cutGroups(mine);
+  const most = groups[0]?.cuts.length ?? 1;
   return (
-    <section className="nv-plate nv-plate--pad lc-cuts" aria-labelledby="lc-cuts-title">
-      <div className="lc-cuts__head">
-        <h2 className="nv-h3" id="lc-cuts-title">
-          Ses coupures
+    <section className="nv-plate lc-cuts" aria-labelledby="lc-cuts-title">
+      <header className="lc-cuts__head">
+        <h2 className="nv-h3 lc-cuts__title" id="lc-cuts-title">
+          Quand le code l’a arrêtée
         </h2>
         <p className="lc-cuts__lead">
           {mine.length === 0
-            ? 'Aucune coupure ces 7 derniers jours.'
-            : `${String(mine.length)} sur 7 jours${cuts.data.truncated ? ', les plus récentes' : ''} · ${String(judged)} jugée${judged > 1 ? 's' : ''}. Dis si chacune était bête ou juste.`}
+            ? 'Jamais ces 7 derniers jours.'
+            : `${String(mine.length)} fois en 7 jours${cuts.data.truncated ? ' au moins' : ''}. Ouvre une ligne pour dire si c’était bête ou juste.`}
         </p>
-      </div>
-      {mine.length === 0 ? null : (
-        <ul className="lc-cuts__list">
-          {mine.map((cut) => (
-            <CutLine key={`${cut.kind}-${cut.id}`} cut={cut} />
-          ))}
-        </ul>
-      )}
+      </header>
+      {groups.map((group) => {
+        const left = group.cuts.filter((cut) => cut.verdict === null).length;
+        return (
+          <Fold
+            key={group.label}
+            title={group.label}
+            sum={
+              <span className="lc-group">
+                <span>{left === 0 ? 'Tout est jugé' : `${String(left)} à juger`}</span>
+                <span className="lc-group__meter" aria-hidden="true">
+                  <span style={{ inlineSize: `${String((group.cuts.length / most) * 100)}%` }} />
+                </span>
+                <b className="nv-num">{String(group.cuts.length)}</b>
+              </span>
+            }
+          >
+            <ul className="lc-cuts__list">
+              {group.cuts.map((cut) => (
+                <CutLine key={`${cut.kind}-${cut.id}`} cut={cut} />
+              ))}
+            </ul>
+          </Fold>
+        );
+      })}
     </section>
   );
 }

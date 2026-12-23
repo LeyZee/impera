@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type JSX, type ReactNode } from 'reac
 import { CopilotSection } from '../copilot/CopilotSection';
 import { FanTiersSection } from '../fan-tiers/FanTiersSection';
 import { HoursSection } from '../hours/HoursSection';
+import { useAgentHours } from '../hours/api';
+import { replyWords } from '../hours/model';
 import { MeetingTiersSection } from '../meeting-tiers/MeetingTiersSection';
 import { PersonaSection, type AgentBlocks } from '../persona/PersonaSection';
 import { CodeTag, Fold } from '../persona/fields';
@@ -29,38 +31,49 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
   {
     id: 'lyah-quand',
     label: 'Quand elle répond',
-    short: 'Quand',
     apart: true,
     lead: 'Ses heures, cette semaine. S’enregistre ici, hors des versions de sa persona.',
   },
   {
     id: 'lyah-vente',
     label: 'Vers la vente',
-    short: 'Vente',
+    state: 'Connaissance, script, objections',
     code: true,
     lead: STRATEGIES_LEAD,
     holds: ['agent.strategies', 'agent.objection_replies'],
   },
-  { id: 'lyah-relances', label: 'Relances', short: 'Relances', code: true, holds: ['agent.follow_ups'] },
-  { id: 'lyah-ecrit', label: 'Comment elle écrit', short: 'Écriture', code: true, holds: ['agent.behavior'] },
+  {
+    id: 'lyah-relances',
+    label: 'Relances',
+    state: 'Quand un fan se tait',
+    code: true,
+    holds: ['agent.follow_ups'],
+  },
+  {
+    id: 'lyah-ecrit',
+    label: 'Comment elle écrit',
+    state: 'Longueur, rythme, émojis',
+    code: true,
+    holds: ['agent.behavior'],
+  },
   {
     id: 'lyah-fan',
     label: 'Selon le fan',
-    short: 'Selon le fan',
+    state: 'Paliers et rencontres',
     apart: true,
     lead: 'S’enregistre ici, hors des versions de sa persona.',
   },
   {
     id: 'lyah-limites',
     label: 'Ses limites',
-    short: 'Limites',
+    state: 'Sujets refusés, mots surveillés',
     code: true,
     holds: ['agent.rules', 'agent.notifications'],
   },
   {
     id: 'lyah-chatteurs',
     label: 'Pour les chatteurs',
-    short: 'Chatteurs',
+    state: 'Consigne et propositions',
     apart: true,
     lead: 'Enregistré tout de suite, hors des versions de sa persona.',
   },
@@ -78,6 +91,7 @@ export function LyahTab({
   timezone,
   onDirty,
   onElsewhere,
+  head,
 }: {
   creatorId: CreatorId;
   creatorName: string;
@@ -86,6 +100,8 @@ export function LyahTab({
   onDirty: (dirty: boolean) => void;
   /** A field to fix lives in her sheet: the page opens Persona. */
   onElsewhere: (part: TabId) => void;
+  /** How she is now, above her settings. */
+  head: ReactNode;
 }): JSX.Element {
   const [personaDirty, setPersonaDirty] = useState(false);
   const [changed, setChanged] = useState<readonly string[]>([]);
@@ -101,7 +117,14 @@ export function LyahTab({
     onDirty(dirty);
   }, [dirty, onDirty]);
 
-  const [current, pick] = useSection(LYAH_GROUPS);
+  const hours = useAgentHours(creatorId);
+  const groups = LYAH_GROUPS.map((group) =>
+    group.id === 'lyah-quand' && hours.data !== undefined
+      ? { ...group, state: replyWords(hours.data.hours) }
+      : group,
+  );
+  const section = useSection(groups);
+  const { current, pick } = section;
   const shown = LYAH_GROUPS.find((group) => group.id === current);
   // Where changes wait, said on the list: what is typed in a group stays when another one is read.
   const unsaved = LYAH_GROUPS.filter(
@@ -164,21 +187,24 @@ export function LyahTab({
   );
 
   return (
-    <Sections items={LYAH_GROUPS} label="Dans cet onglet" current={current} unsaved={unsaved} onPick={pick}>
-      <PersonaSection
-        part="agent"
-        agentLayout={layout}
-        onElsewhere={onElsewhere}
-        creatorId={creatorId}
-        canSave
-        isOwner
-        creatorName={creatorName}
-        timezone={timezone}
-        onDirty={markPersona}
-        onChanged={setChanged}
-        onReveal={pick}
-      />
-    </Sections>
+    <div className="ly-page">
+      {head}
+      <Sections items={groups} label="Réglages de Lyah" section={section} unsaved={unsaved}>
+        <PersonaSection
+          part="agent"
+          agentLayout={layout}
+          onElsewhere={onElsewhere}
+          creatorId={creatorId}
+          canSave
+          isOwner
+          creatorName={creatorName}
+          timezone={timezone}
+          onDirty={markPersona}
+          onChanged={setChanged}
+          onReveal={pick}
+        />
+      </Sections>
+    </div>
   );
 }
 

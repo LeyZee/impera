@@ -1,63 +1,41 @@
-import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/contracts';
+import type { CreatorId, PreparedScriptView } from '@impera/contracts';
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 
 import { AccountTab } from './AccountTab';
 import { ArchivedCreators } from './ArchivedCreators';
 import { LeaveConfirm } from './LeaveConfirm';
 import { NewCreatorForm } from './NewCreatorForm';
-import { AgendaSection } from './agenda/AgendaSection';
 import { useCreators } from './api';
-import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
-import { CustomPricesSection } from './custom-prices/CustomPricesSection';
-import { DropsSection } from './drops/DropsSection';
-import { IdeasSection } from './ideas/IdeasSection';
-import { useIdeas } from './ideas/api';
+import { ContentTab } from './content/ContentTab';
+import { LyahNow } from './lyah/LyahNow';
 import { LyahTab } from './lyah/LyahTab';
 import { ApercuSheet } from './overview/ApercuSheet';
 import { CreatorsList } from './overview/CreatorsList';
-import { useCreatorsOverview } from './overview/api';
-import { hasActivePersonaOf } from './overview/model';
-import { ideasSum, requestsSum, shootSum } from './overview/sheet-model';
 import { PersonaSection } from './persona/PersonaSection';
-import { Segment } from './persona/fields';
-import { RequestsSection } from './requests/RequestsSection';
-import { ScriptsSection } from './scripts/ScriptsSection';
-import { PreparedScriptsView } from './scripts/prepared/PreparedScriptsView';
-import { ScriptsToCopyView } from './scripts/prepared/ScriptsToCopyView';
-import { usePreparedScripts } from './scripts/prepared/api';
 import {
   CREATOR_GONE,
   CREATOR_TABS,
   creatorsSearch,
   rememberCreatorTab,
-  scriptSearch,
   sheetSearch,
   sheetsFor,
   tabOf,
   type CreatorSheet,
   type CreatorTabName,
 } from './search';
-import { ShootSection } from './shoot/ShootSection';
-import { useRhythm } from './shoot/api';
-import { VaultPage } from './vault/VaultPage';
-import { WishesView } from './wishes/WishesView';
+import { WeekTab } from './week/WeekTab';
 import './sheet.css';
 
-import { AgentSwitch } from '@/agent/AgentSwitch';
-import { canSwitch, withPersona } from '@/agent/state';
-import { dayOf } from '@/scheduling/time';
+import { isHeld } from '@/agent/state';
+import { useAgentState } from '@/agent/useAgentState';
 import { FansSheet } from '@/screens/fans/FansSheet';
-import { unansweredOf, useWaiting } from '@/screens/fans/api';
-import { useAiOutage } from '@/screens/tracking/outage';
-import { StructuresView } from '@/scripts/StructuresPage';
-import { useCreatorSetups } from '@/setup/api';
+import { useWaiting } from '@/screens/fans/api';
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, SubNav } from '@/shell/layout';
 import { creatorSheetTitle } from '@/shell/nav';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
-import { StockSection } from '@/stock/StockOverview';
 
 export type CreatorTab = CreatorSheet;
 
@@ -70,66 +48,6 @@ const TAB_LABELS: Readonly<Record<CreatorTabName, string>> = {
   week: 'Semaine',
   persona: 'Persona',
   account: 'Compte',
-};
-
-/**
- * The views of Contenu, in their order: what she dropped, her coffre, her scripts, her orders. Each view holds its
- * filter (`CONTENT_FILTERS`); the sheet on screen says which view is lit. Semaine is one page, no views.
- */
-const CONTENT_VIEWS: readonly (readonly [CreatorSheet, string])[] = [
-  ['content', 'Déposés'],
-  ['vault', 'Coffre'],
-  ['scripts', 'Scripts'],
-  ['custom', 'Commandes'],
-];
-
-/** The view of Contenu a sheet is lit under. */
-const CONTENT_VIEW_OF: Partial<Readonly<Record<CreatorSheet, CreatorSheet>>> = {
-  content: 'content',
-  vault: 'vault',
-  stock: 'vault',
-  scripts: 'scripts',
-  copy: 'scripts',
-  structures: 'scripts',
-  custom: 'custom',
-  wishes: 'custom',
-};
-
-/**
- * The filter under a view of Contenu: the two coffres (ADR 0162), the scripts ready to copy and the agency's structures,
- * the fans' envies.
- */
-const CONTENT_FILTERS: Partial<
-  Readonly<
-    Record<
-      CreatorSheet,
-      { readonly label: string; readonly options: readonly (readonly [CreatorSheet, string])[] }
-    >
-  >
-> = {
-  vault: {
-    label: 'Quel coffre',
-    options: [
-      ['vault', 'Reveal'],
-      ['stock', 'Impera'],
-    ],
-  },
-  scripts: {
-    label: 'Quels scripts',
-    options: [
-      ['scripts', 'Tous'],
-      ['copy', 'À copier dans Reveal'],
-      // The agency's structures, asked of every creator: the owner's alone.
-      ['structures', 'Structures'],
-    ],
-  },
-  custom: {
-    label: 'Commandes ou envies',
-    options: [
-      ['custom', 'Commandes'],
-      ['wishes', 'Envies'],
-    ],
-  },
 };
 
 /**
@@ -230,11 +148,9 @@ export function CreatorsPage({
   // The router keeps each member to their sheets (`sheetsFor`); here they also need a creator.
   const sheets = sheetsFor(user);
   const waiting = useWaiting(sheets.includes('fans'));
-  const unansweredHere = unansweredOf(waiting.data, current?.id);
+  const lyah = useAgentState(current, isOwner);
   /** The sheet a card of the list opens, and the one on screen: the address's, when this member opens it. */
   const shown: CreatorTab = sheets.includes(tab) ? tab : (sheets[0] ?? 'persona');
-  /** Semaine is one page: which of its parts the address opens. */
-  const weekPart = shown === 'shoot' || shown === 'ideas' || shown === 'requests' ? shown : null;
   const shownTab = tabOf(shown);
   // The tab of her sheet on screen is the one Créatrices opens on next time, on this device (ADR 0149 § 2).
   // A script opened from « À copier dans Reveal », for « Scripts » to open at once; forgotten on leaving « Scripts ».
@@ -278,10 +194,7 @@ export function CreatorsPage({
       if (creatorId === null)
         return (
           <Skeleton label="Chargement des créatrices…">
-            <div className="cl-grid">
-              <SkeletonCard lines={2} height={136} />
-              <SkeletonCard lines={2} height={136} />
-            </div>
+            <SkeletonCard lines={2} height={136} />
           </Skeleton>
         );
       return (
@@ -332,168 +245,35 @@ export function CreatorsPage({
           creators={creators}
           sheet={shown}
           isOwner={isOwner}
-          switches={canSwitch(user)}
+          readsMoney={sheets.includes('overview')}
           waiting={waiting.data}
         />
       );
     if (shown === 'overview' && current !== undefined)
-      return <ApercuSheet key={`${current.id} ${day ?? ''}`} creator={current} isOwner={isOwner} day={day} />;
+      return <ApercuSheet key={`${current.id} ${day ?? ''}`} creator={current} user={user} day={day} />;
     if (shownTab === 'week' && current !== undefined) {
-      // One page (navigation du 06/12): her week open, the rest folded; the part the address names opens.
-      return (
-        <div className="cr-week" key={current.id}>
-          {sheets.includes('agenda') ? (
-            <AgendaSection
-              creatorId={current.id}
-              creatorName={current.displayName}
-              timezone={current.timezone}
-              canValidate={isOwner}
-            />
-          ) : null}
-          {sheets.includes('requests') ? (
-            <WeekPart
-              title="Ce qu’on lui demande"
-              sum={<RequestsSum creator={current} />}
-              open={weekPart === 'requests'}
-            >
-              <RequestsSection
-                creatorId={current.id}
-                creatorName={current.displayName}
-                timezone={current.timezone}
-                isOwner={isOwner}
-              />
-            </WeekPart>
-          ) : null}
-          {sheets.includes('ideas') ? (
-            <WeekPart
-              title="Les idées du jour"
-              sum={<IdeasSum creator={current} />}
-              open={weekPart === 'ideas'}
-            >
-              <IdeasSection
-                creatorId={current.id}
-                creatorName={current.displayName}
-                timezone={current.timezone}
-              />
-            </WeekPart>
-          ) : null}
-          {sheets.includes('shoot') ? (
-            <WeekPart title="Tournage" sum={<ShootSum creator={current} />} open={weekPart === 'shoot'}>
-              <ShootSection
-                creatorId={current.id}
-                creatorName={current.displayName}
-                timezone={current.timezone}
-              />
-            </WeekPart>
-          ) : null}
-        </div>
-      );
+      return <WeekTab key={current.id} creator={current} shown={shown} sheets={sheets} isOwner={isOwner} />;
     }
     if (shown === 'fans' && current !== undefined) {
       // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.
       return <FansSheet key={current.id} creatorId={current.id} creatorName={current.displayName} />;
     }
-    if (shown === 'vault' && current !== undefined) {
+    if (shownTab === 'content' && current !== undefined)
       return (
-        <section className="ps-page" aria-label={`Coffre de ${current.displayName}`}>
-          <VaultPage
-            key={current.id}
-            creatorId={current.id}
-            creatorName={current.displayName}
-            isOwner={isOwner}
-            folderId={folderId}
-            {...(onFolder === undefined ? {} : { onFolder })}
-          />
-        </section>
-      );
-    }
-    if (shown === 'scripts' && current !== undefined) {
-      // Her scripts in preparation and their editor (ADR 0149 § 1); the editor sends to « À copier dans Reveal ».
-      return (
-        <PreparedScriptsView
-          key={`${current.id}:${opening?.id ?? ''}`}
-          creatorId={current.id}
-          creatorName={current.displayName}
-          opening={opening}
-          scriptId={scriptId}
-          onScript={(id) => {
-            // Pushed: the browser's step back returns to the list, a reload reopens the script (PRO1-06).
-            void navigate({ to: '/creatrices', search: scriptSearch(current.id, id) });
-          }}
-          onCopy={() => {
-            setOpening(null);
-            void navigate({ to: '/creatrices', search: creatorsSearch('copy', current.id) });
-          }}
-        />
-      );
-    }
-    if (shown === 'copy' && current !== undefined) {
-      // What is ready to copy by hand, then the scripts she sent; a script opened here shows in « Scripts ».
-      return (
-        <ScriptsToCopyView
+        <ContentTab
           key={current.id}
-          creatorId={current.id}
-          creatorName={current.displayName}
-          sent={
-            <ScriptsSection
-              creatorId={current.id}
-              creatorName={current.displayName}
-              timezone={current.timezone}
-            />
-          }
-          onOpen={(script) => {
-            setOpening(script);
-            void navigate({ to: '/creatrices', search: scriptSearch(current.id, script.id) });
-          }}
-        />
-      );
-    }
-    if (shown === 'wishes' && current !== undefined) {
-      // Her paying fans' envies and what no script of hers can still offer them (ADR 0184).
-      return (
-        <WishesView
-          key={current.id}
-          creatorId={current.id}
-          creatorName={current.displayName}
+          creator={current}
+          shown={shown}
+          sheets={sheets}
           isOwner={isOwner}
+          folderId={folderId}
+          {...(onFolder === undefined ? {} : { onFolder })}
+          scriptId={scriptId}
+          opening={opening}
+          onOpening={setOpening}
+          onDirty={setDirty}
         />
       );
-    }
-    if (shown === 'custom' && current !== undefined) {
-      // Her orders first, read by an active manager too; her grid, the owner's alone, below (trous béants point 6).
-      return (
-        <div className="cso-sheet">
-          <CustomOrdersSection
-            key={`orders-${current.id}`}
-            creatorId={current.id}
-            creatorName={current.displayName}
-            timezone={current.timezone}
-            canAnswer={isOwner}
-          />
-          {isOwner ? (
-            <CustomPricesSection
-              key={current.id}
-              creatorId={current.id}
-              creatorName={current.displayName}
-              onDirty={setDirty}
-            />
-          ) : null}
-        </div>
-      );
-    }
-    if (shown === 'structures' && current !== undefined) return <StructuresView />;
-    if (shown === 'stock' && current !== undefined)
-      return <StockSection key={current.id} creatorId={current.id} creatorName={current.displayName} />;
-    if (shown === 'content' && current !== undefined) {
-      return (
-        <DropsSection
-          key={current.id}
-          creatorId={current.id}
-          creatorName={current.displayName}
-          timezone={current.timezone}
-        />
-      );
-    }
     if (shownTab === 'account' && current !== undefined) {
       return (
         <AccountTab
@@ -512,6 +292,7 @@ export function CreatorsPage({
       // Everything Lyah applies for her, in seven groups (audit des onglets, maquette validée le 10/12).
       <LyahTab
         key={current.id}
+        head={<LyahNow creator={current} user={user} state={lyah} />}
         creatorId={current.id}
         creatorName={current.displayName}
         timezone={current.timezone}
@@ -546,37 +327,11 @@ export function CreatorsPage({
     const first = sheets.find((sheet) => tabOf(sheet) === name);
     return first === undefined ? [] : [{ name, first }];
   });
-  // The views of the tab on screen this member opens: one alone needs no selector.
-  const views = shownTab === 'content' ? CONTENT_VIEWS.filter(([sheet]) => sheets.includes(sheet)) : [];
-  const shownView = CONTENT_VIEW_OF[shown] ?? shown;
-  const filter = shownTab === 'content' ? CONTENT_FILTERS[shownView] : undefined;
-  const filters = (filter?.options ?? []).filter(([sheet]) => sheets.includes(sheet));
-
-  // On a phone the views scroll sideways: the one on screen is brought into sight (Design, 04/12).
-  const viewsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const bar = viewsRef.current;
-    const on = bar?.querySelector<HTMLElement>('[aria-checked="true"]');
-    if (bar === null || on === null || on === undefined) return;
-    const box = bar.getBoundingClientRect();
-    const one = on.getBoundingClientRect();
-    if (one.right > box.right || one.left < box.left)
-      bar.scrollLeft += one.left - box.left - (box.width - one.width) / 2;
-  }, [shown, switchShown, views.length]);
-
-  const lead = isOwner
-    ? 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'
-    : sheets.includes('overview')
-      ? 'Les créatrices qui te sont confiées. Ouvre-en une pour sa fiche.'
-      : // Her whole sheet is the owner's and an active manager's (persona_full_forbidden): no promise of it here (L08-M10).
-        'Les créatrices qui te sont confiées.';
-
   return (
     <Page>
       {current === undefined ? (
         <PageHeader
           title="Créatrices"
-          {...(showForm ? {} : { lead })}
           actions={
             isOwner && !showForm && query.isSuccess ? (
               <>
@@ -616,9 +371,6 @@ export function CreatorsPage({
               {current.displayName}
             </span>
           }
-          // Her AI's switch (ADR 0148 § 1) next to her name, on every tab of her sheet: the same setting as the
-          // Dashboard's control (avis Design, 19/11: in the header, not as a card of the tab).
-          actions={showForm ? undefined : <CreatorAgentSwitch creator={current} user={user} />}
           tabs={
             switchShown ? (
               <SubNav
@@ -628,13 +380,8 @@ export function CreatorsPage({
                   search: sheetSearch(sheets, first, selected),
                   current: shownTab === name,
                   label: TAB_LABELS[name],
-                  // Her fans « Sans réponse » on her Fans tab, the count of « À répondre » (écran des fans).
-                  ...(name === 'fans' && unansweredHere > 0
-                    ? {
-                        count: unansweredHere,
-                        countLabel: `${String(unansweredHere)} ${unansweredHere > 1 ? 'fans sans réponse' : 'fan sans réponse'}`,
-                      }
-                    : {}),
+                  // Lyah held back: said on her tab, wherever one is on the sheet.
+                  ...(name === 'ai' && isHeld(lyah) ? { warning: lyah.label } : {}),
                 }))}
               />
             ) : undefined
@@ -645,164 +392,10 @@ export function CreatorsPage({
       <div className="ps-sheet">
         {leaving ? <LeaveConfirm onLeave={leave} onStay={stay} /> : null}
         {/* Her « Mise en route » (pilotage plan W1) is on her Aperçu alone, folded at its foot (« ok maquette fiche »). */}
-        {switchShown && views.length > 1 ? (
-          <div className="cr-views" ref={viewsRef}>
-            <Segment<CreatorSheet>
-              label="Vue de son contenu"
-              value={shownView}
-              options={views.map(([sheet, name]) => ({ value: sheet, label: name }))}
-              onChange={(sheet) =>
-                void navigate({ to: '/creatrices', search: creatorsSearch(sheet, selected) })
-              }
-            />
-          </div>
-        ) : null}
-        {switchShown && filter !== undefined && filters.length > 1 ? (
-          <div className="cr-views cr-views--filter">
-            <FilterSelector
-              label={filter.label}
-              value={shown}
-              options={filters}
-              // « À copier dans Reveal » says how many of hers wait to be copied.
-              {...(shownView === 'scripts' ? { readyOf: current.id } : {})}
-              onChange={(sheet) =>
-                void navigate({ to: '/creatrices', search: creatorsSearch(sheet, selected) })
-              }
-            />
-          </div>
-        ) : null}
         {body()}
         {/* The archived creators, folded at the foot of the list, the owner's alone (ADR 0071 § 2). */}
         {isOwner && listing && query.isSuccess ? <ArchivedCreators onRestored={onCreator} /> : null}
       </div>
     </Page>
-  );
-}
-
-/** A part of Semaine, folded but the one the address names (navigation du 06/12). */
-function WeekPart({
-  title,
-  sum,
-  open,
-  children,
-}: {
-  title: string;
-  sum: JSX.Element;
-  open: boolean;
-  children: JSX.Element;
-}): JSX.Element {
-  return (
-    <details className="nv-disclosure nv-plate cr-week__part" open={open || undefined}>
-      <summary>
-        <span className="nv-disclosure__title">{title}</span>
-        {sum}
-      </summary>
-      <div className="nv-disclosure__body cr-week__body">{children}</div>
-    </details>
-  );
-}
-
-/** What waits in a folded part of Semaine, said on its summary: without it, nobody knows whether to open it. */
-function PartSum({ text }: { text: string | null }): JSX.Element | null {
-  return text === null ? null : <span className="nv-disclosure__sum">{text}</span>;
-}
-
-function RequestsSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
-  const overview = useCreatorsOverview();
-  const card = overview.data?.find((one) => one.creatorId === creator.id);
-  return <PartSum text={requestsSum(card?.requests, dayOf(new Date(), creator.timezone))} />;
-}
-
-function IdeasSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
-  const ideas = useIdeas(creator.id, dayOf(new Date(), creator.timezone));
-  return <PartSum text={ideasSum(ideas.data)} />;
-}
-
-function ShootSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
-  const rhythm = useRhythm(creator.id);
-  return <PartSum text={shootSum(rhythm.data)} />;
-}
-
-/** The filter under a view of Contenu; with `readyOf`, « À copier dans Reveal » carries the count ready to copy. */
-function FilterSelector({
-  label,
-  value,
-  options,
-  readyOf,
-  onChange,
-}: {
-  label: string;
-  value: CreatorSheet;
-  options: readonly (readonly [CreatorSheet, string])[];
-  readyOf?: CreatorId;
-  onChange: (sheet: CreatorSheet) => void;
-}): JSX.Element {
-  return readyOf === undefined ? (
-    <Segment<CreatorSheet>
-      label={label}
-      value={value}
-      options={options.map(([sheet, name]) => ({ value: sheet, label: name }))}
-      onChange={onChange}
-    />
-  ) : (
-    <ScriptsFilter label={label} value={value} options={options} creatorId={readyOf} onChange={onChange} />
-  );
-}
-
-function ScriptsFilter({
-  label,
-  value,
-  options,
-  creatorId,
-  onChange,
-}: {
-  label: string;
-  value: CreatorSheet;
-  options: readonly (readonly [CreatorSheet, string])[];
-  creatorId: CreatorId;
-  onChange: (sheet: CreatorSheet) => void;
-}): JSX.Element {
-  const scripts = usePreparedScripts(creatorId);
-  const ready = (scripts.data ?? []).filter((one) => one.state === 'ready_to_copy').length;
-  return (
-    <Segment<CreatorSheet>
-      label={label}
-      value={value}
-      options={options.map(([sheet, name]) => ({
-        value: sheet,
-        label: sheet === 'copy' && ready > 0 ? `${name} · ${String(ready)}` : name,
-      }))}
-      onChange={onChange}
-    />
-  );
-}
-
-/** Her switch on her sheet, from her card of the list (`GET /v1/dashboard/creators`): nothing until it is read. */
-function CreatorAgentSwitch({
-  creator,
-  user,
-}: {
-  creator: CreatorSummary;
-  user: Pick<Me, 'role' | 'teamScope' | 'team'>;
-}): JSX.Element | null {
-  const overview = useCreatorsOverview();
-  // Her card says whether a persona is active for her, to every reader; the owner's « Mise en route » too (PRO1-03).
-  const setups = useCreatorSetups(user.role === 'owner');
-  // No model answers (recette 27/11, A9): her header says it as her card, the pill and Suivi do.
-  const aiOutage = useAiOutage();
-  const card = overview.data?.find((one) => one.creatorId === creator.id);
-  if (card === undefined) return null;
-  const setup = setups.data?.find((one) => one.creatorId === creator.id);
-  return (
-    <AgentSwitch
-      creatorId={creator.id}
-      creatorName={creator.displayName}
-      zone={creator.timezone}
-      state={{ ...withPersona(card, hasActivePersonaOf(setup)), aiOutage }}
-      read={overview.dataUpdatedAt}
-      variant="header"
-      readOnly={!canSwitch(user)}
-      isOwner={user.role === 'owner'}
-    />
   );
 }

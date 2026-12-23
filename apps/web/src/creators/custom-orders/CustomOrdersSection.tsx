@@ -3,6 +3,7 @@ import { useState, type JSX } from 'react';
 
 import { useCustomPrices } from '../custom-prices/api';
 import { lineName } from '../custom-prices/model';
+import { Segment } from '../persona/fields';
 
 import { OrderCard } from './OrderCard';
 import { CUSTOM_ORDERS_ERRORS, customOrdersErrorKind, useCustomOrders, type CustomOrdersScope } from './api';
@@ -10,7 +11,7 @@ import { STATE_TONES } from './model';
 import './custom-orders.css';
 
 /**
- * Créatrices › Sur mesure › « Commandes en cours » (ADR 0159 § A, trous béants point 6): her custom orders up to
+ * Créatrices › Contenu › Commandes (ADR 0159 § A, trous béants point 6): her custom orders up to
  * « livrée », the one waiting on her answer first. The owner answers and moves each step; an active manager who
  * follows her reads them. « Toutes » shows the delivered and closed ones too.
  */
@@ -38,33 +39,19 @@ export function CustomOrdersSection({
   return (
     <section className="cso-section" aria-labelledby="cso-title">
       <header className="cso-head">
-        <div>
-          <p className="nv-eyebrow cso-head__eyebrow">Commandes en cours</p>
-          {/* The answer first, in large (Design): what waits on her, or that nothing does. */}
-          <h2 className="nv-h2 cso-head__title" id="cso-title">
-            {headline(query.data, scope, waiting, creatorName)}
-          </h2>
-        </div>
-        <div className="cso-scope" role="group" aria-label="Quelles commandes">
-          {(
-            [
-              ['active', 'En cours'],
-              ['all', 'Toutes'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="nv-chip"
-              aria-pressed={scope === value}
-              onClick={() => {
-                setScope(value);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* The answer first (Design): what waits on her, or that nothing does. */}
+        <h2 className="nv-h2 cso-head__title" id="cso-title">
+          {headline(query.data, scope, waiting, creatorName)}
+        </h2>
+        <Segment<CustomOrdersScope>
+          label="Quelles commandes"
+          value={scope}
+          options={[
+            { value: 'active', label: 'En cours' },
+            { value: 'all', label: 'Toutes' },
+          ]}
+          onChange={setScope}
+        />
       </header>
       {query.isError ? (
         <p className="ps-error" role="alert">

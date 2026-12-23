@@ -1,271 +1,187 @@
-/* Créatrices › Liens (INS-03): one row per link; on a phone, each row stacks. */
-.cl-loading {
-  min-height: 220px;
+/* Diffusion › Liens (INS-03): her clicks, then her links in one card, a row each. */
+.lk-loading {
+  min-height: 160px;
   opacity: 0.55;
 }
-.cl-list {
+.lk-card {
   display: grid;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
 }
-.cl-row {
+.lk-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--nv-space-3) var(--nv-space-4);
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-tile-fill);
+  justify-content: space-between;
+  gap: var(--nv-space-3);
 }
-.cl-row__main {
-  flex: 1 1 240px;
-  display: grid;
-  gap: var(--nv-space-1);
-  min-width: 0;
-}
-.cl-row__main p {
+.lk-title {
   margin: 0;
 }
-.cl-row__name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.lk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
 }
-.cl-row[data-off='true'] .cl-row__name {
+.lk-hint {
+  display: block;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
-.cl-row__address,
-.cl-mono {
+.lk-mono,
+.lk-row__address {
   font-family: var(--nv-font-mono);
   font-size: var(--nv-text-footnote);
 }
-.cl-row__address {
-  overflow: hidden;
-  color: var(--nv-ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cl-row__note {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-/* « À renseigner » is a warning: amber, a dot and the words, no fill. */
-.cl-row__todo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-warning);
-}
-.cl-row__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--nv-radius-full);
-  background: currentColor;
-}
-.cl-row__state {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.cl-row__switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 44px;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-/* The password asked for a switch: under its own line, in its plate. It takes the row's width and never widens the card. */
-.cl-row__confirm {
-  flex: 1 1 100%;
-  min-width: 0;
-  contain: inline-size;
-  padding-top: var(--nv-space-3);
-  border-top: 1px solid var(--nv-hairline);
-}
-@media (max-width: 640px) {
-  /* « Relier » and « Modifier » side by side, one alone takes the row. */
-  .cl-row > .nv-btn {
-    flex: 1 1 calc(50% - 8px);
-    min-height: 44px;
-  }
-}
-
-/* « Ajouter un lien » and « Détecter ses liens », side by side; they wrap on a phone. */
-.cl-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-}
-/* What the redirect service lists: a block of its own under her links, never mixed with them. */
-.cl-detected {
-  display: grid;
-  gap: var(--nv-space-3);
-  padding-top: var(--nv-space-4);
-  border-top: 1px solid color-mix(in srgb, var(--nv-ink) 10%, transparent);
-}
-.cl-detected__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-}
-.cl-detected__title {
-  margin: 0;
-}
-/* The way to Réglages keeps its own width: a grid would stretch it across the plate. */
-.cl-detected > .nv-btn {
-  justify-self: start;
-}
-
-/* A proposal is not one of her links yet: a lighter line, a thin edge and no fill, its « Ajouter » beside its name. */
-.cl-row--found {
-  flex-wrap: nowrap;
-  padding: var(--nv-space-3) var(--nv-space-3);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
-.cl-row--found .cl-row__main {
-  flex: 1 1 0;
-}
-.cl-row--found .cl-row__name {
-  font-weight: 500;
-}
-@media (max-width: 640px) {
-  .cl-row--found {
-    flex-wrap: wrap;
-  }
-  /* The name and « Ajouter » on one line, the proposed place under them: never a full-width button per line. */
-  .cl-row--found .cl-row__main {
-    flex-basis: calc(100% - 110px);
-  }
-  .cl-row--found > .nv-btn {
-    flex: 0 0 auto;
-    order: 1;
-  }
-  .cl-row--found > .nv-tag {
-    order: 2;
-  }
-}
-/* No key yet: amber, the dot of « à renseigner » and the words, in the regular weight. */
-.cl-detected__refusal {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-2);
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-warning);
-}
-.cl-detected__refusal > .cl-row__dot {
-  flex: none;
-}
-/* Trafic › « Ses clics, heure par heure » (INS-02 lot e3): the answer on top, the hours, the links ranked. */
-.clh-answer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--nv-space-4) var(--nv-space-8);
-}
-.clh-side {
-  display: flex;
-  gap: var(--nv-space-6);
-  margin: 0;
-}
-.clh-side > div {
-  display: grid;
-  gap: var(--nv-space-1);
-}
-.clh-side dt {
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-.clh-side dd {
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  font-weight: 600;
-}
-.clh-side > div[data-tone='warning'] dd {
-  color: var(--nv-warning);
-}
-.clh-side__share {
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-.clh-hours {
-  display: grid;
-  gap: var(--nv-space-3);
-  margin-top: 20px;
-}
-.clh-links {
-  display: grid;
-  gap: var(--nv-space-2);
-  margin: 20px 0 0;
+/* The rows run a little past the words of the card, which keep one left edge. */
+.lk-rows {
+  margin: 0 calc(-1 * var(--nv-space-3));
   padding: 0;
   list-style: none;
 }
-.clh-link {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 96px auto;
+.lk-line {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.lk-line > .nv-btn {
+  flex: none;
+  margin-inline-end: var(--nv-space-3);
+}
+.lk-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
   align-items: center;
   gap: var(--nv-space-3);
-  min-height: 44px;
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-tile-fill);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink);
+  text-align: left;
 }
-.clh-link__name {
-  display: grid;
+button.lk-row {
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  button.lk-row:hover {
+    background: var(--nv-plate-hover);
+  }
+}
+.lk-row:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.lk-row > svg {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.lk-row__words {
+  flex: 1 1 0;
   min-width: 0;
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.lk-row__name {
+  margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.clh-link__place {
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
+.lk-row[data-off='true'] .lk-row__name {
   color: var(--nv-ink-muted);
 }
-.clh-link__spark {
-  height: 28px;
+.lk-row__sub,
+.lk-row__todo,
+.lk-row__address {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+  overflow-wrap: anywhere;
 }
-.clh-link__spark .nv-spark {
-  width: 100%;
-  height: 100%;
-}
-.clh-link__clicks {
+.lk-row__todo {
   font-weight: 600;
+  color: var(--nv-warning);
+}
+.lk-row__meter {
+  flex: 0 0 160px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-tile-fill);
+}
+.lk-row__meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nv-ink-muted);
+}
+.lk-row__clicks {
+  flex: none;
+  min-width: 72px;
+  font-weight: 600;
+  text-align: right;
   white-space: nowrap;
 }
-@media (max-width: 520px) {
-  /* On a phone the ranked links sit right under the columns, in the same order: the legend would say them twice. */
-  .clh-hours > .nv-keys {
-    display: none;
-  }
-  .clh-link {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .clh-link__spark {
-    display: none;
-  }
-}
-/* A link the hourly reading follows: a chain and the word; the owner's « Relier » on the others. */
-.cl-row__linked {
-  display: inline-flex;
+/* On or off, in the link's own dialog. */
+.lk-shown {
+  display: flex;
   align-items: center;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  min-height: 44px;
   font-weight: 600;
-  color: var(--nv-success);
 }
-.cl-row__linked svg,
-.cl-chain {
-  width: 16px;
-  height: 16px;
-  flex: none;
+.lk-shown .lk-hint {
+  font-weight: 400;
+}
+/* What the redirect service lists: a block of its own under her links, never mixed with them. */
+.lk-found {
+  display: grid;
+  gap: var(--nv-space-3);
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+}
+.lk-found__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+/* The way to Réglages keeps its own width: a grid would stretch it across the card. */
+.lk-found > .nv-btn {
+  justify-self: start;
+}
+.lk-found__refusal {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-warning);
+}
+.lk-line--found {
+  min-height: 56px;
+  padding-inline-start: var(--nv-space-3);
+}
+@media (max-width: 640px) {
+  .lk-row__meter {
+    display: none;
+  }
+  .lk-actions,
+  .lk-head > .lk-actions {
+    width: 100%;
+  }
+  .lk-actions > .nv-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .lk-line > .nv-btn {
+    min-height: 44px;
+  }
 }
