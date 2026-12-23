@@ -59,13 +59,13 @@ export const PERIOD_LABELS: Readonly<Partial<Record<AgencyPeriod, string>>> = {
   quarter: '90\u00a0jours',
 };
 
-/** His states with Suivi's words, the urgent in red, the warnings in amber (ADR 0124 § 1). */
+/** His states with Suivi's words, the urgent in red, the warnings in amber (ADR 0124 § 1); care in the blue it has there. */
 export const STATE_WORDS: Readonly<
-  Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' }>
+  Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
-  care: { label: 'Mode soin', tone: 'warn' },
+  care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
 
@@ -75,7 +75,7 @@ export function shownStates(states: readonly FanListState[]): {
   more: number;
 } {
   const ordered = [...states].sort(
-    (a, b) => Number(STATE_WORDS[a].tone === 'warn') - Number(STATE_WORDS[b].tone === 'warn'),
+    (a, b) => Number(STATE_WORDS[a].tone !== 'bad') - Number(STATE_WORDS[b].tone !== 'bad'),
   );
   return { shown: ordered.slice(0, 2), more: Math.max(0, ordered.length - 2) };
 }

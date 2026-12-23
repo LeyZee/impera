@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   byDay,
   clockOfInstant,
@@ -128,9 +130,7 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
                       <time className="nv-inbox__time nv-num" dateTime={item.at}>
                         {clockOfInstant(item.at)}
                       </time>
-                      <svg className="nv-inbox__go" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M9 6l6 6-6 6" />
-                      </svg>
+                      <Icon name="next" className="nv-inbox__go" />
                     </a>
                   </li>
                 );

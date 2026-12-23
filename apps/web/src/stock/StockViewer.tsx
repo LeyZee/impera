@@ -2,6 +2,8 @@ import type { DropMediaKind, StockMedium } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   correctMedium,
   mediumReviewKey,
@@ -197,11 +199,7 @@ function ViewerBody({
 }
 
 function Arrow(): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
-      <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Icon name="next" />;
 }
 
 /** Its description: read in its drop's review, the same rows the agency validates. */

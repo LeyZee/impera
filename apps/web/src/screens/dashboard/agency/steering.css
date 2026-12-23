@@ -122,7 +122,6 @@
 }
 .stg-traffic .db-funnel .nv-funnel__step:hover .nv-funnel__bar,
 .stg-traffic .db-funnel .nv-funnel__step:focus-visible .nv-funnel__bar {
-  box-shadow: 0 0 18px color-mix(in oklab, var(--_c) 40%, transparent);
   filter: brightness(1.1);
 }
 .stg-traffic .db-funnel {

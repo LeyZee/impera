@@ -759,10 +759,7 @@ input.sv-key__secret[data-shown='true'] {
     background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .sv-probe__btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 0 0 1px var(--nv-neon-soft),
-    var(--nv-shadow-neon-soft);
+  background: var(--nv-plate-hover);
 }
 .sv-probe__btn:active:not(:disabled) {
   transform: scale(0.97);

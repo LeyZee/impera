@@ -37,7 +37,7 @@
   gap: var(--nv-space-4);
 }
 .cw-answer__ring {
-  --_c: var(--nv-series-1);
+  --_c: var(--nv-success);
 }
 .cw-answer__ring b {
   font-size: var(--nv-text-headline);

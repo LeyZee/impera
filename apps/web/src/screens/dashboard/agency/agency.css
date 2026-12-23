@@ -436,7 +436,7 @@
   align-items: center;
   min-height: 56px;
   padding: 8px 12px;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   transition: background var(--nv-dur-fast);
 }
 .ins-rank__row:hover,
@@ -564,7 +564,7 @@
   min-height: 48px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   font: inherit;
   color: var(--nv-ink);
@@ -670,9 +670,6 @@
   margin: -4px;
   border: 2px solid var(--nv-heat);
   border-radius: 7px;
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--nv-heat) 55%, transparent),
-    inset 0 0 8px color-mix(in srgb, var(--nv-heat) 30%, transparent);
   pointer-events: none;
 }
 /* Too few sales or too little hindsight: the map stays, grey and pale, nothing lit (colour says « fiable »). */
