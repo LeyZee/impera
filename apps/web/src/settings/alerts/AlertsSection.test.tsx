@@ -361,6 +361,22 @@ describe('her own alerts', () => {
     expect(within(form).queryByText('!!!', { selector: '.ps-entry__text' })).toBeNull();
   });
 
+  it('names what each reason refuses when a pasted list is refused for several', async () => {
+    serve({ ...BASE, 'GET /v1/alerts': ok({ custom: [], system: SYSTEM }) });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle alerte' }));
+    const form = screen.getByRole('form', { name: 'Nouvelle alerte' });
+    const words = within(form).getByLabelText<HTMLInputElement>('Mots-clés');
+    const long = 'x'.repeat(200);
+    fireEvent.change(words, { target: { value: `prix, ${long}, Prix, PRIX, cadeau` } });
+    fireEvent.keyDown(words, { key: 'Enter' });
+    expect(within(form).getByText(/^Trop long/u, { selector: '[role=status]' }).textContent).toMatch(
+      /^Trop long : \d+ caractères au plus \(« x{24}… »\)\. Déjà dans la liste \(« Prix », « PRIX »\)\.$/u,
+    );
+    expect(words.value).toBe(`${long}, Prix, PRIX`);
+    expect(within(form).getByText('cadeau', { selector: '.ps-entry__text' })).toBeTruthy();
+  });
+
   it('keeps one editor open at a time, so that no change is dropped without a word', async () => {
     serve(BASE);
     renderSection();
