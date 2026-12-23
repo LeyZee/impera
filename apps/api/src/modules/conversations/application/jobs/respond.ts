@@ -34,7 +34,7 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { deferredRespondAt } from '../../domain/rules';
+import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
 import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
@@ -48,7 +48,11 @@ import {
   timeWasterWait,
 } from '../time-waster';
 
+import { composeAhead, type Wait } from './compose-ahead';
+
 export interface RespondDeps {
+  /** She writes during the usual wait; without it the answer is written as soon as the engine gives it. */
+  readonly wait?: Wait;
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   /** The voice version the server writes with now: an answer in automatic needs its lock open (ADR 0019). */
@@ -543,7 +547,8 @@ async function scriptAbandonOf(
 /**
  * `conversation.respond`, after the debounce (message-flow.md §1). Three steps, so that no lock is held while the
  * engine thinks (seconds): read the gates and the context; compose outside any transaction; re-lock and write,
- * unless the fan wrote again meanwhile (the next debounce answers) or a gate closed. Never sends anything: the
+ * unless the fan wrote again meanwhile (the next job answers) or a gate closed. With `wait`, the engine starts during
+ * the usual wait and nothing is written before its end (`composeAhead`). Never sends anything: the
  * draft waits for an operator (copilot). Replayed after a crash, it finds the conversation past `pending`.
  */
 export function createRespondJob({
@@ -553,6 +558,7 @@ export function createRespondJob({
   fans,
   composer,
   replyHours,
+  wait: pause,
   fanMemory = false,
 }: RespondDeps) {
   return async (payload: JobPayload<'conversation.respond'>, logger: JobLogger): Promise<void> => {
@@ -709,13 +715,36 @@ export function createRespondJob({
     };
     const source = read.history.findLast((message) => message.author === 'fan') ?? null;
 
-    let result: ComposeResult;
-    try {
-      result = composer === undefined ? EMPTY_DRAFT : await composer.compose(input);
-    } catch (error) {
-      // The engine is expected to answer `held`; anything thrown counts as no model reachable.
-      logger.warn({ err: error instanceof Error ? error.name : 'unknown' }, 'respond: composer failed');
-      result = { kind: 'held', reason: 'llm_unavailable', detail: [], costUsd: 0 };
+    const compose = async (abandoned?: AbortSignal): Promise<ComposeResult> => {
+      if (composer === undefined) return EMPTY_DRAFT;
+      try {
+        return await composer.compose(abandoned === undefined ? input : { ...input, abandoned });
+      } catch (error) {
+        // The engine is expected to answer `held`; anything thrown counts as no model reachable.
+        logger.warn({ err: error instanceof Error ? error.name : 'unknown' }, 'respond: composer failed');
+        return { kind: 'held', reason: 'llm_unavailable', detail: [], costUsd: 0 };
+      }
+    };
+    const result =
+      pause === undefined
+        ? await compose()
+        : await composeAhead({
+            compose,
+            stands: () =>
+              uow.inTenant(payload.creatorId, async (tx) => {
+                const current = await tx.conversations.lock(payload.conversationId);
+                return (
+                  current !== null &&
+                  lastInboundKey(current) === read.lastInbound &&
+                  (await stillPending(tx, current, logger, waitedFor))
+                );
+              }),
+            waitLeftMs: () => waitLeftMs(read.conversation.lastInboundAt, clock.now()),
+            wait: pause,
+          });
+    if (result === null) {
+      logger.info({ draftId }, 'respond: the turn is over, answer given up');
+      return;
     }
 
     await uow.inTenant(payload.creatorId, async (tx) => {
