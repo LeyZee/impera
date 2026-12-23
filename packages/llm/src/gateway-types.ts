@@ -626,6 +626,7 @@ export interface CallMeta {
   readonly provider: ProviderId;
   readonly model: string;
   readonly isFallback: boolean;
+  /** How long the caller waited for this answer, every request and retry included. */
   readonly latencyMs: number;
   readonly costUsd?: number;
   readonly promptHash: string;
