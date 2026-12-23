@@ -82,6 +82,7 @@ import {
   weekOf,
   zonedInstant,
 } from '@/scheduling/time';
+import { tinted } from '@/scheduling/tints';
 import { useNow } from '@/scheduling/useNow';
 import { Answers } from '@/screens/planning/Exchanges';
 import { Avatar } from '@/shell/Avatar';
@@ -187,7 +188,11 @@ export function PlanningPage({
         : NONE,
     [lit, leaves.data],
   );
-  const data = shown.data;
+  // Each member in a tone of his own, the same as on the calendar, until someone chooses one in Équipe.
+  const data = useMemo(
+    () => (shown.data === undefined ? undefined : { ...shown.data, members: tinted(shown.data.members) }),
+    [shown.data],
+  );
   if (data !== undefined && data.settings.timeZone !== agency) setAgency(data.settings.timeZone);
   // The reports of the week's shifts, read by their periods (one or two): an incident marks its shift (EQ-03).
   const periods = useMemo(
@@ -455,8 +460,9 @@ export function PlanningPage({
           {totals === undefined ? null : (
             <AgencyLoad
               calendar={totals}
-              period={byMonth ? `sur ${monthLabel(month)}` : 'de la semaine'}
+              period={byMonth ? `en ${monthLabel(month)}` : 'cette semaine'}
               focus={member}
+              onFocus={onMember}
             />
           )}
           {swaps.data === undefined ? null : <TeamSwaps list={swaps.data} now={now} zone={zone} />}
@@ -1123,6 +1129,17 @@ interface Placed {
   readonly node: JSX.Element;
 }
 
+/** Créneaux to fill, one after the other, drawn as one. */
+interface OpenRun {
+  readonly first: NonNullable<SlotCell['open']>;
+  to: Date;
+  slots: number;
+  readonly soon: boolean;
+  readonly words: string;
+  readonly free: string | null;
+  readonly slot: SlotCell;
+}
+
 /** What overlaps sits side by side: each block takes the first lane free at its start. */
 function lanesOf(
   blocks: readonly Placed[],
@@ -1228,39 +1245,73 @@ function Cell({
       ),
     });
   }
+  // Créneaux to fill that follow each other read as one stretch, the first of them prefilled at a touch; one that
+  // someone could take, or that already has a chatter, stands alone, so that it is said.
+  let run: { block: OpenRun; plain: boolean; words: string } | null = null;
+  const runs: OpenRun[] = [];
   slots?.forEach((slot, index) => {
     if (slot.open === null) return;
     const { from, to } = slot.open;
-    const hours = rangeAt(from.toISOString(), to.toISOString(), zone);
-    blocks.push({
-      key: `open-${String(slot.from.getTime())}`,
-      from: from.getTime(),
-      to: to.getTime(),
-      node:
-        ai?.[index]?.aiAlone === true ? (
-          // Nobody but the agent, in Automatique: nothing to fill (ADR 0048 § 1).
+    if (ai?.[index]?.aiAlone === true) {
+      // Nobody but the agent, in Automatique: nothing to fill (ADR 0048 § 1).
+      const hours = rangeAt(from.toISOString(), to.toISOString(), zone);
+      blocks.push({
+        key: `agent-${String(from.getTime())}`,
+        from: from.getTime(),
+        to: to.getTime(),
+        node: (
           <span className="cal-alone" role="img" aria-label={`${hours}, Lyah seule`}>
-            Lyah seule
+            Lyah
             <span className="cal-hours nv-num">{hours}</span>
           </span>
-        ) : (
-          <OpenStretch
-            open={slot.open}
-            second={slot.seats === 2 && slot.places === 1}
-            places={slot.places}
-            soon={isSoon(from, now)}
-            agency={agency}
-            zone={zone}
-            where={where}
-            agentWords={cellAgentWords(ai?.[index]?.agent ?? null, slot, zone)}
-            dispos={dispos?.(from, to) ?? null}
-            onAdd={(start) => {
-              onAdd({ accountId, ...start });
-            }}
-          />
         ),
-    });
+      });
+      return;
+    }
+    const free = dispos?.(from, to) ?? null;
+    const plain = free === null && slot.places === 1 && slot.seats === 1;
+    const soon = isSoon(from, now);
+    const words = cellAgentWords(ai?.[index]?.agent ?? null, slot, zone);
+    if (
+      run !== null &&
+      plain &&
+      run.plain &&
+      run.words === words &&
+      run.block.soon === soon &&
+      run.block.to.getTime() === from.getTime()
+    ) {
+      run.block.to = to;
+      run.block.slots += 1;
+      return;
+    }
+    const block: OpenRun = { first: slot.open, to, slots: 1, soon, words, free, slot };
+    runs.push(block);
+    run = { block, plain, words };
   });
+  for (const one of runs)
+    blocks.push({
+      key: `open-${String(one.first.from.getTime())}`,
+      from: one.first.from.getTime(),
+      to: one.to.getTime(),
+      node: (
+        <OpenStretch
+          open={one.first}
+          until={one.to}
+          slots={one.slots}
+          second={one.slot.seats === 2 && one.slot.places === 1}
+          places={one.slot.places}
+          soon={one.soon}
+          agency={agency}
+          zone={zone}
+          where={where}
+          agentWords={one.words}
+          dispos={one.free}
+          onAdd={(start) => {
+            onAdd({ accountId, ...start });
+          }}
+        />
+      ),
+    });
   const at = now.getTime();
   return (
     <div
@@ -1329,6 +1380,8 @@ function Cell({
  */
 function OpenStretch({
   open,
+  until = open.to,
+  slots = 1,
   second = false,
   places = 1,
   soon = false,
@@ -1340,6 +1393,9 @@ function OpenStretch({
   onAdd,
 }: {
   open: { readonly from: Date; readonly to: Date; readonly now: boolean };
+  /** The end of the last créneau of the stretch, when several follow each other. */
+  until?: Date;
+  slots?: number;
   /** A chatter already holds the créneau, which wants two (ADR 0049 § 2): « + 2e chatteur ». */
   second?: boolean;
   /** The places to fill there: two on a créneau that wants two and has nobody. */
@@ -1356,15 +1412,17 @@ function OpenStretch({
   onAdd: (hours: Pick<ShiftStart, 'day' | 'hours' | 'open'>) => void;
 }): JSX.Element {
   const hours = open.now
-    ? `maintenant – ${clockAt(open.to.toISOString(), zone)}`
-    : rangeAt(open.from.toISOString(), open.to.toISOString(), zone);
+    ? `maintenant – ${clockAt(until.toISOString(), zone)}`
+    : rangeAt(open.from.toISOString(), until.toISOString(), zone);
+  const allDay = !open.now && until.getTime() - open.from.getTime() >= 23 * 3_600_000;
+  const several = slots === 1 ? null : `${String(slots)} créneaux`;
   return (
     <button
       type="button"
       className="sc-slot__fill"
       data-second={second ? 'true' : undefined}
       data-soon={soon ? 'true' : undefined}
-      aria-label={`${second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'} : ${hours}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
+      aria-label={`${second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'} : ${hours}${several === null ? '' : `, ${several}`}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
       onClick={() => {
         const endMinute = minuteOf(open.to, agency);
         onAdd({
@@ -1377,7 +1435,8 @@ function OpenStretch({
       <span className="sc-slot__label">
         {second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'}
       </span>
-      <span className="sc-slot__hours nv-num">{hours}</span>
+      <span className="sc-slot__hours nv-num">{allDay ? 'toute la journée' : hours}</span>
+      {several === null ? null : <span className="sc-slot__several">{several}</span>}
       {dispos === null ? null : (
         <span className="sc-slot__dispos" aria-hidden="true">
           {dispos}

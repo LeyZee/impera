@@ -15,6 +15,8 @@ import {
   dayWords,
   minutesOn,
   monthLabel,
+  daySharesOf,
+  type DayShares,
   monthMarks,
   monthMarksKey,
   nameFor,
@@ -24,12 +26,13 @@ import {
   type CalendarRow,
 } from './calendar';
 import './calendar.css';
-import { accountLine, leftOf, phaseOf } from './model';
+import { leftOf, phaseOf } from './model';
 import { dayNumber, lengthOf, longDay, rangeAt, shortDay, zonedInstant } from './time';
+import { tinted } from './tints';
 
 import { pillStatusLabel } from '@/agent/state';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
-import { AUTOMATIC_SHADES } from '@/screens/team/palette';
+import { Shares } from '@/shell/answer/Answer';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
 
@@ -62,31 +65,9 @@ const initialsOf = (name: string): string =>
     .map((word) => word.charAt(0).toUpperCase())
     .join('');
 
-/**
- * The members by id, each with a colour: one chosen in Équipe, or else a shade of the palette given by his place among
- * the members, the same on every screen of the calendar, so that no two read in one grey (recette 04/12, L03-31).
- */
+/** The members by id, each with a colour (`tinted`). */
 const membersOf = (calendar: Calendar): Map<string, PlanningMember> =>
-  new Map(
-    (() => {
-      // A colour someone chose in Équipe is never given to another (Design, 04/12): the free ones go first, and only a
-      // team larger than the palette shares one.
-      const chosen = new Set(
-        calendar.members.flatMap((member) => (member.color === null ? [] : [member.color.toLowerCase()])),
-      );
-      const free = AUTOMATIC_SHADES.filter((hex) => !chosen.has(hex));
-      const pool = free.length === 0 ? AUTOMATIC_SHADES : free;
-      let next = 0;
-      return calendar.members
-        .toSorted((a, b) => a.id.localeCompare(b.id))
-        .map((member) => {
-          if (member.color !== null) return [member.id, member] as const;
-          const color = pool[next % pool.length] ?? null;
-          next += 1;
-          return [member.id, { ...member, color }] as const;
-        });
-    })(),
-  );
+  new Map(tinted(calendar.members).map((member) => [member.id, member]));
 
 /** The agent's line under a creator's name, in its violet: what mode, what hours. */
 function AgentLine({ row }: { row: CalendarRow }): JSX.Element | null {
@@ -380,36 +361,44 @@ export function TeamMonth({
                     }}
                   >
                     <span className="cal-day__num nv-num">{dayNumber(day)}</span>
-                    <span className="cal-day__marks" aria-hidden="true">
-                      {marks.map(({ row, marks: list }) => (
-                        <span key={row.creator.id} className="cal-day__line">
-                          <span className="cal-day__creator" title={row.creator.name}>
-                            {initialsOf(row.creator.name)}
+                    {fill ? (
+                      <DayBar
+                        shares={daySharesOf(
+                          rows.filter((row) => shownOn(row, day)).flatMap((row) => row.days.get(day) ?? []),
+                          focus,
+                        )}
+                      />
+                    ) : (
+                      <span className="cal-day__marks" aria-hidden="true">
+                        {marks.map(({ row, marks: list }) => (
+                          <span key={row.creator.id} className="cal-day__line">
+                            <span className="cal-day__creator" title={row.creator.name}>
+                              {initialsOf(row.creator.name)}
+                            </span>
+                            {list.map((mark, index) =>
+                              mark.kind === 'shift' ? (
+                                <i
+                                  key={index}
+                                  className="cal-mark"
+                                  data-kind="shift"
+                                  data-muted={focus !== null && mark.memberId !== focus ? 'true' : undefined}
+                                  style={{
+                                    '--sc-color': members.get(mark.memberId)?.color ?? 'var(--nv-ink-faint)',
+                                  }}
+                                />
+                              ) : (
+                                <i
+                                  key={index}
+                                  className="cal-mark"
+                                  data-kind={mark.kind}
+                                  data-ahead={mark.kind === 'gap' && mark.ahead ? 'true' : undefined}
+                                />
+                              ),
+                            )}
                           </span>
-                          {list.map((mark, index) =>
-                            mark.kind === 'shift' ? (
-                              <i
-                                key={index}
-                                className="cal-mark"
-                                data-kind="shift"
-                                data-muted={focus !== null && mark.memberId !== focus ? 'true' : undefined}
-                                style={{
-                                  '--sc-color': members.get(mark.memberId)?.color ?? 'var(--nv-ink-faint)',
-                                }}
-                              />
-                            ) : (
-                              <i
-                                key={index}
-                                className="cal-mark"
-                                data-kind={mark.kind}
-                                data-ahead={mark.kind === 'gap' && mark.ahead ? 'true' : undefined}
-                                data-fill={fill && mark.kind === 'gap' && mark.ahead ? 'true' : undefined}
-                              />
-                            ),
-                          )}
-                        </span>
-                      ))}
-                    </span>
+                        ))}
+                      </span>
+                    )}
                   </button>
                 </div>
               );
@@ -421,6 +410,53 @@ export function TeamMonth({
         <DayDetail day={shown} rows={rows} members={members} me={me} zone={zone} now={now} fill={fill} />
       )}
     </>
+  );
+}
+
+/** Hours nobody answers: the grey of what is missing, never amber once it is a total. */
+const NOBODY = 'color-mix(in srgb, var(--nv-ink) 20%, var(--nv-surface-raised))';
+
+/** What the agency's month says of a day, in the legend's words and colours. */
+const DAY_PARTS = [
+  { key: 'member', colour: 'var(--nv-ink)' },
+  { key: 'others', colour: 'var(--nv-ink-faint)' },
+  { key: 'agent', colour: 'var(--nv-agent)' },
+  { key: 'nobody', colour: NOBODY },
+] as const;
+
+/** One bar a day for the agency: who answered, over every creator. The button around it says it in words. */
+function DayBar({ shares }: { shares: DayShares }): JSX.Element {
+  const minutes = { ...shares, others: shares.team - shares.member };
+  return (
+    <span className="cal-day__bar" aria-hidden="true">
+      {DAY_PARTS.map((part) =>
+        minutes[part.key] === 0 ? null : (
+          <i key={part.key} style={{ '--_c': part.colour, flexGrow: minutes[part.key] }} />
+        ),
+      )}
+    </span>
+  );
+}
+
+/** The agency's month in words under it: three colours, and a member singled out when one is. */
+function MonthKeys({ member }: { member: string | null }): JSX.Element {
+  const words = {
+    member: member ?? 'L’équipe',
+    others: 'Le reste de l’équipe',
+    agent: 'Lyah',
+    nobody: 'Personne',
+  };
+  return (
+    <div className="cal-legend">
+      <p className="cal-legend__keys">
+        {DAY_PARTS.filter((part) => part.key !== 'others' || member !== null).map((part) => (
+          <span key={part.key} className="cal-legend__key">
+            <i className="cal-legend__part" style={{ '--_c': part.colour }} aria-hidden="true" />
+            {words[part.key]}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
 
@@ -488,22 +524,19 @@ function DayDetail({
 
 /**
  * The legend: each member in their colour, a touch to bring their shifts forward (44 px on a phone), the agent in its
- * violet, and the two patterns of a créneau. An empty créneau ahead is « À pourvoir » in amber for the agency, as the
- * calendar draws it, and « Libre » for a chatter.
+ * violet, and the two patterns of a créneau.
  */
 export function CalendarLegend({
   calendar,
   me,
   focus,
   onFocus,
-  fill = false,
   marks = null,
 }: {
   calendar: Calendar;
   me: string | null;
   focus: string | null;
   onFocus: (memberId: string | null) => void;
-  fill?: boolean;
   /** The month only: what its marks stand for (`monthMarksKey`). */
   marks?: string | null;
 }): JSX.Element {
@@ -553,11 +586,8 @@ export function CalendarLegend({
           Suite d’un shift commencé avant
         </span>
         <span className="cal-legend__key">
-          <span
-            className={fill ? 'cal-free cal-free--key cal-free--fill' : 'cal-free cal-free--key'}
-            aria-hidden="true"
-          />
-          {fill ? 'À pourvoir' : 'Libre'}
+          <span className="cal-free cal-free--key" aria-hidden="true" />
+          Libre
         </span>
         {marks === null ? null : (
           <span className="cal-legend__key">
@@ -728,14 +758,17 @@ export function TeamPanel({
           <TeamMonth {...props} month={month} />
         </>
       )}
-      <CalendarLegend
-        calendar={data}
-        me={me}
-        focus={focus}
-        onFocus={onFocus}
-        fill={fill}
-        marks={month === null ? null : monthMarksKey(data, days)}
-      />
+      {fill && month !== null ? (
+        <MonthKeys member={data.members.find((member) => member.id === focus)?.displayName ?? null} />
+      ) : (
+        <CalendarLegend
+          calendar={data}
+          me={me}
+          focus={focus}
+          onFocus={onFocus}
+          marks={month === null ? null : monthMarksKey(data, days)}
+        />
+      )}
     </Panel>
   );
 }
@@ -752,11 +785,14 @@ export function AgencyLoad({
   calendar,
   period,
   focus,
+  onFocus,
 }: {
   calendar: Calendar;
   /** « cette semaine », « en novembre ». */
   period: string;
   focus: string | null;
+  /** A touch brings a member's shifts forward in the calendar above, another lets go. */
+  onFocus: (memberId: string | null) => void;
 }): JSX.Element | null {
   const agency = calendar.agency;
   if (agency === null) return null;
@@ -767,41 +803,40 @@ export function AgencyLoad({
   return (
     <div className="cal-agency">
       <section className="nv-plate cal-load" aria-labelledby="cal-load-title">
-        <h2 id="cal-load-title" className="nv-h2 cal-agency__title">
-          Charge {period}
+        <h2 id="cal-load-title" className="nv-h3 cal-agency__title">
+          Qui fait combien <span className="cal-agency__period">{period}</span>
         </h2>
         {load.length === 0 ? (
           <p className="cal-agency__empty">Aucun shift planifié.</p>
         ) : (
           <ul className="cal-load__list">
-            {load.map((one) => {
-              const member = members.get(one.memberId);
-              return (
-                <li
-                  key={one.memberId}
+            {load.map((one) => (
+              <li key={one.memberId}>
+                <button
+                  type="button"
                   className="cal-load__one"
+                  aria-pressed={one.memberId === focus}
                   data-muted={focus !== null && one.memberId !== focus ? 'true' : undefined}
-                  style={
-                    member === undefined || member.color === null ? undefined : { '--sc-color': member.color }
-                  }
+                  onClick={() => {
+                    onFocus(one.memberId === focus ? null : one.memberId);
+                  }}
                 >
                   <span className="cal-load__name">
-                    <span className="cal-legend__swatch" aria-hidden="true" />
-                    {member?.displayName ?? 'Un membre'}
+                    {members.get(one.memberId)?.displayName ?? 'Un membre'}
                   </span>
+                  <span className="cal-load__hours nv-num">{hoursOf(one.minutes)}</span>
                   <span className="cal-load__bar" aria-hidden="true">
                     <i style={{ width: `${String((one.minutes / most) * 100)}%` }} />
                   </span>
-                  <span className="cal-load__hours nv-num">{hoursOf(one.minutes)}</span>
-                </li>
-              );
-            })}
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </section>
       <section className="nv-plate cal-cover" aria-labelledby="cal-cover-title">
-        <h2 id="cal-cover-title" className="nv-h2 cal-agency__title">
-          Couverture des comptes {period}
+        <h2 id="cal-cover-title" className="nv-h3 cal-agency__title">
+          Quand quelqu’un répond <span className="cal-agency__period">{period}</span>
         </h2>
         {/* Its words when there is no account, as the load has its own (recette EQP-12). */}
         {agency.coverage.length === 0 ? (
@@ -810,37 +845,36 @@ export function AgencyLoad({
           <ul className="cal-cover__list">
             {agency.coverage.map((one) => {
               const account = accounts.get(one.platformAccountId);
-              const total = Math.max(1, one.withAgent + one.chatterAlone + one.agentAlone + one.nobody);
-              const parts = [
-                { kind: 'both', minutes: one.withAgent, label: 'Chatteur et Lyah' },
-                { kind: 'chatter', minutes: one.chatterAlone, label: 'Chatteur seul' },
-                { kind: 'agent', minutes: one.agentAlone, label: 'Lyah seule' },
-                { kind: 'nobody', minutes: one.nobody, label: 'Personne' },
-              ];
+              const name = account?.creatorName ?? 'Un compte';
               return (
                 <li key={one.platformAccountId} className="cal-cover__one">
-                  <p className="cal-cover__name">
-                    {account === undefined ? 'Un compte' : `${account.creatorName}, ${accountLine(account)}`}
-                  </p>
-                  <span className="cal-cover__bar" aria-hidden="true">
-                    {parts.map((part) =>
-                      part.minutes === 0 ? null : (
-                        <i
-                          key={part.kind}
-                          data-kind={part.kind}
-                          style={{ width: `${String((part.minutes / total) * 100)}%` }}
-                        />
-                      ),
-                    )}
-                  </span>
-                  <p className="cal-cover__words">
-                    {parts.map((part) => (
-                      <span key={part.kind} className="cal-cover__word" data-kind={part.kind}>
-                        <i aria-hidden="true" />
-                        {part.label} <span className="nv-num">{hoursOf(part.minutes)}</span>
-                      </span>
-                    ))}
-                  </p>
+                  <p className="cal-cover__name">{name}</p>
+                  <Shares
+                    label={name}
+                    format={hoursOf}
+                    parts={[
+                      {
+                        key: 'chatter',
+                        label: 'Un chatteur',
+                        value: one.withAgent + one.chatterAlone,
+                        colour: 'var(--nv-ink)',
+                        ...(one.withAgent === 0 ? {} : { note: `dont ${hoursOf(one.withAgent)} avec Lyah` }),
+                      },
+                      {
+                        key: 'agent',
+                        label: 'Lyah',
+                        value: one.agentAlone,
+                        colour: 'var(--nv-agent)',
+                        note: 'sans chatteur',
+                      },
+                      {
+                        key: 'nobody',
+                        label: 'Personne',
+                        value: one.nobody,
+                        colour: NOBODY,
+                      },
+                    ]}
+                  />
                 </li>
               );
             })}

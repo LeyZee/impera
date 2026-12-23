@@ -342,6 +342,47 @@ export function monthMarks(cells: readonly CalendarCell[]): MonthMark[] {
   });
 }
 
+/** Who answers a day, over every creator, in minutes: the team, the agent alone, nobody. */
+export interface DayShares {
+  readonly team: number;
+  /** Of the team's: those of one member, all of them when nobody is singled out. */
+  readonly member: number;
+  readonly agent: number;
+  readonly nobody: number;
+}
+
+/** The minutes of a window that these spans cover, counted once where they overlap. */
+function coveredMinutes(spans: readonly Span[], from: number, to: number): number {
+  let end = from;
+  let covered = 0;
+  for (const span of spans.toSorted((a, b) => a.from - b.from)) {
+    const start = Math.max(end, span.from);
+    const stop = Math.min(to, span.to);
+    if (stop <= start) continue;
+    covered += stop - start;
+    end = stop;
+  }
+  return Math.round(covered / MINUTE_MS);
+}
+
+/** The agency's month in one bar a day: a shift nobody holds covers nothing, as on the week. */
+export function daySharesOf(cells: readonly CalendarCell[], memberId: string | null): DayShares {
+  const sum = { team: 0, member: 0, agent: 0, nobody: 0 };
+  for (const cell of cells) {
+    const [from, to] = [cell.from.getTime(), cell.to.getTime()];
+    const held = cell.shifts.filter((shift) => shift.unheld === null);
+    const team = coveredMinutes(spansOf(held), from, to);
+    const left = Math.round((to - from) / MINUTE_MS) - team;
+    sum.team += team;
+    sum.member +=
+      memberId === null
+        ? team
+        : coveredMinutes(spansOf(held.filter((shift) => shift.memberId === memberId)), from, to);
+    sum[cell.aiAlone ? 'agent' : 'nobody'] += left;
+  }
+  return sum;
+}
+
 /**
  * What the month's marks stand for, under the calendar: « Un trait par créneau : 0 h, 6 h, 12 h et 18 h » when every
  * day shown has the same créneaux, said without hours when a new version changes them within the month (GES-12).
