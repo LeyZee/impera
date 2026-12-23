@@ -207,8 +207,14 @@ describe('a chatter’s remarks, from the messages to his review', () => {
         contest: null,
       },
     ]);
-    // The owner's queue names the fan; the chatter's review never does.
-    expect(JSON.stringify(mine)).not.toMatch(/Pseudo inventé|Nom inventé/u);
+    // The owner's queue names the fan; what the chatter is served never does, nor what is kept.
+    const served = (
+      await team.call('GET', `/team/review/shifts/${shiftId}?creatorId=${team.anna}`, theo.cookie)
+    ).body;
+    expect(served).not.toMatch(/Pseudo inventé|Nom inventé/u);
+    expect(served).not.toContain(conversationId);
+    const kept = await team.test.admin.db.select().from(schema.chatterRemarks);
+    expect(JSON.stringify(kept)).not.toMatch(/Pseudo inventé|Nom inventé/u);
     expect(mine.wellDone).toMatchObject([{ earned: { minor: 2300, currency: 'EUR' } }]);
   });
 

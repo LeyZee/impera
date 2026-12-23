@@ -36,7 +36,7 @@ const SeenBodySchema = z.object({ creatorId: ReviewShiftQuerySchema.shape.creato
  * `/v1/team/review` (ADR 0170 §§ 12 to 14, 26 to 30): « Mon bilan » of a shift, read by the member himself; his
  * « vu », his contest; the ruling of the owner or a manager. Who reads and writes what is the policies' call
  * (`withTenantMember`, migration 0283) and the service's. The owner's own: what the code saw and waits for his OK, his
- * decision, and the level and words of each fault (§§ 28, 42, 46; migration 0337).
+ * decision, and the level and words of each fault (§§ 28, 42, 46; migration 0338).
  */
 export function createReviewRoutes(
   reviews: ReviewService,

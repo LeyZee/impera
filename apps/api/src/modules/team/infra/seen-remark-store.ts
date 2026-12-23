@@ -124,7 +124,7 @@ async function seenIn(
 }
 
 /**
- * What the code sees of the shifts, on the owner's side (migration 0337): computed in his own transaction, under the
+ * What the code sees of the shifts, on the owner's side (migration 0338): computed in his own transaction, under the
  * creator's tenant, and kept once he decided. No service role: the policies refuse anyone else, the store only asks.
  */
 export function createDrizzleSeenRemarkStore(db: Database, offers: ReviewOffers): SeenRemarkStore {
