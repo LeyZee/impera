@@ -20,7 +20,7 @@ import { RevealCutCard } from './RevealCut';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahToday } from './api';
 import { creatorLinesOf } from './creator-lines';
 import { digItems } from './dig-items';
-import { lyahBandOf, missingCount } from './lyah-band';
+import { lyahBandOf } from './lyah-band';
 import { goesParts, paceOf, todayAndYesterday } from './owner';
 import { comparable, conclusionWait, readName, type AgencySelection } from './period';
 import { versusName } from './quay-money';
@@ -188,24 +188,7 @@ export function AgencyPage({
         />
       ) : (
         <div aria-busy={insights.isPlaceholderData}>
-          <MonthHero
-            insights={ready}
-            pace={pace}
-            today={today}
-            unread={unread}
-            lyah={
-              lyah === null
-                ? null
-                : {
-                    lit: lyah.works,
-                    says: lyah.works
-                      ? 'Allumée, elle travaille'
-                      : lyah.missing.length > 0
-                        ? `Éteinte. ${missingCount(lyah.missing)}`
-                        : 'Éteinte',
-                  }
-            }
-          />
+          <MonthHero insights={ready} pace={pace} today={today} unread={unread} />
         </div>
       )}
 

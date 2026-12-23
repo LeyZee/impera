@@ -59,23 +59,37 @@ describe('Quay', () => {
       <Quay {...PROPS} label="Aucune vente" steps={steps} axis={['1er mai']} before={null} />,
     );
     expect(container.querySelector('.quay')?.getAttribute('data-lit')).toBe('false');
-    // One line, not two: the tube out takes the shore's place.
-    expect(container.querySelector('.quay__shore')).toBeNull();
+    expect(container.querySelector('.quay__light')).toBeNull();
     expect(screen.getByRole('img', { name: 'Aucune vente' }).hasAttribute('tabindex')).toBe(false);
     expect(screen.queryByText('mai')).toBeNull();
+  });
+
+  it('stops at now in a running period, its objective in words at the end, and reads nothing past now', () => {
+    const { container } = render(
+      <Quay {...PROPS} span={{ slots: 30, goal: 100, goalWord: 'Objectif 100 €' }} />,
+    );
+    expect(container.querySelector('.quay__now')).not.toBeNull();
+    expect(screen.getByText('Objectif 100 €')).toBeTruthy();
+    // The period compared is in the tip and the title: no legend under the curve.
+    expect(screen.queryByText('avril')).toBeNull();
+    const plot = screen.getByRole('img', { name: PROPS.label });
+    plot.getBoundingClientRect = () => new DOMRect(0, 0, 824, 200);
+    fireEvent.pointerMove(plot, { clientX: 700 });
+    expect(container.querySelector('.quay__mark')).toBeNull();
+    fireEvent.pointerMove(plot, { clientX: 40 });
+    expect(container.querySelector('.quay__mark')).not.toBeNull();
   });
 });
 
 describe('QuaySign', () => {
-  it('lights a name in place of a curve and gives it back on the water, what is said of it beside', () => {
+  it('writes a name in place of a curve, what is said of it beside', () => {
     const { container } = render(
       <QuaySign name="Lyah">
         <p>Pas encore de nuit.</p>
       </QuaySign>,
     );
     expect(screen.getByRole('region', { name: 'Lyah' }).textContent).toContain('Pas encore de nuit.');
-    expect(container.querySelector('.quay__sign--lit')?.textContent).toBe('Lyah');
-    expect(container.querySelector('.quay__sign--mirror')?.textContent).toBe('Lyah');
-    expect(container.querySelector('.quay__before')).toBeNull();
+    expect(container.querySelector('.quay__sign')?.textContent).toBe('Lyah');
+    expect(container.querySelector('.quay__tube')).toBeNull();
   });
 });

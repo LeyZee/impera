@@ -3,18 +3,18 @@
  * curve reuses the lead curve's classes (`ins-curve`), drawn in by a clip and still under reduced motion.
  */
 
-/* As high as the hero it stands for (`QUAY_CITIES` and its dates): nothing moves when the figures come. */
+/* As high as the hero it stands for (`QUAY_SPANS` and its dates): nothing moves when the figures come. */
 .own-loading {
-  min-height: 470px;
+  min-height: 360px;
 }
 @media (max-width: 591px) {
   .own-loading {
-    min-height: 396px;
+    min-height: 320px;
   }
 }
 @media (max-width: 591px) and (max-height: 789px) {
   .own-loading {
-    min-height: 326px;
+    min-height: 286px;
   }
 }
 /* The objectives' editor under the creators' table: the card is the plate. */

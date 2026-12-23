@@ -1,18 +1,17 @@
 /*
- * « Le canal »: the one lit place of a screen (Charles, 21/12). Its light and its water are this drawing's alone, so
- * their colours are named here and nowhere else: everything around it stays flat and takes the tokens.
+ * The one lit place of a screen (Charles, 21/12; « juste la courbe en néon », 23/12). Its light is this drawing's alone,
+ * so its colours are named here and nowhere else: everything around it stays flat and takes the tokens.
  */
 .quay {
   --_glow: #ff1444;
-  --_tube: #ff5474;
-  --_core: #fff0f2;
-  --_sky-top: #0a0609;
-  --_sky-low: #31061a;
-  --_water-top: #36061a;
-  --_water-low: #070408;
-  --_shore: rgba(255, 150, 170, 0.35);
+  --_tube: #ff3d66;
+  --_core: #fff3f5;
+  --_under: 0.24;
+  --_goal: #ff8fa0;
+  --_lamp: #fff;
+  --_lamp-edge: transparent;
+  --_lamp-glow: rgba(255, 90, 125, 0.6);
   --_out: #5a434b;
-  --_words: #d9c9ce;
   container-type: inline-size;
   position: relative;
   display: flex;
@@ -25,12 +24,10 @@
 }
 .quay[data-tone='agent'] {
   --_glow: #7a4dff;
-  --_tube: #bba6ff;
-  --_core: #f3eeff;
-  --_sky-low: #170b38;
-  --_water-top: #1b0c44;
-  --_shore: rgba(178, 160, 255, 0.35);
-  --_words: #cfc9dd;
+  --_tube: #a688ff;
+  --_core: #f6f2ff;
+  --_goal: #b9a2ff;
+  --_lamp-glow: rgba(150, 110, 255, 0.6);
 }
 /* The card's line, over the picture: the light does not eat it. */
 .quay::after {
@@ -42,91 +39,74 @@
   pointer-events: none;
 }
 .quay__scene {
+  position: relative;
   display: block;
   flex: none;
 }
-/* Beside a taller card, the water goes on down to the dates: the picture fills its card. */
-.quay__deep {
-  flex: 1;
-  background: var(--_water-low);
+.quay__scene > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
 }
-.quay__sky-top {
-  stop-color: var(--_sky-top);
-}
-.quay__sky-low {
-  stop-color: var(--_sky-low);
-}
-.quay__water-top {
-  stop-color: var(--_water-top);
-}
-.quay__water-low {
-  stop-color: var(--_water-low);
-}
-.quay__scene path {
+.quay__scene path:not(.quay__under) {
   fill: none;
 }
-.quay__shore {
-  stroke: var(--_shore);
-}
 .quay__before {
-  stroke: var(--nv-ink-faint);
+  stroke: var(--nv-ink-muted);
   stroke-width: 1.5;
-  stroke-dasharray: 2 6;
+  stroke-dasharray: 1 6;
   stroke-linecap: round;
+}
+.quay__ahead {
+  stroke: var(--_goal);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.quay__ring {
+  fill: none;
+  stroke: var(--_goal);
+  stroke-width: 2;
+}
+.quay__passed {
+  fill: var(--nv-plate);
+  stroke: var(--_lamp);
+  stroke-width: 2.5;
+}
+.quay__under-top {
+  stop-color: var(--_glow);
+  stop-opacity: var(--_under);
+}
+.quay__under-low {
+  stop-color: var(--_glow);
+  stop-opacity: 0;
 }
 .quay__halo {
   stroke: var(--_glow);
+  stroke-linecap: round;
 }
 .quay__halo--far {
-  stroke-width: 26;
+  stroke-width: 40;
   opacity: 0.55;
 }
 .quay__halo--near {
-  stroke-width: 11;
+  stroke-width: 14;
   opacity: 0.9;
 }
 .quay__tube {
   stroke: var(--_tube);
-  stroke-width: 5;
+  stroke-width: 7;
   stroke-linecap: round;
 }
 .quay__core {
   stroke: var(--_core);
-  stroke-width: 2.2;
+  stroke-width: 3;
   stroke-linecap: round;
 }
 .quay__tube--out {
   stroke: var(--_out);
   stroke-width: 4;
-}
-.quay__mirror {
-  stroke: var(--_tube);
-  stroke-width: 7;
-}
-.quay__mirror--wide {
-  stroke: var(--_glow);
-  stroke-width: 30;
-  opacity: 0.3;
-}
-.quay__streak {
-  stroke: var(--_glow);
-  stroke-linecap: round;
-}
-.quay__streak[data-pale='true'] {
-  stroke: var(--_tube);
-}
-.quay[data-lit='false'] .quay__streak {
-  stroke: var(--_out);
-}
-
-/* The Dashboard's canal: its light is on a canvas (`city.ts`), only its words are here. */
-.quay__city {
-  display: block;
-  flex: none;
-  width: 100%;
-}
-.quay[data-city] {
-  --_water-low: #0b0308;
 }
 .quay__goal {
   position: absolute;
@@ -137,33 +117,16 @@
   color: var(--nv-ink);
   pointer-events: none;
 }
-.quay__window {
-  position: absolute;
-  width: 48px;
-  height: 44px;
-  translate: -12px -36px;
-}
-.quay[data-city] .quay__words {
+.quay[data-span] .quay__words {
   --quay-figure: 84px;
   --quay-figure-long: 64px;
 }
 
-/* A name in place of the curve. */
+/* A name in place of the curve: Lyah's, in her violet, with no light of its own. */
 .quay__sign {
   font-family: var(--nv-font-serif);
   font-style: italic;
-  fill: var(--_core);
-}
-.quay__sign--far {
-  fill: var(--_glow);
-  opacity: 0.75;
-}
-.quay__sign--near {
-  fill: var(--_glow);
-  opacity: 0.9;
-}
-.quay__sign--mirror {
-  fill: var(--_tube);
+  fill: var(--nv-agent);
 }
 .quay__beside {
   position: absolute;
@@ -177,68 +140,59 @@
   flex: 1;
 }
 
-/* By day: a full line with no white core, its glow a breath, pale water. */
+/* By day: a full line with no white core, its glow a breath. */
 [data-theme='light'] .quay {
-  --_glow: #ff6d8b;
+  --_glow: #ff4d74;
   --_tube: #d9123f;
-  --_sky-top: #fff3f4;
-  --_sky-low: #ffd3cf;
-  --_water-top: #f3a9b2;
-  --_water-low: #fbe3e6;
-  --_shore: rgba(120, 20, 50, 0.28);
+  --_under: 0.16;
+  --_goal: #b0002a;
+  --_lamp: #d9123f;
+  --_lamp-edge: #fff;
+  --_lamp-glow: rgba(255, 60, 100, 0.3);
   --_out: #c9a9b3;
-  --_words: #5a3a46;
 }
 [data-theme='light'] .quay[data-tone='agent'] {
   --_glow: #8d6df0;
   --_tube: #6a45d6;
-  --_sky-top: #f7f3ff;
-  --_sky-low: #e6dbff;
-  --_water-top: #cdbdf6;
-  --_water-low: #ece4ff;
-  --_shore: rgba(60, 30, 130, 0.28);
-  --_words: #473b63;
+  --_goal: #5b34c9;
+  --_lamp: #6a45d6;
+  --_lamp-glow: rgba(120, 80, 230, 0.3);
 }
-[data-theme='light'] .quay__core,
-[data-theme='light'] .quay__halo--far {
+[data-theme='light'] .quay__core {
   display: none;
 }
-[data-theme='light'] .quay__sign--far {
-  display: none;
+[data-theme='light'] .quay__tube {
+  stroke-width: 5.5;
 }
-[data-theme='light'] .quay__sign--near {
-  opacity: 0.4;
-}
-[data-theme='light'] .quay__sign--lit {
-  fill: var(--_tube);
-}
-[data-theme='light'] .quay__halo--near {
-  opacity: 0.25;
-}
-[data-theme='light'] .quay__mirror--wide {
-  opacity: 0.12;
-}
-[data-theme='light'] .quay__streak {
-  stroke: white;
+[data-theme='light'] .quay__halo {
+  opacity: 0.16;
 }
 
-[data-theme='light'] .quay[data-city] {
-  --_water-low: #fbd5d8;
-}
-
-/* The light comes on once; still under reduced motion. */
+/* The light runs along the curve once, then the lamp of now comes on; still under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .quay__light {
-    animation: quay-light var(--nv-dur-data) var(--nv-ease-out) backwards;
+    animation: quay-light 1.6s var(--nv-ease-out) backwards;
+  }
+  .quay__now {
+    animation: quay-now var(--nv-dur-slow) var(--nv-ease-out) 1.2s backwards;
   }
   @keyframes quay-light {
     from {
+      clip-path: inset(-80px 100% -80px 0);
+    }
+    to {
+      clip-path: inset(-80px 0);
+    }
+  }
+  @keyframes quay-now {
+    from {
       opacity: 0;
+      scale: 0.4;
     }
   }
 }
 
-/* The lit figure is larger than any other of its page: its own scale, whoever writes over the water. */
+/* The lit figure is larger than any other of its page: its own scale, whoever writes over the curve. */
 .quay__words {
   --quay-figure: 68px;
   --quay-figure-long: 56px;
@@ -246,7 +200,7 @@
   inset: 0 0 auto;
   z-index: 1;
   padding: var(--nv-space-6) var(--nv-space-8) 0;
-  color: var(--_words);
+  color: var(--nv-ink-muted);
   pointer-events: none;
 }
 .quay__words :is(a, button, [role='radiogroup'], [role='tablist'], [role='group']) {
@@ -268,20 +222,31 @@
 }
 .quay__mark {
   position: absolute;
-  width: 1px;
-  background: var(--nv-ink-faint);
+  width: 2px;
+  translate: -1px 0;
+  background: linear-gradient(var(--_tube), transparent);
   pointer-events: none;
+}
+/* The light held up where the hand is: the lamp of now, on the step read. */
+.quay__mark::before,
+.quay__now {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--nv-radius-full);
+  background: var(--_lamp);
+  box-shadow:
+    0 0 0 2px var(--_lamp-edge),
+    0 0 24px 8px var(--_lamp-glow);
 }
 .quay__mark::before {
   content: '';
   position: absolute;
   top: -6px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
-  border: 3px solid var(--nv-ink);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-surface-raised);
+  left: -5px;
+}
+.quay__now {
+  position: absolute;
+  translate: -50% -50%;
 }
 
 .quay__foot {
@@ -291,6 +256,7 @@
   align-items: center;
   justify-content: center;
   height: 40px;
+  margin-top: auto;
   padding: 0 var(--nv-space-8);
   font-size: var(--nv-text-footnote);
   font-variant-numeric: tabular-nums;
@@ -334,7 +300,7 @@
 }
 
 @container (max-width: 720px) {
-  .quay[data-city] .quay__words {
+  .quay[data-span] .quay__words {
     --quay-figure: 64px;
     --quay-figure-long: 48px;
   }
@@ -363,9 +329,6 @@
   }
   .quay[data-phone='bleed']::after {
     display: none;
-  }
-  .quay--sign {
-    overflow: visible;
   }
   .quay__beside {
     position: relative;

@@ -10,27 +10,24 @@ import type { Pace, todayAndYesterday } from './owner';
 import { quayMoney } from './quay-money';
 import type { Unread } from './unread';
 
-import { Quay, type QuayCity } from '@/shell/figures/quay/Quay';
+import { Quay } from '@/shell/figures/quay/Quay';
 
 /**
- * The one lit place of the Dashboard (« Le canal », Charles 23/12), the page's whole width: the period's revenue in ink
- * and how it stands against the one before, over its running total in neon and the water that gives it back. The curve
- * stops at now; the objective hangs at the period's end.
+ * The one lit place of the Dashboard, the page's whole width: the period's revenue in ink and how it stands against the
+ * one before, over its running total in neon (« juste la courbe en néon », Charles 23/12). The curve stops at now; the
+ * objective hangs at the period's end.
  */
 export function MonthHero({
   insights,
   pace,
   today,
   unread,
-  lyah,
 }: {
   insights: AgencyInsights;
   pace: Pace | null;
   today: ReturnType<typeof todayAndYesterday>;
   /** Sales the revenue does not count yet, the owner's to mend; null when all is counted or for anyone else. */
   unread: Unread | null;
-  /** Her window on the quay; null for whoever does not follow her. */
-  lyah: QuayCity['lyah'];
 }): JSX.Element {
   const money = quayMoney(insights, new Date());
   const span = heroSpan(insights, money, pace);
@@ -43,7 +40,7 @@ export function MonthHero({
       <Quay
         {...money}
         axis={span.axis}
-        city={{ slots: span.slots, goal: span.goal, goalWord: span.goalWord, lyah }}
+        span={{ slots: span.slots, goal: span.goal, goalWord: span.goalWord }}
         format={wholeEuros}
         phone="bleed"
         more={(index) => [
