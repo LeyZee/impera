@@ -147,7 +147,7 @@
   width: 38px;
   height: 38px;
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--nv-radius-control);
   display: grid;
   place-items: center;
   color: var(--nv-ink-muted);

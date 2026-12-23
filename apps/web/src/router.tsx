@@ -245,10 +245,11 @@ const dashboard = createRoute({
         <AgencyPage
           selection={selection}
           onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
-          onCreator={(id) => {
+          onCreator={(id, day) => {
             const creator = CreatorIdSchema.safeParse(id);
-            if (creator.success)
-              void navigate({ to: '/creatrices', search: creatorsSearch('overview', creator.data) });
+            if (!creator.success) return;
+            const sheet = creatorsSearch('overview', creator.data);
+            void navigate({ to: '/creatrices', search: day === undefined ? sheet : { ...sheet, jour: day } });
           }}
           forOwner
           reviewsReports={canOpen(rail, '/equipe')}
@@ -335,6 +336,7 @@ const creators = createRoute({
       <CreatorsPage
         tab={tab}
         creatorId={creatrice ?? null}
+        day={search.jour ?? null}
         onCreator={(id) => void navigate({ search: creatorsSearch(tab, id) })}
         folderId={search.dossier ?? null}
         onFolder={(id) => void navigate({ search: creatorsSearch(tab, creatrice ?? null, id) })}
@@ -1623,7 +1625,7 @@ const notifications = createRoute({
   component: function Notifications() {
     const { user } = rootRoute.useRouteContext();
     // The creator has no shift (ADR 0049 § 4): her words never speak of one (CREA-12).
-    return <NotificationsPage creator={user.role === 'creator'} />;
+    return <NotificationsPage creator={user.role === 'creator'} owner={user.role === 'owner'} />;
   },
 });
 

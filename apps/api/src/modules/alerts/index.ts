@@ -107,14 +107,21 @@ export interface OwnersNotifyWiring {
  * their own clock: the preview of a post of a creator's channel (ADR 0162 § 3.2, avenant du 03/12/2026). An owner not
  * told is logged, the others are told all the same. Returns the notifications asked.
  */
-export function createOwnersNotify(
-  deps: OwnersNotifyWiring,
-): (notice: { readonly objectKey: string; readonly message: PushMessage }, at: Date) => Promise<number> {
+export function createOwnersNotify(deps: OwnersNotifyWiring): (
+  notice: {
+    readonly objectKey: string;
+    readonly message: PushMessage;
+    /** Only the owners it keeps, by their own setting; every owner without it. */
+    readonly to?: (userId: string) => Promise<boolean>;
+  },
+  at: Date,
+) => Promise<number> {
   const reads = createRouterReads(deps.adminDb, deps.agencyTimeZone);
   return async (notice, at) => {
     let asked = 0;
     for (const owner of await reads.owners()) {
       try {
+        if (notice.to !== undefined && !(await notice.to(owner.userId))) continue;
         await deps.notify(
           {
             userId: owner.userId,
