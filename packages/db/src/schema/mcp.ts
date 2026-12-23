@@ -1,6 +1,6 @@
 import { MCP_CAPABILITIES, MCP_GRANT_MAX_DAYS } from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
-import { check, index, pgPolicy, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
 import { createdAt, id, timestampTz } from './columns';
@@ -39,6 +39,8 @@ export const mcpGrants = pgTable(
     lastUsedAt: timestampTz('last_used_at'),
     revokedAt: timestampTz('revoked_at'),
     revokedBy: text('revoked_by').references(() => user.id),
+    /** Stopped by the server after a burst of gestures (ADR 0026 § 8); never cleared: a person makes a new access. */
+    suspendedAt: timestampTz('suspended_at'),
   },
   (t) => [
     check('mcp_grants_label_check', sql`char_length(${t.label}) between 1 and 40`),
@@ -61,6 +63,41 @@ export const mcpGrants = pgTable(
       for: 'insert',
       withCheck: sql`${isOwner} and ${t.userId} = ${currentUser} and ${t.createdBy} = ${currentUser}`,
     }),
+    pgPolicy('owner_update', { for: 'update', using: isOwner, withCheck: isOwner }),
+    pgPolicy('creator_closed', {
+      as: 'restrictive',
+      for: 'all',
+      using: sql`current_setting('app.account_role', true) is distinct from 'creator'`,
+    }),
+  ],
+);
+
+/**
+ * A gesture of an agent, by its idempotency key (ADR 0026 § 8): written before it runs, its answer once it has run, so
+ * the same key gives the same answer and does nothing twice. Codes and ids only, never a text: the arguments are kept
+ * as a fingerprint. Written as the access's person inside `withMember`, never by the service role; nobody deletes.
+ */
+export const mcpGestures = pgTable(
+  'mcp_gestures',
+  {
+    grantId: uuid('grant_id')
+      .notNull()
+      .references(() => mcpGrants.id),
+    key: text('key').notNull(),
+    tool: text('tool').notNull(),
+    /** SHA-256 of the tool and its arguments, base64url. */
+    fingerprint: text('fingerprint').notNull(),
+    createdAt: createdAt(),
+    answer: jsonb('answer'),
+    answeredAt: timestampTz('answered_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.grantId, t.key] }),
+    check('mcp_gestures_key_check', sql`${t.key} ~ '^[A-Za-z0-9_-]{8,80}$'`),
+    check('mcp_gestures_fingerprint_check', sql`${t.fingerprint} ~ '^[A-Za-z0-9_-]{43}$'`),
+    check('mcp_gestures_answer_check', sql`(${t.answer} is null) = (${t.answeredAt} is null)`),
+    pgPolicy('owner_read', { for: 'select', using: isOwner }),
+    pgPolicy('owner_insert', { for: 'insert', withCheck: isOwner }),
     pgPolicy('owner_update', { for: 'update', using: isOwner, withCheck: isOwner }),
     pgPolicy('creator_closed', {
       as: 'restrictive',

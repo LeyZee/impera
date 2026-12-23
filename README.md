@@ -175,7 +175,7 @@ Les noms en **gras** sont ceux des écrans.
 | Publier sur Reveal | stories et feed planifiés, jamais d'explicite en public | agence |
 | Écrire la légende d'un Reel | trois légendes proposées à partir de la vidéo déposée ; elle choisit d'un geste | créatrice |
 | Savoir ce que rapporte chaque lien | **Trafic** | propriétaire, manager |
-| Brancher un assistant IA externe | **Réglages › Agents connectés** : un serveur MCP en lecture seule (chiffres, conversations, équipe, paie, selon les droits du jeton), révocable | propriétaire |
+| Brancher un assistant IA externe | **Réglages › Agents connectés** : un serveur MCP qui lit (chiffres, conversations, équipe, paie, selon les droits du jeton) et, si l'interrupteur est allumé, freine l'agent ou propose une tâche ; révocable | propriétaire |
 
 ### 👥 L'équipe et la paie
 
@@ -232,7 +232,7 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
 | **Mode soin** | quand un fan va mal : plus rien à vendre, un humain relit chaque réponse |
 | **Test à l'aveugle** | des juges comparent les réponses de Lyah et d'un humain sans savoir qui a écrit quoi |
 | **ADR** | une décision d'architecture écrite, numérotée, dans [`docs/adr/`](docs/adr/README.md) |
-| **MCP** | un protocole qui laisse un assistant IA externe lire des données, ici en lecture seule |
+| **MCP** | un protocole qui laisse un assistant IA externe lire des données, et freiner l'agent quand on l'y autorise |
 
 </details>
 

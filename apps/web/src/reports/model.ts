@@ -404,6 +404,9 @@ export function periodSums(reports: readonly ShiftReport[]): PeriodSum[] {
 export const percentText = (bps: number): string =>
   `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}${NBSP}%`;
 
+/** A VAT read back from the platform's amounts carries their cents' rounding (20,01 %): no rate has a second decimal. */
+export const vatText = (bps: number): string => percentText(Math.round(bps / 10) * 10);
+
 /** A typed percentage in basis points, 0 to `max` (100 %) with two decimals at most; `null` otherwise. */
 export function parsePercent(text: string, max = 10_000): number | null {
   const match = /^(\d{1,4})(?:[.,](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0%]/gu, ''));

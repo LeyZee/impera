@@ -41,7 +41,8 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   create_draft: { pending: 'awaiting_approval', idle: 'awaiting_approval' },
   approve: { awaiting_approval: 'sending' },
   reject: { awaiting_approval: 'idle' },
-  // Refused while he waits for an answer: a human holds it until « Rendre la main » (recette CHAT-25).
+  // Refused while he waits for an answer: a human holds it (recette CHAT-25), until he answers him in Copilote
+  // (Charles 23/12), else until « Rendre la main ».
   reject_unanswered: { awaiting_approval: 'human' },
   // A draft that is no longer valid; a fan message that caused it already moved the conversation to pending.
   expire: { awaiting_approval: 'idle', pending: 'pending', sending: 'idle' },
@@ -76,7 +77,8 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   skip_reply: { pending: 'idle', drafting: 'idle' },
   // Someone on the creator's side (a chatter, the creator, an automation of the platform) answered him on the platform
   // while he waited for the agent: nothing of the agent goes over it (ADR 0110 § 2). Never while a draft is leaving.
-  answered_on_platform: { pending: 'idle', drafting: 'idle', awaiting_approval: 'idle' },
+  // From `human` too, only after a refused draft in Copilote (Charles 23/12): the command says so in the event.
+  answered_on_platform: { pending: 'idle', drafting: 'idle', awaiting_approval: 'idle', human: 'idle' },
   release: { human: 'idle', error: 'idle' },
   // The hand comes back while he still waits for an answer: Lyah answers him at once (recette L02-15, Charles 04/12).
   release_waiting: { human: 'pending', error: 'pending' },

@@ -211,6 +211,11 @@ interface ConversationRepository {
    */
   isHeldBy(id: ConversationId, userId: UserId): Promise<boolean>;
   /**
+   * Whether a draft refused while he waited is the last word on who holds the conversation: no takeover, release nor
+   * handoff since (Charles 23/12: answered by the person who refused, it goes back to Lyah in Copilote).
+   */
+  isHeldByRefusal(id: ConversationId): Promise<boolean>;
+  /**
    * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
    */
@@ -908,6 +913,8 @@ export interface ProposedFact {
 }
 
 export interface ComposeInput {
+  /** Aborted when the turn is over before its answer (he wrote again): no new call to the AI after it. */
+  readonly abandoned?: AbortSignal;
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
   /**
@@ -1166,6 +1173,7 @@ interface ComposedAlert {
  * root. It resolves the persona from `creatorId` itself. Called outside any transaction: it may take seconds.
  */
 export interface DraftComposer {
+  /** `input.abandoned` aborts when he wrote again: no further call to the AI for an answer nobody will read. */
   compose(input: ComposeInput): Promise<ComposeResult>;
 }
 

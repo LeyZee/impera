@@ -74,6 +74,6 @@ describe('« Où elle en est » (trous béants n° 11)', () => {
     const none = progressWith({
       days: progressWith().days.map((one) => ({ ...one, essentialsAsked: 0, essentialsDone: 0 })),
     });
-    expect(progressOf(none).line).toBe('Rien de demandé cette semaine pour l’instant.');
+    expect(progressOf(none).line).toBe('Aucun essentiel posé cette semaine pour l’instant.');
   });
 });

@@ -39,11 +39,14 @@ export function wireSupervision(
     readonly salesFeeds: ConnectorsModule['salesFeedStates'];
     /** Every job a worker task takes: a dead one is counted on the Dashboard. */
     readonly jobNames: () => readonly string[];
+    /** Tests only: another clock than the server's. */
+    readonly now?: () => Date;
   },
 ): WiredSupervision {
   const { db, adminDb, requireRole } = shared;
   const { llm, conversations, payroll } = deps;
   const module = createSupervisionModule({
+    ...(deps.now !== undefined && { now: deps.now }),
     db,
     adminDb,
     // « Mise en route »: her urgent alerts ring an owner's device at night only while this server sends push.

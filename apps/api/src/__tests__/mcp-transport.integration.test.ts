@@ -264,12 +264,11 @@ describe('/v1/mcp', () => {
   });
 
   it('lists only the tools whose capability the access holds', async () => {
-    // No conversation tool is served yet: an access holding only that capability lists whoami alone.
     const grant = await createGrant({ capabilities: ['read:conversations'], creatorId: null });
     const listed = RpcSchema.parse(
       (await rpc(grant.token, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })).json(),
     );
-    expect(listed.result?.tools?.map((tool) => tool.name)).toEqual(['whoami']);
+    expect(listed.result?.tools?.map((tool) => tool.name)).toEqual(['whoami', 'conversations_list']);
   });
 
   it('reads the creators of its access only, never an archived one nor her persona', async () => {

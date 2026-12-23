@@ -19,7 +19,7 @@ import type { PaperworkLine } from './paperwork';
 import { sharesOffRate } from '@/creators/rate/model';
 import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
 import type { CreatorSheet } from '@/creators/search';
-import { awaitsDecision, gapWaits, hasGap } from '@/reports/model';
+import { awaitsDecision, gapWaits, hasGap, vatText } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
 import { platformName } from '@/scheduling/model';
 import { vatGapOf } from '@/settings/pay/PayRulesSection';
@@ -284,7 +284,7 @@ export function vatGapItems(list: AccountPayRulesList | undefined): TodoItem[] {
     {
       ...common,
       key: `vat-${only.entry.account.id}`,
-      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${percent(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
+      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${vatText(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
       detail: [
         `La paie prend celle de ${only.platform}. Corrige tes règles pour qu’elles disent la même chose.`,
       ],

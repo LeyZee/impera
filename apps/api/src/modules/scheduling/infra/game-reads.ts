@@ -21,6 +21,8 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
+import { platformVat } from './pay-reads';
+
 /**
  * What the game reads of the planning (ADR 0104 § 13), in the game's own job: the module owns the shifts and their
  * reports, the game gets this function through the module's `index.ts`, never the tables. Read only.
@@ -92,12 +94,13 @@ const ValidatedRowSchema = z.object({
  * once validated, never before (§ 2); one sent back or still waiting is not read, so a refusal takes its amount away
  * (§ 4). A report without rules for its period was never validated: it is left out. So is one of a period whose pay
  * reads the account's sales: the sales are that shift's one source (§ 3), and the report has no effect on pay either
- * (ADR 0084 § 3).
+ * (ADR 0084 § 3). The VAT is pay's: the platform's read on the fortnight, else the rules' (L01-16), so that « Mes
+ * records » and the statement of the same fortnight say one net.
  */
 async function validatedShiftsOf(tx: Transaction, memberId: TeamMemberId): Promise<ValidatedShiftForGame[]> {
   const result = await tx.execute(sql`
     select r.platform_account_id, s.starts_at, s.ends_at, r.period::text as period, r.currency, sum(r.amount_minor) as gross_minor,
-      rules.vat_bps, rules.platform_fee_bps
+      coalesce(read.vat_bps, rules.vat_bps) as vat_bps, rules.platform_fee_bps
     from shift_reports r
     join shifts s on s.id = r.shift_id
     join lateral (
@@ -105,8 +108,10 @@ async function validatedShiftsOf(tx: Transaction, memberId: TeamMemberId): Promi
       where a.platform_account_id = r.platform_account_id and a.from_period <= r.period
       order by a.from_period desc limit 1
     ) rules on true
+    left join lateral (${platformVat(sql`r.platform_account_id`, sql`r.currency`, sql`r.period`)}
+    ) read on true
     where r.member_id = ${memberId} and r.status = 'validated' and rules.earnings_source = 'declared'
-    group by s.id, r.platform_account_id, s.starts_at, s.ends_at, r.period, r.currency, rules.vat_bps, rules.platform_fee_bps
+    group by s.id, r.platform_account_id, s.starts_at, s.ends_at, r.period, r.currency, read.vat_bps, rules.vat_bps, rules.platform_fee_bps
     order by s.starts_at, s.id`);
   return result.rows.map((raw) => {
     const row = ValidatedRowSchema.parse(raw);

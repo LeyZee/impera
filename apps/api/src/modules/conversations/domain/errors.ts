@@ -228,3 +228,13 @@ export class ScriptStepCut extends DomainError {
     );
   }
 }
+
+/**
+ * A brake asked where it would speed her agent up (ADR 0026 § 5): Copilote while she is stopped is a resume, which a
+ * person decides on the Dashboard.
+ */
+export class AgentBrakeOnlyConflict extends DomainError {
+  constructor() {
+    super('agent_brake_only_conflict', 'Lyah est arrêtée : seule une personne la relance, depuis le CRM');
+  }
+}

@@ -29,6 +29,11 @@ export interface WiredConversations {
   readonly routes: readonly Routes[];
 }
 
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export function wireConversations(
   shared: Shared,
   deps: {
@@ -38,6 +43,8 @@ export function wireConversations(
     readonly alerts: WiredAlerts['module'];
     readonly agent: WiredAgent;
     readonly media: WiredMedia;
+    /** She writes during the usual wait after his message; a test's fixed answers are written at once. */
+    readonly answersAhead: boolean;
     /** His custom orders, kept for the agent's turn (ADR 0159 § A). */
     readonly customOrders: CustomOrdersModule;
     /** The copilot panel's doors (ADR 0086): the person an extension link names, every creator for the owner. */
@@ -68,13 +75,8 @@ export function wireConversations(
     ageWatch: agent.ageWatch,
     everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
-    typing: {
-      delaysMs: bubbleDelays,
-      wait: (ms) =>
-        new Promise((resolve) => {
-          setTimeout(resolve, ms);
-        }),
-    },
+    typing: { delaysMs: bubbleDelays, wait: pause },
+    ...(deps.answersAhead && { answerAhead: pause }),
     replyHours: {
       of: async (creatorId) => {
         const view = await persona.creators.agentHours(creatorId);
