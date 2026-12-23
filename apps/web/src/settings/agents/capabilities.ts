@@ -3,8 +3,8 @@ import { FAN_SIM_MAX_CAP_EUR, type McpCapability } from '@impera/contracts';
 /**
  * What the owner may tick on an agent access (ADR 0026 § 5, ADR 0105 § 4, ADR 0144): the reads the MCP server serves
  * today, and the simulated fans on the server (`run:fan_sim`, ADR 0172, avenant du 10/12/2026), never one by default.
- * The gestures (`write:*`, `prepare:team`) have no served tool yet, so they are not offered: a box that opens nothing
- * would lie.
+ * The gestures are apart (`GESTURE_CHOICES`), offered only while the server serves them: a box that opens nothing would
+ * lie.
  */
 export interface CapabilityChoice {
   readonly capability: McpCapability;
@@ -47,14 +47,14 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     label: 'Messages et brouillons',
     detail: 'Le texte des messages des fans et des brouillons en attente.',
     warning:
-      'Les mots des fans partent chez le fournisseur du modèle de cet agent. Écrits par des inconnus, ils peuvent diriger un agent qui agit : à ne donner qu’à un agent qui lit et résume, jamais à un agent qui lance des commandes, envoie un e-mail ou écrit quelque part.',
+      'Les messages des fans partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:fans',
     label: 'Fiches des fans',
     detail: 'Fiche d’un fan et ses limites : jamais les notes des chatteurs.',
     warning:
-      'La fiche d’un fan reprend ses propres mots. Écrits par un inconnu, ils peuvent diriger un agent qui agit : à ne donner qu’à un agent qui lit et résume, jamais à un agent qui lance des commandes, envoie un e-mail ou écrit quelque part.',
+      'La fiche d’un fan reprend ses propres mots, et ils partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:media',
@@ -76,9 +76,38 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
   },
 ];
 
-/** The name of a capability on the screen; one not offered (a gesture of later) shows as its code. */
+/**
+ * The gestures the owner may tick (ADR 0026 § 5), never one by default: two that only slow down, and a task proposed to
+ * a creator. None writes to a fan, changes a price nor deletes.
+ */
+export const GESTURE_CHOICES: readonly CapabilityChoice[] = [
+  {
+    capability: 'write:brakes',
+    label: 'Freiner Lyah',
+    detail:
+      'Passer une conversation à une personne, remettre Lyah en copilote ou l’arrêter, poser une limite sur un fan. L’inverse se fait à la main, dans Impera.',
+  },
+  {
+    capability: 'write:drafts',
+    label: 'Refuser un brouillon',
+    detail: 'Le brouillon ne part pas, et le refus est définitif.',
+  },
+  {
+    capability: 'write:tasks',
+    label: 'Proposer une tâche',
+    detail: 'Dans l’agenda de la créatrice, qui l’accepte ou non. Jamais un tournage.',
+  },
+];
+
+export const isGesture = (capability: McpCapability): boolean =>
+  GESTURE_CHOICES.some((choice) => choice.capability === capability);
+
+/** The name of a capability on the screen; one not offered shows as its code. */
 export function capabilityLabel(capability: McpCapability): string {
-  return CAPABILITY_CHOICES.find((choice) => choice.capability === capability)?.label ?? capability;
+  return (
+    [...CAPABILITY_CHOICES, ...GESTURE_CHOICES].find((choice) => choice.capability === capability)?.label ??
+    capability
+  );
 }
 
 /** How long an access lives, in days: renewing it is making a new one (90 days at most, `MCP_GRANT_MAX_DAYS`). */
@@ -129,7 +158,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'custom',
     title: 'Sur mesure',
-    detail: 'Rien de coché : tu choisis chaque lecture.',
+    detail: 'Rien d’activé\u00a0: tu choisis tout.',
     label: '',
     capabilities: [],
   },

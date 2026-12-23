@@ -17,6 +17,7 @@ import {
   AgeNotDisputed,
   MinorReported,
   MinorReportStep,
+  SpendingLimitRaised,
 } from './errors';
 
 /** Who may change a fan's limits: a human or the policy, never a model alone (P3-02). */
@@ -46,6 +47,27 @@ export function withFlag(flags: FanFlags, change: FlagChange): FanFlags | null {
  */
 export function withFlagIfUnset(flags: FanFlags, change: FlagChange): FanFlags | null {
   return flags[change.flag] === undefined ? withFlag(flags, change) : null;
+}
+
+/** The limits a connected agent may set (ADR 0026 § 5): never his age, neither way. */
+export type FlagBrake = Extract<
+  FlagChange,
+  { readonly flag: 'salesFrozen' | 'noExplicit' | 'fragile' | 'doNotContact' | 'spendingLimitMinor' }
+>;
+
+/**
+ * His limits with this brake, or `null` when nothing would change. Only ever tighter, read under the row lock: a freeze
+ * already set keeps its reason and its start (another reason could be lifted by itself), and a spending limit is
+ * refused above the one in force.
+ */
+export function withBrake(flags: FanFlags, brake: FlagBrake): FanFlags | null {
+  if (
+    brake.flag === 'spendingLimitMinor' &&
+    flags.spendingLimitMinor !== undefined &&
+    brake.value > flags.spendingLimitMinor
+  )
+    throw new SpendingLimitRaised();
+  return brake.flag === 'spendingLimitMinor' ? withFlag(flags, brake) : withFlagIfUnset(flags, brake);
 }
 
 /**

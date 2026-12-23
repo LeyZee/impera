@@ -4,8 +4,10 @@ import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { contentTools } from './application/content-tools';
+import { conversationTools } from './application/conversation-tools';
 import { createDispatcher, whoami } from './application/dispatch';
 import { fanSimTools } from './application/fan-sim-tools';
+import { gestureTools } from './application/gesture-tools';
 import { createGrants } from './application/grants';
 import { payrollTools } from './application/payroll-tools';
 import { creatorTools, fanTools } from './application/read-tools';
@@ -16,9 +18,11 @@ import type { ActorView } from './domain/access';
 import type {
   AiUsageReader,
   ContentReads,
+  ConversationReader,
   CreatorReader,
   FanReader,
   FanSimRunnerPort,
+  GesturePort,
   GrantRecord,
   PayrollReader,
   StatsReader,
@@ -26,6 +30,7 @@ import type {
   ShiftReader,
   TeamImportReader,
 } from './domain/ports';
+import { createDrizzleGestureLedger } from './infra/db/gesture-ledger';
 import { createDrizzleGrantStore } from './infra/db/grant-store';
 import { createDrizzleJournal } from './infra/db/journal';
 import { createMcpRoutes } from './infra/http/routes';
@@ -51,7 +56,7 @@ export interface McpModule {
 export type { ActorView } from './domain/access';
 /** @public What the wiring throws when another module's read refuses the person: a refusal, never an internal error. */
 export { McpReadRefused } from './domain/errors';
-export type { FanSimRunnerPort } from './domain/ports';
+export type { FanSimRunnerPort, GesturePort } from './domain/ports';
 
 export interface McpDeps {
   /** Application role: the owner's accesses under his policies. */
@@ -83,16 +88,23 @@ export interface McpDeps {
   readonly stats: StatsReader;
   /** The simulated fans on the server (`playground.fanSim`), for `fan_sim_*`; `null` where there is no playground. */
   readonly fanSim: FanSimRunnerPort | null;
+  /** The conversations' reads (`conversations.reads`), for `conversations_list` and `drafts_pending`. */
+  readonly conversations: ConversationReader;
+  /** The gestures, each its module's own command; `null` while the switch `MCP_GESTURES` is off: none is served. */
+  readonly gestures: GesturePort | null;
 }
 
 export function createMcpModule(deps: McpDeps): McpModule {
+  const store = createDrizzleGrantStore(deps.db, deps.adminDb);
   const grants = createGrants({
-    store: createDrizzleGrantStore(deps.db, deps.adminDb),
+    store,
     mint: mintToken,
     hashOf: hashOfToken,
     now: () => new Date(),
+    gesturesOpen: deps.gestures !== null,
   });
   const journal = createDrizzleJournal(deps.db);
+  const gestures = createDrizzleGestureLedger(deps.db);
   return {
     name: 'mcp',
     routes: (options) => createMcpRoutes(grants, options),
@@ -100,10 +112,15 @@ export function createMcpModule(deps: McpDeps): McpModule {
       createMcpTransport({
         grantOfToken: (token) => grants.grantOfToken(token),
         actorOf: deps.actorOf,
-        dispatcher: (spendRead) =>
+        dispatcher: (spend) =>
           createDispatcher({
             journal,
-            spendRead,
+            ...spend,
+            gestures,
+            suspend: async (grant, ip) => {
+              if (grant.creatorId === null) throw new Error('a gesture of an access without a creator');
+              await store.suspend({ userId: grant.userId, ip }, grant.id, grant.creatorId);
+            },
             tools: {
               whoami,
               ...creatorTools(deps.creators),
@@ -114,6 +131,8 @@ export function createMcpModule(deps: McpDeps): McpModule {
               ...salesTools(deps.sales, deps.creators),
               ...payrollTools(deps.payroll),
               ...fanSimTools(deps.fanSim),
+              ...conversationTools(deps.conversations),
+              ...(deps.gestures === null ? {} : gestureTools(deps.gestures)),
             },
           }),
         allowedOrigins: [],

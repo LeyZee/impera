@@ -36,6 +36,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const owner: ActorView = {
   role: 'owner',
@@ -177,9 +178,9 @@ describe('sales_list (ADR 0105 § 3 and § 4, read:sales, decision A)', () => {
     const { sales, creators } = sources();
     const tool = salesTools(sales, creators)['sales_list'];
     if (tool === undefined) throw new Error('no sales_list');
-    await tool.run({ grant, actor: manager, creatorId: nora }, week);
-    await tool.run({ grant, actor: manager, creatorId: null }, week);
-    await tool.run({ grant, actor: owner, creatorId: null }, week);
+    await tool.run({ grant, actor: manager, creatorId: nora, requestId: 'req-1' }, week);
+    await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, week);
+    await tool.run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, week);
     expect(creators.asked).toEqual([[lea], 'all']);
     expect(sales.asked).toEqual([
       [grant.userId, [nora], week],
@@ -192,7 +193,9 @@ describe('sales_list (ADR 0105 § 3 and § 4, read:sales, decision A)', () => {
     const { sales, creators } = sources();
     const tool = salesTools(sales, creators)['sales_list'];
     if (tool === undefined) throw new Error('no sales_list');
-    const value = McpSalesListSchema.parse(await tool.run({ grant, actor: owner, creatorId: lea }, week));
+    const value = McpSalesListSchema.parse(
+      await tool.run({ grant, actor: owner, creatorId: lea, requestId: 'req-1' }, week),
+    );
     expect(value).toEqual({
       from: week.from,
       to: week.to,
@@ -234,7 +237,9 @@ describe('sales_list (ADR 0105 § 3 and § 4, read:sales, decision A)', () => {
     const { sales, creators } = sources();
     const tool = salesTools(sales, creators)['sales_list'];
     if (tool === undefined) throw new Error('no sales_list');
-    const text = JSON.stringify(await tool.run({ grant, actor: owner, creatorId: lea }, week));
+    const text = JSON.stringify(
+      await tool.run({ grant, actor: owner, creatorId: lea, requestId: 'req-1' }, week),
+    );
     for (const leak of [
       lou,
       sam,
@@ -267,7 +272,7 @@ describe('platform_daily_stats_list (ADR 0081, ADR 0105 § 4, read:status)', () 
     const tool = salesTools(sales, creators)['platform_daily_stats_list'];
     if (tool === undefined) throw new Error('no platform_daily_stats_list');
     const out = McpDailyStatsListSchema.parse(
-      await tool.run({ grant, actor: manager, creatorId: null }, week),
+      await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, week),
     );
     expect(creators.asked).toEqual([[lea]]);
     expect(sales.asked).toEqual([[grant.userId, [lea], week]]);
@@ -284,10 +289,10 @@ describe('platform_daily_stats_list (ADR 0081, ADR 0105 § 4, read:status)', () 
     const { sales, creators } = sources();
     const tool = salesTools(sales, creators)['platform_daily_stats_list'];
     if (tool === undefined) throw new Error('no platform_daily_stats_list');
-    await tool.run({ grant, actor: manager, creatorId: nora }, week);
+    await tool.run({ grant, actor: manager, creatorId: nora, requestId: 'req-1' }, week);
     expect(sales.asked).toEqual([[grant.userId, [nora], week]]);
     const none = await tool.run(
-      { grant, actor: { ...manager, readableCreatorIds: [] }, creatorId: null },
+      { grant, actor: { ...manager, readableCreatorIds: [] }, creatorId: null, requestId: 'req-1' },
       week,
     );
     expect(none).toEqual({ from: week.from, to: week.to, creators: [] });

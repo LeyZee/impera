@@ -1,6 +1,9 @@
 import {
   MCP_CAPABILITIES,
+  MCP_GESTURE_CAPABILITIES,
   MCP_OWNER_ONLY_CAPABILITIES,
+  MCP_WRITING_CAPABILITIES,
+  mixesFanTextAndGestures,
   type McpCapability,
   type TeamScope,
 } from '@impera/contracts';
@@ -41,7 +44,9 @@ type McpRefusal =
   /** Another creator than the access's, or one the person may no longer read. */
   | 'creator_forbidden'
   /** The person's role and team scope never open this capability (ADR 0023, ADR 0026 § 3). */
-  | 'role_forbidden';
+  | 'role_forbidden'
+  /** Sécurité, 23/12/2026: a fan's words and a gesture that is not a brake never sit on one access. */
+  | 'fan_text_mixed';
 
 export type McpDecision =
   | {
@@ -95,6 +100,8 @@ export function decideCall(
     if (MCP_OWNER_ONLY_CAPABILITIES.includes(capability) && actor.role !== 'owner')
       return refuse('owner_only');
     if (!allowedFor(actor).includes(capability)) return refuse('role_forbidden');
+    // Read again at every call: an access written before the rule, or by another door, gains nothing from it.
+    if (mixesFanTextAndGestures(grant.capabilities)) return refuse('fan_text_mixed');
   }
   if (tool.ownerOnly === true) {
     if (actor.role !== 'owner') return refuse('owner_only');
@@ -113,21 +120,33 @@ export function decideCall(
   return readable ? { ok: true, creatorId } : refuse('creator_forbidden');
 }
 
-type GrantProblem = 'capability_repeated' | 'owner_only' | 'role_forbidden';
+type GrantProblem =
+  'capability_repeated' | 'owner_only' | 'role_forbidden' | 'fan_text_mixed' | 'gestures_closed';
+
+const SERVED_GESTURES: readonly McpCapability[] = MCP_GESTURE_CAPABILITIES;
 
 /**
  * What is wrong with the capabilities asked for a new access, empty when nothing: the owner creates every access in
  * lot a (ADR 0026 § 3), the owner-only ones go on an access in his own name only, and none goes beyond what the
- * person's role and team scope may ever hold.
+ * person's role and team scope may ever hold. A gesture goes on no access while the server serves none
+ * (`gesturesOpen`), nor one without a tool yet; a fan's words never go with a gesture that is not a brake.
  */
 export function grantProblems(
   capabilities: readonly McpCapability[],
   person: Person,
+  gesturesOpen: boolean,
 ): readonly GrantProblem[] {
   const problems: GrantProblem[] = [];
   if (new Set(capabilities).size !== capabilities.length) problems.push('capability_repeated');
   const beyond = capabilities.filter((c) => !allowedFor(person).includes(c));
   if (beyond.some((c) => MCP_OWNER_ONLY_CAPABILITIES.includes(c))) problems.push('owner_only');
   if (beyond.some((c) => !MCP_OWNER_ONLY_CAPABILITIES.includes(c))) problems.push('role_forbidden');
+  if (
+    capabilities.some(
+      (c) => MCP_WRITING_CAPABILITIES.includes(c) && !(gesturesOpen && SERVED_GESTURES.includes(c)),
+    )
+  )
+    problems.push('gestures_closed');
+  if (mixesFanTextAndGestures(capabilities)) problems.push('fan_text_mixed');
   return problems;
 }

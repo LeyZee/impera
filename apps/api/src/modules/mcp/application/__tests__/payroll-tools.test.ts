@@ -31,6 +31,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const owner: ActorView = {
   role: 'owner',
@@ -104,7 +105,7 @@ describe('commission_statements_list (ADR 0105 § 3 and § 4, read:payroll, deci
   it('reads the period as the access’s person and their role, and gives its state with the counts', async () => {
     const pay = source(period);
     const out = McpPayPeriodStateSchema.parse(
-      await toolOf(pay).run({ grant, actor: owner, creatorId: null }, { period: P1 }),
+      await toolOf(pay).run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: P1 }),
     );
     expect(pay.asked).toEqual([[{ userId: grant.userId, role: 'owner' }, P1]]);
     expect(out).toMatchObject({
@@ -119,7 +120,10 @@ describe('commission_statements_list (ADR 0105 § 3 and § 4, read:payroll, deci
   });
 
   it('gives no amount of a member, nor a rate, nor anything pay adds besides', async () => {
-    const out = await toolOf(source(period)).run({ grant, actor: owner, creatorId: null }, { period: P1 });
+    const out = await toolOf(source(period)).run(
+      { grant, actor: owner, creatorId: null, requestId: 'req-1' },
+      { period: P1 },
+    );
     const text = JSON.stringify(out);
     for (const closed of ['rateBps', 'netMinor', 'commissionMinor', 'closedBy', 'invente'])
       expect(text).not.toContain(closed);
@@ -145,13 +149,13 @@ describe('commission_statements_list (ADR 0105 § 3 and § 4, read:payroll, deci
             since,
           },
         }),
-      ).run({ grant, actor: owner, creatorId: null }, { period: P1 }),
+      ).run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: P1 }),
     );
     expect(rate.blocked).toEqual({ code: 'commission_rate_missing_conflict', memberIds: [sam], since });
     const currency = McpPayPeriodStateSchema.parse(
       await toolOf(
         source({ ...period, blocked: { code: 'exchange_rate_missing_conflict', currency: 'USD', since } }),
-      ).run({ grant, actor: owner, creatorId: null }, { period: P1 }),
+      ).run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: P1 }),
     );
     expect(currency.blocked).toEqual({ code: 'exchange_rate_missing_conflict', currency: 'USD', since });
     // The tool's schema refuses a field in excess in the block and in the window.
@@ -180,7 +184,7 @@ describe('commission_statements_list (ADR 0105 § 3 and § 4, read:payroll, deci
     const out = McpPayPeriodStateSchema.parse(
       await toolOf(
         source({ ...period, team: { statements: 2, totalMinor: 26_300, payableMinor: null } }),
-      ).run({ grant, actor: owner, creatorId: null }, { period: P1 }),
+      ).run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: P1 }),
     );
     expect(out.team).toEqual({ statements: 2, totalMinor: 26_300, payableMinor: null });
   });
@@ -193,7 +197,7 @@ describe('commission_statements_list (ADR 0105 § 3 and § 4, read:payroll, deci
         statements: [state(lou, { payoutLate: null })],
         team: null,
       }),
-    ).run({ grant, actor: chatter, creatorId: null }, { period: P1 });
+    ).run({ grant, actor: chatter, creatorId: null, requestId: 'req-1' }, { period: P1 });
     expect(out).toMatchObject({ counts: { payoutLate: null }, team: null });
   });
 
