@@ -1288,7 +1288,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
       "notSpoken": null,
       "reply": "french",
     },
-    "latencyMs": 1400,
+    "latencyMs": 2100,
     "model": "grok-4.7",
     "retried": [
       "contact_info",
@@ -1573,7 +1573,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
       "notSpoken": null,
       "reply": "french",
     },
-    "latencyMs": 1400,
+    "latencyMs": 2100,
     "model": "grok-4.7",
     "retried": [
       "contact_info",
