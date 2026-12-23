@@ -1,34 +1,17 @@
-import type {
-  LeaveRequest,
-  PayPeriod,
-  Planning,
-  PlanningAccount,
-  Shift,
-  ShiftReport,
-  ShiftReportList,
-  ShiftSwapList,
-  TeamMember,
-} from '@impera/contracts';
+import type { PayPeriod, Planning, Shift, ShiftSwapList, TeamMember } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
 import { Answers, MyLeaves, MySwaps, namesOf } from './Exchanges';
 import { LeavePanel } from './LeavePanel';
 import { AvailabilityPanel, MyAvailability } from './MyAvailability';
+import { MyWeek } from './MyWeek';
+import './my-planning.css';
+import { NextShift } from './NextShift';
 import { SwapPanel } from './SwapPanel';
 
 import { ReportPanel } from '@/reports/ReportPanel';
 import { useReportsOf } from '@/reports/api';
-import {
-  GAP_TO_EXPLAIN,
-  gapWaits,
-  MEMBER_STATUS,
-  memberStatusOf,
-  periodAt,
-  reportOf,
-  toneOf,
-  WITHOUT_PAY_EFFECT,
-  withoutPayEffect,
-} from '@/reports/model';
+import { periodAt } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
 import '@/reports/reports.css';
 import { CalendarLinkBody, SHIFT_LINK_WORDS } from '@/scheduling/CalendarLinkBody';
@@ -39,27 +22,16 @@ import { WeekNav } from '@/scheduling/WeekNav';
 import { useCalendar, useLeaves, useMyAvailability, usePlanning, useSwaps } from '@/scheduling/api';
 import { monthWindow, type CalendarSearch } from '@/scheduling/calendar';
 import '@/scheduling/exchanges.css';
-import { accountLine, leaveDaysLine, phaseOf, type MyAwayStatus, type Phase } from '@/scheduling/model';
+import { phaseOf, type MyAwayStatus } from '@/scheduling/model';
 import '@/scheduling/scheduling.css';
-import {
-  addDays,
-  cityOf,
-  dayOf,
-  lengthOf,
-  longDay,
-  mondayOf,
-  rangeAt,
-  readerZone,
-  weekOf,
-  zonedInstant,
-} from '@/scheduling/time';
+import { addDays, cityOf, dayOf, mondayOf, readerZone, weekOf, zonedInstant } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { useMembers } from '@/screens/team/api';
 import '@/screens/team/team.css';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
-import { Empty, Failure } from '@/shell/states';
+import { Failure } from '@/shell/states';
 
 /** The chatter's Planning in the address: the week, and the team's calendar by week or month (CR-12). */
 export type MyPlanningSearch = CalendarSearch & { readonly semaine?: string | undefined };
@@ -72,9 +44,6 @@ type Open =
   | { readonly kind: 'phone' }
   | { readonly kind: 'swap'; readonly shift: Shift; readonly creatorName: string | undefined }
   | { readonly kind: 'report'; readonly shiftId: string; readonly draft: ReportDraft | null };
-
-/** A finished shift's report as its row says it: to make, or its status; `null` when its period is not read. */
-type RowReport = { readonly kind: 'todo' } | { readonly kind: 'made'; readonly report: ShiftReport } | null;
 
 /** The periods a week's shifts fall in, at the agency's hour: one, or two across a 1st or a 16th. */
 function periodsOf(planning: Planning | undefined): PayPeriod[] {
@@ -93,9 +62,9 @@ function leaveRangeOf(today: string, zone: string): { from: string; to: string }
 
 /**
  * Planning of a chatter (ADR 0024, EQ-02): their own shifts, week by week, in their own time; the agency's hour
- * beside it when it differs, since that is the hour the team speaks in. The server sends their shifts alone. Their
- * leaves and swaps sit around it (ADR 0031): the proposals waiting for their answer first, a shift ahead offered to a
- * colleague from its row, a leave asked from the header, and their own leaves and swaps folded below.
+ * beside it when it differs, since that is the hour the team speaks in. The next shift answers first; the week follows,
+ * a column a day. Leaves and swaps sit around it (ADR 0031): the proposals waiting for their answer on top, what they
+ * can give, their leaves and their swaps folded in one card below.
  */
 export function MyPlanningPage({
   userId,
@@ -118,20 +87,20 @@ export function MyPlanningPage({
   // record is not read (recette 05/11, CHAT-11).
   const zone = me?.timeZone ?? readerZone();
   const today = dayOf(now, zone);
+  const thisMonday = mondayOf(today);
   const [shown, setShown] = useState<MyPlanningSearch>(search);
   const show = (patch: MyPlanningSearch): void => {
     const next = { ...shown, ...patch };
     setShown(next);
     onSearch(next);
   };
-  const monday = shown.semaine ?? mondayOf(today);
+  const monday = shown.semaine ?? thisMonday;
   const setMonday = (next: string): void => {
-    show({ semaine: next === mondayOf(today) ? undefined : next });
+    show({ semaine: next === thisMonday ? undefined : next });
   };
   const team = shown.vue === 'equipe';
   const [open, setOpen] = useState<Open | null>(null);
   const availability = useMyAvailability();
-  const days = weekOf(monday);
   const planning = usePlanning({
     from: zonedInstant(monday, 0, zone).toISOString(),
     to: zonedInstant(addDays(monday, 7), 0, zone).toISOString(),
@@ -157,26 +126,28 @@ export function MyPlanningPage({
   const [focus, setFocus] = useState<string | null>(null);
   const leaves = useLeaves(leaveRangeOf(today, zone));
   const swaps = useSwaps();
-  // This week with nothing left ahead (a Sunday evening): the next one is read too and shown under it, so that the
-  // shift of tomorrow is on screen without a turn of the week (recette visuelle 16/11, CHA-04).
-  const thisMonday = mondayOf(today);
-  const weekDone =
-    !team &&
-    monday === thisMonday &&
-    planning.data !== undefined &&
-    mineOf(planning.data, me).shifts.every((shift) => phaseOf(shift, now) === 'past');
+  // His next shift is the screen's answer, whatever week is turned to: this week's, or the week after's once this one
+  // has nothing left ahead (a Sunday evening; recette visuelle 16/11, CHA-04).
+  const current = usePlanning({
+    from: zonedInstant(thisMonday, 0, zone).toISOString(),
+    to: zonedInstant(addDays(thisMonday, 7), 0, zone).toISOString(),
+    creatorId: null,
+  });
+  const thisWeek = current.data === undefined ? null : mineOf(current.data, me);
+  const inThisWeek = thisWeek === null ? null : nextOf(thisWeek.shifts, now);
   const following = usePlanning(
     {
-      from: zonedInstant(addDays(monday, 7), 0, zone).toISOString(),
-      to: zonedInstant(addDays(monday, 14), 0, zone).toISOString(),
+      from: zonedInstant(addDays(thisMonday, 7), 0, zone).toISOString(),
+      to: zonedInstant(addDays(thisMonday, 14), 0, zone).toISOString(),
       creatorId: null,
     },
-    weekDone,
+    !team && thisWeek !== null && inThisWeek === null,
   );
-  const nextWeek = weekDone && following.data !== undefined ? mineOf(following.data, me) : null;
+  const nextWeek = following.data === undefined ? null : mineOf(following.data, me);
+  const next = inThisWeek ?? (nextWeek === null ? null : nextOf(nextWeek.shifts, now));
   const swapOf = (shiftId: string): Open | null => {
-    // A shift of the next week, shown under this one when it is done, is offered from there too (CHA-04).
-    const source = [planning.data, nextWeek]
+    // The next shift can stand in another week than the one shown.
+    const source = [planning.data, current.data, nextWeek]
       .filter((one) => one !== undefined && one !== null)
       .find((one) => one.shifts.some((shift) => shift.id === shiftId));
     const shift = source?.shifts.find((one) => one.id === shiftId);
@@ -196,13 +167,32 @@ export function MyPlanningPage({
     <Page>
       <PageHeader
         title="Planning"
-        lead={
-          team && agency !== null
-            ? `Qui chatte quand dans l’équipe, à l’heure de l’agence (${cityOf(agency)}).`
-            : `Tes shifts, à ton heure (${cityOf(zone)}).`
-        }
-        actions={
-          <>
+        controls={
+          <div className="my-plan__bar">
+            <ViewChoice
+              label="Planning affiché"
+              options={[
+                { id: 'mine', label: 'Mes shifts' },
+                { id: 'team', label: 'L’équipe' },
+              ]}
+              value={team ? 'team' : 'mine'}
+              onChange={(view) => {
+                show({ vue: view === 'team' ? 'equipe' : undefined });
+              }}
+            />
+            {team ? (
+              <ViewChoice
+                label="Période"
+                options={[
+                  { id: 'week', label: 'Semaine' },
+                  { id: 'month', label: 'Mois' },
+                ]}
+                value={byMonth ? 'month' : 'week'}
+                onChange={(period) => {
+                  show({ affichage: period === 'month' ? 'mois' : undefined });
+                }}
+              />
+            ) : null}
             {team && byMonth ? (
               <MonthNav
                 month={month}
@@ -212,54 +202,19 @@ export function MyPlanningPage({
                 }}
               />
             ) : (
-              <WeekNav monday={monday} thisMonday={mondayOf(today)} onMonday={setMonday} />
+              <WeekNav monday={monday} thisMonday={thisMonday} onMonday={setMonday} />
             )}
-          </>
+            {/* Said only when his hour is not the agency's: otherwise there is one hour, and nothing to tell apart. */}
+            {agency === null || cityOf(agency) === cityOf(zone) ? null : (
+              <p className="my-plan__zone">
+                {team ? `À l’heure de l’agence (${cityOf(agency)})` : `À ton heure (${cityOf(zone)})`}
+              </p>
+            )}
+          </div>
         }
       />
-      {/* One body under the header: the page's grid gives its free height to that one. */}
-      {/* The team's grid takes the page, a column a day holds a name; his own shifts keep the reading column. The header
-          does not move from one to the other. */}
-      <div className="sc-stack" data-reading={team ? undefined : 'true'}>
+      <div className="sc-stack my-plan">
         {away === null ? null : <MyAwayCard status={away} />}
-        <div className="cal-bar">
-          <ViewChoice
-            label="Planning affiché"
-            options={[
-              { id: 'mine', label: 'Mes shifts' },
-              { id: 'team', label: 'L’équipe' },
-            ]}
-            value={team ? 'team' : 'mine'}
-            onChange={(view) => {
-              show({ vue: view === 'team' ? 'equipe' : undefined });
-            }}
-          />
-          {team ? (
-            <ViewChoice
-              label="Période"
-              options={[
-                { id: 'week', label: 'Semaine' },
-                { id: 'month', label: 'Mois' },
-              ]}
-              value={byMonth ? 'month' : 'week'}
-              onChange={(period) => {
-                show({ affichage: period === 'month' ? 'mois' : undefined });
-              }}
-            />
-          ) : (
-            // His own shifts in his phone's calendar: where the shifts are, not a tab of Moi (ADR 0134, lot 1).
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm cal-bar__end"
-              onClick={() => {
-                setOpen({ kind: 'phone' });
-              }}
-            >
-              <PhoneMark />
-              Dans mon téléphone
-            </button>
-          )}
-        </div>
         {/* The planning silent says it for the page: the lines of its other reads keep quiet then (ETA-05). */}
         {members.isError && me === null && !planning.isError ? (
           <Failure
@@ -284,6 +239,23 @@ export function MyPlanningPage({
             )}
             list={swaps.data}
             zone={zone}
+          />
+        )}
+        {team || next === null || away !== null || members.isPending ? null : (
+          <NextShift
+            shift={next}
+            creatorName={
+              [...(current.data?.accounts ?? []), ...(nextWeek?.accounts ?? [])].find(
+                (account) => account.id === next.platformAccountId,
+              )?.creatorName
+            }
+            offeredTo={offersOf(swaps.data, me).get(next.id) ?? []}
+            zone={zone}
+            today={today}
+            now={now}
+            onSwap={() => {
+              setOpen(swapOf(next.id));
+            }}
           />
         )}
         {team ? (
@@ -318,9 +290,9 @@ export function MyPlanningPage({
             </div>
           </Panel>
         ) : (
-          <Week
+          <MyWeek
             planning={mineOf(planning.data, me)}
-            days={days}
+            monday={monday}
             zone={zone}
             today={today}
             now={now}
@@ -333,7 +305,6 @@ export function MyPlanningPage({
             )}
             offers={offersOf(swaps.data, me)}
             reports={reports.list}
-            nextWeek={nextWeek === null ? null : { planning: nextWeek, days: weekOf(addDays(monday, 7)) }}
             onSwap={(shiftId) => {
               setOpen(swapOf(shiftId));
             }}
@@ -343,8 +314,14 @@ export function MyPlanningPage({
           />
         )}
         {me === null ? null : (
-          // Under the team's calendar, as wide as it: both right edges on one line.
-          <div className="sc-folds" data-wide={team ? 'true' : undefined}>
+          <div className="nv-plate my-plan__folds">
+            <MyAvailability
+              now={now}
+              color={me.color}
+              onEdit={() => {
+                setOpen({ kind: 'dispos' });
+              }}
+            />
             {leaves.data === undefined ? null : (
               <MyLeaves
                 leaves={leaves.data.leaveRequests}
@@ -355,13 +332,17 @@ export function MyPlanningPage({
               />
             )}
             {swaps.data === undefined ? null : <MySwaps list={swaps.data} memberId={me.id} zone={zone} />}
-            <MyAvailability
-              now={now}
-              color={me.color}
-              onEdit={() => {
-                setOpen({ kind: 'dispos' });
+            {/* His own shifts in his phone's calendar: where the shifts are, not a tab of Moi (ADR 0134, lot 1). */}
+            <button
+              type="button"
+              className="my-plan__door"
+              onClick={() => {
+                setOpen({ kind: 'phone' });
               }}
-            />
+            >
+              Mes shifts dans mon téléphone
+              <Icon name="next" size={16} />
+            </button>
           </div>
         )}
         {open?.kind === 'phone' ? (
@@ -423,6 +404,15 @@ export function MyPlanningPage({
   );
 }
 
+/** The shift under way, or the first one ahead; `null` when nothing is left. */
+function nextOf(shifts: readonly Shift[], now: Date): Shift | null {
+  return (
+    shifts
+      .filter((shift) => phaseOf(shift, now) !== 'past')
+      .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null
+  );
+}
+
 /**
  * « Mes shifts » holds his shifts alone: the server's planning of a member also carries the shifts of the swaps that
  * touch him, a colleague's offered to him or his own given away (recette 05/11, CHAT-05). Those live in the exchanges.
@@ -431,16 +421,6 @@ export function MyPlanningPage({
 function mineOf(planning: Planning, me: Pick<TeamMember, 'id'> | null): Planning {
   if (me === null) return planning;
   return { ...planning, shifts: planning.shifts.filter((shift) => shift.memberId === me.id) };
-}
-
-/** A phone, drawn in the line of the menu's icons. */
-function PhoneMark(): JSX.Element {
-  return (
-    <svg className="cal-bar__mark" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" />
-      <path d="M7 12h2" />
-    </svg>
-  );
 }
 
 /** The reader's open proposals by shift, with the colleague each one waits on. */
@@ -453,324 +433,4 @@ function offersOf(list: ShiftSwapList | undefined, me: TeamMember | null): Reado
     offers.set(swap.shiftId, [...(offers.get(swap.shiftId) ?? []), names.member(swap.targetMemberId)]);
   }
   return offers;
-}
-
-/** A shift ahead of a member away from the team: he does not hold it, the agency places it (L08-A06). */
-const UNHELD_LINE = 'Tu ne le tiens pas : l’agence le confie à quelqu’un d’autre.';
-
-function Week({
-  planning,
-  days,
-  zone,
-  today,
-  now,
-  held,
-  away,
-  offers,
-  reports,
-  nextWeek,
-  onSwap,
-  onReport,
-}: {
-  planning: Planning;
-  days: readonly string[];
-  zone: string;
-  today: string;
-  now: Date;
-  /** His shifts are his to hold: not while he is away from the team (CHAT-09). */
-  held: boolean;
-  /** The reader's leaves that touch this week, approved or waiting. */
-  away: readonly LeaveRequest[];
-  offers: ReadonlyMap<string, readonly string[]>;
-  /** The reports of the week's periods, `null` until read (when they cannot be, the page says so above the week). */
-  reports: ShiftReportList | null;
-  /** The week after, read when nothing is left ahead in this one (CHA-04); `null` otherwise. */
-  nextWeek: { readonly planning: Planning; readonly days: readonly string[] } | null;
-  onSwap: (shiftId: string) => void;
-  onReport: (shiftId: string) => void;
-}): JSX.Element {
-  const accounts = new Map(
-    [...planning.accounts, ...(nextWeek?.planning.accounts ?? [])].map((account) => [account.id, account]),
-  );
-  const agency = planning.settings.timeZone;
-  const daysOf = (week: Planning, of: readonly string[]): { day: string; shifts: Shift[] }[] =>
-    of
-      .map((day) => ({
-        day,
-        shifts: week.shifts
-          .filter((shift) => dayOf(shift.startsAt, zone) === day)
-          .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-      }))
-      .filter(({ shifts }) => shifts.length > 0);
-  const byDay = daysOf(planning, days);
-  const nextDays = nextWeek === null ? [] : daysOf(nextWeek.planning, nextWeek.days);
-  const reportFor = (shift: Shift): RowReport => {
-    if (!reports?.shifts.some((one) => one.id === shift.id)) return null;
-    const report = reportOf(reports.reports, shift.id);
-    return report === null ? { kind: 'todo' } : { kind: 'made', report };
-  };
-  const total = planning.shifts.reduce(
-    (sum, shift) => sum + new Date(shift.endsAt).getTime() - new Date(shift.startsAt).getTime(),
-    0,
-  );
-
-  const leaves =
-    away.length === 0 ? null : (
-      <ul className="sc-away">
-        {away.map((leave) => (
-          <li key={leave.id} className="sc-away__one" data-status={leave.status}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3.5 3.5h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM2.5 6.5h11M5.5 2v3M10.5 2v3M6 10h4" />
-            </svg>
-            <span className="sc-away__what">
-              {leave.status === 'approved' ? 'En congé' : 'Congé demandé, en attente'}
-            </span>
-            <span className="sc-away__when">{leaveDaysLine(leave)}</span>
-          </li>
-        ))}
-      </ul>
-    );
-
-  // The week under way opens on today: the days gone by fold above it, their reports to make said on the fold (EQ-17).
-  // Another week keeps its order. A day stays out of the fold while one of its shifts is not over: a night shift begun
-  // yesterday is still under way.
-  const thisWeek = days.includes(today);
-  const isGone = ({ day, shifts }: { day: string; shifts: Shift[] }): boolean =>
-    thisWeek && day < today && shifts.every((shift) => phaseOf(shift, now) === 'past');
-  const earlier = byDay.filter(isGone);
-  const ahead = byDay.filter((one) => !isGone(one));
-  const earlierCount = earlier.reduce((sum, { shifts }) => sum + shifts.length, 0);
-  const pastReports = earlier
-    .flatMap(({ shifts }) => shifts)
-    .filter((shift) => phaseOf(shift, now) === 'past')
-    .map(reportFor);
-  const toDo = pastReports.filter((one) => one?.kind === 'todo').length;
-  // A gap with the platform that waits for him is said on the fold too (ADR 0073 § 5).
-  const toExplain = pastReports.filter((one) => one?.kind === 'made' && gapWaits(one.report, now)).length;
-  const foldSum = [
-    toDo === 0 ? null : toDo === 1 ? '1 rapport à faire' : `${String(toDo)} rapports à faire`,
-    toExplain === 0
-      ? null
-      : toExplain === 1
-        ? '1 écart à expliquer'
-        : `${String(toExplain)} écarts à expliquer`,
-  ]
-    .filter((part) => part !== null)
-    .join(' · ');
-  // A day under « Semaine prochaine » is a level below it.
-  const daySection = (
-    { day, shifts }: { day: string; shifts: Shift[] },
-    index: number,
-    Heading: 'h2' | 'h3' = 'h2',
-  ): JSX.Element => (
-    <section
-      key={day}
-      className="sc-mine__day nv-enter"
-      style={{ '--nv-i': index }}
-      aria-labelledby={`sc-day-${day}`}
-      data-today={day === today ? 'true' : undefined}
-    >
-      <Heading id={`sc-day-${day}`} className="nv-h3 sc-mine__date">
-        {day === today ? 'Aujourd’hui' : longDay(day).replace(/^./u, (letter) => letter.toUpperCase())}
-      </Heading>
-      <ul className="sc-mine__list">
-        {shifts.map((shift) => {
-          const phase = phaseOf(shift, now);
-          return (
-            <MyShiftRow
-              key={shift.id}
-              shift={shift}
-              account={accounts.get(shift.platformAccountId) ?? null}
-              zone={zone}
-              agency={agency}
-              phase={phase}
-              held={held}
-              offeredTo={offers.get(shift.id) ?? []}
-              report={phase === 'past' ? reportFor(shift) : null}
-              now={now}
-              onSwap={onSwap}
-              onReport={onReport}
-            />
-          );
-        })}
-      </ul>
-    </section>
-  );
-
-  // The week after, under a week with nothing left ahead: its days as this week's, under their own title (CHA-04).
-  const following =
-    nextDays.length === 0 ? null : (
-      <section className="sc-mine sc-mine__next" aria-labelledby="sc-next-week">
-        <h2 id="sc-next-week" className="nv-h2">
-          Semaine prochaine
-        </h2>
-        {nextDays.map((one, index) => daySection(one, byDay.length + index, 'h3'))}
-      </section>
-    );
-
-  if (byDay.length === 0) {
-    return (
-      <div className="sc-mine nv-swap" key={days[0]}>
-        {leaves}
-        <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun shift cette semaine.">
-          Tes shifts apparaissent ici dès que ton manager les pose.
-        </Empty>
-        {following}
-      </div>
-    );
-  }
-
-  const aheadCount = ahead.reduce((sum, { shifts }) => sum + shifts.length, 0);
-  return (
-    <div className="sc-mine nv-swap" key={days[0]}>
-      <p className="sc-mine__sum nv-num">
-        {earlierCount === 0
-          ? `${planning.shifts.length === 1 ? '1 shift' : `${String(planning.shifts.length)} shifts`} · ${lengthOf(total)}`
-          : // Days gone by count apart: the week's total read as still ahead on a Sunday (CHA-04).
-            `${String(aheadCount)} à venir · ${String(earlierCount)} ${earlierCount > 1 ? 'faits' : 'fait'}`}
-      </p>
-      {leaves}
-      {earlier.length === 0 ? null : (
-        // A report due is the page's one action: the fold opens on it, said in the amber of « À faire » (L03-06).
-        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier" open={foldSum !== ''}>
-          <summary>
-            <span className="nv-disclosure__title">Plus tôt cette semaine ({earlierCount})</span>
-            {foldSum === '' ? null : (
-              <span className="nv-disclosure__sum" data-tone="due">
-                {foldSum}
-              </span>
-            )}
-          </summary>
-          <div className="nv-disclosure__body sc-mine">
-            {earlier.map((one, index) => daySection(one, index))}
-          </div>
-        </details>
-      )}
-      {ahead.map((one, index) => daySection(one, index))}
-      {following}
-    </div>
-  );
-}
-
-function MyShiftRow({
-  shift,
-  account,
-  zone,
-  agency,
-  phase,
-  held,
-  offeredTo,
-  report,
-  now,
-  onSwap,
-  onReport,
-}: {
-  shift: Shift;
-  account: PlanningAccount | null;
-  zone: string;
-  agency: string;
-  phase: Phase;
-  /**
-   * His to hold: away from the team, a shift under way is not his « En poste » (CHAT-09), and none is his to offer
-   * (CHT-31).
-   */
-  held: boolean;
-  /** The colleagues an open proposal of this shift waits on. */
-  offeredTo: readonly string[];
-  report: RowReport;
-  /** Whether a gap with the platform still waits for him (ADR 0073 § 5). */
-  now: Date;
-  onSwap: (shiftId: string) => void;
-  onReport: (shiftId: string) => void;
-}): JSX.Element {
-  const explain = report !== null && report.kind !== 'todo' && gapWaits(report.report, now);
-  const day = `${longDay(dayOf(shift.startsAt, zone))}, ${rangeAt(shift.startsAt, shift.endsAt, zone)}`;
-  const length = new Date(shift.endsAt).getTime() - new Date(shift.startsAt).getTime();
-  const sameHours =
-    rangeAt(shift.startsAt, shift.endsAt, zone) === rangeAt(shift.startsAt, shift.endsAt, agency);
-  return (
-    <li
-      className="nv-plate sc-mine__shift"
-      data-phase={phase}
-      data-actions={phase === 'later' && held ? 'true' : undefined}
-      data-unheld={held || phase === 'past' ? undefined : 'true'}
-    >
-      <div className="sc-mine__hours">
-        <p className="sc-mine__range nv-num">{rangeAt(shift.startsAt, shift.endsAt, zone)}</p>
-        <p className="sc-mine__length">{lengthOf(length)}</p>
-      </div>
-      <div className="sc-mine__main">
-        <p className="sc-mine__who">{account?.creatorName ?? 'Une créatrice'}</p>
-        <p className="sc-mine__where">
-          {account === null ? null : accountLine(account)}
-          {sameHours ? null : (
-            <span className="sc-mine__agency">
-              {' '}
-              · {rangeAt(shift.startsAt, shift.endsAt, agency)} à {cityOf(agency)}
-            </span>
-          )}
-        </p>
-        {offeredTo.length === 0 ? null : (
-          <p className="sc-mine__offer">Proposé à {offeredTo.join(', ')} · en attente de réponse</p>
-        )}
-        {/* Away from the team, a shift still ahead is not his: said as the agency reads it (recette L08-A06). */}
-        {held || phase === 'past' ? null : <p className="sc-mine__unheld">{UNHELD_LINE}</p>}
-      </div>
-      {/* Only « En poste » says something the day and the row's place do not (EQ-18). */}
-      {phase === 'live' && held ? (
-        <span className="nv-status sc-phase sc-phase--live">
-          <span className="nv-dot nv-tone--ok nv-dot--live" />
-          En poste
-        </span>
-      ) : null}
-      {report === null ? null : report.kind === 'todo' ? (
-        <button
-          type="button"
-          className="nv-btn nv-btn--soft nv-btn--sm sc-mine__report"
-          aria-label={`Faire mon rapport du ${day}`}
-          onClick={() => {
-            onReport(shift.id);
-          }}
-        >
-          Faire mon rapport
-        </button>
-      ) : (
-        <button
-          type="button"
-          className={`rp-chip rp-chip--${explain ? 'warn' : toneOf(report.report)} nv-tap sc-mine__report`}
-          aria-label={`Rapport du ${day} : ${explain ? 'écart à expliquer' : memberStatusOf(report.report)}`}
-          onClick={() => {
-            onReport(shift.id);
-          }}
-        >
-          {withoutPayEffect(report.report)
-            ? WITHOUT_PAY_EFFECT
-            : report.report.status === 'rejected'
-              ? 'Renvoyé · Reprendre'
-              : explain
-                ? GAP_TO_EXPLAIN
-                : report.report.status === 'submitted'
-                  ? // Sent, waiting for the agency: never read as one still to make (recette CHAT-09).
-                    `Rapport envoyé · ${MEMBER_STATUS.submitted.toLowerCase()}`
-                  : `Rapport ${MEMBER_STATUS[report.report.status].toLowerCase()}`}
-        </button>
-      )}
-      {/* Away from the team, he holds no shift: none to offer, the agency places them (recette 16/11, CHT-31). */}
-      {phase === 'later' && held ? (
-        <button
-          type="button"
-          className="sc-link sc-mine__swap"
-          aria-label={`Échanger ton shift du ${day}`}
-          onClick={() => {
-            onSwap(shift.id);
-          }}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" />
-          </svg>
-          Échanger
-        </button>
-      ) : null}
-    </li>
-  );
 }

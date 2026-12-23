@@ -176,9 +176,10 @@ function renderPage(user: Me = THEO_ME): void {
 }
 
 const panel = (eyebrow: string | RegExp): HTMLElement => {
+  // A card by its title, or a line of the card of folds.
   const found = screen
-    .getAllByText(eyebrow, { selector: '.nv-eyebrow' })
-    .map((one) => one.closest('section'))
+    .getAllByText(eyebrow, { selector: '.nv-eyebrow, .nv-disclosure__title' })
+    .map((one) => one.closest<HTMLElement>('details, section'))
     .find((one) => one !== null);
   if (found === undefined) throw new Error(`No panel ${String(eyebrow)}`);
   return found;
@@ -357,7 +358,7 @@ describe('CommissionsPage', () => {
     });
   });
 
-  it('says a period without tier nor team goal in the eyebrow, never under a strong title (Design, CHT-14)', async () => {
+  it('folds a period without tier nor team goal in one line (Design, CHT-14)', async () => {
     const running = periods[NOV1];
     if (running === undefined) throw new Error('No period under way');
     const [statement] = running.statements;
@@ -371,7 +372,7 @@ describe('CommissionsPage', () => {
     renderPage();
     await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
     const performance = await waitFor(() => panel('Ma performance'));
-    expect(text(performance)).toContain('quinzaine du 1er au 15 novembre');
+    expect(text(performance)).toContain('pas de palier');
     expect(text(performance)).toContain('Pas de palier ni d’objectif d’équipe sur cette quinzaine');
     expect(
       within(performance).queryByRole('heading', { name: 'Quinzaine du 1er au 15 novembre' }),
@@ -1040,7 +1041,6 @@ describe('CommissionsPage', () => {
         'Pas de palier ni d’objectif d’équipe sur cette quinzaine. Tes relevés passés viendront ici.',
       ),
     ).toBeDefined();
-    expect(document.querySelector('.py-me')?.getAttribute('data-single')).toBe('true');
   });
 
   it('says a commission without tier grows sale after sale once the account is paid on its net (recette CHT-14)', async () => {

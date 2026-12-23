@@ -503,6 +503,32 @@
   background: var(--nv-ink);
   box-shadow: none;
 }
+/* What is left of the sales at each step, drawn under it: the money thins out down to his part. */
+.py-flow__bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  width: calc(var(--_w) * 100%);
+  min-width: 4px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink-faint);
+  transform-origin: left;
+  animation: nv-widen var(--nv-dur-data) var(--nv-ease-spring-smooth) both;
+}
+.py-flow--drawn {
+  display: grid;
+  gap: var(--nv-space-2);
+  padding: 0;
+}
+.py-flow--drawn::before,
+.py-flow--drawn > li::before {
+  content: none;
+}
+.py-flow--drawn > li {
+  row-gap: var(--nv-space-1);
+}
+.py-flow__end > .py-flow__bar {
+  background: var(--nv-ink);
+}
 @media (max-width: 520px) {
   .py-flow > li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1141,12 +1167,12 @@
     grid-column: 1 / -1;
   }
 }
-/* One column when the other would only say there is nothing (CHAT-29). */
-@media (min-width: 1100px) {
-  .py-me[data-single='true'] {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 640px;
-  }
+/* One column when the other has nothing to say (CHAT-29). */
+.py-me__col:empty {
+  display: none;
+}
+.py-me:has(> .py-me__col:empty) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .py-me__none {
   padding: 0 var(--nv-space-2);
@@ -1156,12 +1182,6 @@
   flex-direction: column;
   gap: var(--nv-space-4);
   min-width: 0;
-}
-.py-mehero {
-  padding: var(--nv-plate-pad);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
 }
 /* A transfer that waits (recette EQP-04): the notice under the amount, its one gesture at its start, never stretched. */
 .py-hold {
@@ -1188,13 +1208,6 @@
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
   border-radius: var(--nv-radius-control);
-}
-.py-mehero__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2);
 }
 .py-left {
   display: flex;
@@ -1393,22 +1406,20 @@
   text-wrap: pretty;
 }
 
-/* Commissions: the period the hero's amount is for, beside its stage. */
-.py-mehero__period {
-  font-weight: 600;
+/* Commissions: what the amount is for and where it stands, a line each under it. */
+.py-mehero__line {
+  display: block;
 }
-.py-mehero__top {
-  justify-content: flex-start;
+.py-mehero__line + .py-mehero__line {
+  margin-top: var(--nv-space-1);
 }
-.py-mehero__top .py-quiet {
-  margin-left: auto;
+/* What he comes for now and then: one card, a line each. */
+.py-folds {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
 }
-/* On a phone the line goes under the period, at the left like the label under it: pushed right, it read as a fault. */
-@media (max-width: 640px) {
-  .py-mehero__top .py-quiet {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
+.py-folds .rp-sec,
+.py-folds .mf-sec {
+  padding: 0;
 }
 
 /* Paie › Quinzaine: the sales a period holds or a decision settles (CRM-03 lot b4b). One card a sale: who and when on
@@ -1753,18 +1764,6 @@
 
 /* ───────────── « J'ai été décisif sur une vente » (ADR 0101 §§ 18 to 22, trou 15) ───────────── */
 
-/* Where a claim stands: amber while it waits, the success colour settled; not retained and withdrawn are closed,
-   never an alarm: quiet ink (Design, #1026). */
-.py-claim__state {
-  --_c: var(--nv-warning);
-}
-.py-claim__state[data-state='settled'] {
-  --_c: var(--nv-success);
-}
-.py-claim__state[data-state='not_retained'],
-.py-claim__state[data-state='withdrawn'] {
-  --_c: var(--nv-ink-faint);
-}
 /* « 2 en attente », the answer of the panel: amber, with its dot. */
 .py-claims__count {
   --_c: var(--nv-warning);

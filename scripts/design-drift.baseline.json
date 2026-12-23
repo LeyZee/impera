@@ -4,11 +4,11 @@
   "radius": 69,
   "spacing": 378,
   "color": 42,
-  "shadow": 276,
+  "shadow": 274,
   "left-bar": 4,
   "blur": 28,
-  "svg": 99,
+  "svg": 95,
   "native-select": 0,
   "native-control": 33,
-  "shared-class": 90
+  "shared-class": 89
 }

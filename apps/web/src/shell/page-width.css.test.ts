@@ -50,7 +50,7 @@ const PAGE_BLOCKS = [
   'rp-board',
   'rp-rules',
   'sc-today',
-  'sc-mine',
+  'my-week',
   'nv-help-install',
   'nv-notif',
   'cp-page',

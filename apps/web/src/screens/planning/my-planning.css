@@ -1,0 +1,253 @@
+/* The chatter's Planning: his next shift, his week, what he can ask. */
+.my-plan {
+  gap: var(--nv-space-4);
+}
+.my-plan > * {
+  margin: 0;
+}
+.my-plan__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3) var(--nv-space-4);
+}
+.my-plan__zone {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+
+/* ── His week: a column a day ── */
+.my-week {
+  display: grid;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-5) var(--nv-plate-pad);
+}
+.my-week__sum {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.my-week__days {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.my-week__day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--nv-space-2) var(--nv-space-3);
+  align-items: start;
+}
+.my-week__day > :not(.my-week__date) {
+  grid-column: 2;
+}
+.my-week__day > .my-week__date {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.my-week__day[data-free='true'] {
+  display: none;
+}
+.my-week__date {
+  display: grid;
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 400;
+}
+.my-week__date span::first-letter {
+  text-transform: uppercase;
+}
+.my-week__date b {
+  display: grid;
+  align-items: center;
+  height: 32px;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-title-3);
+  line-height: var(--nv-text-title-3-leading);
+  font-weight: 600;
+}
+.my-week__list {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.my-week__leave {
+  margin: 0;
+  padding: var(--nv-space-3);
+  border: 1px dashed var(--nv-plate-edge);
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink-muted);
+}
+.my-shift {
+  display: grid;
+  gap: var(--nv-space-1);
+  min-width: 0;
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-select);
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.my-shift > p {
+  margin: 0;
+}
+.my-shift__who {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.my-shift__note {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.my-shift__live {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-weight: 600;
+}
+/* A finished shift is quiet; its report, still to make or to read, keeps full ink (EQ-19). */
+.my-shift[data-phase='past'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--nv-hairline);
+}
+.my-shift[data-phase='past'] > p,
+.my-shift[data-unheld='true'] {
+  color: var(--nv-ink-muted);
+}
+.my-shift__do {
+  justify-self: start;
+  min-height: 32px;
+  margin: var(--nv-space-1) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  text-align: left;
+  cursor: pointer;
+}
+.my-shift__do.is-due {
+  color: var(--nv-warning);
+  font-weight: 600;
+}
+.my-shift__do:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-sm);
+}
+@media (hover: hover) {
+  .my-shift[data-phase='later']:hover {
+    background: var(--nv-plate-hover);
+  }
+  .my-shift__do:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (pointer: coarse) {
+  .my-shift__do {
+    min-height: 44px;
+    margin-bottom: calc(var(--nv-space-2) * -1);
+  }
+}
+@media (min-width: 1024px) {
+  .my-week__days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+  }
+  .my-week__day,
+  .my-week__day[data-free='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-height: 168px;
+    padding: 0 var(--nv-space-2);
+    border-left: 1px solid var(--nv-hairline);
+  }
+  .my-week__day:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .my-week__day:last-child {
+    padding-right: 0;
+  }
+  .my-week__day > :not(.my-week__date) {
+    grid-column: 1;
+  }
+  .my-week__date {
+    grid-row: auto;
+    padding-left: var(--nv-space-3);
+  }
+  .my-week__day[data-free='true'] b {
+    color: var(--nv-ink-faint);
+  }
+}
+/* Today, as every calendar of the product marks it. */
+.my-week__day[data-today='true'] .my-week__date span {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.my-week__day[data-today='true'] .my-week__date b {
+  place-items: center;
+  width: 32px;
+  margin-left: calc(var(--nv-space-1) * -1);
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink);
+  color: var(--nv-void);
+  font-size: var(--nv-text-body);
+}
+
+/* ── What he gives and asks, one card ── */
+.my-plan__folds {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+}
+.my-plan__door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.my-plan__door > svg {
+  color: var(--nv-ink-faint);
+}
+.my-plan__door:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-sm);
+}
+.my-plan__fold {
+  display: grid;
+  gap: var(--nv-space-3);
+  justify-items: start;
+}
+.my-plan__fold > ul {
+  width: 100%;
+}
+/* A swap in the card of the folds is a line of it, not a card in a card. */
+.my-plan__swap {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.my-plan__swap + .my-plan__swap {
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+}
+.my-plan__swap[data-over='true'] {
+  color: var(--nv-ink-muted);
+}
