@@ -2,7 +2,7 @@ import { CUSTOM_MINUTES_MAX, type CreatorId, type CustomOrderView } from '@imper
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { agreeCamTime, customOrdersProblem, customOrdersQueryKey } from './api';
+import { agreeCamTime, customOrdersProblem, refusesCamTime, customOrdersQueryKey } from './api';
 
 import { DayField, NO_SUCH_DAY } from '@/scheduling/DayField';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
@@ -68,6 +68,8 @@ function CamTimeForm({
   const [dayFault, setDayFault] = useState<'none' | 'unreadable' | 'no_such_day'>('none');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // An hour the server refused stays refused until the day, the hour or the length changes; a failure can be retried.
+  const [refused, setRefused] = useState(false);
   const { unreadable, onUnreadable } = useUnreadableTimes();
 
   const lasts = order.minutes ?? (/^\d{1,3}$/u.test(minutes.trim()) ? Number(minutes) : 0);
@@ -82,9 +84,15 @@ function CamTimeForm({
     lasts >= 1 &&
     lasts <= CUSTOM_MINUTES_MAX;
 
+  const retype = (): void => {
+    setProblem(null);
+    setRefused(false);
+  };
+
   const save = async (at: Date): Promise<void> => {
     setBusy(true);
     setProblem(null);
+    setRefused(false);
     try {
       await agreeCamTime(creatorId, order.id, {
         startsAt: at.toISOString(),
@@ -94,6 +102,7 @@ function CamTimeForm({
       onClose();
     } catch (error) {
       setProblem(customOrdersProblem(error));
+      setRefused(refusesCamTime(error));
       setBusy(false);
     }
   };
@@ -104,7 +113,7 @@ function CamTimeForm({
       aria-label={`Heure convenue avec ${order.fanName}`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !busy) void save(startsAt);
+        if (ready && !refused && !busy) void save(startsAt);
       }}
     >
       <div className="cso-time__fields">
@@ -119,7 +128,7 @@ function CamTimeForm({
             describedBy={`${id}-hint`}
             onChange={(next) => {
               setDay(next);
-              setProblem(null);
+              retype();
             }}
             onUnreadable={(is, noSuchDay) => {
               setDayFault(!is ? 'none' : noSuchDay ? 'no_such_day' : 'unreadable');
@@ -135,7 +144,7 @@ function CamTimeForm({
             disabled={busy}
             onChange={(next) => {
               setMinute(next);
-              setProblem(null);
+              retype();
             }}
             onUnreadable={onUnreadable}
           />
@@ -153,6 +162,7 @@ function CamTimeForm({
               disabled={busy}
               onChange={(event) => {
                 setMinutes(event.target.value);
+                retype();
               }}
             />
           </div>
@@ -171,7 +181,7 @@ function CamTimeForm({
         </p>
       )}
       <div className="cso-time__gestures">
-        <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={!ready || busy}>
+        <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={!ready || refused || busy}>
           {ready
             ? `${order.cam === null ? 'Noter' : 'Changer pour'} ${dayWordOf(startsAt.toISOString(), zone, today).toLocaleLowerCase('fr')} à ${clockOf(minuteOf(startsAt, zone))}`
             : order.cam === null

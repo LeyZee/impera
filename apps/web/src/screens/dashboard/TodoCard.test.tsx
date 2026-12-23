@@ -293,6 +293,38 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     ]);
   });
 
+  it('raises a paid cam with no hour agreed to the owner, to her Commandes (Charles, 23/12)', async () => {
+    serve({
+      ...NOTHING,
+      '/v1/creators': { creators: [{ id: CREATOR, displayName: 'Lina', timezone: 'Europe/Paris' }] },
+      [`/v1/creators/${CREATOR}/custom-orders?scope=active`]: {
+        orders: [
+          {
+            id: '0192f3a0-0000-7000-8000-0000000000a1',
+            fanId: '0192f3a0-0000-7000-8000-0000000000b1',
+            fanName: 'Basile',
+            conversationId: null,
+            state: 'deposit_paid',
+            format: 'video_call_talk',
+            supplements: [],
+            minutes: 30,
+            details: {},
+            card: null,
+            priceMinor: 5000,
+            depositMinor: 5000,
+            createdAt: '2026-11-21T10:00:00.000Z',
+            updatedAt: '2026-11-21T10:00:00.000Z',
+            decidedAt: null,
+          },
+        ],
+      },
+    });
+    renderCard(true);
+    const line = await screen.findByRole('link', { name: /^Cam payée de Basile avec Lina/u });
+    expect(line.getAttribute('href')).toContain(`creatrice=${CREATOR}`);
+    expect(line.getAttribute('href')).toContain('vue=commandes');
+  });
+
   it('raises a script « prêt à copier » for more than a day, to her « À copier dans Reveal » (audit métier 06/12)', async () => {
     serve({
       ...NOTHING,

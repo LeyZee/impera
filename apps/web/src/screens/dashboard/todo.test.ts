@@ -4,9 +4,11 @@ import {
   AiSessionSchema,
   CreatorAgencyRateListSchema,
   CreatorIdSchema,
+  CustomOrderViewSchema,
   PlatformAccountIdSchema,
   type AccountPayRulesList,
   type AiSession,
+  type CustomOrderView,
   type CreatorAgencyRateList,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agencyShareItems,
   aiSessionItems,
+  camTimeItems,
   copyWaitItems,
   departureRevealItem,
   reportItems,
@@ -355,6 +358,55 @@ describe('« À toi »: her scripts « prêt à copier » for more than a day (a
       { creatorId: MAYA, name: 'Maya Démo', scripts: undefined },
     ];
     expect(copyWaitItems(lists, day)).toEqual([]);
+  });
+});
+
+describe('« À faire »: her paid cams with no hour agreed (Charles, 23/12)', () => {
+  const NORA = CreatorIdSchema.parse('00000000-0000-4000-8000-000000000001');
+  const cam = (overrides: Partial<CustomOrderView> = {}): CustomOrderView =>
+    CustomOrderViewSchema.parse({
+      id: '0192f3a0-0000-7000-8000-0000000000a1',
+      fanId: '0192f3a0-0000-7000-8000-0000000000b1',
+      fanName: 'Basile',
+      conversationId: null,
+      state: 'deposit_paid',
+      format: 'video_call_talk',
+      supplements: [],
+      minutes: 30,
+      details: {},
+      card: null,
+      priceMinor: 5000,
+      depositMinor: 5000,
+      createdAt: '2026-11-21T10:00:00.000Z',
+      updatedAt: '2026-11-21T10:00:00.000Z',
+      decidedAt: null,
+      ...overrides,
+    });
+  const lines = (orders: readonly CustomOrderView[] | undefined) =>
+    camTimeItems([{ creatorId: NORA, name: 'Nora', orders }]);
+
+  it('says in red who has paid and waits, to her Commandes, and counts several', () => {
+    expect(lines([cam()])).toEqual([
+      expect.objectContaining({
+        tone: 'danger',
+        title: 'Cam payée de Basile avec Nora : heure à convenir',
+        to: '/creatrices',
+        where: 'Commandes',
+        creatorId: NORA,
+        sheet: 'custom',
+      }),
+    ]);
+    expect(lines([cam(), cam({ fanName: 'Hugo' })]).map((line) => line.title)).toEqual([
+      '2 cams payées avec Nora : heure à convenir',
+    ]);
+  });
+
+  it('says nothing of a cam with its hour, unpaid, of a video, nor of a list unread', () => {
+    const booked = { startsAt: '2026-11-22T20:00:00.000Z', endsAt: '2026-11-22T20:30:00.000Z' };
+    expect(lines([cam({ cam: booked }), cam({ state: 'creator_yes' }), cam({ format: 'video' })])).toEqual(
+      [],
+    );
+    expect(lines(undefined)).toEqual([]);
   });
 });
 

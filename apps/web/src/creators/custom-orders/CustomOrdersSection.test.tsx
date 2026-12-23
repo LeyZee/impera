@@ -122,6 +122,7 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
             { error: { code: 'custom_order_cam_time_conflict', message: 'x', details: { why: 'taken' } } },
             409,
           );
+        if (posts.length === 3) return json({}, 503);
         current = {
           ...cam,
           cam: { startsAt: '2030-03-05T21:15:00.000Z', endsAt: '2030-03-05T21:45:00.000Z' },
@@ -147,7 +148,11 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
     expect((await within(form).findByRole('alert')).textContent).toBe(
       'Une autre de ses cams est déjà à cette heure.',
     );
+    // The same hour again would be refused again.
+    const keep = (): HTMLButtonElement => within(form).getByRole('button', { name: /^Noter demain/u });
+    expect(keep().disabled).toBe(true);
     fireEvent.change(within(form).getByLabelText('Heure'), { target: { value: '22h15' } });
+    expect(keep().disabled).toBe(false);
     expect(within(form).queryByRole('alert')).toBeNull();
     fireEvent.click(within(form).getByRole('button', { name: /^Noter demain à 22\sh\s15$/u }));
     expect(await screen.findByText(/^Demain · 22\sh\s15 – 22\sh\s45$/u)).toBeTruthy();
@@ -163,7 +168,12 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
       true,
     );
     fireEvent.change(within(again).getByLabelText('Heure'), { target: { value: '23h' } });
-    expect(within(again).getByRole('button', { name: /^Changer pour demain à 23\sh$/u })).toBeTruthy();
+    fireEvent.click(within(again).getByRole('button', { name: /^Changer pour demain à 23\sh$/u }));
+    // A server that does not answer refused nothing: the same hour can be sent again.
+    expect((await within(again).findByRole('alert')).textContent).toContain('Le serveur ne répond pas');
+    expect(within(again).getByRole<HTMLButtonElement>('button', { name: /^Changer pour/u }).disabled).toBe(
+      false,
+    );
   });
 
   it('a manager reads the same card without a button', async () => {

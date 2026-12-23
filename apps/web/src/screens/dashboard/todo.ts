@@ -5,6 +5,7 @@ import {
   type AiSession,
   type CreatorAgencyRateList,
   type CreatorId,
+  type CustomOrderView,
   type MemberDeparture,
   type OnDuty,
   type PreparedScriptView,
@@ -16,6 +17,7 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
+import { awaitsCamTime } from '@/creators/custom-orders/model';
 import { sharesOffRate } from '@/creators/rate/model';
 import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
 import type { CreatorSheet } from '@/creators/search';
@@ -27,7 +29,7 @@ import { firstPayoutSummary, gapCount, type FirstPayoutGaps } from '@/setup/firs
 
 /**
  * « À faire » on the Dashboard of the owner and of an active manager (pilotage 12/11, W3): what waits on the reader,
- * one line each, the most pressing first. Red is the one urgency (an invoice past due), amber a warning (a copy
+ * one line each, the most pressing first. Red is the one urgency (an invoice past due, a paid cam without its hour), amber a warning (a copy
  * missing, a due date close, a contest or a gap to decide), the rest is plain. Counted from what the server computed,
  * never from a clock of the screen. No line, no card.
  */
@@ -367,6 +369,41 @@ export function agencyShareItems(
       ];
 }
 
+/**
+ * Her paid cams with no hour yet (Charles, 23/12): the fan has paid and nobody knows when it happens. One line per creator,
+ * red so that « À toi » never folds nor puts it aside, to her Commandes where the owner notes the hour agreed; nothing while none waits or while a list is unread.
+ */
+export function camTimeItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, orders }) => {
+    const waiting = (orders ?? []).filter(awaitsCamTime);
+    const [first] = waiting;
+    if (first === undefined) return [];
+    return [
+      {
+        key: `cam-time-${creatorId}`,
+        tone: 'danger',
+        title:
+          waiting.length === 1
+            ? `Cam payée de ${first.fanName} avec ${name} : heure à convenir`
+            : `${String(waiting.length)} cams payées avec ${name} : heure à convenir`,
+        detail: [],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
 /** Scripts named under a line of scripts to copy, at most: the rest is on her « À copier dans Reveal ». */
 const COPY_NAMED = 3;
 
@@ -450,11 +487,14 @@ export function todoItems(
   money: readonly TodoItem[] = [],
   salesFeeds: readonly TodoItem[] = [],
   copies: readonly TodoItem[] = [],
+  cams: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     ...salesFeeds,
     // Someone missing on a shift under way comes first among the warnings: it costs now.
     ...late,
+    // A fan who has paid and waits for his hour: before the agency's own accounts.
+    ...cams,
     ...money,
     // A script that waits in Impera sells nothing at Reveal: after the money, before the paperwork.
     ...copies,

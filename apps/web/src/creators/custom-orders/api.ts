@@ -54,6 +54,10 @@ export class CustomOrdersError extends Error {
 export const customOrdersErrorKind = (error: unknown): CustomOrdersErrorKind =>
   error instanceof CustomOrdersError ? error.kind : 'unavailable';
 
+/** The server read the hour and refused it: the same one again would be refused again, unlike a network failure. */
+export const refusesCamTime = (error: unknown): boolean =>
+  error instanceof CustomOrdersError && error.camTime !== null;
+
 /** What a refused gesture says on the card. */
 export const customOrdersProblem = (error: unknown): string =>
   error instanceof CustomOrdersError && error.camTime !== null
@@ -90,6 +94,17 @@ export type CustomOrdersScope = 'active' | 'all';
 
 export const customOrdersQueryKey = (creatorId: CreatorId): readonly string[] => ['custom-orders', creatorId];
 
+/** Her orders as the server lists them, for the hook below and for the Dashboard, which reads every creator's. */
+export async function fetchCustomOrders(
+  creatorId: CreatorId,
+  scope: CustomOrdersScope,
+): Promise<readonly CustomOrderView[]> {
+  const what = 'GET custom-orders';
+  const list = CustomOrderListSchema.safeParse(await call(`${base(creatorId)}?scope=${scope}`, what));
+  if (list.success) return list.data.orders;
+  throw new CustomOrdersError('unavailable', `${what}: réponse inattendue`);
+}
+
 /** Her orders, newest first: `active` until delivered, or `all`. `enabled` false reads nothing. */
 export function useCustomOrders(
   creatorId: CreatorId,
@@ -99,12 +114,7 @@ export function useCustomOrders(
   return useQuery({
     queryKey: [...customOrdersQueryKey(creatorId), scope],
     enabled,
-    queryFn: async () => {
-      const what = 'GET custom-orders';
-      const list = CustomOrderListSchema.safeParse(await call(`${base(creatorId)}?scope=${scope}`, what));
-      if (list.success) return list.data.orders;
-      throw new CustomOrdersError('unavailable', `${what}: réponse inattendue`);
-    },
+    queryFn: () => fetchCustomOrders(creatorId, scope),
     retry: 1,
     retryDelay: 400,
   });
