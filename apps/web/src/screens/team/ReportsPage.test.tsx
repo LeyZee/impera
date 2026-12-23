@@ -297,33 +297,29 @@ afterEach(() => {
 });
 
 describe('Équipe › Rapports', () => {
-  it('counts what waits, oldest shift first, says the incident, and keeps out of the batch what the reader may not review', async () => {
+  it('counts what is to decide, says the incident, and folds what the reader may not review', async () => {
     renderPage();
-    // Its own shift is not the reader's to decide: the tab counts 2, and the page says why it differs.
-    const panel = (await screen.findByText('rapports attendent, dont 2 à décider maintenant')).closest(
-      'section',
-    );
-    expect(panel?.textContent).toContain('3');
+    // Its own shift is not the reader's to decide: the page and the tab say the same 2.
+    expect(await screen.findByText('2 rapports')).toBeTruthy();
     const tab = within(screen.getByRole('navigation', { name: 'Équipe' })).getByRole('link', {
       name: /^Rapports/u,
     });
     expect(tab.textContent).toContain('2, 2 à décider maintenant');
     expect(screen.getByText('Le compte a été déconnecté une heure')).toBeTruthy();
-    expect(screen.getByText('Ton propre shift : un autre membre de l’agence le valide.')).toBeTruthy();
-
-    // No « Valider » until something is chosen, then at the foot of the list (EQ-26).
-    expect(screen.queryByRole('button', { name: /^Valider/u })).toBe(null);
-    fireEvent.click(screen.getByLabelText('Tout sélectionner'));
-    const bar = screen.getByRole('button', { name: 'Valider (2)' }).closest('.rp-validate__bar');
-    expect(text(bar)).toContain('2 rapports choisis');
+    const others = screen.getByText('1 rapport n’attend rien de toi').closest('details');
+    if (others === null) throw new Error('no fold');
+    expect(others.open).toBe(false);
     expect(
-      screen
-        .getAllByRole('checkbox', { name: /Sélectionner le rapport de Théo/u })
-        .map((box) => box.matches(':disabled')),
-    ).toEqual([true, false]);
+      within(others).getByText('Ton propre shift : un autre membre de l’agence le valide.'),
+    ).toBeTruthy();
+    expect(within(others).queryByRole('button', { name: /^Valider|^Accepter/u })).toBeNull();
+    // One neon on the page, on the reports with no gap.
+    expect([...document.querySelectorAll('.nv-btn--neon')].map((one) => one.textContent)).toEqual([
+      'Valider les deux',
+    ]);
   });
 
-  it('validates the selection after five seconds, each report with the version it read', async () => {
+  it('validates those without a gap after five seconds, each report with the version it read', async () => {
     answer = {
       status: 200,
       body: {
@@ -342,13 +338,12 @@ describe('Équipe › Rapports', () => {
       },
     };
     renderPage();
-    fireEvent.click(await screen.findByLabelText('Tout sélectionner'));
-    fireEvent.click(screen.getByRole('button', { name: 'Valider (2)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider les deux' }));
 
     expect(await screen.findByText(/Validation de 2 rapports dans 5\ss/u)).toBeTruthy();
-    // Held in place, out of the selection, until they are sent.
+    // Held in place until they are sent.
     expect(screen.getAllByText('En validation')).toHaveLength(2);
-    // Nothing chosen any more: no greyed « Valider » left in the header (EQ-26).
+    // Nothing left to validate: no greyed « Valider » in the header (EQ-26).
     expect(screen.queryByRole('button', { name: /^Valider/u })).toBeNull();
     expect(writes).toEqual([]);
     await act(() => vi.advanceTimersByTimeAsync(5_000));
@@ -384,23 +379,15 @@ describe('Équipe › Rapports', () => {
       },
     });
     renderPage();
-    const [theo] = (
-      await screen.findAllByRole('checkbox', { name: /Sélectionner le rapport de Théo/u })
-    ).filter((box) => !box.matches(':disabled'));
-    if (theo === undefined) throw new Error('no box');
-    fireEvent.click(theo);
-    fireEvent.click(screen.getByRole('button', { name: 'Valider (1)' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Sélectionner le rapport de Basile/u }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider le rapport de Théo' }));
     // The second hold sends the first at once.
-    fireEvent.click(screen.getByRole('button', { name: 'Valider (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Valider le rapport de Basile' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     expect(writes).toHaveLength(1);
     // Answered, the first gives back its own row and leaves the second's held.
     expect(screen.getAllByText('En validation')).toHaveLength(1);
-    expect(
-      screen.getByRole('checkbox', { name: /Sélectionner le rapport de Basile/u }).matches(':disabled'),
-    ).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Valider le rapport de Basile' })).toBeNull();
     // Its refusal has its own island, above the second one counting down.
     expect((await screen.findByRole('alert')).textContent).toContain('Le rapport de Théo (');
     expect(screen.getByText(/Validation du rapport dans/u)).toBeTruthy();
@@ -410,9 +397,8 @@ describe('Équipe › Rapports', () => {
     open = Array.from({ length: 101 }, (_, n) => report(n + 1, n % 2));
     answer = validatesAll;
     renderPage();
-    // By their text: over 101 rows, a label or role query has jsdom pair every label with its control (seconds on CI).
-    fireEvent.click(await screen.findByText('Tout sélectionner'));
-    fireEvent.click(screen.getByText('Valider (101)'));
+    // By its text: over 101 rows, a role query takes seconds on CI.
+    fireEvent.click(await screen.findByText('Valider les 101'));
     await act(() => vi.advanceTimersByTimeAsync(5_000));
 
     expect(writes.map((one) => ValidateShiftReportsBodySchema.parse(one.body).reports.length)).toEqual([
@@ -421,15 +407,14 @@ describe('Équipe › Rapports', () => {
     expect((await screen.findByText('101 rapports validés')).closest('[role="status"]')).toBeTruthy();
   });
 
-  it('gives the selection back on « Annuler », with nothing sent', async () => {
+  it('leaves the reports as they were on « Annuler », with nothing sent', async () => {
     renderPage();
-    fireEvent.click(await screen.findByLabelText('Tout sélectionner'));
-    fireEvent.click(screen.getByRole('button', { name: 'Valider (2)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider les deux' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
     await act(() => vi.advanceTimersByTimeAsync(6_000));
 
     expect(writes).toEqual([]);
-    expect(screen.getByRole('button', { name: 'Valider (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Valider les deux' })).toBeTruthy();
   });
 
   it('sends a report back with a word, at once', async () => {
@@ -708,34 +693,41 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     ];
     renderPage();
     // The gap still waiting for Théo is not the agency's yet.
-    await screen.findByText('rapports attendent, dont 2 à décider maintenant');
-    const [late, waits, explained] = [...document.querySelectorAll<HTMLElement>('.rp-review')];
-    if (waits === undefined) throw new Error('No report waiting for its member');
+    await screen.findByText('2 rapports');
+    const list = screen.getByRole('heading', { name: '2 ont un écart' }).closest('section');
+    const [late, explained] = [...(list?.querySelectorAll<HTMLElement>('.rp-row') ?? [])];
+    const waits = document.querySelector<HTMLElement>('details .rp-row');
+    if (late === undefined || explained === undefined || waits === null)
+      throw new Error('three rows expected');
 
-    expect(text(waits)).toContain('Écart +10,00 €');
-    expect(text(waits)).toContain('Reveal a lu 100,00 € pendant le shift.');
+    expect(text(waits)).toContain('Déclaré110,00 €Lu100,00 €');
     expect(text(waits)).toContain(
       'Théo peut corriger ou expliquer l’écart jusqu’à 23 h : la validation attend.',
     );
-    expect(waits.querySelector('input')?.disabled).toBe(true);
-    expect(waits.getAttribute('data-locked')).toBe('true');
+    expect(within(waits).queryByRole('button', { name: /^Accepter/u })).toBeNull();
     // « Renvoyer » stays: the agency may still ask for the right amount.
     expect(within(waits).getByRole('button', { name: 'Renvoyer' })).toBeTruthy();
 
-    expect(text(explained)).toContain('Écart −30,00 €');
+    expect(text(explained)).toContain('Déclaré120,00 €Lu150,00 €');
     expect(text(explained)).toContain('Explication « Un remboursement arrivé après le shift. »');
-    expect(explained?.querySelector('input')?.disabled).toBe(false);
+    expect(within(explained).getByRole('button', { name: /^Accepter/u })).toBeTruthy();
+    expect(text(late)).toContain('Sans explication');
+    // The bars share one scale: 150 € read is the longest of the list.
+    const width = (row: HTMLElement, kind: string): number =>
+      Number.parseFloat(row.querySelector<HTMLElement>(`[data-kind="${kind}"] i`)?.style.width ?? '');
+    expect(width(explained, 'read')).toBe(100);
+    expect(width(explained, 'said')).toBeCloseTo(80);
+    expect(width(late, 'read')).toBeCloseTo(80);
 
-    expect(text(late)).toContain('Délai passé sans explication : à toi de décider.');
-    expect(late?.querySelector('input')?.disabled).toBe(false);
-
-    // A report with a gap is never swept by « Tout valider »: it is ticked by hand, once read.
-    expect(screen.queryByRole('button', { name: /^Tout valider/u })).toBeNull();
-    fireEvent.click(screen.getByLabelText('Tout sélectionner'));
-    expect(screen.getByRole('button', { name: 'Valider (2)' })).toBeTruthy();
+    // A gap is accepted by itself, once read: nothing sweeps it, and the page has no neon.
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(0);
+    answer = validatesAll;
+    fireEvent.click(within(explained).getByRole('button', { name: /^Accepter/u }));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(writes.map((one) => one.body)).toEqual([{ reports: [{ id: id(302), version: 1 }] }]);
   });
 
-  it('counts in « Tout valider » the reports without a gap only', async () => {
+  it('validates in one touch the reports without a gap only', async () => {
     open = [
       report(1, 0),
       report(2, 1, {
@@ -744,8 +736,13 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
       }),
       report(3, 2),
     ];
+    answer = validatesAll;
     renderPage();
-    expect(await screen.findByRole('button', { name: 'Tout valider (2)' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider les deux' }));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(writes.map((one) => one.body)).toEqual([
+      { reports: [3, 1].map((n) => ({ id: id(300 + n), version: 1 })) },
+    ]);
   });
 
   it('says once when no sale of the platform is read yet: every report waits for a hand (recette EQP-05)', async () => {
@@ -766,11 +763,11 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     ];
     renderPage();
     // The matching one validates by itself: not the agency's to decide.
-    await screen.findByText('rapports attendent, dont 2 à décider maintenant');
-    const [unlinked, matching, provisional] = [...document.querySelectorAll('.rp-review')];
+    await screen.findByText('2 rapports');
+    const [unlinked, provisional] = [...document.querySelectorAll('.rp-row')];
+    const matching = document.querySelector('details .rp-row');
     // Some are read: the line saying none is would be wrong.
     expect(screen.queryByText(/ne sont pas encore lues/u)).toBeNull();
-    expect(text(matching)).toContain('Conforme');
     expect(text(matching)).toContain(
       'Reveal a lu 110,00 € pendant le shift : le rapport se valide tout seul dans les cinq minutes.',
     );
@@ -783,11 +780,10 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
       screen.getByText('1 membre n’est pas relié à Reveal : ses rapports ne sont pas comparés.'),
     ).toBeTruthy();
     // Nothing the comparison cannot say holds a validation back.
-    fireEvent.click(screen.getByLabelText('Tout sélectionner'));
-    expect(screen.getByRole('button', { name: 'Valider (3)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Valider les deux' })).toBeTruthy();
   });
 
-  it('says once who is not linked to Reveal, names the total declared, and offers « Tout valider » (GES-25)', async () => {
+  it('says once who is not linked to Reveal, and validates them all the same (GES-25)', async () => {
     revealOpen = true;
     const unlinked = { check: { state: 'unavailable', reason: 'chatter_unlinked' } };
     open = [report(1, 0, unlinked), report(2, 1, unlinked), report(3, 2, unlinked), report(4, 3)];
@@ -796,35 +792,15 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     const line = await screen.findByText(
       '2 membres ne sont pas reliés à Reveal : leurs rapports ne sont pas comparés.',
     );
-    expect(document.querySelectorAll('.rp-validate__unlinked')).toHaveLength(1);
+    expect(document.querySelectorAll('.rp-group__unlinked')).toHaveLength(1);
     const link = await within(line.parentElement ?? document.body).findByRole('link', { name: 'Relier' });
     expect(link.getAttribute('href')).toBe('/equipe/reveal');
-    for (const row of document.querySelectorAll('.rp-review')) expect(text(row)).not.toContain('relié');
-    // 110 + 120 + 130 + 140 €, said for what it is.
-    expect(text(document.querySelector('.rp-validate__sum'))).toBe('500,00 € déclarés');
-
-    // « Tout valider » waits after the list, secondary: never a neon before anything is read (audit UX P5).
-    const all = screen.getByRole('button', { name: 'Tout valider (4)' });
-    expect(all.classList.contains('nv-btn--neon')).toBe(false);
-    expect(all.closest('.rp-validate__all')).not.toBeNull();
-    expect(document.querySelector('.nv-page-header, header')?.contains(all) ?? false).toBe(false);
-    const rows = document.querySelectorAll('.rp-review');
-    const last = rows[rows.length - 1];
-    expect(
-      last === undefined ? 0 : last.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    // Once some are ticked, « Valider (N) » at the foot takes over: still one neon.
-    fireEvent.click(screen.getByLabelText('Tout sélectionner'));
-    expect(screen.queryByRole('button', { name: /^Tout valider/u })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Valider (4)' })).toBeTruthy();
-    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('checkbox', { name: /^Tout sélectionner/u }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tout valider (4)' }));
+    for (const row of document.querySelectorAll('.rp-row')) expect(text(row)).not.toContain('relié');
+    fireEvent.click(screen.getByRole('button', { name: 'Valider les 4' }));
     expect(await screen.findByText(/Validation de 4 rapports dans 5\ss/u)).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(writes.map((one) => one.body)).toEqual([
-      { reports: [1, 2, 3, 4].map((n) => ({ id: id(300 + n), version: 1 })) },
+      { reports: [4, 3, 1, 2].map((n) => ({ id: id(300 + n), version: 1 })) },
     ]);
   });
 

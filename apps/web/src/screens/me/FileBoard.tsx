@@ -15,16 +15,17 @@ import {
   UploadDialog,
   type FileReader,
 } from './FileParts';
+import { FileState } from './FileState';
 import { OwnerIdentityTools, RegimePanel } from './OwnerTools';
 import { ProfileDialog } from './ProfileDialog';
 
 import { useBillingRegimes, useContractorFile, useContractTexts } from '@/contractors/api';
-import { regimeInForce, type TextStanding } from '@/contractors/model';
+import { fileNeeds, regimeInForce, type TextStanding } from '@/contractors/model';
 import '@/payroll/pay.css';
 import { useSchedulingSettings } from '@/reports/api';
 import '@/reports/reports.css';
 import '@/scheduling/scheduling.css';
-import { Empty, Loading, Unreachable } from '@/screens/pay/parts';
+import { Loading, Unreachable } from '@/screens/pay/parts';
 import '@/screens/team/team.css';
 import { Panel } from '@/shell/layout';
 
@@ -83,44 +84,43 @@ export function FileBoard({
 
   return (
     <>
-      <Panel
-        className="nv-enter"
-        eyebrow="Identité"
-        title={reader.self ? 'Ton dossier' : 'Son dossier'}
-        actions={
-          reader.self && data.profile !== null ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
+      {texts.data === undefined || (inForce !== null && regimes.data === undefined) ? null : (
+        <FileState needs={fileNeeds(data, regime, texts.data.texts)} self={reader.self} />
+      )}
+      {data.profile === null && !reader.self ? null : (
+        <Panel
+          id="dossier-identity"
+          className="nv-enter"
+          title="Identité"
+          actions={
+            reader.self && data.profile !== null ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft nv-btn--sm"
+                onClick={() => {
+                  setOpened({ kind: 'profile' });
+                }}
+              >
+                Modifier
+              </button>
+            ) : undefined
+          }
+        >
+          {data.profile === null ? (
+            <ProfileMissing
+              onFill={() => {
                 setOpened({ kind: 'profile' });
               }}
-            >
-              Modifier
-            </button>
-          ) : undefined
-        }
-      >
-        {data.profile === null ? (
-          <ProfileMissing
-            self={reader.self}
-            name={name}
-            onFill={() => {
-              setOpened({ kind: 'profile' });
-            }}
-          />
-        ) : (
-          <IdentityFacts file={data} reader={reader} timeZone={timeZone} />
-        )}
-        {reader.self ? null : <OwnerIdentityTools file={data} name={name} checks={reader.checks} />}
-      </Panel>
+            />
+          ) : (
+            <IdentityFacts file={data} reader={reader} timeZone={timeZone} />
+          )}
+          {reader.self ? null : <OwnerIdentityTools file={data} name={name} checks={reader.checks} />}
+        </Panel>
+      )}
       {reader.self ? null : <RegimePanel file={data} regimes={regimes} name={name} checks={reader.checks} />}
       {texts.data === undefined ? (
-        <Panel
-          className="nv-enter"
-          eyebrow="Contrat et mandat"
-          title={reader.self ? 'Tes textes' : 'Ses textes'}
-        >
+        <Panel className="nv-enter" title="Contrat et mandat">
           {texts.isError ? (
             <Unreachable
               what="la liste des textes"
@@ -144,7 +144,7 @@ export function FileBoard({
         />
       )}
       {inForce !== null && regimes.data === undefined ? (
-        <Panel className="nv-enter" eyebrow="Pièces" title={reader.self ? 'Tes pièces' : 'Ses pièces'}>
+        <Panel className="nv-enter" title="Pièces">
           {regimes.isError ? (
             <Unreachable
               what="la liste des régimes"
@@ -156,7 +156,7 @@ export function FileBoard({
             <Loading rows={2} />
           )}
         </Panel>
-      ) : (
+      ) : inForce === null && !reader.self ? null : (
         <DocumentsPanel
           file={data}
           regime={regime}
@@ -182,29 +182,14 @@ export function FileBoard({
   );
 }
 
-function ProfileMissing({
-  self,
-  name,
-  onFill,
-}: {
-  self: boolean;
-  name: string;
-  onFill: () => void;
-}): JSX.Element {
+/** His own file, still empty: one sentence, and the way to fill it. */
+function ProfileMissing({ onFill }: { onFill: () => void }): JSX.Element {
   return (
     <div className="rp-sec">
-      <Empty
-        icon="document"
-        whisper={self ? 'Ton dossier est vide.' : `${name} n’a pas encore rempli son dossier.`}
-        text={
-          self ? 'Sans lui, aucune facture ne part en ton nom.' : 'Il le remplit depuis son espace, dans Moi.'
-        }
-      />
-      {self ? (
-        <button type="button" className="nv-btn nv-btn--soft cf-fill" onClick={onFill}>
-          Remplir mon dossier
-        </button>
-      ) : null}
+      <p className="py-quiet">Ton nom, ton adresse et tes numéros, tels que tes factures les imprimeront.</p>
+      <button type="button" className="nv-btn nv-btn--neon cf-fill" onClick={onFill}>
+        Remplir mon dossier
+      </button>
     </div>
   );
 }

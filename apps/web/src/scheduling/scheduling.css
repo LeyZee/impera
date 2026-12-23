@@ -585,7 +585,7 @@ button.sc-duty__one:active {
 }
 /* Below a full desk the name wants the width more than its picture does. */
 @media (min-width: 821px) and (max-width: 1279px) {
-  .sc-grid__row--scale > .sc-grid__account > .nv-avatar {
+  .sc-grid__row--scale > .sc-grid__account > .avatar {
     display: none;
   }
 }

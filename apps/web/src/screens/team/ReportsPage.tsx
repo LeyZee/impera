@@ -38,8 +38,6 @@ import {
   READ_AGAIN,
   REPORT_ERRORS,
   signedAmountText,
-  toDecideText,
-  waitingSplit,
   toneOf,
   withoutPayEffect,
   lateFor,
@@ -51,15 +49,17 @@ import {
 import { useReopening, type ReportDraft } from '@/reports/reopen';
 import { SampleQueuePanel } from '@/review/WeeklySample';
 import '@/reports/reports.css';
-import { accountLine, platformName, swapShiftLine } from '@/scheduling/model';
+import { platformName, swapShiftLine } from '@/scheduling/model';
 import '@/scheduling/scheduling.css';
 import { clockAt, dayMonth, dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { PeriodArrows, PeriodHeading } from '@/screens/pay/parts';
 import { useTeamImportCounts } from '@/settings/sales-feed/api';
+import { Avatar } from '@/shell/Avatar';
+import { Answer, Shares } from '@/shell/answer/Answer';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
-import { Empty, Failure } from '@/shell/states';
+import { Failure } from '@/shell/states';
 
 /** The correction panel the agency opens on a validated report, for its shift. */
 interface Correcting {
@@ -135,7 +135,6 @@ export function ReportsPage({
     },
   };
   const ofPeriod = useReports(period, period !== null);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const [correcting, setCorrecting] = useState<Correcting | null>(null);
   useReopening('/equipe/rapports', (what) => {
@@ -147,18 +146,14 @@ export function ReportsPage({
   const refresh = useRefreshReports();
 
   const waiting = (open.data?.reports ?? []).filter((one) => one.status === 'submitted');
-  // A gap with the platform waits for its member (ADR 0073 § 5): out of the selection until it is answered.
-  // What the reader may validate now: his to review, not held, its gap no longer waiting for its member.
-  const reviewable = waiting.filter((one) => one.canReview && !held.has(one.id) && !gapWaits(one, now));
-  const chosen = reviewable.filter((one) => selected.has(one.id));
-  // « Tout valider » never takes a report whose check found a gap: those are read and ticked one by one (relecture
-  // Équipe of #858).
-  const plain = reviewable.filter((one) => !hasGap(one));
+  // What one touch validates: the reports to decide with no gap, never one whose check found a gap, which is read
+  // and accepted by itself (relecture Équipe of #858).
+  const plain = waiting.filter((one) => awaitsDecision(one, now) && !hasGap(one) && !held.has(one.id));
   // Reveal's team opens to the owner and an active manager (ADR 0076): « Relier » leads there only for them.
   const canLink = useTeamImportCounts('reveal').data !== undefined;
 
-  /** Validates `picked`, held five seconds; « Annuler » gives back the selection there was (`before`). */
-  const validate = (picked: readonly ShiftReport[], before: ReadonlySet<string>): void => {
+  /** Validates `picked`, held five seconds; « Annuler » leaves them as they were. */
+  const validate = (picked: readonly ShiftReport[]): void => {
     if (picked.length === 0) return;
     const batch = picked.map((one) => ({ id: one.id, version: one.version }));
     const ids: ReadonlySet<string> = new Set(batch.map((one) => one.id));
@@ -169,7 +164,6 @@ export function ReportsPage({
     const whose = whoseOf(picked, namesOf(open.data), zone);
     // Held with any validation still held or on its way; released alone, whatever the others do.
     setHeld((before) => new Set([...before, ...ids]));
-    setSelected(new Set());
     const release = (): void => {
       setHeld((before) => new Set([...before].filter((one) => !ids.has(one))));
     };
@@ -177,10 +171,7 @@ export function ReportsPage({
       {
         title: count === 1 ? 'Validation du rapport' : `Validation de ${String(count)} rapports`,
         text: sums,
-        onCancel: () => {
-          release();
-          setSelected(before);
-        },
+        onCancel: release,
       },
       async (): Promise<HoldResult> => {
         const { results, stopped } = await validateInBatches(batch);
@@ -226,12 +217,7 @@ export function ReportsPage({
   const down = open.isError && (ofPeriod.isError || settings.isError);
   return (
     <Page>
-      <PageHeader
-        eyebrow="Équipe"
-        title={screenLabel('/equipe/rapports')}
-        lead="Valide-les en lot, ou renvoie-en un avec un mot."
-        tabs={<TeamNav />}
-      />
+      <PageHeader eyebrow="Équipe" title={screenLabel('/equipe/rapports')} tabs={<TeamNav />} />
       {down ? (
         <Failure
           onRetry={() => {
@@ -245,7 +231,7 @@ export function ReportsPage({
         {/* The incidents of the mini feedback still open, before anything else (trous béants n° 1). */}
         <IncidentsCard zone={zone} />
         {/* The week's samples waiting for the owner's go (ADR 0170 § 33): his alone, right after the urgency. */}
-        {owner ? <SampleQueuePanel zone={zone} neon={chosen.length === 0} /> : null}
+        {owner ? <SampleQueuePanel zone={zone} neon={plain.length === 0} /> : null}
         <ToValidate
           list={open.data}
           isError={open.isError}
@@ -255,8 +241,6 @@ export function ReportsPage({
           }}
           waiting={waiting}
           held={held}
-          selected={selected}
-          chosen={chosen.length}
           late={recent === null ? null : lateLines(recent, now)}
           lateNames={recent}
           lateError={previousList.isError || currentList.isError}
@@ -272,14 +256,7 @@ export function ReportsPage({
           zone={zone}
           nudging={nudging}
           canLink={canLink}
-          onSelect={setSelected}
-          onValidate={() => {
-            validate(chosen, new Set(chosen.map((one) => one.id)));
-          }}
-          plain={plain.length}
-          onValidateAll={() => {
-            validate(plain, new Set());
-          }}
+          onValidate={validate}
         />
         <PeriodPanel
           period={period}
@@ -383,8 +360,6 @@ function ToValidate({
   onRetry,
   waiting,
   held,
-  selected,
-  chosen,
   late,
   lateNames,
   lateError,
@@ -395,10 +370,7 @@ function ToValidate({
   zone,
   nudging,
   canLink,
-  onSelect,
   onValidate,
-  plain,
-  onValidateAll,
 }: {
   list: ShiftReportList | undefined;
   isError: boolean;
@@ -406,11 +378,8 @@ function ToValidate({
   quiet: boolean;
   onRetry: () => void;
   waiting: readonly ShiftReport[];
-  /** Reports whose validation is held: shown dimmed, out of the selection, until it is sent or taken back. */
+  /** Reports whose validation is held: shown dimmed, in their place, until it is sent or taken back. */
   held: ReadonlySet<string>;
-  selected: ReadonlySet<string>;
-  /** How many of the selection can be validated now. */
-  chosen: number;
   /** The shifts over without a report, the oldest first; `null` while they are not read. */
   late: readonly ShiftLine[] | null;
   /** The list the late shifts come from, for their names. */
@@ -426,17 +395,12 @@ function ToValidate({
   nudging: Nudging;
   /** The reader may open Équipe › Comptes Reveal, where a member is linked to his platform account. */
   canLink: boolean;
-  onSelect: (next: ReadonlySet<string>) => void;
-  onValidate: () => void;
-  /** How many of the reviewable reports have no gap: what « Tout valider » would take. */
-  plain: number;
-  onValidateAll: () => void;
+  onValidate: (picked: readonly ShiftReport[]) => void;
 }): JSX.Element | null {
-  const id = useId();
   if (isError) {
     if (quiet) return null;
     return (
-      <Panel className="rp-validate" eyebrow="À valider">
+      <Panel eyebrow="À décider">
         <div className="rp-sec">
           <Failure inline onRetry={onRetry} />
         </div>
@@ -445,7 +409,7 @@ function ToValidate({
   }
   if (list === undefined) {
     return (
-      <Panel className="rp-validate">
+      <Panel>
         <div className="sc-skeleton" aria-hidden="true">
           <i />
           <i />
@@ -455,20 +419,16 @@ function ToValidate({
     );
   }
   const names = namesOf(list);
-  const reviewable = waiting.filter((one) => one.canReview && !held.has(one.id) && !gapWaits(one, now));
-  const all = reviewable.length > 0 && reviewable.every((one) => selected.has(one.id));
-  const sums = periodSums(waiting);
-  // What the tab counts (ADR 0073): said here too when some of the waiting reports are not the reader's to decide yet
-  // (a gap waiting for its member, a report the automatic check will validate).
-  const toDecide = waiting.filter((one) => awaitsDecision(one, now)).length;
-  const decideLine =
-    waiting.length === 0 || toDecide === waiting.length
-      ? ''
-      : toDecide === 0
-        ? ', aucun à décider maintenant'
-        : `, dont ${toDecideText(toDecide)}`;
-  // Why the numbers of the page differ, said once under them (recette MAN-09).
-  const split = waitingSplit(waiting, held, now);
+  // What the tab counts (ADR 0073), cut in two: those one touch validates, and the gaps read one by one. The rest
+  // waits for someone else: its member, another of the agency, or the check that validates it by itself.
+  const ordered = waiting.toSorted((a, b) =>
+    (names.shifts.get(a.shiftId)?.startsAt ?? '').localeCompare(names.shifts.get(b.shiftId)?.startsAt ?? ''),
+  );
+  const mine = ordered.filter((one) => awaitsDecision(one, now));
+  const gaps = mine.filter(hasGap);
+  const plain = mine.filter((one) => !hasGap(one));
+  const others = ordered.filter((one) => !awaitsDecision(one, now));
+  const free = plain.filter((one) => !held.has(one.id));
   // No waiting report is compared with the platform's sales (no key yet, ADR 0073 § 7): said once, so that nobody
   // waits for a validation by itself that cannot come (recette EQP-05, « ok ligne-aucune-vente »).
   const reports = waiting.filter((one) => one.correctsId === null);
@@ -477,142 +437,156 @@ function ToValidate({
   // never on each of their lines (recette visuelle 16/11, GES-25).
   const unlinked = unlinkedLines(waiting, names);
   const sentBack = list.reports.filter((one) => one.status === 'rejected');
-  const ordered = waiting.toSorted((a, b) =>
-    (names.shifts.get(a.shiftId)?.startsAt ?? '').localeCompare(names.shifts.get(b.shiftId)?.startsAt ?? ''),
+  // One scale for every gap, so that the bars compare from a row to the next.
+  const most = Math.max(
+    1,
+    ...gaps.flatMap((one) => [
+      one.amount.amountMinor,
+      one.check?.state === 'complete' ? one.check.readMinor : 0,
+    ]),
+  );
+  const row = (report: ShiftReport, index: number): JSX.Element => (
+    <Review
+      key={report.id}
+      report={report}
+      index={index}
+      names={names}
+      zone={zone}
+      now={now}
+      held={held.has(report.id)}
+      most={most}
+      onAccept={() => {
+        onValidate([report]);
+      }}
+    />
   );
 
   return (
-    <Panel className="rp-validate nv-enter" eyebrow="À valider">
-      <div className="rp-sec">
-        {waiting.length === 0 ? null : (
-          <div className="rp-validate__top">
-            <p className="rp-validate__count">
-              <span className="rp-validate__num nv-num">{waiting.length}</span>
-              <span className="rp-validate__what">
-                {waiting.length === 0
-                  ? 'Rien à valider'
-                  : `${waiting.length === 1 ? 'rapport attend' : 'rapports attendent'}${decideLine}`}
-              </span>
+    <>
+      <Answer
+        label="À décider"
+        value={
+          mine.length === 0 ? 'Rien' : `${String(mine.length)} ${mine.length === 1 ? 'rapport' : 'rapports'}`
+        }
+        beside={
+          mine.length === 0 ? null : (
+            <Shares
+              label="Rapports à décider"
+              parts={[
+                { key: 'gap', label: 'Avec un écart', value: gaps.length, colour: 'var(--nv-ink)' },
+                { key: 'plain', label: 'Sans écart', value: plain.length, colour: 'var(--nv-mean-team)' },
+              ]}
+            />
+          )
+        }
+      >
+        {waiting.length === 0 ? 'Un rapport arrive ici à la fin de chaque shift.' : null}
+      </Answer>
+
+      {plain.length === 0 ? null : (
+        <Panel
+          className="rp-group nv-enter"
+          title={`${String(plain.length)} sans écart`}
+          actions={
+            free.length === 0 ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  onValidate(free);
+                }}
+              >
+                {free.length === 1
+                  ? 'Valider'
+                  : free.length === 2
+                    ? 'Valider les deux'
+                    : `Valider les ${String(free.length)}`}
+              </button>
+            )
+          }
+        >
+          {unread ? (
+            <p className="rp-group__text">
+              Les ventes de Reveal ne sont pas encore lues : rien n’est validé sans toi.
             </p>
-            {sums.length === 0 ? null : (
-              <p className="rp-validate__sum nv-num">
-                {sums.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' · ')} déclarés
-              </p>
-            )}
-          </div>
-        )}
-        {split === null ? null : <p className="rp-validate__split nv-num">{split}</p>}
-        {unread ? (
-          <p className="rp-validate__unread">
-            Les ventes de Reveal ne sont pas encore lues : rien n’est validé sans toi.
+          ) : null}
+          {unlinked.map((line) => (
+            <div key={line.platform} className="sc-inline-warn rp-group__unlinked">
+              <p className="rp-group__text">{line.text}</p>
+              {canLink ? (
+                <Link to="/equipe/reveal" className="nv-btn nv-btn--plain nv-btn--sm">
+                  Relier
+                </Link>
+              ) : null}
+            </div>
+          ))}
+          <ul className="rp-reviews">{plain.map(row)}</ul>
+        </Panel>
+      )}
+
+      {gaps.length === 0 ? null : (
+        <Panel
+          className="rp-group nv-enter"
+          title={gaps.length === 1 ? '1 a un écart' : `${String(gaps.length)} ont un écart`}
+        >
+          <p className="rp-group__text">
+            Le délai pour s’expliquer est passé, ou l’explication est là : accepter retient le montant
+            déclaré, renvoyer demande une correction.
           </p>
-        ) : null}
-        {unlinked.map((line) => (
-          <div key={line.platform} className="sc-inline-warn rp-validate__unlinked">
-            <p className="rp-validate__unread">{line.text}</p>
-            {canLink ? (
-              <Link to="/equipe/reveal" className="nv-btn nv-btn--plain nv-btn--sm">
-                Relier
-              </Link>
-            ) : null}
-          </div>
-        ))}
+          <ul className="rp-reviews">{gaps.map(row)}</ul>
+        </Panel>
+      )}
 
-        {lateError ? (
-          <div className="sc-inline-warn nv-swap">
-            <p className="tm-warn">Les shifts sans rapport n’ont pas pu être lus.</p>
-            <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onLateRetry}>
-              Réessayer
-            </button>
-          </div>
-        ) : late === null || lateNames === null || late.length === 0 ? null : (
+      {lateError || membersError ? (
+        <Panel className="rp-group">
+          {lateError ? (
+            <div className="sc-inline-warn nv-swap">
+              <p className="tm-warn">Les shifts sans rapport n’ont pas pu être lus.</p>
+              <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onLateRetry}>
+                Réessayer
+              </button>
+            </div>
+          ) : null}
+          {membersError ? (
+            <div className="sc-inline-warn nv-swap">
+              <p className="tm-warn">
+                Les fiches des membres n’ont pas pu être lues : « Relancer » attend leurs heures.
+              </p>
+              <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onMembersRetry}>
+                Réessayer
+              </button>
+            </div>
+          ) : null}
+        </Panel>
+      ) : null}
+      {lateError || late === null || lateNames === null || late.length === 0 ? null : (
+        <Panel className="rp-group rp-group--fold">
           <Late lines={late} list={lateNames} now={now} zone={zone} nudging={nudging} />
-        )}
-        {membersError ? (
-          <div className="sc-inline-warn nv-swap">
-            <p className="tm-warn">
-              Les fiches des membres n’ont pas pu être lues : « Relancer » attend leurs heures.
-            </p>
-            <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onMembersRetry}>
-              Réessayer
-            </button>
-          </div>
-        ) : null}
-
-        {waiting.length === 0 ? (
-          <Empty title="Rien à valider.">Un rapport arrive ici à la fin de chaque shift.</Empty>
-        ) : (
-          <>
-            {reviewable.length === 0 ? null : (
-              <label className="rp-all" htmlFor={`${id}-all`}>
-                <input
-                  id={`${id}-all`}
-                  type="checkbox"
-                  className="nv-check"
-                  checked={all}
-                  onChange={() => {
-                    onSelect(all ? new Set() : new Set(reviewable.map((one) => one.id)));
-                  }}
-                />
-                Tout sélectionner
-                <span className="rp-all__count nv-num">
-                  {selected.size === 0
-                    ? ''
-                    : `${String(reviewable.filter((one) => selected.has(one.id)).length)} sur ${String(reviewable.length)}`}
-                </span>
-              </label>
-            )}
-            <ul className="rp-reviews">
-              {ordered.map((report, index) => (
-                <Review
-                  key={report.id}
-                  report={report}
-                  index={index}
-                  names={names}
-                  zone={zone}
-                  now={now}
-                  held={held.has(report.id)}
-                  checked={selected.has(report.id)}
-                  onCheck={(on) => {
-                    const next = new Set(selected);
-                    if (on) next.add(report.id);
-                    else next.delete(report.id);
-                    onSelect(next);
-                  }}
-                />
-              ))}
-            </ul>
-            {/* « Tout valider » comes after the list it sweeps, secondary, never as the page's first word: reading
-                comes first (audit UX du 06/12, P5). A report with a gap is never in it. */}
-            {chosen > 0 || plain === 0 ? null : (
-              <div className="rp-validate__all">
-                <span className="rp-validate__chosen nv-num">
-                  {plain === 1 ? '1 rapport sans écart' : `${String(plain)} rapports sans écart`}
-                </span>
-                <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onValidateAll}>
-                  Tout valider ({plain})
-                </button>
-              </div>
-            )}
-            {/* Only with a choice, at the foot of the list it validates, and kept in sight while it scrolls (EQ-26). */}
-            {chosen === 0 ? null : (
-              <div className="rp-validate__bar nv-glass nv-swap">
-                <span className="rp-validate__chosen nv-num">
-                  {chosen === 1 ? '1 rapport choisi' : `${String(chosen)} rapports choisis`}
-                </span>
-                <button type="button" className="nv-btn nv-btn--neon" onClick={onValidate}>
-                  Valider ({chosen})
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {sentBack.length === 0 ? null : (
-          <details className="nv-disclosure rp-mine__all">
+        </Panel>
+      )}
+      {others.length === 0 ? null : (
+        <Panel className="rp-group rp-group--fold">
+          <details className="nv-disclosure nv-disclosure--flush">
             <summary>
-              <span className="nv-disclosure__title">Renvoyés aux membres</span>
-              <span className="nv-disclosure__sum">{sentBack.length} en attente d’un nouvel envoi</span>
+              <span className="nv-disclosure__title">
+                {others.length === 1
+                  ? '1 rapport n’attend rien de toi'
+                  : `${String(others.length)} rapports n’attendent rien de toi`}
+              </span>
+            </summary>
+            <ul className="nv-disclosure__body rp-reviews">{others.map(row)}</ul>
+          </details>
+        </Panel>
+      )}
+      {sentBack.length === 0 ? null : (
+        <Panel className="rp-group rp-group--fold">
+          <details className="nv-disclosure nv-disclosure--flush">
+            <summary>
+              <span className="nv-disclosure__title">
+                {sentBack.length === 1
+                  ? '1 rapport renvoyé à son membre'
+                  : `${String(sentBack.length)} rapports renvoyés à leur membre`}
+              </span>
             </summary>
             <ul className="nv-disclosure__body rp-lines">
               {sentBack.map((report) => {
@@ -640,13 +614,13 @@ function ToValidate({
               })}
             </ul>
           </details>
-        )}
-      </div>
-    </Panel>
+        </Panel>
+      )}
+    </>
   );
 }
 
-/** One report to validate: who, on what and when; what it says; its amount; and « Renvoyer » with a word. */
+/** One report: who, on what and when, what it says; its amount, against what was read when the two differ. */
 function Review({
   report,
   index,
@@ -654,8 +628,8 @@ function Review({
   zone,
   now,
   held,
-  checked,
-  onCheck,
+  most,
+  onAccept,
 }: {
   report: ShiftReport;
   index: number;
@@ -663,108 +637,117 @@ function Review({
   zone: string;
   now: Date;
   held: boolean;
-  checked: boolean;
-  onCheck: (on: boolean) => void;
+  /** The largest amount of the gaps, declared or read: where a full bar stands. */
+  most: number;
+  onAccept: () => void;
 }): JSX.Element {
-  const id = useId();
   const [refusing, setRefusing] = useState(false);
   const member = names.members.get(report.memberId);
+  const name = member?.displayName ?? 'Un membre';
   const account = names.accounts.get(report.platformAccountId);
   const shift = names.shifts.get(report.shiftId);
+  const platform = account === undefined ? 'la plateforme' : platformName(account.platform);
   const correction = report.correctsId !== null;
   // Its gap with the platform waits for its member: no validation before (ADR 0073 § 5), « Renvoyer » stays.
   const waits = gapWaits(report, now);
-  const free = report.canReview && !waits;
+  const { check } = report;
+  const gap = check?.state === 'complete' && check.verdict === 'gap' ? check : null;
+  const { currency } = report.amount;
 
   return (
     <li
-      className="rp-review nv-enter"
+      className="rp-row nv-enter"
       style={{ '--nv-i': Math.min(index, 8) }}
-      data-checked={checked ? 'true' : undefined}
       data-held={held ? 'true' : undefined}
       aria-busy={held}
-      data-locked={free ? undefined : 'true'}
     >
-      <label className="rp-review__pick" htmlFor={`${id}-pick`}>
-        <input
-          id={`${id}-pick`}
-          type="checkbox"
-          className="nv-check"
-          checked={(checked && free) || held}
-          disabled={!free || held}
-          aria-label={`Sélectionner le rapport de ${member?.displayName ?? 'ce membre'}`}
-          onChange={(event) => {
-            onCheck(event.target.checked);
-          }}
-        />
-      </label>
-      <div className="rp-review__main">
-        <p className="rp-review__who">
-          <Swatch member={member} />
-          {member?.displayName ?? 'Un membre'}
+      <Avatar kind="chatter" name={name} tint={null} size={36} />
+      <div className="rp-row__main">
+        <p className="rp-row__who">
+          {name}
           {correction ? (
             <span className="rp-chip rp-chip--neutral">
               {report.byAgency ? 'Correction de l’agence' : 'Correction'}
             </span>
           ) : null}
-          {report.check?.state === 'complete' ? (
-            report.check.verdict === 'gap' ? (
-              <span className="rp-chip rp-chip--warn">
-                Écart{' '}
-                <span className="nv-num">
-                  {signedAmountText(report.check.gapMinor, report.amount.currency)}
-                </span>
-              </span>
-            ) : (
-              <span className="rp-chip rp-chip--ok">Conforme</span>
-            )
-          ) : null}
         </p>
-        <p className="rp-review__where nv-num">
-          {account === undefined ? null : `${account.creatorName} · ${accountLine(account)} · `}
-          {shift === undefined ? null : swapShiftLine(shift.startsAt, shift.endsAt, undefined, zone)}
+        <p className="rp-row__where nv-num">
+          {shift === undefined
+            ? account?.creatorName
+            : swapShiftLine(shift.startsAt, shift.endsAt, account?.creatorName, zone)}
         </p>
-        {report.comment === null ? null : <p className="rp-review__quote">« {report.comment} »</p>}
+        {report.comment === null ? null : <p className="rp-row__quote">« {report.comment} »</p>}
         {report.incident === null ? null : (
           <p className="rp-review__incident">
             <span className="rp-review__flag">Incident</span> {report.incident}
           </p>
         )}
-        {/* After its member's words, what the platform read: the figure, the explanation, until when it waits. */}
         <ReviewCheck
           report={report}
-          platform={account === undefined ? 'la plateforme' : platformName(account.platform)}
+          platform={platform}
           memberName={member?.displayName ?? 'Son membre'}
           waits={waits}
           today={dayOf(now, zone)}
           zone={zone}
         />
         {report.canReview ? null : (
-          <p className="rp-review__locked">
+          <p className="rp-row__quiet">
             {correction && report.byAgency
               ? 'Ta correction : un autre membre de l’agence la valide.'
               : 'Ton propre shift : un autre membre de l’agence le valide.'}
           </p>
         )}
       </div>
-      <div className="rp-review__side">
-        <span className="rp-review__amount nv-num">
+      {gap === null ? (
+        <span className="rp-row__amount nv-num">
           {correction
-            ? signedAmountText(report.amount.amountMinor, report.amount.currency)
-            : amountText(report.amount.amountMinor, report.amount.currency)}
+            ? signedAmountText(report.amount.amountMinor, currency)
+            : amountText(report.amount.amountMinor, currency)}
         </span>
+      ) : (
+        <dl className="rp-gap">
+          {[
+            { key: 'said', label: 'Déclaré', minor: report.amount.amountMinor },
+            { key: 'read', label: 'Lu', minor: gap.readMinor },
+          ].map((one) => (
+            <div key={one.key} className="rp-gap__line" data-kind={one.key}>
+              <dt>{one.label}</dt>
+              <dd className="nv-num">
+                <i
+                  style={{ width: `${String((Math.max(0, one.minor) / most) * 100)}%` }}
+                  aria-hidden="true"
+                />
+                {amountText(one.minor, currency)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="rp-row__acts">
         {held ? (
-          <span className="rp-review__held">En validation</span>
+          <span className="rp-row__quiet">En validation</span>
         ) : report.canReview && !refusing ? (
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            onClick={() => {
-              setRefusing(true);
-            }}
-          >
-            Renvoyer
-          </button>
+          <>
+            {waits ? null : (
+              <button
+                type="button"
+                className={`nv-btn nv-btn--sm ${gap === null ? 'nv-btn--plain' : 'nv-btn--soft'}`}
+                aria-label={`${gap === null ? 'Valider' : 'Accepter'} le rapport de ${name}`}
+                onClick={onAccept}
+              >
+                {gap === null ? 'Valider' : 'Accepter'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm"
+              onClick={() => {
+                setRefusing(true);
+              }}
+            >
+              Renvoyer
+            </button>
+          </>
         ) : null}
       </div>
       {refusing ? (
@@ -806,40 +789,37 @@ function ReviewCheck({
   // Said once above the list for all his reports (GES-25).
   if (check.state === 'unavailable' && check.reason === 'chatter_unlinked') return null;
   if (check.state === 'unavailable') {
-    return <p className="rp-review__check">{uncheckedText(check.reason, platform, true)}</p>;
+    return <p className="rp-row__quiet">{uncheckedText(check.reason, platform, true)}</p>;
   }
   const read = <span className="nv-num">{amountText(check.readMinor, currency)}</span>;
   if (check.state === 'provisional') {
     return (
-      <p className="rp-review__check">
+      <p className="rp-row__quiet">
         {platform} a lu {read} pour l’instant : la comparaison se fait un quart d’heure après la fin du shift.
       </p>
     );
   }
   if (check.verdict === 'within') {
     return (
-      <p className="rp-review__check">
+      <p className="rp-row__quiet">
         {platform} a lu {read} pendant le shift : le rapport se valide tout seul dans les cinq minutes.
       </p>
     );
   }
   return (
     <>
-      <p className="rp-review__check">
-        {platform} a lu {read} pendant le shift.
-      </p>
       {report.explanation === null ? null : (
         <p className="rp-review__explain">
           <span className="rp-review__label">Explication</span> « {report.explanation} »
         </p>
       )}
       {waits && check.explainBy !== null ? (
-        <p className="rp-review__wait">
+        <p className="rp-row__quiet">
           {memberName} peut corriger ou expliquer l’écart {untilWhen(check.explainBy, today, zone)} : la
           validation attend.
         </p>
       ) : report.explanation === null ? (
-        <p className="rp-review__wait">Délai passé sans explication : à toi de décider.</p>
+        <p className="rp-row__quiet">Sans explication</p>
       ) : null}
     </>
   );
@@ -1147,7 +1127,7 @@ function MemberPeriod({
             </span>
           )}
           {gaps === 0 ? null : (
-            <span className="rp-member__late">
+            <span>
               {summary === '' && missing === 0 ? '' : ' · '}
               {String(gaps)} écart{gaps > 1 ? 's' : ''}
             </span>
@@ -1257,7 +1237,7 @@ function Late({
   const names = namesOf(list);
   const [oldest] = lines;
   return (
-    <details className="nv-disclosure rp-late">
+    <details className="nv-disclosure nv-disclosure--flush rp-late">
       <summary>
         <span className="nv-disclosure__title rp-late__title">
           {lines.length === 1 ? '1 shift sans rapport' : `${String(lines.length)} shifts sans rapport`}

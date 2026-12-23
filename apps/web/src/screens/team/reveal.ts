@@ -172,7 +172,7 @@ export const newcomersLine = (count: number, platform: string): string =>
   count === 1 ? `1 nouveau chatteur sur ${platform}` : `${String(count)} nouveaux chatteurs sur ${platform}`;
 
 /**
- * The count of « À confirmer » (recette L02-27): its newcomers, then the accounts the platform removed that wait on a
+ * What the accounts to link are (recette L02-27): its newcomers, then the accounts the platform removed that wait on a
  * link or a dismissal, so that the count says every row below it. Null when there is neither.
  */
 export function toConfirmLine(

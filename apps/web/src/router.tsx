@@ -897,22 +897,16 @@ const teamMembers = createRoute({
   path: '/membres',
   validateSearch: parseTeamSearch,
   component: function Members() {
-    const { onglet, membre } = teamMembers.useSearch();
+    const { membre } = teamMembers.useSearch();
     const navigate = teamMembers.useNavigate();
     const { user } = rootRoute.useRouteContext();
     return (
       <MembersPage
-        tab={onglet === 'managers' ? 'manager' : 'chatter'}
         selected={membre ?? null}
         canManage={user.role === 'owner'}
         seesSetup={user.role === 'owner' || user.teamScope === 'agency'}
         viewerId={user.id}
-        onTab={(tab) =>
-          void navigate({
-            search: (before) => ({ ...before, onglet: tab === 'manager' ? 'managers' : undefined }),
-          })
-        }
-        onSelect={(id) => void navigate({ search: (before) => ({ ...before, membre: id ?? undefined }) })}
+        onSelect={(id) => void navigate({ search: { membre: id ?? undefined } })}
       />
     );
   },

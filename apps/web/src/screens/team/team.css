@@ -55,27 +55,16 @@
   color: var(--nv-ink-faint);
 }
 
-/* The search and the tabs: one row on a wide side, stacked when narrow. */
-.tm-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--nv-space-2);
-  align-items: center;
-}
-@media (max-width: 420px) {
-  .tm-tools {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .tm-search {
-  --_radius: var(--nv-radius-full);
   min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
   height: 44px;
-  padding: 0 var(--nv-space-4);
-  border-radius: var(--nv-radius-full);
+  margin-bottom: var(--nv-space-2);
+  padding: 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   cursor: text;
   transition: box-shadow var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -115,20 +104,6 @@
 .tm-search input::-webkit-search-cancel-button {
   cursor: pointer;
 }
-.tm-seg {
-  position: relative;
-  flex: none;
-}
-.tm-count {
-  margin-left: 8px;
-  color: var(--nv-ink-faint);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.nv-seg__opt[aria-checked='true'] .tm-count {
-  color: var(--nv-ink-muted);
-}
-
 .tm-panel {
   width: 100%;
   padding: var(--nv-space-2);
@@ -264,7 +239,93 @@
   flex-direction: column;
   gap: var(--nv-space-4);
   min-width: 0;
+}
+.tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
   padding: var(--nv-plate-pad);
+}
+/* One line for each thing about him: some open a page, others unfold where they stand; both read as one list. */
+.tm-lines {
+  gap: 0;
+  padding-block: var(--nv-space-2);
+}
+.tm-doors {
+  display: flex;
+  flex-direction: column;
+}
+.tm-door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--nv-target-min);
+  margin-inline: -14px;
+  padding: 0 14px;
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.tm-door svg {
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .tm-door:hover {
+    background: var(--nv-glass-fill);
+  }
+  .tm-door:hover svg {
+    transform: translateX(2px);
+  }
+}
+.tm-door:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.tm-row__sold {
+  flex: none;
+  align-self: center;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+}
+
+/* What he declared, one bar a day. */
+.tm-days {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.tm-days__plot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-width: 420px;
+  height: 72px;
+}
+.tm-days__day {
+  display: flex;
+  align-items: flex-end;
+}
+.tm-days__day::before {
+  content: '';
+  width: 100%;
+  height: max(4px, var(--_h));
+  border-radius: 4px 4px 0 0;
+  background: var(--nv-mean-team);
+  transform-origin: bottom;
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+.tm-days__plot.is-lit .tm-days__day:not(.is-on)::before {
+  opacity: 0.4;
 }
 .tm-sheet .tm-back {
   align-self: flex-start;
@@ -331,42 +392,25 @@
   }
 }
 
-/* The figures: the rate first and largest, then his hour, then a manager's share. */
+/* His figures, side by side on the card: no tile inside a card. */
 .tm-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
 .tm-figure {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.tm-figure:hover {
-  background: var(--nv-plate-hover);
-  transform: translateY(-1px);
 }
 .tm-figure__value {
-  margin-top: 4px;
   font-size: var(--nv-text-title-1);
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.tm-figure:first-child .tm-figure__value {
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  letter-spacing: var(--nv-text-hero-tracking);
 }
 /* No rate yet: words in muted ink at a headline's size, never a dash drawn at the size of a figure. */
 .tm-figure .tm-figure__value.tm-figure__value--none {
@@ -437,16 +481,6 @@
   }
 }
 
-.tm-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding-top: var(--nv-space-4);
-  border-top: 1px solid var(--nv-hairline);
-}
-.tm-block h3 {
-  margin: 0;
-}
 .tm-hint {
   margin: 0;
   color: var(--nv-ink-muted);
@@ -836,20 +870,7 @@
   padding: var(--nv-plate-pad);
 }
 
-/* Where the member is and what hour it is there, under the name (EQ-08). */
-.tm-sheet__where {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-
 /* The owner's gestures on a member once added (EQ-10): one row under the head. */
-.tm-sheet__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-}
 .tm-sheet__actions {
   display: flex;
   flex-wrap: wrap;
@@ -949,10 +970,6 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rv-count {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
 /* No box to tick on a row that invites or that the reader cannot confirm: the columns stay aligned. */
 .rv-tick-space {
   width: 22px;
@@ -963,6 +980,12 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+.rv-linked-fold {
+  padding: 4px 0;
+}
+.rv-linked-fold > .sf-import__list > .sf-imp:first-child {
+  border-top: 1px solid var(--nv-hairline);
 }
 .rv-fold.sf-dismissed {
   border-top: 0;
@@ -1023,7 +1046,8 @@
   grid-column: 3 / -1;
 }
 /* A removal on the platform, under the account's name: amber, a state to act on (ADR 0076 § 5). */
-.sf-imp__meta.rv-warn {
+.sf-imp__meta.rv-warn,
+.nv-disclosure__sum.rv-warn {
   color: var(--nv-warning);
 }
 

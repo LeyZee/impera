@@ -932,11 +932,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         minutes: '1 min',
         steps: [
           {
-            do: 'Équipe › Annonces, « Nouvelle annonce ».',
+            do: 'Équipe › Annonces, « Écrire à l’équipe ».',
             see: 'le champ et le choix des destinataires.',
           },
           {
-            do: 'Toute l’équipe, ou les membres d’une créatrice.',
+            do: 'Tout le monde, ou les membres d’une créatrice.',
             see: 'l’annonce en haut de leur Aujourd’hui jusqu’à ce qu’ils la lisent.',
           },
         ],

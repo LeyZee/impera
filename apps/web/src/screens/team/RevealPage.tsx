@@ -47,6 +47,7 @@ import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, type ShownError } from '@/settings/services/api';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
+import { Answer } from '@/shell/answer/Answer';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import '@/settings/services/services.css';
@@ -104,14 +105,7 @@ export function RevealPage({
     void client.invalidateQueries({ queryKey: PLATFORM_REMOVALS_KEY });
   };
 
-  const header = (
-    <PageHeader
-      eyebrow="Équipe"
-      title={screenLabel('/equipe/reveal')}
-      lead={`Relie chaque compte de l’équipe ${name} à un membre, à Lyah ou à personne.`}
-      tabs={<TeamNav />}
-    />
-  );
+  const header = <PageHeader eyebrow="Équipe" title={screenLabel('/equipe/reveal')} tabs={<TeamNav />} />;
 
   if (overview.isPending) {
     return (
@@ -152,6 +146,9 @@ export function RevealPage({
   const data = overview.data;
   const team = members.data ?? [];
   const { toConfirm, linked, folded } = sectionsOf(data.rows);
+  // Someone of the team was recognised, or nobody was: the second asks for a decision, so it comes first.
+  const known = toConfirm.filter((row) => row.suggestion?.kind === 'member');
+  const unnamed = toConfirm.filter((row) => row.suggestion?.kind !== 'member');
   const seed = initialBatch(data.rows);
   const editOf = (row: TeamImportRow): Edit => {
     const id = row.chatter.platformChatterId;
@@ -330,37 +327,33 @@ export function RevealPage({
 
         {toConfirm.length === 0 &&
         folded.every((row) => row.link !== null || row.dismissedAt !== null) ? null : (
-          <Section
-            title="À confirmer"
-            count={toConfirmLine(data.newCount, toConfirm, name)}
-            lede={
-              toConfirm.length === 0
-                ? null
-                : 'Coche les lignes à confirmer. Une invitation se fait une par une, avec ton mot de passe.'
-            }
-          >
-            {toConfirm.length === 0 ? null : (
-              <ul className="sf-import__list" aria-label={`Comptes de ${name} à confirmer`}>
-                {toConfirm.map(toConfirmRow)}
-              </ul>
-            )}
-            <div className="sf-import__foot">
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={items.length === 0 || isBusy}
-                onClick={runBatch}
-              >
-                {busy?.kind === 'batch'
-                  ? 'Confirmation…'
-                  : items.length === 0
-                    ? 'Confirmer la sélection'
-                    : `Confirmer la sélection (${String(items.length)})`}
-              </button>
-              <p className="sv-muted sf-import__count" aria-live="polite">
-                {items.length === 0 ? 'Coche au moins un compte.' : tickedCount(items.length, tickedFolded)}
-              </p>
-            </div>
+          <>
+            <Answer
+              label={`Comptes ${name} à relier`}
+              value={
+                toConfirm.length === 0
+                  ? 'Il ne reste que des bots'
+                  : `${String(toConfirm.length)} ${toConfirm.length === 1 ? 'compte' : 'comptes'}`
+              }
+              action={
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={items.length === 0 || isBusy}
+                  onClick={runBatch}
+                >
+                  {busy?.kind === 'batch'
+                    ? 'Je relie…'
+                    : items.length === 0
+                      ? 'Coche un compte à relier'
+                      : `Relier ${items.length === 1 ? 'le compte coché' : `les ${String(items.length)} cochés`}`}
+                </button>
+              }
+            >
+              {tickedFolded === 0
+                ? toConfirmLine(data.newCount, toConfirm, name)
+                : tickedCount(items.length, tickedFolded)}
+            </Answer>
             {failed === null ? null : (
               <div className="sf-import__msg">
                 <p className="sv-notice" role="alert" data-tone="error">
@@ -369,20 +362,48 @@ export function RevealPage({
                 {failed.isSessionExpired ? <SignInAgain /> : null}
               </div>
             )}
+          </>
+        )}
+
+        {unnamed.length === 0 ? null : (
+          <Section
+            title={
+              unnamed.length === 1
+                ? '1 compte attend un nom'
+                : `${String(unnamed.length)} comptes attendent un nom`
+            }
+            lede="Sans lien, leurs ventes ne reviennent à personne."
+          >
+            <ul className="sf-import__list" aria-label={`Comptes de ${name} sans nom`}>
+              {unnamed.map(toConfirmRow)}
+            </ul>
           </Section>
         )}
 
-        {linked.length === 0 ? null : (
+        {known.length === 0 ? null : (
           <Section
-            title="Reliés"
-            count={data.removalCount === 0 ? null : removalsLine(data.removalCount, name)}
-            warn={data.removalCount > 0}
-            lede="La paie lit ces liens. Un départ se fait par « Changer le statut »."
+            title={known.length === 1 ? '1 compte reconnu' : `${String(known.length)} comptes reconnus`}
+            lede="Impera propose à qui ils sont : garde coché ce qui est juste."
           >
+            <ul className="sf-import__list" aria-label={`Comptes de ${name} reconnus`}>
+              {known.map(toConfirmRow)}
+            </ul>
+          </Section>
+        )}
+
+        {/* Already linked, nothing waits: folded, but for a removal, that is said and shown. */}
+        {linked.length === 0 ? null : (
+          <details className="nv-disclosure nv-plate rv-linked-fold" open={data.removalCount > 0}>
+            <summary>
+              <span className="nv-disclosure__title">Déjà reliés</span>
+              <span className={data.removalCount > 0 ? 'nv-disclosure__sum rv-warn' : 'nv-disclosure__sum'}>
+                {data.removalCount > 0 ? removalsLine(data.removalCount, name) : linked.length}
+              </span>
+            </summary>
             <ul className="sf-import__list" aria-label={`Comptes de ${name} reliés`}>
               {linked.map(linkedRow)}
             </ul>
-          </Section>
+          </details>
         )}
 
         {folded.length === 0 ? null : (
@@ -432,15 +453,11 @@ export function RevealPage({
 
 function Section({
   title,
-  count,
-  warn = false,
   lede,
   children,
 }: {
   title: string;
-  count: string | null;
-  warn?: boolean;
-  lede: string | null;
+  lede: string;
   children: ReactNode;
 }): JSX.Element {
   const id = useId();
@@ -450,12 +467,7 @@ function Section({
         <h2 id={id} className="nv-h2 sf-links__title">
           {title}
         </h2>
-        {count === null ? null : (
-          <p className={warn ? 'sf-warn rv-count' : 'sv-muted rv-count'} role="status">
-            {count}
-          </p>
-        )}
-        {lede === null ? null : <p className="sv-muted">{lede}</p>}
+        <p className="sv-muted">{lede}</p>
       </header>
       {children}
     </section>

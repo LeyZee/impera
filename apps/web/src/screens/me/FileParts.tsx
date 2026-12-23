@@ -170,7 +170,7 @@ export function TextsPanel({
   onRead: (text: ContractText, standing: TextStanding) => void;
 }): JSX.Element {
   return (
-    <Panel className="nv-enter" eyebrow="Contrat et mandat" title={reader.self ? 'Tes textes' : 'Ses textes'}>
+    <Panel id="dossier-texts" className="nv-enter" title="Contrat et mandat">
       <div className="rp-sec">
         <ul className="cf-list">
           {TEXT_KINDS.map((kind) => {
@@ -386,13 +386,12 @@ export function DocumentsPanel({
   // Whether the tax residence certificate gates the payouts (`treatyNeedsResidence`, ADR 0041), or only warns.
   const treaty = regime?.withholding === 'treaty_exempt';
   return (
-    <Panel className="nv-enter" eyebrow="Pièces" title={reader.self ? 'Tes pièces' : 'Ses pièces'}>
+    <Panel id="dossier-documents" className="nv-enter" title="Pièces">
       <div className="rp-sec">
         {regime === null ? (
           <p className="py-quiet">
-            {reader.self
-              ? 'Aucun régime de facturation pour l’instant : le propriétaire t’en attribue un selon ton pays, et les pièces qu’il demande s’afficheront ici.'
-              : `${name} n’a pas encore de régime : attribue-lui celui de son pays pour voir les pièces qu’il demande.`}
+            Aucun régime de facturation pour l’instant : le propriétaire t’en attribue un selon ton pays, et
+            les pièces qu’il demande s’afficheront ici.
           </p>
         ) : regime.documents.length === 0 ? (
           <p className="py-quiet">
