@@ -71,6 +71,7 @@ function renderSection(canAnswer: boolean) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -94,6 +95,66 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
     expect(screen.getByRole('button', { name: 'Acompte reçu' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Rien n’attend, 1 commande avance' })).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Étapes de la commande : 2 sur 4' })).toBeDefined();
+  });
+
+  it('the owner notes the hour agreed for a paid cam, and reads why it is not kept', async () => {
+    vi.useFakeTimers({ now: new Date('2030-03-04T12:00:00Z'), toFake: ['Date'] });
+    const cam: CustomOrderView = {
+      ...ORDER,
+      state: 'deposit_paid',
+      format: 'video_call_talk',
+      minutes: 30,
+      priceMinor: 5000,
+      depositMinor: 5000,
+    };
+    const posts: { url: string; body: unknown }[] = [];
+    let current = cam;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const json = (body: unknown, status = 200) =>
+          Promise.resolve(new Response(JSON.stringify(body), { status }));
+        if (url.includes('/custom-prices')) return json({}, 403);
+        if (init?.method !== 'POST') return json({ orders: [current] });
+        posts.push({ url, body: JSON.parse(typeof init.body === 'string' ? init.body : 'null') });
+        if (posts.length === 1)
+          return json(
+            { error: { code: 'custom_order_cam_time_conflict', message: 'x', details: { why: 'taken' } } },
+            409,
+          );
+        current = {
+          ...cam,
+          cam: { startsAt: '2030-03-05T21:15:00.000Z', endsAt: '2030-03-05T21:45:00.000Z' },
+        };
+        return json(current);
+      }),
+    );
+    renderSection(true);
+    const card = await screen.findByRole('article', { name: 'Basile' });
+    expect(screen.getByRole('heading', { name: '1 cam payée attend son heure' })).toBeTruthy();
+    expect(within(card).getByText('Payée, pas encore d’heure convenue')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Noter l’heure convenue' }));
+    const form = within(card).getByRole('form', { name: 'Heure convenue avec Basile' });
+    // Nothing to keep before a day is typed.
+    expect(within(form).getByRole<HTMLButtonElement>('button', { name: 'Noter l’heure' }).disabled).toBe(
+      true,
+    );
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '05/03/2030' } });
+    fireEvent.click(within(form).getByRole('button', { name: /^Noter demain à 21\sh$/u }));
+    expect((await within(form).findByRole('alert')).textContent).toBe(
+      'Une autre de ses cams est déjà à cette heure.',
+    );
+    fireEvent.change(within(form).getByLabelText('Heure'), { target: { value: '22h15' } });
+    expect(within(form).queryByRole('alert')).toBeNull();
+    fireEvent.click(within(form).getByRole('button', { name: /^Noter demain à 22\sh\s15$/u }));
+    expect(await screen.findByText(/^Demain · 22\sh\s15 – 22\sh\s45$/u)).toBeTruthy();
+    const url = `/v1/creators/${CREATOR}/custom-orders/${ORDER.id}/cam-time`;
+    // In her time (Paris), sent as an instant.
+    expect(posts).toEqual([
+      { url, body: { startsAt: '2030-03-05T20:00:00.000Z' } },
+      { url, body: { startsAt: '2030-03-05T21:15:00.000Z' } },
+    ]);
+    expect(await screen.findByRole('button', { name: 'Changer l’heure' })).toBeTruthy();
   });
 
   it('a manager reads the same card without a button', async () => {

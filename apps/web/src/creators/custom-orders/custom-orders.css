@@ -128,6 +128,37 @@
   font-weight: 600;
 }
 
+/* « Heure convenue » of a paid cam: the button, then the form in its place, under the line it fills. */
+.cso-time__open {
+  align-self: flex-start;
+}
+.cso-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.cso-time__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--nv-space-2);
+}
+.cso-time__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+  font-weight: 600;
+}
+.cso-time__hint {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.cso-time__gestures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+
 .cso-price {
   margin: 0;
   font-size: var(--nv-text-title);

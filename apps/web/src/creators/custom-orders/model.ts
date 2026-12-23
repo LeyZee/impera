@@ -195,13 +195,15 @@ export function camLine(
     return { booked: false, text: 'Le créneau se réserve dans ses dispos cam dès qu’il a tout payé' };
   if (order.state !== 'deposit_paid' && order.state !== 'delivered') return null;
   if (order.cam === null)
-    return order.state === 'delivered'
-      ? null
-      : { booked: false, text: 'Aucune dispo cam n’avait de place : l’heure se cale avec elle' };
+    return order.state === 'delivered' ? null : { booked: false, text: 'Payée, pas encore d’heure convenue' };
   const start = clockOf(minuteOf(order.cam.startsAt, zone));
   const end = clockOf(minuteOf(order.cam.endsAt, zone));
   return { booked: true, text: `${dayWordOf(order.cam.startsAt, zone, today)} · ${start} – ${end}` };
 }
+
+/** A paid cam with no hour yet: nobody knows when it happens, so it comes before what runs by itself. */
+export const awaitsCamTime = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam'>): boolean =>
+  isCam(order) && order.state === 'deposit_paid' && order.cam === null;
 
 /** Her state in words: « Payé » once a call or a video call is paid in full, never « Acompte reçu ». */
 export function stateLabelOf(order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'priceMinor'>): string {

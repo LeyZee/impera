@@ -211,7 +211,8 @@ export const CustomOrderViewSchema = z.object({
   decidedAt: z.iso.datetime().nullable(),
   /**
    * A call's or a video call's slot, booked by the code in her dispos cam once he paid it all (ADR 0159 § 5); null
-   * before, for anything else, or when none of her dispos cam had room (the hour is then set with her).
+   * before, for anything else, or when none of her dispos cam had room: the owner then types the hour agreed with her
+   * and him (`POST …/cam-time`).
    */
   cam: CustomOrderCamSchema.nullable().default(null),
   /**
@@ -269,7 +270,31 @@ export const ACTIVE_CUSTOM_ORDER_STATES: readonly CustomOrderState[] = [
   'deposit_paid',
 ];
 
-export const CUSTOM_ORDER_ERROR_CODES = ['custom_order_not_found', 'custom_order_move_conflict'] as const;
+/**
+ * The hour agreed with him and with her for a paid cam (« heure convenue », Charles 23/12/2026), typed by the owner:
+ * where no dispo cam had room, after he missed it, or to move it. It ends its paid minutes later; `minutes` counts only
+ * for an order whose minutes were never said.
+ */
+export const AgreeCamTimeBodySchema = z.strictObject({
+  startsAt: z.iso.datetime(),
+  minutes: z.number().int().min(1).max(CUSTOM_MINUTES_MAX).optional(),
+});
+export type AgreeCamTimeBody = z.infer<typeof AgreeCamTimeBodySchema>;
+
+/**
+ * Why an agreed hour is not kept: it is past, another of her cams is there, she is away that day, or how long the cam
+ * lasts is not known.
+ */
+export const CAM_TIME_REFUSALS = ['past', 'taken', 'away', 'minutes_unknown'] as const;
+export const CamTimeRefusalSchema = z.enum(CAM_TIME_REFUSALS);
+export type CamTimeRefusal = z.infer<typeof CamTimeRefusalSchema>;
+
+export const CUSTOM_ORDER_ERROR_CODES = [
+  'custom_order_not_found',
+  'custom_order_move_conflict',
+  /** The agreed hour is refused, `details.why` says why (`CamTimeRefusal`). */
+  'custom_order_cam_time_conflict',
+] as const;
 export type CustomOrderErrorCode = (typeof CUSTOM_ORDER_ERROR_CODES)[number];
 
 /**

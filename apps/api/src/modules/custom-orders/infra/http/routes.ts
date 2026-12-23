@@ -1,5 +1,6 @@
 import {
   AdvanceCustomOrderBodySchema,
+  AgreeCamTimeBodySchema,
   CamOutcomeBodySchema,
   CreatorCustomOrderSchema,
   CreatorCustomOrdersSchema,
@@ -13,6 +14,7 @@ import {
   DomainError,
   SaveCustomPriceGridBodySchema,
   UserIdSchema,
+  type CamTimeRefusal,
   type CustomOrderErrorCode,
   type CustomPriceErrorCode,
   type UserRole,
@@ -61,10 +63,28 @@ class CustomOrderMoveConflict extends DomainError {
   }
 }
 
+const CAM_TIME_REFUSED: Readonly<Record<CamTimeRefusal, string>> = {
+  past: 'Cette heure est déjà passée',
+  taken: 'Une autre de ses cams est déjà à cette heure',
+  away: 'Elle est absente ce jour-là',
+  minutes_unknown: 'La durée de cette cam n’est pas connue',
+};
+
+class CustomOrderCamTimeConflict extends DomainError {
+  constructor(why: CamTimeRefusal) {
+    super(
+      'custom_order_cam_time_conflict' satisfies CustomOrderErrorCode,
+      `${CAM_TIME_REFUSED[why]} : rien n’a été enregistré`,
+      { details: { why } },
+    );
+  }
+}
+
 /** The order after a move, or the refusal said plainly. */
 function movedOrThrow(result: CustomOrderMove | null) {
   if (result === null || result.kind === 'not_found') throw new CustomOrderNotFound();
   if (result.kind === 'refused') throw new CustomOrderMoveConflict(result.state);
+  if (result.kind === 'cam_refused') throw new CustomOrderCamTimeConflict(result.why);
   return result.order;
 }
 
@@ -187,6 +207,28 @@ export function createCustomOrderRoutes(
       async (request) =>
         movedOrThrow(
           await store.advance(
+            request.params.creatorId,
+            request.params.orderId,
+            request.body,
+            actorOf(request),
+          ),
+        ),
+    );
+
+    // « Heure convenue » (Charles 23/12/2026): the hour agreed for a paid cam, where the code placed none, or moved.
+    app.post(
+      '/creators/:creatorId/custom-orders/:orderId/cam-time',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: OrderParams,
+          body: AgreeCamTimeBodySchema,
+          response: { 200: CustomOrderViewSchema },
+        },
+      },
+      async (request) =>
+        movedOrThrow(
+          await store.agreeCamTime(
             request.params.creatorId,
             request.params.orderId,
             request.body,

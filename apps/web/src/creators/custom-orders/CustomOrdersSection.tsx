@@ -6,7 +6,7 @@ import { lineName } from '../custom-prices/model';
 
 import { OrderCard } from './OrderCard';
 import { CUSTOM_ORDERS_ERRORS, customOrdersErrorKind, useCustomOrders, type CustomOrdersScope } from './api';
-import { STATE_TONES } from './model';
+import { awaitsCamTime, STATE_TONES } from './model';
 import './custom-orders.css';
 
 /**
@@ -92,13 +92,17 @@ export function CustomOrdersSection({
 }
 
 /**
- * What waits on her first, then what runs, then the rest; inside what runs, the cams booked come first, the soonest
- * first (Charles, 27/11: « un suivi des cams »); else the latest first.
+ * What waits on her first, then what runs, then the rest; inside what runs, the paid cams without an hour, then the
+ * cams booked, the soonest first (Charles, 27/11: « un suivi des cams »); else the latest first.
  */
 function sorted(orders: readonly CustomOrderView[]): CustomOrderView[] {
   const rank = { warn: 0, info: 1, ok: 2, muted: 3 } as const;
   const camAt = (order: CustomOrderView): number =>
-    order.state === 'deposit_paid' && order.cam !== null ? Date.parse(order.cam.startsAt) : Infinity;
+    awaitsCamTime(order)
+      ? -Infinity
+      : order.state === 'deposit_paid' && order.cam !== null
+        ? Date.parse(order.cam.startsAt)
+        : Infinity;
   return orders.toSorted(
     (a, b) =>
       rank[STATE_TONES[a.state]] - rank[STATE_TONES[b.state]] ||
@@ -117,6 +121,11 @@ function headline(
   if (orders === undefined) return 'Commandes sur mesure';
   if (waiting === 1) return `1 demande attend la réponse de ${creatorName}`;
   if (waiting > 1) return `${String(waiting)} demandes attendent la réponse de ${creatorName}`;
+  const untimed = orders.filter(awaitsCamTime).length;
+  if (untimed > 0)
+    return untimed === 1
+      ? '1 cam payée attend son heure'
+      : `${String(untimed)} cams payées attendent leur heure`;
   const moving = orders.filter((order) => STATE_TONES[order.state] === 'info').length;
   if (moving > 0)
     return `Rien n’attend, ${moving === 1 ? '1 commande avance' : `${String(moving)} commandes avancent`}`;
