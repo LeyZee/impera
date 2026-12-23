@@ -374,6 +374,11 @@ function securityNotice(alert: SecurityAlertPayload): Pick<Notice, 'body' | 'lin
         body: 'Un assistant connecté a fait trop de gestes d’un coup : Impera l’a suspendu, il ne peut plus rien lire ni faire. Regarde ce qu’il a fait dans l’Activité, puis révoque-le.',
         link: { label: 'Ouvrir les assistants connectés', path: '/reglages/agents-connectes' },
       };
+    case 'agent_stopped_creator':
+      return {
+        body: 'Un assistant connecté a mis Lyah à l’arrêt sur toutes ses conversations : elle ne répond plus à ses fans. Elle ne reprend que si une personne la relance.',
+        link: { label: 'Ouvrir le mode de Lyah', path: '/reglages/mode' },
+      };
   }
 }
 

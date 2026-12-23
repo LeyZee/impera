@@ -179,7 +179,8 @@ export interface ConversationCommands {
    * `reason` names a stop that does not come from the Dashboard (her archiving, ADR 0071 § 2). `until` makes Arrêt
    * a pause that lifts itself then (ADR 0148 § 1): the fans who wrote meanwhile are answered at its end. `brakeOnly`
    * (a connected agent, ADR 0026 § 5) refuses what would speed her up, read under the lock: any Automatique, and
-   * Copilote while she is stopped. `before`: what she was set to, under the same lock.
+   * Copilote while she is stopped; its Arrêt is told to the owners (`security_alert`).
+   * `before`: what she was set to, under the same lock.
    */
   setAgentMode(
     input: Omit<ConversationCommand, 'conversationId'> & {
@@ -984,6 +985,13 @@ export function createConversationCommands({
               ...(until === null ? {} : { until: until.toISOString() }),
             },
           });
+          if (input.brakeOnly === true && stop) {
+            await tx.events.publish(
+              input.creatorId,
+              { type: 'security_alert', payload: { reason: 'agent_stopped_creator', userId: input.userId } },
+              meta,
+            );
+          }
           if (until !== null) {
             // At its end the switch reads as off by itself: one reopening answers the fans who wrote meanwhile, the
             // longest wait first, each at her hours (respond defers what falls out of them).
