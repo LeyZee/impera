@@ -34,10 +34,10 @@ export function chatGoodbye(text: string, match: string, index: number, message:
 // to a concrete proposal of his. The live, the DMs and the bed stay hers.
 // « Ce soir je suis chez moi, une série » tells where she is, not a meeting (évals du 23/12): « je suis / je reste chez
 // moi » is no word about meeting him, but only in a bubble that does not speak to him at all (Sécurité on #1353): no
-// second person anywhere in it, and no bare imperative calling him over (a short list, a known limit). « Chez toi » is
+// second person and no « on », « nous » or « ensemble » anywhere in it, and no bare imperative calling him over (a short list, a known limit). « Chez toi » is
 // never told so: « ce soir je suis chez toi » says she comes over.
 const HOME_TOLD = /\b(je suis|je reste|suis|reste) chez moi\b/g;
-const TO_HIM = /\b(tu|te|toi|ton|ta|tes|vous|votre|vos)\b|\bt'/;
+const TO_HIM = /\b(tu|te|toi|ton|ta|tes|vous|votre|vos|on|nous|notre|nos|ensemble)\b|\bt'/;
 const CALLED_OVER =
   /(?<!\b(je|j'|on|il|elle) )\b(sonne|amene|ramene|prends|debarque|viens|passe|rejoins|monte|entre|frappe|arrive)\b|\bporte (est )?ouverte\b/;
 /** Her bubble, normalised, tells only where she is: « je suis chez moi » may be blanked out of its sentences. */

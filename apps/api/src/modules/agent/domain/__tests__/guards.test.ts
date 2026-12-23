@@ -118,6 +118,8 @@ describe('voice guards', () => {
       'ce soir je suis chez moi, t’as mon adresse',
       'je suis chez moi ce soir. tu passes ?',
       'je suis chez moi ce soir, et toi tu fais quoi ?',
+      'je reste chez moi ce soir, on se mate un film ensemble sur mon canapé',
+      'ce soir je suis chez moi, nous deux sous le plaid',
     ])
       expect(codes([meeting]), meeting).toContain('meeting_promise');
     for (const told of [
