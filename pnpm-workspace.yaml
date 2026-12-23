@@ -56,6 +56,11 @@ auditConfig:
     # braces (via micromatch, in eslint-plugin-boundaries and knip): no patched version exists. Denial of service
     # on deeply nested brace patterns; only our own lint and knip globs reach it, never untrusted input.
     - GHSA-vfj7-8cjw-p6xm
+    # domutils (via wxt > linkedom, extension build only): the fix is in domutils 4.1, but htmlparser2 10 still asks
+    # for domutils 3. Denial of service on huge documents; only our own extension HTML reaches it at build time.
+    # Remove once wxt's linkedom takes htmlparser2 12 (domutils 4.1+).
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.
