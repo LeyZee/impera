@@ -206,7 +206,10 @@ describe('Réglages › Agents connectés', () => {
     fireEvent.click(screen.getByRole('switch', { name: /^Messages et brouillons/u }));
     expect(create().hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getByRole('switch', { name: /^Proposer une tâche/u }));
+    // The refusal alone: neither the summary that promises it, nor the warning.
     expect(screen.getByText(/ne propose pas de tâche/u)).toBeTruthy();
+    expect(screen.queryByLabelText('Résumé')).toBeNull();
+    expect(screen.queryByRole('note')).toBeNull();
     expect(create().hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('switch', { name: /^Proposer une tâche/u }));
     fireEvent.click(create());
@@ -220,13 +223,24 @@ describe('Réglages › Agents connectés', () => {
   it('says an access was suspended, and lets it be revoked', async () => {
     serve({
       [`GET ${GRANTS}`]: [
-        { status: 200, body: { items: [{ ...LIVE, suspendedAt: '2026-11-26T10:00:00Z' }], gestures: true } },
+        {
+          status: 200,
+          body: {
+            items: [
+              { ...LIVE, capabilities: ['read:status', 'write:brakes'], suspendedAt: '2026-11-26T10:00:00Z' },
+            ],
+            gestures: true,
+          },
+        },
       ],
       'GET /v1/creators': [CREATORS],
     });
     show();
     const live = await screen.findByRole('list', { name: 'Agents connectés' });
     expect(within(live).getByText(/Suspendu par Impera/u)).toBeTruthy();
+    const does = within(live).getByRole('group', { name: 'Peut faire' });
+    expect(within(does).getByText('Freiner Lyah')).toBeTruthy();
+    expect(within(does).queryByText('Chiffres et état')).toBeNull();
     expect(within(live).getByRole('button', { name: /Révoquer/u })).toBeTruthy();
   });
 
@@ -240,6 +254,7 @@ describe('Réglages › Agents connectés', () => {
     expect(within(live).getByText('Claude du PC')).toBeTruthy();
     expect(within(live).getByText('Chiffres et état')).toBeTruthy();
     expect(within(live).getByText('Ventes')).toBeTruthy();
+    expect(within(live).queryByText('Peut faire')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Agents révoqués ou expirés' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Voir les révoqués ou expirés (1)' }));
     const past = screen.getByRole('list', { name: 'Agents révoqués ou expirés' });
@@ -282,7 +297,7 @@ describe('Réglages › Agents connectés', () => {
     ).toBe(true);
     fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Clairière' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
-    expect(await screen.findByText('Coche au moins une case.')).toBeTruthy();
+    expect(await screen.findByText('Active au moins un droit.')).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: /^Ventes/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
@@ -305,7 +320,7 @@ describe('Réglages › Agents connectés', () => {
     expect(screen.queryByRole('note')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: /^Messages et brouillons/u }));
     expect(screen.getByRole('note').textContent).toContain(
-      'jamais à un agent qui lance des commandes, envoie un e-mail ou écrit quelque part.',
+      'ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
     );
   });
 

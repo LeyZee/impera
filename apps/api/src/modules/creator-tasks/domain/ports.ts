@@ -49,6 +49,7 @@ export interface AgencySuggestionStore {
     body: CreateSuggestionBody,
     now: Date,
     check: () => Promise<void>,
+    byAgent: boolean,
   ): Promise<AgencySuggestion>;
   list(creatorId: string, userId: string, week: string): Promise<AgencySuggestionList>;
   /** A shoot of hers with its sheet, in the first room of her dispos or undated (VEI-01 d). */
@@ -78,6 +79,8 @@ export interface ShootSuggestion {
 export interface ReminderSource {
   reminderOf(taskId: string): Promise<{
     readonly task: CreatorTask;
+    /** Born of a suggestion a connected agent wrote: its title stays out of the notification. */
+    readonly byAgent: boolean;
     readonly timeZone: string;
     /** Her own accounts: told each on its devices, under its quiet hours and its daily cap. */
     readonly accounts: readonly string[];

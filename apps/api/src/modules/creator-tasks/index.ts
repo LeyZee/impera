@@ -45,10 +45,10 @@ export interface CreatorTasksModule {
   /** Mounted under `/v1` by the server: her `/creator-space/agenda` and its writes, the agency's `/creators/:creatorId/suggestions`. */
   readonly routes: FastifyPluginAsyncZod;
   /**
-   * « Proposer une tâche » (`POST /creators/:creatorId/suggestions`) for another door, a connected agent (ADR 0026
-   * § 5): the route's own command, as the owner or an active manager, under her agenda's rules.
+   * « Proposer une tâche » (`POST /creators/:creatorId/suggestions`) for a connected agent (ADR 0026 § 5): the route's
+   * own command, as the owner or an active manager, under her agenda's rules, marked as an agent's.
    */
-  readonly suggest: (
+  readonly suggestByAgent: (
     creatorId: string,
     userId: string,
     body: CreateSuggestionBody,
@@ -133,8 +133,8 @@ export function createCreatorTasksModule(deps: CreatorTasksDeps): CreatorTasksMo
     name: 'creator-tasks',
     routes: createCreatorTaskRoutes(agenda, suggestions, deps.guardShoot, deps.requireRole, deps.clock),
     feedOf: createDrizzleAgendaFeed(deps.db),
-    suggest: (creatorId, userId, body, now) =>
-      suggestTask({ store: suggestions, guard: deps.guardShoot }, creatorId, userId, body, now),
+    suggestByAgent: (creatorId, userId, body, now) =>
+      suggestTask({ store: suggestions, guard: deps.guardShoot }, creatorId, userId, body, now, true),
     suggestShoot: (creatorId, userId, shoot, now) => suggestions.suggestShoot(creatorId, userId, shoot, now),
     camRoom: createCamRoomReader(deps.adminDb),
     week: createDrizzleWeekAgendaStore(deps.db),

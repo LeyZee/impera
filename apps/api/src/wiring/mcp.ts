@@ -95,7 +95,7 @@ export function wireMcp(
   /** The playground's simulated fans (`playground.fanSim`); `null` without a playground (ADR 0172, 10/12/2026). */
   fanSim: FanSimRunnerPort | null,
   conversations: Pick<ConversationsModule, 'reads' | 'rejectDraft' | 'handOff' | 'setMode' | 'setAgentMode'>,
-  creatorTasks: Pick<CreatorTasksModule, 'suggest'>,
+  creatorTasks: Pick<CreatorTasksModule, 'suggestByAgent'>,
 ): WiredMcp {
   const module = createMcpModule({
     db: shared.db,

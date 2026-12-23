@@ -72,10 +72,10 @@ export interface McpGrantStore {
   /** `false` for an access he has not, or already revoked. */
   revoke(owner: McpOwner, id: McpGrantId): Promise<boolean>;
   /**
-   * Stopped for good after a burst of gestures (ADR 0026 § 8), written as the person it acts for with its audit line;
-   * nothing for one already stopped.
+   * Stopped for good after a burst of gestures (ADR 0026 § 8), written as the person it acts for with its audit line and
+   * its alert to the urgent groups, all or none; nothing for one already stopped.
    */
-  suspend(owner: McpOwner, id: McpGrantId): Promise<void>;
+  suspend(owner: McpOwner, id: McpGrantId, creatorId: CreatorId): Promise<void>;
   /**
    * The live access of a fingerprint (not revoked, not suspended, not expired), out of any person: the one read that crosses
    * (ADR 0026 § 3, ADR 0087), by the service role in read only. `null` for anything else.

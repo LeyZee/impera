@@ -66,7 +66,7 @@ function stateOf(flags: FanFlags, flag: FlagBrake['flag']): McpGestureResult['be
 export function gesturePort(deps: {
   readonly conversations: Pick<ConversationsModule, 'rejectDraft' | 'handOff' | 'setMode' | 'setAgentMode'>;
   readonly fans: Pick<FansModule, 'brakeFlag'>;
-  readonly creatorTasks: Pick<CreatorTasksModule, 'suggest'>;
+  readonly creatorTasks: Pick<CreatorTasksModule, 'suggestByAgent'>;
   readonly now: () => Date;
 }): GesturePort {
   const { conversations, fans, creatorTasks, now } = deps;
@@ -118,7 +118,7 @@ export function gesturePort(deps: {
       }),
     suggestTask: (by, body) =>
       refusing(async () => {
-        const made = await creatorTasks.suggest(by.creatorId, by.userId, body, now());
+        const made = await creatorTasks.suggestByAgent(by.creatorId, by.userId, body, now());
         return { changed: true, before: {}, after: { suggestionId: made.id, state: made.state } };
       }),
   };

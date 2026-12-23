@@ -1,5 +1,5 @@
 -- MCP lot b, first part (ADR 0026 § 8, ADR 0105): the gestures of an agent by their idempotency key, and an access stopped by
--- the server after a burst.
+-- the server after a burst; a suggestion a connected agent wrote says so, for good (no UPDATE grant on it).
 CREATE TABLE "mcp_gestures" (
 	"grant_id" uuid NOT NULL,
 	"key" text NOT NULL,
@@ -15,6 +15,7 @@ CREATE TABLE "mcp_gestures" (
 );
 --> statement-breakpoint
 ALTER TABLE "mcp_gestures" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "creator_suggestions" ADD COLUMN "by_agent" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "mcp_grants" ADD COLUMN "suspended_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "mcp_gestures" ADD CONSTRAINT "mcp_gestures_grant_id_mcp_grants_id_fk" FOREIGN KEY ("grant_id") REFERENCES "public"."mcp_grants"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE POLICY "owner_read" ON "mcp_gestures" AS PERMISSIVE FOR SELECT TO public USING (nullif(current_setting('app.team_scope', true), '') = 'owner');--> statement-breakpoint

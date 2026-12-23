@@ -1,5 +1,5 @@
 {
-  "id": "61d700cc-d09a-455e-9e5d-640a7e51158a",
+  "id": "338a5ae7-3c9a-4773-b232-f41c88c10ace",
   "prevId": "3d489ece-2373-4578-8aa8-06f08bf783f2",
   "version": "7",
   "dialect": "postgresql",
@@ -5303,6 +5303,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "by_agent": {
+          "name": "by_agent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

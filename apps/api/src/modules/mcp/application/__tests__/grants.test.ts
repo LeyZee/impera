@@ -125,7 +125,7 @@ describe('agent accesses (ADR 0026 § 3)', () => {
     const { grants, store } = setup();
     const result = await grants.create(owner, asOwner, body);
     if (!result.ok) throw new Error('not created');
-    await store.suspend(owner, result.value.id);
+    await store.suspend(owner, result.value.id, newId(CreatorIdSchema));
     expect(await grants.grantOfToken(TOKEN)).toBeNull();
     expect((await grants.list(owner)).items[0]?.suspendedAt).toBe(NOW.toISOString());
   });

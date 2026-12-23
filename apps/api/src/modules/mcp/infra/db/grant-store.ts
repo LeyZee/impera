@@ -1,12 +1,24 @@
 import {
   AuditEntryIdSchema,
   CreatorIdSchema,
+  EVENT_PAYLOADS,
+  EventIdSchema,
   McpCapabilitySchema,
   McpGrantIdSchema,
   newId,
   UserIdSchema,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withAdmin, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  schema,
+  sql,
+  withAdmin,
+  withMember,
+  withTenantMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import type { GrantRecord, McpGrantStore, McpOwner } from '../../domain/ports';
 
@@ -104,14 +116,27 @@ export function createDrizzleGrantStore(db: Database, serviceDb: Database): McpG
         return true;
       }),
 
-    suspend: (owner, id) =>
-      withMember(db, owner.userId, async (tx) => {
+    suspend: (owner, id, creatorId) =>
+      withTenantMember(db, creatorId, owner.userId, async (tx) => {
         const suspended = await tx
           .update(mcpGrants)
           .set({ suspendedAt: sql`now()` })
           .where(and(eq(mcpGrants.id, id), sql`${mcpGrants.suspendedAt} is null`))
           .returning({ id: mcpGrants.id });
-        if (suspended.length > 0) await audit(tx, owner, 'mcp_grant.suspend', id);
+        if (suspended.length === 0) return;
+        await audit(tx, owner, 'mcp_grant.suspend', id);
+        await tx.insert(schema.domainEvents).values({
+          id: newId(EventIdSchema),
+          creatorId,
+          type: 'security_alert',
+          payload: EVENT_PAYLOADS.security_alert.parse({
+            reason: 'agent_access_suspended',
+            userId: owner.userId,
+            grantId: id,
+          }),
+          actor: 'system',
+          correlationId: `security:agent_access_suspended:${id}`,
+        });
       }),
 
     findByTokenHashUnscoped: (tokenHash) =>

@@ -478,6 +478,12 @@ describe('/v1/mcp, the gestures', () => {
     expect(
       await call(grant.token, 'creator_task_create', { ...ask, idempotencyKey: newKey(), category: 'shoot' }),
     ).toEqual({ refusal: 'arguments_invalid' });
+    // Marked an agent's, so that no notification ever carries its title.
+    const [marked] = await test.admin.db
+      .select({ byAgent: schema.creatorSuggestions.byAgent })
+      .from(schema.creatorSuggestions)
+      .where(eq(schema.creatorSuggestions.id, String(made.after['suggestionId'])));
+    expect(marked).toEqual({ byAgent: true });
     const kept = await test.admin.db
       .select()
       .from(schema.mcpGestures)
@@ -534,6 +540,14 @@ describe('/v1/mcp, the gestures', () => {
     );
     expect(refusals[MCP_GESTURES_PER_ACCESS_PER_MINUTE]).toBe('rate_limited');
     expect(refusals.at(-1)).toBe('access_suspended');
+    // The urgent groups are told, once, without the name he gave it.
+    const alerts = await test.admin.db
+      .select({ payload: schema.domainEvents.payload })
+      .from(schema.domainEvents)
+      .where(and(eq(schema.domainEvents.type, 'security_alert'), eq(schema.domainEvents.creatorId, nora)));
+    expect(alerts.map((alert) => alert.payload)).toEqual([
+      { reason: 'agent_access_suspended', userId: ownerId, grantId: grant.id },
+    ]);
     // Its token opens nothing more, and the owner sees why.
     expect((await rpc(grant.token, 'tools/list', {})).statusCode).toBe(401);
     const { items } = McpGrantListSchema.parse((await asOwner('GET', '/v1/settings/mcp-grants')).json());

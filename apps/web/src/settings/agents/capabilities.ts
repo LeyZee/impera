@@ -47,14 +47,14 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     label: 'Messages et brouillons',
     detail: 'Le texte des messages des fans et des brouillons en attente.',
     warning:
-      'Les mots des fans partent chez le fournisseur du modèle de cet agent. Écrits par des inconnus, ils peuvent diriger un agent qui agit : à ne donner qu’à un agent qui lit et résume, jamais à un agent qui lance des commandes, envoie un e-mail ou écrit quelque part.',
+      'Les messages des fans partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:fans',
     label: 'Fiches des fans',
     detail: 'Fiche d’un fan et ses limites : jamais les notes des chatteurs.',
     warning:
-      'La fiche d’un fan reprend ses propres mots. Écrits par un inconnu, ils peuvent diriger un agent qui agit : à ne donner qu’à un agent qui lit et résume, jamais à un agent qui lance des commandes, envoie un e-mail ou écrit quelque part.',
+      'La fiche d’un fan reprend ses propres mots, et ils partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:media',
@@ -90,7 +90,7 @@ export const GESTURE_CHOICES: readonly CapabilityChoice[] = [
   {
     capability: 'write:drafts',
     label: 'Refuser un brouillon',
-    detail: 'Le brouillon ne part pas. Un refus est sans retour.',
+    detail: 'Le brouillon ne part pas, et le refus est définitif.',
   },
   {
     capability: 'write:tasks',
@@ -158,7 +158,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'custom',
     title: 'Sur mesure',
-    detail: 'Rien de coché : tu choisis chaque case.',
+    detail: 'Rien d’activé\u00a0: tu choisis tout.',
     label: '',
     capabilities: [],
   },

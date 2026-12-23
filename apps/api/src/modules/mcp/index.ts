@@ -117,7 +117,10 @@ export function createMcpModule(deps: McpDeps): McpModule {
             journal,
             ...spend,
             gestures,
-            suspend: (grant, ip) => store.suspend({ userId: grant.userId, ip }, grant.id),
+            suspend: async (grant, ip) => {
+              if (grant.creatorId === null) throw new Error('a gesture of an access without a creator');
+              await store.suspend({ userId: grant.userId, ip }, grant.id, grant.creatorId);
+            },
             tools: {
               whoami,
               ...creatorTools(deps.creators),

@@ -433,7 +433,7 @@ export function applyOwnerRemovalsUnscoped(
 /** The screen every notification of the owners opens. */
 const OWNERS_PATH = '/reglages/securite';
 
-/** The alerts the job's second half relays to the owners in the app (§§ 2 and 5). */
+/** The alerts the job's second half relays to the owners in the app (§§ 2 and 5; a stopped agent, ADR 0105). */
 const RELAYED_REASONS = [
   'owner_added',
   'owner_removal_requested',
@@ -441,6 +441,7 @@ const RELAYED_REASONS = [
   'owner_removed',
   'new_device_sign_in',
   'passkey_new_sign_in',
+  'agent_access_suspended',
 ] as const satisfies readonly SecurityAlertPayload['reason'][];
 
 /** How far back the relay reads: an event is told once per account, so reading it again changes nothing. */
@@ -492,6 +493,16 @@ export function ownerNotice(
         ),
         also: null,
         except: alert.userId,
+      };
+    case 'agent_access_suspended':
+      return {
+        message: {
+          title: 'Assistant connecté suspendu',
+          body: 'Trop de gestes d’un coup : il ne peut plus rien lire ni faire.',
+          url: '/reglages/agents-connectes',
+        },
+        also: null,
+        except: null,
       };
     case 'sign_in_refusals':
     case 'second_factor_reset':

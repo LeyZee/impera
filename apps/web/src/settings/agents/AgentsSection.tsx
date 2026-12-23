@@ -127,6 +127,27 @@ export function summarySentence(
   return `${name} ${what}, pour ${scope}, pendant ${String(days)} jours. ${writes}`;
 }
 
+/** One line of what an access opens, its word before its tags; nothing when it opens none of them. */
+function CapabilityLine({
+  word,
+  capabilities,
+}: {
+  word: string;
+  capabilities: readonly McpCapability[];
+}): JSX.Element | null {
+  if (capabilities.length === 0) return null;
+  return (
+    <div className="nv-tags" role="group" aria-label={word}>
+      <span className="mca-row__word">{word}</span>
+      {capabilities.map((one) => (
+        <span key={one} className="nv-tag nv-tag--declared">
+          {capabilityLabel(one)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Réglages › Agents connectés (ADR 0026 § 3, ADR 0105 § 1, glossaire « Accès d'agent »): the owner gives an agent of
  * his (Claude Code on the PC, his accounting software) a token of its own, for the reads he ticks, never one by
@@ -209,7 +230,7 @@ export function AgentsSection(): JSX.Element {
     event?.preventDefault();
     if (event !== undefined && reauth) return;
     if (needsCreator || mixed) return;
-    const wrong = labelProblem(label) ?? (ticked.length === 0 ? 'Coche au moins une case.' : null);
+    const wrong = labelProblem(label) ?? (ticked.length === 0 ? 'Active au moins un droit.' : null);
     if (wrong !== null) {
       setProblem(wrong);
       return;
@@ -301,7 +322,7 @@ export function AgentsSection(): JSX.Element {
           ) : live.length === 0 ? (
             <Empty title="Aucun agent branché.">
               {gesturesOpen
-                ? 'Il lirait tes chiffres et ne ferait que les gestes que tu coches.'
+                ? 'Il lirait tes chiffres et ne ferait que les gestes que tu actives.'
                 : 'Il lirait tes chiffres, sans jamais rien écrire.'}
             </Empty>
           ) : (
@@ -330,7 +351,7 @@ export function AgentsSection(): JSX.Element {
                           : `dernier appel ${ago(grant.lastUsedAt, now)}`}{' '}
                         ·{' '}
                         <span data-soon={left <= SOON_DAYS ? '' : undefined}>
-                          {left === 0 ? 'expire aujourd’hui' : `expire dans ${String(left)}\u00a0j`}
+                          {left === 0 ? 'expire aujourd’hui' : `expire dans\u00a0${String(left)}\u00a0j`}
                         </span>
                       </p>
                       {suspended ? (
@@ -341,13 +362,11 @@ export function AgentsSection(): JSX.Element {
                           </span>
                         </p>
                       ) : null}
-                      <div className="nv-tags" aria-label="Ce qu’il peut lire et faire">
-                        {grant.capabilities.map((one) => (
-                          <span key={one} className="nv-tag nv-tag--declared">
-                            {capabilityLabel(one)}
-                          </span>
-                        ))}
-                      </div>
+                      <CapabilityLine
+                        word="Peut lire"
+                        capabilities={grant.capabilities.filter((one) => !isGesture(one))}
+                      />
+                      <CapabilityLine word="Peut faire" capabilities={grant.capabilities.filter(isGesture)} />
                     </div>
                     <div className="mca-row__end">
                       {confirming === grant.id ? (
@@ -598,7 +617,7 @@ export function AgentsSection(): JSX.Element {
             </form>
 
             <div className="flex flex-col gap-3">
-              {ticked.length === 0 ? null : (
+              {ticked.length === 0 || mixed ? null : (
                 <p className="nv-note" aria-label="Résumé">
                   {summarySentence(
                     label.trim() === '' ? 'Cet agent' : label.trim(),
@@ -608,12 +627,12 @@ export function AgentsSection(): JSX.Element {
                   )}
                 </p>
               )}
-              {warnings.map((choice) => (
+              {(mixed ? [] : warnings).map((choice) => (
                 <p key={choice.capability} className="nv-note nv-note--warn" role="note">
                   {choice.warning}
                 </p>
               ))}
-              {needsCreator ? (
+              {needsCreator && !mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
                   {ticked.some(isGesture)
                     ? 'Un agent n’agit que pour une créatrice : choisis-la à l’étape 2.'
@@ -623,7 +642,7 @@ export function AgentsSection(): JSX.Element {
               {mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
                   Un agent qui lit les mots des fans ne propose pas de tâche : un fan pourrait la lui
-                  souffler. Décoche l’un des deux, ou crée deux agents.
+                  souffler. Éteins l’un des deux, ou crée deux agents.
                 </p>
               ) : null}
               {problem === null ? null : (
