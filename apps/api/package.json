@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.16",
-    "@better-auth/utils": "0.4.2",
+    "@better-auth/utils": "0.5.1",
     "@fastify/cors": "11.3.0",
     "@fastify/helmet": "13.1.1",
     "@fastify/rate-limit": "11.2.0",
