@@ -95,6 +95,11 @@
   gap: var(--nv-space-2);
 }
 
+/* A medium with no gesture left (its drop is out). */
+.sx-actions:empty {
+  display: none;
+}
+
 .sx-dialog__text {
   margin: 0;
   font-size: var(--nv-text-callout);

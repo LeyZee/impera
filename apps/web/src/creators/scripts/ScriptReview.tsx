@@ -10,7 +10,7 @@ import {
   type ScriptDropSummary,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type JSX } from 'react';
+import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import {
   HAND_INTENSITY_LABELS,
@@ -35,6 +35,7 @@ import {
   type ReviewOutcome,
 } from './review-api';
 
+import { RedoFileButton, RedoFileNote } from '@/creators/drops/RedoFile';
 import { useGrowingArea } from '@/lib/growing-area';
 import { Dialog } from '@/shell/Dialog';
 import { NavIcon } from '@/shell/NavIcon';
@@ -149,6 +150,10 @@ export function ScriptReview({
                   key={media.fileId}
                   media={media}
                   code={flat ? code : step.code}
+                  redo={{
+                    button: <RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />,
+                    note: <RedoFileNote creatorId={creatorId} dropId={dropId} fileId={media.fileId} />,
+                  }}
                   urls={{
                     thumbnail: thumbnailUrl(creatorId, dropId, media.fileId),
                     media: mediaUrl(creatorId, dropId, media.fileId),
@@ -436,8 +441,15 @@ function MediaRow({
   media,
   code,
   urls,
+  redo,
   ...actions
-}: MediaActions & { media: DropMediaReview; code: string; urls: MediaUrls }): JSX.Element {
+}: MediaActions & {
+  media: DropMediaReview;
+  code: string;
+  urls: MediaUrls;
+  /** « À refaire » on this medium alone (trou 7 du 21/11), or that it is asked already. */
+  redo: { readonly button: ReactNode; readonly note: ReactNode };
+}): JSX.Element {
   const id = useId();
   const [viewing, setViewing] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -485,12 +497,18 @@ function MediaRow({
           </span>
           <DescriptionPill media={media} />
         </div>
-        {!describable(media) ? (
-          <p className="ps-muted sx-medium__text">Une note vocale n’est pas décrite.</p>
-        ) : description === null ? (
-          <Undescribed media={media} {...actions} />
+        {redo.note}
+        {describable(media) && description !== null ? (
+          <DescriptionBlock description={description} redo={redo.button} {...actions} />
         ) : (
-          <DescriptionBlock description={description} {...actions} />
+          <>
+            {describable(media) ? (
+              <Undescribed media={media} {...actions} />
+            ) : (
+              <p className="ps-muted sx-medium__text">Une note vocale n’est pas décrite.</p>
+            )}
+            <div className="sx-actions">{redo.button}</div>
+          </>
         )}
       </div>
       {viewing ? (
@@ -660,10 +678,14 @@ function HandForm({
 /** A description as the agency reads it: its words, what holds it back, her feeling, « Corriger » and « Valider ». */
 function DescriptionBlock({
   description,
+  redo,
   busy,
   onValidate,
   onCorrect,
-}: MediaActions & { description: NonNullable<DropMediaReview['description']> }): JSX.Element {
+}: MediaActions & {
+  description: NonNullable<DropMediaReview['description']>;
+  redo?: ReactNode;
+}): JSX.Element {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const area = useGrowingArea(draft ?? '');
@@ -735,6 +757,7 @@ function DescriptionBlock({
         <p className="sx-medium__note">Son ressenti : {description.creatorNote}</p>
       )}
       <div className="sx-actions">
+        {redo}
         <button
           type="button"
           className="nv-btn nv-btn--sm nv-btn--plain"

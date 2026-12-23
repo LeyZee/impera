@@ -21,10 +21,11 @@ export const MOMENT_LABELS: Readonly<Record<ShotMoment, string>> = {
 export const MOMENT_EMOJIS: Readonly<Record<ShotMoment, string>> = { day: '☀️', night: '🌙', both: '☀️🌙' };
 
 /** Why the archive of a script is not offered yet, or not at all; each one is a server refusal never sent for. */
-export type ExportBlocker = 'not_ready' | 'moment_unknown' | 'too_large';
+export type ExportBlocker = 'not_ready' | 'redo_pending' | 'moment_unknown' | 'too_large';
 
 export const BLOCKER_TEXTS: Readonly<Record<ExportBlocker, string>> = {
   not_ready: 'Ses médias sont encore vérifiés : l’archive arrive dès qu’ils sont tous gardés.',
+  redo_pending: 'Un média est à refaire : l’archive revient dès qu’elle l’a remplacé.',
   moment_unknown:
     'Demandé avant que le moment de tournage soit fixé : son archive ne devine pas s’il est de jour ou de nuit.',
   too_large: 'Ses médias pèsent plus de 4\u00a0Go : ils ne tiennent pas dans une seule archive.',
@@ -73,13 +74,16 @@ export function sentScripts(
       const moment = request?.moment ?? (ownMoment === 'day' || ownMoment === 'night' ? ownMoment : null);
       const kept = drop.files.filter((file) => file.slotKey !== null && file.state !== 'refused');
       const bytes = kept.reduce((total, file) => total + file.bytes, 0);
-      const blocker: ExportBlocker | null = !READY_STATES.has(drop.state)
-        ? 'not_ready'
-        : moment === null
-          ? 'moment_unknown'
-          : bytes > SCRIPT_EXPORT_MAX_BYTES
-            ? 'too_large'
-            : null;
+      const onItsWay = drop.files.some((file) => file.state === 'awaiting' || file.state === 'received');
+      const blocker: ExportBlocker | null = drop.files.some((file) => file.redo !== null)
+        ? 'redo_pending'
+        : !READY_STATES.has(drop.state) || onItsWay
+          ? 'not_ready'
+          : moment === null
+            ? 'moment_unknown'
+            : bytes > SCRIPT_EXPORT_MAX_BYTES
+              ? 'too_large'
+              : null;
       return [
         {
           dropId: drop.id,
