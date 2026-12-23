@@ -314,9 +314,13 @@ export const nameFor = (member: PlanningMember | undefined, me: string | null): 
  */
 export function monthWindow(month: string, zone: string): { days: string[]; from: Date; to: Date } {
   const start = mondayOf(`${month.slice(0, 7)}-01`);
-  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index));
+  const next = `${addMonths(month, 1)}-01`;
+  // Whole weeks as long as one of their days is the month's: a last one all of the next month says nothing of it.
+  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index)).filter(
+    (_, index) => addDays(start, index - (index % 7)) < next,
+  );
   const from = zonedInstant(start, 0, zone);
-  const end = zonedInstant(addDays(start, CALENDAR_MAX_DAYS), 0, zone);
+  const end = zonedInstant(addDays(start, days.length), 0, zone);
   return { days, from, to: new Date(Math.min(end.getTime(), from.getTime() + CALENDAR_MAX_DAYS * DAY_MS)) };
 }
 
@@ -340,6 +344,47 @@ export function monthMarks(cells: readonly CalendarCell[]): MonthMark[] {
     if (cell.aiAlone) return { kind: 'ai' };
     return { kind: 'gap', ahead: cell.toFill !== null };
   });
+}
+
+/** Who answers a day, over every creator, in minutes: the team, the agent alone, nobody. */
+export interface DayShares {
+  readonly team: number;
+  /** Of the team's: those of one member, all of them when nobody is singled out. */
+  readonly member: number;
+  readonly agent: number;
+  readonly nobody: number;
+}
+
+/** The minutes of a window that these spans cover, counted once where they overlap. */
+function coveredMinutes(spans: readonly Span[], from: number, to: number): number {
+  let end = from;
+  let covered = 0;
+  for (const span of spans.toSorted((a, b) => a.from - b.from)) {
+    const start = Math.max(end, span.from);
+    const stop = Math.min(to, span.to);
+    if (stop <= start) continue;
+    covered += stop - start;
+    end = stop;
+  }
+  return Math.round(covered / MINUTE_MS);
+}
+
+/** The agency's month in one bar a day: a shift nobody holds covers nothing, as on the week. */
+export function daySharesOf(cells: readonly CalendarCell[], memberId: string | null): DayShares {
+  const sum = { team: 0, member: 0, agent: 0, nobody: 0 };
+  for (const cell of cells) {
+    const [from, to] = [cell.from.getTime(), cell.to.getTime()];
+    const held = cell.shifts.filter((shift) => shift.unheld === null);
+    const team = coveredMinutes(spansOf(held), from, to);
+    const left = Math.round((to - from) / MINUTE_MS) - team;
+    sum.team += team;
+    sum.member +=
+      memberId === null
+        ? team
+        : coveredMinutes(spansOf(held.filter((shift) => shift.memberId === memberId)), from, to);
+    sum[cell.aiAlone ? 'agent' : 'nobody'] += left;
+  }
+  return sum;
 }
 
 /**

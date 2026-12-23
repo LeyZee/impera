@@ -187,18 +187,23 @@ describe('agentRowLabel', () => {
 });
 
 describe('monthWindow', () => {
-  it('reads six weeks from the Monday of the week of the 1st', () => {
+  it('reads whole weeks from the Monday of the week of the 1st, none all of the next month', () => {
     const window = monthWindow('2026-12', PARIS);
     expect(window.days[0]).toBe('2026-11-30');
-    expect(window.days).toHaveLength(42);
-    expect(window.to.getTime() - window.from.getTime()).toBe(42 * 24 * 3_600_000);
+    expect(window.days.at(-1)).toBe('2027-01-03');
+    expect(window.to.getTime() - window.from.getTime()).toBe(35 * 24 * 3_600_000);
+    expect(monthWindow('2027-02', PARIS).days).toHaveLength(28);
+    expect(monthWindow('2026-08', PARIS).days).toHaveLength(42);
   });
 
-  it('cuts back the hour the autumn change adds, so that the server reads it', () => {
-    const window = monthWindow('2026-10', PARIS);
-    expect(window.days[0]).toBe('2026-09-28');
-    expect(window.to.getTime() - window.from.getTime()).toBe(42 * 24 * 3_600_000);
-    expect(window.from.toISOString()).toBe(at(0, '2026-09-28'));
+  it('keeps the hour the autumn change adds, and cuts it back on six weeks, the most the server reads', () => {
+    const five = monthWindow('2026-10', PARIS);
+    expect(five.days[0]).toBe('2026-09-28');
+    expect(five.from.toISOString()).toBe(at(0, '2026-09-28'));
+    expect(five.to.toISOString()).toBe(at(0, '2026-11-02'));
+    const long = monthWindow('2028-10', PARIS);
+    expect(long.days).toHaveLength(42);
+    expect(long.to.getTime() - long.from.getTime()).toBe(42 * 24 * 3_600_000);
   });
 });
 

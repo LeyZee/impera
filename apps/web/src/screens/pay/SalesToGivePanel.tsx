@@ -10,8 +10,8 @@ import { giftCountText } from '@/payroll/held-sales';
 import { myDayTitle } from '@/payroll/my-sales';
 import { useSchedulingSettings } from '@/reports/api';
 import { addDays } from '@/scheduling/time';
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
-import { Panel } from '@/shell/layout';
 
 /** « novembre », the month of a period's first day, as the owner's count names it. */
 const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
@@ -39,6 +39,7 @@ export function SalesToGivePanel({
   reads,
   owner,
   startDay,
+  anchor,
 }: {
   period: PayPeriod;
   /** No closing has closed the period: a sale may still be given there. */
@@ -52,6 +53,8 @@ export function SalesToGivePanel({
   owner: boolean;
   /** The day to open on, from « Voir les ventes de ce shift » (ADR 0101 § 19); the last day otherwise. */
   startDay?: string | undefined;
+  /** Where « Voir les ventes de ce shift » leads. */
+  anchor?: string;
 }): JSX.Element | null {
   const first = period;
   const last = payPeriodLastDay(period) < today ? payPeriodLastDay(period) : today;
@@ -73,8 +76,8 @@ export function SalesToGivePanel({
   const counts = gifts.data?.period === period ? gifts.data.counts : [];
 
   return (
-    <Panel className="nv-enter py-held py-give" title="Donner une vente">
-      <div className="rp-sec">
+    <Fold title="Donner une vente" sum="à un autre membre" {...(anchor === undefined ? {} : { id: anchor })}>
+      <div className="py-give">
         <p className="py-quiet">
           Un autre membre a convaincu le fan ? Retrouve la vente par son jour, si un autre membre était en
           poste sur le compte. Les ventes de Mass DM y sont aussi : elles ne comptent pour personne tant que
@@ -138,6 +141,6 @@ export function SalesToGivePanel({
           </div>
         )}
       </div>
-    </Panel>
+    </Fold>
   );
 }

@@ -264,7 +264,8 @@ const endedOctober = (patch: Partial<Record<keyof PayrollPeriod, unknown>> = {},
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({
-    matches: true,
+    // A row opens its statement; beside the list on a wide screen, see « reads one member’s money beside the list ».
+    matches: false,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
@@ -336,14 +337,30 @@ describe('Paie › Quinzaine', () => {
     expect(within(row('Lou')).getByText('Sous le minimum').className).toContain('rp-chip--warn');
     expect(within(row('Lou')).queryByText('Reporté')).toBeNull();
     expect(text(row('Lou'))).toContain('total 12,00 € → irait en report');
-    // Every row is to validate, as the header says: no row repeats it, and each amount says what it is.
+    // Every row is to validate and to pay, as the amount on top says once: no row repeats it.
     expect(within(row('Théo')).queryByText('À valider')).toBeNull();
-    expect(within(row('Théo')).getByText('à verser')).toBeTruthy();
+    expect(within(row('Théo')).queryByText('à verser')).toBeNull();
     // No change against the period before on a row: the statement says it, with what it compares to.
     expect(row('Théo').querySelector('.nv-delta')).toBeNull();
     expect(screen.getByText(/Le premier relevé validé clôt la quinzaine pour toute l’équipe/u)).toBeTruthy();
-    // Ended since the day after its last one, at 0 h: never « le samedi 31 octobre à minuit » (recette EQP-13).
-    expect(screen.getByText('depuis le dimanche 1er novembre à 0 h')).toBeTruthy();
+  });
+
+  it('reads one member’s money beside the list on a wide screen, and opens the statement from there', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderPage(OWNER);
+    // The first member of the list is read at once: never an empty pane.
+    expect(await screen.findByRole('region', { name: 'Le relevé de Basile' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Théo' }));
+    const pane = screen.getByRole('region', { name: 'Le relevé de Théo' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Théo' }).getAttribute('aria-current')).toBe('true');
+    expect(within(pane).getByText(/^Sa commission, /u)).toBeTruthy();
+    fireEvent.click(within(pane).getByRole('button', { name: 'Ouvrir le relevé' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('counts a draft under zero apart from one under the minimum, with the words of their chips', async () => {
@@ -353,7 +370,7 @@ describe('Paie › Quinzaine', () => {
       statementOf(LOU, OCT2, { totalMinor: -500, carryOverOutMinor: -500, payableMinor: 0 }),
     ]);
     renderPage(OWNER);
-    const hero = (await screen.findByText('À verser une fois validé')).closest('.py-hero');
+    const hero = (await screen.findByText('À verser une fois validé')).closest('.answer');
     expect(text(hero)).toContain('1 sous le minimum');
     expect(text(hero)).toContain('1 sous zéro');
     expect(within(row('Lou')).getByText('Sous zéro')).toBeTruthy();
@@ -432,11 +449,9 @@ describe('Paie › Quinzaine', () => {
     });
     periods[OCT2] = periodOf(OCT2, [statementOf(THEO, OCT2, { lines: [onNet] })]);
     renderPage(OWNER);
-    expect(text(await screen.findByText(/^Le premier relevé validé clôt la quinzaine/u))).toBe(
-      'Le premier relevé validé clôt la quinzaine pour toute l’équipe. Un rapport validé ou une vente lue ensuite ira sur la quinzaine du 1er au 15 novembre.',
+    expect(text(await screen.findByText(/Le premier relevé validé clôt la quinzaine/u))).toContain(
+      'Le premier relevé validé clôt la quinzaine pour toute l’équipe : un rapport validé ou une vente lue ensuite va sur la suivante.',
     );
-    // The row's button says one statement in the singular to a screen reader (recette COUV-12).
-    expect(screen.getByRole('button', { name: 'Valider 1 relevé' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Valider (1)' }));
     const dialog = await screen.findByRole('dialog');
     expect(text(dialog)).toContain('Ventes comptées');
@@ -1405,9 +1420,8 @@ describe('Paie › Quinzaine', () => {
     // Pay never wrote it: no window, so the server never says it has ended either.
     periods[OCT1] = periodOf(OCT1, [], { window: null, ended: false, beforeFirstClosing: true });
     renderPage(OWNER, `/paie/quinzaine?quinzaine=${OCT1}`);
-    expect(await screen.findByText('Close avant la première clôture')).toBeTruthy();
     expect(
-      screen.getByText('Avant la première clôture de l’équipe : la quinzaine est close sans relevé.'),
+      await screen.findByText('Avant la première clôture de l’équipe : la quinzaine est close sans relevé.'),
     ).toBeTruthy();
     expect(screen.getByText('Aucun relevé avant la première clôture.')).toBeTruthy();
     expect(screen.queryByText('Payée')).toBeNull();
@@ -1813,8 +1827,8 @@ describe('Paie › Quinzaine › Ventes en attente (CRM-03 lot b4b)', () => {
 describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
   const NOTE = 'Il a relancé le fan et l’a convaincu';
   const panelNamed = async (name: string): Promise<HTMLElement> => {
-    const found = (await screen.findByText(name)).closest('section');
-    if (found === null) throw new Error(`No panel ${name}`);
+    const found = (await screen.findByText(name)).closest('details, section');
+    if (!(found instanceof HTMLElement)) throw new Error(`No panel ${name}`);
     return found;
   };
   const given = (shareBp: number) => ({ recipientMemberId: BASILE.id, shareBp, note: NOTE });

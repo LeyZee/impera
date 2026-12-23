@@ -10,7 +10,7 @@ export const STATE_LABELS: Readonly<Record<ConversationState, string>> = {
   idle: 'Rien à faire',
   pending: 'Message reçu',
   drafting: 'Lyah écrit',
-  awaiting_approval: 'À valider',
+  awaiting_approval: 'Réponse prête',
   sending: 'Envoi en cours',
   human: 'Un humain répond',
   paused: 'En pause',
@@ -281,7 +281,7 @@ export type ListOrder = (typeof LIST_ORDERS)[number];
 
 export const LIST_ORDER_LABELS: Readonly<Record<ListOrder, string>> = {
   recent: 'Récents',
-  hot: 'Chauds d’abord',
+  hot: 'Les plus chauds',
 };
 
 /**
