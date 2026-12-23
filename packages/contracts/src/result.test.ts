@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { err, isOk, map, ok, type Result, unwrapOr } from './result';
+import { err, isOk, map, ok, type Result } from './result';
 
 function half(n: number): Result<number, 'odd'> {
   return n % 2 === 0 ? ok(n / 2) : err('odd');
@@ -14,11 +14,9 @@ describe('Result', () => {
 });
 
 describe('Result helpers', () => {
-  it('maps a value, keeps an error, and falls back', () => {
+  it('maps a value and keeps an error', () => {
     expect(map(half(4), (n) => n + 1)).toEqual(ok(3));
     expect(map(half(3), (n) => n + 1)).toEqual(err('odd'));
-    expect(unwrapOr(half(3), 0)).toBe(0);
-    expect(unwrapOr(half(4), 0)).toBe(2);
     expect(isOk(half(4))).toBe(true);
   });
 });

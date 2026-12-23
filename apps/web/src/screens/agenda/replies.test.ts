@@ -1,7 +1,7 @@
 import type { CreatorAccountShift } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { repliesOn, repliesText, shiftRangeOf } from './replies';
+import { repliesOn, shiftRangeOf, type ReplyLine } from './replies';
 
 /* Invented shifts (ADR 0010), read in Paris. */
 const ZONE = 'Europe/Paris';
@@ -16,6 +16,10 @@ const shift = (
   startsAt,
   endsAt,
 });
+
+/** « Kofi 14 h – 18 h, Awa jusqu’à 2 h »: a line in one text, to read a test at a glance. */
+const repliesText = (line: ReplyLine): string =>
+  line.replies.map((reply) => `${reply.name} ${reply.when}`).join(', ');
 
 describe('« Qui répond à tes fans » (CR-05 c3)', () => {
   it('reads her days from 0 h in her zone, across a change of clock', () => {
