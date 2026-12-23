@@ -120,6 +120,8 @@ function stateOf(row: SentScriptRow): {
   readonly label: string;
   readonly tone: 'ok' | 'warn' | 'wait' | 'todo';
 } {
+  // Copied already or not, a medium asked again is what it waits for: replaced, the script is to copy again.
+  if (row.blocker === 'redo_pending') return { label: 'À refaire', tone: 'warn' };
   if (row.exportedAt !== null) return { label: 'Copié dans Reveal', tone: 'ok' };
   if (row.blocker === 'not_ready') return { label: 'En vérification', tone: 'wait' };
   if (row.blocker !== null) return { label: 'Archive impossible', tone: 'warn' };
@@ -171,7 +173,7 @@ function ScriptCard({
           Envoyé le {dayLabel(row.sentAt, timezone)} · {mediaLine(row)}
         </p>
       </div>
-      {row.exportedAt !== null && row.originalsUntil !== null ? (
+      {row.exportedAt !== null && row.originalsUntil !== null && row.blocker !== 'redo_pending' ? (
         <p className="sx-note nv-num">
           Copié le {dayLabel(row.exportedAt, timezone)}. Ses originaux partent au plus tard le{' '}
           {dayLabel(row.originalsUntil, timezone)}.

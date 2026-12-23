@@ -1,4 +1,5 @@
 import type {
+  ContentDropFileId,
   DescriptionReviewReason,
   DropDescriptionsReview,
   DropMediaReview,
@@ -54,8 +55,15 @@ export interface ReviewStep {
 /** A medium the vision describes: an audio note never is (ADR 0083 § 1). */
 export const describable = (media: DropMediaReview): boolean => media.kind !== 'audio';
 
+/** The media asked again of her: what describes them goes with them, so nothing of it is left to validate. */
+export type RedoneMedia = ReadonlyMap<ContentDropFileId, string>;
+const NONE_REDONE: RedoneMedia = new Map();
+
 /** Her script's steps in its order, each with its media; a file of no step (a slot the version lost) is left out. */
-export function reviewSteps(review: DropDescriptionsReview): readonly ReviewStep[] {
+export function reviewSteps(
+  review: DropDescriptionsReview,
+  redone: RedoneMedia = NONE_REDONE,
+): readonly ReviewStep[] {
   const byFile = new Map(review.media.map((media) => [media.fileId, media]));
   // Any other drop than a script has no steps (recette créatrice 1): its media, in her order, as one.
   const steps =
@@ -77,7 +85,7 @@ export function reviewSteps(review: DropDescriptionsReview): readonly ReviewStep
     });
     const open = media.flatMap((one) => {
       const description = one.description;
-      return description?.validatedAt === null ? [description] : [];
+      return description?.validatedAt === null && !redone.has(one.fileId) ? [description] : [];
     });
     return {
       key: step.step,
@@ -102,8 +110,11 @@ export interface ReviewStanding {
   readonly done: boolean;
 }
 
-export function reviewStanding(review: DropDescriptionsReview): ReviewStanding {
-  const seen = review.media.filter(describable);
+export function reviewStanding(
+  review: DropDescriptionsReview,
+  redone: RedoneMedia = NONE_REDONE,
+): ReviewStanding {
+  const seen = review.media.filter((one) => describable(one) && !redone.has(one.fileId));
   const open = seen.filter((one) => one.description !== null && one.description.validatedAt === null).length;
   const undescribed = seen.filter((one) => one.description === null).length;
   const failed = seen.filter((one) => one.description === null && one.describeFailed).length;
@@ -111,12 +122,17 @@ export function reviewStanding(review: DropDescriptionsReview): ReviewStanding {
   const summaryDone =
     review.steps.length === 0 ||
     (review.summary !== null && review.summary.current && review.summary.validatedAt !== null);
-  return { open, undescribed, failed, done: open === 0 && undescribed === 0 && summaryDone };
+  return {
+    open,
+    undescribed,
+    failed,
+    done: open === 0 && undescribed === 0 && summaryDone && redone.size === 0,
+  };
 }
 
 /** « 2 descriptions à valider », « Synthèse à valider », « Tout est validé »: one line on where the drop stands. */
-export function standingLine(review: DropDescriptionsReview): string {
-  const { open, undescribed, failed, done } = reviewStanding(review);
+export function standingLine(review: DropDescriptionsReview, redone: RedoneMedia = NONE_REDONE): string {
+  const { open, undescribed, failed, done } = reviewStanding(review, redone);
   if (done) return 'Tout est validé';
   // Given up by the AI: nothing comes by itself, the line says what is the agency's to do.
   if (failed > 0)
@@ -128,6 +144,8 @@ export function standingLine(review: DropDescriptionsReview): string {
       ? '1 média attend sa description'
       : `${String(undescribed)} médias attendent leur description`;
   if (open > 0) return open === 1 ? '1 description à valider' : `${String(open)} descriptions à valider`;
+  if (redone.size > 0)
+    return redone.size === 1 ? '1 média à refaire' : `${String(redone.size)} médias à refaire`;
   if (!review.summary?.current) return 'La synthèse s’écrit';
   return 'Synthèse à valider';
 }
