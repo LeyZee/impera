@@ -1,10 +1,10 @@
 /*
  * « Mes trophées » (ADR 0108, maquette vitrine-trophees-planche-2 validée le 13/11/2026). How far along is blue
- * (--nv-series-2, as on Commissions); gold and metal belong to what was earned. Page and shelf titles in Geist, the
+ * (--nv-info, as on Commissions); gold and metal belong to what was earned. Page and shelf titles in Geist, the
  * serif kept for the name on stage. Everything stands still under « réduire les animations ».
  */
 .tc {
-  --tc-progress: var(--nv-series-2);
+  --tc-progress: var(--nv-info);
   --tc-gold: var(--nv-data-2);
   --tc-spot: rgba(255, 214, 150, 0.24);
   display: grid;

@@ -13,7 +13,6 @@ import {
   shiftDay,
   type AgencyCreatorRead,
   type RefundArrivedRead,
-  type RefundRead,
   type StatsDay,
 } from '../../domain/agency-insights';
 
@@ -27,15 +26,6 @@ export type DailyStatsOf = (
   tx: Transaction,
   range: { readonly from: string; readonly to: string },
 ) => Promise<readonly StatsDay[]>;
-
-/**
- * The connectors' `salesFeedTotals.refundListOf` (ADR 0092 § 4), given by the composition root: the refunds the totals
- * of the days take off, one by one, read in the caller's transaction.
- */
-export type RefundListOf = (
-  tx: Transaction,
-  query: { readonly creatorId: CreatorId; readonly from: string; readonly to: string },
-) => Promise<readonly RefundRead[]>;
 
 /** The connectors' `salesFeedTotals.refundsArrivedOf`, given by the composition root: the days' refunds by their own day. */
 export type RefundsArrivedOf = (
@@ -105,7 +95,6 @@ export function createAgencyInsightsReader(
   totalsOf: SalesTotalsOf,
   timeZoneOf: (platform: Platform) => string | null,
   statsOf: DailyStatsOf,
-  refundListOf: RefundListOf,
   refundsArrivedOf: RefundsArrivedOf,
 ): AgencyInsightsReader {
   return {
@@ -126,7 +115,6 @@ export function createAgencyInsightsReader(
         );
         if (creator === undefined) return { kind: 'not_linked' };
         const totals = await totalsOf(tx, { creatorId, from: range.previousFrom, to: range.to });
-        const refunds = await refundListOf(tx, { creatorId, from: range.from, to: range.to });
         const arrived = await refundsArrivedOf(tx, { creatorId, from: range.from, to: range.to });
         // The period's instants: from the first day's midnight to the midnight after today, in the platform's zone.
         const start = sql`((${range.from}::date)::timestamp at time zone ${zone})`;
@@ -249,7 +237,6 @@ export function createAgencyInsightsReader(
               previous: row.previous,
               seenBefore: row.seen_before,
             })),
-            refunds,
             refundsArrived: arrived,
             refundsWithoutSale: orphans?.refunds ?? 0,
             objectiveMinor: objective?.amount_minor ?? null,

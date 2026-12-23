@@ -355,10 +355,12 @@ function whoseOf(
   };
 }
 
-/** A member's colour on their swatch, or the swatch's own grey. */
-function swatchOf(member: PlanningMember | undefined): { '--sc-color': string } | undefined {
+/** A member's colour before their name; nothing without one, since a grey dot says nothing (recette L06-20). */
+function Swatch({ member }: { member: PlanningMember | undefined }): JSX.Element | null {
   const color = member?.color ?? null;
-  return color === null ? undefined : { '--sc-color': color };
+  return color === null ? null : (
+    <span className="sc-swatch" style={{ '--sc-color': color }} aria-hidden="true" />
+  );
 }
 
 /** Who a report is from, and on what: the names the list sends with it. */
@@ -698,7 +700,7 @@ function Review({
       </label>
       <div className="rp-review__main">
         <p className="rp-review__who">
-          <span className="sc-swatch" style={swatchOf(member)} aria-hidden="true" />
+          <Swatch member={member} />
           {member?.displayName ?? 'Un membre'}
           {correction ? (
             <span className="rp-chip rp-chip--neutral">
@@ -1133,7 +1135,7 @@ function MemberPeriod({
   return (
     <details ref={fold} className="nv-disclosure rp-member nv-enter" style={{ '--nv-i': Math.min(index, 8) }}>
       <summary>
-        <span className="sc-swatch" style={swatchOf(member)} aria-hidden="true" />
+        <Swatch member={member} />
         <span className="nv-disclosure__title">{name}</span>
         {left ? <span className="rp-chip rp-chip--neutral">Parti</span> : null}
         <span className="nv-disclosure__sum">
@@ -1275,7 +1277,7 @@ function Late({
           return (
             <li key={line.shift.id} className="rp-late__one">
               <span className="rp-late__who">
-                <span className="sc-swatch" style={swatchOf(member)} aria-hidden="true" />
+                <Swatch member={member} />
                 {name}
               </span>
               <span className="rp-late__when nv-num">

@@ -2,6 +2,7 @@
 import type {
   AgencyInsights,
   AgencyPeriod,
+  AgencySpanQuery,
   CreatorId,
   LyahRange,
   Platform,
@@ -23,7 +24,6 @@ import { createDashboardRoutes, type DashboardRouteDeps } from './infra/http/das
 import {
   createAgencyInsightsReader,
   type DailyStatsOf,
-  type RefundListOf,
   type RefundsArrivedOf,
 } from './infra/views/agency-insights-reader';
 import { createAgencySteeringReader } from './infra/views/agency-steering-reader';
@@ -54,6 +54,8 @@ export interface SupervisionModule {
       period: AgencyPeriod,
       creatorId?: CreatorId,
     ): Promise<AgencyInsights | null>;
+    /** The same figures over the days the Dashboard's calendar asks (ADR 0146 § 6), by the same rule. */
+    agencySpan(reader: AgencyReader, asked: AgencySpanQuery): Promise<AgencyInsights | null>;
     /**
      * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
      * by side, in euro cents. The owner's alone: anyone else reads `null`.
@@ -106,9 +108,7 @@ export interface SupervisionDeps extends Omit<
   readonly salesTimeZone: (platform: Platform) => string | null;
   /** The connectors' snapshot of the platforms' daily statistics (ADR 0081), read under the caller's RLS. */
   readonly dailyStatsOf: DailyStatsOf;
-  /** The connectors' refunds one by one (ADR 0092 § 4), for the agency's list. */
-  readonly refundListOf: RefundListOf;
-  /** The connectors' refunds by their own day (ADR 0092, amendment of 22/12/2026), for the same screen. */
+  /** The connectors' refunds by their own day (ADR 0092, amendment of 22/12/2026), for the agency's list. */
   readonly refundsArrivedOf: RefundsArrivedOf;
 }
 
@@ -118,7 +118,6 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
     deps.salesTotalsOf,
     deps.salesTimeZone,
     deps.dailyStatsOf,
-    deps.refundListOf,
     deps.refundsArrivedOf,
   );
   const agencyTimeZone = deps.salesTimeZone('reveal') ?? 'Europe/Paris';
@@ -148,6 +147,10 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
           { kind: 'rolling', period },
           creatorId,
         );
+        return answer.kind === 'read' ? answer.insights : null;
+      },
+      agencySpan: async (reader, asked) => {
+        const answer = await readAgencyInsights({ ...deps, agency, agencyTimeZone }, reader, asked);
         return answer.kind === 'read' ? answer.insights : null;
       },
       scriptsExhausted: async (userId) => {

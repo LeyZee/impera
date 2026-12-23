@@ -207,3 +207,4 @@ Date : AAAA-MM-JJ
 | 0199 | Les médias du fan vus par Lyah : lus sur la plateforme, décrits par la vision, derrière un interrupteur par créatrice | proposed (précise 0113) |
 | 0200 | Une seule page par créatrice (l'Aperçu de sa fiche), et un Dashboard à part pour le manager | proposed (précise 0078, 0134 § 3, 0149, 0188 ; numéro provisoire) |
 | 0201 | Compter les écrans que le propriétaire ouvre, pour décider quoi cacher : un écran, un jour, un nombre, lus par lui seul | proposed (numéro provisoire) |
+| 0202 | Le point du matin du propriétaire : hier en une carte, un seul geste, éteint au départ | proposed (précise 0078, 0194 ; numéro provisoire) |

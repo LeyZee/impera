@@ -31,8 +31,8 @@
   width: 44px;
   height: 44px;
   border-radius: var(--nv-radius-card);
-  background: color-mix(in srgb, var(--_c, var(--nv-series-1)) 16%, transparent);
-  color: var(--_c, var(--nv-series-1));
+  background: color-mix(in srgb, var(--_c, var(--nv-success)) 16%, transparent);
+  color: var(--_c, var(--nv-success));
 }
 .po-answer__value {
   margin: 0;

@@ -80,6 +80,8 @@ const MODULE_DEPENDENCIES = {
   // ADR 0194: the owner's weekly review; its settings and priorities are its own, the parts it reads are plugged by
   // the composition root, so it imports no module.
   'weekly-review': [],
+  // ADR 0202: « Ton point du matin »; the figures it reads are plugged by the composition root.
+  'morning-brief': [],
   // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
   inbox: [],
   // ADR 0201: what the owner opens, counted by screen and day; a leaf.

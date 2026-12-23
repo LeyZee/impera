@@ -662,7 +662,10 @@ describe('Équipe › Planning', () => {
     serve();
     renderPage();
     await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
-    expect(text(document.querySelector('.sc-legend'))).toBe('Revient chaque semaine');
+    const legend = text(document.querySelector('.sc-legend'));
+    expect(legend).toContain('Revient chaque semaine');
+    // Why « À pourvoir » is amber on one day and grey on another (recette L06-17).
+    expect(legend).toMatch(/À pourvoir dans les 24\sh, plus tard en gris/u);
   });
 
   it('reads the week at the reader’s own hour on demand', async () => {
