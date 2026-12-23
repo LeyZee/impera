@@ -727,7 +727,7 @@ button.sc-duty__one:active {
 @container (max-height: 57px) {
   .sc-track > .sc-track__block > * {
     gap: 0;
-    padding-block: 0;
+    padding-block: 4px;
   }
   .sc-track__block :is(.sc-chip__name, .sc-slot__label) {
     -webkit-line-clamp: 1;
@@ -745,6 +745,18 @@ button.sc-duty__one:active {
   }
   .sc-track__block :is(.sc-chip__hours, .sc-chip__away, .sc-slot__hours, .sc-track__hours) {
     display: none;
+  }
+}
+/* Beside a place left open: the whole name on two small lines, because half a name does not say who. */
+@container (max-width: 112px) and (min-height: 50px) {
+  .sc-track > .sc-track__block > .sc-chip .sc-chip__name {
+    font-size: var(--nv-text-caption);
+    line-height: var(--nv-text-caption-leading);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 /* Narrower than its hours, beside someone's shift: « Libre » alone. */
