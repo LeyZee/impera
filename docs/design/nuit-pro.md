@@ -112,13 +112,31 @@ Direction choisie par Charles le 21/12/2026 (carte « Choisis la direction visue
 - **Le chiffre est en encre**, dans sa zone à lui : ni la courbe ni son halo ne le traversent, même quand la courbe monte au maximum ou reste à zéro.
 - **Rien n'est écrit sur l'eau.** Dates et légende vont dessous, sur la carte.
 - **Le reflet est un décor** : masqué aux lecteurs d'écran, il ne porte aucune information. La courbe a son résumé en texte.
-- **Le mouvement** : l'eau ne bouge pas toute seule. La lumière s'allume une fois à l'entrée, et pas du tout quand la personne demande moins d'animation.
+- **Le mouvement** : la lumière s'allume une fois à l'entrée. Au Dashboard, l'eau bouge avec elle puis se calme en quelques secondes, et se réveille quand la main lit la courbe ; ailleurs, elle ne bouge pas. Rien ne bouge quand la personne demande moins d'animation.
 - **De jour, la courbe est un trait plein**, sans cœur blanc : le halo se réduit, la couleur suffit.
 - **Sans aucune vente, la lumière est éteinte** : la courbe est une ligne grise au ras de l'eau, et une phrase dit qu'elle s'allumera à la première vente.
 - **L'urgence ne brille pas** : un aplat `--nv-danger` et le mot « Urgent ». Elle ne se confond jamais avec la marque.
 - **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
+- **Le Dashboard a sa ville** (« ok maquette » de Charles, 23/12/2026) : des façades vides de l'autre côté de l'eau, aux fenêtres allumées, derrière la courbe. La courbe s'arrête à maintenant ; l'objectif est accroché au bout de la période. Sous la main, la lumière marque le jour lu et son reflet.
+- **La fenêtre de Lyah** : une seule fenêtre du quai est à elle, violette quand elle travaille, éteinte sinon. Elle est vide. Elle ne dit rien que sa carte ne dise déjà en toutes lettres.
 - **Jamais** : une personne, un corps ou une silhouette dans la lumière, la mascotte de Lyah dans cette ambiance, un montant sous le portrait d'une créatrice.
+
+### Hiérarchie d'un écran de chiffres
+
+Principe validé par Charles le 23/12/2026 sur le Dashboard, à suivre sur tout écran de synthèse.
+
+- **Un fait se dit à un seul endroit.** Un compte écrit sur une carte ne revient ni dans le titre, ni dans une autre carte, ni en chiffre dans le menu.
+- **Une seule chose à faire en grand**, avec le seul bouton plein de l'écran. Les autres urgences restent visibles dessous, en ligne ; le reste se replie sous une phrase qui dit combien et si ça presse.
+- **Rien n'est supprimé** : une analyse tient sur une tuile qui répond déjà, et s'ouvre en entier dessous.
+- **Un tout et ses parts : un anneau** et sa légende chiffrée. Sous la main ou au clavier, la part sort de l'anneau et prend le milieu, les autres s'effacent.
+
+### Survol
+
+- **Tout ce qui s'ouvre répond à la main** : fond de ligne qui s'éclaire, chevron qui avance. Ce qui ne s'ouvre pas ne fait pas semblant.
+- **Une carte sous la main** éclaire son filet, et une lueur neutre suit la souris (`shell/hand-light.ts`). Neutre, jamais rouge : le néon reste au héros.
+- **Le survol n'apporte jamais une information absente ailleurs** : au doigt et au clavier, tout se lit aussi.
+- Durées et courbes par les jetons `--nv-dur-*` et `--nv-ease-*` ; aucun mouvement quand la personne en demande moins.
 
 ### Contrôles et bords
 

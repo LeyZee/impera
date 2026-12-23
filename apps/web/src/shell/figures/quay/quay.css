@@ -119,6 +119,35 @@
   stroke: var(--_out);
 }
 
+/* The Dashboard's canal: its light is on a canvas (`city.ts`), only its words are here. */
+.quay__city {
+  display: block;
+  flex: none;
+  width: 100%;
+}
+.quay[data-city] {
+  --_water-low: #0b0308;
+}
+.quay__goal {
+  position: absolute;
+  right: 28px;
+  translate: 0 calc(-100% - 12px);
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink);
+  pointer-events: none;
+}
+.quay__window {
+  position: absolute;
+  width: 48px;
+  height: 44px;
+  translate: -12px -36px;
+}
+.quay[data-city] .quay__words {
+  --quay-figure: 84px;
+  --quay-figure-long: 64px;
+}
+
 /* A name in place of the curve. */
 .quay__sign {
   font-family: var(--nv-font-serif);
@@ -191,6 +220,10 @@
 }
 [data-theme='light'] .quay__streak {
   stroke: white;
+}
+
+[data-theme='light'] .quay[data-city] {
+  --_water-low: #fbd5d8;
 }
 
 /* The light comes on once; still under reduced motion. */
@@ -301,6 +334,10 @@
 }
 
 @container (max-width: 720px) {
+  .quay[data-city] .quay__words {
+    --quay-figure: 64px;
+    --quay-figure-long: 48px;
+  }
   .quay__words {
     --quay-figure: 52px;
     --quay-figure-long: 34px;

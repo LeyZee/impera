@@ -30,6 +30,20 @@ export const QUAY_SIGNS = {
   phone: { scene: 290, shore: 196, rise: 0, size: 150, left: 20, depth: 0.6 },
 } as const satisfies Record<string, QuaySignShape>;
 
+/**
+ * The Dashboard's own scene, houses across the water (« ok maquette » of 23/12): on a computer, on a phone, and on a
+ * phone too short to hold the whole hero above its first gesture.
+ */
+export const QUAY_CITIES = {
+  wide: { scene: 430, shore: 292, rise: 150 },
+  phone: { scene: 356, shore: 270, rise: 68 },
+  short: { scene: 286, shore: 236, rise: 42 },
+} as const satisfies Record<string, QuayShape>;
+/** A phone's screen under this height takes the short scene. */
+export const QUAY_SHORT_SCREEN = 790;
+/** On a computer the figure and its words stand in this corner: the curve never climbs into it. */
+const CITY_WORDS = { width: 380, bottom: 196 } as const;
+
 /** Under this width the hero takes its phone's proportions. */
 export const QUAY_PHONE = 560;
 
@@ -37,6 +51,73 @@ export const QUAY_PHONE = 560;
 const ABOVE_WATER = 8;
 /** How far the light runs past both edges: the tube has no visible end. */
 const PAST_EDGE = 60;
+
+/** A period still running: how many steps it holds in all, and what it aims at. */
+export interface QuaySpan {
+  /** The steps of the whole period: the curve stops where now is, the rest stays empty. */
+  readonly slots: number;
+  /** The running total aimed at by the last step; null without an objective. */
+  readonly goal: number | null;
+}
+
+export interface QuayCityDrawing {
+  /** Each step read by the pointer, inside the box. */
+  readonly points: readonly ChartPoint[];
+  /** The curve, risen from the shore's level at the left edge. */
+  readonly now: readonly ChartPoint[];
+  readonly before: readonly ChartPoint[];
+  /** Where the objective hangs; null without one, or once it is passed. */
+  readonly goal: ChartPoint | null;
+  /** The step that passed the objective; null while it is ahead. */
+  readonly passed: ChartPoint | null;
+  readonly lit: boolean;
+}
+
+/** How far above the water the lowest step stands. */
+const CITY_FLOOR = 26;
+/** The objective's ring stands whole inside the picture. */
+const GOAL_INSET = 40;
+
+/** The running total over the city: from the left edge to now, the objective hung at the period's end. */
+export function quayCityDrawing(
+  totals: readonly number[],
+  before: readonly number[] | null,
+  width: number,
+  shape: QuayShape,
+  { slots, goal }: QuaySpan,
+): QuayCityDrawing {
+  const count = Math.max(1, slots, totals.length);
+  const behind = (before ?? []).slice(0, totals.length);
+  const last = totals.at(-1) ?? 0;
+  const aim = goal !== null && goal > 0 ? goal : null;
+  const ahead = aim !== null && last < aim;
+  const top = Math.max(1, aim ?? 0, ...totals, ...behind) * (ahead ? 1 : 1.06);
+  const xOf = (i: number): number => ((i + 1) / count) * width;
+  const floor = shape.shore - CITY_FLOOR;
+  let rise = shape.rise;
+  if (width >= QUAY_PHONE) {
+    // The highest step under the words: the whole curve lies lower rather than cross them.
+    const under = [totals, behind].flatMap((values) =>
+      values.filter((_, i) => xOf(i) < CITY_WORDS.width).map((value) => value / top),
+    );
+    const highest = Math.max(0, ...under);
+    if (highest > 0) rise = Math.min(rise, (floor - CITY_WORDS.bottom) / highest);
+  }
+  const yOf = (value: number): number => floor - (Math.max(0, value) / top) * rise;
+  const place = (values: readonly number[]): ChartPoint[] =>
+    values.map((value, i) => ({ x: xOf(i), y: yOf(value) }));
+  const points = place(totals);
+  const start = { x: 0, y: floor };
+  const passedAt = aim === null ? -1 : totals.findIndex((value) => value >= aim);
+  return {
+    points,
+    now: [start, ...points],
+    before: behind.some((value) => value > 0) ? [start, ...place(behind)] : [],
+    goal: ahead ? { x: width - GOAL_INSET, y: yOf(aim) } : null,
+    passed: passedAt < 0 ? null : (points[passedAt] ?? null),
+    lit: totals.some((value) => value > 0),
+  };
+}
 
 export interface QuayDrawing {
   /** Each step read by the pointer, inside the box. */

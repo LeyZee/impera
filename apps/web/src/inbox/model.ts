@@ -45,7 +45,7 @@ export const LEVEL_WORDS: Readonly<
   Record<InboxLevel, { readonly word: string | null; readonly hint: string | null }>
 > = {
   urgent: { word: 'Urgent', hint: null },
-  today: { word: 'Aujourd’hui', hint: null },
+  today: { word: 'Avant ce soir', hint: null },
   later: { word: null, hint: 'quand tu peux' },
 };
 
@@ -129,29 +129,37 @@ export function isChore(line: InboxLine): boolean {
   );
 }
 
-/** How many lines the list shows before « Voir les N autres »: three, or every urgent one if there are more. */
-export const INBOX_FIRST = 3;
-
 /**
- * The list cut for the eye (avis d'agence, 21/12): the first lines, then the rest behind one tap, and the paperwork
- * apart. Every urgent line is among the first; nothing is dropped, only folded.
+ * The list cut for the eye (« ok maquette », Charles 23/12): the first line in large, alone; every other urgent one
+ * right under it, never behind a tap; the rest folded, the paperwork last. Nothing is dropped, only folded.
  */
 export function inboxFold(lines: readonly InboxLine[]): {
-  readonly first: readonly InboxLine[];
+  readonly lead: InboxLine | null;
+  readonly urgent: readonly InboxLine[];
   readonly more: readonly InboxLine[];
   readonly chores: readonly InboxLine[];
 } {
   const chores = lines.filter(isChore);
-  const rest = lines.filter((line) => !isChore(line));
-  const least = Math.max(INBOX_FIRST, rest.filter((line) => line.level === 'urgent').length);
-  // A single line left over is shown: « Voir l'autre » would take the very place of what it hides (Design, 21/12).
-  const cut = rest.length === least + 1 ? rest.length : least;
-  return { first: rest.slice(0, cut), more: rest.slice(cut), chores };
+  const [lead = null, ...rest] = lines.filter((line) => !isChore(line));
+  return {
+    lead,
+    urgent: rest.filter((line) => line.level === 'urgent'),
+    more: rest.filter((line) => line.level !== 'urgent'),
+    chores,
+  };
 }
 
-/** Whether a fold hides a line due today: its head then carries the amber dot, so folding never lowers the level. */
-export function hidesToday(lines: readonly InboxLine[]): boolean {
-  return lines.some((line) => line.level === 'today');
+/** « 7 autres, dont 2 avant ce soir », « 3 autres, rien ne presse »: what the fold holds, said on its head. */
+export function foldWords(folded: readonly InboxLine[], alone: boolean): string {
+  const soon = folded.filter((line) => line.level === 'today').length;
+  const count = folded.length;
+  const head = alone
+    ? `${String(count)} ${count > 1 ? 'choses' : 'chose'} à voir`
+    : count > 1
+      ? `${String(count)} autres`
+      : 'Une autre';
+  if (soon === 0) return `${head}, rien ne presse`;
+  return count === 1 ? `${head}, avant ce soir` : `${head}, dont ${String(soon)} avant ce soir`;
 }
 
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */

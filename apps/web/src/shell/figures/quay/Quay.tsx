@@ -14,15 +14,21 @@ import {
 import { readoutNext, readoutStep, useReadoutRelease } from '../readout';
 import { useFloatingTip, type TipContent } from '../tip';
 
+import { QuayCityScene } from './QuayCity';
+import { lyahWindowAt } from './city';
 import {
+  QUAY_CITIES,
   QUAY_PHONE,
   QUAY_SHAPES,
+  QUAY_SHORT_SCREEN,
   QUAY_SIGNS,
+  quayCityDrawing,
   quayDrawing,
   quayStreaks,
   type QuayDrawing,
   type QuayShape,
   type QuaySignShape,
+  type QuaySpan,
 } from './geometry';
 import './quay.css';
 
@@ -33,6 +39,14 @@ export interface QuayStep {
   readonly title: string;
   /** The running total at its end. */
   readonly total: number;
+}
+
+/** The Dashboard's own scene: houses across the water, the period's end and its objective, Lyah's window. */
+export interface QuayCity extends QuaySpan {
+  /** The objective in words, over its ring: « Objectif 2 900 € »; null when none is ahead. */
+  readonly goalWord: string | null;
+  /** Lyah's window: lit while she works, and what it says; null for whoever does not follow her. */
+  readonly lyah: { readonly lit: boolean; readonly says: string } | null;
 }
 
 export interface QuayProps {
@@ -53,6 +67,8 @@ export interface QuayProps {
   readonly phone?: 'card' | 'bleed';
   /** More lines for the step read, under its total. */
   readonly more?: (index: number) => readonly (readonly [string, string])[];
+  /** The Dashboard's houses and living water in place of the plain quay (« ok maquette », Charles 23/12). */
+  readonly city?: QuayCity;
   /** The figure and its words, in ink, over the sky and never crossed by the curve. */
   readonly children: ReactNode;
 }
@@ -75,6 +91,7 @@ export function Quay({
   tone = 'neon',
   phone = 'card',
   more,
+  city,
   children,
 }: QuayProps): JSX.Element {
   const box = useRef<HTMLElement>(null);
@@ -83,15 +100,19 @@ export function Quay({
   const [at, setAt] = useState<number | null>(null);
   const tip = useFloatingTip();
   const narrow = width < QUAY_PHONE;
-  const shape = QUAY_SHAPES[narrow ? phone : 'wide'];
-  const drawing = quayDrawing(
-    steps.map((step) => step.total),
-    before,
-    width,
-    shape,
-  );
+  const short = useShortScreen();
+  const shape =
+    city === undefined
+      ? QUAY_SHAPES[narrow ? phone : 'wide']
+      : QUAY_CITIES[narrow ? (short ? 'short' : 'phone') : 'wide'];
+  const totals = steps.map((step) => step.total);
+  const plain = city === undefined ? quayDrawing(totals, before, width, shape) : null;
+  const houses = city === undefined ? null : quayCityDrawing(totals, before, width, shape, city);
+  const points = plain?.points ?? houses?.points ?? [];
+  const lit = plain?.lit ?? houses?.lit ?? false;
+  const hasBefore = plain === null ? (houses?.before.length ?? 0) > 0 : plain.before !== null;
   const reading = (index: number, step: QuayStep): TipContent => {
-    const was = drawing.before === null ? undefined : before?.[index];
+    const was = hasBefore ? before?.[index] : undefined;
     const rows: [string, string][] = [[names.now, format(step.total)]];
     const rowKeys: ('solid' | 'dashed')[] = ['solid'];
     if (was !== undefined) {
@@ -107,7 +128,7 @@ export function Quay({
   };
   const read = (index: number | null): void => {
     const element = plot.current;
-    const point = index === null ? undefined : drawing.points[index];
+    const point = index === null ? undefined : points[index];
     const step = index === null ? undefined : steps[index];
     if (index === null || element === null || point === undefined || step === undefined) {
       setAt(null);
@@ -120,6 +141,14 @@ export function Quay({
   const pick = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const area = event.currentTarget.getBoundingClientRect();
     const share = (event.clientX - area.left) / Math.max(1, area.width);
+    if (city !== undefined) {
+      const slot = Math.round(share * Math.max(1, city.slots, steps.length)) - 1;
+      // Past now there is nothing to read yet.
+      read(
+        slot > steps.length || !Number.isFinite(slot) ? null : Math.min(steps.length - 1, Math.max(0, slot)),
+      );
+      return;
+    }
     const index = Math.round(share * (steps.length - 1));
     read(Math.min(steps.length - 1, Math.max(0, Number.isFinite(index) ? index : 0)));
   };
@@ -132,9 +161,9 @@ export function Quay({
   useReadoutRelease(plot, at !== null, () => {
     read(null);
   });
-  const point = at === null ? undefined : drawing.points[at];
+  const point = at === null ? undefined : points[at];
   // One curve needs no legend: the title names it.
-  const compared = drawing.lit && drawing.before !== null;
+  const compared = city === undefined && lit && hasBefore;
   const reach = shape.shore - shape.rise - 24;
   return (
     <figure
@@ -142,10 +171,16 @@ export function Quay({
       ref={box}
       data-tone={tone}
       data-phone={phone}
-      data-lit={drawing.lit}
+      data-lit={lit}
+      data-city={city === undefined ? undefined : ''}
       style={{ '--_scene': `${String(shape.scene)}px` }}
     >
-      <QuayScene width={width} shape={shape} line={drawing.line} before={drawing.before} lit={drawing.lit} />
+      {plain === null ? null : (
+        <QuayScene width={width} shape={shape} line={plain.line} before={plain.before} lit={plain.lit} />
+      )}
+      {houses === null ? null : (
+        <QuayCityScene width={width} shape={shape} drawing={houses} lyah={city?.lyah?.lit ?? null} at={at} />
+      )}
       <div className="quay__deep" />
       <div className="quay__words">{children}</div>
       <div
@@ -154,7 +189,7 @@ export function Quay({
         ref={plot}
         role="img"
         aria-label={label}
-        {...(drawing.lit
+        {...(lit
           ? {
               tabIndex: 0,
               onKeyDown: onKey,
@@ -170,7 +205,16 @@ export function Quay({
           : {})}
         style={{ top: reach, height: shape.scene - reach }}
       />
-      {point === undefined ? null : (
+      {houses?.goal === null || houses === null || city?.goalWord === null ? null : (
+        <span className="quay__goal nv-num" aria-hidden="true" style={{ top: houses.goal.y }}>
+          {city?.goalWord}
+        </span>
+      )}
+      {city?.lyah === null || city === undefined ? null : (
+        <LyahWindow says={city.lyah.says} left={lyahWindowAt(width)} top={shape.shore} />
+      )}
+      {/* On the canal the light itself marks the step read. */}
+      {point === undefined || city !== undefined ? null : (
         <span
           className="quay__mark"
           aria-hidden="true"
@@ -198,6 +242,37 @@ export function Quay({
       {tip.element}
     </figure>
   );
+}
+
+/** Her window on the quay: under the hand it says whether she works. The eye's alone: her card says the same in words. */
+function LyahWindow({ says, left, top }: { says: string; left: number; top: number }): JSX.Element {
+  const tip = useFloatingTip();
+  return (
+    <>
+      <span
+        className="quay__window"
+        aria-hidden="true"
+        style={{ left, top }}
+        {...tip.bind({ title: 'La fenêtre de Lyah', text: says }, { above: true })}
+      />
+      {tip.element}
+    </>
+  );
+}
+
+/** A screen too short for the whole hero above its first gesture. */
+function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => window.innerHeight < QUAY_SHORT_SCREEN);
+  useEffect(() => {
+    const read = (): void => {
+      setShort(window.innerHeight < QUAY_SHORT_SCREEN);
+    };
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('resize', read);
+    };
+  }, []);
+  return short;
 }
 
 /** The width the scene is drawn for: its box's own. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { QUAY_SHAPES, quayDrawing, quayStreaks } from './geometry';
+import { QUAY_CITIES, QUAY_SHAPES, quayCityDrawing, quayDrawing, quayStreaks } from './geometry';
 
 const shape = QUAY_SHAPES.wide;
 
@@ -41,5 +41,46 @@ describe('quayStreaks', () => {
     const streaks = quayStreaks(800, shape);
     expect(quayStreaks(800, shape)).toEqual(streaks);
     expect(streaks.every((one) => one.y > shape.shore && one.y < shape.scene)).toBe(true);
+  });
+});
+
+describe('quayCityDrawing (« ok maquette », 23/12)', () => {
+  const city = QUAY_CITIES.wide;
+
+  it('stops the curve at now and hangs the objective at the period’s end', () => {
+    const { now, points, goal, passed } = quayCityDrawing([10, 20, 30], null, 900, city, {
+      slots: 30,
+      goal: 100,
+    });
+    expect(now[0]?.x).toBe(0);
+    expect(points.at(-1)?.x).toBe(90);
+    expect(goal?.x).toBeGreaterThan(800);
+    expect(goal?.y).toBe(city.shore - 26 - city.rise);
+    expect(passed).toBeNull();
+  });
+
+  it('marks the step that passed the objective, and hangs none ahead any more', () => {
+    const { goal, passed, points } = quayCityDrawing([50, 120, 150], null, 900, city, {
+      slots: 3,
+      goal: 100,
+    });
+    expect(goal).toBeNull();
+    expect(passed).toEqual(points[1]);
+  });
+
+  it('never climbs into the figure’s corner, whatever the month did', () => {
+    const { points } = quayCityDrawing([95, 96, 97, 98], [100, 100, 100, 100], 1100, city, {
+      slots: 30,
+      goal: 100,
+    });
+    for (const point of points) if (point.x < 380) expect(point.y).toBeGreaterThanOrEqual(196);
+  });
+
+  it('lights nothing before the first sale', () => {
+    expect(quayCityDrawing([0, 0], null, 900, city, { slots: 30, goal: null })).toMatchObject({
+      lit: false,
+      before: [],
+      goal: null,
+    });
   });
 });
