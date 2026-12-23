@@ -46,15 +46,22 @@ describe('the playground client', () => {
 });
 
 describe('an answer whose request was cut', () => {
-  /** The POST is cut by the proxy; each GET of the state gives the next of `states`, the last one again after. */
-  async function cutThen(states: readonly object[]) {
+  /**
+   * The POST is cut by the proxy; the state reads as `before` ahead of it, then each GET gives the next of `states`,
+   * the last one again after.
+   */
+  async function cutThen(states: readonly object[], before: object = { pending: null }) {
     const demo = await createDemoClient().state();
     vi.useFakeTimers();
     let asked = 0;
+    let isSent = false;
     const fetched = vi.fn((_url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 504 }));
-      const next = states[Math.min(asked, states.length - 1)];
-      asked += 1;
+      if (init?.method === 'POST') {
+        isSent = true;
+        return Promise.resolve(new Response(null, { status: 504 }));
+      }
+      const next = isSent ? states[Math.min(asked, states.length - 1)] : before;
+      if (isSent) asked += 1;
       return Promise.resolve(new Response(JSON.stringify({ ...demo, ...next }), { status: 200 }));
     });
     vi.stubGlobal('fetch', fetched);
@@ -80,6 +87,16 @@ describe('an answer whose request was cut', () => {
     const { result, posts } = await cutThen([{ isWriting: true }, { isWriting: true }, { pending: PENDING }]);
     expect(result).toMatchObject({ state: { pending: { bubbles: ['Coucou toi'] } } });
     expect(posts()).toHaveLength(1);
+  });
+
+  it('shows an answer finished between the cut and the first look', async () => {
+    const { result } = await cutThen([{ pending: PENDING }]);
+    expect(result).toMatchObject({ state: { pending: { bubbles: ['Coucou toi'] } } });
+  });
+
+  it('never takes the previous answer for the new one', async () => {
+    const { result } = await cutThen([{ pending: PENDING }], { pending: PENDING });
+    expect(result).toMatchObject({ error: { code: 'unreachable' } });
   });
 
   it('fails as before when the server writes nothing', async () => {
