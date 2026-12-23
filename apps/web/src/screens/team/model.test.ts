@@ -65,14 +65,10 @@ describe('the list', () => {
     member({ displayName: 'Inès', teamRole: 'manager' }),
   ];
 
-  it('puts those at work first, then away, then suspended, and folds those who left apart', () => {
-    const lists = listMembers(team, 'chatter', '');
-    expect(lists.current.map((m) => m.displayName)).toEqual(['Théo', 'Basile', 'Aïcha']);
+  it('puts the chatters before the managers, those at work first, and folds those who left apart', () => {
+    const lists = listMembers(team, '');
+    expect(lists.current.map((m) => m.displayName)).toEqual(['Théo', 'Basile', 'Aïcha', 'Inès']);
     expect(lists.gone.map((m) => m.displayName)).toEqual(['Jules']);
-  });
-
-  it('counts each tab without those who left, whatever the search', () => {
-    expect(listMembers(team, 'manager', 'zzz').counts).toEqual({ chatter: 3, manager: 1 });
   });
 
   it('finds a member by name, e-mail or country, accents and case aside', () => {
@@ -202,9 +198,9 @@ describe('the address', () => {
     expect(parseReportsSearch({ quinzaine: '2026-10-17', membre: 'x' })).toEqual({});
   });
 
-  it('keeps the managers tab and a member id, and drops anything else', () => {
+  it('keeps a member id, and drops anything else, an old link’s tab included', () => {
     const id = '0199f2a0-0000-7000-8000-0000000000a1';
-    expect(parseTeamSearch({ onglet: 'managers', membre: id })).toEqual({ onglet: 'managers', membre: id });
+    expect(parseTeamSearch({ onglet: 'managers', membre: id })).toEqual({ membre: id });
     expect(parseTeamSearch({ onglet: 'chatteurs', membre: 'x', autre: 1 })).toEqual({});
   });
 });

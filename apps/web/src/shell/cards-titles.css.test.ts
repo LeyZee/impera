@@ -90,6 +90,8 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
    * selection) is not a card either.
    */
   const LIST_PLATES: ReadonlySet<string> = new Set([
+    'ans-list',
+    'hi-panel',
     'ins-creators',
     'ins-rank',
     'ps-versions',
