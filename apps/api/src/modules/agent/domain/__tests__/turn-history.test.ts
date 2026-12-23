@@ -1,3 +1,4 @@
+import { FAN_MEMORY } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -6,6 +7,7 @@ import {
   lastFanRun,
   guardContextOf,
   herAnswersSince,
+  HISTORY_WINDOW,
   hisMessagesAt,
   knownHoursOf,
   relationshipOf,
@@ -97,5 +99,11 @@ describe('his messages of this sitting (relecture Trous de l’IA, 03/12)', () =
       { from: 'creator', text: 't’es bizarre toi', at: at('2026-11-13T18:11:00Z') },
     ];
     expect(sittingFanTexts(lastWeek, at('2026-11-20T18:15:00Z'))).toEqual([]);
+  });
+});
+
+describe('HISTORY_WINDOW', () => {
+  it('reads a whole evening, as far back as her memory of it (Charles 23/12/2026)', () => {
+    expect(HISTORY_WINDOW).toBe(FAN_MEMORY.window);
   });
 });

@@ -21,8 +21,10 @@ export interface HistoryTurn {
 /**
  * How many of their last messages a turn of hers reads: what `conversations` loads for a real fan, and what the
  * playground and the simulated fans keep (audit du 27/11), so neither remembers more than she does in production.
+ * His messages and hers together: a whole evening, so she can come back to a detail of its start (Charles 23/12/2026),
+ * the same reach as her memory of the evening (`FAN_MEMORY.window`).
  */
-export const HISTORY_WINDOW = 40;
+export const HISTORY_WINDOW = 120;
 
 /**
  * How long they have talked, in hours, on her clock's now: a fan resumed whose start is unknown has talked longer than
