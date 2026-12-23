@@ -1,180 +1,137 @@
-/* Moi › Aide (Réglages › Aide for the owner): one colour per page, the person's (--_c), set on the stack. */
+/* Aide: what do you want to do, then where to begin beside every guide. The person's colour (--_c) on the steps only. */
 .hp__stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 44px;
+  align-content: start;
+  gap: var(--nv-space-4);
 }
-@media (max-width: 560px) {
-  .hp__stack {
-    gap: 36px;
+.hp__search {
+  display: block;
+  max-width: 560px;
+}
+.hp__search > .nv-field__control {
+  width: 100%;
+}
+.hp__cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+.hp__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
+}
+.hp__side:empty {
+  display: none;
+}
+.hp__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-3);
+}
+@media (min-width: 1100px) {
+  .hp__cards {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .hp__cards:has(> .hp__side:empty) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-.hp__essential {
-  position: relative;
-}
-.hp__kicker {
-  margin: 0 0 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.hp__kicker i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--_c);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--_c) 20%, transparent);
+/* A search on a phone: the guides that answer come before the questions. */
+@media (max-width: 1099px) {
+  .hp__cards[data-search] > .hp__side {
+    order: 1;
+  }
 }
 .hp__lead {
-  position: relative;
-  margin: 0 0 20px;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 600;
-  text-wrap: balance;
-}
-.hp__day {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  counter-reset: hp-day;
-}
-/* Each beat is an nv-tile; it keeps the page's colour for its number (nv-tile sets its own --_c). */
-.hp__day .nv-tile {
-  --_c: inherit;
-  counter-increment: hp-day;
-  display: block;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.hp__day li::before {
-  content: counter(hp-day);
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-bottom: 8px;
-  border-radius: 50%;
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  color: var(--nv-ink);
-  background: color-mix(in srgb, var(--_c) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_c) 45%, transparent);
-}
-.hp__day b {
-  display: block;
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-}
-@media (max-width: 640px) {
-  .hp__day {
-    grid-template-columns: 1fr;
-  }
-  .hp__day .nv-tile {
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    column-gap: 12px;
-  }
-  .hp__day .nv-tile::before {
-    grid-row: span 2;
-    margin: 0;
-  }
-}
-.hp__section {
-  display: grid;
-  gap: 16px;
-}
-.hp__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.hp__toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.hp__toc .nv-chip {
-  text-decoration: none;
-}
-.hp__toc i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--_c);
-}
-/* On a phone the list just below is the table of contents. */
-@media (max-width: 560px) {
-  .hp__toc {
-    display: none;
-  }
-}
-.hp__guides {
-  display: grid;
-  gap: 12px;
-}
-.hp__guides .nv-guide {
-  scroll-margin-top: 16px;
+  color: var(--nv-ink-muted);
 }
 .hp__links {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-/* A page of help: an nv-tile laid in a row, its icon then its name. */
-.hp__link.nv-tile {
-  flex-direction: row;
+.hp__link {
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--nv-space-3);
+  min-height: 52px;
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding-inline: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
   color: var(--nv-ink);
   font-weight: 600;
   text-decoration: none;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .hp__link:hover {
+    background-color: var(--nv-plate-hover);
+  }
 }
 .hp__link:focus-visible {
   outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .hp__link-icon {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: var(--nv-radius-control);
   display: grid;
+  flex: none;
   place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
 .hp__link-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
 }
-.hp__faq {
+.hp__go {
+  margin-inline-start: auto;
+  color: var(--nv-ink-faint);
+}
+.hp__day {
   display: grid;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding-inline-start: var(--nv-space-5);
+  color: var(--nv-ink-muted);
 }
-.hp__faq .nv-disclosure + .nv-disclosure {
-  border-top: 1px solid var(--nv-hairline);
-}
-.hp__q {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 0;
-  font-weight: 500;
-}
-.hp__faq .nv-disclosure[open] .hp__q {
+.hp__day b {
+  color: var(--nv-ink);
   font-weight: 600;
 }
 .hp__a {
   margin: 0;
   max-width: 64ch;
   color: var(--nv-ink-muted);
+}
+/* Every guide a line of one card: no card in the card, a hairline between two. */
+.hp__guides > .nv-guide {
+  margin-inline: calc(-1 * var(--nv-space-3));
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  scroll-margin-top: var(--nv-space-4);
+}
+.hp__guides > .nv-guide + .nv-guide {
+  box-shadow: 0 -1px var(--nv-hairline);
+}
+.hp__guides > .nv-guide > summary {
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  padding-inline: var(--nv-space-3);
+}
+.hp__guides .nv-guide__icon {
+  display: none;
+}
+.hp__guides .nv-guide__body {
+  padding-inline: var(--nv-space-3);
+}
+/* A question is read whole, on two lines if it needs them. */
+.hp__card .nv-disclosure__title {
+  white-space: normal;
 }

@@ -36,7 +36,7 @@ export function FileState({
   const missing = needs.filter((need) => need.waitsOn !== null);
   return (
     <Answer
-      label={self ? 'Pour que tes factures partent' : 'Pour que ses factures partent'}
+      label={self ? 'Pour être payé' : 'Pour que ses factures partent'}
       value={
         missing.length === 0
           ? 'Tout est prêt'

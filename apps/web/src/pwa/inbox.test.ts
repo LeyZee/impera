@@ -1,7 +1,7 @@
 import { NOTIFICATION_REASONS, type NotificationInboxItem } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { byDay, FAMILY_OF, familyCounts, headline, linesOf } from './inbox';
+import { byDay, FAMILY_OF, linesOf } from './inbox';
 
 const item = (
   id: number,
@@ -34,35 +34,6 @@ describe('« Tes notifications »', () => {
       ['Aujourd’hui', 2],
       ['Hier', 1],
       ['Mercredi 18 novembre', 1],
-    ]);
-  });
-
-  it('answers first what never rang, else how many this week', () => {
-    expect(headline([])).toEqual({ big: 'Rien cette semaine', small: null });
-    expect(headline([item(1, '2026-11-21T10:00:00Z')])).toEqual({
-      big: '1 cette semaine',
-      small: 'envoyée à tes appareils',
-    });
-    expect(headline([item(1, '2026-11-21T10:00:00Z'), item(2, '2026-11-21T10:00:00Z')])).toEqual({
-      big: '2 cette semaine',
-      small: 'toutes envoyées à tes appareils',
-    });
-    expect(headline([item(1, '2026-11-21T10:00:00Z', true), item(2, '2026-11-21T10:00:00Z')])).toEqual({
-      big: '1 arrivée sans sonner',
-      small: 'sur 2 cette semaine',
-    });
-  });
-
-  it('counts each family in the legend’s order, money first, the empty ones left out', () => {
-    expect(
-      familyCounts([
-        item(1, '2026-11-21T10:00:00Z', false, 'owner_change'),
-        item(2, '2026-11-21T10:00:00Z', false, 'sale'),
-        item(3, '2026-11-21T10:00:00Z', false, 'agency_share'),
-      ]),
-    ).toEqual([
-      { family: 'money', count: 2 },
-      { family: 'safety', count: 1 },
     ]);
   });
 

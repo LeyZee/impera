@@ -24,7 +24,7 @@ export const inboxQuery = {
 } as const;
 
 /**
- * Six families, one colour each (labelled, never colour alone): what a notification is about, for the eye. « Alertes »
+ * Six families, one icon each: what a notification is about, for the eye. « Alertes »
  * are the ones Messages › Alertes lists, the alerts of her creators that rang; what the agency raises (Lyah waits for
  * a human, the IA cap, a backup late…) is « Agence », never counted as an alert that screen would not show (audit UI
  * du 21/12, A1).
@@ -59,9 +59,6 @@ export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {
   agency: 'Agence',
   safety: 'Sécurité',
 };
-
-/** The order of the legend: the money first, the safety last but red. */
-export const FAMILY_ORDER: readonly InboxFamily[] = ['money', 'day', 'team', 'alert', 'agency', 'safety'];
 
 export interface InboxDay {
   readonly key: string;
@@ -148,46 +145,6 @@ export function linesOf(items: readonly NotificationInboxItem[]): readonly Inbox
       : (first.url.split('?')[0] ?? first.url);
     return [{ item: first, count: same.length, url, quiet: same.some((one) => one.quiet) }];
   });
-}
-
-/** How many of each family, in the legend's order, the empty ones left out. */
-export function familyCounts(
-  items: readonly NotificationInboxItem[],
-): readonly { family: InboxFamily; count: number }[] {
-  const counts = new Map<InboxFamily, number>();
-  for (const item of items) {
-    const family = FAMILY_OF[item.reason];
-    counts.set(family, (counts.get(family) ?? 0) + 1);
-  }
-  return FAMILY_ORDER.flatMap((family) => {
-    const count = counts.get(family) ?? 0;
-    return count === 0 ? [] : [{ family, count }];
-  });
-}
-
-/**
- * The answer first (the screen's one big thing): what waits for the reader, the ones that never rang, when there are;
- * otherwise how many this week. The other figure comes second, smaller.
- */
-export function headline(items: readonly NotificationInboxItem[]): {
-  readonly big: string;
-  readonly small: string | null;
-} {
-  if (items.length === 0) return { big: 'Rien cette semaine', small: null };
-  const total = `${String(items.length)} cette semaine`;
-  const quiet = items.filter((item) => item.quiet).length;
-  if (quiet > 0) {
-    return {
-      big: quiet === 1 ? '1 arrivée sans sonner' : `${String(quiet)} arrivées sans sonner`,
-      small: `sur ${total}`,
-    };
-  }
-  // Sent, not heard: the server knows it pushed them, not that a device rang. One refused here, or none subscribed,
-  // and « ont sonné » would be false beside the card that says so (recette L05-236).
-  return {
-    big: total,
-    small: items.length === 1 ? 'envoyée à tes appareils' : 'toutes envoyées à tes appareils',
-  };
 }
 
 /** The icon that says each family without its word (règle de Charles du 21/11). */

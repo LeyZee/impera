@@ -626,21 +626,6 @@
   }
 }
 
-/* « Sons » in Moi › Préférences: the state in words, then the shared switch. */
-.rw-sounds {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  cursor: pointer;
-}
-
-.rw-sounds__label {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-
 /* A gain that waits while its chatter is elsewhere: a pill above the tab bar on a phone, where the offline pill
    sits, and in the top margin of a computer; never over what the page shows. Still: a fade, no sound. */
 .rw-owed-region {

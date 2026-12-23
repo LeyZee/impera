@@ -77,12 +77,12 @@
 }
 /* A phone: two controls, or a choice between several values, go under the words, which keep their width. */
 @media (max-width: 639px) {
-  .set-line__act:has(> * ~ *, > .nv-seg) {
+  .set-line__act:has(> * ~ *, .nv-seg) {
     justify-content: space-between;
     grid-column: 1 / -1;
     padding-top: var(--nv-space-2);
   }
-  .set-line__act > .nv-seg {
+  .set-line__act:has(.nv-seg) > * {
     width: 100%;
   }
 }

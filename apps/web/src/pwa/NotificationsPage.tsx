@@ -21,12 +21,13 @@ import {
   type TurnOnOutcome,
 } from './push';
 
+import { Stepper } from '@/creators/shoot/Stepper';
 import { MorningBriefSettings } from '@/morning-brief/MorningBriefSettings';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
-import { clockOf } from '@/scheduling/time';
 import { OffRailBack } from '@/shell/OffRailBack';
-import { Page, PageHeader, Panel, PanelSection } from '@/shell/layout';
-import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+import { Switch } from '@/shell/Switch';
+import { Page, PageHeader } from '@/shell/layout';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 
 /**
  * /notifications (CR-01): for every role, from the account's menu. First « Tes notifications », the last seven days,
@@ -152,77 +153,72 @@ function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
   };
 
   return (
-    <Panel title="Cet appareil">
-      <PanelSection className="nv-notif__device">
-        <p
-          className={state === 'denied' ? 'nv-note nv-note--warn' : 'nv-notif__state'}
-          data-state={state ?? 'reading'}
-        >
-          {state === null ? 'Lecture…' : STATE_WORDS[state]}
-        </p>
-        <div className="nv-notif__actions">
-          {state === 'off' ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon"
-              disabled={busy || key === undefined}
-              onClick={() => {
-                if (key === undefined) return;
-                void act(async () => {
-                  const outcome = await turnOnPush(key);
-                  return outcome === 'on' ? null : FAILURE_WORDS[outcome];
-                });
-              }}
-            >
-              Activer les notifications
-            </button>
-          ) : null}
-          {state === 'on' ? (
-            <>
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={busy}
-                onClick={() => {
-                  void act(test);
-                }}
-              >
-                Envoyer un test
-              </button>
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain"
-                disabled={busy}
-                onClick={() => {
-                  void act(async () => {
-                    await turnOffPush();
-                    return null;
-                  });
-                }}
-              >
-                Couper sur cet appareil
-              </button>
-            </>
-          ) : null}
-          {state === 'needs_install' ? (
-            <Link to="/aide/installer" className="nv-btn nv-btn--neon">
-              Installer Impera
-            </Link>
-          ) : null}
-        </div>
-        {note === null ? null : (
+    <SettingLine
+      name="Cet appareil"
+      value={state === null ? undefined : STATE_WORDS[state]}
+      tone={state === 'denied' ? 'warn' : 'quiet'}
+      below={
+        note !== null ? (
           <p className="nv-notif__note" role="status">
             {note}
           </p>
-        )}
-        {/* The page says the server is silent once, under this card: this line keeps quiet then (ETA-05). */}
-        {state === 'off' && serverKey.isError && !quiet ? (
+        ) : // The page says the server is silent once, under this line: it keeps quiet then (ETA-05).
+        state === 'off' && serverKey.isError && !quiet ? (
           <p className="nv-notif__note" role="status">
             Impera ne répond pas pour l’instant : rouvre cette page dans un instant pour activer.
           </p>
-        ) : null}
-      </PanelSection>
-    </Panel>
+        ) : null
+      }
+    >
+      {state === 'off' ? (
+        <button
+          type="button"
+          className="nv-btn nv-btn--neon nv-btn--sm"
+          disabled={busy || key === undefined}
+          onClick={() => {
+            if (key === undefined) return;
+            void act(async () => {
+              const outcome = await turnOnPush(key);
+              return outcome === 'on' ? null : FAILURE_WORDS[outcome];
+            });
+          }}
+        >
+          Activer les notifications
+        </button>
+      ) : null}
+      {state === 'on' ? (
+        <>
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            disabled={busy}
+            onClick={() => {
+              void act(test);
+            }}
+          >
+            Envoyer un test
+          </button>
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm"
+            disabled={busy}
+            onClick={() => {
+              void act(async () => {
+                await turnOffPush();
+                return null;
+              });
+            }}
+          >
+            Couper sur cet appareil
+          </button>
+        </>
+      ) : null}
+      {state === 'needs_install' ? (
+        <Link to="/aide/installer" className="nv-btn nv-btn--neon nv-btn--sm">
+          Installer Impera
+        </Link>
+      ) : null}
+    </SettingLine>
   );
 }
 
@@ -274,133 +270,98 @@ function QuietHours({ saved, creator }: { saved: NotificationPreferences; creato
     }
   };
 
-  const setCap = (dailyCap: number): void => {
-    setDraft({ ...draft, dailyCap: Math.min(30, Math.max(1, dailyCap)) });
-  };
-
   return (
-    <Panel title="Quand ça sonne">
-      <PanelSection>
-        <label className="nv-notif__row">
-          <span className="nv-notif__label">
-            <strong>Heures calmes</strong>
-            <span className="nv-notif__hint">{QUIET_WORDS[words]}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="nv-switch"
-            checked={quietOn}
-            aria-label={`Heures calmes : ${quietOn ? 'actives' : 'coupées'}`}
-            onChange={(event) => {
-              setQuietOn(event.target.checked);
-              // Back on after a save that switched them off: the usual night, rather than an empty range.
-              if (event.target.checked && draft.quietHours.startMinute === draft.quietHours.endMinute) {
-                setDraft({ ...draft, quietHours: DEFAULT_QUIET });
-              }
-            }}
-          />
-        </label>
-        {quietOn ? (
-          <div className="nv-notif__hours">
-            <span className="nv-notif__hint">De</span>
-            <TimeField
-              value={draft.quietHours.startMinute}
-              label="Début des heures calmes"
-              spoken
-              onChange={(startMinute) => {
-                setDraft({ ...draft, quietHours: { ...draft.quietHours, startMinute } });
-              }}
-              onUnreadable={onUnreadable}
-            />
-            {/* « à 08:00 le lendemain » stays together, and goes to the next line as one piece. */}
-            <span className="nv-notif__end">
-              <span className="nv-notif__hint">à</span>
+    <>
+      <SettingLine
+        name="Heures calmes"
+        value={quietOn ? QUIET_WORDS[words] : 'Sans heures calmes, tout sonne à toute heure.'}
+        below={
+          quietOn ? (
+            <div className="nv-notif__hours">
+              <span className="nv-notif__hint">De</span>
               <TimeField
-                value={draft.quietHours.endMinute}
-                label="Fin des heures calmes"
+                value={draft.quietHours.startMinute}
+                label="Début des heures calmes"
                 spoken
-                onChange={(endMinute) => {
-                  setDraft({ ...draft, quietHours: { ...draft.quietHours, endMinute } });
+                onChange={(startMinute) => {
+                  setDraft({ ...draft, quietHours: { ...draft.quietHours, startMinute } });
                 }}
                 onUnreadable={onUnreadable}
               />
-              {draft.quietHours.endMinute < draft.quietHours.startMinute ? (
-                <span className="nv-notif__hint">le lendemain</span>
+              {/* « à 08:00 le lendemain » stays together, and goes to the next line as one piece. */}
+              <span className="nv-notif__end">
+                <span className="nv-notif__hint">à</span>
+                <TimeField
+                  value={draft.quietHours.endMinute}
+                  label="Fin des heures calmes"
+                  spoken
+                  onChange={(endMinute) => {
+                    setDraft({ ...draft, quietHours: { ...draft.quietHours, endMinute } });
+                  }}
+                  onUnreadable={onUnreadable}
+                />
+                {draft.quietHours.endMinute < draft.quietHours.startMinute ? (
+                  <span className="nv-notif__hint">le lendemain</span>
+                ) : null}
+              </span>
+              {unreadable ? (
+                // An hour that does not read says how to write one, never only a grey « Enregistrer » (recette MOD-07).
+                <p className="nv-notif__error" role="alert">
+                  Écris une heure, comme 23 h ou 23:30.
+                </p>
+              ) : emptyRange ? (
+                <p className="nv-notif__error" role="alert">
+                  {EMPTY_RANGE}
+                </p>
               ) : null}
-            </span>
-            {unreadable ? (
-              // An hour that does not read says how to write one, never only a grey « Enregistrer » (recette MOD-07).
-              <p className="nv-notif__error" role="alert">
-                Écris une heure, comme 23 h ou 23:30.
-              </p>
-            ) : emptyRange ? (
-              <p className="nv-notif__error" role="alert">
-                {EMPTY_RANGE}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </PanelSection>
-      <PanelSection>
-        <div className="nv-notif__row">
-          <span className="nv-notif__label">
-            <strong>Au plus par jour</strong>
-            <span className="nv-notif__hint">{CAP_WORDS[words]}</span>
-          </span>
-          <div className="nv-notif__stepper" role="group" aria-label="Notifications au plus par jour">
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              aria-label="Une de moins"
-              disabled={draft.dailyCap <= 1}
-              onClick={() => {
-                setCap(draft.dailyCap - 1);
-              }}
-            >
-              −
-            </button>
-            <output className="nv-num" aria-live="polite">
-              {draft.dailyCap}
-            </output>
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              aria-label="Une de plus"
-              disabled={draft.dailyCap >= 30}
-              onClick={() => {
-                setCap(draft.dailyCap + 1);
-              }}
-            >
-              +
-            </button>
-          </div>
-        </div>
-      </PanelSection>
-      <PanelSection className="nv-notif__save">
-        {note === null ? (
-          <span className="nv-notif__hint">
-            {quietOn
-              ? `Calme de ${clockOf(draft.quietHours.startMinute)} à ${clockOf(draft.quietHours.endMinute)}, à ton heure.`
-              : 'Sans heures calmes, tout sonne à toute heure.'}
-          </span>
-        ) : (
-          <span className="nv-notif__hint" role="status">
-            {note}
-          </span>
-        )}
-        <button
-          type="button"
-          className="nv-btn nv-btn--neon"
-          disabled={!changed || unreadable || emptyRange || busy}
-          onClick={() => {
-            void save();
+            </div>
+          ) : null
+        }
+      >
+        <Switch
+          checked={quietOn}
+          label={`Heures calmes : ${quietOn ? 'actives' : 'coupées'}`}
+          onChange={(on) => {
+            setQuietOn(on);
+            // Back on after a save that switched them off: the usual night, rather than an empty range.
+            if (on && draft.quietHours.startMinute === draft.quietHours.endMinute) {
+              setDraft({ ...draft, quietHours: DEFAULT_QUIET });
+            }
           }}
-        >
-          Enregistrer
-        </button>
-      </PanelSection>
-    </Panel>
+        />
+      </SettingLine>
+      <SettingLine name="Au plus par jour" value={CAP_WORDS[words]}>
+        <Stepper
+          label="Notifications au plus par jour"
+          value={draft.dailyCap}
+          min={1}
+          max={30}
+          onChange={(dailyCap) => {
+            setDraft({ ...draft, dailyCap });
+          }}
+        />
+      </SettingLine>
+      {/* Only once something changed: a dead button says nothing. */}
+      {!changed && note === null ? null : (
+        <li className="nv-notif__save">
+          <span className="nv-notif__hint" role="status">
+            {note ?? 'Pas encore enregistré'}
+          </span>
+          {changed ? (
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon nv-btn--sm"
+              disabled={unreadable || emptyRange || busy}
+              onClick={() => {
+                void save();
+              }}
+            >
+              Enregistrer
+            </button>
+          ) : null}
+        </li>
+      )}
+    </>
   );
 }
 
@@ -411,7 +372,11 @@ function QuietHours({ saved, creator }: { saved: NotificationPreferences; creato
 function Kinds(): JSX.Element {
   const client = useQueryClient();
   const kinds = useQuery(kindsQuery);
-  const [note, setNote] = useState<{ readonly text: string; readonly failed: boolean } | null>(null);
+  const [note, setNote] = useState<{
+    readonly kind: NotificationKind;
+    readonly text: string;
+    readonly failed: boolean;
+  } | null>(null);
 
   const toggle = async (kind: NotificationKind, on: boolean): Promise<void> => {
     const before = kinds.data;
@@ -428,62 +393,53 @@ function Kinds(): JSX.Element {
       });
       if (!response.ok) throw new Error(`kinds_${String(response.status)}`);
       client.setQueryData(kindsQuery.queryKey, NotificationKindsSchema.parse(await response.json()));
-      setNote({ text: on ? KIND_WORDS[kind].on : KIND_WORDS[kind].off, failed: false });
+      setNote({ kind, text: on ? KIND_WORDS[kind].on : KIND_WORDS[kind].off, failed: false });
     } catch {
       client.setQueryData(kindsQuery.queryKey, before);
-      setNote({ text: 'Pas enregistré. Réessaie dans un instant.', failed: true });
+      setNote({ kind, text: 'Pas enregistré. Réessaie dans un instant.', failed: true });
     }
   };
 
-  if (kinds.data === undefined) {
-    return kinds.isError ? (
-      <Failure
+  const data = kinds.data;
+  if (data === undefined)
+    return (
+      <SettingLine
+        name="Ce que tu reçois"
+        value={undefined}
+        failed={kinds.isError}
         onRetry={() => {
           void kinds.refetch();
         }}
       />
-    ) : (
-      <Skeleton label="Chargement de ce que tu reçois…">
-        <SkeletonCard lines={4} />
-      </Skeleton>
     );
-  }
-  const data = kinds.data;
   return (
-    <Panel title="Ce que tu reçois">
-      <PanelSection>
-        <span className="nv-notif__hint">Toi seule vois ces choix ; l’agence ne les voit pas.</span>
-      </PanelSection>
+    <>
       {NOTIFICATION_KINDS.map((kind) => (
-        <PanelSection key={kind}>
-          <label className="nv-notif__row">
-            <span className="nv-notif__label">
-              <strong>{KIND_WORDS[kind].title}</strong>
-              <span className="nv-notif__hint">{KIND_WORDS[kind].hint}</span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="nv-switch"
-              checked={data[kind]}
-              onChange={(event) => {
-                void toggle(kind, event.target.checked);
-              }}
-            />
-          </label>
-        </PanelSection>
+        <SettingLine
+          key={kind}
+          name={KIND_WORDS[kind].title}
+          value={KIND_WORDS[kind].hint}
+          below={
+            note?.kind === kind ? (
+              <p
+                className={note.failed ? 'nv-notif__error' : 'nv-notif__note'}
+                role={note.failed ? 'alert' : 'status'}
+              >
+                {note.text}
+              </p>
+            ) : null
+          }
+        >
+          <Switch
+            checked={data[kind]}
+            label={KIND_WORDS[kind].title}
+            onChange={(on) => {
+              void toggle(kind, on);
+            }}
+          />
+        </SettingLine>
       ))}
-      {note === null ? null : (
-        <PanelSection className="nv-notif__save">
-          <span
-            className={note.failed ? 'nv-notif__error' : 'nv-notif__hint'}
-            role={note.failed ? 'alert' : 'status'}
-          >
-            {note.text}
-          </span>
-        </PanelSection>
-      )}
-    </Panel>
+    </>
   );
 }
 
@@ -497,33 +453,30 @@ export function NotificationsPage({
 }): JSX.Element {
   const preferences = useQuery(preferencesQuery);
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow={<OffRailBack />}
-        title="Notifications"
-        lead="Ce qui t’attend, ce qui sonne sur tes appareils, et quand ça se tait."
-      />
+    <Page>
+      <PageHeader eyebrow={<OffRailBack />} title="Notifications" />
       <div className="nv-notif">
         <NotificationInbox />
-        <ThisDevice quiet={preferences.isError && preferences.data === undefined} />
-        {owner ? <MorningBriefSettings /> : null}
-        {preferences.data === undefined ? (
-          preferences.isError ? (
-            // Said as every screen that reads first says it (ETA-21): amber, what to do, « Réessayer ».
-            <Failure
+        <SettingCard
+          title="Ce qui sonne"
+          lead={creator ? 'Toi seule vois ces choix ; l’agence ne les voit pas.' : undefined}
+        >
+          <ThisDevice quiet={preferences.isError && preferences.data === undefined} />
+          {creator ? <Kinds /> : null}
+          {preferences.data === undefined ? (
+            <SettingLine
+              name="Heures calmes"
+              value={undefined}
+              failed={preferences.isError}
               onRetry={() => {
                 void preferences.refetch();
               }}
             />
           ) : (
-            <Skeleton label="Chargement de tes réglages…">
-              <SkeletonCard lines={4} />
-            </Skeleton>
-          )
-        ) : (
-          <QuietHours key={JSON.stringify(preferences.data)} saved={preferences.data} creator={creator} />
-        )}
-        {creator ? <Kinds /> : null}
+            <QuietHours saved={preferences.data} creator={creator} />
+          )}
+          {owner ? <MorningBriefSettings /> : null}
+        </SettingCard>
       </div>
     </Page>
   );
