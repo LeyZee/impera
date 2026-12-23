@@ -281,7 +281,7 @@ export type ListOrder = (typeof LIST_ORDERS)[number];
 
 export const LIST_ORDER_LABELS: Readonly<Record<ListOrder, string>> = {
   recent: 'Récents',
-  hot: 'Chauds d’abord',
+  hot: 'Les plus chauds',
 };
 
 /**

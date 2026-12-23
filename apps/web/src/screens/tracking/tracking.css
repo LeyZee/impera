@@ -785,13 +785,13 @@
 /* « Récents · Chauds d'abord » (P3-12): above the list, quiet, the list's own width. */
 .tr-order {
   display: flex;
-  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-3);
+  padding: 0 var(--nv-space-2) var(--nv-space-3);
 }
 
 /* The search on the pseudos of the conversations already read, above the list. */
 .tr-search {
   display: block;
-  padding: 0 var(--nv-space-2) var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-3);
 }
 
 /* « Désir » in the reader's sheet of the fan (P3-12): a neutral gauge and the band in a word, then the curve. */
@@ -1069,4 +1069,54 @@
 /* Who answers him now (audit des workflows, point 8): nobody is said in amber, as on Lyah › Aperçu. */
 .nv-meta.tr-reader__answers--nobody {
   color: var(--nv-warning);
+}
+
+/* « Toutes » (agency, 23/12): one list, since when he waits at its end, the rest behind one line. */
+.tr-line__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-line__side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.tr-line__when {
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+}
+.tr-line__when--bad {
+  color: var(--nv-danger);
+  font-weight: 600;
+}
+.tr-line__says {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.tr-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .tr-fold:hover {
+    background: var(--nv-glass-fill);
+    color: var(--nv-ink);
+  }
+}
+.tr-fold:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
 }

@@ -94,10 +94,19 @@ function AgentLine({ row }: { row: CalendarRow }): JSX.Element | null {
 }
 
 /** The agent of a creator in its violet, by mode and hours: « IA automatique · 9 h – 1 h » (ADR 0048 § 2). */
-export function AgentLabel({ agent }: { agent: CalendarAgent }): JSX.Element {
+export function AgentLabel({
+  agent,
+  quiet = false,
+}: {
+  agent: CalendarAgent;
+  /** Only what she does and when: what holds her is said by the menu, once. */
+  quiet?: boolean;
+}): JSX.Element {
   // What runs for her, from her card as the bar's pill reads it (L01-03): a reader without the list keeps her mode.
   const overview = useQuery(creatorsOverviewQuery);
-  const status = overview.data?.find((card) => card.creatorId === agent.creatorId)?.agentStatus;
+  const status = quiet
+    ? null
+    : overview.data?.find((card) => card.creatorId === agent.creatorId)?.agentStatus;
   const held = agent.mode !== 'stop' && pillStatusLabel(status) !== null;
   return (
     <span className="cal-agent" data-mode={agent.mode} data-held={held ? 'true' : undefined}>

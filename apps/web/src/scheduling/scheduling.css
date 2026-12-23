@@ -574,6 +574,128 @@ button.sc-duty__one:active {
   stroke-linejoin: round;
 }
 
+/* The week on one scale of hours: a block is as tall as it lasts, and noon stands on the same line all week. */
+.sc-grid__row--scale > .sc-grid__account {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--nv-space-3);
+  padding-right: calc(var(--nv-space-8) + var(--nv-space-4));
+}
+.sc-grid__names {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sc-axis {
+  position: absolute;
+  top: var(--nv-space-3);
+  right: var(--nv-space-2);
+  width: var(--nv-space-8);
+  height: var(--sc-day);
+}
+.sc-axis__hour {
+  position: absolute;
+  right: 0;
+  font-size: var(--nv-text-caption);
+  line-height: 1;
+  color: var(--nv-ink-faint);
+  white-space: nowrap;
+}
+.sc-grid {
+  --sc-day: 216px;
+}
+.sc-grid__row--scale > .sc-grid__cell {
+  padding: var(--nv-space-3) var(--nv-space-1) var(--nv-space-1);
+}
+.sc-track {
+  position: relative;
+  height: var(--sc-day);
+  flex: none;
+}
+.sc-track__line {
+  position: absolute;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  border-top: 1px solid var(--nv-hairline);
+}
+.sc-track__line:first-child {
+  border-top-color: transparent;
+}
+.sc-track__block {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  padding: 1px;
+  container-type: size;
+}
+.sc-track__block:focus-within,
+.sc-track__block:hover {
+  z-index: 1;
+}
+.sc-track__now {
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  height: 2px;
+  margin-top: -1px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-neon);
+  pointer-events: none;
+}
+.sc-track__block > .sc-chip,
+.sc-track__block > .sc-slot__fill,
+.sc-track__block > .cal-alone {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: var(--nv-space-1) var(--nv-space-2);
+}
+.sc-track__block > .sc-chip:hover {
+  transform: none;
+}
+.sc-track__block > .sc-chip > .sc-chip__repeat {
+  top: var(--nv-space-2);
+}
+/* A short block says its name, on one line; its hours are in its label, its tip and its panel. */
+.sc-track__block:is([data-room='name'], [data-room='line']) :is(.sc-chip__name, .sc-slot__label) {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.sc-track__block[data-room='name'] > * {
+  padding-block: 0;
+  justify-content: center;
+}
+.sc-track__block[data-room='name']
+  :is(.sc-chip__hours, .sc-chip__left, .sc-slot__hours, .sc-slot__dispos, .cal-hours, .cal-tag) {
+  display: none;
+}
+.sc-track__block[data-room='line'] :is(.sc-chip__left, .sc-slot__dispos) {
+  display: none;
+}
+.sc-track__block[data-room='line'] > .sc-chip[data-away='true'] > .sc-chip__hours {
+  display: none;
+}
+
+/* The places to fill, in words above the grid: those of the next day in amber. */
+.sc-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  margin: 0;
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border-bottom: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-places__soon {
+  font-weight: 600;
+  color: var(--nv-warning);
+}
+
 /* The day cut into the agency's créneaux (EQ-01): one créneau at the same height all week, the + under them. */
 .sc-grid__row--slots {
   grid-template-rows: repeat(var(--sc-slots), auto) auto;
@@ -662,24 +784,6 @@ button.sc-duty__one:active {
 }
 .sc-slot__fill[data-soon='true'] .sc-slot__hours {
   color: var(--nv-ink-muted);
-}
-/* An empty créneau gone by: grey, nothing to do about it now. */
-.sc-slot__gone {
-  flex: 1;
-  min-height: 40px;
-  border: 1px dashed var(--nv-hairline);
-  border-radius: var(--nv-radius-sm);
-}
-.sc-grid__corner > .nv-num {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-/* The places to fill, on their own line under the count and never cut (recette #564). */
-.sc-grid__tofill {
-  color: var(--nv-warning);
-  font-weight: 600;
-  white-space: nowrap;
 }
 /* The marks of a shift, said once under the grid (EQ-24). */
 .sc-legend {
@@ -800,7 +904,6 @@ button.sc-duty__one:active {
 @media (max-width: 820px) {
   /* The day as one list: a créneau gone by and empty is an empty box, and a shift's « suite » follows the shift itself
      on the line above. Neither says anything here (recette visuelle 16/11, GES-05). */
-  .sc-slot:has(> .sc-slot__gone),
   .sc-slot > .sc-chip[data-carried='true'] {
     display: none;
   }
@@ -874,8 +977,34 @@ button.sc-duty__one:active {
     margin-top: -5.5px;
   }
   .sc-add {
-    min-height: 36px;
+    min-height: 44px;
     opacity: 0.7;
+  }
+  /* A creator's day alone: her name in a line, then the scale with its hours on the left. */
+  .sc-grid {
+    --sc-day: 336px;
+  }
+  .sc-grid__row--scale {
+    position: relative;
+  }
+  .sc-grid__row--scale > .sc-grid__account {
+    position: static;
+    align-items: center;
+    padding: var(--nv-space-3) var(--nv-space-4) 0;
+  }
+  .sc-grid__row--scale > .sc-grid__cell {
+    padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) calc(var(--nv-space-4) + 44px);
+  }
+  .sc-axis {
+    top: auto;
+    right: auto;
+    left: var(--nv-space-4);
+    bottom: calc(var(--nv-space-3) + 44px + var(--nv-space-1));
+    width: 36px;
+  }
+  .sc-axis__hour {
+    right: auto;
+    left: 0;
   }
   .sc-week__label {
     min-width: 0;

@@ -531,6 +531,7 @@ const trackingConversations = createRoute({
         only={scoped}
         nav={<SuiviNav agency />}
         section={AGENCY_SUIVI}
+        agency
       />
     );
   },
