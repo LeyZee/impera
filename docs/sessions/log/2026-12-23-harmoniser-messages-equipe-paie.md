@@ -6,7 +6,7 @@ Fait :
 
 - Trois briques : `Answer` (la réponse de l'écran, son geste, sa composition), `Shares` (un tout coupé en parts sur une barre) et `Fold` (une ligne qui s'ouvre). `Columns` et `Ring` dans les figures. Vitrine et `nuit-pro.md` à jour.
 - Messages : « À répondre » groupé par qui s'en occupe, l'interrupteur de Lyah dans la conversation, la première ouverte au PC. Alertes : « À lire », « Déjà vues » pliées, l'alerte en phrase à côté.
-- Équipe : semaine du planning sur une échelle d'heures commune, l'équipe à l'encre et Lyah en violet, mois en couverture ; fiche d'un membre avec ce qui manque dit une fois ; onglets Managers, Rapports et Annonces allégés.
+- Équipe : semaine du planning sur une échelle d'heures commune, l'équipe à l'encre et Lyah en violet, mois en couverture ; fiche d'un membre avec ce qui manque dit une fois ; l'onglet Managers a rejoint la liste des membres, Rapports et Annonces allégés.
 - Paie : une réponse et un bouton par onglet, le relevé d'un membre à côté de la liste au PC, quinzaines en colonnes, objectif en anneau, un seul choix de période pour les exports.
 - Aucune règle de paie, de droit ni d'envoi ne change ; l'API n'est pas touchée.
 

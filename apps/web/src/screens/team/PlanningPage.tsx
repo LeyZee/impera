@@ -274,11 +274,6 @@ export function PlanningPage({
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/planning')}
-        lead={
-          agency === null
-            ? 'Qui chatte, et quand.'
-            : `À l’heure ${zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}.`
-        }
         tabs={<TeamNav />}
         // No button above a page that could not be read: it would only be greyed out (EQ-22).
         {...(data === undefined
@@ -456,6 +451,11 @@ export function PlanningPage({
                 setOpen({ kind: 'shift', id });
               }}
             />
+          )}
+          {agency === null ? null : (
+            <p className="sc-legend">
+              À l’heure {zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}
+            </p>
           )}
           {totals === undefined ? null : (
             <AgencyLoad

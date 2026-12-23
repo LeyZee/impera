@@ -449,7 +449,6 @@ function PeriodView({
     <PageHeader
       eyebrow="Paie"
       title="Quinzaine"
-      lead={leadOf(data, owner)}
       tabs={<PayNav user={user} period={period} />}
       controls={
         period === null ? undefined : (
@@ -509,10 +508,13 @@ function PeriodView({
   const allChecked =
     pickable.length > 0 && chosen.length === pickable.filter((one) => !sending.has(one.id)).length;
 
+  const standing = standingOf(data, owner);
+
   return (
     <Page className="py-page">
       {head}
       <div className="py-board">
+        {standing === null ? null : <p className="py-quiet">{standing}</p>}
         <Summary
           data={data}
           stale={computing !== null}
@@ -763,9 +765,9 @@ function PeriodView({
   );
 }
 
-/** The header's sentence, only when it says what no amount, state or button of the screen does. */
-function leadOf(data: PayrollPeriod | undefined, owner: boolean): string | undefined {
-  if (data?.blocked !== null) return undefined;
+/** Where the period stands, said above it only when no amount, state or button of the screen does. */
+function standingOf(data: PayrollPeriod, owner: boolean): string | null {
+  if (data.blocked !== null) return null;
   if (data.beforeFirstClosing)
     return 'Avant la première clôture de l’équipe : la quinzaine est close sans relevé.';
   if (!data.ended) {
@@ -777,7 +779,7 @@ function leadOf(data: PayrollPeriod | undefined, owner: boolean): string | undef
   }
   return phaseOf(periodHeadOf(data)) === 'to_pay' && !owner
     ? 'Validée : le propriétaire verse les relevés.'
-    : undefined;
+    : null;
 }
 
 /** The quiet line under the rows: when the statements were computed, and what a click does. */

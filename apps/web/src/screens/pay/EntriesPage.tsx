@@ -112,11 +112,6 @@ export function EntriesPage({
     <PageHeader
       eyebrow="Paie"
       title="Primes et malus"
-      lead={
-        owner
-          ? undefined
-          : 'Un malus, toujours avec son motif. Les primes et les ajustements sont donnés par le propriétaire.'
-      }
       tabs={<PayNav user={user} period={period} />}
       controls={
         period === null ? undefined : (
@@ -130,6 +125,11 @@ export function EntriesPage({
     <Page className="py-page">
       {head}
       <div className="py-board">
+        {owner ? null : (
+          <p className="py-quiet">
+            Un malus, toujours avec son motif. Les primes et les ajustements sont donnés par le propriétaire.
+          </p>
+        )}
         {/* The screen's one neon, in the card it adds to, named for what it adds (recette visuelle 16/11, GES-13): never
             beside the tabs, where it read as a seventh one. */}
         <Panel
