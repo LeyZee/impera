@@ -190,7 +190,7 @@ function Line({
     line.level === 'urgent' ? null : (
       <button
         type="button"
-        className={lead ? 'nv-iconbtn' : 'nv-iconbtn inb__later'}
+        className="nv-iconbtn inb__later"
         aria-label="Plus tard"
         title="Plus tard"
         aria-expanded={later}

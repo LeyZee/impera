@@ -102,15 +102,18 @@
 .inb__line {
   position: relative;
 }
-.inb__line .inb__later {
-  position: absolute;
-  inset-block-start: calc(50% - 17px);
-  inset-inline-end: var(--nv-space-1);
+/* Never as loud as the gesture beside it. */
+.inb__later.nv-iconbtn {
   color: var(--nv-ink-muted);
   background: none;
   box-shadow: none;
 }
-.inb__line .inb__later:hover {
+.inb__line .inb__later {
+  position: absolute;
+  inset-block-start: calc(50% - 17px);
+  inset-inline-end: var(--nv-space-1);
+}
+.inb__later.nv-iconbtn:hover {
   color: var(--nv-ink);
   background: var(--nv-select);
 }

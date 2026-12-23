@@ -173,14 +173,6 @@ export function subscribersLine(subscribers: AgencyInsights['subscribers']): str
   return activeAtEnd === null ? fresh : `${frNumber(activeAtEnd)} actifs · ${fresh}`;
 }
 
-/** « 3 remboursements, 84 € »; null when none. */
-export function refundsLine(insights: Pick<AgencyInsights, 'refundList'>): string | null {
-  const list = insights.refundList;
-  if (list.length === 0) return null;
-  const amount = list.reduce((sum, one) => sum + (one.amountMinor ?? 0), 0);
-  return `${String(list.length)} ${list.length === 1 ? 'remboursement' : 'remboursements'}, ${euros(amount)}`;
-}
-
 /** « Net 6 970 € · 94 ventes »: the answer of the detail of the money. */
 export function detailLine(current: AgencyInsights['totals']['current']): string {
   return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ${current.sales > 1 ? 'ventes' : 'vente'}`;
@@ -229,14 +221,5 @@ export function subscribersTile(subscribers: AgencyInsights['subscribers']): Til
   return {
     value: `+${frNumber(newSubscribers)}`,
     words: activeAtEnd === null ? 'sur la période' : `sur la période, ${frNumber(activeAtEnd)} actifs`,
-  };
-}
-
-export function refundsTile(insights: Pick<AgencyInsights, 'refundList'>): TileWords | null {
-  const list = insights.refundList;
-  if (list.length === 0) return null;
-  return {
-    value: euros(list.reduce((sum, one) => sum + (one.amountMinor ?? 0), 0)),
-    words: list.length === 1 ? 'un seul' : `en ${String(list.length)} fois`,
   };
 }

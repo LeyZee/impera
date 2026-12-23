@@ -10,8 +10,6 @@ import {
   goesParts,
   moneyThirds,
   paceOf,
-  refundsLine,
-  refundsTile,
   sellerTile,
   subscribersTile,
   todayAndYesterday,
@@ -95,8 +93,7 @@ describe('the answers of « Pour creuser »', () => {
     expect(dependencyLine({ ...STEERING.dependency, totalMinor: 0 })).toBeNull();
   });
 
-  it('says the refunds only when there are some, and the detail in one line', () => {
-    expect(refundsLine({ refundList: [] })).toBeNull();
+  it('says the detail in one line', () => {
     expect(detailLine(AGENCY_WEEK.totals.current)).toMatch(/^Net 1\s476,80\s€ · 96 ventes$/u);
     // Recette L08-M08: one sale was « 1 ventes ».
     expect(detailLine({ ...AGENCY_WEEK.totals.current, sales: 1 })).toMatch(/ · 1 vente$/u);
@@ -122,8 +119,6 @@ describe('the tiles of « Pour creuser » (« ok maquette », 23/12)', () => {
     });
     expect(dependencyTile({ ...STEERING.dependency, totalMinor: 0 })).toBeNull();
     expect(subscribersTile(null)).toBeNull();
-    expect(refundsTile(AGENCY_WEEK)?.words).toBe('en 3 fois');
-    expect(refundsTile({ refundList: [] })).toBeNull();
   });
 
   it('gives each destination what it was, and nothing when the period before is not compared', () => {

@@ -5,7 +5,7 @@ import {
   TeamMemberIdSchema,
   UserIdSchema,
 } from '@impera/contracts';
-import { eq, schema } from '@impera/db';
+import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -110,8 +110,24 @@ describe('départ sans accès Reveal retiré (ADR 0166 § 8)', () => {
     await test.close();
   });
 
+  it('keeps the table private and the restricted reader off the application connection', async () => {
+    await expect(test.service.db.select().from(schema.teamMemberDepartures)).rejects.toMatchObject({
+      cause: { code: '42501' },
+    });
+    await expect(
+      test.app.db.execute(sql`select * from departure_check.candidates(now())`),
+    ).rejects.toMatchObject({ cause: { code: '42501' } });
+  });
+
   it('says once, for the owners only, each departure a day on whose Reveal access was neither ticked nor seen removed', async () => {
-    const check = createDrizzleDepartureCheck(test.admin.db);
+    const check = createDrizzleDepartureCheck(test.service.db);
+    const candidates = await test.service.db.execute<{ id: string }>(
+      sql`select * from departure_check.candidates(${hoursAgo(24).toISOString()}::timestamptz)`,
+    );
+    expect(candidates.rows.map((row) => row.id).sort()).toEqual(
+      [departures.listed, departures.removed, departures.unlinked].sort(),
+    );
+    expect(Object.keys(candidates.rows[0] ?? {}).sort()).toEqual(['applied_at', 'id', 'member_id']);
     expect(await check.run(now, 'test')).toBe(2);
     const events = await said();
     expect(events.map((event) => [event.departureId, event.reveal]).sort()).toEqual(

@@ -186,21 +186,13 @@ export interface StatsDay {
   readonly readAt: Date;
 }
 
-/**
- * One refund the totals take off, as the connectors list it (ADR 0092 § 4): its sale's instant `null` when the sale
- * is not in the register.
- */
-export interface RefundRead {
+/** One refund by its own day, as the connectors list it (ADR 0092, amendment of 22/12/2026). */
+export interface RefundArrivedRead {
   readonly saleType: SaleType;
   readonly currency: Currency;
   readonly grossInclVatMinor: number;
   readonly refundedAt: Date;
-  readonly saleOccurredAt: Date | null;
   readonly seller: SaleSeller;
-}
-
-/** One refund by its own day, as the connectors list it (ADR 0092, amendment of 22/12/2026). */
-export interface RefundArrivedRead extends Omit<RefundRead, 'saleOccurredAt'> {
   readonly agencyMinor: number;
   readonly creatorMinor: number;
   /** Its sale's day in the platform's zone; `null` when the sale is not in the register. */
@@ -215,8 +207,6 @@ export interface AgencyCreatorRead {
   readonly totals: SalesTotals;
   readonly hours: readonly HourSum[];
   readonly fans: readonly FanSum[];
-  /** The period's refunds one by one, the latest first (ADR 0092 § 4). */
-  readonly refunds: readonly RefundRead[];
   /** The refunds that arrived in the period, by their own day (ADR 0092, amendment of 22/12/2026). */
   readonly refundsArrived: readonly RefundArrivedRead[];
   /** Refunds of the period whose sale is older than the register: counted in no figure (CRM-02's note). */
@@ -344,36 +334,6 @@ const hasAny = (figures: AgencyFigures): boolean =>
 function inEuros(amountMinor: number, currency: Currency, rate: UsdRate | null): number | null {
   if (currency !== 'USD') return amountMinor;
   return rate === null ? null : usdToEurMinor(amountMinor, rate.rateMicros);
-}
-
-/**
- * Every creator's refunds one by one, the latest first (ADR 0092 § 4): the amount in euro cents (dollars converted
- * one by one, null without a rate), the seller named, the whole days from the sale. Never a fan.
- */
-function refundListOf(
-  creators: readonly AgencyCreatorRead[],
-  names: ReadonlyMap<string, string>,
-  rate: UsdRate | null,
-): AgencyInsights['refundList'] {
-  return creators
-    .flatMap((creator) =>
-      creator.refunds.map((refund) => ({
-        refundedAt: refund.refundedAt,
-        creatorId: creator.creatorId,
-        kind: KIND_OF[refund.saleType],
-        amountMinor: inEuros(refund.grossInclVatMinor, refund.currency, rate),
-        seller: named(refund.seller, names),
-        delayDays:
-          refund.saleOccurredAt === null
-            ? null
-            : Math.max(
-                0,
-                Math.floor((refund.refundedAt.getTime() - refund.saleOccurredAt.getTime()) / DAY_MS),
-              ),
-      })),
-    )
-    .sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime())
-    .map((refund) => ({ ...refund, refundedAt: refund.refundedAt.toISOString() }));
 }
 
 /** Every creator's refunds that arrived in the period, the latest first (ADR 0092, amendment of 22/12/2026). */
@@ -673,7 +633,6 @@ export function agencyInsights(input: {
       topTenShare: spentTotal > 0 ? Math.round((topTen / spentTotal) * 100) : null,
       averagePerPayingMinor: spent.length > 0 ? Math.round(spentTotal / spent.length) : null,
     },
-    refundList: refundListOf(creators, names, rate),
     refundsArrived: refundsArrivedOf(creators, names, rate),
     refundsWithoutSale,
     objectives:

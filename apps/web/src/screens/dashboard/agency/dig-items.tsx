@@ -1,18 +1,19 @@
 import type { AgencyBurnedFans, AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import { Comparable, Figures, Hours, Refunds, Ring, Sellers, Settled, Subscribers } from './AgencyInsights';
+import { Comparable, Figures, Hours, Ring, Sellers, Settled, Subscribers } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
 import type { DigItem } from './Dig';
 import { HourBars } from './HourBars';
 import { aboutEuros, ObjectivesCard, objectiveEuros, wholeEuros } from './Objectives';
+import { Refunds } from './Refunds';
 import { DayCard, DependencyCard, TrafficCard } from './Steering';
+import { refundsLine, refundsTile } from './arrivals';
 import { burnedLine, burnedTile } from './burned';
 import {
   dependencyLine,
   detailLine,
   hoursLine,
   paceOf,
-  refundsLine,
   sellersLine,
   sellerTile,
   subscribersLine,
@@ -20,7 +21,6 @@ import {
   trafficLine,
   trafficTile,
   dependencyTile,
-  refundsTile,
 } from './owner';
 import { conclusionWait } from './period';
 import { bestSlot, frNumber, kindLead, ringSlices, slotLabel } from './view';

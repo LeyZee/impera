@@ -323,6 +323,13 @@ export function kindLead(slices: readonly Slice[]): string | undefined {
     : `${top.label} en tête, ${String(share)}\u00a0%`;
 }
 
+/** The sellers who are no member of the team, as « Qui a vendu » names them. */
+export const SELLER_NAME: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
+  agent: 'Lyah',
+  unlinked: 'Chatteur non relié',
+  none: 'Sans chatteur',
+};
+
 /** What a line of « Qui a vendu » that is not a member stands for, in its tip. */
 export const SELLER_NOTES: Readonly<Record<DashboardSalesSeller['kind'], string>> = {
   member: 'Les ventes des membres de l’équipe, reliés à leur compte Reveal.',
@@ -506,13 +513,6 @@ export const REFUND_KIND: Readonly<Record<AgencySaleKind, string>> = {
   other: 'Autre vente',
 };
 
-/** How long after its sale a refund came: « le jour même », « 3 jours après »; none for a sale out of the register. */
-export function refundDelayLabel(days: number | null): string {
-  if (days === null) return 'vente hors registre';
-  if (days === 0) return 'le jour même';
-  return `${frNumber(days)} jour${days > 1 ? 's' : ''} après`;
-}
-
 /** When a refund came, always with its day: « 6 nov., 14 h 05 », in the platform's zone. */
 export function refundDateLabel(iso: string, timeZone: string): string {
   const at = new Date(iso);
@@ -520,21 +520,4 @@ export function refundDateLabel(iso: string, timeZone: string): string {
     .toLocaleTimeString('fr-FR', { timeZone, hour: 'numeric', minute: '2-digit' })
     .replace(':', '\u00a0h\u00a0');
   return `${at.toLocaleDateString('fr-FR', { timeZone, day: 'numeric', month: 'short' })}, ${time}`;
-}
-
-/** A seller's key in the refunds' filter: a member by id, the others by kind. */
-export const sellerKeyOf = (seller: DashboardSalesSeller): string =>
-  seller.kind === 'member' ? `member:${seller.memberId}` : seller.kind;
-
-/** The refunds a filter keeps: one creator or all, one seller or all (`'all'`). */
-export function refundsKept(
-  list: AgencyInsights['refundList'],
-  creatorId: string,
-  seller: string,
-): AgencyInsights['refundList'] {
-  return list.filter(
-    (one) =>
-      (creatorId === 'all' || one.creatorId === creatorId) &&
-      (seller === 'all' || sellerKeyOf(one.seller) === seller),
-  );
 }
