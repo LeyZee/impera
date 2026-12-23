@@ -420,14 +420,6 @@ export function rememberCreatorTab(sheet: CreatorSheet): void {
   for (const listener of listeners) listener();
 }
 
-/** The first sheet of the tab left open last that this member opens; none kept, or one no longer theirs, is none. */
-export function rememberedSheet(sheets: readonly CreatorSheet[]): CreatorSheet | undefined {
-  // Her Aperçu, for a member who opens it: the sheet always opens there (« ok maquette fiche », 12/12).
-  if (sheets.includes('overview')) return 'overview';
-  const kept = keptTab();
-  return sheets.find((sheet) => TAB_OF[sheet] === kept);
-}
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -435,9 +427,13 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** `rememberedSheet`, followed: the menu's link changes as soon as another tab of her sheet is on screen. */
+/**
+ * The first sheet of the tab left open last that this member opens; none kept, or one no longer theirs, is none. Followed:
+ * the menu's link changes as soon as another tab of her sheet is on screen.
+ */
 export function useRememberedSheet(sheets: readonly CreatorSheet[]): CreatorSheet | undefined {
   const kept = useSyncExternalStore(subscribe, keptTab, () => null);
+  // Her Aperçu, for a member who opens it: the sheet always opens there (« ok maquette fiche », 12/12).
   if (sheets.includes('overview')) return 'overview';
   return sheets.find((sheet) => TAB_OF[sheet] === kept);
 }

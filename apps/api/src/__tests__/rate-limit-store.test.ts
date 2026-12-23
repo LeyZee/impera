@@ -2,7 +2,12 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 
-import { postgresRateLimitStore, type RateLimitDb } from '../rate-limit-store';
+import {
+  postgresRateLimitStore,
+  rateLimitPoolOptions,
+  warmRateLimitPool,
+  type RateLimitDb,
+} from '../rate-limit-store';
 
 const unreachable: RateLimitDb = { execute: () => Promise.reject(new Error('connection refused')) };
 
@@ -54,7 +59,58 @@ describe('rate limit store namespaces', () => {
   });
 });
 
+describe('rate limit pool', () => {
+  it('keeps only the HTTP reserve within the configured maximum and preserves both timeouts', () => {
+    expect(rateLimitPoolOptions(1, true)).toMatchObject({ min: 1, max: 1 });
+    expect(rateLimitPoolOptions(5, true)).toMatchObject({
+      min: 2,
+      max: 5,
+      connectionTimeoutMillis: 500,
+      options: '-c statement_timeout=200',
+    });
+    expect(rateLimitPoolOptions(2, false).min).toBe(0);
+  });
+
+  it('opens the reserve concurrently and tolerates a cold connection without logging its contents', async () => {
+    const warnings: unknown[] = [];
+    let calls = 0;
+    const db = {
+      execute: async () => {
+        calls += 1;
+        const first = calls === 1;
+        await Promise.resolve();
+        if (first)
+          throw new Error('test-only value', { cause: new Error('timeout exceeded when trying to connect') });
+        return { rows: [], rowCount: 1 };
+      },
+    };
+    const logger = { warn: (object: unknown) => void warnings.push(object) };
+    await warmRateLimitPool(db, 0, logger);
+    expect(calls).toBe(0);
+    const warming = warmRateLimitPool(db, 2, logger);
+    expect(calls).toBe(2);
+    await warming;
+    expect(warnings).toEqual([{ reason: 'connection_unavailable' }]);
+  });
+});
+
 describe('rate limit store failures', () => {
+  it('distinguishes a cancelled statement from a connection failure without replaying the increment', async () => {
+    const warnings: unknown[] = [];
+    const cause = Object.assign(new Error('private test detail'), { code: '57014' });
+    const app = await serverWith(
+      { execute: () => Promise.reject(new Error('wrapped', { cause })) },
+      warnings,
+    );
+    try {
+      app.get('/test', () => 'ok');
+      expect((await app.inject({ method: 'GET', url: '/test' })).statusCode).toBe(503);
+      expect(warnings).toEqual([{ limiter: 'global', reason: 'query_cancelled' }]);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('logs the limiter, never the client, and hands the plugin a 503', async () => {
     const warnings: unknown[] = [];
     const app = await serverWith(unreachable, warnings);

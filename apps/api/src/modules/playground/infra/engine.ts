@@ -316,6 +316,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     const reading = isBusy ? session.reading : undefined;
     return {
       ...(reading !== undefined && { reading: toBrief(reading) }),
+      ...(isBusy && { isWriting: true }),
       persona: { name: deps.persona.creatorName, played: deps.played ?? null },
       presets: FAN_PRESETS.map((p) => ({ id: p.id, label: p.label, tests: p.tests, opening: p.opening })),
       presetId,

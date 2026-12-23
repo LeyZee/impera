@@ -183,17 +183,3 @@ export function stockCategory(
     };
   return { ...base, mode: 'bonus', perWeek: null, daysAhead: null, target: null, lacking: 0, status: 'ok' };
 }
-
-/**
- * The few days that matter for one platform: the weakest of its `days` categories (Instagram runs dry when its first
- * category does). `null` when the platform has none.
- */
-export function platformDays(
-  categories: readonly StockCategory[],
-  platform: StockCategory['platform'],
-): number | null {
-  const days = categories
-    .filter((c) => c.platform === platform && c.mode === 'days' && c.daysAhead !== null)
-    .map((c) => c.daysAhead ?? 0);
-  return days.length === 0 ? null : Math.min(...days);
-}
