@@ -81,7 +81,7 @@ function serve() {
   return fetchMock;
 }
 
-function show(opensTracking = false, led: 'fans' | 'key' | null = null): void {
+function show(opensTracking = false, led: 'fans' | 'other' | null = null): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -152,8 +152,8 @@ it('leaves the lead to the morning’s point: no second big button, its fans not
   expect(screen.queryByText('Réponds à 2 fans')).toBeNull();
   expect(document.querySelector('.nv-btn--neon')).toBeNull();
   cleanup();
-  // The point asks for something else: the fans stay in sight, as a line.
-  show(true, 'key');
+  // The point asks for something else, or for one creator’s fans only: the fans stay in sight, as a line.
+  show(true, 'other');
   expect(await screen.findByText('Réponds à 2 fans')).toBeTruthy();
   expect(document.querySelector('.nv-btn--neon')).toBeNull();
 });

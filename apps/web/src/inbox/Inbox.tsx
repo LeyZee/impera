@@ -16,7 +16,6 @@ import {
 } from './model';
 import './inbox.css';
 
-import type { Gesture } from '@/morning-brief/view';
 import { useNow } from '@/scheduling/useNow';
 import { MessagesTodo } from '@/screens/dashboard/MessagesTodo';
 import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
@@ -47,10 +46,11 @@ export function Inbox({
   /** The page already says the server is down, above: no second failure here. */
   quiet: boolean;
   /**
-   * What the morning's point already asks for, just above: nothing is in large here then, and the fans it sends to
-   * answer are not said twice. Every other urgent line stays in sight.
+   * What the morning's point already asks for, just above: nothing is in large here then. `fans` when it reaches every
+   * waiting fan, and they are not said twice; `other` when it asks for something else, or for one creator's fans while
+   * others wait. Every urgent line left stays in sight.
    */
-  led?: Gesture['kind'] | null;
+  led?: 'fans' | 'other' | null;
 }): JSX.Element | null {
   const now = useNow();
   const [all, setAll] = useState(false);

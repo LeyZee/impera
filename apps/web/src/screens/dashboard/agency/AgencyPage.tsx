@@ -119,6 +119,7 @@ export function AgencyPage({
       : data;
   const pace = data === undefined ? null : paceOf(data.objectives);
   // The morning brief says yesterday and today under it: the hero does not say them again (ADR 0202).
+  const gesture = brief === null ? null : gestureOf(brief, fans, now);
   const today = brief === null ? todayAndYesterday(steering.data) : null;
   const several = (data?.creators.length ?? 0) >= 2;
   const lines =
@@ -224,7 +225,7 @@ export function AgencyPage({
           opensTracking={opensTracking}
           creators={creators.data ?? []}
           quiet={down}
-          led={brief === null ? null : (gestureOf(brief, fans, now)?.kind ?? null)}
+          led={gesture === null ? null : gesture.kind === 'fans' && gesture.all ? 'fans' : 'other'}
         />
         {lyah === null ? null : <LyahBand band={lyah} />}
       </div>
