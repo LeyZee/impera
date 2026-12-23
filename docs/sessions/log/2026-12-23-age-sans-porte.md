@@ -1,4 +1,4 @@
-# 23/12/2026 · Un âge jamais donné ne retient plus Lyah
+# 2026-12-23 · Un âge jamais donné ne retient plus Lyah
 
 **Fil** : Agent. **Branche** : `claude/project-thread-e0j3ow-age-kyc`.
 
