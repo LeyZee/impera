@@ -1,0 +1,28 @@
+name: Resolve PR 1332 dependencies
+on:
+  push:
+    branches: [task/ops-departs-pool-20261223]
+    paths: [.github/workflows/resolve-1332.yml]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version-file: .nvmrc }
+      - name: Check security patch resolution without running installation scripts
+        run: |
+          sed -i -E '/"(better-auth|@better-auth\/passkey)":/s/1\.7\.7/1.7.16/' apps/api/package.json
+          sed -i '/^overrides:/a\  domutils: 4.1.0' pnpm-workspace.yaml
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts --config.minimum-release-age=20160
+          echo BEGIN_RESOLUTION
+          git diff --no-color --unified=2 -- pnpm-lock.yaml
+          echo END_RESOLUTION
+          sha256sum pnpm-lock.yaml
+          pnpm audit --audit-level high
