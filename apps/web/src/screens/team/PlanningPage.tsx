@@ -1060,8 +1060,8 @@ function Grid({
           </div>
         ))}
       </div>
-      {/* The two marks of a shift, said once under the grid (EQ-24). */}
-      {marked.repeat || marked.incident ? (
+      {/* The marks of the grid, said once under it (EQ-24); why « À pourvoir » is amber here and grey there (L06-17). */}
+      {marked.repeat || marked.incident || toFill > 0 ? (
         <p className="sc-legend">
           {marked.repeat ? (
             <span className="sc-legend__one">
@@ -1073,6 +1073,12 @@ function Grid({
             <span className="sc-legend__one">
               <IncidentIcon className="sc-chip__incident" />
               Incident signalé dans le rapport
+            </span>
+          ) : null}
+          {toFill > 0 ? (
+            <span className="sc-legend__one">
+              <span className="nv-dot nv-tone--warn" aria-hidden="true" />À pourvoir dans les 24&nbsp;h, plus
+              tard en gris
             </span>
           ) : null}
         </p>

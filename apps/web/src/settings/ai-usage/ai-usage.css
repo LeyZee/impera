@@ -379,8 +379,9 @@
 }
 
 @media (max-width: 720px) {
-  .cia-tiles .ins-tile:last-child {
-    grid-column: 1 / -1;
+  /* One figure a row: a lone half-width card between two whole ones read as a missing one. */
+  .ins-tiles.cia-tiles {
+    grid-template-columns: minmax(0, 1fr);
   }
   .cia-credits {
     grid-template-columns: minmax(0, 1fr);

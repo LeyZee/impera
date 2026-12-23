@@ -183,14 +183,14 @@ export function ExtensionPage({
                 className="nv-help-ext__shot--night"
                 src="/help/extension-popup-nuit.webp"
                 width={348}
-                height={427}
+                height={419}
                 alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
               />
               <img
                 className="nv-help-ext__shot--day"
                 src="/help/extension-popup-jour.webp"
                 width={348}
-                height={427}
+                height={419}
                 alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
               />
             </figure>

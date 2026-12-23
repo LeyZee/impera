@@ -2,6 +2,8 @@ import { responderOf, type DraftView } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
@@ -159,7 +161,8 @@ export function Reader({
   const loaded = query.data !== undefined && !isFinal(query.error);
   const back = (
     <button type="button" className="nv-btn nv-btn--plain nv-btn--sm tr-back" onClick={onClose}>
-      ← {backLabel}
+      <Icon name="back" />
+      {backLabel}
     </button>
   );
 

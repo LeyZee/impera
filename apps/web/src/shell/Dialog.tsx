@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Icon } from './Icon';
 import { useRevealAlerts } from './reveal';
 
 import { cn } from '@/lib/utils';
@@ -107,9 +108,7 @@ export function Dialog({
               {lead === undefined ? null : <p>{lead}</p>}
             </div>
             <button type="button" className="tm-close" aria-label="Fermer" disabled={busy} onClick={close}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m4 4 8 8M12 4l-8 8" />
-              </svg>
+              <Icon name="close" />
             </button>
           </header>
           {children}

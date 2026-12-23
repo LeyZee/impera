@@ -324,28 +324,9 @@ export const AgencyInsightsSchema = z.strictObject({
     averagePerPayingMinor: cents.nullable(),
   }),
   /**
-   * The period's refunds one by one, the latest first (ADR 0092 § 4): those the totals take off (on their sale's day)
-   * and those whose sale is older than the register (on their own day, `delayDays` null). Read by whoever reads the
-   * sellers, never by the MCP (ADR 0144): it names the chatter of each sale. Never a fan.
-   */
-  refundList: z.array(
-    z.strictObject({
-      /** When the fan was refunded. */
-      refundedAt: z.iso.datetime(),
-      creatorId: CreatorIdSchema,
-      kind: AgencySaleKindSchema,
-      /** What the fan got back, VAT included, in euro cents; null for dollars while no rate is known. */
-      amountMinor: count.nullable(),
-      /** Who sold the sale refunded, as « Qui a vendu » says it. */
-      seller: DashboardSalesSellerSchema,
-      /** Whole days from the sale to its refund; null when the sale is not in the register. */
-      delayDays: count.nullable(),
-    }),
-  ),
-  /**
    * The refunds that arrived in the period, by their own day whatever their sale's, the latest first (ADR 0092,
-   * amendment of 22/12/2026): what the platform may take off its next payout. Read as `refundList`: never by the MCP
-   * (ADR 0144), never a fan. The amounts are null for dollars while no rate is known.
+   * amendment of 22/12/2026): what the platform may take off its next payout. Read by whoever reads the sellers,
+   * never by the MCP (ADR 0144): it names the chatter of each sale. Never a fan. The amounts are null for dollars while no rate is known.
    */
   refundsArrived: z.array(
     z.strictObject({

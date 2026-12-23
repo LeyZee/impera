@@ -34,7 +34,7 @@
   width: 100%;
   padding: var(--nv-space-2);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   font: inherit;
   color: inherit;

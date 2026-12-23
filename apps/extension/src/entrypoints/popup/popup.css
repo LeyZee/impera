@@ -1,7 +1,7 @@
 /*
- * The popup (ADR 0066). Design system tokens and classes only; `pp-` is local to this page. One light (the aura and
- * the neon button), plates for content, glass for the account, amber for what needs a look, never red: the popup has
- * no urgency to show.
+ * The popup (ADR 0066). Design system tokens and classes only; `pp-` is local to this page. Flat as the CRM on a
+ * computer (ADR 0179): one plate for the account and the cards, no light behind them, the neon kept for the main button
+ * alone; amber for what needs a look, never red: the popup has no urgency to show.
  */
 
 body {
@@ -30,16 +30,6 @@ body {
 }
 .pp-mark {
   display: block;
-  filter: drop-shadow(0 0 6px var(--nv-aura-neon));
-  animation: pp-glow var(--nv-dur-ambient) var(--nv-ease-in-out) infinite alternate;
-}
-@keyframes pp-glow {
-  from {
-    filter: drop-shadow(0 0 4px var(--nv-aura-neon));
-  }
-  to {
-    filter: drop-shadow(0 0 10px var(--nv-aura-neon));
-  }
 }
 .pp-pill {
   flex: none;
@@ -56,7 +46,7 @@ body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* The focus rings and the glass shadows are not cut by the scroll. */
+  /* The focus rings are not cut by the scroll. */
   margin: calc(-1 * var(--nv-space-1));
   padding: var(--nv-space-1);
 }
@@ -65,7 +55,7 @@ body {
   flex-shrink: 0;
 }
 
-/* The greeting: the serif voice, the first name lit by the neon. */
+/* The greeting: the serif voice, all in ink. */
 .pp-whisper {
   margin: var(--nv-space-1) 0 0;
   font-family: var(--nv-font-serif);
@@ -74,12 +64,6 @@ body {
   line-height: 36px;
   letter-spacing: -0.01em;
   color: var(--nv-ink);
-}
-.pp-whisper__name {
-  background: linear-gradient(100deg, var(--nv-ink) 10%, var(--nv-neon-ink) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* ───────────── Signed out ───────────── */
@@ -195,13 +179,10 @@ body {
   padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-3) var(--nv-space-3);
   transition:
     transform var(--nv-dur-slow) var(--nv-ease-spring),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
+    background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .pp-account:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    var(--nv-shadow-glass),
-    0 0 0 1px var(--nv-glass-edge);
+  background: var(--nv-plate-hover);
 }
 .pp-account:active {
   transform: scale(0.985);
@@ -374,8 +355,7 @@ body {
   text-align: left;
   transition:
     transform var(--nv-dur-slow) var(--nv-ease-spring),
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
+    background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .pp-tile__icon {
   width: 40px;
@@ -404,11 +384,7 @@ body {
     transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
 .pp-tile:hover {
-  transform: translateY(-2px);
   background: var(--nv-plate-hover);
-  box-shadow:
-    inset 0 0 0 1px var(--nv-glass-edge),
-    var(--nv-shadow-lift);
 }
 .pp-tile:hover .pp-tile__icon {
   color: var(--nv-neon-ink);
@@ -425,8 +401,10 @@ body {
 }
 
 /* With a card, the shortcuts fold into one row of four: icon above, label below (EXT-12, V-EXT-01). */
+/* Each tile as wide as its word asks, the rest shared: « Commissions » breathes without shrinking the others' type. */
 .pp-tiles--compact {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
+  gap: var(--nv-space-1);
 }
 .pp-tiles--compact[data-count='3'] .pp-tile:first-child {
   grid-column: auto;
@@ -436,7 +414,7 @@ body {
   justify-content: center;
   gap: 4px;
   min-height: 56px;
-  padding: var(--nv-space-2) 0;
+  padding: var(--nv-space-2);
   text-align: center;
 }
 .pp-tiles--compact .pp-tile__icon {
@@ -448,7 +426,7 @@ body {
 .pp-tiles--compact .pp-tile__label {
   font-size: 11px;
   line-height: 14px;
-  /* « Commissions » whole on a 73 px tile (EXT-12). */
+  /* « Commissions » whole, never cut (EXT-12). */
   letter-spacing: -0.01em;
   max-width: 100%;
   overflow: hidden;
@@ -820,7 +798,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pp-mark,
   .pp-skeleton,
   .pp-sync__dot.is-live,
   .pp-sync__gauge.is-fresh .nv-gauge__fill,
