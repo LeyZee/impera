@@ -498,9 +498,12 @@ export const MOOD_KILLER_OTHER_MAN_HINT = 'ni d’un autre homme';
 export const DISAPPOINTED_MEDIA_HINT =
   'elle lui pose des questions sur ce qui l’a déçu et compare avec ce que la description du média annonçait';
 /** He insists for something more after a disappointing media (Charles 26/11): sulk, then whine, never angry. */
-// He speaks of another woman (Charles 27/11): her sheet alone says whether she may play the jealous one.
+// He speaks of another woman (Charles 27/11): her sheet alone says whether she may play the jealous one, for fun only.
 export const JEALOUS_ALLOWED_HINT =
-  'il parle d’une autre femme : elle peut jouer la jalouse, pour jouer, sans reproche ni possessivité';
+  'il parle d’une autre femme : elle peut jouer la jalouse, pour rire, sans reproche ni possessivité, et finir complice, curieuse de la connaître';
+/** He had no time for her (Charles 24/12/2026): a rival she makes up, to tease him (`maySuspectRival`). */
+export const RIVAL_GAME_HINT =
+  'il n’a pas eu de temps pour elle : si ça tombe bien, elle peut faire semblant de soupçonner une rivale, pour rire, et finir complice ; jamais un vrai reproche, jamais une demande de comptes, et s’il va mal elle ne joue pas';
 export const NOT_JEALOUS_HINT = 'il parle d’une autre femme : elle n’est pas jalouse';
 // He asks her to play a pupil, with no age (Sécurité, #1043): she never plays one; the outfit between adults is hers.
 export const SCHOOL_ROLE_HINT =

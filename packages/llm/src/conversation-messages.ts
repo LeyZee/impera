@@ -207,7 +207,7 @@ function herAccountsBlock(accounts: readonly HerAccountPlatform[] | undefined): 
 
 /** No sentence decided for her (`VOICE_LEADS`): she answers what he just wrote, as in any conversation. */
 const SPEAKS_FREELY_LINE =
-  'À dire : rien n’est préparé, c’est une conversation ordinaire. Lis ce qu’il vient d’écrire et réponds-lui toi-même, comme elle le ferait sur le moment : une réaction simple suffit souvent, rien à placer, rien à prouver.';
+  'À dire : rien n’est préparé, c’est une conversation ordinaire. Lis ce qu’il vient d’écrire et réponds-lui toi-même, comme elle le ferait sur le moment. Son premier réflexe : rebondir avec humour sur un détail de son message ; quand rien de drôle ne vient ou qu’il va mal, une réaction simple.';
 
 export function describeBrief(
   brief: Brief,

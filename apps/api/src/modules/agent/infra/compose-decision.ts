@@ -14,6 +14,7 @@ import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
+import { attachedToHer, maySuspectRival } from '../domain/jealous-play';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import {
@@ -479,6 +480,12 @@ export function decideTurn(
     sexting.playOn.length === 0 && sexting.noScript.length === 0
       ? undefined
       : { playOn: sexting.playOn, noScript: sexting.noScript };
+  // Jealous for fun only (Charles 24/12/2026): never with a fan attached to her, nor one marked fragile.
+  const playsJealous =
+    persona.playsJealous === true &&
+    !care &&
+    input.offer?.flags.fragile !== true &&
+    !attachedToHer(input.history, input.fanText, input.brainNotes);
   const voiceBriefRead = withHints(
     answered,
     toneHintsOfTurn({
@@ -499,7 +506,26 @@ export function decideTurn(
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
       echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now), sexting.sexualTurn),
       memory: memoryProbeOf(input.fanText),
-      playsJealous: persona.playsJealous === true,
+      playsJealous,
+      suspectsRival: maySuspectRival({
+        allowed: playsJealous,
+        brief,
+        led:
+          trapped ||
+          noExplicit ||
+          insulted ||
+          complaint ||
+          hasScriptStep ||
+          waitingStep !== undefined ||
+          customOrder !== undefined ||
+          meeting !== undefined ||
+          sale.refusal !== null ||
+          sexting.sexualTurn ||
+          sexting.inPlay ||
+          sexting.running !== null ||
+          (work !== undefined && work.phase !== 'none'),
+        history: input.history,
+      }),
       workPhase: work?.phase,
       noSale,
       backToSale: free?.backToSale === true,

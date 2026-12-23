@@ -141,7 +141,7 @@ export function AgentBehaviorTab({
       <SwitchRow
         label="Elle peut jouer la jalouse"
         path="behavior.plays_jealous"
-        detail="Quand il parle d’une autre femme. Désactivé : elle n’est pas jalouse."
+        detail="Pour rire : il parle d’une autre femme, ou n’a pas eu le temps pour elle. Désactivé : jamais."
         checked={b.plays_jealous ?? false}
         onChange={(v) => {
           set('plays_jealous', v);
