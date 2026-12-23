@@ -7,7 +7,7 @@ import { desireMoved } from '../domain/desire';
 import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
 import { salesHeld } from '../domain/frozen-sales';
-import { isBlocked } from '../domain/guards';
+import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
 import { asksAboutHer } from '../domain/pace';
@@ -95,12 +95,18 @@ export async function composeTurn(
       : 1;
   // The one price she may write: the paid step she brings, or the one waiting he asks how to open (ADR 0156 § 4).
   const allowedPriceMinor = scriptStep?.price?.amountMinor ?? waitingStep?.price.amountMinor;
-  const guardContext = guardContextOf(input.history, stepSendsMedia(decided.scripts), allowedPriceMinor, {
-    // A heated reading of his message, outside care: the same test as her register's.
-    flirting: sexting.register !== null,
-    ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
-    ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
-  });
+  const guardContext = {
+    ...guardContextOf(input.history, stepSendsMedia(decided.scripts), allowedPriceMinor, {
+      // A heated reading of his message, outside care: the same test as her register's.
+      flirting: sexting.register !== null,
+      ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
+      ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
+    }),
+    // The sums of the bank reply picked for his objection, said in its own turn of phrase (Charles 23/12).
+    ...(decided.objectionReply !== undefined && {
+      bankSumSentences: bankSumSentencesOf(decided.objectionReply.text),
+    }),
+  };
   // Her own accounts (Charles 27/11): what he asked opens one, never under care or a trap (ADR 0143 § 16), never in the
   // middle of a sexto: a sexual turn or a script in action closes them, for the voice and for the guards (Sécurité).
   const closesAccounts = care || decided.trap.isTrap || sexting.sexualTurn || sexting.inAction;

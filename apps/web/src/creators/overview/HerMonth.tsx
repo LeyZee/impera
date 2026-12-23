@@ -21,7 +21,7 @@ type Unit = AgencySelection['unit'];
 
 /**
  * Her revenue, the one lit place of her page (« Le canal », maquette de Charles, 21/12): the figure in ink, the period
- * under the hand, the running total over the water. Nothing sold yet: the same place, out, and the way to begin.
+ * under the hand, the running total as a lit curve. Nothing sold yet: the same place, out, and the way to begin.
  */
 export function HerMonth({
   insights,
@@ -110,7 +110,7 @@ export function HerMonth({
   );
 }
 
-/** No sale in her register yet: the water, the line out, and where to go on. */
+/** No sale in her register yet: the line out, and where to go on. */
 export function NoSaleYet({
   setup,
   onSetup,

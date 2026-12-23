@@ -61,7 +61,7 @@
 .lyo-lacks {
   padding: var(--nv-space-5) var(--nv-plate-pad) var(--nv-space-2);
 }
-/* Over the water, nothing shows through it. */
+/* Over the curve, nothing shows through it. */
 .quay__beside > .lyo-lacks {
   background: var(--nv-surface-raised);
 }

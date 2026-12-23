@@ -33,6 +33,20 @@ function Count({ count, label }: { count: number; label: string }): JSX.Element 
   );
 }
 
+/**
+ * Something new to look at, without its number (« ok maquette », 23/12): the menu keeps one figure, the fans who wait;
+ * the screen itself says how many. The words stay for a screen reader and under the mouse.
+ */
+function News({ count, label }: { count: number; label: string }): JSX.Element | null {
+  if (count <= 0) return null;
+  return (
+    <>
+      <span className="nv-rail__alarm nv-dot" aria-hidden="true" title={label} />
+      <span className="sr-only">{`, ${label}`}</span>
+    </>
+  );
+}
+
 /** « À répondre » for the agency (écran des fans): its fans « Sans réponse », as its verdict and her tabs count them. */
 function AnswerCount(): JSX.Element | null {
   const waiting = useQuery(waitingQuery);
@@ -55,12 +69,12 @@ export function useTeamCount(enabled = true): number {
 
 function TeamCount(): JSX.Element | null {
   const count = useTeamCount();
-  return <Count count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
+  return <News count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
 }
 
 function PayCount(): JSX.Element | null {
   const count = useValidateCount();
-  return <Count count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
+  return <News count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
 }
 
 /**

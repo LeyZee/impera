@@ -1,7 +1,7 @@
 import type { CreatorOverview, CreatorSummary } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { creatorLinesOf, lyahSummaryOf, type CreatorLine } from './creator-lines';
+import { creatorLinesOf, lastDaysOf, lyahSummaryOf, type CreatorLine } from './creator-lines';
 import { AGENCY_WEEK } from './fixture';
 
 const card = (
@@ -94,5 +94,17 @@ describe('Lyah’s word in the header', () => {
       tone: 'warn',
     });
     expect(lyahSummaryOf([])).toBeNull();
+  });
+});
+
+describe('her last days, drawn on her line', () => {
+  it('keeps the last fourteen of the period, a day without a sale at zero', () => {
+    const [first] = AGENCY_WEEK.days;
+    if (first === undefined) throw new Error('fixture');
+    const days = Array.from({ length: 20 }, (_, i) => ({ ...first, day: `2026-10-${String(i + 1)}` }));
+    const her = AGENCY_WEEK.creators[0]?.creatorId ?? '';
+    expect(lastDaysOf(days, her)).toHaveLength(14);
+    expect(lastDaysOf(days, her)[0]?.day).toBe('2026-10-7');
+    expect(lastDaysOf(days, 'nobody').every((one) => one.cents === 0)).toBe(true);
   });
 });
