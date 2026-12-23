@@ -22,6 +22,7 @@ export const SECURITY_ALERT_REASONS = [
   'owner_removal_cancelled',
   'owner_removed',
   'agent_access_suspended',
+  'agent_stopped_creator',
 ] as const;
 export const SecurityAlertReasonSchema = z.enum(SECURITY_ALERT_REASONS);
 export type SecurityAlertReason = z.infer<typeof SecurityAlertReasonSchema>;
@@ -95,6 +96,8 @@ export const SecurityAlertPayloadSchema = z.discriminatedUnion('reason', [
   }),
   /** Impera stopped a connected agent's access after a burst of gestures (ADR 0105): never the name he gave it. */
   z.object({ reason: z.literal('agent_access_suspended'), ...actor, grantId: McpGrantIdSchema }),
+  /** A connected agent stopped the chatting agent for all her conversations (ADR 0105): only a person resumes it. */
+  z.object({ reason: z.literal('agent_stopped_creator'), ...actor }),
 ]);
 export type SecurityAlertPayload = z.infer<typeof SecurityAlertPayloadSchema>;
 
