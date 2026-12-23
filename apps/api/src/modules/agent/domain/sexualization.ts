@@ -50,11 +50,19 @@ export interface SexualizationContext {
    * follows him if he goes there. Absent, no pause.
    */
   readonly afterPurchase?: boolean;
+  /**
+   * She already reframed him once in this conversation for going there too early (Charles 23/12/2026): she never does
+   * it twice; if he goes there again, she follows him and gets to know him by his tastes. Absent, never.
+   */
+  readonly reframedBefore?: boolean;
 }
 
 export type SexualizationDecision =
-  /** She may follow him, or open it herself. */
-  | { readonly kind: 'free' }
+  /**
+   * She may follow him, or open it herself. `fromTastes`: he insisted after her reframe, still early: she gets to know
+   * him by what he would like, what excites him (Charles 23/12/2026).
+   */
+  | { readonly kind: 'free'; readonly fromTastes?: true }
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
   /** He is not there and it is too early, he is not warm enough, or his age is in doubt: she does not open it. */
@@ -66,8 +74,12 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
   const { relationshipHours: hours, limits } = context;
   if (context.fanSexualizes) {
     if (!context.ageClear) return { kind: 'steer_back', reason: 'age_unconfirmed' };
-    if (hours < limits.minHoursBeforeFollowing) return { kind: 'steer_back', reason: 'too_early' };
-    return context.noExplicit ? { kind: 'suggestive_only' } : { kind: 'free' };
+    const early = hours < limits.minHoursBeforeFollowing;
+    // One light reframe, then she follows him (Charles 23/12/2026); with no delay set, she never follows early.
+    if (early && (context.reframedBefore !== true || !Number.isFinite(limits.minHoursBeforeFollowing)))
+      return { kind: 'steer_back', reason: 'too_early' };
+    if (context.noExplicit) return { kind: 'suggestive_only' };
+    return early ? { kind: 'free', fromTastes: true } : { kind: 'free' };
   }
   if (
     !context.ageClear ||

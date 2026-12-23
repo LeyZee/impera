@@ -176,7 +176,15 @@ export async function composeTurn(
     // intimate is open, « pas si vite 😏 » is a tease of hers (relecture Bilan de #876).
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
     // answer (passe 2 du 26/11, conversation 21).
-    checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
+    // « Doucement » only on a sexual advance of his (Charles 23/12/2026): whatever she may open herself.
+    checksWelcome:
+      decided.sexualization !== undefined &&
+      decided.sexualization.kind !== 'steer_back' &&
+      !decided.heSexualizes &&
+      !sexting.inPlay &&
+      sexting.running === null &&
+      !care &&
+      !slowsByRule,
     // Once she may follow him there, or he asks to see her with no doubt on his age, she never closes the door she
     // opened (écarts vs vrais chatteurs, 03/12); her script's tension and her holding him back stay hers.
     checksDoor:
@@ -309,6 +317,11 @@ function answeredTurn(
   // Her doubt counts as said only if the voice wrote it: never twice the same to him.
   const doubtWritten = decided.doubt !== null && voice.ok && doubtDropped !== true ? decided.doubt : null;
   const moment = decided.moment.availabilityKept;
+  const reframed =
+    decided.sexualization?.kind === 'steer_back' &&
+    decided.sexualization.reason === 'too_early' &&
+    voice.ok &&
+    moment?.reframedAt == null;
   const availabilityKept =
     moment === undefined
       ? undefined
@@ -317,6 +330,8 @@ function answeredTurn(
           ...(openingWritten !== null && { opening: openingWritten }),
           // Never twice in the list, even from two turns at once: the record's bound always holds (relecture Bilan).
           ...(doubtWritten !== null && { doubts: [...new Set([...(moment.doubts ?? []), doubtWritten])] }),
+          // Her one reframe counts only once the voice wrote it (Charles 23/12/2026).
+          ...(reframed && { reframedAt: input.situation.now }),
         };
   const brainCost = brainCostOf(brainTurn);
   return {

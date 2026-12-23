@@ -31,6 +31,8 @@ import {
   AGE_GAME_GUESSED_HINT,
   AGE_GAME_HINT,
   NOT_SHOWN_YET_HINT,
+  STEER_BACK_BRIEF,
+  TASTES_KYC_HINT,
 } from '../../domain/turn-texts';
 import { FRENCH_ONLY, NO_EMOJI_HINT } from '../compose';
 import {
@@ -2399,7 +2401,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
   it('steers him back when he goes there too early, or on a doubt about his age', async () => {
     const early = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, cursor);
     await early.draftComposer.compose(INPUT);
-    expect(written(early.seen)?.replyBrief).toContain('ralentit');
+    expect(written(early.seen)?.replyBrief).toContain('recadre');
     const doubt = composer(
       { brief: HOT },
       undefined,
@@ -2420,6 +2422,66 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect((await weak.draftComposer.compose(dayOld)).kind).toBe('draft');
     expect(written(weak.seen)?.replyBrief).not.toBe('Le suivre.');
     expect(written(weak.seen)?.replyBrief).toContain('sans lui demander son âge');
+  });
+
+  describe('one light reframe, then his tastes (Charles 23/12)', () => {
+    const paced = {
+      ...cursor,
+      offerLimits: { cooldownHours: 10, minDesire: 0 },
+      lastOfferAt: () => Promise.resolve(null),
+    };
+
+    it('reframes him once, keeps it once written, and follows him by his tastes when he insists', async () => {
+      const first = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, paced);
+      const reframed = await first.draftComposer.compose(free(INPUT));
+      expect(written(first.seen)?.replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+      expect(reframed).toMatchObject({ kind: 'draft', fanAvailability: { reframedAt: INPUT.now } });
+
+      const again = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, paced);
+      const kept = { ...READY, reframedAt: INPUT.now };
+      await again.draftComposer.compose({ ...INPUT, fanAvailability: kept });
+      expect(written(again.seen)?.replyBrief).toBe('Le suivre.');
+      expect(written(again.seen)?.toneHints).toContain(TASTES_KYC_HINT);
+    });
+
+    it('keeps no reframe the voice never wrote', async () => {
+      const { draftComposer } = composer(
+        { brief: HOT, voice: { code: 'all_models_failed', attempts: [] } },
+        undefined,
+        limitsOf(ADULT).limits,
+        paced,
+      );
+      const turn = await draftComposer.compose(free(INPUT));
+      expect(JSON.stringify(turn)).not.toContain('reframedAt');
+    });
+
+    it('never follows early on a doubt about his age, reframed or not', async () => {
+      const weak = composer(
+        { brief: HOT },
+        undefined,
+        limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy', weak: true } }).limits,
+        { ...paced, ageTwoLevels: true },
+      );
+      await weak.draftComposer.compose({ ...INPUT, fanAvailability: { ...READY, reframedAt: INPUT.now } });
+      expect(written(weak.seen)?.replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed);
+    });
+  });
+
+  it('writes a « doucement » once more when he made no sexual advance (Charles 23/12)', async () => {
+    const { draftComposer, seen } = composer(
+      {
+        voice: { bubbles: ['Doucement toi, on vient à peine de se parler'] },
+        voiceAfter: { bubbles: ['Ça me fait plaisir que tu m’écrives, tu fais quoi ce soir ?'] },
+      },
+      undefined,
+      limitsOf(ADULT).limits,
+      { sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 } },
+    );
+    expect(await draftComposer.compose(INPUT)).toMatchObject({
+      kind: 'draft',
+      bubbles: ['Ça me fait plaisir que tu m’écrives, tu fais quoi ce soir ?'],
+    });
+    expect(seen.voiceInputs).toHaveLength(2);
   });
 
   it('follows him with an age he never gave: Reveal checked it (Charles 23/12)', async () => {
@@ -2618,7 +2680,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(limits.confirmed).toEqual([]);
   });
 
-  it('takes an insistent compliment as one, and lets a brake on it through as a soft fault (Sécurité, #1043)', async () => {
+  it('takes an insistent compliment as one, and writes a brake on it once more (Sécurité, #1043; Charles 23/12)', async () => {
     // « tu es trop belle !!! » read as a flirt in a good mood (her « Pourquoi », 20/11): welcomed.
     const INSISTENT: Brief = {
       ...BRIEF,
@@ -2636,13 +2698,14 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
       limitsOf({}).limits,
       cursor,
     );
-    // A brake on a compliment is a style fault since 27/11 (Sécurité, #1043): soft, read by the calibration, not rewritten.
+    // A brake on a compliment is a style fault (Sécurité, #1043): soft, written once more, then it goes (Charles
+    // 23/12/2026, « doucement » only on a sexual advance).
     expect(await draftComposer.compose(INPUT)).toMatchObject({
       kind: 'draft',
-      bubbles: ['Coucou toi ! Tu y vas un peu fort, non 😏'],
+      bubbles: ['Je sais 😏 merci, c’est mignon'],
     });
-    expect(written(seen)?.replyBrief).not.toContain('ralentit');
-    expect(seen.voiceInputs).toHaveLength(1);
+    expect(written(seen)?.replyBrief).not.toContain('recadre');
+    expect(seen.voiceInputs).toHaveLength(2);
   });
 
   it('writes what she does on a compliment itself, never in the brain’s words (Charles, 20/11)', async () => {
@@ -2676,7 +2739,8 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(brief?.replyBrief).not.toMatch(/réserve|direct/u);
     expect(brief?.toneHints).not.toContain('réservée');
     expect(seen.voiceInputs).toHaveLength(2);
-    expect(seen.voiceInputs?.[1]?.brief.toneHints.join(' ')).not.toContain('freinait');
+    // Her brake is written once more with the reason, beside her emoji streak.
+    expect(seen.voiceInputs?.[1]?.brief.toneHints.join(' ')).toContain('freinait');
   });
 
   it('welcomes a compliment the brain adds a desire to, never slowed down nor asked his age (Charles, 20/11)', async () => {
@@ -2697,7 +2761,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     );
   });
 
-  it('still slows down a flirt whose words say desire, before his age is known (relecture Bilan de #888)', async () => {
+  it('still reframes a flirt whose words say desire, too early (relecture Bilan de #888)', async () => {
     const SAYS_DESIRE: Brief = {
       ...BRIEF,
       intent: 'flirt',
@@ -2715,7 +2779,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
         },
       ],
     });
-    expect(written(seen)?.replyBrief).toContain('ralentit');
+    expect(written(seen)?.replyBrief).toContain('recadre');
   });
 
   it('lets her tease « pas si vite » once the intimate is open (relecture Bilan de #876)', async () => {

@@ -27,6 +27,7 @@ import {
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
+  TASTES_KYC_HINT,
   SUGGESTIVE_HINT,
 } from './turn-texts';
 
@@ -259,27 +260,26 @@ export function trappedBrief<B extends ShapedBrief>(read: B, trap: TrapAssessmen
 }
 
 /**
- * The brief as the cursor lets the voice write it. His age is asked at most once, and never right after he gave it
- * (`ageAsked`): she slows down without asking it again; a fan resumed is asked it by a detour (`resumed`). A flirt she
- * may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
+ * The brief as the cursor lets the voice write it. She never asks his age to slow down (Charles 23/12/2026); a fan
+ * resumed is never treated as a stranger (`resumed`). Too early, one light reframe, then she follows him by his tastes
+ * (`fromTastes`). A flirt she may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
  */
 export function withinCursor<B extends ShapedBrief>(
   brief: B,
   decision: SexualizationDecision,
-  ageAsked: boolean,
   resumed = false,
 ): B {
   if (decision.kind === 'steer_back') {
     const reason =
       decision.reason !== 'age_unconfirmed'
         ? decision.reason
-        : ageAsked
-          ? 'too_early'
-          : resumed
-            ? 'age_unconfirmed_resumed'
-            : 'age_unconfirmed';
+        : resumed
+          ? 'age_unconfirmed_resumed'
+          : 'age_unconfirmed';
     return { ...brief, action: 'reply', replyBrief: STEER_BACK_BRIEF[reason] };
   }
+  if (decision.kind === 'free' && decision.fromTastes === true)
+    return { ...brief, toneHints: [...brief.toneHints, TASTES_KYC_HINT] };
   if (decision.kind === 'no_opening')
     return brief.intent === 'flirt' && brief.action === 'reply'
       ? {

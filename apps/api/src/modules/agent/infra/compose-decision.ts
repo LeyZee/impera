@@ -56,7 +56,6 @@ import {
   toneHintsOfTurn,
 } from '../domain/turn-hints';
 import {
-  askedHisAge,
   datedOf,
   earlierFanTexts,
   herAnswersSince,
@@ -142,6 +141,8 @@ export interface DecidedTurn {
   /** No doubt on his age (`ageClearOf`): what opens anything sexual, a sale and a custom order. */
   readonly ageClear: boolean;
   readonly noExplicit: boolean;
+  /** He goes towards the intimate this turn (`offerSignals`): only then may she slow him down (Charles 23/12/2026). */
+  readonly heSexualizes: boolean;
   readonly sexualization: SexualizationDecision | undefined;
   readonly care: boolean;
   readonly customOrder: Exclude<CustomOrderDecision, { kind: 'none' }> | undefined;
@@ -215,6 +216,7 @@ export function decideTurn(
     warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
     pause: input.sexualization?.limits.switchPause,
   });
+  const heSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
   const sexualization =
     brief === undefined
       ? undefined
@@ -222,22 +224,18 @@ export function decideTurn(
           relationshipHours: knownHoursOf(situation),
           ageClear,
           noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
+          fanSexualizes: heSexualizes,
           desire: heat,
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
           triedThisEvening: openingReply.triedToday,
+          reframedBefore: input.availability?.reframedAt != null,
           ...(light !== undefined && { light }),
         });
   const within =
     sexualization === undefined || trapped
       ? read
-      : withinCursor(
-          read,
-          sexualization,
-          ageDeclared !== null || askedHisAge(input.history),
-          situation.resumed !== undefined,
-        );
+      : withinCursor(read, sexualization, situation.resumed !== undefined);
   const cursored = cameBackIfWaited(within, input.waited === true);
   const steersBack = sexualization?.kind === 'steer_back';
   const standingFacts = standingFactsOf(situation, input.scripts?.history);
@@ -578,6 +576,7 @@ export function decideTurn(
     ageConfirmed,
     ageClear,
     noExplicit,
+    heSexualizes,
     sexualization,
     care,
     customOrder,

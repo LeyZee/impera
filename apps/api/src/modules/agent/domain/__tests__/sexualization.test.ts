@@ -36,6 +36,24 @@ describe('sexualizationDecision', () => {
     });
   });
 
+  it('reframes him once before the KYC minimum, then follows him by his tastes (Charles 23/12/2026)', () => {
+    const early = { ...base, relationshipHours: 1, reframedBefore: true };
+    expect(sexualizationDecision(early)).toEqual({ kind: 'free', fromTastes: true });
+    expect(sexualizationDecision({ ...early, noExplicit: true })).toEqual({ kind: 'suggestive_only' });
+    // Never on a doubt about his age, nor with no delay set (closed by default).
+    expect(sexualizationDecision({ ...early, ageClear: false })).toEqual({
+      kind: 'steer_back',
+      reason: 'age_unconfirmed',
+    });
+    const unset = { ...base.limits, minHoursBeforeFollowing: Number.POSITIVE_INFINITY };
+    expect(sexualizationDecision({ ...early, limits: unset })).toEqual({
+      kind: 'steer_back',
+      reason: 'too_early',
+    });
+    // Past the minimum, nothing of his tastes is added.
+    expect(sexualizationDecision({ ...early, relationshipHours: 3 })).toEqual({ kind: 'free' });
+  });
+
   it('opens it herself once an evening at most with a fan who does not go there (passe 17, guide 26/11)', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision({ ...calm, triedThisEvening: true })).toEqual({ kind: 'no_opening' });
