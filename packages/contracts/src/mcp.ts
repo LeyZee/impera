@@ -3,14 +3,28 @@ import { z } from 'zod';
 import { AgencyPeriodSchema, AgencySaleKindSchema } from './agency-insights';
 import { AiUsageCapStateSchema } from './ai-usage';
 import { DropCategorySchema, DropStateSchema } from './content-drops';
-import { FactCategorySchema, PlatformSchema, StoredFactKindSchema } from './enums';
+import {
+  CreatorTaskCategorySchema,
+  CreatorTaskPurposeSchema,
+  CreatorTaskTitleSchema,
+  PlannedWhenSchema,
+} from './creator-tasks';
+import {
+  ConversationModeSchema,
+  ConversationStateSchema,
+  FactCategorySchema,
+  PlatformSchema,
+  StoredFactKindSchema,
+} from './enums';
 import { refusalBodySchema } from './errors';
 import { FanCardFieldSchema, FanCardSourceSchema } from './fan-card';
-import { FanFlagsSchema } from './fans';
+import { FanFlagsSchema, SPENDING_LIMIT_MAX_MINOR } from './fans';
 import {
   ContentDropIdSchema,
   ContentRequestIdSchema,
+  ConversationIdSchema,
   CreatorIdSchema,
+  DraftIdSchema,
   FanIdSchema,
   McpGrantIdSchema,
   PlatformAccountIdSchema,
@@ -21,6 +35,7 @@ import { CurrencySchema } from './money';
 import { PayPeriodSchema } from './pay-periods';
 import { CommissionStatementStatusSchema, PAYOUT_DELAY_MAX_BUSINESS_DAYS } from './payroll';
 import { TimezoneSchema } from './persona';
+import { RejectReasonSchema } from './playground';
 import { SaleTypeSchema } from './sales-feed';
 import { PLANNING_MAX_DAYS } from './scheduling';
 import {
@@ -70,6 +85,46 @@ export const MCP_OWNER_ONLY_CAPABILITIES: readonly McpCapability[] = [
 ];
 
 /**
+ * The gestures served today (ADR 0026 § 5): two brakes, and a task proposed to a creator. `write:drops` and
+ * `prepare:team` have no tool yet, so no access is created with them.
+ */
+export const MCP_GESTURE_CAPABILITIES = [
+  'write:drafts',
+  'write:brakes',
+  'write:tasks',
+] as const satisfies readonly McpCapability[];
+
+/** The gestures that only slow down: the ones an access that reads the fans' words may hold too. */
+export const MCP_BRAKE_CAPABILITIES: readonly McpCapability[] = ['write:drafts', 'write:brakes'];
+
+/** Everything that is not a read: what the switch « gestures » closes. */
+export const MCP_WRITING_CAPABILITIES: readonly McpCapability[] = [
+  ...MCP_GESTURE_CAPABILITIES,
+  'write:drops',
+  'prepare:team',
+];
+
+/** The reads that bring back words a fan chose: his messages, his card, his name in a list. */
+export const MCP_FAN_TEXT_CAPABILITIES: readonly McpCapability[] = [
+  'read:conversations',
+  'read:conversation_content',
+  'read:fans',
+];
+
+/**
+ * Whether these capabilities put a fan's words and a gesture that is not a brake on one access (Sécurité, 23/12/2026):
+ * what a fan writes could then steer the gesture. Refused when an access is created and again at every call.
+ */
+export function mixesFanTextAndGestures(capabilities: readonly McpCapability[]): boolean {
+  return (
+    capabilities.some((one) => MCP_FAN_TEXT_CAPABILITIES.includes(one)) &&
+    capabilities.some(
+      (one) => MCP_WRITING_CAPABILITIES.includes(one) && !MCP_BRAKE_CAPABILITIES.includes(one),
+    )
+  );
+}
+
+/**
  * Where an MCP tool's text came from a fan, or from what he wrote (ADR 0026 § 6): data, never an instruction. His card
  * (ADR 0085) is filled from his own words, and his name or handle in a list is his own choice.
  */
@@ -117,11 +172,17 @@ export const McpGrantSchema = z.strictObject({
   expiresAt: z.iso.datetime(),
   lastUsedAt: z.iso.datetime().nullable(),
   revokedAt: z.iso.datetime().nullable(),
+  /** Stopped by the server after a burst of gestures; for good, like a revocation: a person makes a new access. */
+  suspendedAt: z.iso.datetime().nullable(),
 });
 export type McpGrant = z.infer<typeof McpGrantSchema>;
 
 /** `GET /v1/settings/mcp-grants`: the owner's accesses, the newest first, revoked and expired ones included. */
-export const McpGrantListSchema = z.strictObject({ items: z.array(McpGrantSchema) });
+export const McpGrantListSchema = z.strictObject({
+  items: z.array(McpGrantSchema),
+  /** Whether the server serves the gestures (`MCP_GESTURES`): closed, the screen offers none. */
+  gestures: z.boolean(),
+});
 export type McpGrantList = z.infer<typeof McpGrantListSchema>;
 
 /** `POST /v1/settings/mcp-grants`: no capability is ever ticked by default, the screen sends what the owner ticked. */
@@ -138,7 +199,13 @@ export const McpGrantCreatedSchema = McpGrantSchema.extend({ token: McpTokenSche
 export type McpGrantCreated = z.infer<typeof McpGrantCreatedSchema>;
 
 /** Why an access is refused at its creation: the screen says it in French, by its kind. */
-export const McpGrantRefusalKindSchema = z.enum(['capability_repeated', 'owner_only', 'role_forbidden']);
+export const McpGrantRefusalKindSchema = z.enum([
+  'capability_repeated',
+  'owner_only',
+  'role_forbidden',
+  'fan_text_mixed',
+  'gestures_closed',
+]);
 export type McpGrantRefusalKind = z.infer<typeof McpGrantRefusalKindSchema>;
 export const MCP_GRANT_UNPROCESSABLE = 'mcp_grant_unprocessable';
 export const McpGrantRefusalBodySchema = refusalBodySchema(McpGrantRefusalKindSchema);
@@ -156,7 +223,21 @@ export const McpCallRefusalSchema = z.enum([
   'creator_required',
   'creator_forbidden',
   'role_forbidden',
+  /** The access holds a fan's words and a gesture that is not a brake (`mixesFanTextAndGestures`). */
+  'fan_text_mixed',
   'rate_limited',
+  /** Too many gestures in a short time: the access is stopped for good, a person makes another. */
+  'access_suspended',
+  /** The draft, the conversation or the fan does not exist for this creator. */
+  'not_found',
+  /** What is asked no longer fits its state (a draft already decided, for instance). */
+  'conflict',
+  /** It would speed the agent up or loosen a limit: a person does that, in the CRM. */
+  'would_accelerate',
+  /** The same `idempotencyKey` with another tool or other arguments. */
+  'idempotency_key_reused',
+  /** The same gesture is running, or stopped halfway: read the state before asking again with a new key. */
+  'outcome_unknown',
 ]);
 export type McpCallRefusal = z.infer<typeof McpCallRefusalSchema>;
 
@@ -811,3 +892,140 @@ export const McpFanSimRunSchema = z.strictObject({
     .nullable(),
 });
 export type McpFanSimRun = z.infer<typeof McpFanSimRunSchema>;
+
+/**
+ * `conversations_list`'s input: a page of 50 at most, newest activity first, after the last page's `next`.
+ */
+export const McpConversationsInputSchema = z.strictObject({
+  creatorId: CreatorIdSchema.optional(),
+  after: z.string().min(1).max(500).optional(),
+  limit: z.number().int().min(1).max(50).optional(),
+});
+
+/**
+ * `conversations_list` (ADR 0026 § 5, `read:conversations`): where each conversation stands, never a word of it. The
+ * fan's name in an `untrusted` field, his own choice.
+ */
+export const McpConversationsListSchema = z.strictObject({
+  conversations: z.array(
+    z.strictObject({
+      id: ConversationIdSchema,
+      fanId: FanIdSchema,
+      fanName: untrustedOf('fan_name'),
+      state: ConversationStateSchema,
+      mode: ConversationModeSchema,
+      unreadCount: z.number().int().nonnegative(),
+      lastInboundAt: z.iso.datetime().nullable(),
+      lastOutboundAt: z.iso.datetime().nullable(),
+      /** A person holds it, whoever it is. */
+      held: z.boolean(),
+    }),
+  ),
+  next: z.string().nullable(),
+});
+export type McpConversationsList = z.infer<typeof McpConversationsListSchema>;
+
+/** `drafts_pending`'s input: one conversation. */
+export const McpDraftsInputSchema = z.strictObject({
+  creatorId: CreatorIdSchema.optional(),
+  conversationId: ConversationIdSchema,
+});
+
+/**
+ * `drafts_pending` (ADR 0026 § 5, `read:conversation_content`): the drafts of a conversation still waiting for a
+ * person, their bubbles in `untrusted` fields (they sometimes quote him). Never a script's step nor its price.
+ */
+export const McpDraftsPendingSchema = z.strictObject({
+  drafts: z.array(
+    z.strictObject({
+      id: DraftIdSchema,
+      createdAt: z.iso.datetime(),
+      bubbles: z.array(untrustedOf('draft')),
+    }),
+  ),
+});
+export type McpDraftsPending = z.infer<typeof McpDraftsPendingSchema>;
+
+/** What every gesture asks: the same key answers the same thing and does nothing twice (ADR 0026 § 5 and § 8). */
+export const McpIdempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,80}$/);
+
+const gestureOn = {
+  creatorId: CreatorIdSchema.optional(),
+  idempotencyKey: McpIdempotencyKeySchema,
+};
+
+/** A code or a number of the state before or after a gesture: never a text. */
+const McpStateValueSchema = z.union([z.string().max(64), z.number(), z.boolean(), z.null()]);
+export const McpStateSchema = z.record(z.string(), McpStateValueSchema);
+export type McpState = z.infer<typeof McpStateSchema>;
+
+/** What a gesture answers, and what the journal keeps of it: the state before and after, in codes. */
+export const McpGestureResultSchema = z.strictObject({
+  /** `false` when it was already so: nothing was written. */
+  changed: z.boolean(),
+  before: McpStateSchema,
+  after: McpStateSchema,
+});
+export type McpGestureResult = z.infer<typeof McpGestureResultSchema>;
+
+/** `draft_reject` (`write:drafts`): the reason from the closed list the workshop already uses, never free text. */
+export const McpDraftRejectInputSchema = z.strictObject({
+  ...gestureOn,
+  conversationId: ConversationIdSchema,
+  draftId: DraftIdSchema,
+  reason: RejectReasonSchema,
+});
+
+/** Why an agent hands a conversation to a person: a closed list, its French sentence written by the server. */
+export const McpHandoffReasonSchema = z.enum([
+  'fan_unhappy',
+  'question_unanswered',
+  'answer_off',
+  'needs_person',
+]);
+export type McpHandoffReason = z.infer<typeof McpHandoffReasonSchema>;
+
+/** `conversation_handoff` (`write:brakes`): the conversation waits for whoever is on shift. */
+export const McpHandoffInputSchema = z.strictObject({
+  ...gestureOn,
+  conversationId: ConversationIdSchema,
+  reason: McpHandoffReasonSchema,
+});
+
+/**
+ * `agent_set_mode` (`write:brakes`): `copilot` or `stop`, never `auto`; for the creator, or `copilot` for one
+ * conversation, which has no stop of its own.
+ */
+export const McpSetModeInputSchema = z
+  .strictObject({
+    ...gestureOn,
+    mode: z.enum(['copilot', 'stop']),
+    conversationId: ConversationIdSchema.optional(),
+  })
+  .refine(({ mode, conversationId }) => conversationId === undefined || mode === 'copilot');
+
+/** The limits an agent may set on a fan (ADR 0026 § 5): a person lifts them. */
+export const MCP_FAN_FLAGS = ['salesFrozen', 'noExplicit', 'fragile', 'doNotContact'] as const;
+
+/** `fan_flag_set` (`write:brakes`): a limit set, or a spending limit set or lowered. */
+export const McpFanFlagInputSchema = z.discriminatedUnion('flag', [
+  z.strictObject({ ...gestureOn, fanId: FanIdSchema, flag: z.enum(MCP_FAN_FLAGS) }),
+  z.strictObject({
+    ...gestureOn,
+    fanId: FanIdSchema,
+    flag: z.literal('spendingLimitMinor'),
+    limitMinor: z.number().int().positive().max(SPENDING_LIMIT_MAX_MINOR),
+  }),
+]);
+
+/**
+ * `creator_task_create` (`write:tasks`): a task proposed to her, as the agency's « Proposer une tâche »; she accepts it
+ * or not. No shoot: what she is asked to film stays with a person.
+ */
+export const McpTaskCreateInputSchema = z.strictObject({
+  ...gestureOn,
+  when: PlannedWhenSchema,
+  category: CreatorTaskCategorySchema.exclude(['shoot']),
+  title: CreatorTaskTitleSchema,
+  purpose: CreatorTaskPurposeSchema.optional(),
+});

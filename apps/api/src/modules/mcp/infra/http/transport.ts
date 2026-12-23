@@ -11,7 +11,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import type { McpDispatcher } from '../../application/dispatch';
+import type { DispatcherDeps, McpDispatcher } from '../../application/dispatch';
 import type { ActorView } from '../../domain/access';
 import { MCP_CATALOGUE_VERSION } from '../../domain/catalogue';
 import type { GrantRecord } from '../../domain/ports';
@@ -26,6 +26,12 @@ const MCP_PER_ADDRESS_PER_MINUTE = 120;
 export const MCP_FAILURES_PER_ADDRESS_PER_MINUTE = 12;
 /** Reads of one access in a minute (ADR 0026 § 8); a bound of its own in the shared store, like the one above. */
 const MCP_READS_PER_ACCESS_PER_MINUTE = 60;
+/**
+ * Gestures of one access in a minute (ADR 0026 § 8 : une dizaine), then the ones in ten minutes past which it is
+ * suspended: technical bounds against a runaway agent, each of its own in the shared store.
+ */
+export const MCP_GESTURES_PER_ACCESS_PER_MINUTE = 11;
+export const MCP_GESTURE_BURST = { max: 41, timeWindow: '10 minutes' } as const;
 /** A JSON-RPC message of the lot a carries a tool's name and a few identifiers: far under this. */
 const MCP_BODY_LIMIT_BYTES = 64 * 1024;
 
@@ -34,7 +40,7 @@ export interface McpTransportOptions {
   readonly grantOfToken: (token: string) => Promise<GrantRecord | null>;
   /** The person an access acts for, read now as a session would be (`resolveActor`); `null` for an account gone. */
   readonly actorOf: (userId: string) => Promise<ActorView | null>;
-  readonly dispatcher: (spendRead: (grant: GrantRecord) => Promise<boolean>) => McpDispatcher;
+  readonly dispatcher: (spend: Pick<DispatcherDeps, 'spendRead' | 'spendGesture'>) => McpDispatcher;
   /**
    * Origins a browser may call from (ADR 0026 § 2, against DNS rebinding): an absent `Origin` is a client out of a
    * browser and passes; a present one must be here. Empty in lot a: no page calls the MCP server.
@@ -78,6 +84,18 @@ export function createMcpTransport(options: McpTransportOptions): FastifyPluginA
       max: MCP_READS_PER_ACCESS_PER_MINUTE,
       timeWindow: '1 minute',
       keyGenerator: (request) => `mcp-read:${grants.get(request) ?? '-'}`,
+      skipOnError: false,
+    });
+
+    const gestures = app.createRateLimit({
+      max: MCP_GESTURES_PER_ACCESS_PER_MINUTE,
+      timeWindow: '1 minute',
+      keyGenerator: (request) => `mcp-gesture:${grants.get(request) ?? '-'}`,
+      skipOnError: false,
+    });
+    const bursts = app.createRateLimit({
+      ...MCP_GESTURE_BURST,
+      keyGenerator: (request) => `mcp-burst:${grants.get(request) ?? '-'}`,
       skipOnError: false,
     });
 
@@ -125,9 +143,15 @@ export function createMcpTransport(options: McpTransportOptions): FastifyPluginA
         if (actor === null) return refuseDoor(request, reply);
         grants.set(request, grant.id);
 
-        const dispatcher = options.dispatcher(async () => {
-          const attempt = await reads(request);
+        const within = async (limit: typeof reads): Promise<boolean> => {
+          const attempt = await limit(request);
           return attempt.isAllowed || !attempt.isExceeded;
+        };
+        const dispatcher = options.dispatcher({
+          spendRead: () => within(reads),
+          // Every attempt counts toward the burst, the ones past the minute too: that is what a runaway agent makes.
+          spendGesture: async () =>
+            !(await within(bursts)) ? 'burst' : (await within(gestures)) ? 'ok' : 'limited',
         });
         // The high-level server for the protocol, its tools answered by the dispatcher (never `registerTool`): the
         // catalogue, its rule and its journal stay ours.

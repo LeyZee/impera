@@ -192,6 +192,12 @@ const configSchema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).optional(),
     ),
+    /**
+     * The gestures of a connected agent (ADR 0026 § 5, ADR 0105): `on`, an access may hold the brakes, the refusal of a
+     * draft and the tasks. `off` (default), none is served nor given, whatever an access holds. Turned on in production
+     * on Charles's written word only.
+     */
+    MCP_GESTURES: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

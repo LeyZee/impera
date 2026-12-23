@@ -50,6 +50,8 @@ import {
   withHumanConfirmation,
   withoutFlag,
   type FlagAuthor,
+  withBrake,
+  type FlagBrake,
   type FlagChange,
 } from '../domain/flags';
 
@@ -152,6 +154,16 @@ export interface FansService {
    * confirm a disputed age, read in the same transaction.
    */
   setFlag(creatorId: CreatorId, fanId: FanId, change: FlagChange, command: FlagCommand): Promise<FlagsAfter>;
+  /**
+   * Sets one limit for a connected agent, only ever tighter (`withBrake`, ADR 0026 § 5), under the row lock. Returns
+   * his limits before and after: `changed` is `false` when nothing was written.
+   */
+  brakeFlag(
+    creatorId: CreatorId,
+    fanId: FanId,
+    brake: FlagBrake,
+    command: FlagCommand,
+  ): Promise<{ readonly changed: boolean; readonly before: FanFlags; readonly after: FanFlags }>;
   /** Sets one limit only where none of that name is set (a human's freeze keeps its reason). Returns his limits after. */
   setFlagIfUnset(
     creatorId: CreatorId,
@@ -303,6 +315,22 @@ export function createFansService(
       return flagStore
         .change(creatorId, fanId, apply, { type: 'fan_flag_set', flag: change.flag, ...command })
         .then(after);
+    },
+    brakeFlag: async (creatorId, fanId, brake, command) => {
+      let before: FanFlags = {};
+      let changed = false;
+      const { flags: after } = await flagStore.change(
+        creatorId,
+        fanId,
+        (flags) => {
+          before = flags;
+          const braked = withBrake(flags, brake);
+          changed = braked !== null;
+          return braked;
+        },
+        { type: 'fan_flag_set', flag: brake.flag, ...command },
+      );
+      return { changed, before, after };
     },
     setFlagIfUnset: (creatorId, fanId, change, command) => {
       return flagStore

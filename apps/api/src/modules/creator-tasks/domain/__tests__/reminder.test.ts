@@ -34,6 +34,14 @@ describe('her reminders', () => {
     });
   });
 
+  it('never carries the title of a task a connected agent wrote', () => {
+    const at = new Date('2026-11-04T12:45:00.000Z');
+    expect(reminderMessage(shoot, START, PARIS, at, true)).toMatchObject({
+      title: 'Rappel : une tâche que tu as acceptée',
+      body: 'Dans 15 min · 14 h – 16 h',
+    });
+  });
+
   it('rings nothing for a task moved, removed, started or without a reminder any more', () => {
     const at = new Date('2026-11-04T12:45:00.000Z');
     expect(reminderMessage(shoot, '2026-11-04T09:00:00.000Z', PARIS, at)).toBeNull();
