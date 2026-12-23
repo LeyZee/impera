@@ -522,6 +522,7 @@ export function createRespondJob({
         scriptAbandon: await scriptAbandonOf(tx, conversation.id, scriptRun),
         // His custom order kept by its module (ADR 0159 § A.2); undefined when no store is wired.
         openCustomOrder: await tx.customOrders?.open(conversation.fanId),
+        everydaySubjects: await tx.everydayMedia?.known(),
         lastInbound: lastInboundKey(conversation),
         flags: await tx.gate.fanFlags(conversation),
         unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
@@ -610,6 +611,7 @@ export function createRespondJob({
       }),
       ...(read.sales.customOrderOpen && { customOrderOpen: true }),
       ...(read.openCustomOrder !== undefined && { openCustomOrder: read.openCustomOrder }),
+      ...(read.everydaySubjects !== undefined && { everydaySubjects: read.everydaySubjects }),
       ...(read.sales.usedObjectionReplies.length > 0 && {
         usedObjectionReplies: read.sales.usedObjectionReplies,
       }),
@@ -736,6 +738,9 @@ export function createRespondJob({
           at: meta.at,
         });
       }
+      // What he would like to see of her (ADR 0203), whatever the answer becomes: she is asked once per subject.
+      if (result.everydayWish !== undefined)
+        await tx.everydayMedia?.note({ fanId: conversation.fanId, wish: result.everydayWish, at: meta.at });
       // No script left for him where one would open (ADR 0150 § 9): said once, until a script starts again for him.
       if (result.scriptsExhausted === true && !(await tx.events.scriptsExhaustedSaid(conversation.id))) {
         conversation = await appendEvent(

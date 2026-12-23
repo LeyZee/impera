@@ -1,0 +1,7 @@
+# 2026-12-23 — Photos du quotidien : le dossier et la demande à la créatrice — partial
+Fait : le cerveau relève un sujet du quotidien, habillé, que le fan demande à voir ou dont il parle (`everydaySubject`, version 1.31.0) ; le code écarte le nu, les contacts et ce que sa fiche refuse, et ne relève rien pour un fan en difficulté ou un message à risque. Module `everyday-media` : un sujet n'est demandé qu'une fois quel que soit le nombre de fans, elle répond oui ou non dans son app, son équipe lit les mêmes demandes avec les fans qui en ont parlé. Une notification par sujet, générique (ADR 0203, migration 0339, numéros provisoires).
+Pas fait : l'envoi hors script d'une photo du dossier (éteint au départ, limites saisies par le propriétaire), le dépôt dans une catégorie « quotidien », les écrans (après la refonte en cours).
+Décisions : ADR 0203, qui amende l'ADR 0018 sur le mot de Charles du 24/12.
+Découvertes : aucune.
+Candidats à suppression : aucun.
+Vérifié : tests unitaires de `contracts`, `llm` et `api`, intégration sur Postgres (RLS, rôle de service, tour complet, notification), typecheck, lint, prettier, check-repo.

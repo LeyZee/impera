@@ -110,6 +110,7 @@ import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireEverydayMedia } from './wiring/everyday-media';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -469,6 +470,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
   const creatorLimits = wireCreatorLimits(shared);
+  const everydayMedia = wireEverydayMedia(shared);
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
   const customOrders = wireCustomOrders(shared, {
@@ -621,6 +623,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     media,
     answersAhead: options.answersAhead ?? options.composer === undefined,
     customOrders: customOrders.module,
+    everydayMedia: everydayMedia.module,
     copilot: {
       // The copilot panel writes with the person's extension link (ADR 0086 § 8), read as a session would read him:
       // his creators and his shift's at each gesture (ADR 0025).
@@ -997,6 +1000,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...screenUsage.routes,
       ...creatorMessages.routes,
       ...customOrders.routes,
+      ...everydayMedia.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
       weeklyReview.module.routes,

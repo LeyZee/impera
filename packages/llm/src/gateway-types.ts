@@ -175,6 +175,12 @@ export interface BrainCustomOrder {
   readonly supplements: readonly { readonly id: string; readonly name: string }[];
 }
 
+/** An everyday subject of hers as the brain reads it (ADR 0203): the id it answers with and its name. */
+export interface BrainEverydaySubject {
+  readonly id: string;
+  readonly label: string;
+}
+
 /** A script she may open with him, as the brain reads it (ADR 0098 § 6): the id it answers with, what it is about. */
 export interface BrainScript {
   readonly id: string;
@@ -195,6 +201,8 @@ export interface BrainInput extends ConversationInput {
   readonly scriptStepWaiting?: boolean;
   /** His custom request, for `customOrder`; absent, the brain reads one only when he asks for one, with no supplement. */
   readonly customOrder?: BrainCustomOrder;
+  /** Her everyday subjects (ADR 0203), for `everydaySubject`; absent, the brain is told nothing of them and reads none. */
+  readonly everydaySubjects?: readonly BrainEverydaySubject[];
 }
 
 /**

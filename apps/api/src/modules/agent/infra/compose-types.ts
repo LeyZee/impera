@@ -28,6 +28,7 @@ import type { TimeWasterLevel } from '../domain/attention';
 import type { ScriptStart } from '../domain/availability';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import type { DesireMeasure, DesireReading, DesireState } from '../domain/desire';
+import type { KnownEverydaySubject } from '../domain/everyday-wish';
 import type { GuardSettings, GuardViolation } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer, MeetingReason } from '../domain/meeting';
@@ -209,6 +210,8 @@ export interface ComposeTurnInput {
     /** Her grid in force: its supplements for the brain, its price for her card. `null`: never filled in. */
     readonly grid?: CustomPriceGrid | null;
   };
+  /** Her everyday subjects (ADR 0203), for the brain to recognise one; absent, it reads none. */
+  readonly everydaySubjects?: readonly KnownEverydaySubject[];
   /** Her replies to a price objection (ADR 0090 § B), and those he already received: never twice. */
   readonly objections?: {
     readonly bank: ObjectionReplies;

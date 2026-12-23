@@ -1863,6 +1863,13 @@
       "when": 1798052927551,
       "tag": "0337_mcp_gestures",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798067059937,
+      "tag": "0339_everyday_media",
+      "breakpoints": true
     }
   ]
 }

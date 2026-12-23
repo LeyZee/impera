@@ -63,6 +63,8 @@ import type {
   MessageOrigin,
   MessageView,
   Money,
+  EverydayMedium,
+  EverydaySubjectId,
   OpenCustomOrder,
   OutboundMedia,
   PlatformAccountId,
@@ -588,6 +590,24 @@ export interface Transaction {
   readonly scriptRuns: ScriptRunRepository;
   /** His custom order (ADR 0159), kept by the custom-orders module; absent, no store is wired. */
   readonly customOrders?: CustomOrderJournal;
+  /** Her everyday subjects (ADR 0203), kept by the everyday-media module; absent, no store is wired. */
+  readonly everydayMedia?: EverydayJournal;
+}
+
+/** A subject of hers the brain may name. */
+export interface KnownEverydaySubject {
+  readonly id: EverydaySubjectId;
+  readonly label: string;
+}
+
+/** What a fan would like to see of her, dressed and ordinary (ADR 0203): a subject she has, or a new one. */
+export type EverydayWish =
+  { readonly subjectId: EverydaySubjectId } | { readonly label: string; readonly medium: EverydayMedium };
+
+interface EverydayJournal {
+  known(): Promise<readonly KnownEverydaySubject[]>;
+  /** Counted once per fan and subject: the same message again changes nothing. */
+  note(entry: { readonly fanId: FanId; readonly wish: EverydayWish; readonly at: Date }): Promise<void>;
 }
 
 /** A turn that says something about his custom order. */
@@ -972,6 +992,8 @@ export interface ComposeInput {
    * `null`, none open. Absent, no store is wired and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** Her everyday subjects (ADR 0203), read in the turn's first transaction; absent, no store is wired. */
+  readonly everydaySubjects?: readonly KnownEverydaySubject[];
   /** The replies of her objection bank he already received (ADR 0090 § B). */
   readonly usedObjectionReplies?: readonly string[];
   /** What she already answered him about meeting her (`meeting_answered`); absent, nothing given yet. */
@@ -1103,6 +1125,8 @@ export type ComposeResult =
       readonly customOrderOpened?: true;
       /** The turn on his custom order (ADR 0159 § A.2): kept by the custom-orders store in the turn's transaction. */
       readonly customOrderTurn?: KeptCustomOrderTurn;
+      /** An everyday subject he asks to see or speaks of (ADR 0203): kept by its store in the turn's transaction. */
+      readonly everydayWish?: EverydayWish;
       /** A script would open for him and none is left: one `scripts_exhausted` per episode (ADR 0150 § 9). */
       readonly scriptsExhausted?: true;
       /** She answered a sale gone wrong: one `sale_trouble`, so that the same trouble again goes to a human. */
@@ -1150,6 +1174,8 @@ export type ComposeResult =
       readonly fanSigns?: readonly FanSign[];
       readonly customOrderOpened?: true;
       readonly customOrderTurn?: KeptCustomOrderTurn;
+      /** An everyday subject he asks to see or speaks of (ADR 0203): kept by its store in the turn's transaction. */
+      readonly everydayWish?: EverydayWish;
       readonly scriptsExhausted?: true;
       /** His run moved by his message and Reveal only: no step goes without a draft. */
       readonly scriptRun?: Pick<ComposedScriptRun, 'moved'>;

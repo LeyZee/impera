@@ -26,6 +26,7 @@ import { ConversationIdSchema, err } from '@impera/contracts';
 import {
   BRAIN_ALERTS_MAX,
   brainAlertId,
+  brainSubjectId,
   type Brief,
   type ConversationTurn,
   type LlmFailure,
@@ -49,6 +50,7 @@ import { helpBubble, helpLanguageOf } from '../domain/care';
 import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
 import { desireMoved, desireScore, measureDesire, type DesireReading } from '../domain/desire';
+import { everydayWishOf, type EverydayWish, type KnownEverydaySubject } from '../domain/everyday-wish';
 import { followUpDecision } from '../domain/follow-up';
 import { secondLookAllowed } from '../domain/guard-confirm';
 import {
@@ -269,6 +271,8 @@ export interface AgentComposeInput {
    * `null`, none open. Absent, no order is kept and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** Her everyday subjects (ADR 0203), for the brain to recognise one; absent, none is read. */
+  readonly everydaySubjects?: readonly KnownEverydaySubject[];
   /** The replies of her objection bank he already received (ADR 0090 § B): never twice. */
   readonly usedObjectionReplies?: readonly string[];
   /** His latest script run, open or ended (ADR 0098); `null` when he never had one. */
@@ -384,6 +388,8 @@ type AgentComposeResult = (
   readonly customOrderOpened?: true;
   /** The turn on his custom order (ADR 0159 § A.2), for the custom-orders module to keep, whatever the answer becomes. */
   readonly customOrderTurn?: NonNullable<ComposedTurn['customOrderTurn']>;
+  /** An everyday subject he asks to see or speaks of (ADR 0203), for the everyday-media module to keep. */
+  readonly everydayWish?: EverydayWish;
   /** A script would open for him and none is left (`scripts_exhausted`, ADR 0150 § 9). */
   readonly scriptsExhausted?: true;
   /** She answered a sale gone wrong in this draft (`sale_trouble`, ADR 0156 § 4 and § 7): a human gets the next one. */
@@ -1723,6 +1729,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           },
         }),
         scripts,
+        ...(input.everydaySubjects !== undefined && { everydaySubjects: input.everydaySubjects }),
         ...(input.fanAvailability !== undefined && { availability: input.fanAvailability }),
         ...(input.meeting !== undefined && { meeting: input.meeting }),
         ...(deps.random !== undefined && { random: deps.random }),
@@ -1767,7 +1774,20 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
                     fanText: ownText,
                   })),
             ];
-      const signed = fanSigns.length === 0 ? settled : { ...settled, fanSigns };
+      const everydayWish = everydayWishOf(composed.brief, {
+        subjects: (input.everydaySubjects ?? []).map((subject, index) => ({
+          ...subject,
+          ref: brainSubjectId(index),
+        })),
+        care: composed.care === true,
+        flags: stop.flags,
+        settings: withHer.persona.guardSettings,
+      });
+      const signed = {
+        ...settled,
+        ...(fanSigns.length > 0 && { fanSigns }),
+        ...(everydayWish !== undefined && { everydayWish }),
+      };
       const traced = signed.kind === 'draft' ? { ...signed, copilot: copilotOf(composed, scripts) } : signed;
       const availability = composed.availability?.changed === true ? composed.availability.record : undefined;
       const withAvailability =

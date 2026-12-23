@@ -8,6 +8,8 @@ import {
   CHANNEL_POLL_QUESTION_MAX,
   DESIRE_BRAIN_SIGNALS,
   DropMediaDescriptionSchema,
+  EverydayReadingFromModelSchema,
+  EverydayReadingSchema,
   OutfitSchema,
   MediaDescriptionSchema,
   ObjectionKindSchema,
@@ -24,6 +26,9 @@ export const brainAlertId = (index: number): string => `a${String(index + 1)}`;
 export const BRAIN_SCRIPTS_MAX = 20;
 const BRAIN_SCRIPT_ID = /^s[1-9]\d?$/;
 export const brainScriptId = (index: number): string => `s${String(index + 1)}`;
+
+/** Her everyday subjects, as the brain names them (`q1`, `q2`…, ADR 0203). */
+export const brainSubjectId = (index: number): string => `q${String(index + 1)}`;
 
 /**
  * What his last message does with the script step waiting for him (ADR 0098 § 9): a clear no, an answer to it, or he
@@ -90,6 +95,11 @@ export const BriefSchema = z.object({
    * code decides what is missing and when the card goes to her. Absent, nothing read.
    */
   customOrder: CustomOrderReadingSchema.optional(),
+  /**
+   * An everyday, dressed subject he asks to see or speaks of (ADR 0203): one the prompt listed, or a new one named. The
+   * code decides whether it is asked of her. Absent, none.
+   */
+  everydaySubject: EverydayReadingSchema.optional(),
   /** He asks where or when her next party or outing is (Charles 21/11). Absent, he does not. */
   asksHerNextParty: z.boolean().optional(),
   /** He comes back, or apologises, after insulting or belittling her earlier in the conversation (Charles 21/11). */
@@ -128,6 +138,7 @@ export const BriefFromModelSchema = BriefSchema.extend({
   scriptPick: z.union([z.string().regex(BRAIN_SCRIPT_ID), z.literal('')]).nullish(),
   scriptReply: z.enum(SCRIPT_REPLIES).nullish(),
   customOrder: CustomOrderReadingFromModelSchema.nullish(),
+  everydaySubject: EverydayReadingFromModelSchema.nullish(),
   asksHerNextParty: z.boolean().nullish(),
   returnsAfterInsult: z.boolean().nullish(),
   occasion: z.enum(BRIEF_OCCASIONS).nullish(),
