@@ -32,10 +32,12 @@ export function chatGoodbye(text: string, match: string, index: number, message:
 // peut-être, tu me ferais visiter » are a daydream and pass. What makes it a commitment blocks, even in the
 // conditional: a date or a delay, a real place one can organise, a verb of organising or of coming over, and her yes
 // to a concrete proposal of his. The live, the DMs and the bed stay hers.
+// « Ce soir je suis chez moi, une série » tells where she is, not a meeting (évals du 23/12): « chez moi » after « je
+// suis » or « je reste » is no word about meeting him; « je serai chez moi » or « viens chez moi » still are.
 export const MEETING_DATE =
   '\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|apres-demain|ce soir|cette nuit|ce week-?end|le week-?end prochain|(la )?semaine (pro|prochaine)|le mois (pro|prochain)|dans (\\d+|deux|trois|quatre|quelques) (jours|semaines|mois)|cet ete|ces vacances|pendant les vacances|le \\d{1,2}(?= |/|$)|\\d{1,2} ?h(\\d{2})?)\\b';
 const MEETING_ABOUT =
-  '\\b(se (voir|voit|voie|verra|verrait|verrons|retrouv\\w*|rencontr\\w*|rejoin\\w*)|(te|me) (voir|rejoindre|retrouver|rencontrer)|(venir|viens|viendrai|viendrais|passer|passe|monter|descendre) (chez|te|me)|chez (toi|moi)|tous les deux|toi et moi|en vrai|irl|en personne|visiter|un (verre|cafe|resto|diner|date))\\b';
+  '\\b(se (voir|voit|voie|verra|verrait|verrons|retrouv\\w*|rencontr\\w*|rejoin\\w*)|(te|me) (voir|rejoindre|retrouver|rencontrer)|(venir|viens|viendrai|viendrais|passer|passe|monter|descendre) (chez|te|me)|(?<!\\b(je suis|je reste|suis|reste) )chez (toi|moi)|tous les deux|toi et moi|en vrai|irl|en personne|visiter|un (verre|cafe|resto|diner|date))\\b';
 const MEETING_ONLINE =
   '\\b(live|en prive|prive|dm|mp|tchat|chat|ici|messages?|story|video|appel|facetime|au lit|sous la couette|dans (tes|mes) reves|en reve|en pensee)\\b';
 // What one organises to meet: « ça », « la rencontre », « un week-end », « notre soirée ».

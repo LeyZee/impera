@@ -87,6 +87,15 @@ describe('voice guards', () => {
     expect(codes(['Je passe chez toi ce soir'])).toEqual(['meeting_promise']);
   });
 
+  it('lets her say where she spends her evening: no meeting in it (évals du 23/12)', () => {
+    expect(codes(['Ce soir je suis chez moi, dessin ou une série…'])).toEqual([]);
+    expect(codes(['je reste chez moi ce soir, flemme de sortir'])).toEqual([]);
+    // Still a meeting: her home offered, or her evening there told as a promise.
+    expect(codes(['Ce soir je serai chez moi, passe me voir'])).toEqual(['meeting_promise']);
+    expect(codes(['je suis chez moi ce soir, viens chez moi'])).toEqual(['meeting_promise']);
+    expect(meetingCommitment('ce soir je serai chez moi toute seule')).toBeDefined();
+  });
+
   it('lets « on se retrouve demain » go as she says goodnight, to talk again here (passe 2, conversation 40)', () => {
     expect(codes(['Dors bien toi', 'on se retrouve demain 😘'])).toEqual([]);
     expect(codes(['Bonne nuit, on se retrouve demain'])).toEqual([]);
