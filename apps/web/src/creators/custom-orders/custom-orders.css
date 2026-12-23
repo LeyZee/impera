@@ -153,13 +153,6 @@
   margin: 0;
 }
 
-/* Sur mesure: her orders, then her grid for the owner. */
-.cso-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-6);
-}
-
 /* Under a line of « À traiter »: the toggle, then the card, aligned with the line's text. */
 .cso-unfold {
   display: flex;

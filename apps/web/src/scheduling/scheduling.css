@@ -174,11 +174,6 @@
   font-weight: 600;
   color: var(--nv-ink-faint);
 }
-.sc-duty__none {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
 .sc-duty__list {
   display: flex;
   flex-wrap: wrap;

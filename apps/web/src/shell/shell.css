@@ -2280,6 +2280,34 @@
   align-content: start;
   gap: var(--nv-space-4);
 }
+/* What to do, beside what may go wrong: one column until there is room for two. */
+.nv-help-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+@media (min-width: 1100px) {
+  .nv-help-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.nv-help-ext__install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
+}
+.nv-help-folds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nv-help-folds p {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.nv-help-folds p + p {
+  margin-top: var(--nv-space-2);
+}
 /* Side by side, the two browsers' cards end on the same line (avis Design du 27/11). */
 .nv-help-install__cards {
   display: grid;
@@ -2332,6 +2360,7 @@
   margin-top: -2px;
 }
 .nv-help-install__now {
+  display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -2341,6 +2370,9 @@
 .nv-help-install__now p,
 .nv-help-install__done p {
   margin: 0;
+}
+.nv-help-install__done p + p {
+  margin-top: var(--nv-space-2);
 }
 /* An extension on an old address: this CRM's address in full, to copy, then the popup's words to put it in. */
 .nv-ext-recovery {
@@ -2367,17 +2399,11 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* /aide/extension (ADR 0067): what the extension offers today, in tiles that answer the pointer. */
+/* /aide/extension (ADR 0067): what the extension offers today, said under the picture of it. */
 .nv-help-ext__intro {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--nv-space-6);
-}
-@media (max-width: 720px) {
-  .nv-help-ext__intro {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-5);
 }
 /* The popup as it opens, in the page's theme: one picture of the real thing says more than a sentence. */
 .nv-help-ext__shot {
@@ -2404,19 +2430,19 @@
   padding: 0;
   list-style: none;
   display: grid;
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
 .nv-help-ext__offer {
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+  gap: var(--nv-space-1);
+  margin: 0;
   color: var(--nv-ink-muted);
+}
+.nv-help-ext__offer a {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .nv-help-ext__offer strong {
   font-size: var(--nv-text-body);

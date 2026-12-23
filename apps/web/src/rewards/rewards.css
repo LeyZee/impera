@@ -1647,8 +1647,7 @@
   margin: var(--nv-space-3) 0;
 }
 .rw-member__eyebrow,
-.rw-member__facts dt,
-.rw-member__label {
+.rw-member__facts dt {
   margin: 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
@@ -1698,11 +1697,6 @@
 }
 .rw-member__best {
   display: block;
-}
-.rw-member__label {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: var(--nv-space-2);
 }
 .rw-member__trophies {
   display: grid;

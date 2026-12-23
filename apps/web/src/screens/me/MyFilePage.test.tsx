@@ -112,6 +112,23 @@ function confirmInPrompt(within_: HTMLElement): void {
 const REAUTH = { status: 403, code: 'reauthentication_forbidden' } as const;
 
 describe('Moi › Dossier', () => {
+  it('counts where to pay him first when it is missing, and leads to it', async () => {
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await waitFor(() => {
+      expect(within(needs).getAllByRole('listitem')[0]?.textContent).toContain('Où te verser');
+    });
+    expect(document.getElementById('dossier-payout')).not.toBeNull();
+  });
+
   it('asks an empty file to be filled, with the fields of his country, and sends it', async () => {
     server.file = fileOf({ profile: null, regimes: [] });
     renderPage();

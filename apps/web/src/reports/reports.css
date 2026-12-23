@@ -679,13 +679,6 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rp-validate__sum {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
 
 /* What waits, group by group: its title, the one gesture it asks for, its rows. */
 .rp-group > .nv-panel__head {
@@ -875,27 +868,6 @@
   font-size: var(--nv-text-footnote);
   resize: none;
 }
-/* « Valider (N) » at the foot of its list, kept in sight while the list scrolls (EQ-26). */
-.rp-validate__bar {
-  position: sticky;
-  bottom: calc(var(--nv-space-3) + env(safe-area-inset-bottom, 0px));
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-  margin-top: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--nv-space-4);
-  border-radius: var(--nv-radius-full);
-  box-shadow: var(--nv-shadow-lift);
-}
-.rp-validate__all {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--nv-space-3);
-  margin-top: var(--nv-space-3);
-}
 
 @media (max-width: 640px) {
   .rp-late__one {
@@ -1029,7 +1001,6 @@
   margin: 0;
   font-weight: 600;
 }
-.rp-review__where,
 .rp-review__locked {
   margin: 0;
   color: var(--nv-ink-muted);

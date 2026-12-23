@@ -658,32 +658,16 @@
   .st-group__meter {
     grid-column: 1 / -1;
   }
-  .st-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name days' 'track track';
-    row-gap: 6px;
-  }
-  .st-bar__name {
-    grid-area: name;
-  }
-  .st-bar__days {
-    grid-area: days;
-  }
-  .st-bar > .nv-meter {
-    grid-area: track;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .st-viewer__media {
     animation: none;
   }
-  .st-card,
   .st-tile__open,
   .st-ring {
     transition: none;
   }
-  .st-card:hover,
   .st-tile__open:hover,
   .st-ring:hover {
     transform: none;
