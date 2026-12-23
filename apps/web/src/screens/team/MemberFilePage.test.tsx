@@ -92,7 +92,7 @@ describe('Équipe › Membres › Dossier', () => {
       `/equipe/membres?membre=${THEO.id}`,
     );
     const identity = await waitFor(() => panelOf('Identité'));
-    expect(within(identity).getByText('À vérifier').className).toBe('rp-chip rp-chip--warn');
+    expect(within(identity).getByText('À vérifier').getAttribute('data-tone')).toBe('warn');
     expect(within(identity).queryByRole('button', { name: 'Modifier' })).toBeNull();
 
     fireEvent.click(within(identity).getByRole('button', { name: 'Vérifier' }));
@@ -291,7 +291,7 @@ describe('Équipe › Membres › Dossier', () => {
       if (item === null) throw new Error('No certificate');
       return item;
     });
-    expect(within(certificate).getByText('À examiner').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('À examiner').getAttribute('data-tone')).toBe('warn');
     // The owner files nothing in the member's name.
     expect(within(certificate).queryByRole('button', { name: /Déposer/u })).toBeNull();
     expect(within(certificate).queryByText('Comment obtenir ton attestation')).toBeNull();

@@ -8,22 +8,31 @@ import { Answer } from '@/shell/answer/Answer';
 const ME = 'par toi';
 
 /** Whose turn it is, in the reader's words: the contractor on his own file, the owner on a member's. */
-function turnOf(need: FileNeed, self: boolean): string {
-  if (need.waitsOn === 'contractor') return self ? ME : 'par lui, dans Moi › Dossier';
+function turnOf(need: FileNeed, self: boolean, name: string): string {
+  if (need.waitsOn === 'contractor') return self ? ME : `par ${name}, dans Moi › Dossier`;
   return self ? 'par le propriétaire' : ME;
 }
 
-function lineOf(need: FileNeed, self: boolean): JSX.Element {
+function lineOf(need: FileNeed, self: boolean, name: string): JSX.Element {
   return (
-    <>
+    <span className="cf-need__text">
       <span className="cf-need__title">{need.title}</span>{' '}
-      <span className="cf-need__turn">{turnOf(need, self)}</span>
-    </>
+      <span className="cf-need__turn">{turnOf(need, self, name)}</span>
+    </span>
   );
 }
 
 /** What a file is still missing, said once above it: each line leads to the part where it is done. */
-export function FileState({ needs, self }: { needs: readonly FileNeed[]; self: boolean }): JSX.Element {
+export function FileState({
+  needs,
+  self,
+  name,
+}: {
+  needs: readonly FileNeed[];
+  self: boolean;
+  /** The member whose file it is, named where it is his turn. */
+  name: string;
+}): JSX.Element {
   const missing = needs.filter((need) => need.waitsOn !== null);
   return (
     <Answer
@@ -40,7 +49,7 @@ export function FileState({ needs, self }: { needs: readonly FileNeed[]; self: b
               <li key={need.key}>
                 {/* His identity is his to fill: the owner has no card to be led to until it is. */}
                 {need.part === 'identity' && need.waitsOn === 'contractor' && !self ? (
-                  <p className="cf-need">{lineOf(need, self)}</p>
+                  <p className="cf-need">{lineOf(need, self, name)}</p>
                 ) : (
                   <button
                     type="button"
@@ -51,7 +60,7 @@ export function FileState({ needs, self }: { needs: readonly FileNeed[]; self: b
                         ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
                     }}
                   >
-                    {lineOf(need, self)}
+                    {lineOf(need, self, name)}
                     <Icon name="next" />
                   </button>
                 )}

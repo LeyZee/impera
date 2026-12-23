@@ -331,7 +331,7 @@ function GoalRing({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal })
         </p>
         {forecast === null || forecastBps === null ? null : (
           <p className="py-quiet nv-num">
-            {`prévu le ${longDay(payPeriodLastDay(data.period))} : ${amountText(forecast, 'EUR')}, ${percentText(Math.floor(forecastBps / 100) * 100)}${
+            {`prévu le ${longDay(payPeriodLastDay(data.period))}\u00a0: ${amountText(forecast, 'EUR')}, ${percentText(Math.floor(forecastBps / 100) * 100)}${
               ahead === null ? '' : `, ${signedAmountText(ahead.bonusMinor, 'EUR')} par chatteur`
             }`}
           </p>
@@ -353,16 +353,17 @@ function GoalRing({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal })
   );
 }
 
-/** A chatter on the individual tiers: how far to the next one, in words and on a bar. */
+/** A chatter on the individual tiers: his net on one scale for all, from nothing to the top tier, and what is left. */
 interface ToTier {
   readonly memberId: string;
   readonly name: string;
+  readonly netMinor: number;
   readonly percent: number;
   readonly says: string;
 }
 
 /**
- * Each chatter's way to his next tier, the closest first; one at the last tier says so. Managers have none (ADR 0024),
+ * Each chatter's way up the tiers, the highest net first; one at the last tier says so. Managers have none (ADR 0024),
  * and without a tier in force there is no way to draw.
  */
 function eachToTier(data: PayrollPeriod, names: PayNames): ToTier[] {
@@ -374,17 +375,20 @@ function eachToTier(data: PayrollPeriod, names: PayNames): ToTier[] {
     .map((one): ToTier => {
       const next = tiers.find((tier) => tier.thresholdMinor > one.netMinor);
       const { name } = names.member(one.memberId);
-      if (next === undefined)
-        return { memberId: one.memberId, name, percent: 100, says: `${top.label} atteint` };
-      const left = amountText(next.thresholdMinor - one.netMinor, 'EUR');
-      return {
+      const at = {
         memberId: one.memberId,
         name,
-        percent: (Math.max(0, one.netMinor) / next.thresholdMinor) * 100,
+        netMinor: one.netMinor,
+        percent: (Math.max(0, one.netMinor) / top.thresholdMinor) * 100,
+      };
+      if (next === undefined) return { ...at, says: `${top.label} atteint` };
+      const left = amountText(next.thresholdMinor - one.netMinor, 'EUR');
+      return {
+        ...at,
         says: data.ended ? `${next.label} manqué de ${left}` : `encore ${left} pour ${next.label}`,
       };
     })
-    .toSorted((a, b) => b.percent - a.percent);
+    .toSorted((a, b) => b.netMinor - a.netMinor);
 }
 
 /** The individual tiers in force for the period, and those that come after it when the owner changed them. */
@@ -400,7 +404,7 @@ function TiersPanel({
   set: BonusTierSet | null;
   later: BonusTierSet | null;
   laterPeriod: PayPeriod | null;
-  /** Where each chatter stands on them, the closest to the next one first. */
+  /** Where each chatter stands on them, the highest net first. */
   each: readonly ToTier[];
   /** The period under way: a set in force since another year says its year. */
   current: PayPeriod | null;
@@ -408,6 +412,7 @@ function TiersPanel({
   onChange: () => void;
 }): JSX.Element {
   const tiers = set === null ? [] : bonusTiersInOrder(set.tiers);
+  const topMinor = tiers.at(-1)?.thresholdMinor ?? 1;
   const changes = laterPeriod !== null && (later?.id ?? null) !== (set?.id ?? null);
   return (
     <Panel
@@ -446,7 +451,11 @@ function TiersPanel({
               <li key={one.memberId}>
                 <span className="py-each__who">{one.name}</span>
                 <span className="py-each__left nv-num">{one.says}</span>
-                <Meter percent={one.percent} colour="var(--nv-ink-muted)" />
+                <Meter
+                  percent={one.percent}
+                  colour="var(--nv-ink-muted)"
+                  mark={tiers.map((tier) => (tier.thresholdMinor / topMinor) * 100)}
+                />
               </li>
             ))}
           </ul>

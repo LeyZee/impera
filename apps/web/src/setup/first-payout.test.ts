@@ -73,7 +73,7 @@ describe('« Avant ton premier versement » (recette PARC-01)', () => {
     );
     expect(gaps.agency).toEqual([]);
     expect(gaps.members[0]?.gaps).toEqual([
-      'Mandat de facturation pas encore accepté (par lui, dans Moi › Dossier)',
+      'Mandat de facturation pas encore accepté (dans son espace, Moi › Dossier)',
     ]);
   });
 

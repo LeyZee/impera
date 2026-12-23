@@ -63,12 +63,15 @@ export function Shares({
   label,
   parts,
   format = String,
+  told = format,
   legend = true,
 }: {
   /** What the bar shows, for a screen reader. */
   label: string;
   parts: readonly Share[];
   format?: (value: number) => string;
+  /** The same in its tip, read alone: with its unit (« 10 fans »). */
+  told?: (value: number) => string;
   /** Off where one legend serves several bars. */
   legend?: boolean;
 }): JSX.Element {
@@ -80,12 +83,13 @@ export function Shares({
   const said = shown.map((part) => `${part.label} ${format(part.value)}`).join(', ');
   return (
     <div className={cn('shares', lit !== null && 'is-lit')}>
-      <div className="shares__bar" role="img" aria-label={`${label} : ${said}`}>
+      <div className="shares__bar" role="img" data-readout="" aria-label={`${label} : ${said}`}>
         {shown.map((part, index) => {
-          const told = tip.bind({
-            title: part.label,
-            text: [format(part.value), part.note].filter(Boolean).join(' · '),
-          });
+          // Over the bar, never on the legend under it.
+          const tipped = tip.bind(
+            { title: part.label, text: [told(part.value), part.note].filter(Boolean).join(' · ') },
+            { above: true },
+          );
           return (
             <span
               key={part.key}
@@ -94,10 +98,10 @@ export function Shares({
               onPointerEnter={(event) => {
                 if (event.pointerType === 'mouse') setLit(index);
               }}
-              onPointerMove={told.onPointerMove}
-              onPointerDown={told.onPointerDown}
+              onPointerMove={tipped.onPointerMove}
+              onPointerDown={tipped.onPointerDown}
               onPointerLeave={(event) => {
-                told.onPointerLeave(event);
+                tipped.onPointerLeave(event);
                 if (event.pointerType === 'mouse') setLit(null);
               }}
             />

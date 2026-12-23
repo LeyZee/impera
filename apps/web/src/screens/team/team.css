@@ -199,18 +199,12 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tm-color) 70%, transparent);
 }
 
-/* Status pills: green at work, quiet while away, amber when suspended, faint once gone. Red stays for urgencies. */
-.nv-status.tm-status--ok {
-  --_c: var(--nv-success);
+/* A member's status, in words. Red stays for urgencies. */
+.tm-state {
+  color: var(--nv-ink-muted);
 }
-.nv-status.tm-status--away {
-  --_c: var(--nv-ink-muted);
-}
-.nv-status.tm-status--warn {
-  --_c: var(--nv-warning);
-}
-.nv-status.tm-status--gone {
-  --_c: var(--nv-ink-faint);
+.tm-state[data-tone='warn'] {
+  color: var(--nv-warning);
 }
 
 .tm-skeleton {
@@ -312,6 +306,11 @@
   height: 72px;
 }
 .tm-days__day {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--nv-radius-control);
   display: flex;
   align-items: flex-end;
 }
@@ -323,6 +322,10 @@
   background: var(--nv-mean-team);
   transform-origin: bottom;
   transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+.tm-days__day:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
 }
 .tm-days__plot.is-lit .tm-days__day:not(.is-on)::before {
   opacity: 0.4;
@@ -1088,12 +1091,6 @@
   .tm-row__version {
     display: none;
   }
-}
-/* A state that lasts, in amber words: no pill for what is only said. */
-.tm-row__state {
-  color: var(--nv-warning);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
 }
 .tm-row__pills {
   display: flex;

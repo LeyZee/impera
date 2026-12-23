@@ -1,5 +1,5 @@
 import type { CommissionPreset, ShiftReportList, TeamMember } from '@impera/contracts';
-import type { JSX } from 'react';
+import { useRef, useState, type JSX, type KeyboardEvent } from 'react';
 
 import { formatRate, longDay } from './model';
 
@@ -9,7 +9,7 @@ import { linesOf, periodAt, previousPeriod } from '@/reports/model';
 import { addDays, dayOf, shortDay } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { euros } from '@/screens/dashboard/agency/view';
-import { useLit } from '@/shell/figures/figures';
+import { COLUMN_STEPS, useLit } from '@/shell/figures/figures';
 import { useFloatingTip } from '@/shell/figures/tip';
 
 /** How many days of what he declared his record shows. */
@@ -134,29 +134,41 @@ export function MemberFigures({
 }
 
 /** What he declared, one bar a day; the day under the hand comes forward and says its amount. */
-function Days({ days }: { days: MemberWork['days'] }): JSX.Element {
+export function Days({ days }: { days: MemberWork['days'] }): JSX.Element {
   const { lit, setLit } = useLit();
   const tip = useFloatingTip();
+  const plot = useRef<HTMLDivElement>(null);
+  // One stop of the keyboard, on the last day; the arrows go from day to day.
+  const [current, setCurrent] = useState(days.length - 1);
   const most = Math.max(1, ...days.map((day) => day.minor));
-  const said = days
-    .filter((day) => day.minor > 0)
-    .map((day) => `${shortDay(day.day)} ${euros(day.minor)}`)
-    .join(', ');
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const step =
+      event.key === 'Home' ? -days.length : event.key === 'End' ? days.length : COLUMN_STEPS[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const next = Math.min(Math.max(0, current + step), days.length - 1);
+    setCurrent(next);
+    plot.current?.querySelectorAll<HTMLButtonElement>('.tm-days__day')[next]?.focus();
+  };
   return (
     <div className="tm-days">
       <div
+        ref={plot}
         className={cn('tm-days__plot', lit !== null && 'is-lit')}
-        role="img"
-        aria-label={`Déclaré par jour : ${said}`}
+        role="group"
+        aria-label="Déclaré par jour : flèches pour passer d’un jour à l’autre"
+        data-readout=""
+        onKeyDown={onKeyDown}
       >
         {days.map((day, index) => {
-          const told = tip.bind({
-            title: shortDay(day.day),
-            text: day.minor === 0 ? 'Rien de déclaré' : euros(day.minor),
-          });
+          const amount = day.minor === 0 ? 'Rien de déclaré' : euros(day.minor);
+          const told = tip.bind({ title: shortDay(day.day), text: amount }, { above: true });
           return (
-            <span
+            <button
               key={day.day}
+              type="button"
+              tabIndex={index === current ? 0 : -1}
+              aria-label={`${shortDay(day.day)} : ${amount}`}
               className={cn('tm-days__day', lit === index && 'is-on')}
               style={{ '--_h': `${String((day.minor / most) * 100)}%` }}
               onPointerEnter={(event) => {
@@ -167,6 +179,15 @@ function Days({ days }: { days: MemberWork['days'] }): JSX.Element {
               onPointerLeave={(event) => {
                 told.onPointerLeave(event);
                 if (event.pointerType === 'mouse') setLit(null);
+              }}
+              onFocus={(event) => {
+                setCurrent(index);
+                setLit(index);
+                told.onFocus(event);
+              }}
+              onBlur={() => {
+                setLit(null);
+                told.onBlur();
               }}
             />
           );

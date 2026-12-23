@@ -69,11 +69,11 @@
 .iv-doc__reason span {
   color: var(--nv-ink-muted);
 }
-.iv-doc__chips {
+.iv-doc__states {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--nv-space-1);
+  gap: 0 var(--nv-space-3);
 }
 .iv-doc__amount {
   display: flex;
@@ -130,7 +130,7 @@
     align-items: baseline;
     gap: 0 var(--nv-space-2);
   }
-  .iv-doc__chips {
+  .iv-doc__states {
     order: 1;
     justify-content: flex-start;
   }
@@ -157,9 +157,16 @@
   color: color-mix(in srgb, var(--nv-ink-muted) 40%, transparent);
 }
 /* A due date past: its chip says it in red. Never a coloured edge on the row (Charles: pastilles only). */
-.iv-chip--danger {
+.iv-doc__state {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.iv-doc__state[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.iv-doc__state[data-tone='danger'] {
   color: var(--nv-danger);
-  background: color-mix(in srgb, var(--nv-danger) 12%, transparent);
 }
 
 /* ── Paie › Factures: how the list is read, by quinzaine or by member ── */

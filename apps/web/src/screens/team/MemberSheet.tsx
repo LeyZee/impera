@@ -23,7 +23,7 @@ import {
   zoneChangeAt,
   type ExtensionLine,
 } from './model';
-import { Avatar, StatusPill } from './parts';
+import { Avatar, StatusWord } from './parts';
 
 import { localTime } from '@/creators/persona/model';
 import { countryFlag, countryName } from '@/lib/country';
@@ -119,7 +119,7 @@ export function MemberSheet({
                 <span className="tm-new">Vient d’arriver</span>
               ) : null}
             </p>
-            {member.status === 'active' ? null : <StatusPill member={member} />}
+            {member.status === 'active' ? null : <StatusWord member={member} />}
           </div>
           {/* His screen as he sees it, read only (EQ-19): the owner's for any member, an active manager's for a
               chatter. */}

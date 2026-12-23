@@ -474,6 +474,7 @@ function ToValidate({
           mine.length === 0 ? null : (
             <Shares
               label="Rapports à décider"
+              told={(reports) => `${String(reports)} ${reports === 1 ? 'rapport' : 'rapports'}`}
               parts={[
                 { key: 'gap', label: 'Avec un écart', value: gaps.length, colour: 'var(--nv-ink)' },
                 { key: 'plain', label: 'Pas comparés', value: plain.length, colour: 'var(--nv-mean-team)' },

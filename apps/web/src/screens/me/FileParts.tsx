@@ -102,8 +102,12 @@ export function Refusal({ refusal }: { refusal: InvoiceRefusal | null }): JSX.El
 
 type Tone = 'ok' | 'wait' | 'warn';
 
-function Chip({ tone, children }: { tone: Tone; children: ReactNode }): JSX.Element {
-  return <span className={`rp-chip rp-chip--${tone}`}>{children}</span>;
+function StateWord({ tone, children }: { tone: Tone; children: ReactNode }): JSX.Element {
+  return (
+    <span className="cf-state" data-tone={tone}>
+      {children}
+    </span>
+  );
 }
 
 /** The identity his invoices print: who, where, his registration, as the file holds it, with the owner's check. */
@@ -122,11 +126,11 @@ export function IdentityFacts({
     <div className="rp-sec">
       <div className="cf-state">
         {profile.verifiedAt === null ? (
-          <Chip tone={reader.checks ? 'warn' : 'wait'}>
+          <StateWord tone={reader.checks ? 'warn' : 'wait'}>
             {reader.checks ? 'À vérifier' : 'En attente de vérification'}
-          </Chip>
+          </StateWord>
         ) : (
-          <Chip tone="ok">Vérifié le {dayText(profile.verifiedAt, timeZone)}</Chip>
+          <StateWord tone="ok">Vérifié le {dayText(profile.verifiedAt, timeZone)}</StateWord>
         )}
       </div>
       <dl className="tm-facts cf-facts">
@@ -181,13 +185,13 @@ export function TextsPanel({
                   <p className="cf-item__name">{TEXT_NAMES[kind]}</p>
                   <p className="cf-item__sub">{textLine(standing, reader, timeZone)}</p>
                 </div>
-                <div className="cf-item__chips">
+                <div className="cf-item__states">
                   {standing.kind === 'none' ? (
-                    <Chip tone="wait">Pas encore publié</Chip>
+                    <StateWord tone="wait">Pas encore publié</StateWord>
                   ) : standing.kind === 'accepted' ? (
-                    <Chip tone="ok">Accepté</Chip>
+                    <StateWord tone="ok">Accepté</StateWord>
                   ) : (
-                    <Chip tone="warn">{reader.self ? 'À accepter' : 'Pas encore accepté'}</Chip>
+                    <StateWord tone="warn">{reader.self ? 'À accepter' : 'Pas encore accepté'}</StateWord>
                   )}
                 </div>
                 <div className="cf-item__acts">
@@ -292,21 +296,23 @@ export function TextDialog({
 }
 
 /** What each document's standing is called, by who reads it. */
-function standingChip(standing: DocumentStanding, reader: FileReader): JSX.Element {
+function standingWord(standing: DocumentStanding, reader: FileReader): JSX.Element {
   switch (standing.kind) {
     case 'missing':
-      return <Chip tone="warn">À envoyer</Chip>;
+      return <StateWord tone="warn">À envoyer</StateWord>;
     case 'pending':
       return (
-        <Chip tone={reader.checks ? 'warn' : 'wait'}>{reader.checks ? 'À examiner' : 'En attente'}</Chip>
+        <StateWord tone={reader.checks ? 'warn' : 'wait'}>
+          {reader.checks ? 'À examiner' : 'En attente'}
+        </StateWord>
       );
     case 'accepted':
-      return <Chip tone="ok">Acceptée</Chip>;
+      return <StateWord tone="ok">Acceptée</StateWord>;
     case 'expired':
       // Amber, never red: a document to renew is a warning (the guide).
-      return <Chip tone="warn">Échue</Chip>;
+      return <StateWord tone="warn">Échue</StateWord>;
     case 'refused':
-      return <Chip tone="warn">Refusée</Chip>;
+      return <StateWord tone="warn">Refusée</StateWord>;
   }
 }
 
@@ -423,7 +429,7 @@ export function DocumentsPanel({
                     )}
                     {reminder === null ? null : <p className="tm-warn cf-remind">{reminder}</p>}
                   </div>
-                  <div className="cf-item__chips">{standingChip(standing, reader)}</div>
+                  <div className="cf-item__states">{standingWord(standing, reader)}</div>
                   {reader.self ? (
                     <div className="cf-item__acts cf-item__acts--side">
                       <button

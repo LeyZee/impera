@@ -85,7 +85,7 @@ export function FileBoard({
   return (
     <>
       {texts.data === undefined || (inForce !== null && regimes.data === undefined) ? null : (
-        <FileState needs={fileNeeds(data, regime, texts.data.texts)} self={reader.self} />
+        <FileState needs={fileNeeds(data, regime, texts.data.texts)} self={reader.self} name={name} />
       )}
       {data.profile === null && !reader.self ? null : (
         <Panel

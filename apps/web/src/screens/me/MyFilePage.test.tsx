@@ -164,7 +164,7 @@ describe('Moi › Dossier', () => {
     server.file = fileOf({ profile: profileOf({ verifiedAt: null }) });
     renderPage();
     const identity = await waitFor(() => panelOf('Identité'));
-    expect(within(identity).getByText('En attente de vérification').className).toBe('rp-chip rp-chip--wait');
+    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('wait');
     expect(within(identity).getByText('Théo Exemple')).toBeTruthy();
     expect(within(identity).getByText('Rue 12, quartier Exemple, Cotonou')).toBeTruthy();
     expect(within(identity).getByText('THEO')).toBeTruthy();
@@ -186,12 +186,12 @@ describe('Moi › Dossier', () => {
     const texts = await waitFor(() => panelOf('Contrat et mandat'));
     const contract = await waitFor(() => itemOf(texts, 'Contrat de prestation'));
     expect(contract.textContent).toContain('Version 1, acceptée le 30 octobre 2026');
-    expect(within(contract).getByText('Accepté').className).toBe('rp-chip rp-chip--ok');
+    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('ok');
     const mandate = itemOf(texts, 'Mandat de facturation');
     expect(mandate.textContent.replace(NBSP, ' ')).toContain(
       'Version 2, nouvelle : tu avais accepté la version 1 le 30 octobre 2026.',
     );
-    expect(within(mandate).getByText('À accepter').className).toBe('rp-chip rp-chip--warn');
+    expect(within(mandate).getByText('À accepter').getAttribute('data-tone')).toBe('warn');
 
     fireEvent.click(within(mandate).getByRole('button', { name: 'Lire et accepter' }));
     expect(within(dialog()).getByLabelText('Texte').textContent).toContain('version 2');
@@ -212,7 +212,7 @@ describe('Moi › Dossier', () => {
     renderPage();
     const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
-    expect(within(certificate).getByText('À envoyer').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('À envoyer').getAttribute('data-tone')).toBe('warn');
     // The guide of Benin, under his certificate.
     expect(within(certificate).getByText('Comment obtenir ton attestation')).toBeTruthy();
 
@@ -286,7 +286,7 @@ describe('Moi › Dossier', () => {
     expect(
       within(certificate).getByText(/^Ton attestation se termine le 31 décembre/u).textContent,
     ).toContain('Sans celle de 2027');
-    expect(within(certificate).getByText('Acceptée').className).toBe('rp-chip rp-chip--ok');
+    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('ok');
     expect(within(certificate).getByRole('button', { name: 'Déposer une nouvelle' })).toBeTruthy();
     // The refused one stays kept under it, its reason said, its file erased.
     const older = within(certificate).getByText('Une pièce précédente').closest('details');
@@ -300,7 +300,7 @@ describe('Moi › Dossier', () => {
     renderPage();
     const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
-    expect(within(certificate).getByText('Échue').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('Échue').getAttribute('data-tone')).toBe('warn');
     expect(within(certificate).queryByText('Acceptée')).toBeNull();
     expect(certificate.textContent).toContain('Acceptée, échue le 31 décembre 2026');
     // Said in amber words under it, never a coloured edge on the row (Charles: pastilles only).

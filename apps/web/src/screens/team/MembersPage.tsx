@@ -11,10 +11,9 @@ import {
   listMembers,
   removalPill,
   ROLE_LABELS,
-  STATUS_LABELS,
   type ExtensionLine,
 } from './model';
-import { Avatar, Notice } from './parts';
+import { Avatar, Notice, StatusWord } from './parts';
 import { useSoldThisMonth } from './sold';
 import './team.css';
 
@@ -263,9 +262,7 @@ function Row({
       <span className="tm-invited tm-invited--expired">Lien expiré</span>
     ) : access !== null ? (
       <span className="tm-invited">Invitation envoyée</span>
-    ) : member.status === 'active' ? null : (
-      <span className="tm-row__state">{STATUS_LABELS[member.status]}</span>
-    );
+    ) : null;
   const outdated = extension?.outdated === true;
   const pills =
     removals.length === 0 && status === null && !outdated ? null : (
@@ -298,7 +295,15 @@ function Row({
           {/* « Actif » is the rule, not news: a pill only for what is not (EQ-05), under his name, so that
               the row keeps its width (recette visuelle 16/11, GES-21). */}
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
-          <span className="nv-convo__preview">{ROLE_LABELS[member.teamRole]}</span>
+          <span className="nv-convo__preview">
+            {ROLE_LABELS[member.teamRole]}
+            {access !== null || member.status === 'active' ? null : (
+              <>
+                {' · '}
+                <StatusWord member={member} />
+              </>
+            )}
+          </span>
         </span>
         {sold === null || sold === 0 ? null : <span className="tm-row__sold nv-num">{euros(sold)}</span>}
       </button>

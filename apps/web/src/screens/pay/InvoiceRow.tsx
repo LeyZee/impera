@@ -51,9 +51,10 @@ import { Failure } from '@/shell/states';
  * a contest, its detail. Shared by Commissions › Factures and Paie › Factures; each says only what the server read.
  */
 
-function StateChip({ chip }: { chip: InvoiceChip }): JSX.Element {
+/** Where a document stands, in words: amber for what is to settle, red once late, grey for the rest. */
+function StateWord({ chip }: { chip: InvoiceChip }): JSX.Element {
   return (
-    <span className={chip.tone === 'danger' ? 'rp-chip iv-chip--danger' : `rp-chip rp-chip--${chip.tone}`}>
+    <span className="iv-doc__state" data-tone={chip.tone}>
       {chip.label}
     </span>
   );
@@ -132,9 +133,9 @@ export function InvoiceRow({
           </p>
         )}
       </div>
-      <div className="iv-doc__chips">
-        <StateChip chip={acceptanceChip(item, reader.contractor)} />
-        {due === null ? null : <StateChip chip={due} />}
+      <div className="iv-doc__states">
+        <StateWord chip={acceptanceChip(item, reader.contractor)} />
+        {due === null ? null : <StateWord chip={due} />}
       </div>
       <p className="iv-doc__amount nv-num">
         {amountText(item.inclVatMinor, 'EUR')}

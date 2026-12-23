@@ -358,6 +358,18 @@ describe('Paie › Objectifs', () => {
     expect(screen.queryByRole('button', { name: 'Changer' })).toBeNull();
   });
 
+  it('measures everyone on one scale, the best first, each tier at the same place on every line', async () => {
+    renderPage(OWNER);
+    const list = await screen.findByRole('list', { name: 'Où en est chacun' });
+    const lines = within(list).getAllByRole('listitem');
+    expect(lines.map((line) => line.querySelector('.py-each__who')?.textContent)).toEqual(['Théo', 'Basile']);
+    const marks = lines.map((line) =>
+      [...line.querySelectorAll<HTMLElement>('.nv-meter__mark')].map((mark) => mark.getAttribute('style')),
+    );
+    expect(marks[0]).toHaveLength(TIERS.tiers.length);
+    expect(marks[1]).toEqual(marks[0]);
+  });
+
   it('freezes a closed period’s goal as the statements reached it, and says so', async () => {
     renderPage(OWNER, `/paie/objectifs?quinzaine=${OCT2}`);
     expect(text(await screen.findByText(/^Close le/u))).toBe(

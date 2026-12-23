@@ -1068,7 +1068,9 @@ describe('a link from the sheet', () => {
         .find((row) => row.querySelector('.nv-convo__name')?.textContent === name)
         ?.querySelector('.tm-row__pills')?.textContent ?? '';
     expect(side('Théo')).toBe('');
-    expect(side('Basile')).toBe('En congé');
+    // A status that lasts sits on the line of his role, not on one of its own (Design, 23/12).
+    expect(side('Basile')).toBe('');
+    expect(within(list).getByText('En congé').parentElement?.textContent).toBe('Chatteur · En congé');
     expect(side('Mialy')).toBe('Invitation envoyée');
     expect(side('Koffi')).toBe('Lien expiré');
   });
@@ -1081,15 +1083,14 @@ describe('a link from the sheet', () => {
       .getAllByRole('button')
       .find((row) => row.querySelector('.nv-convo__name')?.textContent === 'Basile');
     const main = basile?.querySelector('.nv-convo__main');
-    // Name, then his pill, then what he does here.
+    // Name, then what he does here and where he stands, on one line.
     expect([...(main?.children ?? [])].map((one) => one.className)).toEqual([
       'nv-convo__name tm-name',
-      'tm-row__pills',
       'nv-convo__preview',
     ]);
     expect(basile?.querySelector('.nv-convo__side')).toBeNull();
     expect(list.textContent).not.toMatch(/\p{Regional_Indicator}/u);
-    expect(main?.querySelector('.nv-convo__preview')?.textContent).toBe('Chatteur');
+    expect(main?.querySelector('.nv-convo__preview')?.textContent).toBe('Chatteur · En congé');
   });
 
   it('opens the first member on a wide screen, and leaves the hint once his sheet is closed (GES-21)', async () => {
@@ -1209,7 +1210,7 @@ describe('a member removed from a platform (ADR 0076 § 5)', () => {
       expect(side('Théo')).toBe('Retiré de Reveal');
     });
     // Beside his status, never in its place: the removal turns nothing off here.
-    expect(side('Basile')).toBe('Retiré de RevealEn congé');
+    expect(side('Basile')).toBe('Retiré de Reveal');
     expect(text(within(sheet).getByRole('status'))).toBe(
       'Retiré de Reveal le 5 nov., toujours actif chez Impera. Son lien reste, ses ventes passées lui restent ' +
         'attribuées ; son départ se fait par « Changer le statut ».',

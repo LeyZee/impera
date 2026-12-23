@@ -184,6 +184,7 @@ export function AnswerPage({
                 beside={
                   <Shares
                     label="Qui s’en occupe"
+                    told={(fans) => `${String(fans)} ${fans === 1 ? 'fan' : 'fans'}`}
                     parts={groups
                       .filter((group) => group.key !== 'calm')
                       .map((group) => ({
