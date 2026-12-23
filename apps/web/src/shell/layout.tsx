@@ -350,7 +350,6 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
     // leaves a slide in progress alone.
     const widths = new Map<Element, number>();
     const observer = new ResizeObserver((entries) => {
-      mark();
       let moved = false;
       for (const { target, contentRect } of entries) {
         const before = widths.get(target);
@@ -361,6 +360,9 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
       if (moved && placed.current && active instanceof HTMLElement) {
         placeStill(nav, active, thumbRef.current ?? undefined);
       }
+      // Once the underline is in place: still as wide as its tab was, it stands past the last one and would pass for
+      // hidden tabs (Messages › Alertes, 23/12).
+      mark();
     });
     observer.observe(nav);
     for (const tab of nav.querySelectorAll('a')) observer.observe(tab);

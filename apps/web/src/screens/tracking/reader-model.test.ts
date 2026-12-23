@@ -429,7 +429,7 @@ describe('todoLabel', () => {
         fanId: '0192f3a0-0000-7000-8000-000000000002',
       });
     expect(todoLabel(todo('send_failed'))).toBe('Envoi échoué');
-    expect(todoLabel(todo('awaiting_approval'))).toBe('Brouillon à valider');
+    expect(todoLabel(todo('awaiting_approval'))).toBe('Réponse prête');
     expect(todoLabel(todo('unanswered'))).toBe('Sans réponse');
     // An AI outage, then over (IA-07).
     expect(todoLabel(todo('llm_unavailable'))).toBe('Lyah indisponible');
