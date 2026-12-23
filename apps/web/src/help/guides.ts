@@ -11,7 +11,7 @@ import type { NavIconName } from '@/shell/NavIcon';
 export type HelpAudience = 'owner' | 'manager' | 'chatter' | 'creator';
 
 /** What a chip's dot means: the colour of the state it names on screen. */
-export type HelpTone = 'go' | 'warn' | 'danger' | 'ok';
+export type HelpTone = 'go' | 'warn' | 'danger' | 'ok' | 'off';
 
 export interface HelpStep {
   /** The gesture, with its words as the screen writes them. */
@@ -582,7 +582,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             text: 'Coupée',
           },
           {
-            tone: 'ok',
+            tone: 'off',
             text: 'Jamais branchée',
           },
         ],

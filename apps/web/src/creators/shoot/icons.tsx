@@ -1,5 +1,7 @@
 import type { JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import type { SourceIcon } from './model';
 
 /*
@@ -51,17 +53,7 @@ export function LockIcon(): JSX.Element {
 }
 
 export function ChevronIcon({ open }: { open: boolean }): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      {...STROKE}
-      strokeWidth={2.2}
-      className={open ? 'is-open' : undefined}
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
+  return open ? <Icon name="expand" className="is-open" /> : <Icon name="expand" />;
 }
 
 export function CalendarIcon(): JSX.Element {

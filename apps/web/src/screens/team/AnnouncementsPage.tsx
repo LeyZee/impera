@@ -2,6 +2,8 @@ import { ANNOUNCEMENT_BODY_MAX, type Announcement, type CreatorId } from '@imper
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { TeamNav } from './TeamNav';
 import {
   ANNOUNCEMENTS_KEY,
@@ -214,9 +216,7 @@ function Sent({
             }}
           >
             {readsLine(announcement.reads)}
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4.5 6 3.5 3.5L11.5 6" />
-            </svg>
+            <Icon name="expand" />
           </button>
         )}
         {announcement.mine || owner ? (

@@ -96,6 +96,6 @@ describe('ExtensionLinkPage', () => {
   it('says what an already linked extension does, and goes back to the guide it came from', async () => {
     await renderAt('https://crm.exemple.fr/extension/lier');
     expect(await screen.findByText(/Ton extension est peut-être déjà reliée/u)).toBeDefined();
-    expect(screen.getByRole('link', { name: '← Extension' }).getAttribute('href')).toBe('/aide/extension');
+    expect(screen.getByRole('link', { name: 'Extension' }).getAttribute('href')).toBe('/aide/extension');
   });
 });

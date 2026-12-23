@@ -1632,7 +1632,7 @@
     opacity var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-base) var(--nv-ease-spring);
 }
-.py-claims__check[data-on='true'] {
+.py-claims__check.is-on {
   opacity: 1;
   transform: none;
 }

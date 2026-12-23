@@ -74,13 +74,13 @@
   color: color-mix(in srgb, var(--_tier) 80%, var(--nv-ink));
 }
 .tt-tier[data-tier='new'] {
-  --_tier: var(--nv-series-2);
+  --_tier: var(--nv-info);
 }
 .tt-tier[data-tier='payer'] {
   --_tier: var(--nv-ink-muted);
 }
 .tt-tier[data-tier='good'] {
-  --_tier: var(--nv-series-1);
+  --_tier: var(--nv-success);
 }
 .tt-tier[data-tier='very_good'] {
   --_tier: var(--nv-series-3);

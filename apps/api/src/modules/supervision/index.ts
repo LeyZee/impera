@@ -24,7 +24,6 @@ import { createDashboardRoutes, type DashboardRouteDeps } from './infra/http/das
 import {
   createAgencyInsightsReader,
   type DailyStatsOf,
-  type RefundListOf,
   type RefundsArrivedOf,
 } from './infra/views/agency-insights-reader';
 import { createAgencySteeringReader } from './infra/views/agency-steering-reader';
@@ -109,9 +108,7 @@ export interface SupervisionDeps extends Omit<
   readonly salesTimeZone: (platform: Platform) => string | null;
   /** The connectors' snapshot of the platforms' daily statistics (ADR 0081), read under the caller's RLS. */
   readonly dailyStatsOf: DailyStatsOf;
-  /** The connectors' refunds one by one (ADR 0092 § 4), for the agency's list. */
-  readonly refundListOf: RefundListOf;
-  /** The connectors' refunds by their own day (ADR 0092, amendment of 22/12/2026), for the same screen. */
+  /** The connectors' refunds by their own day (ADR 0092, amendment of 22/12/2026), for the agency's list. */
   readonly refundsArrivedOf: RefundsArrivedOf;
 }
 
@@ -121,7 +118,6 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
     deps.salesTotalsOf,
     deps.salesTimeZone,
     deps.dailyStatsOf,
-    deps.refundListOf,
     deps.refundsArrivedOf,
   );
   const agencyTimeZone = deps.salesTimeZone('reveal') ?? 'Europe/Paris';

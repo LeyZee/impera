@@ -1,6 +1,8 @@
 import { newId, SaleClaimIdSchema, type SaleClaim, type SaleClaimShift } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { ShiftLine } from './ClaimShiftLine';
 import { Unreachable } from './parts';
 
@@ -215,14 +217,7 @@ function ClaimDialog({
                     <span className="sc-option__title nv-num py-claims__when">{when}</span>
                     <span className="sc-option__sub">{where}</span>
                   </span>
-                  <svg
-                    className="py-claims__check"
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    data-on={checked ? 'true' : undefined}
-                  >
-                    <path d="M3.5 8.5l3 3 6-7" />
-                  </svg>
+                  <Icon name="done" className={checked ? 'py-claims__check is-on' : 'py-claims__check'} />
                 </button>
               );
             })}
