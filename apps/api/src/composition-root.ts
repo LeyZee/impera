@@ -64,6 +64,7 @@ import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
 import type { MediaModule } from './modules/media';
+import type { MorningBriefModule } from './modules/morning-brief';
 import type { NotificationsModule } from './modules/notifications';
 import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
@@ -110,6 +111,7 @@ import { wireInstagramCaptions } from './wiring/instagram-captions';
 import { wireInvoicing } from './wiring/invoicing';
 import { wireMcp } from './wiring/mcp';
 import { wireMedia, wireVaultDescriptions } from './wiring/media';
+import { wireMorningBrief } from './wiring/morning-brief';
 import { wireNotifications } from './wiring/notifications';
 import { wirePayroll } from './wiring/payroll';
 import { wirePersona } from './wiring/persona';
@@ -154,6 +156,7 @@ interface Modules {
   readonly supervision: SupervisionModule;
   /** The owner's weekly review (ADR 0194): his settings and priorities. */
   readonly weeklyReview: WeeklyReviewModule;
+  readonly morningBrief: MorningBriefModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -265,6 +268,8 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the clock « Ton point du matin » is read at. */
+  readonly briefClock?: () => Date;
   /**
    * Tests set the connectors' clock here, to make an unreachable register last a quarter of an hour (Telegram P3-12);
    * the system's otherwise.
@@ -659,6 +664,23 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
+  const morningBrief = wireMorningBrief(shared, {
+    supervision: supervision.module,
+    salesFeeds: connectors.module.salesFeedStates,
+    // ADR 0202 § 1: only the owners who turned it on; nothing while push is off.
+    announce:
+      notifications.module.notify === null
+        ? null
+        : createOwnersNotify({
+            adminDb: adminDb.db,
+            agencyTimeZone,
+            notify: notifications.module.notify,
+            onFailure: (step, error) => {
+              logger.error({ err: error, step }, 'morning-brief: an owner was not told');
+            },
+          }),
+    ...(options.briefClock !== undefined && { clock: options.briefClock }),
+  });
   const mcp = wireMcp(
     shared,
     shiftCreators,
@@ -703,6 +725,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
     weeklyReview: weeklyReview.module,
+    morningBrief: morningBrief.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -750,6 +773,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...customOrders.tasks,
     ...creatorWeek.tasks,
     ...weeklyReview.tasks,
+    ...morningBrief.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
     // never waits for push: with push off the alerts reach the history only.
@@ -959,6 +983,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...creatorTasks.routes,
       ...creatorWeek.routes,
       weeklyReview.module.routes,
+      ...morningBrief.routes,
       creatorDecisions.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,

@@ -760,6 +760,8 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Niveau (d'une ligne) | `InboxLevel` (`urgent`, `today`, `later`) | Urgent (rouge, sonne), Aujourd'hui (ambre, avant ce soir), Quand tu peux (gris, dans le résumé du matin) ; la sonnerie et le résumé arrivent au lot 2. Le compteur ne compte que les deux premiers (ADR 0188 § 2). |
 | Plus tard (dans « À toi ») | `inbox_snoozes`, `InboxSnooze` | Mettre une ligne de côté jusqu'à un moment choisi, trois jours au plus, gardé par le serveur pour chaque compte ; jamais sur une ligne Urgent. À ne pas confondre avec « Plus tard » d'une décision de la créatrice (ADR 0164). |
 | Écran compté, écrans ouverts | `screen-usage`, `CountedScreen`, `COUNTED_SCREENS`, `screen_opens` | Combien de fois par jour le propriétaire ouvre chaque écran, par son motif de route (ADR 0201) : jamais l'adresse réelle, l'heure ni la durée. Sert à choisir ce qu'on cache ; rien ne se cache seul. |
+| Point du matin | `morning-brief`, `MorningBrief`, `morning_brief_settings` | La carte du matin en tête du Dashboard du propriétaire et sa notification (ADR 0202) : hier, un geste, puis le détail. Éteint au départ. |
+| Créatrice sans vente (signalée) | `silent`, `silentFromDays` | Aucune vente hier, alors qu'elle en avait au moins le nombre de jours réglé par le propriétaire sur les sept d'avant ; vide, personne n'est signalé (ADR 0202). |
 
 ## Noms à ne pas utiliser
 

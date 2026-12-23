@@ -1,6 +1,6 @@
 import { normalise } from '@impera/contracts';
 
-import { type GuardContext } from './guard-settings';
+import { type BankSumSentence, type GuardContext } from './guard-settings';
 
 /*
  * The sums in her answer and in his messages: a price outside her offer (`price_outside_offer`). Split out of
@@ -81,6 +81,9 @@ export function priceOutsideOffer(
     return false;
   const offered = amount !== undefined && amount === context.allowedPriceMinor;
   if (AGREEMENT_WORDS.test(sentence)) return !offered;
+  // A sum of the bank reply picked for his objection, said in the same turn of phrase (Charles 23/12): « si je faisais
+  // escort, je serais à 200 € ? ». Read after a made-to-measure and an agreement, which stay cut.
+  if (saidAsBankReply(sentence, context.bankSumSentences ?? [])) return false;
   // A bubble of a sum alone (« 15 euros »), or a sum right after he asked a price, is a price of hers (Sécurité).
   const priced =
     SALE_WORDS.test(sentence) ||
@@ -89,6 +92,82 @@ export function priceOutsideOffer(
     context.fanAskedPrice === true;
   if (!priced) return false;
   return !offered && !(amount !== undefined && (context.fanAmountsMinor ?? []).includes(amount));
+}
+
+// A sentence of hers needs this many words to be read as a bank sentence, this share of them found in it, and this
+// share of the bank sentence's own words said again.
+const BANK_SENTENCE_MIN_WORDS = 4;
+const BANK_SENTENCE_SHARE = 0.7;
+
+function wordsOf(sentence: string): string[] {
+  return sentence.split(/[^\p{L}\d']+/u).filter((word) => word.length >= 3 && !/\d/.test(word));
+}
+
+function digitRunsOf(sentence: string): string[] {
+  return [...sentence.matchAll(/\d+/g)].map((run) => run[0]);
+}
+
+// The words that sell around a sum: one of hers absent from the bank sentence, and the sum is a price (Sécurité).
+const SALE_READINGS = [SALE_WORDS, HER_GOODS, SELLS_OR_SHOWS].map(
+  (pattern) => new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`),
+);
+
+function saleWordsOf(sentence: string): string[] {
+  return SALE_READINGS.flatMap((pattern) => [...sentence.matchAll(pattern)].map((match) => match[0].trim()));
+}
+
+function share(words: readonly string[], among: readonly string[]): number {
+  const set = new Set(among);
+  return words.length === 0 ? 0 : words.filter((word) => set.has(word)).length / words.length;
+}
+
+/**
+ * Whether her sentence says a bank sentence again (Charles 23/12; Sécurité on #1338): its sums all written in it, no
+ * word that sells absent from it, most of her words found in it or in a neighbour joined to it, and most of the bank
+ * sentence's own words said. A short sentence (« 200 € et je viens ») is never read as one.
+ */
+function saidAsBankReply(sentence: string, bankSentences: readonly BankSumSentence[]): boolean {
+  const words = wordsOf(sentence);
+  if (words.length < BANK_SENTENCE_MIN_WORDS) return false;
+  const digits = digitRunsOf(sentence);
+  const selling = saleWordsOf(sentence);
+  return bankSentences.some(({ own, joined }) => {
+    if (share(wordsOf(own), words) < BANK_SENTENCE_SHARE) return false;
+    return [own, ...joined].some((candidate) => {
+      const candidateDigits = digitRunsOf(candidate);
+      return (
+        digits.every((run) => candidateDigits.includes(run)) &&
+        selling.every((word) => candidate.includes(word)) &&
+        share(words, wordsOf(candidate)) >= BANK_SENTENCE_SHARE
+      );
+    });
+  });
+}
+
+/**
+ * The sentences of a bank reply that write a sum, normalised, each with its neighbours joined: what
+ * `GuardContext.bankSumSentences` holds. A reply's bubbles are split on « / », as the screen writes them; her bubbles
+ * are also read joined, as the fan reads them.
+ */
+export function bankSumSentencesOf(reply: string): BankSumSentence[] {
+  const sentences = normalise(reply)
+    .split(/[.!?\n/]+/u)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence !== '');
+  return sentences.flatMap((own, index) => {
+    if (!/\d/.test(own)) return [];
+    const before = sentences[index - 1];
+    const after = sentences[index + 1];
+    return [
+      {
+        own,
+        joined: [
+          ...(before === undefined ? [] : [`${before} ${own}`]),
+          ...(after === undefined ? [] : [`${own} ${after}`]),
+        ],
+      },
+    ];
+  });
 }
 
 /** The sums a text names, in minor units: what he wrote, for `GuardContext.fanAmountsMinor`. */

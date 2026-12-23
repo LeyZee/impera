@@ -1,5 +1,4 @@
 import {
-  memo,
   useEffect,
   useId,
   useRef,
@@ -17,12 +16,12 @@ import { useFloatingTip, type TipContent } from '../tip';
 import {
   QUAY_PHONE,
   QUAY_SHAPES,
+  QUAY_SHORT_SCREEN,
   QUAY_SIGNS,
+  QUAY_SPANS,
   quayDrawing,
-  quayStreaks,
   type QuayDrawing,
-  type QuayShape,
-  type QuaySignShape,
+  type QuaySpan,
 } from './geometry';
 import './quay.css';
 
@@ -35,6 +34,11 @@ export interface QuayStep {
   readonly total: number;
 }
 
+/** A period still running, and its objective in words over its ring: « Objectif 2 900 € »; null when none is ahead. */
+export interface QuayPeriod extends QuaySpan {
+  readonly goalWord: string | null;
+}
+
 export interface QuayProps {
   /** The curve in words, for whoever does not see it. */
   readonly label: string;
@@ -43,7 +47,7 @@ export interface QuayProps {
   /** The running totals of the period compared, step for step; null when there is nothing to compare. */
   readonly before: readonly number[] | null;
   readonly format: (total: number) => string;
-  /** The period read, then the one compared, in the tip, and under the water when there are two curves. */
+  /** The period read, then the one compared, in the tip, and under the curve when there are two. */
   readonly names: { readonly now: string; readonly before: string };
   /** What the axis writes, evenly from its left edge to its right one; the screen's words (days, nights, hours). */
   readonly axis: readonly string[];
@@ -53,7 +57,9 @@ export interface QuayProps {
   readonly phone?: 'card' | 'bleed';
   /** More lines for the step read, under its total. */
   readonly more?: (index: number) => readonly (readonly [string, string])[];
-  /** The figure and its words, in ink, over the sky and never crossed by the curve. */
+  /** The whole period, when it is still running: the curve stops at now, the objective hangs at its end. */
+  readonly span?: QuayPeriod;
+  /** The figure and its words, in ink, over the curve and never crossed by the curve. */
   readonly children: ReactNode;
 }
 
@@ -61,9 +67,10 @@ export interface QuayProps {
 const MARK_ROOM = 7;
 
 /**
- * « Le canal » (direction chosen by Charles, 21/12): the one lit place of a screen. The period's running total is a
- * neon tube over the water, which mirrors it; the period compared is a thin dotted line; the figure stands in ink above
- * them. Nothing sold: the tube is there, grey and out. The light comes on once, never under reduced motion.
+ * The one lit place of a screen (Charles, 21/12, then 23/12: « juste la courbe en néon », neither houses nor water). The
+ * period's running total is a neon tube on the card's own ground; the period compared is a thin dotted line; the figure
+ * stands in ink above them. Nothing sold: the tube is there, grey and out. The light runs along it once, never under
+ * reduced motion.
  */
 export function Quay({
   label,
@@ -75,6 +82,7 @@ export function Quay({
   tone = 'neon',
   phone = 'card',
   more,
+  span,
   children,
 }: QuayProps): JSX.Element {
   const box = useRef<HTMLElement>(null);
@@ -83,15 +91,22 @@ export function Quay({
   const [at, setAt] = useState<number | null>(null);
   const tip = useFloatingTip();
   const narrow = width < QUAY_PHONE;
-  const shape = QUAY_SHAPES[narrow ? phone : 'wide'];
+  const short = useShortScreen();
+  const shape =
+    span === undefined
+      ? QUAY_SHAPES[narrow ? phone : 'wide']
+      : QUAY_SPANS[narrow ? (short ? 'short' : 'phone') : 'wide'];
   const drawing = quayDrawing(
     steps.map((step) => step.total),
     before,
     width,
     shape,
+    span ?? null,
   );
+  const { points, lit } = drawing;
+  const hasBefore = drawing.before !== null;
   const reading = (index: number, step: QuayStep): TipContent => {
-    const was = drawing.before === null ? undefined : before?.[index];
+    const was = hasBefore ? before?.[index] : undefined;
     const rows: [string, string][] = [[names.now, format(step.total)]];
     const rowKeys: ('solid' | 'dashed')[] = ['solid'];
     if (was !== undefined) {
@@ -107,7 +122,7 @@ export function Quay({
   };
   const read = (index: number | null): void => {
     const element = plot.current;
-    const point = index === null ? undefined : drawing.points[index];
+    const point = index === null ? undefined : points[index];
     const step = index === null ? undefined : steps[index];
     if (index === null || element === null || point === undefined || step === undefined) {
       setAt(null);
@@ -120,6 +135,14 @@ export function Quay({
   const pick = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const area = event.currentTarget.getBoundingClientRect();
     const share = (event.clientX - area.left) / Math.max(1, area.width);
+    if (span !== undefined) {
+      const slot = Math.round(share * Math.max(1, span.slots, steps.length)) - 1;
+      // Past now there is nothing to read yet.
+      read(
+        slot > steps.length || !Number.isFinite(slot) ? null : Math.min(steps.length - 1, Math.max(0, slot)),
+      );
+      return;
+    }
     const index = Math.round(share * (steps.length - 1));
     read(Math.min(steps.length - 1, Math.max(0, Number.isFinite(index) ? index : 0)));
   };
@@ -132,21 +155,20 @@ export function Quay({
   useReadoutRelease(plot, at !== null, () => {
     read(null);
   });
-  const point = at === null ? undefined : drawing.points[at];
+  const point = at === null ? undefined : points[at];
   // One curve needs no legend: the title names it.
-  const compared = drawing.lit && drawing.before !== null;
-  const reach = shape.shore - shape.rise - 24;
+  const compared = span === undefined && lit && hasBefore;
+  const reach = shape.scene - shape.rise - 56;
   return (
     <figure
       className="quay"
       ref={box}
       data-tone={tone}
       data-phone={phone}
-      data-lit={drawing.lit}
-      style={{ '--_scene': `${String(shape.scene)}px` }}
+      data-lit={lit}
+      data-span={span === undefined ? undefined : ''}
     >
-      <QuayScene width={width} shape={shape} line={drawing.line} before={drawing.before} lit={drawing.lit} />
-      <div className="quay__deep" />
+      <QuayScene key={steps[0]?.key} width={width} height={shape.scene} drawing={drawing} />
       <div className="quay__words">{children}</div>
       <div
         className="quay__plot"
@@ -154,7 +176,7 @@ export function Quay({
         ref={plot}
         role="img"
         aria-label={label}
-        {...(drawing.lit
+        {...(lit
           ? {
               tabIndex: 0,
               onKeyDown: onKey,
@@ -170,6 +192,11 @@ export function Quay({
           : {})}
         style={{ top: reach, height: shape.scene - reach }}
       />
+      {drawing.goal === null || span === undefined || span.goalWord === null ? null : (
+        <span className="quay__goal nv-num" aria-hidden="true" style={{ top: drawing.goal.y }}>
+          {span.goalWord}
+        </span>
+      )}
       {point === undefined ? null : (
         <span
           className="quay__mark"
@@ -178,7 +205,7 @@ export function Quay({
             // Whole at both edges: the first step and the last stand on the picture's sides.
             left: Math.min(width - MARK_ROOM, Math.max(MARK_ROOM, point.x)),
             top: point.y,
-            height: shape.shore - point.y,
+            height: shape.scene - point.y,
           }}
         />
       )}
@@ -200,6 +227,21 @@ export function Quay({
   );
 }
 
+/** A screen too short for the whole hero above its first gesture. */
+function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => window.innerHeight < QUAY_SHORT_SCREEN);
+  useEffect(() => {
+    const read = (): void => {
+      setShort(window.innerHeight < QUAY_SHORT_SCREEN);
+    };
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('resize', read);
+    };
+  }, []);
+  return short;
+}
+
 /** The width the scene is drawn for: its box's own. */
 function useWidth(box: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(824);
@@ -218,13 +260,13 @@ function useWidth(box: RefObject<HTMLElement | null>): number {
 }
 
 /**
- * A name as the light on the quay, in place of a curve: Lyah before her first night (« ok maquette », Charles 22/12).
- * `children` stand beside it on a computer, under it on a phone.
+ * A name in place of a curve: Lyah before her first night (« ok maquette », Charles 22/12). `children` stand beside it
+ * on a computer, under it on a phone.
  */
 export function QuaySign({ name, children }: { name: string; children: ReactNode }): JSX.Element {
   const box = useRef<HTMLElement>(null);
   const width = useWidth(box);
-  const shape = QUAY_SIGNS[width < QUAY_PHONE ? 'phone' : 'wide'];
+  const { scene, size, left } = QUAY_SIGNS[width < QUAY_PHONE ? 'phone' : 'wide'];
   return (
     <section
       className="quay quay--sign"
@@ -234,140 +276,95 @@ export function QuaySign({ name, children }: { name: string; children: ReactNode
       data-lit="true"
       aria-label={name}
     >
-      <QuayScene
-        width={width}
-        shape={shape}
-        line={`M-60 ${String(shape.shore - 1)}H${String(width + 60)}`}
-        before={null}
-        lit
-        sign={name}
-        signShape={shape}
-      />
+      <svg className="quay__scene" width={width} height={scene} aria-hidden="true">
+        <text className="quay__sign" x={left} y={(scene + size * 0.62) / 2} fontSize={size}>
+          {name}
+        </text>
+      </svg>
       <div className="quay__beside">{children}</div>
     </section>
   );
 }
 
-/** The picture alone, drawn once for a size and a set of figures: reading a day never paints the water again. */
-const QuayScene = memo(function QuayScene({
+/** The curve and its light, for the eye alone: the figure beside it says the same in words. */
+function QuayScene({
   width,
-  shape,
-  line,
-  before,
-  lit,
-  sign,
-  signShape,
+  height,
+  drawing,
 }: {
   width: number;
-  shape: QuayShape;
-  /** A name standing on the shore, mirrored with the line. */
-  sign?: string;
-  signShape?: QuaySignShape;
-} & Pick<QuayDrawing, 'line' | 'before' | 'lit'>): JSX.Element {
+  height: number;
+  drawing: QuayDrawing;
+}): JSX.Element {
   const id = useId();
-  const { scene, shore } = shape;
   const paint = (name: string): string => `url(#${id}${name})`;
-  // A name lies shorter on the water than a curve does: seen from the quay, it is foreshortened.
-  const depth = signShape?.depth ?? 1;
-  const letters = (className: string, filter?: string): JSX.Element | null =>
-    sign === undefined || signShape === undefined ? null : (
-      <text
-        className={`quay__sign ${className}`}
-        x={signShape.left}
-        y={shore - signShape.size * 0.13}
-        fontSize={signShape.size}
-        {...(filter === undefined ? {} : { filter: paint(filter) })}
-      >
-        {sign}
-      </text>
-    );
-  const water = { x: 0, y: shore, width, height: scene - shore };
+  const { line, area, before, end, goal, passed, lit } = drawing;
+  const size = { width, height, viewBox: `0 0 ${String(width)} ${String(height)}` };
+  // The light spreads past the line's own box, flat as it may be.
+  const wide = {
+    filterUnits: 'userSpaceOnUse' as const,
+    x: -80,
+    y: -80,
+    width: width + 160,
+    height: height + 160,
+  };
   return (
-    <svg
-      className="quay__scene"
-      width={width}
-      height={scene}
-      viewBox={`0 0 ${String(width)} ${String(scene)}`}
-      aria-hidden="true"
-    >
-      <defs>
-        <filter id={`${id}far`} x="-10%" y="-80%" width="120%" height="260%">
-          <feGaussianBlur stdDeviation="20" />
-        </filter>
-        <filter id={`${id}near`} x="-10%" y="-50%" width="120%" height="200%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <filter
-          id={`${id}ripple`}
-          filterUnits="userSpaceOnUse"
-          x="0"
-          y={shore - 120}
-          width={width}
-          height={scene - shore + 240}
-        >
-          <feTurbulence type="fractalNoise" baseFrequency=".006 .085" numOctaves="2" seed="4" />
-          <feDisplacementMap in="SourceGraphic" scale="20" xChannelSelector="R" yChannelSelector="G" />
-          <feGaussianBlur stdDeviation="5 1.6" />
-        </filter>
-        <linearGradient id={`${id}sky`} x2="0" y2="1">
-          <stop offset="0" className="quay__sky-top" />
-          <stop offset="1" className="quay__sky-low" />
-        </linearGradient>
-        <linearGradient id={`${id}water`} x2="0" y2="1">
-          <stop offset="0" className="quay__water-top" />
-          <stop offset="1" className="quay__water-low" />
-        </linearGradient>
-        <linearGradient id={`${id}fade`} x2="0" y2="1">
-          <stop offset="0" stopColor="white" />
-          <stop offset="1" stopColor="white" stopOpacity=".12" />
-        </linearGradient>
-        <mask id={`${id}deep`} maskUnits="userSpaceOnUse" {...water}>
-          <rect {...water} fill={paint('fade')} />
-        </mask>
-        <clipPath id={`${id}bed`}>
-          <rect {...water} />
-        </clipPath>
-      </defs>
-      <rect width={width} height={shore} fill={paint('sky')} />
-      <rect {...water} fill={paint('water')} />
-      <g clipPath={paint('bed')}>
-        {lit ? (
-          <g className="quay__light" mask={paint('deep')}>
-            <g filter={paint('ripple')}>
-              <g transform={`translate(0 ${String((1 + depth) * shore)}) scale(1 ${String(-depth)})`}>
-                <path className="quay__mirror" d={line} />
-                <path className="quay__mirror quay__mirror--wide" d={line} />
-                {letters('quay__sign--mirror')}
-              </g>
-            </g>
-          </g>
-        ) : null}
-        {quayStreaks(width, shape).map((streak) => (
-          <path
-            key={`${String(streak.x)}-${String(streak.y)}`}
-            className="quay__streak"
-            data-pale={streak.pale}
-            d={`M${streak.x.toFixed(0)} ${streak.y.toFixed(0)}h${streak.length.toFixed(0)}`}
-            strokeWidth={streak.weight.toFixed(1)}
-            opacity={streak.light.toFixed(2)}
-          />
-        ))}
-      </g>
-      {lit ? <path className="quay__shore" d={`M0 ${String(shore)}H${String(width)}`} /> : null}
-      {before === null ? null : <path className="quay__before" d={before} />}
+    <div className="quay__scene" style={{ height }} aria-hidden="true">
+      <svg {...size}>
+        {before === null ? null : <path className="quay__before" d={before} />}
+        {goal === null || end === null ? null : (
+          <>
+            <path
+              className="quay__ahead"
+              d={`M${end.x.toFixed(1)} ${end.y.toFixed(1)}L${(goal.x - 6).toFixed(1)} ${goal.y.toFixed(1)}`}
+            />
+            <circle className="quay__ring" cx={goal.x} cy={goal.y} r={5} />
+          </>
+        )}
+        {lit ? null : <path className="quay__tube quay__tube--out" d={line} />}
+      </svg>
       {lit ? (
-        <g className="quay__light">
+        <svg {...size} className="quay__light">
+          <defs>
+            <filter id={`${id}far`} {...wide}>
+              <feGaussianBlur stdDeviation="22" />
+            </filter>
+            <filter id={`${id}near`} {...wide}>
+              <feGaussianBlur stdDeviation="6" />
+            </filter>
+            <linearGradient id={`${id}under`} x2="0" y2="1">
+              <stop offset="0" className="quay__under-top" />
+              <stop offset="1" className="quay__under-low" />
+            </linearGradient>
+            {end === null ? null : (
+              <>
+                <linearGradient id={`${id}fade`} gradientUnits="userSpaceOnUse" x1={end.x - 120} x2={end.x}>
+                  <stop offset="0" stopColor="white" />
+                  <stop offset="1" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+                <mask id={`${id}now`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                  <rect width={width} height={height} fill={paint('fade')} />
+                </mask>
+              </>
+            )}
+          </defs>
+          {area === null ? null : (
+            // Under the curve the light fades to nothing at now: no wall where the period stops.
+            <path
+              className="quay__under"
+              d={area}
+              fill={paint('under')}
+              {...(end === null ? {} : { mask: paint('now') })}
+            />
+          )}
           <path className="quay__halo quay__halo--far" d={line} filter={paint('far')} />
           <path className="quay__halo quay__halo--near" d={line} filter={paint('near')} />
           <path className="quay__tube" d={line} />
           <path className="quay__core" d={line} />
-          {letters('quay__sign--far', 'far')}
-          {letters('quay__sign--near', 'near')}
-          {letters('quay__sign--lit')}
-        </g>
-      ) : (
-        <path className="quay__tube quay__tube--out" d={line} />
-      )}
-    </svg>
+          {passed === null ? null : <circle className="quay__passed" cx={passed.x} cy={passed.y} r={6} />}
+        </svg>
+      ) : null}
+      {end === null ? null : <span className="quay__now" style={{ left: end.x, top: end.y }} />}
+    </div>
   );
-});
+}

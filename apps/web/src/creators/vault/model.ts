@@ -72,14 +72,6 @@ export function momentTag(
 export const removedLine = (count: number): string | null =>
   count === 0 ? null : `${String(count)} ${count === 1 ? 'retiré' : 'retirés'} de Reveal`;
 
-/** A folder's whole line: what Reveal still lists, then what it removed (« 9 photos · 1 vocal · 1 retiré de Reveal »). */
-export function folderLine(media: VaultFolderView['media']): string {
-  const removed = removedLine(media.filter((each) => each.removed).length);
-  const listed = mediaLine(media);
-  if (removed === null) return listed;
-  return listed === 'Vide' ? removed : `${listed} · ${removed}`;
-}
-
 /**
  * The bars of a voice note's drawn wave, each from 0.2 to 1: Reveal gives no wave, so it is drawn from the media's id,
  * the same for the same note on every screen. A picture of a sound, never its sound.
@@ -139,19 +131,6 @@ const euros = (minor: number): string => (minor % 100 === 0 ? WHOLE : CENTS).for
 /** « 10 € – 25,50 € », Reveal's suggested range from its minor unit (cents); one figure when both ends meet. */
 export function suggestedLine(range: NonNullable<VaultMediaView['suggestedPriceMinor']>): string {
   return range.min === range.max ? euros(range.min) : `${euros(range.min)} – ${euros(range.max)}`;
-}
-
-/** The three figures at the head of the card: media still listed, folders, and those without ☀️ or 🌙 (« À classer »). */
-export function vaultFigures(view: VaultView): {
-  readonly media: number;
-  readonly folders: number;
-  readonly unmarked: number;
-} {
-  return {
-    media: view.folders.reduce((sum, folder) => sum + folder.media.filter((each) => !each.removed).length, 0),
-    folders: view.folders.length,
-    unmarked: view.folders.filter(unmarked).length,
-  };
 }
 
 /**

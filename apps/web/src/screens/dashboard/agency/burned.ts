@@ -81,3 +81,13 @@ export function burnDetail(tally: BurnTally): string {
     parts.push(`${String(tally.recovered)} ${tally.recovered === 1 ? 'revenu' : 'revenus'}`);
   return `${parts.join(' · ')}, sur ${String(tally.held)} ${tally.held === 1 ? 'fan suivi' : 'fans suivis'}`;
 }
+
+/** « IA 4 % » over « équipe 6 %, 3 perdus »: the same answer on a tile. */
+export function burnedTile(
+  burned: AgencyBurnedFans | undefined,
+): { readonly value: string; readonly words: string } | null {
+  const line = burnedLine(burned);
+  if (line === null) return null;
+  const [value = line, words = ''] = line.split(' · ');
+  return { value, words };
+}

@@ -51,7 +51,7 @@ export type { GuardContext, GuardSettings, GuardViolation } from './guard-settin
 export { DEFAULT_GUARD_SETTINGS } from './guard-settings';
 export { touchesTerm } from './guard-terms';
 export { MINOR_REFERENCE, withoutProcreation, withoutSchoolOutfit } from './guard-minors';
-export { asksPrice, sumsMinorOf } from './guard-prices';
+export { asksPrice, bankSumSentencesOf, sumsMinorOf } from './guard-prices';
 export {
   checkExplicit,
   checkMoans,
