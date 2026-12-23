@@ -37,7 +37,8 @@
   }
   .cr-views .nv-seg__opt {
     flex: 1 1 0;
-    padding: 0 var(--nv-space-1);
+    padding: 0;
+    font-size: var(--nv-text-caption);
   }
 }
 

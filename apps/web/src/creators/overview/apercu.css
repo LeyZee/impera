@@ -127,6 +127,17 @@ button.ap-month__begin {
   }
 }
 @container (max-width: 480px) {
+  /* The figure has its own line: beside the button, its « € » ran under it at 360 px. */
+  .ap-month__figure {
+    grid-column: 1 / -1;
+  }
+  .ap-month__words .ap-month__what {
+    align-self: center;
+  }
+  .ap-month__period {
+    grid-row: 1;
+    margin-block: calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-1));
+  }
   .ap-month__gap > span {
     display: block;
   }

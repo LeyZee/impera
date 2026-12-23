@@ -107,7 +107,11 @@ function Overview({
   const figures = figuresOf(stock, now);
   const paced = paceSet(stock);
   const platforms = platformsOf(stock).filter((one) => one.categories.length > 0);
-  const shown = platforms.filter((one) => one.open).flatMap((one) => one.categories);
+  // While her rhythm asks nothing, a ring at zero says nothing: only what she has is drawn.
+  const shown = platforms
+    .filter((one) => one.open)
+    .flatMap((one) => one.categories)
+    .filter((one) => paced || one.stockUnits > 0);
   const closed = platforms.filter((one) => !one.open).map((one) => PLATFORM_NAMES[one.platform]);
 
   return (
@@ -142,19 +146,21 @@ function Overview({
             </button>
           )}
         </header>
-        <ul className="st-uses">
-          {shown.map((one) => (
-            <li key={one.category}>
-              <CategoryRing
-                category={one}
-                paced={paced}
-                onOpen={() => {
-                  onOpen({ kind: 'category', category: one.category });
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        {shown.length === 0 ? null : (
+          <ul className="st-uses">
+            {shown.map((one) => (
+              <li key={one.category}>
+                <CategoryRing
+                  category={one}
+                  paced={paced}
+                  onOpen={() => {
+                    onOpen({ kind: 'category', category: one.category });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         {closed.length === 0 ? null : (
           <p className="st-muted">{closed.join(' et ')} : rien à prévoir tant que ce n’est pas branché.</p>
         )}
