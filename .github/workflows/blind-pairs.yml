@@ -1,0 +1,41 @@
+---
+name: Paires à l'aveugle
+
+# Two ways of answering the same invented messages, for Charles to choose without knowing which is which (essai du
+# 23/12/2026, 2.50 € at most). Started by hand on `main` only, once: the AI keys live in the environment `ai-keys`, open
+# to `main` alone. Persona and fans are invented; the page is the
+# run's summary, its key is only in the last step's log.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pairs:
+    name: Paires à l'aveugle
+    runs-on: ubuntu-latest
+    environment:
+      name: ai-keys
+      deployment: false
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm blind-pairs --natural-form
+        env:
+          LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
+      - name: La page, sans la clé
+        run: cat .scratch/blind-pairs/paires-a-l-aveugle.md >> "$GITHUB_STEP_SUMMARY"
+      - name: La clé, à ne pas ouvrir avant les réponses
+        run: cat .scratch/blind-pairs/cle-ne-pas-ouvrir.json
