@@ -143,7 +143,7 @@ export function AnswerPage({
   );
 
   return (
-    <Page className={open === null ? 'ans-page' : 'ans-page tr-is-reading'}>
+    <Page className={open === null ? 'ans-page' : 'ans-page ans-page--reading tr-is-reading'}>
       <PageHeader title={screenLabel('/suivi')} tabs={nav} />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
@@ -275,7 +275,7 @@ function Group({
   const lines = whole ? items : items.slice(0, GROUP_SHOWN);
   return (
     <section className="ans-group" aria-label={title}>
-      <h2 className="ans-group__title">
+      <h2 className="nv-eyebrow ans-group__title">
         <b>{title}</b>
         <span className="ans-group__count nv-num">
           {items.length}

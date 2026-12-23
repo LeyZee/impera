@@ -261,8 +261,8 @@
   align-items: center;
   justify-content: space-between;
   min-height: var(--nv-target-min);
-  margin-inline: -14px;
-  padding: 0 14px;
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
   border-radius: var(--nv-radius-control);
   color: var(--nv-ink);
   font-size: var(--nv-text-callout);
@@ -319,7 +319,7 @@
   content: '';
   width: 100%;
   height: max(4px, var(--_h));
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--nv-radius-control) var(--nv-radius-control) 0 0;
   background: var(--nv-mean-team);
   transform-origin: bottom;
   transition: opacity var(--nv-dur-fast) var(--nv-ease-out);

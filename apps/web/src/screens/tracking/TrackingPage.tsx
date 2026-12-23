@@ -188,7 +188,7 @@ export function TrackingPage({
     })),
   );
   const hasMore = queries.some((q) => q.data?.hasMore === true);
-  // The order only offers itself once a fan has a desire score: before that, « Chauds d'abord » would sort nothing.
+  // The order only offers itself once a fan has a desire score: before that, « Les plus chauds » would sort nothing.
   const canOrder = lines.some((l) => l.conversation.desire !== null);
   const shown = searchLines(orderLines(lines, canOrder ? order : 'recent'), search);
   const isSearching = search.trim() !== '';
@@ -570,7 +570,7 @@ export function TrackingPage({
 }
 
 /**
- * « Récents · Chauds d'abord » above the list (P3-12): a choice of the reader, remembered on the device, never the
+ * « Récents · Les plus chauds » above the list (P3-12): a choice of the reader, remembered on the device, never the
  * default. « À traiter » stays above it whatever the order.
  */
 function OrderControl({

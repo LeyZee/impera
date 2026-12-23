@@ -388,14 +388,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         steps: [
           {
             do: 'Paie › Quinzaine.',
-            see: 'le relevé de chaque membre, calculé.',
+            see: 'ce qu’il y a à verser, puis le relevé de chaque membre.',
           },
           {
             do: 'Primes et malus : une prime, un ajustement, toujours avec un motif.',
             see: 'la ligne ajoutée au relevé.',
           },
           {
-            do: '« Valider les relevés ».',
+            do: '« Valider », sur les relevés cochés.',
             see: 'chaque relevé validé ; les factures émises au nom de chaque membre.',
           },
           {

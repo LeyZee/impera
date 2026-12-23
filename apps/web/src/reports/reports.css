@@ -757,12 +757,11 @@
 .rp-row[data-held='true'] {
   opacity: 0.55;
 }
-.rp-row > .avatar {
+.rp-row__face {
   align-self: start;
 }
 .rp-row__main {
   display: grid;
-  gap: 2px;
   min-width: 0;
 }
 .rp-row__who {
@@ -827,7 +826,7 @@
 .rp-gap__line > dd > i {
   height: 8px;
   min-width: 2px;
-  border-radius: 2px;
+  border-radius: var(--nv-radius-full);
   background: var(--nv-ink);
 }
 .rp-gap__line[data-kind='read'] > dd > i {

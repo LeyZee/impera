@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { EntryForm, PENALTY_KINDS, type EntryAdded } from './EntryForm';
 import { PayNav } from './PayNav';
 import { useAgencySettingsDown, useCurrentPeriod, usePayNames, useShownPeriod, type PayMember } from './data';
-import { Chip, Empty, Loading, PeriodArrows, Swatch, Unreachable } from './parts';
+import { Chip, Empty, Loading, PeriodArrows, Unreachable } from './parts';
 
 import {
   cancelBonus,
@@ -16,6 +16,7 @@ import {
 } from '@/payroll/api';
 import {
   ENTRY_KIND_LABELS,
+  entriesTotal,
   entryByText,
   entryRows,
   entryTargets,
@@ -33,6 +34,7 @@ import { periodLine, previousPeriod } from '@/reports/model';
 import '@/scheduling/scheduling.css';
 import { readerZone } from '@/scheduling/time';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
+import { Avatar } from '@/shell/Avatar';
 import { Dialog } from '@/shell/Dialog';
 import '@/screens/team/team.css';
 import { Page, PageHeader, Panel } from '@/shell/layout';
@@ -112,7 +114,7 @@ export function EntriesPage({
       title="Primes et malus"
       lead={
         owner
-          ? 'Une prime, un malus ou un ajustement, toujours avec son motif.'
+          ? undefined
           : 'Un malus, toujours avec son motif. Les primes et les ajustements sont donnés par le propriétaire.'
       }
       tabs={<PayNav user={user} period={period} />}
@@ -132,17 +134,18 @@ export function EntriesPage({
             beside the tabs, where it read as a seventh one. */}
         <Panel
           className="nv-enter"
-          title="Saisies"
+          title={entriesTotal(rows) ?? 'Saisies'}
           actions={
             <button
               type="button"
               className="nv-btn nv-btn--neon nv-btn--sm"
+              aria-label={owner ? 'Ajouter une prime ou un malus' : 'Ajouter un malus'}
               onClick={() => {
                 setAdded(null);
                 setAdding(owner ? 'bonus' : 'fixed');
               }}
             >
-              {owner ? 'Ajouter une prime ou un malus' : 'Ajouter un malus'}
+              Ajouter
             </button>
           }
         >
@@ -199,10 +202,12 @@ export function EntriesPage({
                   ))}
                 </ul>
               )}
-              <p className="py-quiet">
-                Un malus est plafonné à la part du membre plus ses primes de la quinzaine : il ne prend jamais
-                plus que ce qu’elle lui rapporte. Personne ne saisit pour soi.
-              </p>
+              {rows.length === 0 ? null : (
+                <p className="py-quiet">
+                  Un malus est plafonné à la part du membre plus ses primes de la quinzaine : il ne prend
+                  jamais plus que ce qu’elle lui rapporte. Personne ne saisit pour soi.
+                </p>
+              )}
             </div>
           )}
         </Panel>
@@ -363,7 +368,7 @@ function EntryItem({
     >
       <div className="py-entry__main">
         <p className="py-entry__who">
-          <Swatch color={member.color} />
+          <Avatar kind={member.manager ? 'manager' : 'chatter'} name={member.name} size={32} />
           {member.name}
           <span className="py-member__role">{ENTRY_KIND_LABELS[row.kind]}</span>
           {row.struck ? (
@@ -376,7 +381,12 @@ function EntryItem({
         <p className="py-entry__by">{by}</p>
       </div>
       <div className="py-entry__side">
-        <span className="py-entry__amount nv-num">{row.amount}</span>
+        <span
+          className="py-entry__amount nv-num"
+          data-gain={!row.struck && row.minor !== null && row.minor > 0 ? 'true' : undefined}
+        >
+          {row.amount}
+        </span>
         {taken === null ? null : <small className="py-entry__taken nv-num">{taken}</small>}
         {row.cancellable && mayCancel && !own && !isFrozen && !armed ? (
           <button

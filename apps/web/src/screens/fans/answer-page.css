@@ -14,9 +14,7 @@
   gap: var(--nv-space-2);
   margin: 0;
   padding: var(--nv-space-2) var(--nv-space-3);
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  font-weight: 600;
+  color: var(--nv-ink);
 }
 .ans-group__title > b {
   flex: none;
@@ -47,7 +45,6 @@
 .ans-row__side {
   display: grid;
   justify-items: end;
-  gap: 2px;
 }
 .ans-row__wait {
   font-size: var(--nv-text-footnote);
@@ -95,13 +92,12 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
-.ans-ai .fa-cap {
+.ans-ai > span {
   border: 0;
 }
 /* Computer: the conversation stays in view while the list scrolls. */
 @media (min-width: 900px) {
-  .ans-layout > .tr-reader,
-  .ans-layout > .tr-aside {
+  .ans-layout > :not(:first-child) {
     position: sticky;
     top: var(--nv-space-4);
     max-height: calc(100dvh - var(--nv-space-8));
@@ -114,7 +110,7 @@
   }
 }
 @media (max-width: 899px) {
-  .tr-is-reading .ans-top {
+  .ans-page--reading .ans-top {
     display: none;
   }
 }

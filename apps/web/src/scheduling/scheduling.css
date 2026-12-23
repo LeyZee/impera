@@ -585,13 +585,12 @@ button.sc-duty__one:active {
 }
 /* Below a full desk the name wants the width more than its picture does. */
 @media (min-width: 821px) and (max-width: 1279px) {
-  .sc-grid__row--scale > .sc-grid__account > .avatar {
+  .sc-grid__row--scale > .sc-grid__account > .sc-grid__face {
     display: none;
   }
 }
 .sc-grid__names {
   display: grid;
-  gap: 2px;
   min-width: 0;
 }
 .sc-axis {
@@ -632,7 +631,7 @@ button.sc-duty__one:active {
   position: absolute;
   display: flex;
   min-width: 0;
-  padding: 1px;
+  border: 1px solid transparent;
   container-type: size;
 }
 .sc-track__block:focus-within,
@@ -644,14 +643,12 @@ button.sc-duty__one:active {
   z-index: 2;
   inset-inline: calc(-1 * var(--nv-space-1));
   height: 2px;
-  margin-top: -1px;
+  transform: translateY(-50%);
   border-radius: var(--nv-radius-full);
   background: var(--nv-neon);
   pointer-events: none;
 }
-.sc-track__block > .sc-chip,
-.sc-track__block > .sc-slot__fill,
-.sc-track__block > .cal-alone {
+.sc-track > .sc-track__block > * {
   flex: 1;
   height: 100%;
   min-height: 0;
@@ -722,17 +719,17 @@ button.sc-duty__one:active {
   -webkit-line-clamp: 1;
   line-clamp: 1;
 }
-.sc-track__block[data-room='name'] > * {
+.sc-track > .sc-track__block[data-room='name'] > * {
   padding-block: 0;
   justify-content: center;
 }
 .sc-track__block[data-room='name']
-  :is(.sc-chip__hours, .sc-chip__left, .sc-slot__hours, .sc-slot__dispos, .cal-hours, .cal-tag) {
+  :is(.sc-chip__hours, .sc-chip__left, .sc-slot__hours, .sc-slot__dispos, .sc-track__hours) {
   display: none;
 }
-.sc-track__block[data-room='line'] > * {
+.sc-track > .sc-track__block[data-room='line'] > * {
   gap: 0;
-  padding-block: 1px;
+  padding-block: 0;
 }
 .sc-track__block[data-room='line'] :is(.sc-chip__left, .sc-slot__several, .sc-slot__dispos) {
   display: none;

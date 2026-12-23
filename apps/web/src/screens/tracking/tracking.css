@@ -1080,7 +1080,6 @@
 .tr-line__side {
   display: grid;
   justify-items: end;
-  gap: 2px;
 }
 .tr-line__when {
   font-size: var(--nv-text-footnote);

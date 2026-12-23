@@ -661,7 +661,7 @@ function Review({
       data-held={held ? 'true' : undefined}
       aria-busy={held}
     >
-      <Avatar kind="chatter" name={name} tint={null} size={36} />
+      <Avatar className="rp-row__face" kind="chatter" name={name} tint={null} size={36} />
       <div className="rp-row__main">
         <p className="rp-row__who">
           {name}

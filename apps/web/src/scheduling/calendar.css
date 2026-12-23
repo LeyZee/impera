@@ -595,14 +595,14 @@
 /* The agency's month: one bar a day, who answered over every creator. */
 .cal-day__bar {
   display: flex;
-  gap: 2px;
+  gap: var(--nv-space-1);
   height: 6px;
   margin-top: auto;
 }
 .cal-day__bar > i {
   flex: 0 1 0;
   min-width: 3px;
-  border-radius: 2px;
+  border-radius: var(--nv-radius-full);
   background: var(--_c);
 }
 .cal-day[data-out='true'] > .cal-day__bar {
@@ -611,7 +611,7 @@
 .cal-legend__part {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--nv-radius-full);
   background: var(--_c);
 }
 

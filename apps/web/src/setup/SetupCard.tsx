@@ -5,6 +5,7 @@ import { byGroup, nextOf, progressOf, type SetupLine, type SetupTarget } from '.
 import './setup.css';
 
 import { accountCardId, creatorsSearch } from '@/creators/search';
+import { cn } from '@/lib/utils';
 import { openFoldOf } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 
@@ -56,7 +57,7 @@ export function SetupCard({
   );
   return (
     <section
-      className={`nv-plate su-card nv-enter${slim === undefined ? '' : ' su-card--slim'}`}
+      className={cn('nv-plate su-card nv-enter', slim !== undefined && 'su-card--slim')}
       aria-label={label}
       id={slim === undefined ? undefined : 'mise-en-route'}
     >

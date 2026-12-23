@@ -79,7 +79,7 @@ export function AlertHistoryPage({
   const [opened, setOpened] = useState<Opened | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const scope = creator === null ? creators.map((one) => one.id) : [creator];
-  const history = useHistory(scope, { unseen: false, alert }, pages);
+  const history = useHistory(scope, { alert }, pages);
   const merged = mergeTriggers(history.lists.filter((list) => scope.includes(list.creatorId)));
   const beside = useBesideList();
   const refresh = useRefreshHistory();
@@ -420,7 +420,7 @@ function History({
           {unseen.length === 0 ? null : (
             <>
               <div className="hi-head">
-                <h2 className="hi-head__title">
+                <h2 className="nv-eyebrow hi-head__title">
                   À lire <span className="nv-num">{unseen.length}</span>
                 </h2>
                 {unseen.length === 1 ? null : (
@@ -446,7 +446,7 @@ function History({
           {seen.length === 0 ? null : seenOpen ? (
             <>
               <div className="hi-head">
-                <h2 className="hi-head__title">Déjà vues</h2>
+                <h2 className="nv-eyebrow hi-head__title">Déjà vues</h2>
               </div>
               <ul className="nv-list tr-list hi-list" aria-label="Déjà vues" aria-busy={stale}>
                 {seen.map(line)}
@@ -560,7 +560,7 @@ function Detail({
         Toutes les alertes
       </button>
       <header className="hi-detail__head">
-        <h2 className="hi-detail__title">{item.alertName}</h2>
+        <h2 className="nv-h2 hi-detail__title">{item.alertName}</h2>
         {isUrgent(item) ? <Urgent /> : null}
       </header>
       <p className="hi-detail__who">

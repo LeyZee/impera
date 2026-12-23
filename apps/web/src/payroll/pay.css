@@ -11,50 +11,145 @@
   padding-top: var(--nv-plate-pad);
 }
 
-/* ── The period on top: one figure leads, three at most beside it ── */
-.py-sum {
+/* ── The period on top: its answer (`Answer`), at most three figures beside it ── */
+.py-sum__notes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--nv-space-5);
-  padding: var(--nv-plate-pad);
-}
-.py-sum__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
+  justify-items: start;
+  gap: var(--nv-space-1);
 }
 .py-sum__state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
-  margin: 0;
-  color: var(--nv-ink-muted);
+  color: var(--nv-ink-faint);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-.py-sum__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--nv-space-5);
+.py-sum__papers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.3em;
+  min-height: 32px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--nv-ink-faint);
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
-@media (min-width: 960px) {
-  .py-sum__body {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
-    align-items: start;
+@media (pointer: coarse) {
+  .py-sum__papers {
+    min-height: var(--nv-target-min);
   }
+}
+@media (hover: hover) {
+  .py-sum__papers:hover {
+    color: var(--nv-ink);
+  }
+}
+.py-sum__papers:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-control);
+}
+/* What a file lacks, amber by its dot alone: the word stays readable in both themes. */
+.py-papers {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  margin-inline-start: var(--nv-space-3);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.py-papers::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nv-warning);
+}
+/* The statements, and one member's money beside them once there is room. */
+.py-cols {
+  display: grid;
+  gap: var(--nv-space-4);
+  align-items: start;
+}
+.py-cols > * {
+  margin: 0;
+}
+.py-cols[data-beside='true'] {
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+}
+.py-glance {
+  display: grid;
+  gap: var(--nv-space-4);
+  padding: var(--nv-plate-pad);
+}
+.py-glance__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.py-glance__head h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.py-glance__path {
+  display: grid;
+  gap: var(--nv-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.py-glance__path li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--nv-space-1) var(--nv-space-3);
+}
+.py-glance__path .nv-meter {
+  grid-column: 1 / -1;
+}
+.py-glance__label {
+  color: var(--nv-ink-muted);
+}
+.py-glance__amount {
+  font-weight: 600;
+}
+.py-glance__path [data-last='true'] > :not(.nv-meter) {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
+}
+.py-glance .py-glance__doors {
+  padding-top: var(--nv-space-2);
+  border-top: 1px solid var(--nv-hairline);
+}
+/* What is there to look up, one line each. */
+.py-more {
+  display: flex;
+  flex-direction: column;
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+}
+.py-more:empty {
+  display: none;
 }
 .py-hero {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-1);
   min-width: 0;
-}
-/* In the period's head, the hero's width is its column's: a long amount shrinks to it (below). */
-.py-sum .py-hero {
-  container-type: inline-size;
 }
 .py-hero__label {
   margin: 0;
@@ -69,14 +164,6 @@
   letter-spacing: var(--nv-text-hero-tracking);
   font-weight: 600;
   white-space: nowrap;
-}
-/* A long amount (« 266 331,73 € ») shrinks to the width it has, and its block takes the whole row. */
-.py-hero .py-hero__value[data-long='true'] {
-  font-size: min(var(--nv-text-hero), 13cqi);
-  line-height: 1.05;
-}
-.py-sum__body:has(.py-hero__value[data-long='true']) {
-  grid-template-columns: minmax(0, 1fr);
 }
 .py-hero__note {
   margin: 0;
@@ -289,6 +376,7 @@
 }
 /* Figures of a period pay could not compute: those of its last computation that passed, out of date. Faint, never
    read as the truth; the notice above says why. */
+[data-stale='true'] .py-sum__value,
 [data-stale='true'] .py-hero__value,
 [data-stale='true'] .py-fig__value,
 [data-stale='true'] .py-member__amount {
@@ -676,13 +764,18 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--nv-space-1) var(--nv-space-3);
-  padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
-.py-entry:hover {
-  background: var(--nv-plate-hover);
+@media (hover: hover) {
+  .py-entry:hover {
+    background: var(--nv-glass-fill);
+  }
+}
+.py-entry__amount[data-gain='true'] {
+  color: var(--nv-success);
 }
 .py-entry__main {
   display: flex;
@@ -722,10 +815,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.py-entry[data-cancelled='true'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
 .py-entry[data-cancelled='true'] .py-entry__amount,
 .py-entry[data-cancelled='true'] .py-entry__why {
   color: var(--nv-ink-faint);
@@ -746,33 +835,90 @@
   margin: 0;
 }
 
-/* ── Objectifs: a gauge with its tiers ── */
+/* ── Objectifs: the team's ring, what is left to it, its tiers; then each one's way to the next tier ── */
+@media (min-width: 1180px) {
+  .py-goals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    align-content: start;
+  }
+  .py-goals > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
 .py-goal {
   display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-}
-.py-goal__top {
-  display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-2);
+  align-items: center;
+  gap: var(--nv-space-4) var(--nv-space-6);
+}
+.py-goal .py-goal__ring {
+  flex: none;
+  width: 112px;
+  height: 112px;
+}
+.py-goal__ring svg {
+  width: 100%;
+  height: 100%;
+}
+/* The team is in ink, never lit: the glow stays a curve's. */
+.py-goal__ring .nv-ring__value {
+  filter: none;
+}
+.py-goal .py-goal__ring .nv-ring__label {
+  font-size: var(--nv-text-title-2);
+}
+.py-goal__say {
+  flex: 1 1 180px;
+  display: grid;
+  gap: var(--nv-space-1);
+  min-width: 0;
 }
 .py-goal__value {
   margin: 0;
-  font-size: var(--nv-text-title-1);
-  line-height: var(--nv-text-title-1-leading);
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
   font-weight: 600;
-  white-space: nowrap;
 }
-.py-goal__value small {
+.py-goal__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-4);
+  margin: var(--nv-space-2) 0 0;
+  padding: 0;
   color: var(--nv-ink-faint);
-  font-size: var(--nv-text-callout);
+  font-size: var(--nv-text-footnote);
+  list-style: none;
+}
+.py-goal__tiers span {
+  margin-inline-start: 0.4em;
+}
+.py-goal__tiers [data-reached='true'] {
+  color: var(--nv-ink);
   font-weight: 600;
 }
-.py-goal .nv-gauge {
-  height: 10px;
+.py-each {
+  display: grid;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.py-each li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--nv-space-1) var(--nv-space-3);
+}
+.py-each .nv-meter {
+  grid-column: 1 / -1;
+}
+.py-each__who {
+  font-weight: 600;
+}
+.py-each__left {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
 }
 .py-ticks {
   position: relative;
@@ -811,7 +957,7 @@
 }
 .py-tiers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--nv-space-3);
   margin: 0;
   padding: 0;
@@ -1117,31 +1263,36 @@
   grid-column: 1 / -1;
 }
 
-/* « Valider (n) »: in the header on a desk; on a phone, on the « Tout sélectionner » row, next to what it validates. */
+/* A row is picked by its box, never by its fill: the fill says whose money is read beside the list. */
 .py-allrow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-3);
 }
-.nv-btn.py-validate--row {
-  display: none;
+.py-rows .py-member,
+.py-rows .py-member[data-checked='true'] {
+  align-items: center;
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding-inline: var(--nv-space-1) var(--nv-space-3);
+  background: transparent;
+  box-shadow: none;
 }
-@media (max-width: 640px) {
-  .nv-btn.py-validate--head {
-    display: none;
+@media (hover: hover) {
+  .py-rows .py-member:hover {
+    background: var(--nv-glass-fill);
   }
-  /* The count is already on the line (« 4 sur 4 »), so the button says only « Valider » and fits beside it. */
-  .py-allrow {
-    column-gap: var(--nv-space-2);
-  }
-  .py-allrow .rp-all {
-    padding-right: var(--nv-space-1);
-  }
-  .nv-btn.py-validate--row {
-    display: inline-flex;
-  }
+}
+.py-rows .py-member[data-seen='true'] {
+  background: var(--nv-select);
+}
+.py-member .py-member__main {
+  padding-top: 0;
+}
+.py-member .py-member__figure {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
+.py-allrow .rp-all {
+  padding-inline: var(--nv-space-1) var(--nv-space-2);
 }
 
 /* A row's name opens its statement from the keyboard too; the row's own click is the pointer's shortcut. */
@@ -1190,31 +1341,48 @@
   flex: none;
 }
 
-/* On a phone a row without a box loses the empty column, and « Marquer payé » takes its own line, full width. */
+/* On a phone the amount stays on the name's line; what follows (facts, state, « Marquer payé ») takes the whole width. */
 @media (max-width: 640px) {
-  .py-member:has(> span.rp-review__pick) {
-    grid-template-columns: minmax(0, 1fr);
-    padding-left: var(--nv-space-4);
+  .py-rows .py-member {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--nv-space-2);
+  }
+  .py-rows .py-member[data-nopick='true'],
+  .py-rows .py-member:has(> span.rp-review__pick) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .py-member > span.rp-review__pick {
     display: none;
   }
-  .py-member:has(> span.rp-review__pick) .rp-review__side,
-  .py-member[data-nopick='true'] .rp-review__side {
-    grid-column: 1;
-  }
+  .py-member .py-member__main,
   .py-member .rp-review__side {
-    flex-wrap: wrap;
+    display: contents;
+  }
+  .py-member .py-member__who {
+    min-height: 32px;
+  }
+  /* His facts already say it (« part d'équipe »), and his avatar wears the laurels. */
+  .py-member .py-member__role {
+    display: none;
   }
   .py-member .py-member__amount {
-    align-items: flex-start;
+    grid-row: 1;
+    grid-column: -2;
+  }
+  .py-member :is(.py-member__line, .py-member__locked, .py-chips, .rp-review__side > .nv-btn) {
+    grid-column: 2 / -1;
+  }
+  .py-member[data-nopick='true']
+    :is(.py-member__line, .py-member__locked, .py-chips, .rp-review__side > .nv-btn),
+  .py-member:has(> span.rp-review__pick)
+    :is(.py-member__line, .py-member__locked, .py-chips, .rp-review__side > .nv-btn) {
+    grid-column: 1 / -1;
+  }
+  .py-member .py-chips {
+    justify-content: flex-start;
   }
   .py-member .rp-review__side > .nv-btn {
-    flex: 1 1 100%;
     justify-content: center;
-  }
-  .py-member[data-nopick='true'] {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -51,10 +51,7 @@
   padding: var(--nv-space-2) var(--nv-space-1) 0 var(--nv-space-3);
 }
 .hi-head__title {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  font-weight: 600;
+  color: var(--nv-ink);
 }
 .hi-head__title span {
   color: var(--nv-ink-muted);
@@ -113,7 +110,7 @@
   display: grid;
   justify-items: start;
   gap: var(--nv-space-1);
-  padding: var(--nv-space-6);
+  padding: var(--nv-plate-pad);
 }
 @media (min-width: 900px) {
   .hi-detail .hi-detail__back {
@@ -127,10 +124,6 @@
   gap: var(--nv-space-2);
 }
 .hi-detail__title {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
   text-wrap: balance;
 }
 .hi-detail__who,
@@ -161,9 +154,6 @@
 }
 @media (max-width: 899px) {
   /* The alert is read in place of the list, and the list alone until one is picked. */
-  .hi-detail {
-    padding: var(--nv-space-4);
-  }
   .hi-detail__acts {
     display: grid;
     width: 100%;

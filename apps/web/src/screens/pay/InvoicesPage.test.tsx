@@ -229,7 +229,8 @@ describe('Paie › Factures', () => {
     await waitFor(() => {
       expect(screen.getByRole('group', { name: 'Quinzaine' }).textContent).toContain('16 – 31 octobre 2026');
     });
-    const documents = panelOf('Documents de la quinzaine');
+    // What is already above is not listed twice.
+    const documents = panelOf('Les autres documents de la quinzaine');
     await waitFor(() => rowIn(documents, THEO_CREDIT.number));
     expect(reads).toContain(`?period=${OCT2}`);
     const credit = rowIn(documents, THEO_CREDIT.number);

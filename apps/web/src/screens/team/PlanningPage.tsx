@@ -1011,7 +1011,13 @@ function Grid({
             role="row"
           >
             <span className="sc-grid__account" role="rowheader">
-              <Avatar kind="creator" name={row.account.creatorName} tint={null} size={32} />
+              <Avatar
+                className="sc-grid__face"
+                kind="creator"
+                name={row.account.creatorName}
+                tint={null}
+                size={32}
+              />
               <span className="sc-grid__names">
                 <span className="sc-grid__creator">{row.account.creatorName}</span>
                 {/* « @nora »: the handle reads as the account, « sur Reveal » only cut it (GES-22). */}
@@ -1262,7 +1268,7 @@ function Cell({
         node: (
           <span className="cal-alone" role="img" aria-label={`${hours}, Lyah seule`}>
             Lyah
-            <span className="cal-hours nv-num">{hours}</span>
+            <span className="cal-hours sc-track__hours nv-num">{hours}</span>
           </span>
         ),
       });
