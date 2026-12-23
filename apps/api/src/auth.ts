@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+// Better Auth 1.7.16 moved its adapter type to @better-auth/core; naming it here lets TypeScript write createAuth's inferred type.
+import type {} from '@better-auth/core/db/adapter';
 import { passkey } from '@better-auth/passkey';
 import {
   AuditEntryIdSchema,
