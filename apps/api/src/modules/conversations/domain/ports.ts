@@ -930,7 +930,11 @@ export interface ComposeInput {
    * Her short silence (Charles 23/12/2026): when her last one for him began, and whether this answer is her first word
    * since one ended. Absent, none was ever kept.
    */
-  readonly shortSilence?: { readonly lastSince: Date | null; readonly backFrom: boolean };
+  readonly shortSilence?: {
+    readonly lastSince: Date | null;
+    readonly backFrom: boolean;
+    readonly holding?: true;
+  };
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
   readonly fanId: FanId;
@@ -1156,6 +1160,8 @@ export type ComposeResult =
        * `deferredRespondAt`, otherwise nothing comes back.
        */
       readonly retryAt?: Date;
+      /** Her short silence still holds (Charles 23/12/2026): the brain read nothing that ends it, his message waits. */
+      readonly silenceHolds?: true;
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];

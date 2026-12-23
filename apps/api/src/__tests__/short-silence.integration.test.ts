@@ -187,7 +187,15 @@ describe('conversation.respond in her short silence (Charles 23/12/2026)', () =>
   const respond = (conversationId: ConversationId) =>
     conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, NO_LOG);
 
-  it('keeps his next message waiting until her silence ends, without calling the AI', async () => {
+  const stillSilent: ComposeResult = {
+    kind: 'held',
+    reason: 'no_reply',
+    detail: ['short_silence'],
+    costUsd: 0,
+    silenceHolds: true,
+  };
+
+  it('keeps his next message waiting until her silence ends, the brain alone reading it', async () => {
     const conversationId = await fanWrites('ss-hold');
     composer.results.push(vexed());
     await respond(conversationId);
@@ -197,8 +205,10 @@ describe('conversation.respond in her short silence (Charles 23/12/2026)', () =>
 
     clock.advance(10 * MINUTE_MS);
     await fanWrites('ss-hold', 'Allô ?');
+    composer.results.push(stillSilent);
     await respond(conversationId);
-    expect(composer.inputs).toHaveLength(1);
+    expect(composer.inputs.at(-1)?.shortSilence).toMatchObject({ holding: true });
+    expect(await drafts(conversationId)).toHaveLength(1);
     const [job] = await respondJobs(conversationId);
     expect(job?.run_at.toISOString()).toBe(until.toISOString());
     expect((await events(conversationId)).at(-1)).toMatchObject({
@@ -227,6 +237,22 @@ describe('conversation.respond in her short silence (Charles 23/12/2026)', () =>
       composer.results.push(answer);
       await respond(conversationId);
       expect(await drafts(conversationId)).toHaveLength(2);
+      // Code read the end itself: the brain was not asked to hold her silence.
+      expect(composer.inputs.at(-1)?.shortSilence?.holding).toBeUndefined();
     }
+  });
+
+  it('ends when the brain reads distress that no word gives away (Sécurité 23/12/2026)', async () => {
+    const conversationId = await fanWrites('ss-brain');
+    composer.results.push(vexed());
+    await respond(conversationId);
+    clock.advance(10 * MINUTE_MS);
+    // No word of the code's reading here: the brain read it, and the composer answers the normal turn.
+    await fanWrites('ss-brain', 'Personne me regretterait de toute façon');
+    composer.results.push(answer);
+    await respond(conversationId);
+    expect(composer.inputs.at(-1)?.shortSilence).toMatchObject({ holding: true });
+    expect(await drafts(conversationId)).toHaveLength(2);
+    expect((await events(conversationId)).filter((event) => event.type === 'reply_deferred')).toHaveLength(1);
   });
 });

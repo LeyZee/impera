@@ -701,6 +701,30 @@ describe('createDraftComposer', () => {
         true,
       );
     });
+
+    it('while it holds, the brain alone reads him: she writes nothing unless it reads a risk (Sécurité 23/12/2026)', async () => {
+      const holding = {
+        lastSince: new Date(INPUT.now.getTime() - hours(1)),
+        backFrom: false,
+        holding: true,
+      } as const;
+      const quiet = composer({ brief: insult }, undefined, undefined, silent);
+      expect(await quiet.draftComposer.compose({ ...INPUT, shortSilence: holding })).toMatchObject({
+        kind: 'held',
+        silenceHolds: true,
+      });
+      expect(quiet.seen.voiceInputs ?? []).toHaveLength(0);
+
+      const dark = composer(
+        { brief: { ...BRIEF, intent: 'complaint', risks: ['distress'] } },
+        undefined,
+        undefined,
+        silent,
+      );
+      const result = await dark.draftComposer.compose({ ...INPUT, shortSilence: holding });
+      expect(result).not.toHaveProperty('silenceHolds');
+      expect(result.care?.signs.length ?? 0).toBeGreaterThan(0);
+    });
   });
 
   it('keeps a broke fan who already paid warm with words only, a fan who never paid as before (passe 11a, Charles 21/11)', async () => {

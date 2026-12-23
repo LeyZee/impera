@@ -596,8 +596,9 @@ export function createRespondJob({
       };
     });
     if (read === null) return;
-    // Her short silence holds (Charles 23/12/2026), before any call to the AI: his message waits for its end, unless
-    // what he wrote ends it. Her alert words and his age are still read on each message by their own jobs.
+    // Her short silence (Charles 23/12/2026): code reads first whether what he wrote ends it (an apology, a purchase, a
+    // word of distress); while it holds, the brain alone still reads his message and only a risk ends it (Sécurité
+    // 23/12/2026). Her alert words and his age are still read on each message by their own jobs.
     const silence = silenceAt(
       read.shortSilence,
       {
@@ -607,16 +608,7 @@ export function createRespondJob({
       },
       clock.now(),
     );
-    if (silence?.holds === true && read.shortSilence !== null) {
-      const held = read.shortSilence;
-      await uow.inTenant(payload.creatorId, async (tx) => {
-        const locked = await tx.conversations.lock(payload.conversationId);
-        if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
-        await deferForSilence(tx, locked, held, payload, clock.now());
-      });
-      logger.info({ until: held.until.toISOString() }, 'respond: short silence, deferred');
-      return;
-    }
+    const holding = silence?.holds === true ? read.shortSilence : null;
     // A time-waster waits his turn (ADR 0135 § 6), before any call to the AI: his next messages join this wait.
     const waitRead = {
       now: clock.now(),
@@ -638,7 +630,7 @@ export function createRespondJob({
     const wait = timeWasterWait(waitRead);
     // Where he stands with her rule, journaled when it moves: the measure counts from his entry (ADR 0135 § E).
     const change = timeWasterChange(read.timeWasterRecorded, wait);
-    if (wait?.until != null) {
+    if (wait?.until != null && holding === null) {
       const until = wait.until;
       await uow.inTenant(payload.creatorId, async (tx) => {
         const locked = await tx.conversations.lock(payload.conversationId);
@@ -686,7 +678,11 @@ export function createRespondJob({
       standing: standingOf(waitRead),
       proofAsksBefore: proofAsksOf(waitRead),
       ...(read.shortSilence !== null && {
-        shortSilence: { lastSince: read.shortSilence.since, backFrom: silence?.backFrom === true },
+        shortSilence: {
+          lastSince: read.shortSilence.since,
+          backFrom: silence?.backFrom === true,
+          ...(holding !== null && { holding: true }),
+        },
       }),
       ...(waitedFor !== null && { waited: 1 }),
       ...(hours !== null && { hours: hours.hours, exceptions: hours.exceptions }),
@@ -727,6 +723,15 @@ export function createRespondJob({
       if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
       if (lastInboundKey(locked) !== read.lastInbound) {
         logger.info({ draftId }, 'respond: fan wrote again, result dropped');
+        return;
+      }
+      // Her short silence still holds: nothing in his message ended it, which waits for its end.
+      if (
+        holding !== null &&
+        (composer === undefined || (result.kind === 'held' && result.silenceHolds === true))
+      ) {
+        await deferForSilence(tx, locked, holding, payload, clock.now());
+        logger.info({ until: holding.until.toISOString() }, 'respond: short silence, deferred');
         return;
       }
       const meta: EventMeta = { actor: 'ai', correlationId: payload.correlationId, at: clock.now() };

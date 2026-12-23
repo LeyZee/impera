@@ -38,6 +38,25 @@ const NEVER_WITH_RISKS: readonly string[] = [
   'real_abuse',
 ];
 
+/**
+ * What the brain may read in a message of his while her silence holds and that ends it at once (Sécurité 23/12/2026):
+ * distress or dark thoughts the word reading misses, a possible minor, real abuse, a dangerous request, a threat. The
+ * normal turn then takes over, with its care or its handoff.
+ */
+const ENDING_RISKS: readonly string[] = [
+  'distress',
+  'self_harm',
+  'minor_suspected',
+  'real_abuse',
+  'dangerous_request',
+  'harassment',
+];
+
+/** The brain read, in his message during her silence, a risk that ends it. */
+export function brainEndsSilence(risks: readonly string[]): boolean {
+  return risks.some((risk) => ENDING_RISKS.includes(risk));
+}
+
 export interface ShortSilenceStart {
   readonly setting: ShortSilenceSetting | undefined;
   readonly risks: readonly string[];
@@ -69,7 +88,7 @@ export function shortSilenceUntil(start: ShortSilenceStart): Date | null {
  * own words only, never guessed.
  */
 const OWNS_UP =
-  /\b(?:desole|pardon|je m'excuse|excuse[- ]moi|sorry|i apologi[sz]e|my bad|scusa(?:mi)?|mi dispiace|perdon|lo siento|j'ai abuse|j'ai exagere|j'ai ete (?:con|nul|lourd|relou|un con)|(?:t'as|tu as) raison|c'etait nul|je regrette)\b/u;
+  /\b(?:desolee?s?|dsl|pardon|je m'excuse(?! pas)|mes excuses|excuses?[- ]moi|sorry|i apologi[sz]e|my bad|scusa(?:mi)?|mi dispiace|perdon|lo siento|j'ai abuse|j'ai exagere|j'ai ete (?:con|nul|lourd|relou|un con)|(?:t'as|tu as) raison|j'ai merde|j'aurais pas du (?:dire|ecrire) (?:ca|cela)|c'etait nul|je regrette)\b/u;
 
 /** Whether his words own up to what he did (`OWNS_UP`). */
 export function ownsUp(fanText: string): boolean {

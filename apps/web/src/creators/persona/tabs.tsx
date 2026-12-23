@@ -160,7 +160,7 @@ export function AgentBehaviorTab({
       <Field
         label="Silence court"
         id={`${id}-ss`}
-        hint="Quand il la rabaisse ou se moque d’elle, elle dit une fois que ça l’a vexée, puis ne répond plus pendant ce temps. Une excuse ou un achat y met fin. Vide : éteint."
+        hint="Quand il la rabaisse ou se moque d’elle, elle dit une fois que ça l’a vexée, puis ne répond plus pendant ce temps. Une excuse, un achat ou un signe de détresse y met fin."
         path="behavior.short_silence_hours"
       >
         <NumberInput
@@ -177,7 +177,7 @@ export function AgentBehaviorTab({
       <Field
         label="Au plus un silence court tous les"
         id={`${id}-ssg`}
-        hint="Temps minimum entre deux silences pour un même fan. Vide : éteint."
+        hint="Temps minimum entre deux silences pour un même fan. Il faut remplir les deux : si l’un est vide, elle ne se tait jamais."
         path="behavior.short_silence_gap_hours"
       >
         <NumberInput

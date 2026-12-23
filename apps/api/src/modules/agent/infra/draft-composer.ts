@@ -84,6 +84,7 @@ import {
 } from '../domain/script-run';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
+import { brainEndsSilence } from '../domain/short-silence';
 import { fanSignsOf } from '../domain/signs';
 import { spenderRegisterOf } from '../domain/spender-register';
 import type { FanStanding } from '../domain/standing';
@@ -165,9 +166,14 @@ export interface AgentComposeInput {
   readonly proofAsksBefore?: number;
   /**
    * Her short silence (Charles 23/12/2026), read by `conversations`: when her last one for him began, and whether this
-   * answer is her first word since one ended. Absent, none was ever kept.
+   * answer is her first word since one ended. Absent, none was ever kept. `holding`: it still holds at this message,
+   * so the brain alone reads him (Sécurité 23/12/2026), and the voice writes nothing unless a risk ends it.
    */
-  readonly shortSilence?: { readonly lastSince: Date | null; readonly backFrom: boolean };
+  readonly shortSilence?: {
+    readonly lastSince: Date | null;
+    readonly backFrom: boolean;
+    readonly holding?: true;
+  };
   readonly creatorId: string;
   readonly conversationId: string;
   readonly fanId: string;
@@ -379,6 +385,8 @@ type AgentComposeResult = (
        * again at that time.
        */
       readonly retryAt?: Date;
+      /** Her short silence still holds: the brain read nothing that ends it, his message waits for its end. */
+      readonly silenceHolds?: true;
     }
 ) & {
   readonly desire?: ScoredDesire;
@@ -1639,6 +1647,16 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const scripts = await scriptsInput(deps, input);
       const waited = (input.waited ?? 0) >= 1;
       const timeZone = await deps.timeZoneOf(input.creatorId);
+      // Her short silence holds (Charles 23/12/2026): the brain still reads each message of his, and a risk that needs
+      // care or a human ends it at once (Sécurité 23/12/2026). Without the brain's reading, his words were read by code
+      // before this call, and the silence keeps.
+      const silence = { held: false };
+      const holdsSilence = (brief: Brief | undefined): boolean => {
+        if (input.shortSilence?.holding !== true || careForced) return false;
+        if (brief === undefined) return true;
+        const kind = holdDecision(brief, waited).kind;
+        return !brainEndsSilence(brief.risks) && kind !== 'handoff' && kind !== 'care';
+      };
       const composed = await composeTurn(deps.gateway, withHer.persona, {
         history,
         keptLanguage,
@@ -1708,6 +1726,10 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         // An alert of hers that pauses the agent stops the voice too: a human answers him.
         care: (brief) => careForced || (brief !== undefined && holdDecision(brief, waited).kind === 'care'),
         skipVoice: (brief) => {
+          if (holdsSilence(brief)) {
+            silence.held = true;
+            return true;
+          }
           if (brief === undefined) return !careForced;
           const kind = holdDecision(brief, waited).kind;
           if (kind === 'handoff') return true;
@@ -1742,6 +1764,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           hasBought: input.fan.spentMinor > 0 || paidStepOf(input.scriptRun),
         },
       });
+      if (silence.held)
+        return {
+          kind: 'held',
+          reason: 'no_reply',
+          detail: ['short_silence'],
+          costUsd: composed.costUsd,
+          silenceHolds: true,
+        };
       await keepLanguage(deps.limits, input, composed.language);
       await liftMoneyFreeze(deps.limits, input, stop.flags, composed.brief);
       const fired = firedWith(coded, composed.brief, asked, settings, chatter);

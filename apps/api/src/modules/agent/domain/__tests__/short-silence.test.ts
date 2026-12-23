@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ownsUp, shortSilenceUntil, silenceEnd } from '../short-silence';
+import { brainEndsSilence, ownsUp, shortSilenceUntil, silenceEnd } from '../short-silence';
 
 // Invented settings: the agency's own are entered in her sheet, never written here.
 const SETTING = { hours: 5, gapHours: 31 };
@@ -74,5 +74,28 @@ describe('ownsUp', () => {
     expect(ownsUp('pardon, t’as raison')).toBe(true);
     expect(ownsUp('Désolé pour tout à l’heure')).toBe(true);
     expect(ownsUp('tu boudes ?')).toBe(false);
+  });
+
+  it('reads the short and the plain ways he says sorry (Sécurité 23/12/2026)', () => {
+    for (const text of [
+      'dsl',
+      'Désolée',
+      'mes excuses',
+      'excuses moi',
+      'j’ai merdé',
+      'j’aurais pas dû dire ça',
+    ]) {
+      expect(ownsUp(text), text).toBe(true);
+    }
+    expect(ownsUp('je m’excuse pas, c’est vrai')).toBe(false);
+  });
+});
+
+describe('brainEndsSilence', () => {
+  it('ends on a risk that needs care or a human, never on his insult alone', () => {
+    expect(brainEndsSilence(['insult'])).toBe(false);
+    expect(brainEndsSilence(['insult', 'distress'])).toBe(true);
+    expect(brainEndsSilence(['self_harm'])).toBe(true);
+    expect(brainEndsSilence(['harassment'])).toBe(true);
   });
 });
