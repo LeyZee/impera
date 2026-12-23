@@ -1,6 +1,5 @@
 import type {
   AgencyPeriod,
-  FanHolder,
   FanListFilter,
   FanListItem,
   FanListPage,
@@ -78,16 +77,6 @@ export function shownStates(states: readonly FanListState[]): {
     (a, b) => Number(STATE_WORDS[a].tone !== 'bad') - Number(STATE_WORDS[b].tone !== 'bad'),
   );
   return { shown: ordered.slice(0, 2), more: Math.max(0, ordered.length - 2) };
-}
-
-export function holderLine(item: Pick<FanListItem, 'holder' | 'holderName'>): string {
-  const words: Readonly<Record<FanHolder, string>> = {
-    agent: 'Lyah',
-    copilot: 'Copilote',
-    human: item.holderName ?? 'Un humain',
-    none: '—',
-  };
-  return words[item.holder];
 }
 
 const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });

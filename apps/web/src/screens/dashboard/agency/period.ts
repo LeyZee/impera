@@ -294,15 +294,8 @@ export function registerDays(
 }
 
 /**
- * Whether an insight sentence (the slot that brings in the most, the concentration, the share of new payers) may be
- * written for the period (ADR 0092 § 5): enough sales and enough days of register, or no conclusion at all.
- */
-export const canConclude = (
-  insights: Pick<AgencyInsights, 'from' | 'to' | 'registerSince' | 'span' | 'totals'>,
-): boolean => conclusionWait(insights) === null;
-
-/**
- * Why no conclusion is drawn yet, as the screen writes it, or null when one may be: a register too young first (it is
+ * Why no insight sentence (the slot that brings in the most, the concentration, the share of new payers) is written
+ * for the period yet, as the screen says it, or null when one may be (ADR 0092 § 5): a register too young first (it is
  * also why the sales are few), then too few sales.
  */
 export function conclusionWait(
