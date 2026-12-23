@@ -10,13 +10,14 @@ import { salesHeld } from '../domain/frozen-sales';
 import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
-import { asksAboutHer } from '../domain/pace';
+import { asksAboutHer, mayAskHer } from '../domain/pace';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
 import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
+import { isOrdinaryTurn } from '../domain/voice-leads';
 
 import { askBrain, type BrainTurn } from './compose-brain';
 import { decideTurn, type DecidedTurn } from './compose-decision';
@@ -124,11 +125,30 @@ export async function composeTurn(
     turn: input.history.length,
   });
   const bubbleChars = persona.guardSettings.bubbleCharsTarget;
+  // An ordinary turn is hers (`VOICE_LEADS`): nothing the code leads, or she follows the brief as before.
+  const speaksFreely =
+    input.voiceLeads === true &&
+    isOrdinaryTurn({
+      brief,
+      voiceBrief: decided.voiceBrief,
+      led:
+        ledByCode(decided) ||
+        openAccounts.length > 0 ||
+        slowsByRule ||
+        input.timeWaster !== undefined ||
+        input.herDayEnds === true,
+      hasMedia: input.media.length > 0,
+    });
+  // A detail of her life only when he may be asking for one: offered every turn, she placed one every turn.
+  const { selfDisclosure, ...briefWithout } = decided.voiceBrief;
+  const voiceBrief =
+    selfDisclosure !== undefined && mayAskHer(input.fanText) ? decided.voiceBrief : briefWithout;
   const voiceInput: VoiceInput = voiceTraced(
     {
       ...prepared.base,
       language: prepared.voiceLanguage,
-      brief: decided.voiceBrief,
+      brief: voiceBrief,
+      ...(speaksFreely && { speaksFreely }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
@@ -205,6 +225,35 @@ export async function composeTurn(
     }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
+}
+
+/** Whether anything decided by code leads her answer on this turn: then her brief is followed as it is written. */
+function ledByCode(decided: DecidedTurn): boolean {
+  const { sexting } = decided;
+  return (
+    decided.care ||
+    decided.trap.isTrap ||
+    decided.customOrder !== undefined ||
+    decided.objectionReply !== undefined ||
+    decided.scriptStep !== undefined ||
+    decided.waitingStep !== undefined ||
+    decided.saleTrouble !== undefined ||
+    decided.offerRefused !== undefined ||
+    decided.meeting !== undefined ||
+    decided.fantasy !== undefined ||
+    decided.doubt !== null ||
+    decided.teases !== null ||
+    decided.farewell !== null ||
+    decided.opening.notch !== null ||
+    decided.asking ||
+    decided.complaint ||
+    decided.moreTonight ||
+    sexting.register !== null ||
+    sexting.running !== null ||
+    sexting.sexualTurn ||
+    sexting.inAction ||
+    sexting.inPlay
+  );
 }
 
 /** His media carry a safety flag: a human takes over, nothing was written and nothing was called. */
