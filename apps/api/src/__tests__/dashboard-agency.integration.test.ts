@@ -234,16 +234,7 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     // One fan, who bought ten days ago too: paying, not new; what he spent less the refund of his sale.
     expect(result.fans).toMatchObject({ paying: 1, newPaying: 0, averagePerPayingMinor: 6000 });
     expect(result.refundsWithoutSale).toBe(1);
-    // The refunds one by one (ADR 0092 § 4): the sale's seller, the days since it, none for a sale out of the register.
-    expect(
-      result.refundList
-        .map((one) => [one.creatorId, one.kind, one.amountMinor, one.seller, one.delayDays])
-        .sort((a, b) => Number(a[2]) - Number(b[2])),
-    ).toEqual([
-      [creatorId, 'ppv', 600, { kind: 'member', memberId: theo, name: 'Théo' }, 0],
-      [creatorId, 'ppv', 900, { kind: 'member', memberId: theo, name: 'Théo' }, null],
-    ]);
-    // Those that arrived today, by their own day, with the parts they take back (ADR 0092, 22/12/2026).
+    // The refunds that arrived today, by their own day, with the parts they take back (ADR 0092, 22/12/2026).
     expect(
       result.refundsArrived
         .map((one) => [one.amountMinor, one.agencyMinor, one.creatorMinor, one.saleDay === result.from])
@@ -252,9 +243,15 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
       [600, 150, 250, true],
       [900, 225, 375, false],
     ]);
-    expect(result.refundsArrived.filter((one) => one.saleDay === null).map((one) => one.amountMinor)).toEqual(
-      [900],
-    );
+    // Each with its sale's seller; no day for a sale out of the register.
+    expect(
+      result.refundsArrived
+        .map((one) => [one.creatorId, one.kind, one.amountMinor, one.seller, one.saleDay === null])
+        .sort((a, b) => Number(a[2]) - Number(b[2])),
+    ).toEqual([
+      [creatorId, 'ppv', 600, { kind: 'member', memberId: theo, name: 'Théo' }, false],
+      [creatorId, 'ppv', 900, { kind: 'member', memberId: theo, name: 'Théo' }, true],
+    ]);
     // Nothing in the photo of the statistics yet: no subscriber figure, never a zero (ADR 0081).
     expect(result.subscribers).toBeNull();
     // Never the fan: neither his id at the platform nor anything of his.
