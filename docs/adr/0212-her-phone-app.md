@@ -1,4 +1,4 @@
-# 0211. L'appli de la modèle au téléphone : quatre pages et « + », une chose à la fois
+# 0212. L'appli de la modèle au téléphone : quatre pages et « + », une chose à la fois
 
 Statut : accepted (« Ok maquette, code-la », Charles, 24/12/2026, 23 h 19 heure de Paris ; numéro provisoire, à confirmer à la fusion)
 Date : 2026-12-24

@@ -741,7 +741,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Source de publications | `PublicationsSource` | Ce qu'un réseau donne à Diffusion : ses publications d'une semaine pour une créatrice, déjà dans la forme commune. Branchée par le composition root ; aujourd'hui seul le canal Telegram en a une (ADR 0181). |
 | Semaine (créatrice) | `/semaine`, `AgendaPage` | La section de la créatrice (ex Agenda, navigation validée le 06/12) : ce qu'on attend d'elle, jour par jour, et ses dispos. « Semaine » ne désigne que cette liste de ce qu'une créatrice doit tourner et faire ; « Planning » ne désigne que les shifts. `/agenda` y mène. |
 | Gains (créatrice) | `/chiffres`, `CreatorSalesPage`, au téléphone `HerGains` | La section de la créatrice (ex Chiffres depuis le 24/12, ex Ventes) : ses gains et ses fans. `/ventes` y mène. |
-| « + » (créatrice, téléphone) | `HerDrop` | Le bouton au milieu de sa barre : ce que l'agence attend et de quoi envoyer autre chose, par-dessus la page où elle est (ADR 0211). |
+| « + » (créatrice, téléphone) | `HerDrop` | Le bouton au milieu de sa barre : ce que l'agence attend et de quoi envoyer autre chose, par-dessus la page où elle est (ADR 0212). |
 | Mes contenus (créatrice, téléphone) | `HerContents` | Dans Moi : ce qui est en route, publié, et son coffre. Contenu sur ordinateur. |
 | Coût (Lyah) | `/lyah/cout`, `AiUsagePage` | Ce que coûte l'IA, en direct, et quand recharger ses crédits (ADR 0091) ; ex Réglages › Consommation IA, qui se lit et ne se règle pas. Le propriétaire seul. |
 | Plan de publication | `post_plan` | Les publications et les Mass DM de la semaine qu'a préparés le code, acceptés d'un geste ou modifiés un par un par l'agence (ADR 0044). |

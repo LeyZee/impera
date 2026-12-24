@@ -86,7 +86,7 @@ Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Ja
 
 ### L'appli de la modèle au téléphone
 
-Sous 820 px, son espace a ses propres écrans (`apps/web/src/her-phone/`, ADR 0211), sur les mêmes couleurs, textes et icônes. Ce qui lui est propre, et à elle seule (`:root[data-app='creator']`) :
+Sous 820 px, son espace a ses propres écrans (`apps/web/src/her-phone/`, ADR 0212), sur les mêmes couleurs, textes et icônes. Ce qui lui est propre, et à elle seule (`:root[data-app='creator']`) :
 
 - **Arrondis** : cartes 20 px, boutons en pilule, feuilles 28 px en haut, carré d'une icône 12 px.
 - **Une page** : un titre, une chose allumée. Ce qu'on fait est une carte, ce qu'on lit est une ligne (`Row`), avec sa flèche seulement si elle ouvre quelque chose.
