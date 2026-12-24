@@ -102,8 +102,6 @@ const cut = (n: number, creator: number, verdict: 'right' | null) => ({
 });
 /** Her cuts by code (`GET /v1/lyah/cuts`, ADR 0193 § 2); none by default. */
 let byCode: unknown[];
-/** The cuts themselves, of the same read. */
-let cuts: unknown[];
 
 beforeEach(() => {
   asked = [];
