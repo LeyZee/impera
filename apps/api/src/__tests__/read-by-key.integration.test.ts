@@ -1,0 +1,359 @@
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  FanIdSchema,
+  MessageIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+} from '@impera/contracts';
+import { eq, schema, sql } from '@impera/db';
+import { createTestDb, type TestDb } from '@impera/db/testing';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { z } from 'zod';
+
+import { createOwner } from '../auth';
+import { createApp, type App } from '../composition-root';
+import { createLogger } from '../logger';
+import { revealSalesFeed } from '../modules/connectors';
+import { buildServer, type Server } from '../server';
+
+import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY, type FakeCrm } from './fake-reveal/crm';
+import type { FakeExportMessage } from './fake-reveal/crm-conversations';
+import { fixedComposer } from './support/composer';
+import { testConfig } from './support/config';
+import { LogSink } from './support/log-sink';
+import { activateDemoPersona } from './support/persona';
+import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+
+const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
+const MODEL = 'model_test_01';
+const MINUTE = 60_000;
+/** The session died here: its last poll. */
+const LAST_POLL = new Date('2026-12-01T18:00:00.000Z');
+
+/**
+ * Her conversations read with the agency key while the session is expired (ADR 0050, avenant du 24/12/2026 au soir),
+ * through the real job, tables and adapter, on FakeReveal. Everything is invented (ADR 0010).
+ */
+describe('reading by the agency key', () => {
+  let test: TestDb;
+  let app: App;
+  let server: Server;
+  let crm: FakeCrm;
+  let logger: ReturnType<typeof createLogger>;
+  let now = new Date(LAST_POLL.getTime() + 60 * MINUTE);
+  const sink = new LogSink();
+
+  let creatorId = newId(CreatorIdSchema);
+  let accountId = newId(PlatformAccountIdSchema);
+  let conversationId = newId(ConversationIdSchema);
+  /** What the session stored before it died, as the export gives it too. */
+  let known: FakeExportMessage[] = [];
+
+  const at = (minutes: number): string => new Date(LAST_POLL.getTime() + minutes * MINUTE).toISOString();
+  const fan = (id: string, minutes: number, content: string): FakeExportMessage => ({
+    id,
+    from: 'member',
+    content,
+    createdAt: at(minutes),
+  });
+
+  const run = (minutes = 0) => {
+    now = new Date(now.getTime() + minutes * MINUTE);
+    return app.modules.connectors.jobs.readByKey(
+      { creatorId, platformAccountId: accountId, correlationId: 'test' },
+      logger,
+    );
+  };
+  const atReveal = (messages: readonly FakeExportMessage[], id = 'conv_1', memberId = 'fan_1') => {
+    crm.conversations.set({ id, modelId: MODEL, memberId, messages });
+  };
+  const stored = () =>
+    test.admin.db
+      .select()
+      .from(schema.messages)
+      .where(eq(schema.messages.platformAccountId, accountId))
+      .orderBy(schema.messages.platformCreatedAt);
+  const ids = async () => (await stored()).map((message) => message.platformMessageId);
+  const accountRow = async () => {
+    const [row] = await test.admin.db
+      .select()
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.id, accountId));
+    if (row === undefined) throw new Error('no account');
+    return row;
+  };
+  const jobs = async (task: string) => {
+    const result = await test.admin.db.execute(
+      sql`select key from graphile_worker.jobs where task_identifier = ${task}`,
+    );
+    return z.array(z.object({ key: z.string().nullable() })).parse(result.rows);
+  };
+
+  beforeAll(async () => {
+    test = await createTestDb(inject('pgSuperuserUrl'));
+    crm = createFakeCrm();
+    const config = testConfig({
+      LOG_LEVEL: 'trace',
+      DATABASE_URL: test.appUrl,
+      DATABASE_SERVICE_URL: test.serviceUrl,
+      CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
+    });
+    logger = createLogger(config, sink);
+    app = await createApp(config, logger, {
+      composer: fixedComposer,
+      salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
+      connectorsClock: () => now,
+    });
+    server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
+    await createOwner(app.auth, app.db.db, OWNER);
+    const connected = await server.inject({
+      method: 'PUT',
+      url: '/v1/settings/sales-feeds/reveal/key',
+      headers: { cookie: await signIn(server, OWNER.email, OWNER.password), origin: DASHBOARD_ORIGIN },
+      payload: { key: FAKE_CRM_KEY },
+    });
+    expect(connected.statusCode, connected.body).toBe(200);
+  });
+
+  afterAll(async () => {
+    await server.close();
+    await app.shutdown();
+    await crm.app.close();
+    await test.close();
+  });
+
+  /** A new creator for each test: an account whose session expired, four messages it had stored, her model linked. */
+  beforeEach(async () => {
+    now = new Date(LAST_POLL.getTime() + 60 * MINUTE);
+    crm.conversations.clear();
+    creatorId = newId(CreatorIdSchema);
+    accountId = newId(PlatformAccountIdSchema);
+    conversationId = newId(ConversationIdSchema);
+    const fanId = newId(FanIdSchema);
+    const { db } = test.admin;
+    await db.execute(sql`delete from sales_feed_models`);
+    await db.execute(sql`update platform_accounts set session_owner = null`);
+    await db.execute(sql`delete from graphile_worker._private_jobs`);
+    await db
+      .insert(schema.creators)
+      .values({ id: creatorId, nameKey: creatorId, displayName: 'Nora', timezone: 'Europe/Paris' });
+    await db.insert(schema.platformAccounts).values({
+      id: accountId,
+      creatorId,
+      platform: 'reveal',
+      handle: `nora_${accountId}`,
+      sessionState: 'expired',
+      sessionOwner: MODEL,
+      lastPollAt: LAST_POLL,
+      firstPollAt: LAST_POLL,
+      arrivalSeen: { welcome: 'Bienvenue %NAME%', welcomeDelaySeconds: null, openers: ['Coucou toi'] },
+    });
+    await db
+      .insert(schema.salesFeedModels)
+      .values({ platform: 'reveal', platformModelId: MODEL, platformAccountId: accountId, creatorId });
+    await db.insert(schema.fans).values({
+      id: fanId,
+      creatorId,
+      platformAccountId: accountId,
+      platformFanId: 'fan_1',
+      displayName: 'Léo',
+    });
+    await db.insert(schema.conversations).values({
+      id: conversationId,
+      creatorId,
+      platformAccountId: accountId,
+      fanId,
+      platformConversationId: 'conv_1',
+      lastInboundAt: new Date(at(-5)),
+    });
+    known = [
+      fan('m_1', -30, 'Salut'),
+      { id: 'm_2', from: 'agencyMember', content: 'Coucou', createdAt: at(-25) },
+      fan('m_3', -20, 'Ça va ?'),
+      fan('m_4', -5, 'Tu fais quoi ?'),
+    ];
+    await db.insert(schema.messages).values(
+      known.map((message) => ({
+        id: newId(MessageIdSchema),
+        creatorId,
+        platformAccountId: accountId,
+        conversationId,
+        direction: message.from === 'member' ? ('inbound' as const) : ('outbound' as const),
+        author: message.from === 'member' ? ('fan' as const) : ('human' as const),
+        text: message.content,
+        platformMessageId: message.id,
+        platformCreatedAt: new Date(message.createdAt),
+        idempotencyKey: `seed:${accountId}:${message.id}`,
+      })),
+    );
+  });
+
+  it('reads on where the session stopped, once its messages are found under the same ids', async () => {
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    atReveal([fan('n_1', 50, 'Coucou toi')], 'conv_2', 'fan_2');
+    await run();
+
+    expect(await ids()).toEqual(['m_1', 'm_2', 'm_3', 'm_4', 'm_5', 'n_1']);
+    const account = await accountRow();
+    expect(account.keyReadProvedAt).toEqual(now);
+    expect(account.keyReadAt).toEqual(now);
+    // The session's own date does not move: its first poll starts again from there.
+    expect(account.lastPollAt).toEqual(LAST_POLL);
+    const fresh = await stored();
+    expect(fresh.at(-1)?.origin).toBe('hook');
+    expect(await jobs('conversation.respond')).toHaveLength(2);
+    expect(JSON.stringify(sink.lines)).not.toMatch(/note inventée|Tu es là/u);
+
+    // The same minute again: nothing twice, no conversation opened again.
+    const opened = crm.calls.length;
+    await run(1);
+    expect(await ids()).toHaveLength(6);
+    expect(crm.calls.slice(opened).map((call) => call.path)).toEqual(['/v1/export/conversations']);
+  });
+
+  it('stores nothing when the export knows the same messages under other ids', async () => {
+    atReveal([
+      ...known.map((message) => ({ ...message, id: `x_${message.id}` })),
+      fan('x_5', 40, 'Tu es là ?'),
+    ]);
+    await run();
+    expect(await ids()).toEqual(['m_1', 'm_2', 'm_3', 'm_4']);
+    expect((await accountRow()).keyReadProvedAt).toBeNull();
+    // Not asked again within the hour.
+    const calls = crm.calls.length;
+    await run(30);
+    expect(crm.calls).toHaveLength(calls);
+  });
+
+  it('stores nothing when the conversation is another fan’s', async () => {
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')], 'conv_1', 'fan_other');
+    await run();
+    expect(await ids()).toHaveLength(4);
+    expect((await accountRow()).keyReadProvedAt).toBeNull();
+  });
+
+  it('leaves out what was deleted or signed by nobody, and guesses no kind of media', async () => {
+    atReveal([
+      ...known,
+      { ...fan('m_5', 30, 'oups'), deletedAt: at(31) },
+      { id: 'm_6', from: 'unknown', content: '?', createdAt: at(32) },
+      {
+        id: 'm_7',
+        from: 'model',
+        content: 'Pour toi',
+        createdAt: at(33),
+        mediaIds: ['media_x'],
+        bundle: { price: 1234, isPaid: null, mediaIds: ['media_x'] },
+      },
+    ]);
+    await run();
+    expect(await ids()).toEqual(['m_1', 'm_2', 'm_3', 'm_4', 'm_7']);
+    const sold = (await stored()).at(-1);
+    expect(sold).toMatchObject({ author: 'human', priceMinor: 1234, isPaid: false });
+    expect(sold?.platformMedia).toEqual([
+      { ref: { platform: 'reveal', id: 'media_x' }, kind: 'unknown', isLocked: true },
+    ]);
+  });
+
+  it('stops for an hour when the key lacks the access, and leaves the sales key alone', async () => {
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    crm.withhold('export');
+    await run();
+    crm.restore();
+    const calls = crm.calls.length;
+    await run(30);
+    expect(crm.calls).toHaveLength(calls);
+    const [key] = await test.admin.db.select().from(schema.salesFeedCredentials);
+    expect(key?.state).toBe('connected');
+    await run(31);
+    expect(await ids()).toContain('m_5');
+  });
+
+  it('lets the session’s copy say the kind of a media the key did not know, once', async () => {
+    atReveal([...known, { ...fan('m_5', 40, 'Regarde'), mediaIds: ['media_y'] }]);
+    await run();
+    const kindOf = async () => (await stored()).at(-1)?.platformMedia;
+    const media = (kind: string) => [{ ref: { platform: 'reveal', id: 'media_y' }, kind, isLocked: false }];
+    expect(await kindOf()).toEqual(media('unknown'));
+    const again = (kind: 'image' | 'video') =>
+      app.modules.conversations.ingestMessage({
+        creatorId,
+        platformAccountId: accountId,
+        platformConversationId: 'conv_1',
+        platformFanId: 'fan_1',
+        fanDisplayName: 'Léo',
+        message: {
+          ref: { platform: 'reveal', id: 'm_5' },
+          conversationRef: { platform: 'reveal', id: 'conv_1' },
+          direction: 'inbound',
+          author: 'fan',
+          text: 'Regarde',
+          media: [{ ref: { platform: 'reveal', id: 'media_y' }, kind, isLocked: false }],
+          priceMinor: null,
+          currency: null,
+          isPaid: false,
+          createdAt: at(40),
+        },
+        catchUp: false,
+        correlationId: 'test',
+      });
+    await again('image');
+    expect(await kindOf()).toEqual(media('image'));
+    await again('video');
+    expect(await kindOf()).toEqual(media('image'));
+  });
+
+  it('writes a draft in Copilote while the key reads, and none once it no longer does', async () => {
+    await activateDemoPersona(app, creatorId);
+    const drafts = async () =>
+      (
+        await test.admin.db
+          .select()
+          .from(schema.drafts)
+          .where(eq(schema.drafts.conversationId, conversationId))
+      ).length;
+    const respond = () =>
+      app.modules.conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, logger);
+    const readAt = (value: Date | null) =>
+      test.admin.db
+        .update(schema.platformAccounts)
+        .set({ keyReadAt: value })
+        .where(eq(schema.platformAccounts.id, accountId));
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    now = new Date();
+    await run();
+    await readAt(new Date(Date.now() - 11 * MINUTE));
+    await respond();
+    expect(await drafts()).toBe(0);
+    await readAt(new Date());
+    await respond();
+    expect(await drafts()).toBe(1);
+  });
+
+  it('is asked each minute for an expired account only, and never for a creator who left', async () => {
+    await app.modules.connectors.jobs.dispatch(logger);
+    expect(await jobs('connector.read_by_key')).toEqual([{ key: `read_by_key:${accountId}` }]);
+
+    await test.admin.db.execute(sql`delete from graphile_worker._private_jobs`);
+    await test.admin.db
+      .update(schema.creators)
+      .set({ archivedAt: now })
+      .where(eq(schema.creators.id, creatorId));
+    await app.modules.connectors.jobs.dispatch(logger);
+    expect(await jobs('connector.read_by_key')).toEqual([]);
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    expect(await ids()).toHaveLength(4);
+  });
+
+  it('never reads a model that is not the one of her session', async () => {
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ sessionOwner: 'model_other' })
+      .where(eq(schema.platformAccounts.id, accountId));
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    expect(await ids()).toHaveLength(4);
+  });
+});

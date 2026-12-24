@@ -22,7 +22,7 @@ import type {
   JobLogger,
 } from '../domain/ports';
 import { readCameBack, type ReadHealth } from '../domain/read-health';
-import { isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
+import { CATCH_UP_AFTER_HOURS, isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
@@ -31,12 +31,6 @@ import type { ConnectorResolver } from './resolver';
 
 /** On the very first poll, how far back to read: recent fans get an answer, an old history is not replayed. */
 const FIRST_POLL_LOOKBACK_HOURS = 24;
-
-/**
- * A fan's message older than this when it is read is caught up, not answered (P2-02): after the PC slept, a whole
- * night of messages never sets off one model call per fan at once. A fresh message of his still starts the answer.
- */
-export const CATCH_UP_AFTER_HOURS = 6;
 
 const POLLABLE: readonly SessionState[] = ['valid', 'warning'];
 

@@ -118,7 +118,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.',
+        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne répond plus aux fans. Ouvrir le détail.',
       );
     });
     expect(pill.textContent).toBe('Reveal coupé');

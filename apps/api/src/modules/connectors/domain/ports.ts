@@ -196,6 +196,8 @@ interface SyncableAccount {
 export interface AccountJobs {
   enqueuePoll(account: ConnectorAccount, runAt: Date, correlationId: string): Promise<void>;
   enqueueReconcile(account: ConnectorAccount, correlationId: string): Promise<void>;
+  /** Its conversations read with the agency key; one already waiting is kept, never stacked. */
+  enqueueKeyRead(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** Her vault's sync on the account's queue (fiche vault-sync); a sync already waiting is kept, never stacked. */
   enqueueVaultSync(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** One conversation read by its id (recette du 16/11); the same one already waiting is kept, never stacked. */

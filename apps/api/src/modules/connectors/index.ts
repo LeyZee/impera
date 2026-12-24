@@ -24,6 +24,7 @@ import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
 import { createPollJob } from './application/poll';
+import { createReadByKeyJob } from './application/read-by-key';
 import {
   createAskConversationRead,
   createReadConversationJob,
@@ -65,6 +66,7 @@ import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
 import { createDrizzleConnectorReadsStore } from './infra/db/connector-reads-store';
 import { createDrizzleDailyStatsStore } from './infra/db/daily-stats-store';
 import { createInstagramAccountStore, resealInstagramSecrets } from './infra/db/instagram-accounts';
+import { createKeyReadContext, createKeyReadStore } from './infra/db/key-read-store';
 import { createDrizzleLinkHourStore } from './infra/db/link-hours-store';
 import { createLinkServiceKeyStore, resealLinkServiceKey } from './infra/db/link-service-key';
 import { createDrizzleMediaInsightStore } from './infra/db/media-insights-store';
@@ -103,6 +105,7 @@ import {
 import { revealSessionShape } from './infra/reveal/session';
 import { createRevealSalesFeed, isPlausibleRevealKey } from './infra/reveal-crm/adapter';
 import type { SalesFeedFetch } from './infra/reveal-crm/client';
+import { createRevealConversations } from './infra/reveal-crm/conversations';
 import { readRevealDelivery } from './infra/reveal-crm/delivery';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
@@ -217,6 +220,14 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
   return {
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    conversations: (key, modelId, context) =>
+      createRevealConversations({
+        key,
+        modelId,
+        context,
+        fetch,
+        ...(baseUrl === undefined ? {} : { baseUrl }),
+      }),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -268,6 +279,8 @@ export interface ConnectorsModule {
     dispatch(logger: JobLogger): Promise<void>;
     poll(payload: JobPayload<'connector.poll'>, logger: JobLogger): Promise<void>;
     reconcile(payload: JobPayload<'connector.reconcile'>, logger: JobLogger): Promise<void>;
+    /** Her fans' messages read with the agency key while the session is expired (ADR 0050). */
+    readByKey(payload: JobPayload<'connector.read_by_key'>, logger: JobLogger): Promise<void>;
     /** One conversation the copilot opened and no poll read (recette du 16/11). */
     readConversation(payload: JobPayload<'connector.read_conversation'>, logger: JobLogger): Promise<void>;
     /** Every connected sales feed, from its cursor (ADR 0050 § 3); `woken` by a webhook delivery: now. */
@@ -553,6 +566,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     now: () => clock.now(),
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
+  const keyReads = createKeyReadStore(deps.db, deps.adminDb);
   const vaultStore = createDrizzleVaultStore(deps.db);
   const vaultReads = createVaultReads(vaultStore);
   const askVaultSync = createAskVaultSync({
@@ -586,11 +600,30 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         accounts,
         jobs: accountJobQueue,
         resolver,
+        keyReadable: () => keyReads.listReadable(),
         clock,
         ...(deps.random === undefined ? {} : { random: deps.random }),
       }),
       poll: createPollJob(pollJobs),
       reconcile: createReconcileJob(accountJobs),
+      readByKey: createReadByKeyJob({
+        store: keyReads,
+        readerOf: async (account) => {
+          const conversations = deps.salesFeeds[account.platform]?.conversations;
+          const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+          if (conversations === undefined || key === null) return null;
+          return conversations(
+            key,
+            account.platformModelId,
+            createKeyReadContext(deps.db, account, {
+              sends: createSendJournal(deps.db, account),
+              welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
+            }),
+          );
+        },
+        ingest: deps.ingest,
+        clock,
+      }),
       readConversation: createReadConversationJob(accountJobs),
       readSales: (logger, correlationId, woken = false) => salesFeeds.read(logger, correlationId, woken),
       checkSales: (payload, logger, correlationId) => salesFeeds.autoCheck(payload, logger, correlationId),

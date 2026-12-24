@@ -11,12 +11,15 @@ import {
   PlatformAccountIdSchema,
   PlatformSchema,
   SessionStateSchema,
-  type JobName,
 } from '@impera/contracts';
 import { and, eq, schema, sql, withAdmin, withTenant, type Database, type Transaction } from '@impera/db';
 
 import { SessionOwnerConflict } from '../../domain/errors';
 import type { AccountJobs, AccountStore, ConnectorAccount, EventMeta } from '../../domain/ports';
+import { CATCH_UP_AFTER_HOURS } from '../../domain/rhythm';
+
+/** After a new « Sync », the time the first poll takes to read what the key did not. */
+const REOPEN_AFTER_MS = 2 * 60_000;
 
 const POLLABLE_STATES = ['valid', 'warning'];
 
@@ -38,7 +41,7 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
   );
 }
 
-function toAccount(row: typeof schema.platformAccounts.$inferSelect): ConnectorAccount {
+export function toAccount(row: typeof schema.platformAccounts.$inferSelect): ConnectorAccount {
   return {
     id: PlatformAccountIdSchema.parse(row.id),
     creatorId: CreatorIdSchema.parse(row.creatorId),
@@ -322,6 +325,7 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
               platform: schema.platformAccounts.platform,
               sessionState: schema.platformAccounts.sessionState,
               sessionCiphertext: schema.platformAccounts.sessionCiphertext,
+              keyReadAt: schema.platformAccounts.keyReadAt,
             })
             .from(schema.platformAccounts)
             .where(byId(id))
@@ -357,6 +361,22 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
               },
               meta,
             );
+          }
+          // Read with the agency key meanwhile, their messages are known and would set off no answer at the next poll:
+          // the fans who wrote lately and still wait are answered, once that poll had time to go through.
+          if (row.sessionState === 'expired' && row.keyReadAt !== null) {
+            const payload = JOB_PAYLOADS['conversation.reopen'].parse({
+              creatorId,
+              correlationId: meta.correlationId,
+              writtenSince: new Date(meta.at.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000).toISOString(),
+            });
+            await tx.execute(sql`select public.enqueue_job(
+              task => 'conversation.reopen',
+              payload => ${JSON.stringify(payload)}::jsonb,
+              run_at => ${new Date(meta.at.getTime() + REOPEN_AFTER_MS).toISOString()}::timestamptz,
+              max_attempts => ${JOB_MAX_ATTEMPTS['conversation.reopen']}::int,
+              job_key => ${`session-back:${id}`}
+            )`);
           }
           // Audit without the session: who stored one, for which account, when (security.md).
           await tx.insert(schema.auditLog).values({
@@ -428,12 +448,13 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
 const JOB_KEYS = {
   'connector.poll': 'poll',
   'connector.reconcile': 'reconcile',
+  'connector.read_by_key': 'read_by_key',
   'connector.vault_sync': 'vault',
 } as const;
 
 export function createDrizzleAccountJobs(adminDb: Database): AccountJobs {
   async function enqueue(
-    job: Extract<JobName, 'connector.poll' | 'connector.reconcile' | 'connector.vault_sync'>,
+    job: keyof typeof JOB_KEYS,
     account: ConnectorAccount,
     options: { runAt: Date | null; jobKeyMode: 'replace' | 'preserve_run_at' },
     correlationId: string,
@@ -461,6 +482,13 @@ export function createDrizzleAccountJobs(adminDb: Database): AccountJobs {
       enqueue('connector.poll', account, { runAt, jobKeyMode: 'preserve_run_at' }, correlationId),
     enqueueReconcile: (account, correlationId) =>
       enqueue('connector.reconcile', account, { runAt: null, jobKeyMode: 'replace' }, correlationId),
+    enqueueKeyRead: (account, correlationId) =>
+      enqueue(
+        'connector.read_by_key',
+        account,
+        { runAt: null, jobKeyMode: 'preserve_run_at' },
+        correlationId,
+      ),
     enqueueVaultSync: (account, correlationId) =>
       enqueue('connector.vault_sync', account, { runAt: null, jobKeyMode: 'preserve_run_at' }, correlationId),
     enqueueConversationRead: async (account, platformConversationId, correlationId) => {

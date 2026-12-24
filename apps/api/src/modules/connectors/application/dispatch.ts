@@ -1,4 +1,4 @@
-import type { AccountJobs, AccountStore, Clock, JobLogger } from '../domain/ports';
+import type { AccountJobs, AccountStore, Clock, ConnectorAccount, JobLogger } from '../domain/ports';
 import { isPaused, nextPollAt } from '../domain/rhythm';
 
 import type { ConnectorResolver } from './resolver';
@@ -14,6 +14,8 @@ export function createDispatchJob(deps: {
   readonly accounts: AccountStore;
   readonly jobs: AccountJobs;
   readonly resolver: ConnectorResolver;
+  /** The accounts whose session is expired and that the agency key reads meanwhile (ADR 0050). */
+  readonly keyReadable: () => Promise<readonly ConnectorAccount[]>;
   readonly clock: Clock;
   readonly random?: () => number;
 }) {
@@ -34,6 +36,8 @@ export function createDispatchJob(deps: {
       polls += 1;
       if (reconcile) await deps.jobs.enqueueReconcile(account, correlationId);
     }
-    logger.info({ accounts: accounts.length, polls, reconcile }, 'dispatch: done');
+    const byKey = await deps.keyReadable();
+    for (const account of byKey) await deps.jobs.enqueueKeyRead(account, correlationId);
+    logger.info({ accounts: accounts.length, polls, reconcile, byKey: byKey.length }, 'dispatch: done');
   };
 }

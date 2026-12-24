@@ -122,7 +122,7 @@ function useLyahState(): {
       : view.source === 'unavailable' || view.source === 'empty'
         ? TITLE[view.source]
         : reveal === 'cut'
-          ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.`
+          ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne répond plus aux fans. Ouvrir le détail.`
           : aiOutage !== null
             ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
             : reveal === 'late'
