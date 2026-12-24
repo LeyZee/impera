@@ -45,6 +45,19 @@
   gap: var(--nv-space-2);
   margin-bottom: var(--nv-space-4);
 }
+/* Above the points of a shift, the list keeps the space of two cards, which the column gives. */
+.mb-flow > .mb-pick {
+  margin-bottom: 0;
+}
+/* The page is wide once it holds the review of a period: a shift's card keeps the title it has on the narrow one. */
+.mb-page .rv-card .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+.mb-pick > .nv-select {
+  max-width: 100%;
+}
 .mb-card {
   display: flex;
   flex-direction: column;

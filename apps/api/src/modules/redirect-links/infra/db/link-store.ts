@@ -156,9 +156,23 @@ export function createDrizzleRedirectLinkStore(db: Database, adminDb: Database):
       );
       if (fault !== null) throw new RedirectLinkError(fault);
       const previous = before.find((one) => one.id === id);
-      // Another address is another link at the service: what was attached no longer holds, in this same write.
+      // Another address is another link at the service: what was attached, and where it led, no longer hold.
       const detached = previous !== undefined && sameAddress(previous.url) !== sameAddress(values.url);
-      const row = { ...values, updatedBy: actor.userId, ...(detached ? { serviceRef: null } : {}) };
+      const row = {
+        ...values,
+        updatedBy: actor.userId,
+        ...(detached
+          ? {
+              serviceRef: null,
+              direct: null,
+              fed: null,
+              relays: null,
+              leadsTo: null,
+              trackingPlatform: null,
+              trackingLinkId: null,
+            }
+          : {}),
+      };
       const [saved] =
         id === undefined
           ? await tx

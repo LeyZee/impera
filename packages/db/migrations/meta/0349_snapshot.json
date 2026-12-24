@@ -1,5 +1,5 @@
 {
-  "id": "239c4f5c-322d-4589-95c3-807fed7b55e9",
+  "id": "07146a24-98d9-4c66-b561-5c82df2b3098",
   "prevId": "c18be487-5345-4594-a343-d88811fdbdb9",
   "version": "7",
   "dialect": "postgresql",
@@ -10561,7 +10561,7 @@
         },
         "llm_calls_purpose_check": {
           "name": "llm_calls_purpose_check",
-          "value": "\"llm_calls\".\"purpose\" in ('chatting', 'trend_watch', 'probe', 'instagram_comment', 'media', 'telegram', 'instagram_caption', 'script_writer', 'release_texts')"
+          "value": "\"llm_calls\".\"purpose\" in ('chatting', 'trend_watch', 'probe', 'instagram_comment', 'media', 'telegram', 'instagram_caption', 'script_writer')"
         },
         "llm_calls_status_check": {
           "name": "llm_calls_status_check",
@@ -13169,6 +13169,249 @@
         "morning_brief_settings_silent_check": {
           "name": "morning_brief_settings_silent_check",
           "value": "\"morning_brief_settings\".\"silent_from_days\" between 1 and 7"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fan_boosts": {
+      "name": "fan_boosts",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_minor": {
+          "name": "paid_minor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_boosts_creator_id_creators_id_fk": {
+          "name": "fan_boosts_creator_id_creators_id_fk",
+          "tableFrom": "fan_boosts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "fan_boosts_pk": {
+          "name": "fan_boosts_pk",
+          "columns": ["creator_id", "id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_boosts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_boosts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_boosts_kind_check": {
+          "name": "fan_boosts_kind_check",
+          "value": "\"fan_boosts\".\"kind\" in ('feed', 'discover', 'stories')"
+        },
+        "fan_boosts_paid_check": {
+          "name": "fan_boosts_paid_check",
+          "value": "\"fan_boosts\".\"paid_minor\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fan_source_hours": {
+      "name": "fan_source_hours",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutes_per_week": {
+          "name": "minutes_per_week",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_source_hours_creator_id_creators_id_fk": {
+          "name": "fan_source_hours_creator_id_creators_id_fk",
+          "tableFrom": "fan_source_hours",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "fan_source_hours_pk": {
+          "name": "fan_source_hours_pk",
+          "columns": ["creator_id", "source"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_hours\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_hours\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_source_hours_source_check": {
+          "name": "fan_source_hours_source_check",
+          "value": "\"fan_source_hours\".\"source\" in ('instagram', 'tiktok', 'x', 'telegram', 'reddit', 'other')"
+        },
+        "fan_source_hours_minutes_check": {
+          "name": "fan_source_hours_minutes_check",
+          "value": "\"fan_source_hours\".\"minutes_per_week\" between 1 and 10080"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fan_source_settings": {
+      "name": "fan_source_settings",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "minimum_fans": {
+          "name": "minimum_fans",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_public_post_on": {
+          "name": "last_public_post_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discover_rank": {
+          "name": "discover_rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discover_rank_on": {
+          "name": "discover_rank_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_source_settings_creator_id_creators_id_fk": {
+          "name": "fan_source_settings_creator_id_creators_id_fk",
+          "tableFrom": "fan_source_settings",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_source_settings_minimum_check": {
+          "name": "fan_source_settings_minimum_check",
+          "value": "\"fan_source_settings\".\"minimum_fans\" > 0"
+        },
+        "fan_source_settings_rank_check": {
+          "name": "fan_source_settings_rank_check",
+          "value": "\"fan_source_settings\".\"discover_rank\" > 0"
+        },
+        "fan_source_settings_rank_day_check": {
+          "name": "fan_source_settings_rank_day_check",
+          "value": "(\"fan_source_settings\".\"discover_rank\" is null) = (\"fan_source_settings\".\"discover_rank_on\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -19642,6 +19885,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "link_created_at": {
           "name": "link_created_at",
           "type": "timestamp with time zone",
@@ -19748,6 +19997,21 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "link_hours_job_read": {
+          "name": "link_hours_job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
+        },
+        "owner_place": {
+          "name": "owner_place",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
         },
         "job_read": {
           "name": "job_read",
@@ -24820,6 +25084,42 @@
           "primaryKey": false,
           "notNull": false
         },
+        "direct": {
+          "name": "direct",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fed": {
+          "name": "fed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "relays": {
+          "name": "relays",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leads_to": {
+          "name": "leads_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_platform": {
+          "name": "tracking_platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_link_id": {
+          "name": "tracking_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -24876,6 +25176,15 @@
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "redirect_links_tracking_link_fk": {
+          "name": "redirect_links_tracking_link_fk",
+          "tableFrom": "redirect_links",
+          "tableTo": "platform_tracking_links",
+          "columnsFrom": ["tracking_platform", "tracking_link_id", "creator_id"],
+          "columnsTo": ["platform", "platform_link_id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -24925,12 +25234,24 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
+        },
+        "job_trail": {
+          "name": "job_trail",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'",
+          "withCheck": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
         }
       },
       "checkConstraints": {
         "redirect_links_placement_check": {
           "name": "redirect_links_placement_check",
           "value": "\"redirect_links\".\"placement\" in ('story_highlight', 'story_daily', 'telegram_channel', 'other_network')"
+        },
+        "redirect_links_leads_to_check": {
+          "name": "redirect_links_leads_to_check",
+          "value": "\"redirect_links\".\"leads_to\" in ('tracking_link', 'several', 'telegram', 'unknown')"
         },
         "redirect_links_name_check": {
           "name": "redirect_links_name_check",
@@ -24951,90 +25272,10 @@
         "redirect_links_service_ref_check": {
           "name": "redirect_links_service_ref_check",
           "value": "\"redirect_links\".\"service_ref\" is null or \"redirect_links\".\"service_ref\" ~ '^[a-z]{2,8}_[0-9a-f]{16,40}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.release_attempts": {
-      "name": "release_attempts",
-      "schema": "",
-      "columns": {
-        "drop_id": {
-          "name": "drop_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
         },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tries": {
-          "name": "tries",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tried_at": {
-          "name": "tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "release_attempts_creator_id_creators_id_fk": {
-          "name": "release_attempts_creator_id_creators_id_fk",
-          "tableFrom": "release_attempts",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "release_attempts_drop_fk": {
-          "name": "release_attempts_drop_fk",
-          "tableFrom": "release_attempts",
-          "tableTo": "content_drops",
-          "columnsFrom": ["drop_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "preparing_read": {
-          "name": "preparing_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_insert": {
-          "name": "preparing_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_update": {
-          "name": "preparing_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'",
-          "withCheck": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        }
-      },
-      "checkConstraints": {
-        "release_attempts_tries_check": {
-          "name": "release_attempts_tries_check",
-          "value": "\"release_attempts\".\"tries\" >= 0"
+        "redirect_links_tracking_check": {
+          "name": "redirect_links_tracking_check",
+          "value": "(\"redirect_links\".\"tracking_platform\" is not null) = (\"redirect_links\".\"leads_to\" is not distinct from 'tracking_link') and (\"redirect_links\".\"tracking_platform\" is null) = (\"redirect_links\".\"tracking_link_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -25250,14 +25491,6 @@
           "for": "INSERT",
           "to": ["public"],
           "withCheck": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_take_back": {
-          "name": "preparing_take_back",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'",
-          "withCheck": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases' and \"release_parts\".\"state\" in ('removal_due', 'removed') and \"release_parts\".\"removal_reason\" in ('withdrawn', 'media_gone')"
         }
       },
       "checkConstraints": {
@@ -25271,7 +25504,7 @@
         },
         "release_parts_removal_reason_check": {
           "name": "release_parts_removal_reason_check",
-          "value": "\"release_parts\".\"removal_reason\" in ('withdrawn', 'post_not_online', 'media_gone')"
+          "value": "\"release_parts\".\"removal_reason\" in ('withdrawn', 'post_not_online')"
         },
         "release_parts_text_check": {
           "name": "release_parts_text_check",
@@ -25284,120 +25517,6 @@
         "release_parts_said_check": {
           "name": "release_parts_said_check",
           "value": "(\"release_parts\".\"said_by\" is null) = (\"release_parts\".\"said_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.release_settings": {
-      "name": "release_settings",
-      "schema": "",
-      "columns": {
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "days": {
-          "name": "days",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "story_minute": {
-          "name": "story_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "post_minute": {
-          "name": "post_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mass_dm_minute": {
-          "name": "mass_dm_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "release_settings_creator_id_creators_id_fk": {
-          "name": "release_settings_creator_id_creators_id_fk",
-          "tableFrom": "release_settings",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "release_settings_updated_by_user_id_fk": {
-          "name": "release_settings_updated_by_user_id_fk",
-          "tableFrom": "release_settings",
-          "tableTo": "user",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_settings\".\"creator_id\" = any(u.creator_ids))))"
-        },
-        "owner_insert": {
-          "name": "owner_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "owner_update": {
-          "name": "owner_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "preparing_read": {
-          "name": "preparing_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        }
-      },
-      "checkConstraints": {
-        "release_settings_days_check": {
-          "name": "release_settings_days_check",
-          "value": "\"release_settings\".\"days\" <@ array[1, 2, 3, 4, 5, 6, 7]"
-        },
-        "release_settings_minutes_check": {
-          "name": "release_settings_minutes_check",
-          "value": "\"release_settings\".\"story_minute\" between 0 and 1439 and \"release_settings\".\"post_minute\" between 0 and 1439 and \"release_settings\".\"mass_dm_minute\" between 0 and 1439 and \"release_settings\".\"mass_dm_minute\" > \"release_settings\".\"post_minute\""
         }
       },
       "isRLSEnabled": false
