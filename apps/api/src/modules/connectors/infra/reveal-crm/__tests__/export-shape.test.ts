@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SalesFeedFetch } from '../adapter';
+import type { SalesFeedFetch } from '../client';
 import { lookAtRevealExport, shapeOf } from '../export-shape';
 
 const NOW = new Date('2026-12-24T10:00:00.000Z');
