@@ -10,8 +10,9 @@ import { sql, withTenantMember, type Database, type Transaction } from '@impera/
 import { z } from 'zod';
 
 import {
-  shiftDay,
+  agencyReadFrom,
   type AgencyCreatorRead,
+  type HourSum,
   type RefundArrivedRead,
   type StatsDay,
 } from '../../domain/agency-insights';
@@ -79,6 +80,7 @@ const FanSchema = z.array(
     seen_before: z.boolean(),
   }),
 );
+const FirstSchema = z.array(z.object({ day: z.iso.date(), fans: z.coerce.number().int().positive() }));
 const SinceSchema = z.array(z.object({ since: z.iso.date().nullable() }));
 const CountSchema = z.array(z.object({ refunds: z.coerce.number().int().nonnegative() }));
 const AccountSchema = z.array(z.object({ id: z.string() }));
@@ -114,7 +116,9 @@ export function createAgencyInsightsReader(
           (await tx.execute(sql`select display_name from creators where id = ${creatorId}::uuid`)).rows,
         );
         if (creator === undefined) return { kind: 'not_linked' };
-        const totals = await totalsOf(tx, { creatorId, from: range.previousFrom, to: range.to });
+        // Earlier than the comparison: the curves' weekly means look back from its first day.
+        const readFrom = agencyReadFrom(range);
+        const totals = await totalsOf(tx, { creatorId, from: readFrom, to: range.to });
         const arrived = await refundsArrivedOf(tx, { creatorId, from: range.from, to: range.to });
         // The period's instants: from the first day's midnight to the midnight after today, in the platform's zone.
         const start = sql`((${range.from}::date)::timestamp at time zone ${zone})`;
@@ -122,9 +126,10 @@ export function createAgencyInsightsReader(
         const previousStart = sql`((${range.previousFrom}::date)::timestamp at time zone ${zone})`;
         // A comparison chosen may end well before the period (ADR 0146 § 3): the days between count in neither.
         const previousEnd = sql`((${range.previousTo}::date + 1)::timestamp at time zone ${zone})`;
-        const hours = HourSchema.parse(
-          (
-            await tx.execute(sql`
+        const hoursIn = async (from: typeof start, before: typeof start): Promise<HourSum[]> =>
+          HourSchema.parse(
+            (
+              await tx.execute(sql`
               select extract(isodow from l.occurred_at at time zone ${zone})::int as iso_day,
                      extract(hour from l.occurred_at at time zone ${zone})::int as hour,
                      l.sale_type, l.currency, sum(l.gross_incl_vat_minor)::bigint as gross,
@@ -135,10 +140,20 @@ export function createAgencyInsightsReader(
                   on r.creator_id = ${creatorId}::uuid and r.event = 'refund'
                  and r.platform = l.platform and r.platform_sale_id = l.platform_sale_id
                where l.creator_id = ${creatorId}::uuid and l.event = 'sale'
-                 and l.occurred_at >= ${start} and l.occurred_at < ${end}
+                 and l.occurred_at >= ${from} and l.occurred_at < ${before}
                group by 1, 2, 3, 4`)
-          ).rows,
-        );
+            ).rows,
+          ).map((row) => ({
+            isoDay: row.iso_day,
+            hour: row.hour,
+            saleType: row.sale_type,
+            currency: row.currency,
+            grossMinor: row.gross,
+            refundedMinor: row.refunded,
+          }));
+        const hours = await hoursIn(start, end);
+        // One day is drawn beside the hours of the day compared.
+        const previousHours = range.from === range.to ? await hoursIn(previousStart, previousEnd) : [];
         // Each fan's sales of the period and of the one before, less their refunds whenever refunded (at most one per
         // sale: the register is unique by sale and event), and whether he bought before the period.
         const fans = FanSchema.parse(
@@ -170,6 +185,24 @@ export function createAgencyInsightsReader(
                 join first f on f.account = p.account and f.fan = p.fan`)
           ).rows,
         );
+        // Fans by the day of their first purchase in the register, a refunded one aside.
+        const firstPurchases = FirstSchema.parse(
+          (
+            await tx.execute(sql`
+              select (f.first_at at time zone ${zone})::date::text as day, count(*) as fans
+                from (select min(s.occurred_at) as first_at
+                        from platform_sales s
+                       where s.creator_id = ${creatorId}::uuid and s.event = 'sale'
+                         and s.platform_fan_id is not null
+                         and not exists (
+                           select 1 from platform_sales r
+                            where r.creator_id = ${creatorId}::uuid and r.event = 'refund'
+                              and r.platform = s.platform and r.platform_sale_id = s.platform_sale_id)
+                       group by s.platform_account_id, s.platform_fan_id) f
+               where f.first_at >= ((${readFrom}::date)::timestamp at time zone ${zone}) and f.first_at < ${end}
+               group by 1`)
+          ).rows,
+        );
         // The register's first day, its oldest line in the platform's zone (ADR 0146 § 4).
         const [first] = SinceSchema.parse(
           (
@@ -192,8 +225,8 @@ export function createAgencyInsightsReader(
                       and s.platform = r.platform and s.platform_sale_id = r.platform_sale_id)`)
           ).rows,
         );
-        // Her accounts' days in the statistics' snapshot, from the day before the previous period (its subscribers
-        // before it) to today. Kept to her own accounts, whatever the policy gives the transaction.
+        // Her accounts' days in the statistics' snapshot, as early as the sales, which
+        // covers the day before the previous period (its subscribers before it). Kept to her own accounts, whatever the policy gives the transaction.
         const mine = new Set(
           AccountSchema.parse(
             (
@@ -203,8 +236,8 @@ export function createAgencyInsightsReader(
             ).rows,
           ).map((row) => row.id),
         );
-        const stats = (await statsOf(tx, { from: shiftDay(range.previousFrom, -1), to: range.to })).filter(
-          (line) => mine.has(line.platformAccountId),
+        const stats = (await statsOf(tx, { from: readFrom, to: range.to })).filter((line) =>
+          mine.has(line.platformAccountId),
         );
         const [objective] =
           objectiveMonth === null
@@ -222,14 +255,9 @@ export function createAgencyInsightsReader(
             creatorId,
             name: creator.display_name,
             totals,
-            hours: hours.map((row) => ({
-              isoDay: row.iso_day,
-              hour: row.hour,
-              saleType: row.sale_type,
-              currency: row.currency,
-              grossMinor: row.gross,
-              refundedMinor: row.refunded,
-            })),
+            hours,
+            previousHours,
+            firstPurchases,
             fans: fans.map((row) => ({
               key: `${row.account}:${row.fan}`,
               currency: row.currency,

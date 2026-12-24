@@ -1,6 +1,6 @@
 # 0206. Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout
 
-Statut : proposed (« OK maquette », Charles, 24/12/2026, 1 h 06 heure de Paris ; § 7 demandé par Charles le 24/12/2026, 12 h 34 à 12 h 43)
+Statut : accepted (« OK maquette Sources », Charles, 24/12/2026, 13 h 15 heure de Paris, puis « OK captures Sources », 14 h 45 ; § 7 demandé par lui le même jour, 12 h 34 à 12 h 43)
 Date : 2026-12-24
 Précise : l'ADR 0177 § 6 (liens de suivi), l'ADR 0120 §§ 3 et 5 (service de redirection, entonnoir), l'ADR 0121 §§ 2 et 4 (un lien de suivi par endroit), les ADR 0134 et 0149 (menu : l'onglet Liens devient Sources).
 
@@ -43,6 +43,14 @@ Impera relève chaque heure les clics des liens de redirection et chaque jour le
 - **Un lien direct** n'a pas de bouton et le service lui compte zéro clic : ses clics sont ses visites, robots reconnus retirés.
 - Les adresses lues restent en mémoire le temps de la lecture. Elles n'entrent ni en base, ni dans un journal, sauf celle du lien de suivi, publique, qui sert à comparer.
 - Si la liste ne se lit pas, les heures sont lues quand même et le dernier chemin connu reste. Un refus, une limite ou une panne du service arrête la passe, comme pour les heures.
+
+### 8. Le parcours entier, par endroit
+
+- L'écran montre des **voies** : d'où viennent les visiteurs, et où la voie finit (la plateforme, le canal Telegram, ou nulle part quand la trace se perd). Deux endroits qui mènent au même lien de suivi font une seule voie : rien n'est réparti.
+- Un lien de redirection dit son réseau : bio, stories, X, Threads, TikTok, canal Telegram, autre. Un lien de suivi que le propriétaire n'a pas placé prend le réseau des liens de redirection qui y mènent, s'ils s'accordent.
+- Les deux comptes, celui du service et celui de la plateforme, ne se comparent que sur les jours lus des deux côtés.
+- « Par rapport à avant » compare des jours entiers avec autant de jours entiers, aujourd'hui à part. Des jours d'avant non lus : rien n'est dit.
+- Une voie sous le minimum de fans du propriétaire ne désigne ni gagnant ni problème.
 
 ## Conséquences
 
