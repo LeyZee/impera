@@ -66,10 +66,11 @@ function unwrittenStops({ limits, versions }: HerSay): readonly string[] {
   return limits.stops.filter((stop) => Date.parse(stop.createdAt) > since).map((stop) => stop.what);
 }
 
-export function herSayItems(says: readonly HerSay[]): TodoItem[] {
+/** `forOwner`: only the owner saves her sheet, so only the owner is asked to write in it. */
+export function herSayItems(says: readonly HerSay[], forOwner: boolean): TodoItem[] {
   return says.flatMap((say) => {
     const { creatorId, name } = say;
-    const stops = unwrittenStops(say);
+    const stops = forOwner ? unwrittenStops(say) : [];
     const corrections = (say.corrections ?? []).filter((one) => one.state === 'open').length;
     const drops = say.toPublish?.length ?? 0;
     return [
@@ -138,15 +139,17 @@ export function saleClaimItem(
   };
 }
 
-/** The lines above, read for the owner and an active manager; the corrections are the owner's alone to settle. */
+/** The lines above, read for the owner and an active manager; the corrections and her sheet are the owner's alone to settle. */
 export function useHerSays(enabled: boolean, forOwner: boolean, ownMemberId: string | null): TodoItem[] {
   const creators = useQuery({ ...creatorsQuery, enabled }).data ?? [];
   const mine = enabled ? creators : [];
-  const limits = useQueries({ queries: mine.map((creator) => creatorLimitsQuery(creator.id)) });
+  const limits = useQueries({
+    queries: mine.map((creator) => ({ ...creatorLimitsQuery(creator.id), enabled: forOwner })),
+  });
   const versions = useQueries({
     queries: mine.map((creator, index) => ({
       ...personaVersionsQuery(creator.id),
-      enabled: (limits[index]?.data?.stops.length ?? 0) > 0,
+      enabled: forOwner && (limits[index]?.data?.stops.length ?? 0) > 0,
     })),
   });
   const corrections = useQueries({
@@ -172,6 +175,7 @@ export function useHerSays(enabled: boolean, forOwner: boolean, ownMemberId: str
                   .map((drop) => drop.dropId),
         };
       }),
+      forOwner,
     ),
     ...(claim === null ? [] : [claim]),
   ];

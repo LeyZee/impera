@@ -1374,6 +1374,24 @@ describe('the reader of Suivi', () => {
     expect(screen.getByText(/La conversation a changé entre-temps/u)).toBeDefined();
   });
 
+  it('shows who only touched a phrase with the one gesture left, and never says somebody answers him (24/12)', async () => {
+    const touched = { touched: true, lastInboundAt: '2026-10-17T20:00:00.000Z' };
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1', touched)], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ state: 'idle', openDrafts: [], ...touched }) }),
+      messages: [{ ...FAN_MESSAGE, touched: true }],
+    });
+    renderPage(OPEN, true, false, true);
+    expect(await screen.findByRole('link', { name: /Répondre dans Reveal/u })).toBeDefined();
+    expect(screen.getByText('Phrase toute faite, touchée')).toBeDefined();
+    expect(screen.getByText('Sans réponse')).toBeDefined();
+    expect(screen.queryByText(/^Répond : /u)).toBeNull();
+    // The mark stays with its last word on a phone.
+    expect(screen.getByText('Salut, ça va ?').textContent).toBe('Salut, ça va\u00a0?');
+    expect(screen.getByRole('heading', { name: /^Ont touché une phrase ?1$/u })).toBeDefined();
+  });
+
   it('says why a retouched text cannot be sent, under the field', async () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);

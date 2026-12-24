@@ -217,27 +217,27 @@ const NOT_ISSUED_FOR_MEMBER: Readonly<
     yours: true,
   },
   identity_unverified: {
-    text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture.',
     yours: false,
   },
   no_regime: {
-    text: 'L’agence choisit ton régime de facturation, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'L’agence choisit ton régime de facturation, puis émet ta facture.',
     yours: false,
   },
   regime_not_validated: {
-    text: 'L’agence fait valider ton régime de facturation, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'L’agence fait valider ton régime de facturation, puis émet ta facture.',
     yours: false,
   },
   regime_country_mismatch: {
-    text: 'Ton pays a changé : l’agence met ton régime de facturation à jour, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'Ton pays a changé : l’agence met ton régime de facturation à jour, puis émet ta facture.',
     yours: false,
   },
   prefix_missing: {
-    text: 'L’agence finit de régler ta facturation, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'L’agence finit de régler ta facturation, puis émet ta facture.',
     yours: false,
   },
   agency_missing: {
-    text: 'L’agence finit de régler sa facturation, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'L’agence finit de régler sa facturation, puis émet ta facture.',
     yours: false,
   },
   tax_residence_missing: {
@@ -245,11 +245,11 @@ const NOT_ISSUED_FOR_MEMBER: Readonly<
     yours: true,
   },
   tax_residence_unverified: {
-    text: 'L’agence vérifie ton attestation de résidence fiscale, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'L’agence vérifie ton attestation de résidence fiscale, puis émet ta facture.',
     yours: false,
   },
   no_invoice_to_credit: {
-    text: 'Un avoir de ta quinzaine se règle avec le comptable de l’agence. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
+    text: 'Un avoir de ta quinzaine se règle avec le comptable de l’agence.',
     yours: false,
   },
 };

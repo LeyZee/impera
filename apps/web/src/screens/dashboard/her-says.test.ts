@@ -41,7 +41,10 @@ const say = (over: Partial<HerSay>): HerSay => ({
 describe('what a creator told the agency, in « À toi »', () => {
   it('asks for her sheet while no version was saved since she stopped something', () => {
     const limits = stopped('2026-12-24T10:00:00.000Z');
-    const [item, ...rest] = herSayItems([say({ limits, versions: versions('2026-12-20T10:00:00.000Z') })]);
+    const [item, ...rest] = herSayItems(
+      [say({ limits, versions: versions('2026-12-20T10:00:00.000Z') })],
+      true,
+    );
     expect(rest).toEqual([]);
     expect(item).toMatchObject({
       title: 'Écris dans la fiche de Lina ce qu’elle ne fait plus',
@@ -49,8 +52,10 @@ describe('what a creator told the agency, in « À toi »', () => {
       creatorId: LINA,
     });
     expect(item?.detail[0]).toBe('Les vidéos avec un accessoire. Lyah en tient déjà compte.');
-    expect(herSayItems([say({ limits, versions: versions('2026-12-24T11:00:00.000Z') })])).toEqual([]);
-    expect(herSayItems([say({ limits })])).toEqual([]);
+    expect(herSayItems([say({ limits, versions: versions('2026-12-24T11:00:00.000Z') })], true)).toEqual([]);
+    expect(herSayItems([say({ limits })], true)).toEqual([]);
+    // A manager cannot save her sheet: the line is never his.
+    expect(herSayItems([say({ limits, versions: versions('2026-12-20T10:00:00.000Z') })], false)).toEqual([]);
   });
 
   it('counts her corrections not handled and her drops to put out, and says nothing of what is unread', () => {
@@ -75,11 +80,11 @@ describe('what a creator told the agency, in « À toi »', () => {
       ],
     });
     const toPublish = [id(6), id(7)].map((one) => ContentDropIdSchema.parse(one));
-    expect(herSayItems([say({ corrections, toPublish })]).map((item) => item.title)).toEqual([
+    expect(herSayItems([say({ corrections, toPublish })], true).map((item) => item.title)).toEqual([
       'Une correction de Lina à lire',
       '2 dépôts de Lina à publier',
     ]);
-    expect(herSayItems([say({})])).toEqual([]);
+    expect(herSayItems([say({})], true)).toEqual([]);
   });
 
   it('keeps a claimed sale for someone else than its member', () => {

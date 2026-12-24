@@ -556,9 +556,7 @@ describe('CommissionsPage', () => {
     );
     renderPage();
     const hero = await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
-    await within(hero).findByText(
-      'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
-    );
+    await within(hero).findByText('Ton dossier est rempli : l’agence le vérifie, puis émet ta facture.');
     expect(within(hero).queryByRole('link', { name: 'Ouvrir mon dossier' })).toBeNull();
   });
 
