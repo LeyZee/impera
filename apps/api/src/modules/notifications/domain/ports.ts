@@ -1,5 +1,6 @@
 import type {
   Currency,
+  NotificationChoices,
   NotificationKinds,
   NotificationInboxItem,
   NotificationPreferences,
@@ -53,6 +54,25 @@ export interface PreferencesStore {
   putKinds(userId: string, kinds: NotificationKinds): Promise<void>;
 }
 
+/** What she chose of her notifications, and her pause while it runs. */
+export interface AccountChoices extends NotificationChoices {
+  readonly pausedUntil: Date | null;
+}
+
+/** `notification_choices`, the account's own row; without one, the defaults. */
+export interface ChoicesStore {
+  get(userId: string): Promise<AccountChoices>;
+  put(userId: string, choices: NotificationChoices): Promise<void>;
+  pause(userId: string, until: Date | null): Promise<void>;
+  /** She read her list: the number on her icon starts again from here. */
+  inboxSeen(userId: string, at: Date): Promise<void>;
+  /**
+   * What she has not read since then, her sales and her morning apart; null for an account that never opened its list
+   * from the app: its icon carries no number.
+   */
+  unread(userId: string): Promise<number | null>;
+}
+
 /** `unknown`: no answer in time; the service may have taken it, so it is not sent again (at most once). */
 export type DeliveryOutcome = 'sent' | 'gone' | 'retry' | 'refused' | 'unknown';
 
@@ -70,10 +90,14 @@ export interface PushSender {
 interface DeliveryFacts {
   readonly cappedRungToday: number;
   readonly salesInBurstWindow: number;
+  readonly saleRungToday: boolean;
 }
 
-/** A notification the registry kept, with the decision it took. */
-type RecordedDecision = NotificationDecision | { readonly action: 'duplicate' };
+/** What a notification becomes, with the very words sent: the registry keeps those, never others. */
+export interface Resolved {
+  readonly decision: NotificationDecision;
+  readonly message: PushMessage;
+}
 
 /**
  * `notification_deliveries`: once per account, reason and object (CR-01). `record` writes the request and its decision
@@ -84,9 +108,12 @@ export interface DeliveryRegistry {
     request: NotificationRequest,
     at: Date,
     localDay: string,
-    decide: (facts: DeliveryFacts) => NotificationDecision,
-  ): Promise<RecordedDecision>;
-  /** Marks the account's notifications held until `at` or before as recapped; how many there were. */
+    resolve: (facts: DeliveryFacts) => Resolved,
+  ): Promise<Resolved | 'duplicate'>;
+  /**
+   * Marks the account's notifications held until `at` or before as recapped; how many there were, her sales apart: her
+   * morning tells those.
+   */
   takeHeld(userId: string, at: Date): Promise<number>;
 }
 

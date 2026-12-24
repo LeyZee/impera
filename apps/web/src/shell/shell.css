@@ -2787,6 +2787,7 @@ label.nv-notif__row {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+.nv-inbox__body,
 .nv-inbox__tag {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);

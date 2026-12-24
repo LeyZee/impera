@@ -38,19 +38,31 @@ type Day = AgencyInsights['days'][number];
 const EURO = 100;
 const DAY_MS = 86_400_000;
 
-function readingOf(feeds: readonly FeedReading[], today: string, timeZone: string): MorningBrief['reading'] {
+/** The register read the longest ago, and whether every one was read since midnight: every sale of yesterday is there. */
+export function readSince(
+  feeds: readonly FeedReading[],
+  today: string,
+  timeZone: string,
+): { readonly complete: boolean; readonly lastReadAt: string | null } {
   const never = feeds.some((feed) => feed.lastReadAt === null);
   const oldest = feeds
     .flatMap((feed) => (feed.lastReadAt === null ? [] : [feed.lastReadAt]))
     .toSorted((a, b) => Date.parse(a) - Date.parse(b))[0];
   const lastReadAt = never ? null : (oldest ?? null);
   return {
-    // Read since midnight, so every sale of yesterday was there to be read.
     complete: lastReadAt !== null && calendarDayAt(new Date(lastReadAt), timeZone) >= today,
-    stopped: feeds.some((feed) => feed.state === 'needs_reconnect'),
     lastReadAt,
   };
 }
+
+const readingOf = (
+  feeds: readonly FeedReading[],
+  today: string,
+  timeZone: string,
+): MorningBrief['reading'] => ({
+  ...readSince(feeds, today, timeZone),
+  stopped: feeds.some((feed) => feed.state === 'needs_reconnect'),
+});
 
 /** The same day of the week, over the weeks the register holds: a Sunday says nothing of a Saturday. */
 function usualOf(

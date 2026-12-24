@@ -1,8 +1,9 @@
-import { JOB_PAYLOADS } from '@impera/contracts';
+import { calendarDayAt, JOB_PAYLOADS } from '@impera/contracts';
 import { parseEncryptionKeys } from '@impera/db';
 
 import { secretOrNull } from '../config';
 import { defineTask } from '../jobs';
+import { createCreatorSalesRange, salesFeedTimeZone } from '../modules/connectors';
 import { createNotificationsModule, type NotificationsModule } from '../modules/notifications';
 
 import type { Routes, Shared, TasksOf } from './shared';
@@ -16,12 +17,24 @@ export interface WiredNotifications {
 /** Push notifications (CR-01): off, with a 503, while CREDENTIALS_ENCRYPTION_KEYS is unset. */
 export function wireNotifications(shared: Shared): WiredNotifications {
   const keys = secretOrNull(shared.config.CREDENTIALS_ENCRYPTION_KEYS);
+  const salesOf = createCreatorSalesRange(shared.db);
   const module = createNotificationsModule({
     db: shared.db,
     adminDb: shared.adminDb,
     encryptionKeys: keys === null ? null : parseEncryptionKeys(keys, 'CREDENTIALS_ENCRYPTION_KEYS'),
     webOrigin: shared.config.WEB_ORIGIN,
     requireRole: shared.requireRole,
+    // The day her screen Gains counts, in the platform's zone.
+    salesDay: async (userId, currency, at) => {
+      const day = calendarDayAt(at, salesFeedTimeZone('reveal') ?? 'Europe/Paris');
+      const { rows } = await salesOf(userId, { from: day, to: day });
+      const hers = rows.filter((row) => row.currency === currency);
+      return {
+        day,
+        sales: hers.reduce((sum, row) => sum + row.sales, 0),
+        creatorMinor: hers.reduce((sum, row) => sum + row.creatorMinor, 0),
+      };
+    },
   });
   return {
     module,

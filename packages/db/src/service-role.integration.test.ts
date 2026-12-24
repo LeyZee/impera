@@ -154,6 +154,7 @@ const CLOSED: readonly string[] = [
   'inbox_snoozes',
   'mcp_gestures',
   'morning_brief_settings',
+  'notification_choices',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',

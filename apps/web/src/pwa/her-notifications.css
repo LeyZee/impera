@@ -1,0 +1,133 @@
+/* A creator's Notifications (maquette validée le 24/12): her device when it is silent, then what came or what rings. */
+.hnt,
+.hnt__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--nv-space-4);
+}
+.hnt__views {
+  max-width: 420px;
+}
+.hnt__rings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+.hnt__lead {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.hnt__hour {
+  width: 96px;
+}
+
+.hnt-silent {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-6);
+}
+.hnt-silent__words {
+  display: grid;
+  flex: 1;
+  gap: var(--nv-space-1);
+}
+.hnt-silent__words p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--nv-ink-muted);
+}
+.hnt-silent > .nv-btn {
+  flex: none;
+}
+
+.hnt-pause {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.hnt-pause__choices {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-1);
+}
+.hnt-pause__choices .nv-btn {
+  min-width: 0;
+  padding-inline: var(--nv-space-2);
+}
+.hnt-pause__on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+.hnt-pause__on .nv-btn {
+  flex: none;
+}
+
+.hnt-choice {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hnt-choice__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+  min-height: 60px;
+  padding-block: var(--nv-space-2);
+  cursor: pointer;
+}
+.hnt-choice__line > span {
+  display: grid;
+  gap: 2px;
+}
+.hnt-choice__line strong {
+  font-weight: 600;
+}
+.hnt-choice__line small {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+
+.hnt-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.hnt-amount input {
+  width: 88px;
+  text-align: right;
+}
+
+@media (min-width: 1100px) {
+  .hnt__rings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .hnt__views {
+    max-width: none;
+  }
+  .hnt-silent {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--nv-space-4);
+  }
+}
+/* A choice of hour and its switch hold beside two short lines, on a phone too. */
+@media (max-width: 639px) {
+  .hnt .set-line__act:has(.hnt__hour) {
+    grid-column: 2;
+    padding-top: 0;
+  }
+  .hnt .set-line__act:has(.hnt__hour) > * {
+    width: auto;
+  }
+  .hnt .set-line__act .hnt__hour {
+    width: 88px;
+  }
+}
