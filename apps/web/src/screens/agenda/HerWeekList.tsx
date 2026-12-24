@@ -183,6 +183,8 @@ export function HerWeekList({
     setOpened(next);
   };
 
+  const words = progressWords(progress);
+
   return (
     <section className="hw" data-wide={wide || undefined} aria-label="Ta semaine">
       <div className="hw-main">
@@ -256,7 +258,7 @@ export function HerWeekList({
             <h2 className="nv-eyebrow">Ta progression</h2>
             <div className="hw-box__row">
               <Ring done={progress.done} total={progress.total} monday={monday} today={today} />
-              <p className="hw-box__text">{progressWords(progress, monday, today)}</p>
+              {words === null ? null : <p className="hw-box__text">{words}</p>}
             </div>
           </div>
           {next?.shoot === undefined || next.shoot === null ? null : (
@@ -288,15 +290,14 @@ export function HerWeekList({
   );
 }
 
-function progressWords(progress: { done: number; total: number }, monday: string, today: string): string {
+/** What the ring does not say by itself: a week still empty, or all done. */
+function progressWords(progress: { readonly done: number; readonly total: number }): string | null {
   if (progress.total === 0) return 'Rien n’est encore prévu cette semaine.';
-  if (today < monday)
-    return `Ta semaine commence lundi : ${String(progress.total)} ${progress.total > 1 ? 'choses' : 'chose'}. Chaque case cochée remplit l’anneau.`;
   if (progress.done === progress.total) return 'Tout est fait cette semaine. Bravo.';
-  return `Tu as déjà fait ${String(progress.done)} ${progress.done > 1 ? 'choses' : 'chose'} sur ${String(progress.total)} cette semaine.`;
+  return null;
 }
 
-/** The ring of her week shown, in her colour; « dès lundi » under it before the week starts (Design, 06/12). */
+/** The ring of her week shown, in ink; « dès lundi » under it before the week starts (Design, 06/12). */
 function Ring({
   done,
   total,
@@ -313,7 +314,7 @@ function Ring({
       <RingFigure
         share={total === 0 ? 0 : done / total}
         label={`${String(done)} sur ${String(total)} cette semaine`}
-        colour="var(--nv-money-creator)"
+        colour="var(--nv-ink)"
         full={total > 0 && done === total}
       >
         <b className="hw-ring__count">{done}</b>

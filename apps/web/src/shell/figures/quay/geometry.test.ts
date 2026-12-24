@@ -19,11 +19,17 @@ describe('quayDrawing', () => {
   });
 
   it('lies out, flat, when nothing was sold, with nothing behind and no light under it', () => {
-    const { lit, before, line, area } = quayDrawing([0, 0], [0, 0], 800, shape);
+    const { lit, before, line, area, scene } = quayDrawing([0, 0], [0, 0], 800, shape);
     expect(lit).toBe(false);
-    expect(line).toContain(String(floor));
+    // A lower picture: nothing climbs in it.
+    expect(scene).toBeLessThan(shape.scene * 0.75);
+    expect(line).toContain(String(scene - 32));
     expect(before).toBeNull();
     expect(area).toBeNull();
+  });
+
+  it('keeps its height while nothing is sold yet but the period before is drawn', () => {
+    expect(quayDrawing([0, 0], [10, 20], 800, shape).scene).toBe(shape.scene);
   });
 
   it('draws a lone first day as a rise, its point at now', () => {
