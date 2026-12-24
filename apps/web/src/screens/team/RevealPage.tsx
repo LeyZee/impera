@@ -11,8 +11,10 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import { AddMemberPanel } from './AddMemberPanel';
 import { TeamNav } from './TeamNav';
+import { NameList, useNameGestures } from './WritingNames';
 import { MEMBERS_KEY, PLATFORM_REMOVALS_KEY, useMembers, usePresets } from './api';
 import { removalLine } from './model';
+import { useWritingNames } from './names-api';
 import { Notice, Unread } from './parts';
 import {
   chatterName,
@@ -74,6 +76,7 @@ type Busy =
  * Équipe › Comptes Reveal (ADR 0076): each account of the platform's team with its link or a proposal, that the owner or an
  * active manager confirms, ticked rows in one batch, an invitation one row at a time. Nothing is linked or created
  * without a click; the server answers what this viewer may do on each row, and refuses the rest whatever shows.
+ * The owner also says here who writes under each name on the messages (ADR 0170 § 7, « OK maquette », 23/12).
  */
 export function RevealPage({
   platform,
@@ -99,6 +102,9 @@ export function RevealPage({
   const [rowErrors, setRowErrors] = useState<ReadonlyMap<string, ShownError>>(new Map());
   const [failed, setFailed] = useState<ShownError | null>(null);
   const [inviting, setInviting] = useState<TeamImportRow | null>(null);
+  // The names on the messages are the owner's alone (ADR 0170 § 7); a manager sees the accounts only.
+  const writing = useWritingNames(platform, !bounded);
+  const gestures = useNameGestures();
 
   const land = (next: TeamImportOverview): void => {
     client.setQueryData(teamImportKey(platform), next);
@@ -150,6 +156,10 @@ export function RevealPage({
   // Someone of the team was recognised, or nobody was: the second asks for a decision, so it comes first.
   const known = toConfirm.filter((row) => row.suggestion?.kind === 'member');
   const unnamed = toConfirm.filter((row) => row.suggestion?.kind !== 'member');
+  const names = writing.names.filter((one) => !gestures.held.has(one.name));
+  const toName = names.filter((one) => one.state === 'unknown');
+  const named = names.filter((one) => one.state === 'known');
+  const aside = names.filter((one) => one.state === 'aside');
   const seed = initialBatch(data.rows);
   const editOf = (row: TeamImportRow): Edit => {
     const id = row.chatter.platformChatterId;
@@ -179,7 +189,13 @@ export function RevealPage({
   // A ticked bot sits in the closed fold: the count says it, so the button's number never surprises.
   const foldedIds = new Set(folded.map((row) => row.chatter.platformChatterId));
   const tickedFolded = items.filter((item) => foldedIds.has(item.platformChatterId)).length;
+  // Every account waits for an invitation: nothing to tick, so no button to tick for.
+  const canTick = confirmable.some((row) => linkOf(editOf(row).choice) !== null);
   const isBusy = busy !== null;
+  // Nothing left of the accounts to link: the names may still wait alone.
+  const accountsDone =
+    toConfirm.length === 0 && folded.every((row) => row.link !== null || row.dismissedAt !== null);
+  const accounts = toConfirm.length === 0 ? 0 : data.newCount === 0 ? toConfirm.length : data.newCount;
 
   const runBatch = (): void => {
     setFailed(null);
@@ -326,34 +342,51 @@ export function RevealPage({
           />
         ) : null}
 
-        {toConfirm.length === 0 &&
-        folded.every((row) => row.link !== null || row.dismissedAt !== null) ? null : (
+        {writing.isError ? (
+          <Unread text="Les noms qui écrivent aux fans n’ont pas pu être lus." onRetry={writing.refetch} />
+        ) : null}
+
+        {accountsDone && toName.length === 0 ? null : (
           <>
             <Answer
-              label={`Comptes ${name} à relier`}
+              label={
+                toName.length === 0
+                  ? `Comptes ${name} à relier`
+                  : accounts === 0
+                    ? `Noms ${name} à relier`
+                    : `À relier sur ${name}`
+              }
               value={
-                toConfirm.length === 0
-                  ? 'Il ne reste que des bots'
-                  : accountsLine(data.newCount === 0 ? toConfirm.length : data.newCount)
+                toName.length > 0 && accounts > 0
+                  ? toName.length + accounts
+                  : toName.length > 0
+                    ? namesLine(toName.length)
+                    : accounts === 0
+                      ? 'Il ne reste que des bots'
+                      : accountsLine(accounts)
               }
               action={
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--neon"
-                  disabled={items.length === 0 || isBusy}
-                  onClick={runBatch}
-                >
-                  {busy?.kind === 'batch'
-                    ? 'Je relie…'
-                    : items.length === 0
-                      ? 'Coche un compte à relier'
-                      : `Relier ${items.length === 1 ? 'le compte coché' : `les ${String(items.length)} cochés`}`}
-                </button>
+                accountsDone || !canTick ? null : (
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--neon"
+                    disabled={items.length === 0 || isBusy}
+                    onClick={runBatch}
+                  >
+                    {busy?.kind === 'batch'
+                      ? 'Je relie…'
+                      : items.length === 0
+                        ? 'Coche un compte à relier'
+                        : `Relier ${items.length === 1 ? 'le compte coché' : `les ${String(items.length)} cochés`}`}
+                  </button>
+                )
               }
             >
-              {tickedFolded === 0
-                ? removedToConfirmLine(data.newCount, toConfirm, name)
-                : tickedCount(items.length, tickedFolded)}
+              {toName.length > 0 && accounts > 0
+                ? `${namesLine(toName.length)}, ${accountsLine(accounts)}`
+                : tickedFolded === 0
+                  ? removedToConfirmLine(data.newCount, toConfirm, name)
+                  : tickedCount(items.length, tickedFolded)}
             </Answer>
             {failed === null ? null : (
               <div className="sf-import__msg">
@@ -364,6 +397,15 @@ export function RevealPage({
               </div>
             )}
           </>
+        )}
+
+        {toName.length === 0 ? null : (
+          <Section
+            title="Ils écrivent aux fans"
+            lede="Tant qu’un nom n’est pas relié, ses messages ne sont pas relus."
+          >
+            <NameList names={toName} team={team} label="Noms à relier" gestures={gestures} />
+          </Section>
         )}
 
         {unnamed.length === 0 ? null : (
@@ -392,12 +434,12 @@ export function RevealPage({
           </Section>
         )}
 
-        {linked.length === 0 && folded.length === 0 ? null : (
+        {linked.length + folded.length + named.length + aside.length === 0 ? null : (
           <Panel className="rv-folds">
             {/* Already linked, nothing waits: folded, but for a removal, that is said and shown. */}
             {linked.length === 0 ? null : (
               <Fold
-                title="Déjà reliés"
+                title="Comptes reliés"
                 open={data.removalCount > 0}
                 sum={
                   data.removalCount > 0 ? (
@@ -410,6 +452,11 @@ export function RevealPage({
                 <ul className="sf-import__list" aria-label={`Comptes de ${name} reliés`}>
                   {linked.map(linkedRow)}
                 </ul>
+              </Fold>
+            )}
+            {named.length === 0 ? null : (
+              <Fold title="Noms reliés" sum={named.length}>
+                <NameList names={named} team={team} label="Noms reliés" gestures={gestures} />
               </Fold>
             )}
             {folded.length === 0 ? null : (
@@ -432,6 +479,11 @@ export function RevealPage({
                     ),
                   )}
                 </ul>
+              </Fold>
+            )}
+            {aside.length === 0 ? null : (
+              <Fold title="Noms écartés" sum={aside.length}>
+                <NameList names={aside} team={team} label="Noms écartés" gestures={gestures} />
               </Fold>
             )}
           </Panel>
@@ -458,6 +510,9 @@ export function RevealPage({
 
 /** « 9 comptes »: the figure of the tab. */
 const accountsLine = (count: number): string => `${String(count)} ${count === 1 ? 'compte' : 'comptes'}`;
+
+/** « 2 noms ». */
+const namesLine = (count: number): string => `${String(count)} ${count === 1 ? 'nom' : 'noms'}`;
 
 function Section({
   title,
