@@ -13,6 +13,7 @@ import {
   approve,
   assertEditable,
   assertRewordable,
+  bySoonestOut,
   goesOutInPublic,
   isUnconfirmed,
   say,
@@ -191,6 +192,30 @@ describe('texts, hours and what presses', () => {
     expect(urgencyOf(all('scheduled'), at(11))).toBe(1);
     expect(urgencyOf(all('to_review'), BEFORE)).toBe(2);
     expect(urgencyOf(all('scheduled'), BEFORE)).toBe(3);
+  });
+
+  it('reads what goes out soonest first, by the hours still held, then what left, the latest first', () => {
+    const on = (day: number, state: ReleasePartState, late = 0): PartStanding[] => [
+      part('story', state, { at: new Date(Date.UTC(2026, 0, day, 10)) }),
+      part('post', state, { at: new Date(Date.UTC(2026, 0, day + late, 12)) }),
+    ];
+    const [tomorrow, later, lastWeek, yesterday] = [
+      on(11, 'approved'),
+      on(12, 'to_review'),
+      on(3, 'online'),
+      on(9, 'online'),
+    ];
+    expect([lastWeek, later, yesterday, tomorrow].sort(bySoonestOut(BEFORE))).toEqual([
+      tomorrow,
+      later,
+      yesterday,
+      lastWeek,
+    ]);
+    // Its first part set aside, only the post's evening counts.
+    const moved = on(11, 'to_review', 3).map((one) =>
+      one.kind === 'story' ? { ...one, state: 'set_aside' as const } : one,
+    );
+    expect([moved, later].sort(bySoonestOut(BEFORE))).toEqual([later, moved]);
   });
 
   it('what a stranger sees stays soft', () => {
