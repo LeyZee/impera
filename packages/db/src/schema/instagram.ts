@@ -3,18 +3,22 @@ import { sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   numeric,
   pgPolicy,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { closedToCreator, createdAt, enumCheck, enumText, id, timestampTz } from './columns';
+import { closedToCreator, createdAt, enumCheck, enumText, id, timestampTz, updatedAt } from './columns';
 import { creators } from './tenancy';
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 const currentCreator: SQL = sql`nullif(current_setting('app.creator_id', true), '')::uuid`;
 const currentScope: SQL = sql`nullif(current_setting('app.team_scope', true), '')`;
@@ -86,6 +90,98 @@ export const mediaInsightSnapshots = pgTable(
     // The job reads the steps already kept, then inserts the new ones. No update: a step kept is never replaced.
     pgPolicy('job_read', { for: 'select', using: mediaInsightsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: mediaInsightsJob(t.creatorId) }),
+    closedToCreator(),
+  ],
+);
+
+/**
+ * The agency's Meta application (ADR 0120 § 1, ADR 0057 § 2): one row at most. Its id is public; its secret is
+ * sealed with CREDENTIALS_ENCRYPTION_KEYS. FORCE RLS without any policy and revoked from `nirvana_app`: read and
+ * written through `withAdmin` only.
+ */
+export const instagramApps = pgTable(
+  'instagram_apps',
+  {
+    singleton: boolean('singleton').primaryKey().default(true),
+    appId: text('app_id').notNull(),
+    secretCiphertext: bytea('secret_ciphertext').notNull(),
+    keyVersion: text('key_version').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('instagram_apps_singleton_check', sql`${t.singleton}`),
+    check('instagram_apps_app_id_check', sql`${t.appId} ~ '^[0-9]{5,32}$'`),
+  ],
+).enableRLS();
+
+/**
+ * Her Instagram account connected read only (ADR 0120 § 1): the sealed token, and what the hourly reading keeps of
+ * itself. One row per creator, one creator per Instagram account. Closed to the application role like the
+ * application's secret. Disconnecting removes the row, and the token with it.
+ */
+export const instagramAccounts = pgTable(
+  'instagram_accounts',
+  {
+    creatorId: uuid('creator_id')
+      .primaryKey()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    accountRef: text('account_ref').notNull(),
+    username: text('username').notNull(),
+    tokenCiphertext: bytea('token_ciphertext').notNull(),
+    keyVersion: text('key_version').notNull(),
+    expiresAt: timestampTz('expires_at').notNull(),
+    connectedAt: timestampTz('connected_at').notNull(),
+    refreshedAt: timestampTz('refreshed_at').notNull(),
+    lastReadAt: timestampTz('last_read_at'),
+    failingSince: timestampTz('failing_since'),
+    callsWindowStart: timestampTz('calls_window_start'),
+    callsInWindow: integer('calls_in_window').notNull().default(0),
+  },
+  (t) => [unique('instagram_accounts_account_ref_unique').on(t.accountRef)],
+).enableRLS();
+
+/** One consent in progress: the hash of its state, for whom and by whom, used once. Closed like the two above. */
+export const instagramConnectStates = pgTable('instagram_connect_states', {
+  stateHash: text('state_hash').primaryKey(),
+  creatorId: uuid('creator_id')
+    .notNull()
+    .references(() => creators.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull(),
+  expiresAt: timestampTz('expires_at').notNull(),
+}).enableRLS();
+
+/**
+ * Her stories seen online (ADR 0120 § 2): their name, hour and numbers. Meta gives them for a day only, so each
+ * reading writes over the numbers of the one before. Written by the reading job under the app role, one creator at a
+ * time; read as the readings of her media.
+ */
+export const instagramStories = pgTable(
+  'instagram_stories',
+  {
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    storyRef: text('story_ref').notNull(),
+    publishedAt: timestampTz('published_at').notNull(),
+    views: integer('views').notNull(),
+    reach: integer('reach').notNull(),
+    readAt: timestampTz('read_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'instagram_stories_pk', columns: [t.creatorId, t.storyRef] }),
+    check('instagram_stories_counts_check', sql`${t.views} >= 0 and ${t.reach} >= 0`),
+    pgPolicy('insights_read', {
+      for: 'select',
+      using: sql`${notCreatorAccount} and ${t.creatorId} = ${currentCreator} and (${currentScope} = 'owner' or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids))))`,
+    }),
+    pgPolicy('job_read', { for: 'select', using: mediaInsightsJob(t.creatorId) }),
+    pgPolicy('job_insert', { for: 'insert', withCheck: mediaInsightsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: mediaInsightsJob(t.creatorId),
+      withCheck: mediaInsightsJob(t.creatorId),
+    }),
     closedToCreator(),
   ],
 );

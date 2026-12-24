@@ -138,6 +138,7 @@ export const JOB_NAMES = [
   'connector.copy_avatar',
   'connector.read_daily_stats',
   'connector.read_link_hours',
+  'connector.read_instagram',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
   'telegram.channel_week',
@@ -244,6 +245,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.check_sales': 'Contrôle des ventes Reveal',
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
+  'connector.read_instagram': 'Chiffres Instagram',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',
   'telegram.poll_updates': 'Réponses reçues sur Telegram',
@@ -825,6 +827,11 @@ export const JOB_PAYLOADS = {
    */
   'connector.read_link_hours': z.object({}),
   /**
+   * Each hour (ADR 0120 § 2): the recent media of every connected Instagram account, their numbers where a step is to
+   * fill, and the stories online. A step kept is never written again, so a run replayed adds nothing.
+   */
+  'connector.read_instagram': z.object({}),
+  /**
    * The photo of a creator just imported from a platform (CRM-07 a2b, ADR 0069 § 3): read again from the platform's
    * model list, fetched, re-encoded and kept in the media bucket under `creators/<id>/avatar`. Replayable: the object
    * is written over and `creators.avatar_key` set to the same key.
@@ -1010,6 +1017,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.
   'connector.read_link_hours': 1,
+  // Each hour: the next run is the retry, and a step kept is never written again.
+  'connector.read_instagram': 1,
   'telegram.dispatch_polls': 1,
   'telegram.poll_updates': 1,
   // Each hour (ADR 0162): plans, refreshes and writes; replayable by its keys, the next run is the retry.
