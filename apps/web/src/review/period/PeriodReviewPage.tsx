@@ -792,10 +792,6 @@ export function PeriodReviewPage({
   const [picked, setPicked] = useState<string | null>(null);
   const zone = readerZone();
   const review = reviews?.find((r) => r.id === picked) ?? reviews?.[0];
-  const lead =
-    review === undefined
-      ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
-      : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
   let content: ReactNode;
   if (reviews === undefined) {
     content = read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard lines={4} />;
@@ -825,6 +821,10 @@ export function PeriodReviewPage({
             ))}
           </div>
         ) : null}
+        {/* The dates belong to the review, not to the page: what stands above it counts another stretch of time. */}
+        <h2 className="nv-h2">
+          Ton bilan {periodText(review.from, review.to)} · {review.creatorName}
+        </h2>
         <Shown review={review} today={today} zone={zone} />
       </>
     );
@@ -832,7 +832,12 @@ export function PeriodReviewPage({
   return (
     // Two columns only once there is a review to read beside its benchmarks (maquette « mon-bilan »).
     <Page width={review === undefined ? 'narrow' : 'wide'} className="mb-page">
-      <PageHeader eyebrow="Moi" title={screenLabel('/moi/bilan')} lead={lead} tabs={tabs} />
+      <PageHeader
+        eyebrow="Moi"
+        title={screenLabel('/moi/bilan')}
+        lead="Ce qui marche dans tes conversations, et quoi travailler ensuite."
+        tabs={tabs}
+      />
       {work}
       {content}
     </Page>
