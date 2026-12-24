@@ -53,3 +53,4 @@ Charles, 24/12 : « le 3, oui » (débloquer le paiement avant de croire à un r
 - Une étape payante attend et son premier message depuis l'envoi parle d'autre chose : elle lui répond, puis lui demande en une phrase si ça s'ouvre bien chez lui. Aujourd'hui, un deuxième message à côté compte comme un refus (ADR 0098 § 9) ; ce compte ne change pas.
 - Une seule fois, et seulement à un fan qui ne lui a jamais rien acheté. Tous les arrêts de la vente tiennent : ventes gelées, soin, doute d'âge, piège.
 - S'il dit que ça bloque, l'aide du § 4 prend la suite. Elle nomme maintenant le vrai geste : le bouton « Débloquer pour » suivi du prix, sous l'aperçu. Si ça bloque encore, un humain répond, comme avant.
+- Une carte ou un paiement refusé se lit comme une aide au paiement, jamais comme un manque d'argent, sauf s'il dit aussi qu'il n'a pas l'argent : sinon ses ventes se gèleraient au moment où il veut acheter (scénario `payment-help-card-refused`).
