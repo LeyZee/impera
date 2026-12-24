@@ -387,7 +387,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
 
   it('keeps Liens hers: a member of the team lands on his first tab of Moi, the owner on his first tab', async () => {
     await landing(creator, '/moi/liens', '/moi/liens');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Liens' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
     cleanup();
     for (const [user, home] of [
       [manager, '/moi/bilan'],
@@ -1156,9 +1156,10 @@ describe('the width of each section without tabs', () => {
     ['/aide/extension', 'Installer l’extension', 'wide', chatter],
     // Her money and its curve lead: a board, no longer a reading column (« Le canal », 22/12).
     ['/aujourdhui', 'Aujourd’hui', 'wide', creator],
-    ['/contenu', 'Contenu', 'narrow', creator],
+    ['/contenu', 'Contenu', 'wide', creator],
     ['/semaine', 'Semaine', 'wide', creator],
     ['/chiffres', 'Chiffres', 'wide', creator],
+    ['/chiffres/fans', 'Chiffres', 'wide', creator],
     ['/creatrices', 'Créatrices', 'wide', owner],
     ['/creatrices/structures', 'Structures de script', 'wide', owner],
   ] satisfies [string, string, 'wide' | 'narrow', Me][])(
@@ -1315,7 +1316,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
       '/moi/profil',
       'Moi',
       'Profil',
-      'narrow',
+      'wide',
       { ...base, role: 'creator', team: null, teamScope: 'self' } satisfies Me,
     ],
   ] satisfies [string, string, string, 'wide' | 'narrow', Me][])(

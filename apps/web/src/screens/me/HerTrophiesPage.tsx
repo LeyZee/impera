@@ -53,13 +53,8 @@ export function HerTrophiesPage({ user }: { user: Me }): JSX.Element {
   const day = read?.streaks.find((streak) => streak.kind === 'day');
   const delivery = read?.streaks.find((streak) => streak.kind === 'delivery');
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        title={screenLabel('/moi/trophees')}
-        lead="Ce que tu as gagné, et ce qui vient ensuite."
-        tabs={<MeNav creator />}
-      />
+    <Page>
+      <PageHeader eyebrow="Moi" title={screenLabel('/moi/trophees')} tabs={<MeNav creator />} />
       {read === undefined ? (
         caseRead.isError ? (
           <TrophyCaseDown onRetry={() => void caseRead.refetch()} />

@@ -26,10 +26,6 @@ export const claimStateLabel = (claim: Pick<SaleClaim, 'state' | 'saleTakenBack'
     ? 'Décision retirée'
     : CLAIM_STATE_LABELS[claim.state];
 
-/** The tone a claim's tag takes (`data-state`): a gift taken back reads as a refusal, never as settled. */
-export const claimStateTone = (claim: Pick<SaleClaim, 'state' | 'saleTakenBack'>): SaleClaimState =>
-  claim.state === 'settled' && claim.saleTakenBack === true ? 'not_retained' : claim.state;
-
 /** « Nora Vidal · @nora sur Reveal · sam. 21 nov. · 14 h 05 – 20 h 05 »: the shift a claim is about. */
 /** The two lines of a shift to choose: its day and hours first, its creator and account under them. */
 export function claimShiftParts(

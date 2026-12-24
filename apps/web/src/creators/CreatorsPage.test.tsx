@@ -759,7 +759,7 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Profil', current: 'page' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/moi/profil');
-    expect(await screen.findByText('Dans Impera')).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Qui tu es dans Impera' })).toBeDefined();
     const moi = screen.getByRole('navigation', { name: 'Moi' });
     expect(
       within(moi)

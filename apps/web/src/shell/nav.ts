@@ -207,8 +207,8 @@ export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   const path = pathname.replace(/\/+$/u, '');
   if (OFF_RAIL_OF_MOI.has(path) && canOpen(rail, '/moi')) return '/moi';
   if (GUIDES.has(path) && !canOpen(rail, '/moi') && canOpen(rail, '/reglages')) return '/reglages';
-  // Her fans' orders are entered from Semaine, and say so above their title: Semaine stays lit (recette du 23/12).
-  if (path === '/agenda/commandes' && canOpen(rail, '/semaine')) return '/semaine';
+  // Her fans' orders are entered from her week, whose address moved without them (navigation du 06/12).
+  if (path.startsWith('/agenda/') && canOpen(rail, '/semaine')) return '/semaine';
   // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
   if (path === WEEKLY_REVIEW_PATH) return '/';
   // A release is entered from Diffusion by the owner, from the Dashboard's « À toi » by a manager (ADR 0205 § 3).
@@ -236,6 +236,7 @@ export function railLabel(rail: Rail, section: Section): string {
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/chiffres/fans': 'Fans',
   '/contenu/coffre': 'Mon coffre',
   '/publications/a-faire': 'À publier',
   '/publications/semaine': 'Calendrier',
