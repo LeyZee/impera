@@ -76,3 +76,10 @@
 .nl-rv-p {
   fill: var(--nv-void);
 }
+/* The glyph alone, a word's size, in the words' ink. */
+.nl-glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
