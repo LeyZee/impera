@@ -5,4 +5,7 @@
 - **Défaut corrigé** : sur le carton d'un pont, le titre « PONT VERS L'ÉTAPE n » sortait des deux côtés ; sa taille s'adapte à sa longueur.
 - **Tests** : web en entier (12 parts), domaine des scripts côté serveur, typecheck, eslint des fichiers touchés, knip, design-drift.
 - **Éditeur de structure** (maquette validée par Charles le 24/12) : les étapes, celle qu'on écrit, son carton ; au téléphone une vue à la fois ; un champ vide le dit sous lui et « N étapes à corriger » y mène ; « Annuler » remet ce qu'on vient de retirer ; ambiance, séries et réglages du script pliés. Le contrôle du design ne compte plus la case et l'interrupteur du design system comme des contrôles natifs.
-- **Découvertes** : le panneau copilote de l'extension et l'éditeur de structure gardent l'ancien style ; leur maquette est à part et passe d'abord par Design et par Charles.
+- **Panneau copilote** (maquette validée par Charles le 24/12) : un en-tête qui ne défile pas, une chose à faire en grand, le brouillon et son seul bouton plein, la fiche en onglets écrits, le reste plié. Décrit dans l'ADR 0086 (amendement du 24/12).
+- **Défauts corrigés dans le panneau** : un signe faible sur l'âge disait « âge contesté » alors que le chatteur peut répondre ; le brouillon restait copiable quand seul le serveur l'interdisait.
+- **Tests du panneau** : `view.test.ts`, `sidepanel-css.test.ts` et ceux de `lib/copilot` réécrits sur le nouvel écran, les règles de sécurité gardées et complétées.
+- **Découvertes** : le feu du design system (`nv-heat`, `nv-flame`, `nv-sparks`) ne sert plus au panneau, seulement au CRM.
