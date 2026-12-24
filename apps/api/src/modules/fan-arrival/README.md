@@ -1,0 +1,11 @@
+# Module `fan-arrival` : l'arrivée d'un fan (Charles, 24/12/2026)
+
+Ce qu'un nouvel abonné reçoit, dans l'ordre, et combien écrivent. L'agence colle chaque texte à la main dans la plateforme et le dit ici : ce module n'envoie rien.
+
+- **Le taux** : les abonnés arrivés sur des jours complets (chacun a eu ses 48 h), et la part qui a écrit de ses propres mots. Une phrase toute faite touchée est comptée à part, avec ceux à qui quelqu'un a répondu. La base est le compte de la plateforme quand elle a tous les jours, sinon les fans vus.
+- **L'arrivée** : le premier message connu de sa conversation. Un fan suivi avant Impera, ou qui avait déjà acheté, n'arrive pas.
+- **L'essai** : le dernier collage qui change quelque chose l'ouvre ; deux semaines avant, deux semaines après, le jour du collage ne compte pour aucun côté. Le verdict dit seulement si l'écart dépasse le hasard, jamais pourquoi.
+- **Peut dépendre de** : `scheduling` (les jours dans son fuseau, par `pure.ts`).
+- **Table** : `arrival_texts`, une ligne par version, jamais modifiée ni effacée, FORCE RLS.
+- **Routes** : `GET /v1/creators/:creatorId/arrival`, `POST /v1/creators/:creatorId/arrival/texts` (propriétaire, manager actif qui l'a dans sa liste).
+- **Lu par** : la relève (`connectors`, branché par la racine de composition), qui reconnaît ainsi les deuxième et troisième messages de bienvenue.

@@ -73,18 +73,19 @@ export interface OwnMessages {
 }
 
 /**
- * What her automations write, read on Reveal (ADR 0110): the openers a new fan may send under his name, her welcome and
- * her reminder before his subscription ends. Each text is a pattern: `%NAME%` stands for any short name, or none.
+ * What her automations write (ADR 0110): the openers a new fan may send under his name, her welcome and her reminder
+ * before his subscription ends. Read on Reveal, which gives the welcome's first message only: the others are told by
+ * the agency (`fan-arrival`). Each text is a pattern: `%NAME%` stands for any short name, or none.
  */
 export interface Automations {
   readonly hooks: readonly RegExp[];
-  readonly welcome: RegExp | null;
+  readonly welcomes: readonly RegExp[];
   readonly expirationReminder: RegExp | null;
 }
 
 const withOrigin = (origin: MessageOrigin | undefined) => (origin === undefined ? {} : { origin });
 
-export const NO_AUTOMATIONS: Automations = { hooks: [], welcome: null, expirationReminder: null };
+export const NO_AUTOMATIONS: Automations = { hooks: [], welcomes: [], expirationReminder: null };
 
 const collapse = (text: string): string => text.replace(/\s+/gu, ' ').trim();
 
@@ -113,7 +114,7 @@ export function originOf(
     return automations.hooks.some((hook) => matches(hook, text)) ? 'hook' : undefined;
   }
   if (side === 'ai') return undefined;
-  if (matches(automations.welcome, text)) return 'welcome';
+  if (automations.welcomes.some((welcome) => matches(welcome, text))) return 'welcome';
   if (matches(automations.expirationReminder, text)) return 'expiration_reminder';
   return undefined;
 }

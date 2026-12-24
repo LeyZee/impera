@@ -409,7 +409,7 @@ function Deeper({
           {
             key: 'coupures',
             title: 'Ses coupures',
-            answer: cuts.isError ? 'lecture impossible' : cutsWord(cuts.data?.byCode),
+            answer: cuts.isError ? 'lecture impossible' : cutsWord(cuts.data),
             body: () => <CutCounts cuts={cuts} />,
           },
           {
