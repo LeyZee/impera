@@ -330,15 +330,22 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     stored?.status === 'open' && run?.status === 'bought_out' && run.endedAt?.getTime() === now.getTime();
   const finale = boughtOut || (thanks && final.kind === 'send_step');
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
+  const resent = resentSince !== undefined && final.kind === 'send_step';
+  // Written again at its first time, the run is the one stored: still written, since the step goes with the draft only
+  // once its run was.
+  const moved =
+    resent && current !== null && changed(current) === null
+      ? { run: current, events: journalOf(stored, current, taken) }
+      : changed(current);
   return {
     decision: final,
     script,
-    moved: changed(current),
+    moved,
     followed: changed(run),
     opened,
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
     ...(finale && { finale }),
-    ...(resentSince !== undefined && final.kind === 'send_step' && { resentSince }),
+    ...(resent && { resentSince }),
   };
 }
