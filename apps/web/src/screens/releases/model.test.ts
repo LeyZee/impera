@@ -120,6 +120,25 @@ describe('what the card says and asks', () => {
     ).toBe('Elle est déjà en ligne');
   });
 
+  it('says the session is gone when the agency took it out, never that she did', () => {
+    const gone: Partial<ReleasePart> = { state: 'removal_due', removalReason: 'media_gone', said: MARC };
+    expect(words({ story: gone })).toEqual({
+      title: 'Supprime la story dans Reveal',
+      detail:
+        'La séance n’est plus dans les dépôts de Lina. Marc l’avait déjà programmée. Si personne ne supprime, elle sort demain à 12 h 30',
+      tone: 'urgent',
+    });
+    const removed: Partial<ReleasePart> = { state: 'removed', removalReason: 'media_gone' };
+    expect(words(all(removed))).toEqual({
+      title: 'La robe rouge',
+      detail: 'La séance n’est plus dans les dépôts de Lina',
+      tone: null,
+    });
+    expect(words(all({ ...removed, removalReason: 'withdrawn' })).detail).toBe(
+      'Lina a retiré la story, le post et le Mass DM',
+    );
+  });
+
   it('stops the message that announces a post nobody sees, then asks another evening', () => {
     const missed: Partial<ReleasePart> = { state: 'not_online', said: YOU, at: YESTERDAY_20H };
     const story: Partial<ReleasePart> = { state: 'online', said: YOU };
