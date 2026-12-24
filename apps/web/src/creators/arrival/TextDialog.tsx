@@ -206,6 +206,12 @@ export function TextDialog({
                 </div>
               </div>
             </div>
+            {filled && draft.delay.trim() === '' ? (
+              // Its gestures wait for it: said, never only greyed (recette 24/12).
+              <p className="tm-hint" role="status">
+                Il manque son délai.
+              </p>
+            ) : null}
             <p className="tm-hint">Seulement s’il n’a rien écrit. %NAME% met son prénom.</p>
           </>
         ) : slot === 'openers' ? (

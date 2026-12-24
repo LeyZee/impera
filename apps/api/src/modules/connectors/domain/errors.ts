@@ -99,6 +99,13 @@ export class SalesFeedNotFound extends DomainError {
   }
 }
 
+/** The member does not exist, or not for the one who asks (« Son travail dans Reveal », ADR 0092). */
+export class ChatterWorkMemberNotFound extends DomainError {
+  constructor() {
+    super('member_not_found', 'Membre introuvable');
+  }
+}
+
 /** CREDENTIALS_ENCRYPTION_KEYS is not set: a key is never kept unsealed (503). */
 export class SalesFeedVaultMissing extends DomainError {
   constructor() {

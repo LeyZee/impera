@@ -286,7 +286,8 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
       changed: 'welcome_2',
       mediaBefore: ['video'],
       mediaAfter: ['video', 'voice'],
-      before: { from: addDays(today, -14), to: addDays(today, -1) },
+      // Up to the last complete day, as the rate: the fans of the last two days still have time to write.
+      before: { from: addDays(today, -14), to: addDays(today, -3) },
       after: null,
       lastDay: addDays(today, 14),
       answerOn: addDays(today, 17),

@@ -132,8 +132,10 @@ describe('« L’arrivée d’un fan »', () => {
     fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Encore là ?' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Vocal' }));
     expect(off()).toEqual([true, true]);
+    expect(screen.getByText('Il manque son délai.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Part après'), { target: { value: '4' } });
     expect(off()).toEqual([false, false]);
+    expect(screen.queryByText('Il manque son délai.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
     expect(await screen.findByText('Trop tôt pour le dire')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
