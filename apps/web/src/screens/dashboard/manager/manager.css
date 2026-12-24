@@ -225,7 +225,7 @@ section.mg-tonight {
   .mg-line__name {
     position: relative;
     z-index: 2;
-    background: var(--nv-plate);
+    background: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
   }
   .mg-line__track {
     height: 44px;
