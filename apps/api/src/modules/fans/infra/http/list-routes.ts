@@ -101,7 +101,11 @@ export function createListRoutes(
             // His scope is his own (a manager on leave): nothing of hers is his to read.
             if (found === null) break;
             readable = true;
-            counts = found.counts;
+            counts = {
+              unanswered: found.counts.unanswered,
+              noAi: found.counts.noAi,
+              touched: found.counts.touched,
+            };
             take(found.items);
           }
           // Past the bound, those who touched a phrase hide behind older waits: read on their own, their filter is whole.
