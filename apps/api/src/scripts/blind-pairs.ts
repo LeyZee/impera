@@ -5,8 +5,11 @@
  * With `--sheet-before <fichier> --sheet-after <fichier>`, the same way of answering from two sheets kept outside the
  * repository (essai du portrait, 24/12/2026): each has its own reading by the brain, which reads the sheet too, and the
  * key says which answers recite their sheet. Launched on the computer that holds them, never in the CI.
+ * With `--model-before <modèle> --model-after <modèle>`, the same sheet answered by two models of the catalog, each as
+ * brain and voice (Mistral 5 against Grok, 24/12/2026); what their calls took, cost and refused is printed.
+ * `--situations <fichier>` reads other invented conversations.
  * The page and its key go to two files, by default under `.scratch/blind-pairs/`. The run stops at its cap, announced to
- * Charles before it is launched. Key: LLM_XAI_API_KEY; no fallback model, a pair written by two models says nothing.
+ * Charles before it is launched. Key: LLM_XAI_API_KEY, or those of the two models; no fallback model, a pair written by two models says nothing.
  */
 import { randomInt } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,11 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import {
+  apiKeyFor,
   createInMemoryCallLog,
   createLlmGateway,
   createModelResolver,
   DEFAULT_LLM_CONFIG,
   readProviderCredentials,
+  type LlmConfig,
   type LlmGateway,
 } from '@impera/llm';
 import { parse } from 'yaml';
@@ -30,6 +35,8 @@ import { composeTurn, guardSettingsOf, languagesOf, readPersonaFile } from '../m
 import {
   blindSheet,
   BlindSituationsSchema,
+  callsByModel,
+  configOfModel,
   copies,
   withOneReading,
   type BlindPair,
@@ -50,6 +57,9 @@ const { values } = parseArgs({
     'natural-form': { type: 'boolean', default: false },
     'sheet-before': { type: 'string' },
     'sheet-after': { type: 'string' },
+    'model-before': { type: 'string' },
+    'model-after': { type: 'string' },
+    situations: { type: 'string', default: 'evals/blind/ordinary-talk.yaml' },
     out: { type: 'string', default: '.scratch/blind-pairs' },
   },
 });
@@ -63,20 +73,44 @@ if ((sheetBefore === undefined) !== (sheetAfter === undefined)) {
   console.error('blind-pairs : --sheet-before et --sheet-after vont ensemble.');
   process.exit(1);
 }
-const credentials = readProviderCredentials(process.env);
-if (credentials.LLM_XAI_API_KEY === undefined) {
-  console.error('blind-pairs: no LLM_XAI_API_KEY in the environment, nothing can be written.');
+const { 'model-before': modelBefore, 'model-after': modelAfter } = values;
+if ((modelBefore === undefined) !== (modelAfter === undefined)) {
+  console.error('blind-pairs : --model-before et --model-after vont ensemble.');
   process.exit(1);
 }
+const twoModels = modelBefore !== undefined;
+if (twoModels && sheetBefore !== undefined) {
+  console.error('blind-pairs : deux fiches ou deux modèles, pas les deux à la fois.');
+  process.exit(1);
+}
+const credentials = readProviderCredentials(process.env);
 const xaiOnly = { LLM_XAI_API_KEY: credentials.LLM_XAI_API_KEY };
 const meter = createCostMeter(createInMemoryCallLog(), DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur);
-const gateway = createLlmGateway({
-  config: DEFAULT_LLM_CONFIG,
-  credentials: xaiOnly,
-  resolveModel: createModelResolver(xaiOnly),
-  log: meter.log,
-  dailyCapEur: () => cap.data,
-});
+const capEur = cap.data;
+/** Both gateways write to the same journal: the cap counts them together. */
+function gatewayOf(config: LlmConfig, keys: typeof credentials): LlmGateway {
+  const { provider } = config.roles.voice;
+  if (apiKeyFor(keys, provider) === undefined) {
+    console.error(`blind-pairs: no key for ${provider} in the environment, nothing can be written.`);
+    process.exit(1);
+  }
+  return createLlmGateway({
+    config,
+    credentials: keys,
+    resolveModel: createModelResolver(keys),
+    log: meter.log,
+    dailyCapEur: () => capEur,
+  });
+}
+function gatewayOfModel(model: string): LlmGateway {
+  const config = configOfModel(model);
+  if (config !== undefined) return gatewayOf(config, credentials);
+  console.error(`blind-pairs : modèle inconnu du catalogue, ${model}.`);
+  process.exit(1);
+}
+const gatewayBefore =
+  modelBefore === undefined ? gatewayOf(DEFAULT_LLM_CONFIG, xaiOnly) : gatewayOfModel(modelBefore);
+const gatewayAfter = modelAfter === undefined ? gatewayBefore : gatewayOfModel(modelAfter);
 const readSheet = (path: string) =>
   readPersonaFile(readFileSync(resolve(ROOT, path), 'utf8'), 'Elena', '2026-12-21');
 type Persona = ReturnType<typeof readSheet>;
@@ -84,9 +118,9 @@ const DEMO = 'personas/demo/v0.8.0.yaml';
 const personaBefore = readSheet(sheetBefore ?? DEMO);
 const personaAfter = readSheet(sheetAfter ?? DEMO);
 const twoSheets = sheetBefore !== undefined;
-const situations = BlindSituationsSchema.parse(
-  parse(readFileSync(resolve(ROOT, 'evals/blind/ordinary-talk.yaml'), 'utf8')),
-);
+/** Each answer has its own reading by the brain: only the voice's trial shares one. */
+const readsTwice = twoSheets || twoModels;
+const situations = BlindSituationsSchema.parse(parse(readFileSync(resolve(ROOT, values.situations), 'utf8')));
 
 /** What an answer may recite: her sheet and her examples, never the invented conversation itself. */
 const givenTo = (persona: Persona): string[] => [
@@ -128,11 +162,11 @@ async function answer(from: LlmGateway, persona: Persona, situation: BlindSituat
 }
 
 async function play(situation: BlindSituation): Promise<BlindPair | string> {
-  const from = twoSheets ? gateway : withOneReading(gateway);
+  const from = readsTwice ? gatewayBefore : withOneReading(gatewayBefore);
   const before = await answer(from, personaBefore, situation, false);
-  const after = await answer(from, personaAfter, situation, !twoSheets);
+  const after = await answer(readsTwice ? gatewayAfter : from, personaAfter, situation, !readsTwice);
   // The brain read something to lead there: both answers follow the same path, the pair compares nothing.
-  if (!twoSheets && after.led) return `${situation.title} : tour mené par le code, paire écartée`;
+  if (!readsTwice && after.led) return `${situation.title} : tour mené par le code, paire écartée`;
   if (before.bubbles.length === 0 || after.bubbles.length === 0)
     return `${situation.title} : une réponse manque, paire écartée`;
   return {
@@ -162,6 +196,7 @@ const { value: played, costEur } = await meter.measure(async () => {
     all.push(...(await Promise.all(situations.slice(i, i + AT_ONCE).map(playOrDrop))));
   return all;
 });
+if (twoModels) for (const line of callsByModel(meter.log.since(new Date(0)))) console.log(line);
 const pairs = played.filter((one): one is BlindPair => typeof one !== 'string');
 for (const dropped of played) if (typeof dropped === 'string') console.log(dropped);
 const out = resolve(ROOT, values.out);
