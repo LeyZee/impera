@@ -581,6 +581,23 @@ export function StrategyFold({
             />
           </Field>
           <Field
+            label="Pont offert s’il se tait après un achat"
+            id={`${id}-sbm`}
+            hint="Minutes de silence avant qu’elle lui offre, une seule fois, le pont qui suit. Jamais une étape payante. Vide : éteint."
+            path="strategies.script_launch.silent_bridge_minutes"
+          >
+            <NumberInput
+              id={`${id}-sbm`}
+              unit="min"
+              nullable
+              bounds={PERSONA_BOUNDS.scriptSilentBridgeMinutes}
+              value={s.script_launch.silent_bridge_minutes ?? null}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, silent_bridge_minutes: v ?? undefined });
+              }}
+            />
+          </Field>
+          <Field
             label="Hausse légère des prix dès l’étape"
             id={`${id}-slr`}
             hint="À partir d’elle, l’éditeur ne signale plus les fortes hausses : chaque étape payante reste seulement plus chère que la précédente. Vide : il les signale toutes."

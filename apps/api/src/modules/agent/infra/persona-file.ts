@@ -253,6 +253,10 @@ export function personaForModels(
       ...firstSaleLimits(agent.strategies.script_launch),
       // Active selling (ADR 0196): her settings only, all six or none; absent = off.
       ...activeSellingOf(agent.strategies.script_launch),
+      // The bridge after a silent purchase (avenant du 24/12/2026 à l'ADR 0156): her setting only, absent = off.
+      ...(agent.strategies.script_launch.silent_bridge_minutes !== undefined && {
+        silentBridgeMinutes: agent.strategies.script_launch.silent_bridge_minutes,
+      }),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,

@@ -767,7 +767,10 @@ function toSend(
 }
 
 /** What a structured branch condition reads of him in this run (ADR 0112 § 5). */
-function branchContextOf(input: NextScriptStepInput, run: ScriptRun | null): BranchContext {
+function branchContextOf(
+  input: Pick<NextScriptStepInput, 'spentMinor'>,
+  run: ScriptRun | null,
+): BranchContext {
   return {
     ...(input.spentMinor !== undefined && { spentMinor: input.spentMinor }),
     takenRefs: new Set(
@@ -860,6 +863,34 @@ function nextInOpenRun(
     return { kind: 'send_step', step, stepPrice };
   }
   return { kind: 'send_step', step };
+}
+
+/**
+ * He bought a step of her script and fell silent (avenant du 24/12/2026 à l'ADR 0156): the bridge that follows the step,
+ * offered, to send him once. Only when his run is open, its last step a paid one he bought, and the step due next is a
+ * bridge with a branch for him; never a paid step, never a free step, never anything else. The run is already
+ * reconciled with Reveal's history; what holds every step (care, frozen sales, a fragile fan) is read by the caller.
+ */
+export function silentBridgeStep(input: {
+  readonly conversationRef: string;
+  readonly run: ScriptRun;
+  readonly script: PlatformScriptView;
+  readonly catalogue: readonly PlatformScriptView[];
+  readonly history: ScriptHistoryView;
+  readonly spentMinor?: number;
+}): ScriptStepToSend | null {
+  const { run, script } = input;
+  const last = current(run);
+  if (run.status !== 'open' || last?.kind !== 'paid' || last.outcome !== 'bought') return null;
+  const next = nextStepIndex(run, script);
+  if (typeof next !== 'number') return null;
+  const due = script.steps[next];
+  if (due === undefined) return null;
+  const received = receivedMediaRefs([script, ...input.catalogue], input.history);
+  const chosen = stepChoiceOf(due, branchContextOf(input, run), received);
+  if (chosen === undefined || chosen === 'no_branch') return null;
+  const step = toSend(input.conversationRef, script, next, chosen);
+  return step.kind === 'bridge' ? step : null;
 }
 
 /** The staircase's decision as the copilot keeps it with the draft. */

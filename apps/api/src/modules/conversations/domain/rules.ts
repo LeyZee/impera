@@ -176,6 +176,11 @@ export function aftercareIdempotencyKey(saleId: string): string {
   return `aftercare:${saleId}`;
 }
 
+/** The bridge offered once after his silent purchase (avenant du 24/12/2026 à l'ADR 0156): one draft per sale. */
+export function silentBridgeIdempotencyKey(saleId: string): string {
+  return `${aftercareIdempotencyKey(saleId)}:bridge`;
+}
+
 /**
  * One draft per conversation, step and trigger (ADR 0112 § 9 bis): a job replayed never writes a message after the
  * media twice. The step is named by its rank and its ref: a branch that left is the one its message follows.

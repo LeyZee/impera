@@ -12,10 +12,12 @@ import {
   openScriptRun,
   paidWaiting,
   reconcileScriptRun,
+  silentBridgeStep,
   stepPriceCheck,
   withoutUnsentOffer,
   type NextScriptStepInput,
   type PlatformScriptView,
+  type ScriptHistoryView,
   type ScriptRun,
   type ScriptStepDecision,
 } from './script-run';
@@ -326,5 +328,59 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
     ...(finale && { finale }),
+  };
+}
+
+/**
+ * He bought a step and stayed silent (avenant du 24/12/2026 à l'ADR 0156): his stored run reconciled with Reveal's
+ * history, and the bridge that follows the step sent on it, as a turn of hers that sends a step (`send_step`). `null`
+ * when there is none to offer: no history (fail closed), his run ended or retired, his last step not a purchase, the
+ * next not a bridge, or its price moved on the catalogue. Pure, like `scriptTurn`.
+ */
+export function silentBridgeTurn(input: {
+  readonly now: Date;
+  readonly conversationRef: string;
+  readonly latest: ScriptRun | null;
+  readonly catalogue: readonly PlatformScriptView[];
+  readonly history: ScriptHistoryView | null;
+  readonly cooldownHours: number;
+  readonly timeZone: string | undefined;
+  readonly spentMinor?: number;
+}): ScriptTurn | null {
+  const { latest: stored, history, now } = input;
+  if (history === null || stored?.status !== 'open') return null;
+  const script = input.catalogue.find((one) => one.scriptRef === stored.scriptRef);
+  if (script === undefined) return null;
+  const run = endPastEvening(reconcileScriptRun(stored, script, history, now), script, {
+    now,
+    cooldownHours: input.cooldownHours,
+    timeZone: input.timeZone,
+  });
+  const step = silentBridgeStep({
+    conversationRef: input.conversationRef,
+    run,
+    script,
+    catalogue: input.catalogue,
+    history,
+    ...(input.spentMinor !== undefined && { spentMinor: input.spentMinor }),
+  });
+  if (step === null) return null;
+  const platform = script.steps[step.stepIndex];
+  const view = platform === undefined ? undefined : branchViewOf(platform, step.stepRef);
+  if (view === undefined || stepPriceCheck(step, view) !== 'send') return null;
+  const sent = applyScriptRunEvent(run, script, {
+    type: 'step_sent',
+    stepIndex: step.stepIndex,
+    stepRef: step.stepRef,
+    at: now,
+  });
+  if (!sent.ok) return null;
+  return {
+    decision: { kind: 'send_step', step },
+    script,
+    moved: { run: sent.run, events: journalOf(stored, sent.run, takenOf(step)) },
+    followed: null,
+    opened: null,
+    priceMismatch: null,
   };
 }

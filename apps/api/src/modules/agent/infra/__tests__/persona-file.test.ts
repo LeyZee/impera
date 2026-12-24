@@ -95,6 +95,23 @@ describe('her first-sale lines learnt first with active selling on (ADR 0196, lo
   });
 });
 
+describe('the bridge after a silent purchase behind her setting (avenant du 24/12/2026)', () => {
+  const demoText = readFileSync(
+    fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),
+    'utf8',
+  );
+
+  it('is off until Charles enters its minutes', () => {
+    expect(readPersonaFile(demoText, 'Demo', '2026-11-26').offerLimits.silentBridgeMinutes).toBeUndefined();
+    const on = readPersonaFile(
+      demoText.replace('      min_desire: 75\n', '      min_desire: 75\n      silent_bridge_minutes: 25\n'),
+      'Demo',
+      '2026-11-26',
+    );
+    expect(on.offerLimits.silentBridgeMinutes).toBe(25);
+  });
+});
+
 describe('« devine mon âge » behind her switch (Charles 04/12)', () => {
   const demoText = readFileSync(
     fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),

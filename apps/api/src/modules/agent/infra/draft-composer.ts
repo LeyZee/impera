@@ -83,7 +83,7 @@ import {
   type ScriptHistoryView,
   type ScriptRun,
 } from '../domain/script-run';
-import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
+import { silentBridgeTurn, type ScriptJournalEvent, type ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
 import { brainEndsSilence } from '../domain/short-silence';
 import { fanSignsOf } from '../domain/signs';
@@ -101,6 +101,7 @@ import {
   type OfferInput,
   type ScriptsInput,
 } from './compose';
+import { voiceStepOf } from './compose-voice';
 import type { FanLimits, MinorAlert } from './fan-limits';
 
 /**
@@ -269,6 +270,8 @@ export interface AgentComposeInput {
     readonly saleType: AfterSaleType;
     /** When he paid. */
     readonly occurredAt: Date;
+    /** The second pass: he stayed silent, the bridge that follows his step is offered once (avenant du 24/12/2026). */
+    readonly bridge?: true;
   };
   /**
    * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
@@ -416,6 +419,11 @@ type AgentComposeResult = (
   readonly abandonTeased?: true;
   /** She said what hurt her in this draft: her short silence holds until then (Charles 23/12/2026). */
   readonly shortSilenceUntil?: Date;
+  /**
+   * Her word after a step he bought, his run still open, with her setting: when the bridge that follows it is offered if
+   * he stays silent (avenant du 24/12/2026 à l'ADR 0156). Absent, no second pass.
+   */
+  readonly bridgeAt?: Date;
   /** What code read in a time-waster's turn (`fan_signs_seen`, ADR 0135, Charles 27/11); absent for anyone else. */
   readonly fanSigns?: readonly FanSign[];
   /** What she answered in this draft to his asking to see her (Charles 21/11): the reason given, never twice. */
@@ -1016,7 +1024,7 @@ const NOT_FOLLOWED_UP = (detail: string, costUsd = 0): Held => ({
 /** A turn of hers that answers nothing of his: a follow-up, her word after a sale, or a message after the media. */
 type QuietTurn =
   | { readonly kind: 'follow_up'; readonly step: number; readonly steps: number; readonly silentSince: Date }
-  | { readonly kind: 'aftercare'; readonly saleType: AfterSaleType }
+  | { readonly kind: 'aftercare'; readonly saleType: AfterSaleType; readonly bridge?: true }
   | {
       readonly kind: 'after_media';
       readonly trigger: ScriptAfterMediaTrigger;
@@ -1103,6 +1111,10 @@ async function quietTurn(
   // Without her active persona, nothing is written: no alert either, he is no emergency.
   const her = await herPersona(deps, input);
   if ('missing' in her) return NOT_FOLLOWED_UP(`${prefix}_${her.missing}`);
+  const bridge =
+    turn.kind === 'aftercare' && turn.bridge === true ? await bridgeOf(her.deps, input, flags) : null;
+  if (bridge !== null && 'skip' in bridge) return NOT_FOLLOWED_UP(bridge.skip);
+  const bridgeStep = bridge === null ? undefined : voiceStepOf(bridge.turn);
   if (voiceUnavailable(deps.gateway)) return NOT_FOLLOWED_UP(`${prefix}_no_voice`);
   const composed = await composeTurn(deps.gateway, her.deps.persona, {
     keptLanguage: await keptLanguageOf(deps.limits, input),
@@ -1146,6 +1158,7 @@ async function quietTurn(
               saleType: turn.saleType,
               // A step bought while his run is open: the script goes on, so does the moment (Charles, 20/11).
               scriptGoesOn: turn.saleType === 'ppv' && input.scriptRun?.status === 'open',
+              ...(bridgeStep !== undefined && { bridge: true, step: bridgeStep }),
             },
           }),
   });
@@ -1164,7 +1177,8 @@ async function quietTurn(
   // Her bubbles were all hollow (« . »), twice: nothing to send, a human answers (passe 2, conversation 37).
   if (composed.bubbles.length === 0)
     return { kind: 'held', reason: 'llm_unavailable', detail: [EMPTY], costUsd };
-  return {
+  const bridgeAt = turn.kind === 'aftercare' && bridge === null ? bridgeAtOf(her.deps, input, turn) : null;
+  const draft: AgentComposeResult = {
     kind: 'draft',
     bubbles: composed.bubbles,
     ...translationFor(composed),
@@ -1177,7 +1191,67 @@ async function quietTurn(
       voice: { voicePrompt: deps.voicePrompt, voiceModel: composed.model },
     }),
     ...(her.deps.personaVersionId !== undefined && { personaVersionId: her.deps.personaVersionId }),
+    ...(bridgeAt !== null && { bridgeAt }),
   };
+  // The bridge goes with her word, on his run moved by it, like a step of an answer (no price: no alert to read).
+  return bridge === null ? draft : withScripts(draft, bridge.turn, { custom: [], systemOn: new Set() });
+}
+
+/**
+ * The second pass after a silent purchase (avenant du 24/12/2026 à l'ADR 0156): the bridge that follows the step he
+ * bought, read on her catalogue and his history on Reveal. Nothing when her setting is off, when every step of a run is
+ * held (care, frozen sales, a fragile fan) or his age is in doubt, or when there is no bridge to offer (fail closed).
+ */
+/** His leaving words, as his stored availability keeps them: a bridge waits for none of them. */
+const LEAVING: ReadonlySet<FanAvailabilityRecord['signal']> = new Set([
+  'says_goodnight',
+  'leaving_soon',
+  'busy_now',
+]);
+
+/** His stored availability says he left (goodnight, has to go, busy), and it has not lapsed. */
+function saidGoodbye(availability: FanAvailabilityRecord | null, now: Date): boolean {
+  if (availability?.state !== 'no' || !LEAVING.has(availability.signal)) return false;
+  return availability.expiresAt === null || availability.expiresAt.getTime() > now.getTime();
+}
+
+async function bridgeOf(
+  deps: DraftComposerDeps,
+  input: AgentComposeInput,
+  flags: FanFlags,
+): Promise<{ readonly turn: ScriptTurn } | { readonly skip: string }> {
+  const limits = deps.offerLimits;
+  if (limits?.silentBridgeMinutes === undefined) return { skip: 'bridge_off' };
+  if (scriptStepsHeld(flags, input.care !== undefined) || flags.ageDisputed !== undefined)
+    return { skip: 'bridge_held' };
+  // He said goodnight, or that he had to go, even before he paid: nothing goes while that still holds.
+  if (saidGoodbye(input.fanAvailability ?? null, input.now)) return { skip: 'bridge_farewell' };
+  const scripts = await scriptsInput(deps, input);
+  const turn = silentBridgeTurn({
+    now: input.now,
+    conversationRef: scripts.conversationRef,
+    latest: scripts.latest,
+    catalogue: scripts.catalogue,
+    history: scripts.history,
+    cooldownHours: limits.cooldownHours,
+    timeZone: await deps.timeZoneOf(input.creatorId),
+    spentMinor: input.fan.spentMinor,
+  });
+  return turn === null ? { skip: 'bridge_none' } : { turn };
+}
+
+/**
+ * When the bridge after his purchase is offered if he stays silent: her setting's minutes after this word, only for a
+ * step of her script he bought with his run still open; `null` otherwise.
+ */
+function bridgeAtOf(
+  deps: DraftComposerDeps,
+  input: AgentComposeInput,
+  turn: { readonly saleType: AfterSaleType },
+): Date | null {
+  const minutes = deps.offerLimits?.silentBridgeMinutes;
+  if (minutes === undefined || turn.saleType !== 'ppv' || input.scriptRun?.status !== 'open') return null;
+  return new Date(input.now.getTime() + minutes * 60_000);
 }
 
 /** Her alerts for this message; unreadable, nothing is written and a human answers him (fail closed). */
@@ -1511,7 +1585,11 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       if (input.followUp !== undefined)
         return quietTurn(deps, input, { kind: 'follow_up', ...input.followUp });
       if (input.aftercare !== undefined)
-        return quietTurn(deps, input, { kind: 'aftercare', saleType: input.aftercare.saleType });
+        return quietTurn(deps, input, {
+          kind: 'aftercare',
+          saleType: input.aftercare.saleType,
+          ...(input.aftercare.bridge === true && { bridge: true }),
+        });
       if (input.afterMedia !== undefined) return afterMediaTurn(deps, input, input.afterMedia);
       let stop = await stopped(deps.limits, input);
       if ('held' in stop) return stop.held;

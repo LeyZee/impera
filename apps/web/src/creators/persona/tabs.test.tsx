@@ -85,6 +85,16 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { moment_weight_card: 7 } });
   });
 
+  it('lets the agency turn on the bridge offered after a silent purchase (avenant du 24/12/2026)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    fireEvent.change(screen.getByLabelText('Pont offert s’il se tait après un achat'), {
+      target: { value: '25' },
+    });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { silent_bridge_minutes: 25 } });
+  });
+
   it('folds active selling while it is off and says when its settings are partly entered', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const { rerender } = render(<StrategiesTab value={agent.strategies} onChange={vi.fn()} issues={[]} />);

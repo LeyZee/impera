@@ -89,6 +89,11 @@ export interface AftercareTurn {
   readonly saleType: AfterSaleType;
   /** His run is still open: he bought a step in the middle of the script, the moment goes on. */
   readonly scriptGoesOn: boolean;
+  /**
+   * He bought a step and stayed silent (avenant du 24/12/2026 à l'ADR 0156): the bridge that follows it goes to him,
+   * offered, in the `<script_step>` block.
+   */
+  readonly bridge?: true;
 }
 
 /** A message after the media of a step of her script (ADR 0112 § 9 bis): which one. */
@@ -177,6 +182,20 @@ export function followUpBrief(followUp: FollowUpTurn): CodeBrief {
  * tenderness, without overdoing it, nothing to buy, no sulking.
  */
 export function aftercareBrief(aftercare: AftercareTurn): CodeBrief {
+  // He paid and fell silent: she offers him the bridge of her script once, to bring him back into the moment.
+  if (aftercare.bridge === true) {
+    return {
+      intent: 'other',
+      sentiment: 'aroused',
+      factsProposed: [],
+      kycMissing: [],
+      risks: [],
+      action: 'reply',
+      replyBrief:
+        'Il a pris l’étape de son script et ne dit plus rien depuis. Elle lui offre le petit teaser de l’étape du bloc, en cadeau, tendre, joueuse et complice, pour le ramener dans le moment, sans reproche sur son silence, sans rien proposer de payant, sans parler de prix ni d’argent.',
+      toneHints: [NO_OPENING_HINT, 'court, une seule bulle', 'dans la séduction, jamais commerciale'],
+    };
+  }
   // In the middle of a script she stays in the moment and checks he is still with her: the tender aftercare is for its
   // end (Charles, 20/11).
   if (aftercare.scriptGoesOn) {

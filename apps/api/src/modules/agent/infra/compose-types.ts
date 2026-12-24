@@ -21,6 +21,7 @@ import type {
   ConversationTurn,
   LlmFailure,
   VoiceInput,
+  VoiceScriptStep,
 } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
@@ -176,7 +177,10 @@ export interface ComposeTurnInput {
    * Her word after a sale of his (ADR 0156 § 2), not an answer: like a follow-up, no brain call, a brief set by code
    * (thanks and tenderness, nothing to buy, nothing explicit), one bubble checked by every guard.
    */
-  readonly aftercare?: AftercareTurn;
+  readonly aftercare?: AftercareTurn & {
+    /** The bridge she offers after his silent purchase, in the `<script_step>` block (avenant du 24/12/2026). */
+    readonly step?: VoiceScriptStep;
+  };
   /**
    * A message after the media of a step of her script (ADR 0112 § 9 bis), not an answer: like a follow-up, no brain
    * call, a brief set by code and the agency's base text in the `<script_step>` block, one bubble checked by every

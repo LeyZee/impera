@@ -1073,6 +1073,8 @@ interface AftercareContext {
   readonly saleType: AfterSaleType;
   /** When he paid, as the platform dates it. */
   readonly occurredAt: Date;
+  /** The second pass: he stayed silent, the bridge that follows his step is offered once (avenant du 24/12/2026). */
+  readonly bridge?: true;
 }
 
 /** The step a message after the media follows, and which message (ADR 0112 § 9 bis). */
@@ -1137,6 +1139,11 @@ export type ComposeResult =
       readonly abandonTeased?: true;
       /** She said what hurt her: her short silence holds until then (`reply_deferred`, Charles 23/12/2026). */
       readonly shortSilenceUntil?: Date;
+      /**
+       * Her word after a step he bought, his run open, with her setting: when the bridge that follows is offered if he
+       * stays silent (avenant du 24/12/2026 à l'ADR 0156). `after_sale` queues its second pass then.
+       */
+      readonly bridgeAt?: Date;
       /**
        * He asked to see her: the reason code chose, or her tease once every reason was given (Charles 21/11). A reason
        * or the tease is one `meeting_answered`; « heavy » and « next party » journal nothing.

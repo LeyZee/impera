@@ -29,6 +29,12 @@ export interface OfferLimits {
    */
   readonly firstSaleKyc?: readonly string[];
   /**
+   * The bridge offered once after a silent purchase (avenant du 24/12/2026 à l'ADR 0156): minutes of his silence after
+   * he bought a step before its bridge goes to him (persona `strategies.script_launch.silent_bridge_minutes`). Absent,
+   * off.
+   */
+  readonly silentBridgeMinutes?: number;
+  /**
    * Active selling (ADR 0196, glossary « Score de moment »): her settings of the weighted score. Set, the score replaces
    * here his desire threshold and her card complete before his first script (`saleMoment` weighs both); his age and
    * every other stop hold. Absent, off.

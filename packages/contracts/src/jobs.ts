@@ -305,6 +305,11 @@ export const JOB_PAYLOADS = {
     saleType: z.enum(AFTER_SALE_TYPES),
     occurredAt: z.iso.datetime(),
     correlationId: z.string().min(1),
+    /**
+     * The second pass (avenant du 24/12/2026 à l'ADR 0156): he bought a step and stayed silent, the bridge that follows
+     * it goes to him once, offered. Queued by the first pass under `conversation.after_sale:<saleId>:bridge`.
+     */
+    bridge: z.literal(true).optional(),
   }),
   /**
    * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid

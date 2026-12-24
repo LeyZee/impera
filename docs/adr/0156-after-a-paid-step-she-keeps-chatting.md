@@ -45,3 +45,12 @@ Chaque moment après une étape payante reçoit une consigne écrite par le code
 - **Laisser le cerveau écrire ces moments.** Ses mots ont déjà dérivé sur le compliment ; les règles de vente vivent dans le code.
 - **Envoyer l'aftercare seul, sans brouillon.** Aucun envoi réel sans le mot de Charles ; l'Automatique viendra après.
 - **Tout en une PR.** Trop long à relire ; un point par PR, dans l'ordre 1, 2, 3, 4, 5, 6.
+
+## Avenant du 24/12/2026 : il paie puis se tait, le pont offert une fois
+
+Décision de Charles (vidéo des scripts de chatting, carte du 23/12) : quand il achète une étape et ne dit plus rien, elle lui offre une fois le pont qui suit, jamais une étape payante.
+
+1. Le réglage « Pont offert s'il se tait après un achat » (fiche › Stratégies, `strategies.script_launch.silent_bridge_minutes`, en minutes) est saisi par Charles. Vide, rien ne change : c'est l'interrupteur.
+2. Réglage saisi, son mot après une étape achetée, son script encore ouvert, demande un second passage du job `conversation.after_sale` (même vente, `bridge: true`, clé `conversation.after_sale:<vente>:bridge`) au bout de ces minutes.
+3. Au second passage, rien ne part s'il a écrit depuis l'achat (sa réponse dit ce qu'il faut dire), si la conversation n'est pas au repos, si un humain l'a, si les étapes sont tenues (soins, ventes gelées, fan fragile) ou si son âge est en doute. Sinon le code relit son script sur Reveal : sa dernière étape est une payante achetée et la suivante est un pont avec une branche pour lui, sinon rien. Rien non plus s'il a dit bonne nuit, qu'il devait partir ou qu'il était occupé, même juste avant de payer, tant que sa disponibilité gardée le dit encore (`bridge_farewell`) ; ni après qu'il a joui (son déroulé n'est plus ouvert).
+4. Le pont part avec un mot d'elle écrit par la voix sur une consigne du code (un petit teaser offert, tendre et joueuse, sans reproche sur son silence, rien de payant, aucun prix), dans un brouillon à approuver comme les autres (clé `aftercare:<vente>:bridge`). Son run avance comme pour une étape envoyée en réponse : une seule fois, un rejeu ne réécrit rien.

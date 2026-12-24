@@ -249,4 +249,84 @@ describe('conversation.after_sale', () => {
     expect(job?.run_at.toISOString()).toBe(retryAt.toISOString());
     expect(job?.payload).toEqual(paid);
   });
+
+  describe('the bridge after his silent purchase (avenant du 24/12/2026 à l\u2019ADR 0156)', () => {
+    it('queues its second pass at the time the engine gives, once her word is written', async () => {
+      await answered('as-bridge-queue', 'member_bridge_q');
+      const bought = sale('member_bridge_q');
+      const bridgeAt = new Date(clock.now().getTime() + 20 * 60_000);
+      composer.next = { kind: 'draft', bubbles: ['Alors ? 😏'], softViolations: [], costUsd: 0, bridgeAt };
+      await conversations.jobs.afterSale(bought, NO_LOG);
+      const jobs = await test.admin.db.execute(
+        sql`select j.run_at, j.payload from graphile_worker._private_jobs j
+            where j.key = ${`conversation.after_sale:${bought.saleId}:bridge`}`,
+      );
+      const [job] = z.array(JobRowSchema).parse(jobs.rows);
+      expect(job?.run_at.toISOString()).toBe(bridgeAt.toISOString());
+      expect(job?.payload).toEqual({ ...bought, bridge: true });
+    });
+
+    it('writes the bridge with its step on his run, once, and never after a message of his', async () => {
+      const conversationId = await answered('as-bridge', 'member_bridge');
+      const bought = sale('member_bridge');
+      clock.advance(1_200);
+      // Invented step and run: what the engine decided, written with the draft.
+      const step = {
+        scriptRef: 'script-test',
+        stepIndex: 2,
+        stepRef: 'step-test-3',
+        priceMinor: 0,
+        hasMedia: true,
+        idempotencyKey: 'script-step:test:script-test:1:2',
+      };
+      composer.next = {
+        kind: 'draft',
+        bubbles: ['Tiens, cadeau 😘'],
+        softViolations: [],
+        costUsd: 0,
+        scriptRun: {
+          opened: {
+            run: {
+              scriptRef: 'script-test',
+              status: 'open',
+              steps: [],
+              ignoredMessages: 0,
+              startedAt: clock.now(),
+              endedAt: null,
+            },
+            events: [],
+          },
+          step,
+        },
+      };
+      const second = { ...bought, bridge: true as const };
+      await conversations.jobs.afterSale(second, NO_LOG);
+      expect(composer.inputs.at(-1)?.aftercare).toEqual({
+        saleType: 'ppv',
+        occurredAt: new Date(bought.occurredAt),
+        bridge: true,
+      });
+      const written = await test.admin.db
+        .select({ key: schema.drafts.idempotencyKey, trace: schema.drafts.policyTrace })
+        .from(schema.drafts)
+        .where(eq(schema.drafts.conversationId, conversationId))
+        .orderBy(schema.drafts.createdAt);
+      expect(written.at(-1)?.key).toBe(`aftercare:${bought.saleId}:bridge`);
+      expect(written.at(-1)?.trace).toMatchObject({ scriptStep: step });
+
+      // A replay writes nothing more.
+      await conversations.jobs.afterSale(second, NO_LOG);
+      expect(await drafts(conversationId)).toHaveLength(written.length);
+
+      // He wrote since he paid: no bridge, her answer to him says what is to be said.
+      const other = sale('member_bridge');
+      clock.advance(60);
+      await fanWrites('as-bridge', 'member_bridge');
+      const before = await drafts(conversationId);
+      const calls = composer.inputs.length;
+      await conversations.jobs.afterSale({ ...other, bridge: true }, NO_LOG);
+      expect(composer.inputs).toHaveLength(calls);
+      expect(await drafts(conversationId)).toEqual(before);
+    });
+  });
 });

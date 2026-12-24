@@ -486,7 +486,7 @@ function scriptEventOf(event: ScriptRunJournalEvent, scriptRunId: StoredScriptRu
  * each change journaled, and a paid step in the draft as an offer. A run another turn closed meanwhile, or a second
  * one opened, is left as it is, journaled by no one.
  */
-async function recordScriptRuns(
+export async function recordScriptRuns(
   tx: Transaction,
   conversation: Conversation,
   stored: StoredScriptRun | null,
