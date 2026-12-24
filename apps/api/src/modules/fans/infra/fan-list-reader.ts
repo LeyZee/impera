@@ -105,12 +105,16 @@ const CountsSchema = z.array(
   z.object({
     unanswered: z.coerce.number().int().nonnegative(),
     no_ai: z.coerce.number().int().nonnegative(),
+    age_check: z.coerce.number().int().nonnegative(),
   }),
 );
 
 /** Nobody writes to him because of his age, as `ageMuted` (ADR 0178 § 2): never for a weak signal alone. */
 const AGE_MUTED: SQL = sql`((r.flags ? 'ageDisputed' and (r.flags->'ageDisputed'->>'weak') is distinct from 'true')
   or r.flags ? 'minorReport')`;
+
+/** His age waits on a person, a weak signal included, until « Bloquer et signaler » is done to its end. */
+const AGE_CHECK: SQL = sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`;
 
 /** Whether his last message waits for an answer from us, on a row of `r`: a fan nobody may write to waits for none. */
 const UNANSWERED: SQL = sql`(not ${AGE_MUTED} and r.last_inbound_at is not null
@@ -126,17 +130,20 @@ function holderOf(row: Row): FanHolder {
   return row.mode === 'auto' ? 'agent' : 'copilot';
 }
 
-/** `AGE_MUTED` on flags read. */
-const ageStopped = (flags: FanFlags): boolean =>
-  (flags.ageDisputed !== undefined && flags.ageDisputed.weak !== true) || flags.minorReport !== undefined;
+/** Where his age stands, in Messages' own words (ADR 0178): red for a strong suspicion or a report, amber otherwise. */
+function ageOf(flags: FanFlags): FanListState | null {
+  if (flags.minorReport !== undefined || flags.ageDisputed?.strong === true) return 'age_disputed';
+  if (flags.ageDisputed === undefined) return null;
+  return flags.ageDisputed.weak === true ? 'age_hint' : 'age_doubt';
+}
 
 /** His states with Suivi's words on the screen; a flag the contract does not read is left out, never guessed. */
 function statesOf(row: Row): FanListState[] {
   const parsed = FanFlagsSchema.safeParse(row.flags);
   const flags = parsed.success ? parsed.data : {};
+  const age = ageOf(flags);
   return [
-    ...(ageStopped(flags) ? ['age_disputed' as const] : []),
-    ...(flags.ageDisputed !== undefined && !ageStopped(flags) ? ['age_hint' as const] : []),
+    ...(age === null ? [] : [age]),
     ...(flags.doNotContact === true ? ['do_not_contact' as const] : []),
     ...(row.care_since === null ? [] : ['care' as const]),
     ...(flags.salesFrozen === undefined ? [] : ['sales_frozen' as const]),
@@ -167,6 +174,7 @@ function itemOf(row: Row): FanListItem {
   const states = statesOf(row);
   const unanswered =
     !states.includes('age_disputed') &&
+    !states.includes('age_doubt') &&
     row.last_inbound_at !== null &&
     (row.last_outbound_at === null || row.last_outbound_at < row.last_inbound_at);
   const holder = holderOf(row);
@@ -226,7 +234,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
           unanswered: UNANSWERED,
           no_ai: sql`r.state = 'human'`,
           // The open cases, as `age-cases-reader` reads them.
-          age_check: sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`,
+          age_check: AGE_CHECK,
         }[query.filter];
         const wanted = query.q === undefined ? '' : foldPseudonym(query.q);
         const search: SQL =
@@ -314,7 +322,8 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
           (
             await tx.execute(sql`${rows}
               select count(*) filter (where ${UNANSWERED}) as unanswered,
-                     count(*) filter (where r.state = 'human') as no_ai
+                     count(*) filter (where r.state = 'human') as no_ai,
+                     count(*) filter (where ${AGE_CHECK}) as age_check
                 from r`)
           ).rows,
         );
@@ -326,7 +335,11 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
             page.length > query.limit && last !== undefined ? encodeCursor(last.sort_key, last.id) : null,
           total: count?.total ?? 0,
           sharedFansKnown: false,
-          counts: { unanswered: counts?.unanswered ?? 0, noAi: counts?.no_ai ?? 0 },
+          counts: {
+            unanswered: counts?.unanswered ?? 0,
+            noAi: counts?.no_ai ?? 0,
+            ageCheck: counts?.age_check ?? 0,
+          },
         };
       });
     },

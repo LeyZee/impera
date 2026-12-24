@@ -89,12 +89,12 @@ export function supportMessage(item: AgeCase, now: Date): string {
 export function conversationLink(
   item: AgeCase,
   creatorId: string,
-): { conversation: string; creatrice: string; alerte?: string } | null {
+): { conversation: string; creatrice: string; alerte: string } | null {
   const alert = item.flags.ageDisputed?.alert;
-  if (alert?.conversationId === undefined) return null;
+  if (alert?.conversationId === undefined || alert.at === undefined) return null;
   return {
     conversation: alert.conversationId,
     creatrice: creatorId,
-    ...(alert.at !== undefined && { alerte: alert.at }),
+    alerte: alert.at,
   };
 }

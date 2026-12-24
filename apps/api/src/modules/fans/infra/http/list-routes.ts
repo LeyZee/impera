@@ -89,7 +89,7 @@ export function createListRoutes(
             // His scope is his own (a manager on leave): nothing of hers is his to read.
             if (found === null) break;
             readable = true;
-            counts = found.counts;
+            counts = { unanswered: found.counts.unanswered, noAi: found.counts.noAi };
             for (const item of found.items) {
               if (seen.has(item.fanId)) continue;
               seen.add(item.fanId);

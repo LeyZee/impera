@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
+import { showAlertingMessage } from '../age/AlertContext';
+
 import { ageCasesKey, decideLift, reportMinor, type AgeChange } from './api';
 import {
   REASON_LINES,
@@ -78,7 +80,7 @@ export function CaseCard({
 
   const red = isRed(item.flags);
   return (
-    <section className={`mc-card${red ? '' : ' mc-amber'}`} role={red ? 'alert' : undefined}>
+    <section className={`mc-card${red ? '' : ' mc-amber'}`}>
       {stage === 'strong' || stage === 'doubt' ? <Facts creatorId={creatorId} item={item} /> : null}
       {stage === 'request' ? <Request item={item} zone={zone} /> : null}
       {stage === 'blocking' || stage === 'reporting' || stage === 'done' ? (
@@ -173,7 +175,7 @@ export function CaseCard({
 }
 
 const ACTIONS_NOTE: Partial<Record<CaseStage, string>> = {
-  strong: '« Réactiver » si c’est un adulte. Sinon, rien ne presse : personne ne lui écrit.',
+  strong: '« Réactiver » si c’est un adulte. Sinon, bloque et signale. Personne ne lui écrit en attendant.',
   doubt: '« C’est un mineur » ouvre le guide pour le bloquer et le signaler.',
   request: 'Le chatteur ne lève jamais seul\u00a0: ta réponse est gardée.',
 };
@@ -203,15 +205,13 @@ function Facts({ creatorId, item }: { creatorId: string; item: AgeCase }): JSX.E
   const link = conversationLink(item, creatorId);
   const strong = disputed?.strong === true;
   const weak = isWeak(item.flags);
-  const done = weak
-    ? ['Lyah reste neutre avec lui', 'Rien de sexuel, aucune vente, aucune relance']
-    : [
-        'Lyah ne lui écrit plus',
-        'Sourdine\u00a0: plus aucun envoi depuis Impera',
-        'Script arrêté, ventes gelées',
-      ];
+  const done = [
+    'Lyah ne lui écrit plus',
+    'Sourdine\u00a0: plus aucun envoi depuis Impera',
+    'Script arrêté, ventes gelées',
+  ];
   return (
-    <div className="mc-cols">
+    <div className={weak ? undefined : 'mc-cols'}>
       <div>
         <p className="mc-sec">Ce qu’Impera a relevé</p>
         <ul className="mc-facts">
@@ -239,36 +239,37 @@ function Facts({ creatorId, item }: { creatorId: string; item: AgeCase }): JSX.E
         <p className="mc-quiet mc-gap">
           Ses mots ne sont jamais recopiés ici.{' '}
           {link === null ? null : (
-            <Link to="/suivi" search={link} className="mc-link">
-              Les lire dans la conversation ›
+            <Link to="/suivi" search={link} className="mc-link" onClick={showAlertingMessage}>
+              Voir le message
             </Link>
           )}
         </p>
       </div>
-      <div>
-        <p className="mc-sec">
-          {disputed === undefined
-            ? 'Déjà fait par Impera'
-            : `Déjà fait par Impera, ${whenOf(disputed.since, zone)}`}
-        </p>
-        <ul className="mc-facts">
-          {done.map((line) => (
-            <li key={line}>
-              <span className="mc-ic mc-ic--ok">
-                <Icon d={ICONS.ok} />
-              </span>
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mc-quiet mc-gap">
-          {strong
-            ? 'Tout cela se défait d’un geste. Bloquer et signaler, non.'
-            : weak
-              ? 'Les chatteurs peuvent lui répondre.'
+      {/* A mere suspicion cut nothing: his banner says it all already (Design, 24/12). */}
+      {weak ? null : (
+        <div>
+          <p className="mc-sec">
+            {disputed === undefined
+              ? 'Déjà fait par Impera'
+              : `Déjà fait par Impera, ${whenOf(disputed.since, zone)}`}
+          </p>
+          <ul className="mc-facts">
+            {done.map((line) => (
+              <li key={line}>
+                <span className="mc-ic mc-ic--ok">
+                  <Icon d={ICONS.ok} />
+                </span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mc-quiet mc-gap">
+            {strong
+              ? 'Tout cela se défait d’un geste. Bloquer et signaler, non.'
               : 'Les chatteurs ne lui écrivent pas non plus.'}
-        </p>
-      </div>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

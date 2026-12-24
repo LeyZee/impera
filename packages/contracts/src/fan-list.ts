@@ -67,11 +67,12 @@ export const FanHolderSchema = z.enum(['agent', 'copilot', 'human', 'none']);
 export type FanHolder = z.infer<typeof FanHolderSchema>;
 
 /**
- * His states, with Suivi's words on the screen. `age_disputed`: nobody writes to him; `age_hint`: a weak signal only,
- * Lyah goes on neutral (ADR 0178 § 7).
+ * His states, with Suivi's words on the screen. His age (ADR 0178): `age_disputed`, a strong suspicion or a report;
+ * `age_doubt`, a real doubt; nobody writes to him for either. `age_hint`: a weak signal only, Lyah goes on neutral.
  */
 export const FanListStateSchema = z.enum([
   'age_disputed',
+  'age_doubt',
   'age_hint',
   'do_not_contact',
   'care',
@@ -148,6 +149,8 @@ export const FanListPageSchema = z.strictObject({
   counts: z.strictObject({
     unanswered: z.number().int().nonnegative(),
     noAi: z.number().int().nonnegative(),
+    /** Those whose age waits on a person (`age_check`). */
+    ageCheck: z.number().int().nonnegative(),
   }),
 });
 export type FanListPage = z.infer<typeof FanListPageSchema>;

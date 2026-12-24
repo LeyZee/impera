@@ -50,6 +50,7 @@ describe('a fan whose age stops everyone (ADR 0178 § 8)', () => {
   it('is stopped, neither waiting nor answered; a weak signal still waits for his answer', () => {
     const line = { waitingSince: null, holder: 'human', hold: null } as const;
     expect(waitOf({ ...line, states: ['age_disputed'] }, NOW)).toEqual({ text: 'À l’arrêt', tone: 'calm' });
+    expect(waitOf({ ...line, states: ['age_doubt'] }, NOW).text).toBe('À l’arrêt');
     expect(waitOf({ ...line, states: [] }, NOW).text).toBe('Répondu');
     const hint = { waitingSince: ago(12), holder: 'agent', hold: null } as const;
     expect(waitOf({ ...hint, states: ['age_hint'] }, NOW)).toEqual({ text: '12\u00a0min', tone: 'warn' });

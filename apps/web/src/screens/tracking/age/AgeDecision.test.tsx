@@ -82,6 +82,17 @@ describe('the decision on a fan’s age, on his conversation (ADR 0178 § 8)', (
     fireEvent.click(check);
     expect(await screen.findByText('A dit lui-même un âge sous 18 ans')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Bloquer et signaler' })).toBeTruthy();
+    // On his conversation already: the link brings the message back in sight, however often it is pressed.
+    const hit = document.createElement('p');
+    hit.id = 'ag-alerting-message';
+    const scrolled = vi.fn();
+    hit.scrollIntoView = scrolled;
+    document.body.append(hit);
+    const see = screen.getByRole('link', { name: 'Voir le message' });
+    fireEvent.click(see);
+    fireEvent.click(see);
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    hit.remove();
   });
 
   it('puts an adult back only with a written reason', async () => {
@@ -98,12 +109,12 @@ describe('the decision on a fan’s age, on his conversation (ADR 0178 § 8)', (
     expect(posted[0]?.body).toEqual({ flag: 'ageConfirmedAt', set: true, reason: 'il parlait de son fils' });
   });
 
-  it('never says everything is cut for a mere suspicion', async () => {
+  it('adds nothing to what the banner says for a mere suspicion', async () => {
     show(weak);
     fireEvent.click(await screen.findByRole('button', { name: 'Vérifier' }));
-    expect(await screen.findByText('Lyah reste neutre avec lui')).toBeTruthy();
+    expect(await screen.findByText('Un signe dans ses messages fait douter de son âge')).toBeTruthy();
+    expect(screen.queryByText(/Déjà fait par Impera/u)).toBeNull();
     expect(screen.queryByText('Lyah ne lui écrit plus')).toBeNull();
-    expect(screen.getByText('Les chatteurs peuvent lui répondre.')).toBeTruthy();
   });
 
   it('shows nothing to whoever does not decide', async () => {

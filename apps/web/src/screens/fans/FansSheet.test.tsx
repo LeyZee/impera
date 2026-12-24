@@ -71,7 +71,7 @@ const PAGE = {
   nextCursor: null,
   total: 3,
   sharedFansKnown: false,
-  counts: { unanswered: 1, noAi: 2 },
+  counts: { unanswered: 1, noAi: 2, ageCheck: 3 },
 };
 
 interface Call {

@@ -53,11 +53,16 @@ export const STATE_WORDS: Readonly<
   Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
+  age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
   age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
+
+/** Nobody writes to him because of his age: never for a weak signal alone (ADR 0178 § 7). */
+const ageStops = (item: Pick<FanListItem, 'states'>): boolean =>
+  item.states.includes('age_disputed') || item.states.includes('age_doubt');
 
 /** Two states at most on a line, the urgent first; the others counted (« +2 »). */
 export function shownStates(states: readonly FanListState[]): {
@@ -149,7 +154,7 @@ export function waitOf(
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
   // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
-  if (item.states.includes('age_disputed')) return { text: 'À l’arrêt', tone: 'calm' };
+  if (ageStops(item)) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
   const forgotten =
     item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
@@ -188,13 +193,13 @@ export type Capsule = 'on' | 'off' | 'locked' | 'none';
 export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
   if (item.conversationId === null || item.holder === 'none') return 'none';
   if (item.holder !== 'human') return 'on';
-  if (item.hold?.by === 'code' || item.states.includes('age_disputed')) return 'locked';
+  if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
   return 'off';
 }
 
 /** Why a capsule is locked, as its tip says it. */
 export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return item.states.includes('age_disputed')
+  return ageStops(item)
     ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
     : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }

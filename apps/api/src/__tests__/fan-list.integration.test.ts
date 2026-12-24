@@ -323,7 +323,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       paidEver: { eurMinor: 3000, usdMinor: 0 },
       holder: 'human',
       holderName: 'chatter',
-      states: ['age_disputed', 'do_not_contact'],
+      states: ['age_doubt', 'do_not_contact'],
       // His age stops everyone: he never counts among those who wait for an answer (Charles, 24/12).
       unanswered: false,
       waitingSince: null,
@@ -362,9 +362,9 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       scripts: { played: 0, bought: 0 },
     });
     expect(by.get('Ève')).toMatchObject({ lastPurchase: null, hold: null, waitingSince: null });
-    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1, ageCheck: 1 });
     // The counts are hers, whatever the filter or the search.
-    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1, ageCheck: 1 });
   });
 
   it('filters those the agent does not answer, and puts the longest wait first', async () => {
