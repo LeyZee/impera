@@ -202,7 +202,7 @@ it('says nobody waits only once the queue of fans is read', async () => {
 
 const NOBODY: Record<string, unknown> = {
   '/v1/dashboard/todos': { items: [], creators: [], aiOutage: null },
-  '/v1/fans/waiting': { items: [], counts: { unanswered: 0, noAi: 0 }, perCreator: [] },
+  '/v1/fans/waiting': { items: [], counts: { unanswered: 0, noAi: 0, touched: 0 }, perCreator: [] },
   '/v1/dashboard/creators': { creators: [] },
 };
 const answerOf = (url: string): Response =>
@@ -217,7 +217,7 @@ it('says nobody waits once « À traiter », Messages and the modes are read', a
 
 it('never says nobody waits over the fans of a creator on Arrêt', async () => {
   vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({ items: [], written: [] });
-  const waiting = { items: [], counts: { unanswered: 2, noAi: 0 }, perCreator: [] };
+  const waiting = { items: [], counts: { unanswered: 2, noAi: 0, touched: 0 }, perCreator: [] };
   const fetchMock = serve();
   fetchMock.mockImplementation((url: string) =>
     Promise.resolve(url === '/v1/fans/waiting' ? new Response(JSON.stringify(waiting)) : answerOf(url)),
