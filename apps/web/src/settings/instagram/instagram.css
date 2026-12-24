@@ -1,31 +1,11 @@
 /*
- * Réglages › Plateformes, « Instagram » (ADR 0120): the card borrows the Services page (`sv-`), the sales feed's plate
- * (`sf-`) and the link service's form (`ls-`). Only its rows, one per creator, and the address line are its own.
+ * Réglages › Plateformes, « Instagram » (ADR 0120): a settings card (`set-`) with the link service's form (`ls-`).
+ * Only the form's fields, the address line and the return page are its own.
  */
-.ig-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--nv-hairline);
-}
-.ig-row {
-  display: flex;
-  flex-direction: column;
+/* A refusal or the password prompt, under the lines of the card. */
+.ig-outcome {
+  display: grid;
   gap: var(--nv-space-3);
-  padding-top: var(--nv-space-3);
-}
-.ig-row__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nv-space-3);
-}
-.ig-row__text {
-  flex: 1 1 200px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-wrap: anywhere;
 }
 .ig-address {
   display: flex;
@@ -45,16 +25,6 @@
 .ig-field input::placeholder {
   font-family: var(--nv-font-sans);
 }
-/* A bare button that starts a line stands on the text's edge, not inset by its own padding. */
-.ig-flush.ig-flush {
-  margin-inline-start: calc(-1 * var(--nv-space-3));
-}
-/* Her profile's cards title in headline size (narrow page): this one as its neighbour. */
-.ig-hers .nv-h2 {
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  letter-spacing: var(--nv-text-headline-tracking);
-}
 @media (max-width: 640px) {
   .ig-act,
   .ig-act > button {
@@ -63,8 +33,8 @@
   .ig-flush-phone.ig-flush-phone {
     margin-inline-start: calc(-1 * var(--nv-space-3));
   }
-  /* Under the name, past the dot (12px) and the row's gap. */
-  .ig-row__off.ig-row__off {
-    margin-inline-start: 12px;
-  }
+}
+/* A failure of the return, in amber like every refusal; her own « no » stays in ink. */
+.ig-return--warn h2 {
+  color: var(--nv-warning);
 }

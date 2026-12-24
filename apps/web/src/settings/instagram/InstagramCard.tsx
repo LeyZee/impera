@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 import { AppForm } from './AppForm';
 import { ConfirmDisconnect, useInstagramActions, type InstagramActions } from './actions';
 import { fetchInstagramAccount, fetchInstagramApp } from './api';
-import { accountLineOf, cardDotOf, connectLabelOf, connectedLineOf, dotOf, type Dot } from './view';
+import { accountLineOf, connectLabelOf, connectedLineOf, toneOf } from './view';
 
 import { fetchCreators } from '@/creators/api';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, showError, type ShownError } from '@/settings/services/api';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 import '@/settings/services/services.css';
 import '@/settings/sales-feed/sales-feed.css';
 import '@/settings/link-service/link-service.css';
@@ -58,8 +59,8 @@ export function InstagramCard(): JSX.Element | null {
   if (load.kind === 'loading') return null;
   if (load.kind === 'failed') {
     return (
-      <div className="nv-plate sf-key">
-        <h2 className="nv-h2 sv-lead">Instagram</h2>
+      <div className="nv-plate nv-plate--pad sf-below">
+        <h2 className="nv-h2">Instagram</h2>
         <p className="sv-notice" role="alert" data-tone="error">
           {load.error.message}
         </p>
@@ -81,90 +82,69 @@ export function InstagramCard(): JSX.Element | null {
   const { app, rows } = load;
   const needsApp = app.state === 'not_configured' || app.state === 'needs_reconnect';
   const anyConnected = rows.some((row) => row.account.state !== 'not_connected');
-  // One creator and nothing connected yet: the button stands in the card's head, one click and no list.
-  const only = !anyConnected && rows.length === 1 ? rows[0] : undefined;
-  const dot: Dot = needsApp
-    ? app.state === 'needs_reconnect'
-      ? 'bad'
-      : 'off'
-    : cardDotOf(rows.map((row) => row.account));
+  // One creator and nothing connected yet: her button is the card's one gesture, in neon.
+  const isOnly = !anyConnected && rows.length === 1;
+  const appForm = (
+    <AppForm
+      redirectUri={app.redirectUri}
+      onSaved={() => {
+        setIsChangingApp(false);
+        void refresh();
+      }}
+      {...(isChangingApp
+        ? {
+            onCancel: () => {
+              setIsChangingApp(false);
+            },
+          }
+        : {})}
+    />
+  );
 
   return (
-    <div className="nv-plate sf-key">
-      <div className="sf-head">
-        <span className="sv-dot sv-dot--big" data-dot={app.state === 'not_configured' ? 'must' : dot} />
-        <div className="sf-head__text">
-          <h2 className="nv-h2 sv-lead">
-            Instagram{' '}
-            <small className="sf-sub">
-              {app.state === 'not_configured' ? 'à préparer une seule fois' : 'lecture seule'}
-            </small>
-          </h2>
-          <p className="sv-muted sf-line" data-state={app.state} aria-live="polite">
-            {headLineOf(app, rows)}
-          </p>
-        </div>
-        {only === undefined || isChangingApp ? null : (
-          <div className="sf-head__act">
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon"
-              disabled={actions.busy}
-              onClick={() => {
-                actions.connect(only.creator.id);
-              }}
-            >
-              Connecter avec Instagram
-            </button>
-          </div>
-        )}
-      </div>
-
-      {needsApp || isChangingApp ? (
-        <AppForm
-          redirectUri={app.redirectUri}
-          onSaved={() => {
-            setIsChangingApp(false);
-            void refresh();
-          }}
-          {...(isChangingApp
-            ? {
-                onCancel: () => {
-                  setIsChangingApp(false);
-                },
-              }
-            : {})}
+    <SettingCard title="Instagram, lecture seule" lead={headLineOf(app, rows)}>
+      {app.state === 'off' ? <SettingLine name="Branchement" value="Indisponible" /> : null}
+      {needsApp ? (
+        <SettingLine
+          name="Application Meta de l’agence"
+          value={app.state === 'needs_reconnect' ? 'À coller de nouveau' : 'À préparer une seule fois'}
+          tone={app.state === 'needs_reconnect' ? 'danger' : 'warn'}
+          below={appForm}
         />
       ) : null}
-
-      {only !== undefined || rows.length === 0 ? null : (
-        <ul className="ig-rows">
-          {rows.map((row) => (
-            <AccountRow
+      {isChangingApp
+        ? null
+        : rows.map((row) => (
+            <AccountLine
               key={row.creator.id}
               row={row}
               actions={actions}
+              isOnly={isOnly}
               onDisconnected={() => void refresh()}
             />
           ))}
-        </ul>
-      )}
-
-      {actions.outcome}
-
       {/* The way out of a wrong secret, only while no account depends on the application. */}
-      {app.state === 'configured' && !anyConnected && !isChangingApp ? (
-        <button
-          type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm sv-self-start ig-flush"
-          onClick={() => {
-            setIsChangingApp(true);
-          }}
+      {app.state === 'configured' && !anyConnected ? (
+        <SettingLine
+          name="Application Meta de l’agence"
+          value="Enregistrée"
+          below={isChangingApp ? appForm : null}
         >
-          Changer l’application Meta
-        </button>
+          {isChangingApp ? null : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm"
+              onClick={() => {
+                setIsChangingApp(true);
+              }}
+            >
+              Changer
+            </button>
+          )}
+        </SettingLine>
       ) : null}
-    </div>
+      {actions.outcome === null ? null : <li className="ig-outcome">{actions.outcome}</li>}
+    </SettingCard>
   );
 }
 
@@ -185,66 +165,65 @@ function headLineOf(app: InstagramAppStatus, rows: readonly Row[]): string {
   }
 }
 
-function AccountRow({
+function AccountLine({
   row: { creator, account },
   actions,
+  isOnly,
   onDisconnected,
 }: {
   row: Row;
   actions: InstagramActions;
+  isOnly: boolean;
   onDisconnected: () => void;
 }): JSX.Element {
   const [isConfirming, setIsConfirming] = useState(false);
   const label = connectLabelOf(account);
   return (
-    <li className="ig-row">
-      <div className="ig-row__main">
-        <span className="sv-dot" data-dot={dotOf(account)} />
-        <div className="ig-row__text">
-          <b>{creator.displayName}</b>
-          <span className="sv-muted">{accountLineOf(account, new Date())}</span>
-        </div>
-        <div className="sf-head__act">
-          {label === null ? null : (
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              disabled={actions.busy}
-              aria-label={`${label} : ${creator.displayName}`}
-              onClick={() => {
-                actions.connect(creator.id);
-              }}
-            >
-              {label}
-            </button>
-          )}
-          {account.state === 'not_connected' ? null : (
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm ig-row__off"
-              disabled={actions.busy}
-              aria-label={`Débrancher : ${creator.displayName}`}
-              onClick={() => {
-                setIsConfirming(true);
-              }}
-            >
-              Débrancher
-            </button>
-          )}
-        </div>
-      </div>
-      {isConfirming ? (
-        <ConfirmDisconnect
-          whose={` de ${creator.displayName}`}
-          onKeep={() => {
-            setIsConfirming(false);
+    <SettingLine
+      name={creator.displayName}
+      value={accountLineOf(account, new Date())}
+      tone={toneOf(account)}
+      below={
+        isConfirming ? (
+          <ConfirmDisconnect
+            whose={` de ${creator.displayName}`}
+            onKeep={() => {
+              setIsConfirming(false);
+            }}
+            onConfirm={() => {
+              setIsConfirming(false);
+              actions.disconnect(creator.id, onDisconnected);
+            }}
+          />
+        ) : null
+      }
+    >
+      {label === null ? null : (
+        <button
+          type="button"
+          className={isOnly ? 'nv-btn nv-btn--neon' : 'nv-btn nv-btn--soft nv-btn--sm'}
+          disabled={actions.busy}
+          aria-label={isOnly ? undefined : `${label} : ${creator.displayName}`}
+          onClick={() => {
+            actions.connect(creator.id);
           }}
-          onConfirm={() => {
-            setIsConfirming(false);
-            actions.disconnect(creator.id, onDisconnected);
+        >
+          {isOnly ? 'Connecter avec Instagram' : label}
+        </button>
+      )}
+      {account.state === 'not_connected' ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain nv-btn--sm"
+          disabled={actions.busy}
+          aria-label={`Débrancher : ${creator.displayName}`}
+          onClick={() => {
+            setIsConfirming(true);
           }}
-        />
-      ) : null}
-    </li>
+        >
+          Débrancher
+        </button>
+      )}
+    </SettingLine>
   );
 }

@@ -134,7 +134,7 @@ describe('Réglages › Plateformes, Instagram read only (INS-01)', () => {
     const calls = serve(owner('configured', CONNECTED));
     render(<InstagramCard />);
     expect(await screen.findByText(/@compte\.exemple · première lecture dans l’heure/u)).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Changer l’application Meta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Changer' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Débrancher : Camille' }));
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Débrancher' }));

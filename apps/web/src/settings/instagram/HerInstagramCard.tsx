@@ -3,13 +3,13 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 
 import { ConfirmDisconnect, useInstagramActions } from './actions';
 import { fetchInstagramAccount } from './api';
-import { accountLineOf, connectLabelOf, dotOf } from './view';
+import { accountLineOf, connectLabelOf, toneOf } from './view';
 
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { showError, type ShownError } from '@/settings/services/api';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 import '@/settings/services/services.css';
 import '@/settings/sales-feed/sales-feed.css';
-import './instagram.css';
 
 type Load =
   | { readonly kind: 'loading' }
@@ -37,8 +37,8 @@ export function HerInstagramCard(): JSX.Element | null {
   if (load.kind === 'loading') return null;
   if (load.kind === 'failed') {
     return (
-      <div className="nv-plate sf-key">
-        <h2 className="nv-h2 sv-lead">Instagram</h2>
+      <div className="nv-plate nv-plate--pad sf-below">
+        <h2 className="nv-h2">Instagram</h2>
         <p className="sv-notice" role="alert" data-tone="error">
           {load.error.message}
         </p>
@@ -61,39 +61,59 @@ export function HerInstagramCard(): JSX.Element | null {
   const connected = account.state !== 'not_connected';
   const label = account.ready ? connectLabelOf(account) : null;
   return (
-    <div className="nv-plate sf-key ig-hers">
-      <div className="sf-head">
-        <span className="sv-dot sv-dot--big" data-dot={dotOf(account)} />
-        <div className="sf-head__text">
-          <h2 className="nv-h2 sv-lead">
-            Instagram <small className="sf-sub">lecture seule</small>
-          </h2>
-          <p className="sv-muted sf-line" aria-live="polite">
-            {connected
-              ? accountLineOf(account, new Date())
-              : account.ready
-                ? 'Impera lira tes publications et leurs chiffres. Il ne pourra rien publier.'
-                : 'Ton agence prépare le branchement.'}
-          </p>
-        </div>
-      </div>
-      <div className="sf-head__act">
-        {label === null ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon"
-            disabled={actions.busy}
-            onClick={() => {
-              actions.connect(null);
-            }}
-          >
-            {connected ? 'Rebrancher avec Instagram' : 'Connecter avec Instagram'}
-          </button>
-        )}
+    <SettingCard
+      title="Instagram, lecture seule"
+      lead="Impera lit tes publications et leurs chiffres. Il ne peut rien publier."
+    >
+      <SettingLine
+        name="Ton compte Instagram"
+        value={
+          connected
+            ? accountLineOf(account, new Date())
+            : account.ready
+              ? 'Pas branché'
+              : 'Ton agence prépare le branchement.'
+        }
+        tone={toneOf(account)}
+        below={
+          label !== null || isConfirming || actions.outcome !== null ? (
+            <div className="sf-below">
+              {/* Under the words, so that they keep their width on her phone. */}
+              {label === null ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon sv-self-start"
+                  disabled={actions.busy}
+                  onClick={() => {
+                    actions.connect(null);
+                  }}
+                >
+                  {connected ? 'Rebrancher avec Instagram' : 'Connecter avec Instagram'}
+                </button>
+              )}
+              {isConfirming ? (
+                <ConfirmDisconnect
+                  whose=""
+                  onKeep={() => {
+                    setIsConfirming(false);
+                  }}
+                  onConfirm={() => {
+                    setIsConfirming(false);
+                    actions.disconnect(null, (next) => {
+                      setLoad({ kind: 'ready', account: next });
+                    });
+                  }}
+                />
+              ) : null}
+              {actions.outcome}
+            </div>
+          ) : null
+        }
+      >
         {connected ? (
           <button
             type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm ig-flush"
+            className="nv-btn nv-btn--plain nv-btn--sm"
             disabled={actions.busy}
             onClick={() => {
               setIsConfirming(true);
@@ -102,22 +122,7 @@ export function HerInstagramCard(): JSX.Element | null {
             Débrancher
           </button>
         ) : null}
-      </div>
-      {isConfirming ? (
-        <ConfirmDisconnect
-          whose=""
-          onKeep={() => {
-            setIsConfirming(false);
-          }}
-          onConfirm={() => {
-            setIsConfirming(false);
-            actions.disconnect(null, (next) => {
-              setLoad({ kind: 'ready', account: next });
-            });
-          }}
-        />
-      ) : null}
-      {actions.outcome}
-    </div>
+      </SettingLine>
+    </SettingCard>
   );
 }

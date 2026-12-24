@@ -57,7 +57,8 @@ describe('the address Instagram sends back to (INS-01)', () => {
 
   it('says nothing was connected when she refused', async () => {
     const fetched = arrive('?error=access_denied');
-    expect(await screen.findByText(/Tu as refusé l’accès/u)).toBeDefined();
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Tu as refusé l’accès/u })).toBeDefined();
     expect(fetched).not.toHaveBeenCalled();
   });
 });

@@ -1,20 +1,12 @@
 import type { InstagramAccountStatus } from '@impera/contracts';
 
 import { dayTime } from '@/settings/sales-feed/view';
+import type { StateTone } from '@/shell/StateWord';
 
-export type Dot = 'off' | 'ok' | 'low' | 'bad';
-
-/** Red when she has to connect again, amber when something will stop or has stopped reading, green otherwise. */
-export function dotOf(account: InstagramAccountStatus): Dot {
-  if (account.state === 'not_connected') return 'off';
-  if (account.state === 'expired') return 'bad';
-  return account.state === 'expiring' || account.readingAlert ? 'low' : 'ok';
-}
-
-/** One dot for the whole card: the worst of the accounts. */
-export function cardDotOf(accounts: readonly InstagramAccountStatus[]): Dot {
-  const dots = accounts.map(dotOf);
-  return (['bad', 'low', 'ok'] as const).find((dot) => dots.includes(dot)) ?? 'off';
+/** Red when she has to connect again, amber when something will stop or has stopped reading, grey otherwise. */
+export function toneOf(account: InstagramAccountStatus): StateTone {
+  if (account.state === 'expired') return 'danger';
+  return account.state === 'expiring' || account.readingAlert ? 'warn' : 'quiet';
 }
 
 const PARIS_DAY = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short' });
