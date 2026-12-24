@@ -366,12 +366,19 @@ export function cardSvg(content: CardContent, format: CardFormat): string {
   );
 }
 
+/**
+ * The title's size: `full` for « ÉTAPE 2 », smaller for « PONT VERS L’ÉTAPE 3 », which ran off both sides of the card
+ * (Design, 24/12). Geist's bold capitals, with their letter spacing, take about 0.72 of the size each.
+ */
+const titleSize = (title: string, full: number): number =>
+  Math.min(full, Math.floor((SIZE - 2 * 96) / (0.72 * Math.max(1, title.length))));
+
 type DrawText = (x: number, y: number, value: string, style: TextStyle) => void;
 
 /** The chatters' thumbnail: the stage, its name and what to shoot, large enough to read at 320 px. */
 function thumbnail(content: CardContent, text: DrawText): void {
   let y = 300;
-  text(MID, y, content.title, { size: 120, family: SANS, weight: 700, spacing: 4 });
+  text(MID, y, content.title, { size: titleSize(content.title, 120), family: SANS, weight: 700, spacing: 4 });
   y += 150;
   for (const line of wrap(content.subtitle, 16, 2)) {
     text(MID, y, line, { size: 130, family: SERIF });
@@ -434,7 +441,7 @@ function body(content: CardContent, ink: string, text: DrawText, parts: string[]
   const total = chosen.height + (hintLines === 0 ? 0 : 16 + hintLines * 44) + moodHeight + 16;
   let y = top + Math.max(0, (avail - total) / 2) + 84;
 
-  text(MID, y, content.title, { size: 116, family: SANS, weight: 700, spacing: 6 });
+  text(MID, y, content.title, { size: titleSize(content.title, 116), family: SANS, weight: 700, spacing: 6 });
   for (const line of chosen.subtitle) {
     y += 108;
     text(MID, y, line, { size: 104, family: SERIF });
