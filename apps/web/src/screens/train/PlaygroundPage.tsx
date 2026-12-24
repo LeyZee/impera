@@ -329,24 +329,6 @@ export function PlaygroundPage(): JSX.Element {
 
   return (
     <div className="pg">
-      <RateBar
-        state={state}
-        isDemo={pg.client.isDemo}
-        creatorName={
-          state.persona.played === null
-            ? null
-            : (creators.data?.find((creator) => creator.id === state.persona.played?.creatorId)
-                ?.displayName ?? null)
-        }
-      />
-      <SetupPanel
-        state={state}
-        pg={pg}
-        sheetOpen={sheetOpen}
-        onCloseSheet={() => {
-          setSheetOpen(false);
-        }}
-      />
       {/* A section, not a <main>: the shell already holds the page's one landmark (recette R-C5). */}
       <section className="pg-main nv-plate" aria-label="Conversation">
         <div className="pg-top">
@@ -500,14 +482,34 @@ export function PlaygroundPage(): JSX.Element {
           />
         </div>
       </section>
-      <WhyPanel
-        state={state}
-        reading={writing ? reading : undefined}
-        open={whyOpen}
-        onToggle={() => {
-          setWhyManual(!whyOpen);
-        }}
-      />
+      <div className="pg-side">
+        <WhyPanel
+          state={state}
+          reading={writing ? reading : undefined}
+          open={whyOpen}
+          onToggle={() => {
+            setWhyManual(!whyOpen);
+          }}
+        />
+        <SetupPanel
+          state={state}
+          pg={pg}
+          sheetOpen={sheetOpen}
+          onCloseSheet={() => {
+            setSheetOpen(false);
+          }}
+        />
+        <RateBar
+          state={state}
+          isDemo={pg.client.isDemo}
+          creatorName={
+            state.persona.played === null
+              ? null
+              : (creators.data?.find((creator) => creator.id === state.persona.played?.creatorId)
+                  ?.displayName ?? null)
+          }
+        />
+      </div>
     </div>
   );
 }

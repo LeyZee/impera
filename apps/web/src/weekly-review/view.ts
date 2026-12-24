@@ -1,4 +1,5 @@
 import type {
+  CreatorId,
   DeliveryRecord,
   LyahRange,
   OwnerReviewSettings,
@@ -35,14 +36,21 @@ export function weekSpan(monday: string): string {
   return `${(sameMonth ? dayOnly : dayMonth).format(at(monday))} au ${dayMonth.format(at(sunday))}`;
 }
 
+/** « Lundi »: a day of the week read. */
+export function dayName(day: string): string {
+  const name = weekday.format(at(day));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+/** « L »: a day under its column. */
+export const dayInitial = (day: string): string => dayName(day).charAt(0);
+
 /** « 7/12 »: a week's Monday under its column. */
 export const shortDay = (day: string): string => short.format(at(day));
 
 /** « Lundi 14/12 »: the day the week after `monday` starts, when it was frozen. */
 export function readyDay(monday: string): string {
   const next = addDays(monday, 7);
-  const name = weekday.format(at(next));
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${short.format(at(next))}`;
+  return `${dayName(next)} ${short.format(at(next))}`;
 }
 
 /**
@@ -84,12 +92,6 @@ export function changeText(value: number): string {
   return `${value > 0 ? '+' : '−'}${String(Math.abs(value))} %`;
 }
 
-/** « +81 », « −3 », « 0 »: a count against the week before. */
-export function signed(value: number): string {
-  if (value === 0) return '0';
-  return `${value > 0 ? '+' : '−'}${String(Math.abs(value))}`;
-}
-
 /** An amount per hour of shift, in cents; `null` without a minute or without the amount. */
 export function perHour(amountMinor: number | null, minutes: number): number | null {
   if (amountMinor === null || minutes <= 0) return null;
@@ -108,6 +110,30 @@ export function chatterHour(member: WeekChatter): {
     soldMinor: perHour(member.netEurMinor, member.minutes),
     costMinor: perHour(member.commissionMinor, member.minutes),
   };
+}
+
+/** The team's shifts in a few words: what went wrong first, never who (« 1 shift pas pris »). */
+export function shiftsSaid(members: readonly WeekChatter[]): string {
+  const sum = (pick: (one: WeekChatter) => number): number =>
+    members.reduce((total, one) => total + pick(one), 0);
+  const missed = sum((one) => one.missed);
+  const late = sum((one) => one.late);
+  if (missed > 0) return plural(missed, 'shift pas pris', 'shifts pas pris');
+  if (late > 0) return plural(late, 'shift en retard', 'shifts en retard');
+  const shifts = sum((one) => one.shifts);
+  return shifts === 0 ? 'aucun shift' : `${plural(shifts, 'shift', 'shifts')} à l’heure`;
+}
+
+/** The creators' week in a few words: what is missing first, then late, then all in time. */
+export function deliveriesSaid(
+  creators: readonly { readonly weeks: readonly DeliveryRecord[] }[],
+  monday: string,
+): string {
+  const outcomes = creators.map((one) => deliveryOf(one.weeks, monday).week?.outcome ?? null);
+  const count = (outcome: 'missing' | 'late'): number => outcomes.filter((one) => one === outcome).length;
+  if (count('missing') > 0) return plural(count('missing'), 'semaine pas livrée', 'semaines pas livrées');
+  if (count('late') > 0) return plural(count('late'), 'semaine en retard', 'semaines en retard');
+  return outcomes.some((one) => one !== null) ? 'à l’heure' : 'rien demandé';
 }
 
 /** Her delivery: the week reviewed, and her rate on time over the weeks that asked her something and are closed. */
@@ -176,9 +202,12 @@ export function lyahAgainstTeam(range: LyahRange): {
 
 export interface AheadLine {
   readonly key: string;
+  /** Who it is about. */
+  readonly title: string;
   readonly text: string;
-  /** Asks an action: amber; plain otherwise (Design 11/12, point 6). */
-  readonly acts: boolean;
+  readonly creatorId: CreatorId;
+  /** Where one acts on it. */
+  readonly to: 'planning' | 'stock' | 'scripts';
 }
 
 const STOCK_WORDS: Readonly<Record<Exclude<StockCategory['status'], 'ok'>, string>> = {
@@ -187,8 +216,9 @@ const STOCK_WORDS: Readonly<Record<Exclude<StockCategory['status'], 'ok'>, strin
   short: 'court',
 };
 
-const plural = (count: number, one: string, many: string): string =>
-  `${String(count)} ${count === 1 ? one : many}`;
+/** « 1 fan », « 12 fans ». */
+export const plural = (count: number, one: string, many: string): string =>
+  `${String(count)} ${count < 2 ? one : many}`;
 
 /** « La semaine qui vient » in lines: places to fill, a coffre under its target, scripts run out. */
 export function aheadLines(ahead: OwnerWeekAhead, nameOf: (creatorId: string) => string): AheadLine[] {
@@ -198,8 +228,10 @@ export function aheadLines(ahead: OwnerWeekAhead, nameOf: (creatorId: string) =>
       if (one.places > 0)
         lines.push({
           key: `fill-${one.creatorId}`,
-          text: `${nameOf(one.creatorId)} : ${plural(one.places, 'place', 'places')} sans chatteur sur ${plural(one.slots, 'créneau', 'créneaux')}`,
-          acts: true,
+          title: nameOf(one.creatorId),
+          text: `${plural(one.places, 'place', 'places')} sans chatteur sur ${plural(one.slots, 'créneau', 'créneaux')}`,
+          creatorId: one.creatorId,
+          to: 'planning',
         });
   if (ahead.stock.state === 'read')
     for (const one of ahead.stock.data) {
@@ -207,8 +239,10 @@ export function aheadLines(ahead: OwnerWeekAhead, nameOf: (creatorId: string) =>
       if (worst === undefined || worst.status === 'ok') continue;
       lines.push({
         key: `stock-${one.creatorId}`,
-        text: `Coffre de ${nameOf(one.creatorId)} : ${plural(one.categories.length, 'catégorie', 'catégories')} sous l’objectif, au plus ${STOCK_WORDS[worst.status]}`,
-        acts: true,
+        title: nameOf(one.creatorId),
+        text: `Coffre ${STOCK_WORDS[worst.status]}, ${plural(one.categories.length, 'catégorie', 'catégories')} sous l’objectif`,
+        creatorId: one.creatorId,
+        to: 'stock',
       });
     }
   if (ahead.scriptsExhausted.state === 'read')
@@ -216,10 +250,22 @@ export function aheadLines(ahead: OwnerWeekAhead, nameOf: (creatorId: string) =>
       if (one.conversations > 0)
         lines.push({
           key: `scripts-${one.creatorId}`,
-          text: `${nameOf(one.creatorId)} : Lyah n’a plus de script à ouvrir dans ${plural(one.conversations, 'conversation', 'conversations')}`,
-          acts: true,
+          title: nameOf(one.creatorId),
+          text: `Lyah n’a plus de script à ouvrir dans ${plural(one.conversations, 'conversation', 'conversations')}`,
+          creatorId: one.creatorId,
+          to: 'scripts',
         });
   return lines;
+}
+
+/** « Planning rempli, scripts disponibles »: only what was read is said to hold; null when nothing was. */
+export function aheadHolds(ahead: OwnerWeekAhead): string | null {
+  const held = [
+    ...(ahead.toFill.state === 'read' ? ['planning rempli'] : []),
+    ...(ahead.stock.state === 'read' ? ['coffres au niveau'] : []),
+    ...(ahead.scriptsExhausted.state === 'read' ? ['scripts disponibles'] : []),
+  ].join(', ');
+  return held === '' ? null : `${held.charAt(0).toLocaleUpperCase('fr')}${held.slice(1)}.`;
 }
 
 /** « 1 000 € », « 7,50 € »: what he types for a band's bound, back in cents; `null` when it is not an amount. */

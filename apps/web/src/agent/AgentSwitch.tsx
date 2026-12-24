@@ -12,8 +12,8 @@ import { Dialog } from '@/shell/Dialog';
  * Her AI's switch (ADR 0148 § 1): the state in words, and the gestures that change it, the same setting as the
  * Dashboard's control, never a second one. « Pause » (1 h, or until 9:00 tomorrow on her clock; out of her hours,
  * only what ends after she opens again), « Couper » after a confirmation that says what stops and what stays,
- * « Rallumer » back to the mode she had. The global switch is said, never lifted from here. `card` is the line of her
- * card in the list of Créatrices, `header` sits in her sheet's header, next to her name (avis Design, 19/11).
+ * « Rallumer » back to the mode she had. The global switch is said, never lifted from here. It stands on her
+ * Aperçu, under who answers, and at the head of her tab Lyah (« ok maquette », 23/12).
  */
 export function AgentSwitch({
   creatorId,
@@ -21,7 +21,6 @@ export function AgentSwitch({
   zone,
   state: input,
   read,
-  variant,
   readOnly = false,
   isOwner = false,
 }: {
@@ -32,7 +31,6 @@ export function AgentSwitch({
   state: AgentStateInput;
   /** When the server last answered the page: a refusal stays said until the next answer. */
   read: number;
-  variant: 'card' | 'header';
   /** The reader may say the state but not change it (a chatter, a manager on leave): no gesture shown. */
   readOnly?: boolean;
   /** The owner reaches Réglages › Modèles IA: what is missing is a link for her, words for the others. */
@@ -56,18 +54,12 @@ export function AgentSwitch({
   const choices = pauseChoices(zone, now, state.kind === 'out' ? (input.hoursNow?.changesAt ?? null) : null);
 
   return (
-    <div
-      className={`ai-switch ai-switch--${variant}`}
-      data-state={state.kind}
-      aria-busy={writer.pending || undefined}
-    >
+    <div className="ai-switch" data-state={state.kind} aria-busy={writer.pending || undefined}>
       <p className="ai-switch__state" role="status">
         <span className={`nv-dot ai-switch__dot ai-switch__dot--${state.kind}`} aria-hidden="true" />
         <span className="ai-switch__words">
           <strong className="ai-switch__label">{state.label}</strong>
-          {state.detail === null && variant === 'header' ? null : (
-            <span className="ai-switch__detail">{state.detail ?? ''}</span>
-          )}
+          {state.detail === null ? null : <span className="ai-switch__detail">{state.detail}</span>}
         </span>
       </p>
       {keyMissing && !readOnly ? (

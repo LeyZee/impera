@@ -29,8 +29,10 @@ export class NotYours extends Error {}
 export function useAgencyInsights(
   selection: AgencySelection,
   creatorId: string | null,
+  enabled = true,
 ): UseQueryResult<AgencyInsights> {
   return useQuery({
+    enabled,
     queryKey: ['dashboard', 'agency', selection, creatorId],
     queryFn: async () => {
       const query = new URLSearchParams(selectionQuery(selection));

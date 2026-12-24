@@ -1,6 +1,6 @@
 import type { AgencyBurnedFans, AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import { Comparable, Figures, Hours, Ring, Sellers, Settled, Subscribers } from './AgencyInsights';
+import { Comparable, Figures, Hours, Sellers, Settled, Subscribers } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
 import type { DigItem } from './Dig';
 import { HourBars } from './HourBars';
@@ -23,7 +23,7 @@ import {
   dependencyTile,
 } from './owner';
 import { conclusionWait } from './period';
-import { bestSlot, frNumber, kindLead, ringSlices, slotLabel } from './view';
+import { bestSlot, frNumber, slotLabel } from './view';
 
 import type { FloatingTip } from '@/shell/figures/tip';
 
@@ -148,10 +148,24 @@ export function objectiveLine(insights: Pick<AgencyInsights, 'objectives'>): str
     : `${at}, ${aboutEuros(pace.projectedMinor)} à ce rythme`;
 }
 
+/** The same on a tile: how far she is, then the two amounts. */
+export function objectiveTile(objectives: NonNullable<AgencyInsights['objectives']>): {
+  readonly value: string;
+  readonly words: string;
+} {
+  const pace = paceOf(objectives);
+  return pace === null
+    ? { value: 'Aucun', words: 'fixé ce mois-ci' }
+    : {
+        value: `${frNumber(Math.round((pace.revenueMinor / pace.goalMinor) * 100))} %`,
+        words: `${wholeEuros(pace.revenueMinor)} sur ${objectiveEuros(pace.goalMinor)}`,
+      };
+}
+
 /**
- * The same folded analyses on one creator's own page (« Oui, une seule page », Charles, 21/12): where her money comes
- * from first, her month's objective and her day against it, then the agency's lines in her name, without a drawing at
- * their head. The fans brûlés are counted for the whole agency: they stay on its Dashboard.
+ * The same analyses on one creator's own page (« Oui, une seule page », Charles, 21/12): the agency's tiles in her
+ * name, her month's objective and her day against it. Where her money comes from and goes is drawn above them; the
+ * fans brûlés are counted for the whole agency and stay on its Dashboard.
  */
 export function herDigItems({
   insights,
@@ -167,7 +181,6 @@ export function herDigItems({
   canEdit: boolean;
   tip: FloatingTip;
 }): DigItem[] {
-  const slices = ringSlices(insights.kinds);
   const { objectives } = insights;
   const objective: DigItem[] =
     objectives === null
@@ -177,6 +190,7 @@ export function herDigItems({
             key: 'objective',
             title: 'Son objectif du mois',
             answer: objectiveLine(insights),
+            ...tiled(objectiveTile(objectives)),
             body: () => (
               <div className="own-dig__stack">
                 <ObjectivesCard insights={insights} objectives={objectives} canEdit={canEdit} />
@@ -191,24 +205,6 @@ export function herDigItems({
   const mine = (key: string, title?: string): DigItem[] =>
     shared.filter((item) => item.key === key).map((item) => ({ ...item, title: title ?? item.title }));
   return [
-    {
-      key: 'kinds',
-      title: 'D’où vient l’argent',
-      answer: kindLead(slices) ?? null,
-      body: () => (
-        <div className="nv-plate ovw-card">
-          <Ring
-            title="D’où vient l’argent"
-            slices={slices}
-            tipFor="other"
-            tip={tip}
-            bare
-            quietDeltas
-            legendByAmount
-          />
-        </div>
-      ),
-    },
     ...mine('sellers'),
     ...mine('hours'),
     ...mine('traffic'),

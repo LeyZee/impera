@@ -1,14 +1,14 @@
 /*
  * A long tab of her sheet, one section at a time (Lyah, Compte): the sections listed beside the one shown on a
- * computer, chips under the tabs on a phone. Prefixed `sx-`. Flat (Nuit pro): no colour on the current one but the
- * surface, focus on --nv-focus.
+ * computer; on a phone the list, then the section in its place. Prefixed `sx-`. Flat (Nuit pro): no colour on the
+ * current one but the surface, focus on --nv-focus.
  */
 
 .sx-tab {
   align-self: stretch;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: var(--nv-space-6);
   align-items: start;
 }
@@ -26,12 +26,6 @@
   flex-direction: column;
   gap: var(--nv-space-2);
 }
-.sx-nav__title {
-  margin: 0 0 0 var(--nv-space-3);
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
-  color: var(--nv-ink-faint);
-}
 .sx-nav__list {
   margin: 0;
   padding: 0;
@@ -46,8 +40,8 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
-  min-height: 36px;
-  padding: 0 var(--nv-space-3);
+  min-height: 56px;
+  padding: var(--nv-space-2) var(--nv-space-3);
   border: 0;
   background: none;
   font-family: inherit;
@@ -79,7 +73,28 @@
   color: var(--nv-ink);
   font-weight: 500;
 }
-.sx-nav__short {
+.sx-nav__words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sx-nav__label {
+  color: var(--nv-ink);
+}
+.sx-nav__state {
+  overflow: hidden;
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sx-nav__state[data-warn] {
+  color: var(--nv-warning);
+}
+.sx-nav__item .sx-nav__go,
+.sx-body > .sx-back {
   display: none;
 }
 
@@ -93,59 +108,33 @@
   background: var(--nv-warning);
 }
 
-/* A finger on a wide screen keeps its 44 px. */
-@media (pointer: coarse) {
-  .sx-nav__item {
-    min-height: 44px;
-  }
-}
-
-/* Phone and narrow windows: the list becomes a row of chips held under the tabs, that scrolls sideways and shows it
-   does (the last chip is cut by the fade). */
+/* Phone and narrow windows: the list on the whole width, as one card; a section opened takes its place. */
 @media (max-width: 1023px) {
   .sx-tab {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--nv-space-4);
   }
-  .sx-nav {
-    top: 0;
-    z-index: 2;
-    margin: 0 calc(-1 * var(--nv-space-4));
-    padding: var(--nv-space-2) var(--nv-space-4);
-    background: var(--nv-void);
-    border-bottom: 1px solid var(--nv-hairline);
-  }
-  .sx-nav__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .sx-nav__list {
-    flex-direction: row;
-    gap: var(--nv-space-2);
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-right: var(--nv-space-8);
-    /* On the list only: the bar's own background stays whole under the fade. */
-    mask-image: linear-gradient(90deg, var(--nv-ink) 85%, transparent);
-  }
-  .sx-nav__item {
-    width: auto;
-    min-height: 44px;
-    padding: 0 var(--nv-space-4);
-    border: 1px solid var(--nv-hairline);
-    white-space: nowrap;
-  }
-  .sx-nav__item[aria-current] {
-    border-color: transparent;
-  }
-  .sx-nav__long {
+  .sx-tab[data-opened] > .sx-nav,
+  .sx-tab:not([data-opened]) > .sx-body {
     display: none;
   }
-  .sx-nav__short {
-    display: inline;
+  .sx-nav {
+    position: static;
+    padding: var(--nv-space-2);
+    border-radius: var(--nv-radius-card);
+    background: var(--nv-plate);
+  }
+  .sx-nav__item[aria-current] {
+    background: none;
+    font-weight: 400;
+  }
+  .sx-nav__item .sx-nav__go {
+    display: block;
+    flex: none;
+    color: var(--nv-ink-faint);
+  }
+  .sx-body > .sx-back {
+    display: inline-flex;
+    align-self: start;
+    min-height: 44px;
   }
 }
