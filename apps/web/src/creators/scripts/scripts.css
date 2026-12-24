@@ -12,6 +12,10 @@
   gap: var(--nv-space-3);
 }
 
+.sx-answer {
+  margin: 0;
+}
+
 .sx-card {
   display: flex;
   flex-direction: column;

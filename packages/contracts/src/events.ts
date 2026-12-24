@@ -509,7 +509,15 @@ export const EVENT_PAYLOADS = {
    * next slot, when the answer is tried again. The conversation stays pending. `time_waster`: his answer waits his
    * turn (ADR 0135 § 6), the same way.
    */
-  reply_deferred: z.object({ reason: z.enum(['outside_hours', 'time_waster']), until: z.iso.datetime() }),
+  /**
+   * Her answer waits until `until`: out of her hours, a time-waster's wait (ADR 0135 § 6), or her short silence after he
+   * crossed a line, `since` being when that silence began (each message of his meanwhile journals the same silence).
+   */
+  reply_deferred: z.object({
+    reason: z.enum(['outside_hours', 'time_waster', 'short_silence']),
+    until: z.iso.datetime(),
+    since: z.iso.datetime().optional(),
+  }),
   /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
   fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
   /**

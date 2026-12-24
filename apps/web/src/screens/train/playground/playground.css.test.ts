@@ -30,13 +30,11 @@ function rule(block: string, selector: string): string {
 }
 
 describe('playground layout on a phone (390 px)', () => {
-  it('keeps the open « Pourquoi » in the one column, so the conversation keeps its width', () => {
-    // At 1180 px the open panel is laid over columns 2 to 4; under 820 px the grid has one column only.
-    expect(rule(mediaBlock(1180), ".pg-why[data-open='true']")).toContain('grid-column: 2 / 4');
-    const phone = rule(mediaBlock(820), ".pg-why[data-open='true']");
-    expect(phone).toContain('grid-column: auto');
-    expect(phone).toContain('grid-row: auto');
-    expect(phone).toContain('position: static');
+  it('puts « Pourquoi » under the conversation, in its one column', () => {
+    const phone = mediaBlock(820);
+    expect(rule(phone, '.pg-side')).toContain('display: contents');
+    expect(rule(phone, '.pg-main')).toContain('order: 1');
+    expect(rule(phone, '.pg-why')).toContain('order: 2');
   });
 
   it('names the persona in the header, the bar that names it being hidden (M13)', () => {

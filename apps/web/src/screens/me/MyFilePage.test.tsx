@@ -164,7 +164,7 @@ describe('Moi › Dossier', () => {
     server.file = fileOf({ profile: profileOf({ verifiedAt: null }) });
     renderPage();
     const identity = await waitFor(() => panelOf('Identité'));
-    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('wait');
+    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('quiet');
     expect(within(identity).getByText('Théo Exemple')).toBeTruthy();
     expect(within(identity).getByText('Rue 12, quartier Exemple, Cotonou')).toBeTruthy();
     expect(within(identity).getByText('THEO')).toBeTruthy();
@@ -186,7 +186,7 @@ describe('Moi › Dossier', () => {
     const texts = await waitFor(() => panelOf('Contrat et mandat'));
     const contract = await waitFor(() => itemOf(texts, 'Contrat de prestation'));
     expect(contract.textContent).toContain('Version 1, acceptée le 30 octobre 2026');
-    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('ok');
+    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('quiet');
     const mandate = itemOf(texts, 'Mandat de facturation');
     expect(mandate.textContent.replace(NBSP, ' ')).toContain(
       'Version 2, nouvelle : tu avais accepté la version 1 le 30 octobre 2026.',
@@ -286,7 +286,7 @@ describe('Moi › Dossier', () => {
     expect(
       within(certificate).getByText(/^Ton attestation se termine le 31 décembre/u).textContent,
     ).toContain('Sans celle de 2027');
-    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('ok');
+    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('quiet');
     expect(within(certificate).getByRole('button', { name: 'Déposer une nouvelle' })).toBeTruthy();
     // The refused one stays kept under it, its reason said, its file erased.
     const older = within(certificate).getByText('Une pièce précédente').closest('details');

@@ -132,6 +132,54 @@ export const panelTitle = (key: PanelKey): string => {
   return section?.title ?? section?.questions[0]?.label ?? key;
 };
 
+/** The id of a panel in the page, by which the list of them picks it. */
+export const panelId = (key: PanelKey): string => `persona-${key}`;
+
+/** Under this share of its questions, a panel says close to nothing of her: it asks to be filled. */
+export const BARELY_KNOWN = 0.35;
+
+/** How many questions of a panel hold an answer: the time zone always does, it is hers. */
+export function answeredIn(key: PanelKey, sheet: SheetDraft): { answered: number; total: number } {
+  const questions = PERSONA_SHEET.find((section) => section.key === key)?.questions ?? [];
+  const answers = sheet[key];
+  return {
+    answered: questions.filter((q) => q.key === 'timezone' || given(answers[q.key])).length,
+    total: questions.length,
+  };
+}
+
+/** Past three, the panels are counted: the list beside names them. */
+const NAMED_AT_MOST = 3;
+
+/** A panel as the end of « Lyah ne sait presque rien … ». */
+const ABOUT: Readonly<Record<PanelKey, string>> = {
+  identity: 'de son identité',
+  lifestyle: 'de son quotidien',
+  preferences: 'de ses goûts',
+  conversation: 'de sa façon de parler',
+  relationships: 'de ses relations',
+  intimacy: 'de son intimité',
+  boundaries: 'de ses limites',
+};
+
+/** What her sheet lets Lyah know, in one sentence: the panels nearly empty first, then how many answers are left. */
+export function knownLine(sheet: SheetDraft, { answered, total }: PersonaSheetCompletion): string {
+  const barely = SHEET_ON_SCREEN.filter((section) => {
+    const count = answeredIn(section.key, sheet);
+    return count.answered / count.total < BARELY_KNOWN;
+  }).map((section) => ABOUT[section.key]);
+  if (barely.length > NAMED_AT_MOST)
+    return `${String(barely.length)} rubriques sur ${String(SHEET_ON_SCREEN.length)} presque vides`;
+  const last = barely.at(-1);
+  if (last !== undefined) {
+    const before = barely.slice(0, -1);
+    return `Lyah ne sait presque rien ${before.length === 0 ? last : `${before.join(', ')} ni ${last}`}`;
+  }
+  const left = total - answered;
+  if (left === 0) return 'Toutes les questions ont une réponse';
+  return `Encore ${String(left)} ${left > 1 ? 'questions' : 'question'} sans réponse sur ${String(total)}`;
+}
+
 /** A question of the sheet, by its panel and its key. */
 export const questionOf = (panel: PanelKey, key: string): SheetQuestion | undefined =>
   PERSONA_SHEET.find((s) => s.key === panel)?.questions.find((q) => q.key === key);
@@ -252,6 +300,8 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'sheet.identity.height_m': 'm',
   'sheet.identity.weight_kg': 'kg',
   'agent.behavior.response_delay_minutes': 'min',
+  'agent.behavior.short_silence_hours': 'h',
+  'agent.behavior.short_silence_gap_hours': 'h',
   'agent.strategies.kyc.max_messages': 'messages',
   'agent.strategies.kyc.max_duration_minutes': 'min',
   'agent.strategies.kyc.min_hours_before_following': 'h',
@@ -603,8 +653,7 @@ export function draftCompletion(draft: Draft): PersonaSheetCompletion {
   let count = 0;
   const missing: { section: PanelKey; left: number }[] = [];
   for (const section of PERSONA_SHEET) {
-    const answers = draft.sheet[section.key];
-    const done = section.questions.filter((q) => q.key === 'timezone' || given(answers[q.key])).length;
+    const done = answeredIn(section.key, draft.sheet).answered;
     count += done;
     if (done < section.questions.length)
       missing.push({ section: section.key, left: section.questions.length - done });

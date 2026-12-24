@@ -1,19 +1,48 @@
 /* Lyah › À relire, « Ses coupures » (ADR 0193 § 2), and the counts by guard of Aperçu. */
 .lc-cuts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
+  padding: var(--nv-space-4) var(--nv-plate-pad) var(--nv-space-2);
 }
 .lc-cuts__head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--nv-space-1);
+  padding-bottom: var(--nv-space-2);
+}
+.lc-cuts__title {
+  margin: 0;
 }
 .lc-cuts__lead {
   margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
+}
+.lc-group {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.lc-group b {
+  min-width: 24px;
+  color: var(--nv-ink);
+  text-align: right;
+}
+.lc-group__meter {
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-tile-fill);
+}
+.lc-group__meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nv-mean-lyah);
+}
+@media (max-width: 640px) {
+  .lc-group__meter {
+    display: none;
+  }
 }
 .lc-cuts__list {
   display: flex;

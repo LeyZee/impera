@@ -5,7 +5,8 @@ import {
   type RedirectLinkId,
   type TriedChannelPost,
 } from '@impera/contracts';
-import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { violationLabel } from './channel/model';
 
@@ -19,7 +20,11 @@ import {
   useTelegramChannel,
 } from '@/creators/telegram/api';
 import { useGrowingArea } from '@/lib/growing-area';
+import { Icon } from '@/shell/Icon';
 import { Select, type SelectOption } from '@/shell/Select';
+import { Page, PageHeader } from '@/shell/layout';
+import { screenLabel, sectionLabel } from '@/shell/nav';
+import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import '@/creators/persona/persona.css';
 import '@/creators/telegram/telegram-channel.css';
@@ -46,31 +51,72 @@ const KIND_HINTS: Readonly<Record<ChannelPostKind, string>> = {
 const CHANNEL_LINK = 'channel';
 type LinkChoice = RedirectLinkId | typeof CHANNEL_LINK;
 
-export function ChannelPostPage(): JSX.Element {
-  const creators = useCreators();
-  const [creatorId, setCreatorId] = useState('');
-  const list = creators.data ?? [];
-  useEffect(() => {
-    const first = list[0];
-    if (creatorId === '' && first !== undefined) setCreatorId(first.id);
-  }, [creatorId, list]);
+export function ChannelPostPage({
+  scoped = null,
+}: {
+  /** The creator the menu's selector is set on; null on « Toutes »: the form then asks which one. */
+  scoped?: string | null;
+}): JSX.Element {
+  return (
+    <Page>
+      <PageHeader
+        eyebrow={
+          <Link to="/publications/a-faire" className="nv-btn nv-btn--plain nv-btn--sm">
+            <Icon name="back" />
+            {sectionLabel('/publications')}
+          </Link>
+        }
+        title={screenLabel('/publications/essayer')}
+      />
+      <ChannelPost scoped={scoped} />
+    </Page>
+  );
+}
 
-  if (creators.isPending) return <p className="cp-state">Chargement…</p>;
-  if (creators.isError) return <p className="cp-state">{CHANNEL_ERRORS.unavailable}</p>;
-  if (list.length === 0) {
-    return <p className="cp-state">Aucune créatrice : ajoute-la dans Créatrices pour écrire son post.</p>;
+function ChannelPost({ scoped }: { scoped: string | null }): JSX.Element {
+  const creators = useCreators();
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  if (creators.isPending) {
+    return (
+      <Skeleton>
+        <SkeletonCard lines={5} />
+      </Skeleton>
+    );
+  }
+  if (creators.isError) return <Failure onRetry={() => void creators.refetch()} />;
+  const list = creators.data;
+  const creator = list.find((one) => one.id === (scoped ?? chosen)) ?? list[0];
+  if (creator === undefined) {
+    return (
+      <Empty
+        plate
+        icon={<Icon name="document" size={20} />}
+        title="Aucune créatrice pour l’instant."
+        action={
+          <Link to="/creatrices" search={{}} className="nv-btn nv-btn--soft">
+            Ouvrir Créatrices
+          </Link>
+        }
+      />
+    );
   }
   const options: SelectOption<string>[] = list.map((one) => ({ value: one.id, label: one.displayName }));
-  const name = list.find((one) => one.id === creatorId)?.displayName ?? '';
-  return creatorId === '' ? (
-    <p className="cp-state">Chargement…</p>
-  ) : (
+  const picker: ReactNode =
+    scoped !== null || list.length === 1 ? null : (
+      <div className="tc-setting tc-setting--select cp-setting">
+        <span className="tc-setting__label" aria-hidden="true">
+          Créatrice
+        </span>
+        <Select<string> ariaLabel="Créatrice" value={creator.id} options={options} onChange={setChosen} />
+      </div>
+    );
+  return (
     <ChannelPostWriter
-      key={creatorId}
-      creatorId={creatorId}
-      creatorName={name}
-      creators={options}
-      onCreator={setCreatorId}
+      key={creator.id}
+      creatorId={creator.id}
+      creatorName={creator.displayName}
+      picker={picker}
     />
   );
 }
@@ -78,13 +124,11 @@ export function ChannelPostPage(): JSX.Element {
 function ChannelPostWriter({
   creatorId,
   creatorName,
-  creators,
-  onCreator,
+  picker,
 }: {
   creatorId: string;
   creatorName: string;
-  creators: readonly SelectOption<string>[];
-  onCreator: (id: string) => void;
+  picker: ReactNode;
 }): JSX.Element {
   const channel = useTelegramChannel(creatorId);
   const [kind, setKind] = useState<ChannelPostKind>('main');
@@ -136,15 +180,10 @@ function ChannelPostWriter({
     <div className="cp-page">
       <div className="nv-plate ps-panel">
         <section className="ps-block" aria-labelledby="cp-ask">
-          <h3 className="nv-h3 ps-block__title" id="cp-ask">
-            Ce qu’elle publie
-          </h3>
-          <div className="tc-setting tc-setting--select cp-setting">
-            <span className="tc-setting__label" aria-hidden="true">
-              Créatrice
-            </span>
-            <Select<string> ariaLabel="Créatrice" value={creatorId} options={creators} onChange={onCreator} />
-          </div>
+          <h2 className="nv-h3 ps-block__title" id="cp-ask">
+            {`Ce que ${creatorName} publie`}
+          </h2>
+          {picker}
           <div className="tc-setting cp-setting cp-setting--kind">
             <span className="tc-setting__label" aria-hidden="true">
               Type
@@ -200,9 +239,9 @@ function ChannelPostWriter({
 
       <div className="nv-plate ps-panel">
         <section ref={preview} className="ps-block" aria-labelledby="cp-preview">
-          <h3 className="nv-h3 ps-block__title" id="cp-preview">
+          <h2 className="nv-h3 ps-block__title" id="cp-preview">
             Aperçu
-          </h3>
+          </h2>
           {failure === null ? null : (
             <p className="ps-error" role="alert">
               {failure}
@@ -211,7 +250,10 @@ function ChannelPostWriter({
           {/* Read once when a post arrives; a refusal is the alert's alone. */}
           <div className="cp-result" aria-live="polite">
             {tried === null ? (
-              <p className="ps-lead">Le post apparaît ici, comme dans Telegram. Rien n’est publié.</p>
+              <div className="cp-bubble cp-bubble--none">
+                <p className="cp-bubble__who">{creatorName}</p>
+                <p className="ps-hint">Le post apparaît ici, comme dans Telegram. Rien n’est publié.</p>
+              </div>
             ) : (
               <Preview tried={tried} creatorName={creatorName} />
             )}
@@ -306,17 +348,19 @@ function Preview({ tried, creatorName }: { tried: TriedChannelPost; creatorName:
         )}
       </article>
       {violations.length === 0 ? (
-        <p className="ps-hint">Aucune garde levée. Persona v{tried.personaVersion}, rien n’est publié.</p>
+        <p className="ps-hint">
+          Rien à corriger. Écrit avec sa fiche v{tried.personaVersion}, rien n’est publié.
+        </p>
       ) : (
         <>
-          <ul className="tc-warnings" aria-label="Gardes">
+          <ul className="tc-warnings" aria-label="À corriger">
             {violations.map((violation, rank) => (
               <li key={rank} className="tc-warning">
                 {violationLabel(violation)}
               </li>
             ))}
           </ul>
-          <p className="ps-hint">Persona v{tried.personaVersion}, rien n’est publié.</p>
+          <p className="ps-hint">Écrit avec sa fiche v{tried.personaVersion}, rien n’est publié.</p>
         </>
       )}
     </>

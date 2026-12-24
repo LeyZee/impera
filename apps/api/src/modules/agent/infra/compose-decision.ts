@@ -7,6 +7,7 @@ import { afterglowMove } from '../domain/afterglow';
 import { guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
+import { freshCallback } from '../domain/callback';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -14,6 +15,7 @@ import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
+import { attachedToHer, maySuspectRival } from '../domain/jealous-play';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import {
@@ -34,6 +36,7 @@ import {
   type SexualizationDecision,
   type SexualizationLimits,
 } from '../domain/sexualization';
+import { shortSilenceUntil } from '../domain/short-silence';
 import { fanStanding, paysNow, proofAnswer } from '../domain/standing';
 import { toldTopics, toldTopicsHint } from '../domain/told-topics';
 import { assessTrap, type TrapAssessment } from '../domain/traps';
@@ -154,6 +157,8 @@ export interface DecidedTurn {
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
+  /** Her short silence begins with this answer and holds until then (`shortSilenceUntil`); `null`, none. */
+  readonly silenceUntil: Date | null;
   readonly voiceBrief: Brief;
 }
 
@@ -372,8 +377,11 @@ export function decideTurn(
     cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
   );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
+  // Not when he asks for the hour of a cam he paid: « on se voit à quelle heure » is about that cam.
   const meeting: MeetingAnswer | undefined =
-    brief !== undefined && (brief.risks.includes('meet_request') || brief.asksHerNextParty === true)
+    brief !== undefined &&
+    !(customOrder?.kind === 'reply' && customOrder.camTime !== undefined) &&
+    (brief.risks.includes('meet_request') || brief.asksHerNextParty === true)
       ? meetingAnswer({
           tier: relationshipTier(relationshipOf(situation), input.meetingTiers),
           given: input.meeting?.given ?? [],
@@ -416,6 +424,19 @@ export function decideTurn(
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
+  // Her short silence (Charles 23/12/2026): code decides it starts, the voice only says what hurt her.
+  const silenceUntil =
+    persona.shortSilence === undefined || input.shortSilence === undefined || care || trapped
+      ? null
+      : shortSilenceUntil({
+          setting: persona.shortSilence,
+          risks: brief?.risks ?? [],
+          protectedFan: input.shortSilence.protectedFan,
+          justBought: input.shortSilence.justBought,
+          lastSince: input.shortSilence.lastSince,
+          now: situation.now,
+        });
+  const silence = silenceUntil !== null ? 'starts' : input.shortSilence?.backFrom === true ? 'back' : null;
   const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
   // The end of an evening he took to its end: debrief, rendezvous, goodnight, then asleep.
   const latestRun = input.scripts?.latest ?? null;
@@ -478,6 +499,12 @@ export function decideTurn(
     sexting.playOn.length === 0 && sexting.noScript.length === 0
       ? undefined
       : { playOn: sexting.playOn, noScript: sexting.noScript };
+  // Jealous for fun only (Charles 24/12/2026): never with a fan attached to her, nor one marked fragile.
+  const playsJealous =
+    persona.playsJealous === true &&
+    !care &&
+    input.offer?.flags.fragile !== true &&
+    !attachedToHer(input.history, input.fanText, input.brainNotes);
   const voiceBriefRead = withHints(
     answered,
     toneHintsOfTurn({
@@ -493,12 +520,32 @@ export function decideTurn(
       meeting,
       insulted,
       afterInsult: !insulted && brief?.returnsAfterInsult === true,
+      silence,
       annoyed: brief?.sentiment === 'frustrated',
       // Her cursor still rules: held back, she does not tell it (`steer_back`).
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
       echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now), sexting.sexualTurn),
       memory: memoryProbeOf(input.fanText),
-      playsJealous: persona.playsJealous === true,
+      playsJealous,
+      suspectsRival: maySuspectRival({
+        allowed: playsJealous,
+        brief,
+        led:
+          trapped ||
+          noExplicit ||
+          insulted ||
+          complaint ||
+          hasScriptStep ||
+          waitingStep !== undefined ||
+          customOrder !== undefined ||
+          meeting !== undefined ||
+          sale.refusal !== null ||
+          sexting.sexualTurn ||
+          sexting.inPlay ||
+          sexting.running !== null ||
+          (work !== undefined && work.phase !== 'none'),
+        history: input.history,
+      }),
       workPhase: work?.phase,
       noSale,
       backToSale: free?.backToSale === true,
@@ -553,7 +600,11 @@ export function decideTurn(
     // The same subject of her life under other words (audit du 23/12/2026); care and a sexual turn lead otherwise.
     ...(told.length === 0 ? [] : [toldTopicsHint(told)]),
   ]);
-  const voiceBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  const shapedBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  // A callback is a detail from earlier, never his last words, never one she already made (Charles 23/12/2026).
+  const { callback, ...withoutCallback } = shapedBrief;
+  const fresh = freshCallback(callback, input.history);
+  const voiceBrief: Brief = fresh === undefined ? withoutCallback : { ...withoutCallback, callback: fresh };
   return {
     trap,
     ageDeclared,
@@ -582,6 +633,7 @@ export function decideTurn(
     doubt,
     fantasy,
     worn,
+    silenceUntil,
     voiceBrief,
   };
 }

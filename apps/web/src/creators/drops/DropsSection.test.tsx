@@ -77,7 +77,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     expect(within(card).getByRole('link', { name: 'Télécharger l’archive' }).getAttribute('href')).toBe(
       `/v1/creators/${CREATOR}/drops/${SEANCE.id}/export`,
     );
-    expect(screen.getByText('1 dépôt · 1 à publier')).toBeDefined();
+    expect(screen.getByText('Un dépôt à publier')).toBeDefined();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
@@ -100,7 +100,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    const after = await screen.findByText('1 dépôt · tous publiés');
+    const after = await screen.findByText('Tout est publié');
     expect(after).toBeDefined();
     expect(
       screen.getByText(/Confirmé le 11 novembre\. Ses originaux partent au plus tard le 11 décembre/u),
