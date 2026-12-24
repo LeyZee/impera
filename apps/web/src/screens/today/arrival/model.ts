@@ -113,6 +113,18 @@ export function purposeOf(message: HerArrivalMessage): DropPurpose | null {
   };
 }
 
+/** Whether a voice is asked and not there: nothing dropped, or what she dropped was refused or cut. */
+export const isVoiceMissing = (
+  messages: readonly HerArrivalMessage[],
+  drops: readonly ContentDrop[],
+  sends: ReadonlyMap<string, LiveSend>,
+): boolean =>
+  messages.some((one) => {
+    if (one.media !== 'voice' || one.inPlace) return false;
+    const deposit = depositOf(one, drops, sends);
+    return deposit === null || deposit.state === 'refused' || deposit.state === 'cut';
+  });
+
 /** Where what she dropped for this message is; `null`, nothing since the text stands as it is. */
 export function depositOf(
   message: HerArrivalMessage,

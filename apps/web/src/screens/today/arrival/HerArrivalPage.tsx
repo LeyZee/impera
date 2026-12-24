@@ -139,7 +139,7 @@ function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX
                   <p>{version.words}</p>
                   {version.answer === null ? null : (
                     <>
-                      <p className="har-mine__label">Réponse de l’agence</p>
+                      <p className="har-mine__label har-mine__answer">Réponse de l’agence</p>
                       <p>{version.answer}</p>
                     </>
                   )}
