@@ -34,3 +34,12 @@ Il y a aussi un bug : un fan qui réclame lui-même du payant passe la politique
 ## Avenant du 18/12/2026 : la fiche de première vente reste dure
 
 Décision de Charles (audit de cohérence) : avec la vente active allumée, le score de moment ne remplace jamais le délai de première vente ni les lignes de fiche à connaître avant la première vente. Ces deux conditions sont des portes dures avant le premier achat, sauf quand le fan lance lui-même le sexto ou réclame du payant (âge confirmé, comme hors vente active). Après son premier achat, le score remplace le seuil de désir et la disponibilité confirmée, comme au § 4. Le poids « ce qu'elle sait de lui » reste dans le score.
+
+## Avenant du 23/12/2026 : la première vente aux points
+
+Décision de Charles (vidéo des scripts de chatting, carte du 23/12) : il ne faut pas passer à côté d'acheteurs potentiels. L'avenant du 18/12 est remplacé, pour la vente active seulement :
+
+1. Allumée, le délai et les lignes de fiche de première vente ne sont plus des portes. Avant son premier achat, sa fiche garde son poids « ce qu'elle sait de lui », et la durée de leur relation (rapportée au délai de première vente de la créatrice, toute quand elle n'en met pas) entre dans le score avec son propre poids, le réglage `moment_weight_relation` saisi par l'agence. Ce réglage n'est pas l'un des six : non saisi, la durée ne compte pas. Il ne joue qu'avant le premier achat.
+2. Restent stricts avant son premier achat, quel que soit le score : il est seul et disponible, dit (inconnu, elle le vérifie en parlant avant de lancer), et chaud, sauf s'il réclame du payant lui-même. Les autres arrêts de la politique ne changent pas (doute d'âge, détresse, argent, refus, média ou script déjà reçu, un script par soir, pause après un achat).
+3. Chaud, en sexto, seul et disponible, il peut acheter tôt, quels que soient leurs jours ensemble, comme au § 4.
+4. Éteinte, rien ne change : le délai et la fiche de première vente restent des portes. La vente active sert d'interrupteur.

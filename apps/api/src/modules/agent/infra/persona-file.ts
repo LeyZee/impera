@@ -397,6 +397,7 @@ function activeSellingOf(launch: {
   readonly moment_weight_availability?: number | undefined;
   readonly moment_weight_card?: number | undefined;
   readonly moment_unknown_percent?: number | undefined;
+  readonly moment_weight_relation?: number | undefined;
 }): Pick<OfferLimits, 'activeSelling'> {
   const threshold = launch.moment_threshold;
   const desire = launch.moment_weight_desire;
@@ -416,7 +417,13 @@ function activeSellingOf(launch: {
   return {
     activeSelling: {
       threshold,
-      weights: { desire, sexting, availability, card },
+      weights: {
+        desire,
+        sexting,
+        availability,
+        card,
+        ...(launch.moment_weight_relation !== undefined && { relation: launch.moment_weight_relation }),
+      },
       unknownShare: unknown / 100,
     },
   };

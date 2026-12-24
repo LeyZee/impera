@@ -330,6 +330,11 @@ export const PersonaStrategiesSchema = z.strictObject({
       moment_weight_availability: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
       moment_weight_card: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
       moment_unknown_percent: intIn(PERSONA_BOUNDS.scriptMomentUnknownPercent).optional(),
+      /**
+       * Before his first sale only (avenant du 23/12/2026 : la première vente aux points): what the time they have talked,
+       * toward `first_sale_after_hours`, weighs in the score. Not one of the six: absent, the time does not count.
+       */
+      moment_weight_relation: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
     })
     .refine(...instructionsWhenCustom('custom'))
     .refine(...activeSellingWhole()),

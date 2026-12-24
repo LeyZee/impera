@@ -108,6 +108,9 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     };
     rerender(<StrategiesTab value={whole} onChange={vi.fn()} issues={[]} />);
     expect(screen.getByText('dès 40 sur 100')).toBeTruthy();
+    // The weight of their relation is not one of the six: left empty, active selling stays on, no warning.
+    expect(whole.script_launch).not.toHaveProperty('moment_weight_relation');
+    expect(screen.queryByText(/la vente active reste éteinte/u)).toBeNull();
   });
 
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {

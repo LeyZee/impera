@@ -27,7 +27,7 @@ import {
 } from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
-import { cardShareOf } from '../domain/sale-moment';
+import { cardShareOf, relationShareOf } from '../domain/sale-moment';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import {
@@ -258,6 +258,8 @@ export function decideTurn(
     brief?.occasion === 'unsolicited_explicit' &&
     explicitPhotoAnswerOf({ standing, ageConfirmed, noExplicit, knowsHim, inSexting: false }) ===
       'starts_script';
+  // He never bought anything of hers: before his first sale (méthode, la première vente).
+  const neverBought = situation.spentCents === 0 && scriptsBoughtOf(input.scripts?.history) === 0;
   const moment = availabilityTurnOf({
     brief,
     fanText: input.fanText,
@@ -272,11 +274,16 @@ export function decideTurn(
     sexAllowed,
     fanTier: input.fanTier,
     random: input.random ?? Math.random,
-    // Active selling (ADR 0196): only with her settings entered.
+    // Active selling (ADR 0196): only with her settings entered. Before his first sale, their relation counts in it.
     ...(input.offer?.limits.activeSelling !== undefined && {
       active: {
         settings: input.offer.limits.activeSelling,
         cardShare: cardShareOf(input.offer.limits.firstSaleKyc ?? [], brief?.kycMissing ?? null),
+        ...(neverBought && {
+          firstSale: {
+            relationShare: relationShareOf(knownHoursOf(situation), input.offer.limits.firstSaleAfterHours),
+          },
+        }),
       },
     }),
   });
@@ -306,7 +313,7 @@ export function decideTurn(
       : {
           ...input.offer,
           firstSale: {
-            neverBought: situation.spentCents === 0 && scriptsBoughtOf(input.scripts?.history) === 0,
+            neverBought,
             relationshipHours: knownHoursOf(situation),
             kycMissing: brief?.kycMissing ?? null,
           },

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { UNKNOWN_AVAILABILITY } from '../availability';
 import { offerDecision, type OfferContext } from '../policy';
-import { cardShareOf, saleMoment, type ActiveSellingSettings, type SaleMomentFacts } from '../sale-moment';
+import {
+  cardShareOf,
+  relationShareOf,
+  saleMoment,
+  type ActiveSellingSettings,
+  type SaleMomentFacts,
+} from '../sale-moment';
 
 // Invented values only (CLAUDE.md rule 8 bis): her real settings are entered in the CRM.
 const NOW = new Date('2026-12-10T21:00:00Z');
@@ -104,6 +110,77 @@ describe('saleMoment, her settings', () => {
   });
 });
 
+describe('saleMoment, his first sale (avenant du 23/12/2026)', () => {
+  const first = (relationShare: number): { readonly relationShare: number } => ({ relationShare });
+
+  it('weighs their relation as her setting says, before his first sale only', () => {
+    // Invented weights: his card and their relation count alike.
+    const settings: ActiveSellingSettings = {
+      ...SETTINGS,
+      weights: { desire: 0, sexting: 0, availability: 0, card: 1, relation: 1 },
+    };
+    expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(0) }).score).toBe(50);
+    expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(1) }).score).toBe(100);
+    expect(
+      saleMoment({ ...facts, record: confirmed, cardShare: 0, settings, firstSale: first(0) }).score,
+    ).toBe(0);
+    // He already bought: their relation no longer counts.
+    expect(saleMoment({ ...facts, record: confirmed, cardShare: 0, settings }).score).toBe(0);
+  });
+
+  it('leaves their relation out when her setting is not entered', () => {
+    const settings: ActiveSellingSettings = {
+      ...SETTINGS,
+      weights: { desire: 0, sexting: 0, availability: 0, card: 1 },
+    };
+    expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(0) }).score).toBe(100);
+  });
+
+  it('needs him alone and available said, and hot unless he asks himself, whatever the score', () => {
+    expect(saleMoment({ ...facts, record: sexualized, settings: at(1), firstSale: first(1) }).start).toEqual({
+      open: false,
+      missing: ['availability_unconfirmed'],
+    });
+    expect(
+      saleMoment({ ...facts, record: sexualized, fanAsksForPaid: true, settings: at(1), firstSale: first(1) })
+        .start,
+    ).toEqual({ open: false, missing: ['availability_unconfirmed'] });
+    expect(
+      saleMoment({ ...facts, record: confirmed, desire: 10, settings: at(1), firstSale: first(1) }).start,
+    ).toEqual({ open: false, missing: ['desire_below_threshold'] });
+    expect(
+      saleMoment({ ...facts, record: confirmed, desire: 10, fanAsksForPaid: true, firstSale: first(0) })
+        .start,
+    ).toEqual({ open: true });
+  });
+
+  it('lets a hot fan who sexualized, alone and free, buy early whatever their days', () => {
+    expect(
+      saleMoment({ ...facts, record: confirmed, cardShare: 0, settings: at(100), firstSale: first(0) }).start,
+    ).toEqual({ open: true });
+  });
+
+  it('waits on the score when he is hot and free but not sexting yet', () => {
+    const notSexting: FanAvailabilityRecord = { ...confirmed, sexualizedAt: null };
+    expect(saleMoment({ ...facts, record: notSexting, cardShare: 0, firstSale: first(0) }).start).toEqual({
+      open: false,
+      missing: ['not_sexualizing'],
+    });
+    expect(saleMoment({ ...facts, record: notSexting, cardShare: 1, firstSale: first(1) }).start).toEqual({
+      open: true,
+    });
+  });
+});
+
+describe('relationShareOf', () => {
+  it('measures their hours against hers, all of it when she sets none', () => {
+    expect(relationShareOf(12, 48)).toBe(0.25);
+    expect(relationShareOf(100, 48)).toBe(1);
+    expect(relationShareOf(3, undefined)).toBe(1);
+    expect(relationShareOf(3, 0)).toBe(1);
+  });
+});
+
 describe('cardShareOf', () => {
   it('counts the lines known out of those she asks, unknown as half', () => {
     expect(cardShareOf([], null)).toBe(1);
@@ -134,26 +211,20 @@ describe('offerDecision in active selling', () => {
     expect(offerDecision({ ...known, limits: off })).toEqual({ allowed: false, reason: 'low_desire' });
   });
 
-  it('never weighs her first-sale card in the score: a hard gate, unless he starts it (avenant du 18/12/2026)', () => {
-    expect(offerDecision(base)).toEqual({ allowed: false, reason: 'first_sale' });
-    expect(offerDecision({ ...base, firstSale: { ...newFan, kycMissing: null } })).toEqual({
-      allowed: false,
-      reason: 'first_sale',
-    });
-    expect(offerDecision({ ...base, fanSexualizes: true })).toEqual({ allowed: true });
-    expect(offerDecision({ ...base, fanAsksForPaid: true })).toEqual({ allowed: true });
-    // After his first purchase, the card holds nothing any more.
-    expect(offerDecision({ ...base, firstSale: { ...newFan, neverBought: false } })).toEqual({
+  it('decides his first sale by points, no gate any more (avenant du 23/12/2026, remplace celui du 18/12)', () => {
+    expect(offerDecision(base)).toEqual({ allowed: true });
+    expect(offerDecision({ ...base, firstSale: { ...newFan, kycMissing: null } })).toEqual({ allowed: true });
+    expect(offerDecision({ ...base, limits: { ...base.limits, firstSaleAfterHours: 48 } })).toEqual({
       allowed: true,
     });
+    // Without active selling, the days and her card stay gates.
+    const off = { cooldownHours: 10, minDesire: 5, firstSaleKyc: ['Métier'] };
+    expect(offerDecision({ ...base, limits: off })).toEqual({ allowed: false, reason: 'first_sale' });
+    expect(offerDecision({ ...base, limits: off, fanSexualizes: true })).toEqual({ allowed: true });
   });
 
-  it('keeps every hard stop: his age, the days before a first sale, a risk, money', () => {
+  it('keeps every hard stop: his age, a risk, money, the evening', () => {
     expect(offerDecision({ ...base, flags: {} })).toEqual({ allowed: false, reason: 'age_unconfirmed' });
-    expect(offerDecision({ ...base, limits: { ...base.limits, firstSaleAfterHours: 48 } })).toEqual({
-      allowed: false,
-      reason: 'first_sale',
-    });
     expect(offerDecision({ ...base, risks: ['distress'] })).toEqual({ allowed: false, reason: 'risk' });
     expect(offerDecision({ ...base, hasNoBudget: true })).toEqual({ allowed: false, reason: 'no_budget' });
     expect(offerDecision({ ...base, lastOfferAt: NOW })).toEqual({ allowed: false, reason: 'cooldown' });

@@ -698,6 +698,23 @@ export function StrategyFold({
               />
             </Field>
             <Field
+              label="Poids du temps passé ensemble"
+              id={`${id}-m-weightrelation`}
+              hint="Compte seulement avant son premier achat"
+              path="strategies.script_launch.moment_weight_relation"
+            >
+              <NumberInput
+                id={`${id}-m-weightrelation`}
+                unit="points"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentWeight}
+                value={s.script_launch.moment_weight_relation ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_weight_relation: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
               label="Une info qui manque compte pour"
               id={`${id}-m-unknownpercent`}
               path="strategies.script_launch.moment_unknown_percent"

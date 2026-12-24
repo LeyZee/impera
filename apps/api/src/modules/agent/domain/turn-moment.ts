@@ -94,7 +94,13 @@ export function availabilityTurnOf(facts: {
   readonly random: () => number;
   /** Active selling (ADR 0196): her settings and the share of his card known. Absent, off: the gate of ADR 0103. */
   readonly active?:
-    { readonly settings: ActiveSellingSettings; readonly cardShare: number | null } | undefined;
+    | {
+        readonly settings: ActiveSellingSettings;
+        readonly cardShare: number | null;
+        /** His first sale, he never bought: their relation toward her first-sale hours (`SaleMomentFacts.firstSale`). */
+        readonly firstSale?: { readonly relationShare: number };
+      }
+    | undefined;
 }): AvailabilityTurn {
   const { brief, threshold, heat, situation } = facts;
   const availability =
@@ -168,6 +174,7 @@ export function availabilityTurnOf(facts: {
           cardShare: facts.active.cardShare,
           fanAsksForPaid: brief !== undefined && offerSignals(brief).fanAsksForPaid,
           settings: facts.active.settings,
+          ...(facts.active.firstSale !== undefined && { firstSale: facts.active.firstSale }),
         });
   const scriptStart =
     gateRecord === undefined || threshold === undefined

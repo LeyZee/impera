@@ -318,6 +318,7 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.script_launch.moment_weight_sexting': 'points',
   'agent.strategies.script_launch.moment_weight_availability': 'points',
   'agent.strategies.script_launch.moment_weight_card': 'points',
+  'agent.strategies.script_launch.moment_weight_relation': 'points',
   'agent.strategies.script_launch.moment_unknown_percent': '% de son poids',
   'agent.strategies.post_offer.delay_days': 'jours',
   'agent.follow_ups.delays_hours': 'h',
