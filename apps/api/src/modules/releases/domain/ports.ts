@@ -153,8 +153,11 @@ export interface WritingRequest {
 }
 
 export interface ReleaseWriter {
-  /** `budget`: the day's cap is reached, nothing was asked. `failed`: every model failed. */
-  write(request: WritingRequest): Promise<ReleaseTexts | 'budget' | 'failed'>;
+  /**
+   * `budget`: the day's cap is reached, nothing was asked. `unavailable`: no model could be reached and nothing was
+   * billed. `failed`: every model failed, some of it paid.
+   */
+  write(request: WritingRequest): Promise<ReleaseTexts | 'budget' | 'unavailable' | 'failed'>;
 }
 
 /** The engagement mechanics of her last releases (ADR 0190 § 2): the rotation, and its randomness. */
