@@ -699,19 +699,18 @@ const content = createRoute({
   // the coffre's and her day's, on a tile of hers (recette MOD-06).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { readonly demande?: string; readonly depot?: DropCategory; readonly pour?: 'bienvenue' } => {
-    const { demande, depot, pour } = search;
+  ): { readonly demande?: string; readonly depot?: DropCategory } => {
+    const { demande, depot } = search;
     const tile = DROP_TILES.find((category) => category === depot);
     return {
       ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
       ...(tile === undefined ? {} : { depot: tile }),
-      ...(pour === 'bienvenue' ? { pour } : {}),
     };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande, depot, pour } = content.useSearch();
+    const { demande, depot } = content.useSearch();
     return (
       <>
         <ContentPage
@@ -719,7 +718,6 @@ const content = createRoute({
           onOpenStock={() => void navigate({ to: '/contenu/coffre' })}
           asked={demande ?? null}
           tile={depot ?? null}
-          {...(pour === undefined ? {} : { said: 'Pour mon message de bienvenue' })}
           onAsked={() => void navigate({ to: '/contenu', replace: true })}
         />
         <CreatorRewardRevealGate user={user} />

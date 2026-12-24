@@ -4,12 +4,27 @@ import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { HER_ARRIVAL_KEY, sayReread, useHerArrival } from './api';
-import { mediaLine, messageName, messageText, messageWhen, otherWords, otherWordsMax } from './model';
+import {
+  depositOf,
+  herVersion,
+  mediaLine,
+  messageName,
+  messageText,
+  messageWhen,
+  otherWords,
+  otherWordsMax,
+  purposeOf,
+} from './model';
 import './her-arrival.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
 import { NOT_SENT } from '@/screens/agenda/api';
-import { readMineAgain, writeToAgency } from '@/screens/today/to-agency/api';
+import { DropSheet } from '@/screens/content/DropSheet';
+import { useContent } from '@/screens/content/api';
+import { landDrop, useSendsHeld } from '@/screens/content/land';
+import { useLiveSends } from '@/screens/content/sends';
+import '@/screens/content/content.css';
+import { readMineAgain, useMyMessages, writeToAgency } from '@/screens/today/to-agency/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
@@ -17,15 +32,20 @@ import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
  * « Tes premiers messages » (« ok maquette », Charles, 24/12), opened from her Aujourd'hui: what each new fan receives
- * in her name. She rereads them once, says one her way (it reaches the agency as any message of hers), sends her voice
- * from Contenu. No figure here.
+ * in her name. She rereads them once, says one her way (it reaches the agency as any message of hers), drops her voice
+ * for it without leaving the page. No figure here.
  */
 export function HerArrivalPage(): JSX.Element {
   const read = useHerArrival();
   return (
     <Page className="har-page">
       <PageHeader
-        eyebrow={<Link to="/aujourdhui">Aujourd’hui</Link>}
+        eyebrow={
+          <Link to="/aujourdhui" className="nv-btn nv-btn--plain nv-btn--sm">
+            <Icon name="back" />
+            Aujourd’hui
+          </Link>
+        }
         title="Tes premiers messages"
         lead="Chaque nouveau fan les reçoit. Ils doivent sonner comme toi."
       />
@@ -51,14 +71,24 @@ export function HerArrivalPage(): JSX.Element {
 
 function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX.Element {
   const [saying, setSaying] = useState<HerArrivalMessage | null>(null);
-  const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
-  // Her voice is the page's one neon gesture, while she has not reread it.
-  const voice = messages.find((one) => one.media === 'voice' && !one.read);
+  const [dropping, setDropping] = useState<HerArrivalMessage | null>(null);
+  const client = useQueryClient();
+  const drops = useContent().data?.drops ?? [];
+  const sends = useLiveSends();
+  const mine = useMyMessages().data?.messages ?? [];
+  useSendsHeld();
+  // The voice still missing is the page's one neon gesture, until she sends it.
+  const voice = messages.find(
+    (one) => one.media === 'voice' && !one.inPlace && depositOf(one, drops, sends) === null,
+  );
+  const purpose = dropping === null ? null : purposeOf(dropping);
   return (
     <div className="har">
       <div className="har-cards">
         {messages.map((message) => {
           const media = mediaLine(message);
+          const deposit = depositOf(message, drops, sends);
+          const version = herVersion(message, mine);
           return (
             <section
               key={message.id}
@@ -70,24 +100,52 @@ function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX
               {media === null ? null : (
                 <div className="har-media">
                   <Icon name={media.icon} size={20} />
-                  <p>
-                    {media.title}
-                    {media.detail === null ? null : <small>{media.detail}</small>}
-                  </p>
-                  <Link
-                    to="/contenu"
-                    search={{ depot: 'mass_dm', pour: 'bienvenue' }}
-                    className={`nv-btn ${message.id === voice?.id ? 'nv-btn--neon' : 'nv-btn--soft'}`}
-                  >
-                    {media.gesture}
-                  </Link>
+                  {/* What became of the one she sent says it all: never beside what was asked. */}
+                  {deposit === null ? (
+                    <p>
+                      {media.title}
+                      {media.detail === null ? null : <small>{media.detail}</small>}
+                    </p>
+                  ) : (
+                    <p
+                      className={
+                        deposit.state === 'refused' || deposit.state === 'cut' ? 'har-failed' : undefined
+                      }
+                      role="status"
+                    >
+                      {deposit.words}
+                    </p>
+                  )}
+                  {deposit?.state === 'cut' ? (
+                    <Link to="/contenu" className="nv-btn nv-btn--soft">
+                      Reprendre dans Contenu
+                    </Link>
+                  ) : deposit === null || deposit.state === 'refused' ? (
+                    <button
+                      type="button"
+                      className={`nv-btn ${message.id === voice?.id ? 'nv-btn--neon' : 'nv-btn--soft'}`}
+                      onClick={() => {
+                        setDropping(message);
+                      }}
+                    >
+                      {media.gesture}
+                    </button>
+                  ) : null}
                 </div>
               )}
-              {sent.has(message.id) ? (
-                <p className="har-told" role="status">
-                  C’est parti. L’agence te répond dans Aujourd’hui.
-                </p>
-              ) : (
+              {version === null ? null : (
+                <div className="har-mine" role="status">
+                  <p className="har-mine__label">Ta version, envoyée à l’agence</p>
+                  <p>{version.words}</p>
+                  {version.answer === null ? null : (
+                    <>
+                      <p className="har-mine__label">Réponse de l’agence</p>
+                      <p>{version.answer}</p>
+                    </>
+                  )}
+                </div>
+              )}
+              {version !== null && version.answer === null ? null : (
                 <button
                   type="button"
                   className="nv-btn nv-btn--plain har-other"
@@ -110,8 +168,21 @@ function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX
             setSaying(null);
           }}
           onSent={() => {
-            setSent((before) => new Set([...before, saying.id]));
             setSaying(null);
+          }}
+        />
+      )}
+      {purpose === null ? null : (
+        <DropSheet
+          category="mass_dm"
+          request={null}
+          purpose={purpose}
+          onClose={() => {
+            setDropping(null);
+          }}
+          onDropped={(drop, files) => {
+            setDropping(null);
+            landDrop(client, drop, files);
           }}
         />
       )}
@@ -191,8 +262,8 @@ function OtherWords({
                 setFailed(outcome.kind === 'refused' ? NOT_SENT.failed : NOT_SENT[outcome.kind]);
                 return;
               }
-              void readMineAgain(client);
-              onSent();
+              // Her words are shown from what the agency holds: read before the form closes.
+              return readMineAgain(client).then(onSent);
             })
             .finally(() => {
               setBusy(false);

@@ -158,8 +158,12 @@ export const HerArrivalMessageSchema = z.strictObject({
   media: ArrivalMediaSchema,
   mediaSeconds: z.number().int().positive().nullable(),
   delaySeconds: z.number().int().nonnegative().nullable(),
-  /** She said she reread this very version. */
+  /** She said she reread these very words. */
   read: z.boolean(),
+  /** Said pasted: what it goes with is there too. */
+  inPlace: z.boolean(),
+  /** Since when it stands as it is, pasted or waiting to be: what she sent before says nothing of it. */
+  since: z.iso.datetime(),
 });
 export type HerArrivalMessage = z.infer<typeof HerArrivalMessageSchema>;
 

@@ -37,6 +37,14 @@
   align-self: flex-start;
   margin: auto 0 0 calc(-1 * var(--nv-space-3));
 }
+.har-mine {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.har-mine .har-mine__label {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
 .har-told,
 .har-now {
   color: var(--nv-ink-muted);

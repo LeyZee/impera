@@ -331,6 +331,12 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
     await call('POST', 'owner', text({ slot: 'welcome_3', texts: ['Une autre fin'], pasted: false }));
     const again = HerArrivalSchema.parse((await hers('nora')).json()).messages;
     expect(again.map((one) => one.read)).toEqual([true, true, false]);
+    // Said pasted, the same words stay reread, and stand from the paste on.
+    await hers('nora', [again[2]?.id ?? '']);
+    await call('POST', 'owner', text({ slot: 'welcome_3', texts: ['Une autre fin'], pasted: true }));
+    const pasted = HerArrivalSchema.parse((await hers('nora')).json()).messages[2];
+    expect(pasted).toMatchObject({ text: 'Une autre fin', read: true, inPlace: true });
+    expect(Date.parse(pasted?.since ?? '')).toBeGreaterThan(Date.parse(again[2]?.since ?? ''));
     for (const who of ['owner', 'manager', 'chatter'] as const) {
       expect((await hers(who)).statusCode).toBe(403);
       expect((await hers(who, ids)).statusCode).toBe(403);

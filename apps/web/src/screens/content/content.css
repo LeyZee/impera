@@ -358,6 +358,10 @@
 .ct-pick {
   width: 100%;
 }
+.ct-form .ct-words {
+  max-width: 100%;
+  margin: 0;
+}
 /* The types of a video to sell, as chips that wrap on a phone. */
 .ct-types {
   display: flex;
