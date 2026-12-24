@@ -753,6 +753,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
       ? `a réglé le rythme de ${c.creator(c.entityId)}`
       : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
   ),
+  // ADR 0205 § 7: the days and the hours her releases are prepared for.
+  'release_settings.save': action('agent', z.object({ days: z.number().int().min(0).max(7) }), (d, c) =>
+    d.days === 0
+      ? `a arrêté la préparation des sorties de ${c.creator(c.entityId)}`
+      : `a réglé les jours et les heures des sorties de ${c.creator(c.entityId)}`,
+  ),
   // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
   'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>
     d.set
