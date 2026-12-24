@@ -1221,7 +1221,7 @@
 }
 /* A banner of the conversation (his age, his care, the stop) keeps the thread's margins; her answer is a strip from
  * edge to edge, as the foot under it. */
-.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, .ah-answer) {
+.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
   margin: var(--nv-space-3) 24px 0;
 }
 .tr-layout .tr-reader__body {
@@ -1274,7 +1274,7 @@
     min-height: 6.5rem;
     padding: var(--nv-space-3) 20px;
   }
-  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, .ah-answer) {
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
     margin-inline: 20px;
   }
   .tr-layout .tr-reader__foot {

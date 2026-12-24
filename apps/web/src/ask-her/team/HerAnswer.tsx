@@ -76,7 +76,11 @@ function Answer({
     setBusy(false);
   };
   return (
-    <section className="ah-answer" aria-label={refused ? 'Elle n’en parle pas' : `${creatorName} a répondu`}>
+    <section
+      className="ah-answer"
+      data-strip=""
+      aria-label={refused ? 'Elle n’en parle pas' : `${creatorName} a répondu`}
+    >
       <p className="ah-muted">
         {refused ? `${creatorName} n’en parle pas` : `${creatorName} a répondu`}
         {'. '}
