@@ -394,7 +394,8 @@ describe('her releases (ADR 0205)', () => {
     expect(await jobs.prepare(ines)).toBe('nothing');
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatchObject({ mediaDescriptions: ['Elle sourit.'], massDm: true });
-    const release = (await list('elsewhere'))[0];
+    const inList = async () => (await list('elsewhere')).find((one) => one.title === texts.title);
+    const release = await inList();
     if (release === undefined) throw new Error('nothing was prepared');
     // Saturday is over at the clock of this world: Sunday is the next day entered.
     expect(release).toMatchObject({ title: texts.title, day: '2026-11-22', audience: 'fans' });
@@ -411,7 +412,7 @@ describe('her releases (ADR 0205)', () => {
     expect(withdrawn.statusCode, withdrawn.body).toBeLessThan(300);
     expect((await jobs.watch(ines)).takenBack).toBe(3);
     expect((await jobs.watch(ines)).takenBack).toBe(0);
-    const [after] = await list('elsewhere');
+    const after = await inList();
     expect(after?.parts.map((part) => [part.kind, part.state, part.removalReason])).toEqual([
       ['story', 'removed', 'withdrawn'],
       ['post', 'removal_due', 'withdrawn'],
