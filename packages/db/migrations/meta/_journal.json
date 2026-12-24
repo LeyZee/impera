@@ -1863,6 +1863,13 @@
       "when": 1798052927551,
       "tag": "0337_mcp_gestures",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798061370587,
+      "tag": "0338_chatter_remarks",
+      "breakpoints": true
     }
   ]
 }
