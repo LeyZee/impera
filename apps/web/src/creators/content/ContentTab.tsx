@@ -11,7 +11,7 @@ import { ScriptsSection } from '../scripts/ScriptsSection';
 import { useCreatorContent } from '../scripts/api';
 import { sentScripts } from '../scripts/model';
 import { PreparedScriptsView } from '../scripts/prepared/PreparedScriptsView';
-import { ScriptsToCopyView } from '../scripts/prepared/ScriptsToCopyView';
+import { TowardsRevealView } from '../scripts/prepared/TowardsRevealView';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { creatorsSearch, scriptSearch, type CreatorSheet } from '../search';
 import { VaultPage } from '../vault/VaultPage';
@@ -22,7 +22,7 @@ import { WishesView } from '../wishes/WishesView';
 import { useFanWishes } from '../wishes/api';
 
 import { BackTo, Door, Part } from './Part';
-import { pricesState, toCopyState, vaultText, wishesState } from './states';
+import { pricesState, towardsRevealState, vaultText, wishesState } from './states';
 
 import { useNow } from '@/scheduling/useNow';
 import { StructuresView } from '@/scripts/StructuresPage';
@@ -46,7 +46,7 @@ const INSIDE: Partial<Readonly<Record<CreatorSheet, readonly [CreatorSheet, stri
 
 /**
  * Contenu, a tab of her sheet (« ok maquette », 23/12): four views on one level, never a filter under them. What was a
- * filter is a door in its view (her Reveal vault, the scripts to copy, the agency's structures) or a part folded at
+ * filter is a door in its view (her Reveal vault, her scripts « Vers Reveal », the agency's structures) or a part folded at
  * its foot (her prices, what her fans ask for), each saying its answer without opening it. The addresses are unchanged.
  */
 export function ContentTab({
@@ -70,7 +70,7 @@ export function ContentTab({
   folderId: string | null;
   onFolder?: (id: string | null) => void;
   scriptId: PreparedScriptId | null;
-  /** A script opened from « À copier », for « Scripts » to show at once. */
+  /** A script opened from « Vers Reveal », for « Scripts » to show at once. */
   opening: PreparedScriptView | null;
   onOpening: (script: PreparedScriptView | null) => void;
   onDirty: (dirty: boolean) => void;
@@ -126,11 +126,12 @@ export function ContentTab({
           </>
         );
       case 'copy':
-        // What is ready to copy by hand, then the scripts she sent; a script opened here shows in « Scripts ».
+        // Her scripts on their way to Reveal, then those she sent; a script opened here shows in « Scripts ».
         return (
-          <ScriptsToCopyView
+          <TowardsRevealView
             creatorId={id}
             creatorName={name}
+            isOwner={isOwner}
             sent={<ScriptsSection creatorId={id} creatorName={name} timezone={timezone} />}
             onOpen={(script) => {
               onOpening(script);
@@ -215,9 +216,10 @@ function VaultDoor({ creatorId }: { creatorId: CreatorId }): JSX.Element {
   );
 }
 
-/** Under her scripts: those to type into Reveal by hand, and the agency's structures, the owner's. */
+/** Under her scripts: those on their way to Reveal, and the agency's structures, the owner's. */
 function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structures: boolean }): JSX.Element {
   const scripts = usePreparedScripts(creatorId);
+  const now = useNow();
   const content = useCreatorContent(creatorId);
   const library = useStructures();
   const sent =
@@ -230,8 +232,8 @@ function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structur
   return (
     <>
       <Door
-        title="À recopier dans Reveal"
-        state={scripts.data === undefined ? null : toCopyState(scripts.data, sent)}
+        title="Vers Reveal"
+        state={scripts.data === undefined ? null : towardsRevealState(scripts.data, sent, now)}
         search={creatorsSearch('copy', creatorId)}
       />
       {structures ? (

@@ -154,7 +154,7 @@ export function CreatorsPage({
   const shown: CreatorTab = sheets.includes(tab) ? tab : (sheets[0] ?? 'persona');
   const shownTab = tabOf(shown);
   // The tab of her sheet on screen is the one Créatrices opens on next time, on this device (ADR 0149 § 2).
-  // A script opened from « À copier dans Reveal », for « Scripts » to open at once; forgotten on leaving « Scripts ».
+  // A script opened from « Vers Reveal », for « Scripts » to open at once; forgotten on leaving « Scripts ».
   const [opening, setOpening] = useState<PreparedScriptView | null>(null);
   useEffect(() => {
     if (shown !== 'scripts') return undefined;

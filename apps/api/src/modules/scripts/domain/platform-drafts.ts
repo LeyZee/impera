@@ -17,7 +17,6 @@ interface BranchDraft {
   readonly currency: Currency;
 }
 
-/** @public Read by the creation at Reveal, once its screen is there. */
 export function platformDraftsOf(content: PreparedScriptContent): BranchDraft[] {
   const alone = content.steps.length === 1 && content.steps[0]?.branches.length === 1;
   return content.steps.flatMap((step, at) =>

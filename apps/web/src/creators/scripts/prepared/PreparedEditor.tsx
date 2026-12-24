@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { StepCard } from './StepCard';
 import { changePreparedState, savePrepared, writeBranchTexts } from './api';
+import { isPlaying, revealState } from './creation';
 import { ConditionDialog, MediaPicker } from './dialogs';
 import type { EditorMedia, PickerFolder } from './media';
 import {
@@ -31,6 +32,7 @@ import {
 import { MomentChoice } from './parts';
 import { freshFields, textsOf, withTexts, type BranchTextsControl, type WrittenTexts } from './texts';
 
+import { useNow } from '@/scheduling/useNow';
 import { Icon } from '@/shell/Icon';
 
 /** How long the editor waits after the last keystroke before it saves. */
@@ -46,7 +48,7 @@ type SaveState =
 /**
  * One script in preparation (ADR 0112 §§ 20-24): its name, description and moment, its steps and their branches, the
  * gaps the server finds after each save, and on the side what a fan pays on each path. Saved by itself a moment after
- * each change, on the revision read; « Prêt à copier dans Reveal » once nothing is missing. A script Reveal's import
+ * each change, on the revision read; « Prêt pour Reveal » once nothing is missing. A script Reveal's import
  * recognised is closed: it reads, it no longer changes.
  */
 export function PreparedEditor({
@@ -214,6 +216,7 @@ export function PreparedEditor({
   const picked = picking === null ? null : branchAt(content, picking);
   const conditioned = conditioning === null ? null : branchAt(content, conditioning);
   const paths = scriptPaths(content);
+  const now = useNow();
   const saveLine =
     save.kind === 'saving'
       ? 'Enregistrement…'
@@ -237,12 +240,17 @@ export function PreparedEditor({
             {view.state === 'matched'
               ? 'Reconnu dans Reveal'
               : view.state === 'ready_to_copy'
-                ? 'Prêt à copier'
+                ? (revealState(view, now)?.text ?? 'Prêt à partir')
                 : 'Brouillon'}
           </span>
           {creatorName}
         </p>
       </div>
+      {isPlaying(view.creation) ? (
+        <p className="se-note">
+          Lyah le propose. Si tu le changes, elle attend que tu l’aies remplacé dans Reveal.
+        </p>
+      ) : null}
       {save.kind === 'stale' ? (
         <div className="se-missing" role="alert">
           <span className="se-missing__icon" aria-hidden="true">
@@ -337,7 +345,7 @@ export function PreparedEditor({
                 <div className="se-missing__text">
                   <div className="se-missing__title">Rien ne manque</div>
                   <ul>
-                    <li>Il peut passer dans « À copier dans Reveal ».</li>
+                    <li>Il peut partir : « Prêt pour Reveal », puis « Vers Reveal ».</li>
                   </ul>
                 </div>
               </div>
@@ -435,7 +443,7 @@ export function PreparedEditor({
                       Revenir au brouillon
                     </button>
                     <button type="button" className="nv-btn nv-btn--neon nv-btn--sm" onClick={onCopy}>
-                      Voir comment le recopier
+                      Vers Reveal
                     </button>
                   </>
                 ) : (
@@ -445,8 +453,7 @@ export function PreparedEditor({
                     disabled={busy || !settled || gaps.length > 0}
                     onClick={() => void toState('ready')}
                   >
-                    <span className="se-lg">Prêt à copier dans Reveal</span>
-                    <span className="se-sh">Prêt à copier</span>
+                    Prêt pour Reveal
                   </button>
                 )}
               </span>

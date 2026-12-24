@@ -215,7 +215,7 @@ export function crossScriptWarnings(
   return [...lines];
 }
 
-/** What keeps the copy from being recognised, for « À copier dans Reveal ». */
+/** What keeps the copy from being recognised, for « Vers Reveal ». */
 export function differenceText(content: PreparedScriptContent, difference: CopyDifference): string {
   switch (difference.code) {
     case 'name_not_found':
@@ -346,13 +346,12 @@ export function scriptPaths(content: PreparedScriptContent): {
   return { shown, count };
 }
 
-/** « 2 manques », « Prêt à copier », « Dans Reveal »: a script's state on its row. */
+/** « 2 manques », « Rien ne manque », « Dans Reveal »: a script's state on its row, before it goes to Reveal by the key. */
 export function stateLabel(view: PreparedScriptView): {
   readonly text: string;
-  readonly tone: 'warn' | 'copy' | 'on' | 'plain';
+  readonly tone: 'warn' | 'on' | 'plain';
 } {
   if (view.state === 'matched') return { text: 'Dans Reveal', tone: 'on' };
-  if (view.state === 'ready_to_copy') return { text: 'À copier dans Reveal', tone: 'copy' };
   if (view.gaps.length === 0) return { text: 'Rien ne manque', tone: 'plain' };
   return { text: view.gaps.length === 1 ? '1 manque' : `${String(view.gaps.length)} manques`, tone: 'warn' };
 }
@@ -376,7 +375,7 @@ export function copyVerdictOf(view: PreparedScriptView): CopyVerdict | null {
   return { kind: 'not_recognised', at: view.lastImportAt, differences: view.copyDifferences ?? [] };
 }
 
-/** The verdict said whole, under the script on « À copier dans Reveal ». */
+/** The verdict said whole, under the script on « Vers Reveal ». */
 export function copyVerdict(view: PreparedScriptView): string | null {
   const verdict = copyVerdictOf(view);
   if (verdict === null) return null;
@@ -398,34 +397,9 @@ export function copyVerdict(view: PreparedScriptView): string | null {
   }
 }
 
-/** The verdict in a few words, for a line of « À toi »: the detail stays on « À copier », where the line leads. */
-export function copyVerdictShort(view: PreparedScriptView): string | null {
-  const verdict = copyVerdictOf(view);
-  if (verdict === null) return null;
-  if (verdict.kind === 'recognised') return 'reconnu';
-  if (verdict.kind === 'not_read') return 'pas encore lu';
-  const count = verdict.differences.length;
-  return count === 0 ? 'pas reconnu' : `pas reconnu, ${String(count)} différence${count > 1 ? 's' : ''}`;
-}
-
-const HOUR_MS = 60 * 60 * 1000;
-
-/** How many days a recognised script stays said under « À copier dans Reveal » (a setting of the screen). */
+/** How many days a recognised script stays said under « Vers Reveal » (a setting of the screen). */
 export const RECOGNISED_SHOWN_DAYS = 7;
-export const RECOGNISED_SHOWN_MS = RECOGNISED_SHOWN_DAYS * 24 * HOUR_MS;
-
-/**
- * How many hours a script may wait « prêt à copier » before it climbs into « À toi »: a display threshold for a task
- * running late, not a duration of the agency's sales method (Sécurité, #1199).
- */
-export const COPY_WAIT_HOURS = 24;
-const COPY_WAIT_MS = COPY_WAIT_HOURS * HOUR_MS;
-
-/** Her scripts « prêt à copier » for longer than `COPY_WAIT_HOURS`: no state change since is when it was ready. */
-export const waitingCopies = (views: readonly PreparedScriptView[], now: Date): PreparedScriptView[] =>
-  views.filter(
-    (view) => view.state === 'ready_to_copy' && now.getTime() - Date.parse(view.updatedAt) >= COPY_WAIT_MS,
-  );
+export const RECOGNISED_SHOWN_MS = RECOGNISED_SHOWN_DAYS * 24 * 60 * 60 * 1000;
 
 export const momentLabel = (moment: PreparedScriptMoment): string =>
   moment === 'day' ? 'Jour' : moment === 'night' ? 'Nuit' : 'Jour et nuit';
