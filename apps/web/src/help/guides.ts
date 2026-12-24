@@ -308,7 +308,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, sur sa carte en haut du Dashboard. Vois « Un fan à l’âge douteux ».',
+          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, dans sa conversation. Vois « Un fan à l’âge douteux ».',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
@@ -649,7 +649,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         chips: [
           {
             tone: 'danger',
-            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
+            text: 'Forte suspicion de mineur : une notification, puis plus rien ne sonne',
           },
           {
             tone: 'warn',
@@ -658,12 +658,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            do: 'Créatrices, sa fiche, Fans, Autres filtres : « Âge à vérifier ». Ouvre un fan, puis « Vérifier ».',
             see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
           },
           {
-            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
-            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+            do: 'Lis sa conversation. C’est un adulte : « Réactiver ». Sinon : « Bloquer et signaler », ou « C’est un mineur » sur un simple doute.',
+            see: '« Réactiver » demande ta raison : sans elle, le bouton reste éteint.',
           },
           {
             do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',
@@ -956,7 +956,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         chips: [
           {
             tone: 'danger',
-            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
+            text: 'Forte suspicion de mineur : une notification, puis plus rien ne sonne',
           },
           {
             tone: 'warn',
@@ -965,12 +965,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            do: 'Créatrices, sa fiche, Fans, Autres filtres : « Âge à vérifier ». Ouvre un fan, puis « Vérifier ».',
             see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
           },
           {
-            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
-            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+            do: 'Lis sa conversation. C’est un adulte : « Réactiver ». Sinon : « Bloquer et signaler », ou « C’est un mineur » sur un simple doute.',
+            see: '« Réactiver » demande ta raison : sans elle, le bouton reste éteint.',
           },
           {
             do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',

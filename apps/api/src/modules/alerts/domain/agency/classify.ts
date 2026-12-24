@@ -799,15 +799,13 @@ export function classify(signal: Signal): Notice | null {
   }
 }
 
-/** « À toi », where the card waits (ADR 0178 § 2). */
-const TO_YOU_LINK = { label: 'Ouvrir À toi', path: '/' };
-
 /**
  * A fan whose age is in doubt (ADR 0178): a strong suspicion rings day and night, a manager's decision is told to the
- * owners. The reason only, never the fan nor his words.
+ * owners. The reason only, never the fan nor his words; it opens his conversation, where one decides (§ 8).
  */
 function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
   const threadKey = signal.conversationId === null ? null : `conversation:${signal.conversationId}`;
+  const link = conversationLink(signal.conversationId);
   switch (signal.what) {
     case 'strong':
       return {
@@ -815,17 +813,17 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         topic: 'urgent',
         threadKey,
         title: 'URGENT',
-        body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Bloquer et signaler, ou fausse alerte : à trancher dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Rien ne presse : bloque et signale, ou réactive-le si c’est un adulte.',
+        link,
       };
-    case 'weak':
+    case 'lift_requested':
       return {
         kind: 'notice',
-        topic: 'urgent',
+        topic: 'important',
         threadKey,
         title: 'Âge à vérifier',
-        body: 'Signal faible sur l’âge d’un fan : un indice qui peut être un âge. Lyah continue en neutre (rien de sexuel, aucune vente), les chatteurs voient le risque. Fausse alerte ou bloquer et signaler : à trancher dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Un chatteur demande de réactiver un fan, avec sa raison. Personne ne lui écrit en attendant ta réponse.',
+        link,
       };
     case 'reported_by_manager':
       return {
@@ -833,8 +831,8 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         topic: 'important',
         threadKey,
         title: 'Important',
-        body: 'Un manager a choisi Bloquer et signaler pour un fan dont l’âge était en doute. Le guide de Reveal suit dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Un manager a choisi Bloquer et signaler pour un fan dont l’âge était en doute. Le guide de Reveal suit dans sa conversation.',
+        link,
       };
     case 'lifted_by_manager':
       return {
@@ -843,7 +841,7 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         threadKey,
         title: 'Important',
         body: `Un manager a levé ${signal.lifted === 'strong' ? 'une forte suspicion de mineur (fausse alerte)' : 'un doute sur l’âge d’un fan'}, avec une raison écrite : Lyah et les chatteurs peuvent lui réécrire.`,
-        link: TO_YOU_LINK,
+        link,
       };
   }
 }

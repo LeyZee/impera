@@ -6,6 +6,7 @@ import {
   FAN_FOLD_FROM,
   FAN_FOLD_TO,
   FanFlagsSchema,
+  type FanFlags,
   FanIdSchema,
   foldPseudonym,
   type CreatorId,
@@ -115,12 +116,20 @@ const CountsSchema = z.array(
   z.object({
     unanswered: z.coerce.number().int().nonnegative(),
     no_ai: z.coerce.number().int().nonnegative(),
+    age_check: z.coerce.number().int().nonnegative(),
     touched: z.coerce.number().int().nonnegative(),
   }),
 );
 
-/** Whether his last message waits for an answer from us, on a row of `r`. */
-const UNANSWERED: SQL = sql`(r.last_inbound_at is not null
+/** Nobody writes to him because of his age, as `ageMuted` (ADR 0178 § 2): never for a weak signal alone. */
+const AGE_MUTED: SQL = sql`((r.flags ? 'ageDisputed' and (r.flags->'ageDisputed'->>'weak') is distinct from 'true')
+  or r.flags ? 'minorReport')`;
+
+/** His age waits on a person, a weak signal included, until « Bloquer et signaler » is done to its end. */
+const AGE_CHECK: SQL = sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`;
+
+/** Whether his last message waits for an answer from us, on a row of `r`: a fan nobody may write to waits for none. */
+const UNANSWERED: SQL = sql`(not ${AGE_MUTED} and r.last_inbound_at is not null
   and (r.touched_only or r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at))`;
 
 /** Among them, he only touched a phrase and nobody is on it: no member there holds him. */
@@ -137,12 +146,20 @@ function holderOf(row: Row): FanHolder {
   return row.mode === 'auto' ? 'agent' : 'copilot';
 }
 
+/** Where his age stands, in Messages' own words (ADR 0178): red for a strong suspicion or a report, amber otherwise. */
+function ageOf(flags: FanFlags): FanListState | null {
+  if (flags.minorReport !== undefined || flags.ageDisputed?.strong === true) return 'age_disputed';
+  if (flags.ageDisputed === undefined) return null;
+  return flags.ageDisputed.weak === true ? 'age_hint' : 'age_doubt';
+}
+
 /** His states with Suivi's words on the screen; a flag the contract does not read is left out, never guessed. */
 function statesOf(row: Row): FanListState[] {
   const parsed = FanFlagsSchema.safeParse(row.flags);
   const flags = parsed.success ? parsed.data : {};
+  const age = ageOf(flags);
   return [
-    ...(flags.ageDisputed === undefined ? [] : ['age_disputed' as const]),
+    ...(age === null ? [] : [age]),
     ...(flags.doNotContact === true ? ['do_not_contact' as const] : []),
     ...(row.care_since === null ? [] : ['care' as const]),
     ...(flags.salesFrozen === undefined ? [] : ['sales_frozen' as const]),
@@ -170,7 +187,10 @@ function purchaseOf(row: Row): FanPurchase | null {
 }
 
 function itemOf(row: Row): FanListItem {
+  const states = statesOf(row);
   const unanswered =
+    !states.includes('age_disputed') &&
+    !states.includes('age_doubt') &&
     row.last_inbound_at !== null &&
     (row.touched_only || row.last_outbound_at === null || row.last_outbound_at < row.last_inbound_at);
   const holder = holderOf(row);
@@ -190,7 +210,7 @@ function itemOf(row: Row): FanListItem {
     lastPurchase: purchaseOf(row),
     hold: holdOf(row, holder),
     scripts: { played: row.scripts_played, bought: row.scripts_bought },
-    states: statesOf(row),
+    states,
     touched: row.touched,
   };
 }
@@ -232,6 +252,8 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
               never_paid: sql`r.last_paid_at is null`,
               unanswered: UNANSWERED,
               no_ai: sql`r.state = 'human'`,
+              // The open cases, as `age-cases-reader` reads them.
+              age_check: AGE_CHECK,
             }[query.filter];
         const wanted = query.q === undefined ? '' : foldPseudonym(query.q);
         const search: SQL =
@@ -321,6 +343,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
             await tx.execute(sql`${rows}
               select count(*) filter (where ${UNANSWERED}) as unanswered,
                      count(*) filter (where r.state = 'human') as no_ai,
+                     count(*) filter (where ${AGE_CHECK}) as age_check,
                      count(*) filter (where ${TOUCHED}) as touched
                 from r`)
           ).rows,
@@ -336,6 +359,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
           counts: {
             unanswered: counts?.unanswered ?? 0,
             noAi: counts?.no_ai ?? 0,
+            ageCheck: counts?.age_check ?? 0,
             touched: counts?.touched ?? 0,
           },
         };
