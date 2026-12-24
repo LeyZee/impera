@@ -47,6 +47,19 @@ describe('what the owners are told in the app (ADR 0096 §§ 2 and 5)', () => {
     });
   });
 
+  it('tells every owner that a connected agent stopped Lyah, without a name nor an id', () => {
+    const notice = ownerNotice({ reason: 'agent_stopped_creator', userId: 'owner-1' });
+    expect(notice).toEqual({
+      message: {
+        title: 'Lyah mise à l’arrêt par un assistant',
+        body: 'Elle ne répond plus aux fans d’une de tes créatrices. Relance-la si ce n’est pas voulu.',
+        url: '/reglages/mode',
+      },
+      also: null,
+      except: null,
+    });
+  });
+
   it('relays nothing else, and every message opens Réglages › Sécurité without a name or an id', () => {
     expect(ownerNotice({ reason: 'persona_activated', userId: 'owner-1', version: '1.0.0' })).toBeNull();
     expect(ownerNotice({ reason: 'passkey_added', ...account })).toBeNull();

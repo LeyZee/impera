@@ -10,9 +10,9 @@ import type { TableLine, UnderName } from '@/screens/dashboard/agency/CreatorsTa
  * under her name the one thing that matters before opening her page.
  */
 
-/** Nobody answers her fans at this moment: Lyah is held back and no one is on shift. */
+/** Nobody answers her fans at this moment: no one is on shift, and Lyah is held back or only drafts (copilote). */
 export const nobodyAnswersOf = (card: CreatorOverview | undefined, lyah: AgentState | null): boolean =>
-  isHeld(lyah) && card?.onShift?.length === 0;
+  card?.onShift?.length === 0 && (isHeld(lyah) || card.mode === 'copilot');
 
 /** « 10 fans attendent, personne ne répond », in amber; what stops her whole page, in red. */
 export function underOf({

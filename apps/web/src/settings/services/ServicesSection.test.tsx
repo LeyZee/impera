@@ -118,6 +118,7 @@ describe('Réglages › Modèles IA', () => {
     render(<ServicesSection />);
     expect(await screen.findByText('3 appels, sans erreur')).toBeTruthy();
     expect(screen.getByText('En relais de Grok')).toBeTruthy();
+    expect(screen.getByText('3 fois')).toBeTruthy();
     const button = screen.getByRole('button', { name: 'Essai réel' });
     // The cost is written beside the button, never in a tooltip the phone and the keyboard cannot reach.
     expect(button.hasAttribute('title')).toBe(false);

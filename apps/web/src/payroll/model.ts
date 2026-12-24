@@ -42,6 +42,7 @@ import {
   percentText,
   periodLine,
   signedAmountText,
+  vatText,
 } from '@/reports/model';
 import { platformName } from '@/scheduling/model';
 import { addDays, clockAt, dayOf, daysFrom, longDay, weekdayOf, withFirstOfMonth } from '@/scheduling/time';
@@ -548,7 +549,7 @@ export function flowOf(
     if (line.vatBps !== 0)
       steps.push({
         label: 'Hors TVA',
-        op: `TVA ${percentText(line.vatBps)}`,
+        op: `TVA ${vatText(line.vatBps)}`,
         amount: amountText(line.exclVatMinor, 'EUR'),
       });
     steps.push({

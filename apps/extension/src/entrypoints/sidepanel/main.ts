@@ -482,6 +482,9 @@ async function refresh(): Promise<void> {
     moneySeen = null;
     sold = null;
     ageDoubt = 'idle';
+    // « Ensuite » leaves out the fan just opened: read again with him, or N would open him again (recette du 23/12).
+    nextFan = null;
+    nextReadAt = 0;
   }
   if (Date.now() - shiftReadAt >= SHIFT_EVERY_MS) {
     shiftReadAt = Date.now();

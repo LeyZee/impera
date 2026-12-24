@@ -143,6 +143,8 @@ interface Data {
   gap: boolean;
   /** Tuesday's report sent and waiting for the agency, with no gap (recette CHAT-09). */
   pending?: boolean;
+  /** Monday's report sent too, waiting for the agency. */
+  sent?: boolean;
   /** A shift on Monday 2 November, 16 h – 22 h at the reader's hour: the week after this one (CHA-04). */
   nextWeek?: boolean;
   /** Basile's Friday shift, offered to Théo: the server's planning carries it (recette 05/11, CHAT-05). */
@@ -237,6 +239,7 @@ function serve(
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
     pending: data.pending ?? false,
+    sent: data.sent ?? false,
     offered: data.offered ?? false,
     meZone: data.meZone ?? null,
     nextWeek: data.nextWeek ?? false,
@@ -310,7 +313,10 @@ function serve(
                 status: 200,
                 body: {
                   reports: state.earlier
-                    ? [state.gap ? GAPPED : state.pending === true ? PENDING : VALIDATED]
+                    ? [
+                        state.gap ? GAPPED : state.pending === true ? PENDING : VALIDATED,
+                        ...(state.sent === true ? [{ ...PENDING, id: id(609), shiftId: id(103) }] : []),
+                      ]
                     : [],
                   shifts: state.earlier ? EARLIER : [],
                   accounts: [account],
@@ -352,7 +358,8 @@ const refused = (code: string, details: Record<string, unknown> = {}): Reply => 
 const text = (element: Element | null | undefined): string =>
   (element?.textContent ?? '').replaceAll('\u00a0', ' ');
 
-function renderPage(away: MyAwayStatus | null = null): void {
+function renderPage(away: MyAwayStatus | null = null): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -364,12 +371,13 @@ function renderPage(away: MyAwayStatus | null = null): void {
     history: createMemoryHistory({ initialEntries: ['/planning'] }),
   });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <ReopenProvider>
         <RouterProvider router={router} />
       </ReopenProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => {
@@ -474,6 +482,18 @@ describe('the chatter’s Planning', () => {
     expect(due.className).toContain('is-due');
     fireEvent.click(due);
     expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('keeps a shift in the week once its report has left, and says it is sent', async () => {
+    serve({ earlier: true });
+    const client = renderPage();
+    await screen.findByRole('button', { name: /Faire mon rapport du lundi 26 octobre/u });
+    serve({ earlier: true, sent: true });
+    await client.invalidateQueries();
+    expect(
+      await screen.findByRole('button', { name: /Rapport du lundi 26 octobre.* : En attente/u }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Faire mon rapport du lundi 26 octobre/u })).toBeNull();
   });
 
   it('says a report sent and waiting as sent, never as one to make (CHAT-09)', async () => {

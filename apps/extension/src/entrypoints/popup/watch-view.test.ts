@@ -66,7 +66,7 @@ describe('the watch card', () => {
     input.value = 'un-code-collé';
     card.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(actions.link).toHaveBeenCalledWith('un-code-collé');
-    buttonNamed(card, 'Ouvrir Sécurité').click();
+    buttonNamed(card, 'Trouver le code').click();
     expect(actions.openSecurity).toHaveBeenCalledOnce();
     expect(card.textContent).toContain('tes relevés arrivent alors à ton nom');
   });

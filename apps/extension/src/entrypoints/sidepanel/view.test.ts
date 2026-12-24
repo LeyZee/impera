@@ -1620,7 +1620,7 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
       'cp-draft',
     ]);
     expect(plate?.querySelector('.cp-cam__over')?.textContent).toBe('📹 Cam payée');
-    expect(plate?.querySelector('.cp-cam__kind')?.textContent).toBe('Visio sexuelle');
+    expect(plate?.querySelector('.cp-cam__kind')?.textContent).toBe('Cam sexuelle');
     expect(plate?.querySelector('.cp-cam__today')?.textContent).toBe('aujourd’hui');
     expect(plate?.querySelector('.cp-cam__handle')?.textContent).toBe('pseudo.invente');
     expect(plate?.querySelector('a')).toBeNull();
@@ -1647,7 +1647,7 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector('summary')?.textContent).toBe('+2 autres cams');
     expect([...(fold?.querySelectorAll('.cp-cam__kind') ?? [])].map((node) => node.textContent)).toEqual([
-      'Visio habillée',
+      'Cam habillée',
       'Appel',
     ]);
     if (fold === null) throw new Error('no fold');

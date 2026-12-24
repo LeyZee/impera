@@ -234,6 +234,11 @@ describe('offRailSectionOf', () => {
     },
   );
 
+  it('keeps Semaine lit on her fans’ orders, for the creator alone', () => {
+    expect(offRailSectionOf('/agenda/commandes', railOf(creator))).toBe('/semaine');
+    expect(offRailSectionOf('/agenda/commandes', railOf(chatter))).toBeNull();
+  });
+
   it('lights nothing for an account without Moi, nor on other pages', () => {
     expect(offRailSectionOf('/notifications', railOf(owner))).toBeNull();
     expect(offRailSectionOf('/aide/reveal', railOf(chatter))).toBeNull();

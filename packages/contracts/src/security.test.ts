@@ -74,6 +74,7 @@ describe('security_alert', () => {
       { reason: 'second_factor_reset', userId: 'u1', role: 'operator', network: null, via: 'ops' },
       { reason: 'persona_activated', userId: null, version: '1.2.0' },
       { reason: 'automatic_enabled', userId: 'u1', scope: 'creator' },
+      { reason: 'agent_stopped_creator', userId: 'u1' },
       {
         reason: 'platform_session_replaced',
         userId: 'u1',

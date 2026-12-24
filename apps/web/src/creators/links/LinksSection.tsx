@@ -188,6 +188,22 @@ export function LinksSection({
                   <LinkRow
                     link={link}
                     clicks={link.attached && view !== null ? (byLink.get(link.id) ?? 0) : null}
+                    aside={
+                      link.attached || !canEdit ? null : (
+                        <button
+                          type="button"
+                          className="nv-btn nv-btn--soft nv-btn--sm"
+                          disabled={busyId === link.id}
+                          aria-busy={busyId === link.id}
+                          aria-label={`Compter les clics du lien « ${link.name} »`}
+                          onClick={() => {
+                            void attach(link);
+                          }}
+                        >
+                          Compter ses clics
+                        </button>
+                      )
+                    }
                     most={most}
                     onOpen={
                       canEdit
@@ -197,20 +213,6 @@ export function LinksSection({
                         : null
                     }
                   />
-                  {link.attached || !canEdit ? null : (
-                    <button
-                      type="button"
-                      className="nv-btn nv-btn--soft nv-btn--sm"
-                      disabled={busyId === link.id}
-                      aria-busy={busyId === link.id}
-                      aria-label={`Compter les clics du lien « ${link.name} »`}
-                      onClick={() => {
-                        void attach(link);
-                      }}
-                    >
-                      Compter ses clics
-                    </button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -259,12 +261,15 @@ function LinkRow({
   link,
   clicks,
   most,
+  aside,
   onOpen,
 }: {
   link: AgencyRedirectLink;
   /** Its clicks over 24 hours; null when they are not counted. */
   clicks: number | null;
   most: number;
+  /** The gesture of a line not counted yet, before the chevron. */
+  aside: JSX.Element | null;
   onOpen: (() => void) | null;
 }): JSX.Element {
   const place = link.placement === null ? null : PLACEMENT_LABELS[link.placement];
@@ -290,15 +295,25 @@ function LinkRow({
     </>
   );
   const off = link.enabled ? undefined : 'true';
-  return onOpen === null ? (
-    <div className="lk-row" data-off={off}>
+  if (onOpen === null)
+    return (
+      <div className="lk-row" data-off={off}>
+        {body}
+      </div>
+    );
+  // The whole line opens the link; its other gesture stands over it, a button never holds another.
+  return (
+    <div className="lk-row" data-off={off} data-opens="">
+      <button
+        type="button"
+        className="lk-row__open"
+        aria-label={`Ouvrir « ${link.name} »`}
+        onClick={onOpen}
+      />
       {body}
-    </div>
-  ) : (
-    <button type="button" className="lk-row" data-off={off} onClick={onOpen}>
-      {body}
+      {aside}
       <Icon name="next" size={16} />
-    </button>
+    </div>
   );
 }
 

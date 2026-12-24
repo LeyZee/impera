@@ -5,6 +5,7 @@ import {
   CreateContentRequestBodySchema,
   type CreatorId,
   type DropCategory,
+  type ScriptMoment,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -27,6 +28,7 @@ import {
 } from './model';
 import './requests.css';
 
+import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
@@ -39,10 +41,17 @@ import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
 
+/** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
+const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
+  day: ', à tourner de jour.',
+  night: ', à tourner de nuit.',
+  both: '. Il se joue de jour comme de nuit.',
+};
+
 /**
  * Créatrices › Demandes (recette MED-09, ADR 0055 § 4), the owner's and an active manager's: what the agency asks of
- * her, by hand, and the cadence of her scripts, folded under her week. A request is asked in a dialog (what, for when, why, and the structure
- * of a script: its Jour or Nuit is fixed by the code, « ok alternance »); it is cancelled only while nothing answers it
+ * her, by hand, and the cadence of her scripts, folded under her week. A request is asked in a dialog (what, for when,
+ * why, and the structure of a script: its Jour or Nuit is its structure’s); it is cancelled only while nothing answers it
  * (recette MED-07). The cadence is the owner's to set, read by the managers.
  */
 export function RequestsSection({
@@ -337,7 +346,10 @@ function CancelDialog({
     setBusy(true);
     setError(null);
     const outcome = await cancelRequest(creatorId, row.request.id);
-    await client.invalidateQueries({ queryKey: contentKey(creatorId) });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: contentKey(creatorId) }),
+      client.invalidateQueries({ queryKey: creatorsOverviewQuery.queryKey }),
+    ]);
     setBusy(false);
     if (outcome.kind === 'ok') onCancelled();
     else setError(outcome.message);
@@ -450,12 +462,14 @@ export function AskDialog({
     if (outcome.kind === 'ok') {
       await client.invalidateQueries({ queryKey: contentKey(creatorId) });
       await client.invalidateQueries({ queryKey: cadenceKey(creatorId) });
+      // The summary of the folded part counts it at once, never « Rien d'ouvert » above an open one (recette 23/12).
+      void client.invalidateQueries({ queryKey: creatorsOverviewQuery.queryKey });
       // The moment the code fixed, read from its value, never from the label shown.
       const moment = outcome.value.category === 'script' ? outcome.value.moment : null;
       onAsked(
         moment === null
           ? `Demandé : ${creatorName} le voit dans son Contenu.`
-          : `Demandé : ${creatorName} le voit dans son Contenu, à tourner ${moment === 'night' ? 'de nuit' : 'de jour'}.`,
+          : `Demandé : ${creatorName} le voit dans son Contenu${SHOT_AT[moment]}`,
       );
       return;
     }
@@ -532,8 +546,7 @@ export function AskDialog({
               }}
             />
             <p className={problems.structureId === undefined ? 'rq-hint' : 'rq-error'}>
-              {problems.structureId ??
-                'Jour ou Nuit se fixe tout seul : l’autre moment que son dernier script.'}
+              {problems.structureId ?? 'Jour, Nuit ou les deux : c’est la structure qui le dit.'}
             </p>
           </div>
         ) : null}
