@@ -1772,6 +1772,14 @@
 .nv-subnav__count {
   flex: none;
 }
+/* Something is wrong behind the tab: amber, as every warning. */
+.nv-subnav__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-warning);
+}
 /* In a card's block, which already has its insets: on the card's text line, only what is missing for the height of the
    other empty cards; nothing more under a title. */
 .nv-panel__sec > .nv-empty,
@@ -1911,7 +1919,7 @@
   }
   /* A fill page takes exactly the screen above the tab bar: its own column scrolls, never the composer away. */
   .nv-page--fill {
-    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room));
+    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-goto-room, 0px));
     min-height: 0;
   }
   /* A glass capsule floating at the foot of the screen (Charles, 06/12: liquid glass on a phone), the page scrolling
@@ -2180,7 +2188,10 @@
     gap: 2px;
   }
   .nv-stage:has(> .nv-install) .nv-page--fill {
-    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-install-room, 0px));
+    height: calc(
+      100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-goto-room, 0px) -
+        var(--nv-install-room, 0px)
+    );
   }
   /* The card takes its height off the page's too: a page still as tall as the stage pushed its last lines under the
      tab bar, by the card's height less the room kept for the bar (pages of Moi, 26/11). */

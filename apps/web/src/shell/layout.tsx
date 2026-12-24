@@ -178,6 +178,8 @@ export interface SubNavItem {
   readonly count?: number;
   /** What the count is, for a screen reader and on hover (« 3 nouvelles créatrices sur Reveal »); the number alone otherwise. */
   readonly countLabel?: string;
+  /** What is wrong behind the tab, for a screen reader and on hover: an amber dot beside its name. */
+  readonly warning?: string;
 }
 
 /** The thumb put under the active tab at once, with no slide. */
@@ -259,7 +261,9 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
   const navRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
-  const counts = items.map((item) => item.count ?? 0).join(',');
+  const counts = items
+    .map((item) => `${String(item.count ?? 0)}${item.warning === undefined ? '' : '!'}`)
+    .join(',');
   const lit = items.findIndex((item) => item.current === true);
   const tabs = items.map((item) => `${item.to}${item.label}`).join('|');
   const [more, setMore] = useState<SubNavMore>('none');
@@ -426,6 +430,12 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
                 })}
           >
             {item.label}
+            {item.warning === undefined ? null : (
+              <>
+                <span className="nv-subnav__dot" aria-hidden="true" title={item.warning} />
+                <span className="sr-only">{`, ${item.warning}`}</span>
+              </>
+            )}
             {item.count === undefined || item.count === 0 ? null : item.countLabel === undefined ? (
               <span className="nv-count nv-subnav__count">{item.count}</span>
             ) : (

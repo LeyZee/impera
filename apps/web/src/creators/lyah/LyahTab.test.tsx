@@ -45,10 +45,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(onDirty = vi.fn()) {
+function show(onDirty = vi.fn(), headCalls = false) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <LyahTab
+        headCalls={headCalls}
+        head={null}
         creatorId={CREATOR}
         creatorName="Anna"
         timezone="Europe/Paris"
@@ -60,18 +62,31 @@ function show(onDirty = vi.fn()) {
   return onDirty;
 }
 const pick = (name: string): void => {
-  fireEvent.click(screen.getByRole('button', { name }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`, 'u') }));
 };
 
 describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
+  it.each([
+    [true, 'nv-btn--soft'],
+    [false, 'nv-btn--neon'],
+  ])('saves in soft while her head already holds the one neon (%s)', async (headCalls, tone) => {
+    show(vi.fn(), headCalls);
+    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    pick('Comment elle écrit');
+    fireEvent.click(screen.getByRole('switch', { name: /Découper ses messages/u }));
+    const save = screen.getByRole('button', { name: 'Enregistrer une version' });
+    expect(save.className).toContain(tone);
+  });
+
   it('names the group first, and shows the version only where it saves something', async () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Quand elle répond' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
     pick('Comment elle écrit');
     expect(screen.getByRole('heading', { name: /^Comment elle écrit/u })).toBeDefined();
-    // Nothing changed: nothing to save, as every other « Enregistrer ».
-    expect(screen.getByRole('button', { name: 'Enregistrer une version' })).toHaveProperty('disabled', true);
+    // Nothing changed: her version shows, and no button waits for a change.
+    expect(screen.getByText(/^Version /u)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
   });
 
   it('keeps a change when another group is read, says where it waits and leaves its save at hand', async () => {
@@ -87,7 +102,7 @@ describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
     expect(screen.queryByRole('switch', { name: /Découper ses messages/u })).toBeNull();
     expect(screen.getByRole('button', { name: 'Enregistrer une version' })).toHaveProperty('disabled', false);
 
-    pick('Comment elle écrit, pas enregistré');
+    pick('Comment elle écrit.*pas enregistré');
     expect(screen.getByRole<HTMLInputElement>('switch', { name: /Découper ses messages/u }).checked).toBe(
       !before,
     );

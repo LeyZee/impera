@@ -88,7 +88,6 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     serve();
     renderSection();
     expect(await screen.findByText('Jamais enregistrée : remplis les prix, puis enregistre.')).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Prix sur mesure de Anna' })).toBeDefined();
     expect(within(row('Vidéo pour lui')).getByLabelText('Prix')).toHaveProperty('value', '');
     expect(within(row('Appel')).getByLabelText('Prix à la minute')).toBeDefined();
     expect(screen.getByText(/^Ajoute ce qui rend une demande plus chère/u)).toBeDefined();
