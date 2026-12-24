@@ -3874,7 +3874,6 @@ button.nv-tile:focus-visible {
 .nv-ring__value {
   stroke: var(--_c);
   stroke-linecap: round;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--_c) 45%, transparent));
   transition: stroke-dasharray var(--nv-dur-data) var(--nv-ease-out);
 }
 .nv-ring__label {
