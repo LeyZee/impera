@@ -36,12 +36,6 @@ const TONE: Readonly<Record<HelpTone, string>> = {
   off: 'var(--nv-ink-faint)',
 };
 
-const STAR = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path fill="currentColor" d="M12 2.8l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L3 9.4l6.2-.9z" />
-  </svg>
-);
-
 function Box({
   kind,
   title,
@@ -72,37 +66,19 @@ function Box({
 export function Guide({
   guide,
   colour,
-  index = 0,
-  open = false,
 }: {
   guide: HelpGuide;
   /** A CSS colour: the person's, the same for every guide of the page. */
   colour: string;
-  /** Its rank on the page, for the entrance one stagger apart. */
-  index?: number;
-  open?: boolean;
 }): JSX.Element {
   return (
-    <details
-      className="nv-guide"
-      id={`guide-${guide.id}`}
-      style={{ '--_c': colour, '--nv-i': index }}
-      open={open}
-    >
+    <details className="nv-guide" id={`guide-${guide.id}`} style={{ '--_c': colour }}>
       <summary>
         <span className="nv-guide__icon" aria-hidden="true">
           <NavIcon name={guide.icon} />
         </span>
         <span className="nv-guide__head">
-          <span className="nv-guide__title">
-            {french(guide.title)}
-            {guide.essential === true ? (
-              <span className="nv-tag nv-tag--tint nv-guide__key" style={{ '--_c': 'var(--nv-content-6)' }}>
-                {STAR}
-                Essentiel
-              </span>
-            ) : null}
-          </span>
+          <span className="nv-guide__title">{french(guide.title)}</span>
           <span className="nv-guide__sum">{french(guide.summary)}</span>
         </span>
         <span className="nv-guide__time">{guide.minutes}</span>

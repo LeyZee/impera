@@ -5,24 +5,6 @@
   align-items: stretch;
   gap: var(--nv-space-3);
 }
-.scru-text,
-.scru-lead {
-  margin: 0;
-  max-width: 68ch;
-}
-.scru-text {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.scru-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 44px;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
 .scru-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -57,14 +39,4 @@
   .scru-ask > span {
     flex-basis: 100%;
   }
-}
-/* The folds' words start where the text does; under the pointer, the brick's fill runs past them on both sides. */
-.scru-body > .nv-disclosure {
-  margin-inline: calc(-1 * var(--nv-space-3));
-}
-.scru-body > .nv-disclosure > summary {
-  padding-inline: var(--nv-space-3);
-}
-.scru-body > .nv-disclosure > .nv-disclosure__body {
-  padding-inline: var(--nv-space-3);
 }

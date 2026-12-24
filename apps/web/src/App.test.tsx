@@ -648,10 +648,20 @@ describe('App on the screens of a contractor’s file', () => {
 
   it('links a manager’s extension for the copilot alone, in Moi › Sécurité', async () => {
     serveAs(member('manager'));
+    // What a link does is said once his browsers are read.
+    const waiting = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        input.startsWith('/v1/trends/extension-links')
+          ? Promise.resolve(Response.json({ items: [] }))
+          : waiting(input),
+      ),
+    );
     window.history.replaceState(null, '', '/moi/securite');
     render(<App />);
-    expect(await screen.findByText(/tes gestes du copilote comptent alors à ton nom/u)).toBeDefined();
-    expect(screen.queryByText(/relève les posts qui marchent/u)).toBeNull();
+    expect(await screen.findByText('Tes gestes du copilote comptent à ton nom.')).toBeDefined();
+    expect(screen.queryByText(/relève les posts/u)).toBeNull();
     expect(screen.queryByText(/copilote et veille/u)).toBeNull();
   });
 });

@@ -242,9 +242,10 @@ function centeredStart(nav: HTMLElement, active: HTMLElement): number {
   );
   if (centered <= 0 || cut === undefined) return centered;
   const whole = cut.offsetLeft - CHEVRON_ROOM;
-  if (whole <= 0) return 0;
-  const fits = active.offsetLeft + active.offsetWidth <= whole + nav.clientWidth - CHEVRON_ROOM;
-  return Math.min(end, fits ? whole : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
+  // The end chevron only shows while tabs hide behind it: at the very start, the lit one still needs its room.
+  const start = Math.max(0, whole);
+  const fits = active.offsetLeft + active.offsetWidth <= start + nav.clientWidth - CHEVRON_ROOM;
+  return Math.min(end, fits ? start : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
 }
 
 const reducedMotion = (): boolean =>
