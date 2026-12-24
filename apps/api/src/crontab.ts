@@ -49,6 +49,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '15 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_link_hours'] },
   },
+  // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
+  // publishes. No backfill: the next hour reads what is still due.
+  {
+    task: 'connector.read_instagram',
+    match: '25 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_instagram'] },
+  },
   // The agency's percentage of each creator against her part read on the register (CRM-04 lot d3): the same days,
   // half an hour later, the fortnight just over in the agency's zone. No backfill: a missed run waits for the next
   // fortnight, and the event is published once per account and fortnight anyway.

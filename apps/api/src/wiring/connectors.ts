@@ -61,6 +61,8 @@ export function wireConnectors(
     readonly onVaultSyncAsked?: ConnectorsDeps['onVaultSyncAsked'];
     /** Each sync that went through (ADR 0113 § 5), late bound: `media`, wired after, queues the vault's description. */
     readonly onVaultSynced?: ConnectorsDeps['onVaultSynced'];
+    /** Tests only: Instagram's answers. */
+    readonly instagramFetch?: ConnectorsDeps['instagram']['fetch'];
     /** Tests only: the connectors' clock. */
     readonly now?: () => Date;
     /** Tests only: the photo copy's fetch and store (CRM-07 a2b). */
@@ -106,6 +108,11 @@ export function wireConnectors(
       ? { publicBaseUrl: config.AUTH_BASE_URL }
       : { publicBaseUrl: `http://127.0.0.1:${String(config.PORT)}`, loopbackWebhooks: true }),
     // The automatic sales check compares the accounts the pay rules put on the platform's net (CRM-04 b3).
+    // Meta sends back to this fixed page of the dashboard, declared in the agency's Meta application.
+    instagram: {
+      redirectUri: new URL('/retour-instagram', config.WEB_ORIGIN).toString(),
+      fetch: deps.instagramFetch ?? fetch,
+    },
     linkServiceReaderOf:
       linkServiceOrigin === null
         ? null
@@ -181,6 +188,12 @@ export function wireConnectors(
         logger,
         (_payload, context) => module.jobs.readLinkHours(context.logger),
       ),
+      'connector.read_instagram': defineTask(
+        'connector.read_instagram',
+        JOB_PAYLOADS['connector.read_instagram'],
+        logger,
+        (_payload, context) => module.jobs.readInstagram(context.logger),
+      ),
       'connector.copy_avatar': defineTask(
         'connector.copy_avatar',
         JOB_PAYLOADS['connector.copy_avatar'],
@@ -198,6 +211,12 @@ export function wireConnectors(
       module.routes,
       module.salesFeedRoutes({ guard: requireRole('owner'), recentLogin }),
       module.linkServiceRoutes({ guard: requireRole('owner'), recentLogin }),
+      module.instagramRoutes({
+        ownerGuard: requireRole('owner'),
+        creatorGuard: requireRole('creator'),
+        callbackGuard: requireRole('owner', 'creator'),
+        recentLogin,
+      }),
       module.salesFeedTeamRoutes({
         guard: requireRole('owner', 'operator'),
         recentLogin,
