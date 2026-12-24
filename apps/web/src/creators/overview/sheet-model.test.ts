@@ -101,10 +101,10 @@ describe('her fans without an answer', () => {
   it('reads her count, never another creator’s, and nothing while it is not read', () => {
     const page: FanWaitingPage = FanWaitingPageSchema.parse({
       items: [],
-      counts: { unanswered: 6, noAi: 0 },
+      counts: { unanswered: 6, noAi: 0, touched: 0 },
       perCreator: [
-        { creatorId, unanswered: 4, noAi: 0 },
-        { creatorId: '0192f3a0-0000-7000-8000-0000000000a2', unanswered: 2, noAi: 0 },
+        { creatorId, unanswered: 4, noAi: 0, touched: 0 },
+        { creatorId: '0192f3a0-0000-7000-8000-0000000000a2', unanswered: 2, noAi: 0, touched: 0 },
       ],
     });
     const now = new Date('2026-12-12T12:00:00.000Z');

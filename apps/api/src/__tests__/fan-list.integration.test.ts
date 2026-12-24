@@ -1,9 +1,11 @@
 import {
   ConversationIdSchema,
+  ConversationSummarySchema,
   CreatorIdSchema,
   EventIdSchema,
   FanIdSchema,
   FAN_SEARCH_MAX,
+  FAN_WAITING_PER_CREATOR_MAX,
   FanGotoPageSchema,
   FanListPageSchema,
   FanWaitingPageSchema,
@@ -13,6 +15,7 @@ import {
   SalesLineIdSchema,
   ScriptRunIdSchema,
   TeamMemberIdSchema,
+  type ConversationId,
   type CreatorId,
   type FanId,
   type PlatformAccountId,
@@ -358,9 +361,9 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       scripts: { played: 0, bought: 0 },
     });
     expect(by.get('Ève')).toMatchObject({ lastPurchase: null, hold: null, waitingSince: null });
-    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1, touched: 0 });
     // The counts are hers, whatever the filter or the search.
-    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1, touched: 0 });
   });
 
   it('filters those the agent does not answer, and puts the longest wait first', async () => {
@@ -426,9 +429,9 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       ['Élodie', creatorId],
       ['Bruno', creatorId],
     ]);
-    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
-    expect(page.perCreator).toContainEqual({ creatorId, unanswered: 2, noAi: 1 });
-    expect(page.perCreator).toContainEqual({ creatorId: otherCreatorId, unanswered: 0, noAi: 0 });
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1, touched: 0 });
+    expect(page.perCreator).toContainEqual({ creatorId, unanswered: 2, noAi: 1, touched: 0 });
+    expect(page.perCreator).toContainEqual({ creatorId: otherCreatorId, unanswered: 0, noAi: 0, touched: 0 });
     // A manager reads his list only; the other manager none of hers.
     const mine = FanWaitingPageSchema.parse((await waiting('manager')).json());
     expect(mine.perCreator.map((one) => one.creatorId)).toEqual([creatorId]);
@@ -465,5 +468,111 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect((await goto('owner', 'e')).statusCode).toBe(400);
     expect((await goto('owner', 'e'.repeat(FAN_SEARCH_MAX + 1))).statusCode).toBe(400);
     expect((await goto(null, 'elo')).statusCode).toBe(401);
+  });
+
+  it('finds who touched a ready-made phrase and whom nobody answers, an automatic message being no answer', async () => {
+    type Origin = 'hook' | 'welcome' | null;
+    let written = 0;
+    const said = async (conversationId: ConversationId, days: number, inbound: boolean, origin: Origin) => {
+      written += 1;
+      await test.admin.db.insert(schema.messages).values({
+        id: newId(MessageIdSchema),
+        creatorId,
+        platformAccountId: accountId,
+        conversationId,
+        platformMessageId: `msg_touched_${String(written)}`,
+        direction: inbound ? 'inbound' : 'outbound',
+        author: inbound ? 'fan' : 'human',
+        text: 'Un message inventé',
+        origin,
+        platformCreatedAt: new Date(now - days * DAY),
+      });
+    };
+    /** He touched a phrase two days ago; `after` is what came next, by days ago. */
+    const touching = async (
+      name: string,
+      after: readonly { days: number; inbound?: true; origin?: Origin }[] = [],
+      patch: { state?: string; flags?: object } = {},
+    ) => {
+      const ours = after.filter((one) => one.inbound !== true).map((one) => one.days);
+      const his = [2, ...after.filter((one) => one.inbound === true).map((one) => one.days)];
+      const id = await conversation(await fan(`fan_${name}`, name, { flags: patch.flags ?? {} }), {
+        inbound: Math.min(...his),
+        ...(ours.length === 0 ? {} : { outbound: Math.min(...ours) }),
+        state: patch.state ?? 'idle',
+      });
+      await said(id, 2, true, 'hook');
+      for (const one of after) await said(id, one.days, one.inbound === true, one.origin ?? null);
+      return id;
+    };
+    await touching('T_seul');
+    await touching('T_automatique', [{ days: 1.9, origin: 'welcome' }]);
+    // A handoff nobody took: still nobody.
+    await touching('T_passé', [], { state: 'human' });
+    await touching('T_répondu', [{ days: 1.9 }]);
+    await touching('T_écrit', [{ days: 1, inbound: true }]);
+    await touching('T_Lyah', [], { state: 'drafting' });
+    await touching('T_interdit', [], { flags: { doNotContact: true } });
+    const held = await touching('T_tenu', [], { state: 'human' });
+    const [owner] = await test.admin.db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, 'owner@example.test'));
+    await test.admin.db.insert(schema.conversationEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      conversationId: held,
+      seq: 1,
+      type: 'takeover_started',
+      payload: { conversationId: held, userId: owner?.id },
+      actor: `human:${owner?.id ?? ''}`,
+      correlationId: 'test-touched',
+      createdAt: new Date(now - DAY),
+    });
+
+    const nobody = ['T_automatique', 'T_passé', 'T_seul'];
+    const read = async () => {
+      const answer = await server.inject({
+        method: 'GET',
+        url: '/v1/fans/waiting',
+        headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get('owner') },
+      });
+      expect(answer.statusCode, answer.body).toBe(200);
+      return FanWaitingPageSchema.parse(answer.json());
+    };
+    const touchedOf = (page: Awaited<ReturnType<typeof read>>) =>
+      page.items
+        .filter((item) => item.touched)
+        .map((item) => item.displayName)
+        .toSorted((a, b) => a.localeCompare(b, 'fr'));
+    const page = await read();
+    expect(touchedOf(page)).toEqual(nobody);
+    expect(page.counts.touched).toBe(3);
+    // An automatic message after the phrase leaves him waiting; a person's answer does not.
+    const waits = new Map(page.items.map((item) => [item.displayName, item.waitingSince]));
+    expect(waits.get('T_automatique')).toBe(new Date(now - 2 * DAY).toISOString());
+    expect(waits.get('T_répondu') ?? null).toBeNull();
+    // Counted with all those who wait: Élodie, Dan, the three, and those who wait without being of them.
+    expect(page.counts.unanswered).toBe(9);
+
+    // The conversations of a chatter say it too, and his message is said touched.
+    const listed = await server.inject({
+      method: 'GET',
+      url: `/v1/conversations?creatorId=${creatorId}&limit=100`,
+      headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get('owner') },
+    });
+    expect(listed.statusCode, listed.body).toBe(200);
+    const summaries = ConversationSummarySchema.array().parse(listed.json<{ items: unknown }>().items);
+    expect(
+      summaries
+        .filter((one) => one.touched)
+        .map((one) => one.fanDisplayName)
+        .toSorted((a, b) => a.localeCompare(b, 'fr')),
+    ).toEqual(['T_automatique', 'T_passé', 'T_seul', 'T_tenu']);
+
+    // Behind more old waits than a list holds, they are still there.
+    for (let n = 0; n <= FAN_WAITING_PER_CREATOR_MAX; n += 1)
+      await conversation(await fan(`fan_old_${String(n)}`, `Ancien ${String(n)}`), { inbound: 20 });
+    expect(touchedOf(await read())).toEqual(nobody);
   });
 });
