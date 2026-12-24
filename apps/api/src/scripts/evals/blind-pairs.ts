@@ -1,3 +1,4 @@
+import { normaliseWords } from '@impera/contracts';
 import type { BrainInput, LlmGateway } from '@impera/llm';
 import { z } from 'zod';
 
@@ -30,6 +31,24 @@ export interface BlindPair {
   readonly after: readonly string[];
   /** Whether « A » is the new way: drawn for each pair. */
   readonly newIsA: boolean;
+  /** Which answers copy a run of words of the sheet they were written from (`copies`). */
+  readonly copied?: { readonly before: boolean; readonly after: boolean };
+}
+
+/** This many words in a row, the same as in her sheet or her examples: a sentence recited, not a gesture of hers. */
+const COPIED_RUN = 5;
+
+/** Whether an answer recites a sentence of the texts she was given (essai du portrait, 24/12/2026). */
+export function copies(bubbles: readonly string[], given: readonly string[]): boolean {
+  const texts = given.map((text) => ` ${normaliseWords(text).trim()} `);
+  return bubbles.some((bubble) => {
+    const words = normaliseWords(bubble).trim().split(' ');
+    return words.some(
+      (_, at) =>
+        at + COPIED_RUN <= words.length &&
+        texts.some((text) => text.includes(` ${words.slice(at, at + COPIED_RUN).join(' ')} `)),
+    );
+  });
 }
 
 const said = (bubbles: readonly string[]): string => bubbles.join(' / ').replaceAll('\n', ' ');
@@ -48,9 +67,13 @@ export function blindSheet(pairs: readonly BlindPair[]): { readonly sheet: strin
     ].join('\n'),
   );
   return {
-    sheet: `# Quelle réponse sonne le plus vrai ?\n\nCréatrice et fans inventés. « / » sépare deux bulles.\n\n${blocks.join('\n\n')}\n`,
+    sheet: `# Quelle réponse sonne le plus vrai ?\n\nFans et messages inventés. « / » sépare deux bulles.\n\n${blocks.join('\n\n')}\n`,
     key: `${JSON.stringify(
-      pairs.map(({ newIsA }, index) => ({ pair: index + 1, new: newIsA ? 'A' : 'B' })),
+      pairs.map(({ newIsA, copied }, index) => ({
+        pair: index + 1,
+        new: newIsA ? 'A' : 'B',
+        ...(copied !== undefined && { copied }),
+      })),
       null,
       2,
     )}\n`,

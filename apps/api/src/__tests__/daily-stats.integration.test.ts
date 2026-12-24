@@ -215,6 +215,8 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     const days = await test.admin.db.select().from(schema.platformTrackingLinkDays);
     expect(days.length).toBeGreaterThan(0);
     expect(days.every((row) => row.creatorId === nora && row.day >= addDays(today, -30))).toBe(true);
+    // The net, once given, is kept beside the amount (avenant of ADR 0177, 24/12/2026).
+    expect([...links, ...days].every((row) => row.revenueNet !== null)).toBe(true);
 
     const seen = async (userId: string) =>
       (
@@ -229,17 +231,24 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     expect(await seen(users.creator)).toBe(0);
   });
 
-  it('never writes over the place the owner chose for a link', async () => {
+  it('never writes over the place the owner chose for a link, and forgets a net no longer given', async () => {
     await test.admin.db
       .update(schema.platformTrackingLinks)
       .set({ placement: 'instagram' })
       .where(eq(schema.platformTrackingLinks.platformLinkId, 'link_test_insta'));
+    crm.setNetRevenue('absent');
     await run();
+    crm.setNetRevenue('given');
     const [link] = await test.admin.db
-      .select({ placement: schema.platformTrackingLinks.placement })
+      .select({
+        placement: schema.platformTrackingLinks.placement,
+        net: schema.platformTrackingLinks.revenueNet,
+      })
       .from(schema.platformTrackingLinks)
       .where(eq(schema.platformTrackingLinks.platformLinkId, 'link_test_insta'));
     expect(link?.placement).toBe('instagram');
+    // An old net beside a new amount would mislead: the platform's last word holds, « not given » included.
+    expect(link?.net).toBeNull();
   });
 
   it('reads today and yesterday after that, each day written over', async () => {

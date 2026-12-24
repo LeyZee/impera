@@ -6,11 +6,14 @@ import type { ScriptReply } from './script-reply';
 import {
   applyScriptRunEvent,
   branchViewOf,
+  endPastEvening,
   nextScriptStep,
+  onlyThanksLeft,
   openScriptRun,
   paidWaiting,
   reconcileScriptRun,
   stepPriceCheck,
+  withoutUnsentOffer,
   type NextScriptStepInput,
   type PlatformScriptView,
   type ScriptRun,
@@ -49,7 +52,8 @@ export interface ScriptTurnInput extends Omit<NextScriptStepInput, 'latest'> {
   /**
    * He says he just came (ADR 0156 § 6): this message neither answers nor refuses the step waiting. The evening's
    * script is over (ADR 0158 § 42): a run with a paid step waiting ends `stalled` here, and the step he left is never
-   * recalled to him, now or later (passes 1 du 21/11, conversations 2 et 13).
+   * recalled to him, now or later (passes 1 du 21/11, conversations 2 et 13). Once he bought every paid step, only her
+   * thanks are left (`onlyThanksLeft`): they go at this message, and nothing else does.
    */
   readonly heCame?: boolean;
   /**
@@ -97,6 +101,11 @@ export interface ScriptTurn {
   readonly priceMismatch: { readonly scriptRef: string; readonly stepIndex: number } | null;
   /** The staircase's decision on a paid step at this message (ADR 0098, avenant du 27/11/2026), for the copilot. */
   readonly stepPrice?: StepPriceTrace;
+  /**
+   * He took the script to its end at this message: its last step is bought, or her thanks after it go now. A run closed
+   * later, once they went or another day, is no finale of now.
+   */
+  readonly finale?: boolean;
 }
 
 /** A script no longer in her catalogue: its run keeps its state, and nothing of it can go out. */
@@ -196,13 +205,20 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   // Without Reveal's history nothing moves and nothing sells (fail closed).
   if (history === null) return { ...nothing, decision: { kind: 'none', reason: 'no_history' } };
   const listed = stored === null ? undefined : input.catalogue.find((s) => s.scriptRef === stored.scriptRef);
-  if (stored?.status === 'open' && listed === undefined) {
-    return { ...nothing, decision: { kind: 'none', reason: 'no_script' } };
+  const evening = {
+    now,
+    cooldownHours: input.offer.limits.cooldownHours,
+    timeZone: input.offer.timeZone,
+  };
+  let run = stored;
+  if (run?.status === 'open' && listed === undefined) {
+    // Her script may be back within the evening (an import under way): past it, the run ends with that evening.
+    run = endPastEvening(withoutUnsentOffer(run, history), undefined, evening);
+    if (run.status === 'open') return { ...nothing, decision: { kind: 'none', reason: 'no_script' } };
   }
   const storedScript = stored === null ? null : (listed ?? retired(stored.scriptRef));
-  let run = stored;
   if (run !== null && storedScript !== null && run.status === 'open') {
-    run = reconcileScriptRun(run, storedScript, history, now);
+    run = endPastEvening(reconcileScriptRun(run, storedScript, history, now), storedScript, evening);
     // Paused while he is not free (ADR 0103 § 12) or right after he came (ADR 0156 § 6): his message is neither an
     // answer to the step nor a refusal.
     if (input.countsHisMessage && input.availability !== 'no' && input.heCame !== true)
@@ -215,7 +231,7 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
         answersTonight(run, input),
       );
     // Whether a step waits or he just bought one, the evening's script ends when he came (ADR 0156 § 6).
-    if (input.heCame === true) {
+    if (input.heCame === true && !onlyThanksLeft(run, storedScript)) {
       const over = applyScriptRunEvent(run, storedScript, { type: 'session_cooled', at: now });
       if (over.ok) run = over.run;
     }
@@ -233,8 +249,10 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   // After he came, she gives him tenderness, never the step he left (ADR 0158 § 44).
   const decided: ScriptStepDecision =
     input.heCame === true && next.kind === 'end' ? { kind: 'end', status: next.status } : next;
+  const thanks = decided.kind === 'send_step' && latest !== null && onlyThanksLeft(latest.run, latest.script);
+  const mayAct = input.mayAct && (input.heCame !== true || thanks);
   const decision: ScriptStepDecision =
-    !input.mayAct && !noStep(decided) ? { kind: 'none', reason: 'held' } : decided;
+    !mayAct && !noStep(decided) ? { kind: 'none', reason: 'held' } : decided;
 
   let opened: RunChange | null = null;
   let script: PlatformScriptView | null = null;
@@ -295,6 +313,9 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     stored === null || after === null || stamp(stored) === stamp(after)
       ? null
       : { run: after, events: journalOf(stored, after, taken) };
+  const boughtOut =
+    stored?.status === 'open' && run?.status === 'bought_out' && run.endedAt?.getTime() === now.getTime();
+  const finale = boughtOut || (thanks && final.kind === 'send_step');
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
   return {
     decision: final,
@@ -304,5 +325,6 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     opened,
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
+    ...(finale && { finale }),
   };
 }

@@ -121,6 +121,54 @@
   font-weight: 600;
 }
 
+/* « Heure convenue » of a paid cam: the button, then the form in its place, under the line it fills. */
+.cso-time__open {
+  align-self: flex-start;
+}
+/* 16 px before the steps: the gesture is about the hour, not about them. */
+.cso-time__open,
+.cso-time {
+  margin-bottom: var(--nv-space-1);
+}
+.cso-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.cso-time__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--nv-space-2);
+}
+.cso-time__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+  font-weight: 600;
+}
+.cso-time__hint {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+/* Said on the card itself (a paused cam): the same 16 px before the steps. */
+.cso-card > .cso-time__hint {
+  margin-bottom: var(--nv-space-1);
+}
+.cso-time__gestures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+/* The longest date holds on a small phone: it wraps inside the card, never past it. */
+.cso-time__gestures .nv-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--nv-space-8);
+  padding-block: var(--nv-space-1);
+  white-space: normal;
+}
+
 .cso-price {
   margin: 0;
   font-size: var(--nv-text-title);

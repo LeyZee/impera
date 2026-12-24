@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 
 import { BRIEF, fakeGateway } from '../../../__tests__/support/llm';
-import { blindSheet, BlindSituationsSchema, withOneReading } from '../blind-pairs';
+import { blindSheet, BlindSituationsSchema, copies, withOneReading } from '../blind-pairs';
 
 const situation = { title: 'Soirée', history: [], inbound: 'je mate un film' };
 
@@ -27,6 +27,17 @@ describe('blind pairs', () => {
       { pair: 1, new: 'A' },
       { pair: 2, new: 'B' },
     ]);
+  });
+
+  it('sees an answer that recites the sheet, not one that only shares a few words', () => {
+    const given = ['Elle dit : « ta plante a entendu tes plans pour ce soir »'];
+    expect(copies(['Ta plante a entendu tes plans 😏'], given)).toBe(true);
+    expect(copies(['ta plante boude'], given)).toBe(false);
+    expect(copies(['ok'], given)).toBe(false);
+    const { key } = blindSheet([
+      { situation, before: ['a'], after: ['b'], newIsA: true, copied: { before: false, after: true } },
+    ]);
+    expect(JSON.parse(key)).toEqual([{ pair: 1, new: 'A', copied: { before: false, after: true } }]);
   });
 
   it('pays one reading for both answers', async () => {
