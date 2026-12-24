@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { DecisionStack } from './DecisionStack';
+import { useHerArrival } from './arrival/api';
 import { Fold } from './day/Fold';
 import { HerMoney } from './day/HerMoney';
 import { TodoList } from './day/TodoList';
@@ -180,6 +181,7 @@ function Todo({
   const read = useAgenda(monday, sunday);
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
+  const welcome = useHerArrival().data;
   if (agenda === undefined && !read.isError)
     return (
       <Skeleton label="Chargement de ta journée…">
@@ -190,6 +192,7 @@ function Todo({
     due,
     plan: agenda === undefined ? null : planOf(agenda, agenda.today),
     proposals: agenda?.suggestions.length ?? 0,
+    arrival: welcome?.messages.filter((one) => !one.read).length ?? 0,
     today,
     minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
   });

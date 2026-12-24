@@ -13,7 +13,8 @@ import { dueOf, type ToShoot } from '@/screens/content/model';
 export type TodoGo =
   | { readonly to: 'content'; readonly request: string | null }
   | { readonly to: 'script'; readonly drop: string }
-  | { readonly to: 'week'; readonly proposals: boolean };
+  | { readonly to: 'week'; readonly proposals: boolean }
+  | { readonly to: 'arrival' };
 
 export interface TodoLine {
   readonly key: string;
@@ -42,6 +43,7 @@ export function todoOf({
   due,
   plan,
   proposals,
+  arrival = 0,
   today,
   minute,
 }: {
@@ -51,6 +53,8 @@ export function todoOf({
   plan: DayPlan | null;
   /** The agency's proposals of the week. */
   proposals: number;
+  /** The messages of her welcome she has not reread. */
+  arrival?: number;
   today: string;
   /** Her clock, in minutes from midnight. */
   minute: number;
@@ -127,6 +131,19 @@ export function todoOf({
             task: null,
           },
         ];
-  const all = [...sends, ...timed, ...tasks, ...proposed];
+  const reread: TodoLine[] =
+    arrival === 0
+      ? []
+      : [
+          {
+            key: 'arrival',
+            title: arrival > 1 ? 'Relis tes premiers messages' : 'Relis un de tes premiers messages',
+            detail: 'Chaque nouveau fan les reçoit',
+            late: false,
+            go: { to: 'arrival' },
+            task: null,
+          },
+        ];
+  const all = [...sends, ...timed, ...tasks, ...proposed, ...reread];
   return [...all.filter((line) => line.late), ...all.filter((line) => !line.late)];
 }

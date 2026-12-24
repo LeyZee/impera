@@ -125,6 +125,12 @@ function Way({ go, children }: { go: TodoGo; children: ReactNode }): JSX.Element
           {children}
         </Link>
       );
+    case 'arrival':
+      return (
+        <Link to="/aujourdhui/premiers-messages" className={className}>
+          {children}
+        </Link>
+      );
     case 'week':
       return (
         <Link to="/semaine" {...(go.proposals ? { search: { vue: 'semaine' } } : {})} className={className}>

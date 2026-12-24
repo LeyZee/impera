@@ -83,11 +83,14 @@ const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 export function DropSheet({
   category,
   request,
+  said: begun = '',
   onClose,
   onDropped,
 }: {
   category: DropCategory;
   request: ContentRequest | null;
+  /** Her sentence begun for her: what this content is for, where she comes from. */
+  said?: string;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
@@ -99,7 +102,7 @@ export function DropSheet({
   // Where each row stood at the last paint, so a row that changes place slides there instead of jumping.
   const tops = useRef(new Map<string, number>());
   const [chosen, setChosen] = useState<readonly Chosen[]>([]);
-  const [sentence, setSentence] = useState('');
+  const [sentence, setSentence] = useState(begun);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // The drop's id is drawn once: a tap replayed after a cut answers the same drop.

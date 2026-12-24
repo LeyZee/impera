@@ -83,6 +83,7 @@ export function ContentPage({
   onOpenStock,
   asked: askedId = null,
   tile = null,
+  said,
   onAsked,
 }: {
   /** Her script, card by card (SC-02 lot b2). */
@@ -93,6 +94,8 @@ export function ContentPage({
   asked?: string | null;
   /** A tile to open the sheet on, from her coffre's or her day's « Déposer » (`?depot=`, recette MOD-06). */
   tile?: DropCategory | null;
+  /** Her sentence begun on that tile (`?pour=`): what the content is for. */
+  said?: string;
   /** The sheet opened on it: the address forgets it, so that « retour » does not open it again. */
   onAsked?: () => void;
 }): JSX.Element {
@@ -313,6 +316,7 @@ export function ContentPage({
         <DropSheet
           category={opened.category}
           request={opened.request}
+          {...(said === undefined || opened.category !== tile ? {} : { said })}
           onClose={closeSheet}
           onDropped={(drop, files) => {
             closeSheet();

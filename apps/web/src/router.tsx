@@ -107,6 +107,7 @@ import { RevealPage } from './screens/team/RevealPage';
 import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
+import { HerArrivalPage } from './screens/today/arrival/HerArrivalPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
 import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
@@ -556,6 +557,16 @@ const trackingAlerts = createRoute({
   },
 });
 
+/** « Tes premiers messages », hers, opened from Aujourd'hui (Charles, 24/12): any other account goes home. */
+const herArrival = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/premiers-messages',
+  beforeLoad: ({ context }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (context.user.role !== 'creator') throw redirect({ to: '/aujourdhui', replace: true });
+  },
+  component: HerArrivalPage,
+});
 const today = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui',
@@ -683,18 +694,19 @@ const content = createRoute({
   // the coffre's and her day's, on a tile of hers (recette MOD-06).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { readonly demande?: string; readonly depot?: DropCategory } => {
-    const { demande, depot } = search;
+  ): { readonly demande?: string; readonly depot?: DropCategory; readonly pour?: 'bienvenue' } => {
+    const { demande, depot, pour } = search;
     const tile = DROP_TILES.find((category) => category === depot);
     return {
       ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
       ...(tile === undefined ? {} : { depot: tile }),
+      ...(pour === 'bienvenue' ? { pour } : {}),
     };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande, depot } = content.useSearch();
+    const { demande, depot, pour } = content.useSearch();
     return (
       <>
         <ContentPage
@@ -702,6 +714,7 @@ const content = createRoute({
           onOpenStock={() => void navigate({ to: '/contenu/coffre' })}
           asked={demande ?? null}
           tile={depot ?? null}
+          {...(pour === undefined ? {} : { said: 'Pour mon message de bienvenue' })}
           onAsked={() => void navigate({ to: '/contenu', replace: true })}
         />
         <CreatorRewardRevealGate user={user} />
@@ -1678,6 +1691,7 @@ const routeTree = rootRoute.addChildren([
   fansList,
   fansOld,
   today,
+  herArrival,
   agenda,
   agendaMoved,
   sales,

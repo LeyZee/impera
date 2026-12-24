@@ -149,3 +149,24 @@ export const FanArrivalSchema = z.strictObject({
   slots: z.array(ArrivalSlotViewSchema),
 });
 export type FanArrival = z.infer<typeof FanArrivalSchema>;
+
+/** One message of her welcome as she rereads it: the latest version, pasted or about to be. */
+export const HerArrivalMessageSchema = z.strictObject({
+  id: z.uuid(),
+  slot: ArrivalSlotSchema,
+  text: z.string().min(1),
+  media: ArrivalMediaSchema,
+  mediaSeconds: z.number().int().positive().nullable(),
+  delaySeconds: z.number().int().nonnegative().nullable(),
+  /** She said she reread this very version. */
+  read: z.boolean(),
+});
+export type HerArrivalMessage = z.infer<typeof HerArrivalMessageSchema>;
+
+/** `GET /v1/creator-space/arrival` (her): what each new subscriber receives in her name, never a figure. */
+export const HerArrivalSchema = z.strictObject({ messages: z.array(HerArrivalMessageSchema) });
+export type HerArrival = z.infer<typeof HerArrivalSchema>;
+
+/** `POST /v1/creator-space/arrival/read` → 200 `HerArrival`: the versions she had before her eyes. */
+export const ReadArrivalBodySchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(3) });
+export type ReadArrivalBody = z.infer<typeof ReadArrivalBodySchema>;
