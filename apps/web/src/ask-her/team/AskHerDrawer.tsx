@@ -9,9 +9,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { KeepIt } from '../KeepIt';
-import { askHer, readTeamAgain, useTeamQuestions, withdrawQuestion } from '../api';
+import { askHer, readTeamAgain, tellSaid, useTeamQuestions, withdrawQuestion } from '../api';
 import { asQuestion, findHer, saidFacts, sheetGroups, type Fact, type FactGroup } from '../facts';
-import { agoWords, failureWords, momentWords, ofName } from '../words';
+import { agoWords, failureWords, momentWords, ofName, whenRead } from '../words';
 
 import { CopyWords } from './CopyWords';
 import { FactLine } from './FactLine';
@@ -41,16 +41,20 @@ export function AskHerDrawer({
   creatorName,
   conversationId,
   lastFanLine = null,
+  opened = null,
   onClose,
 }: {
   creatorId: CreatorId;
   creatorName: string;
-  conversationId: ConversationId;
+  /** `null` from « Aujourd'hui »: no fan in particular. */
+  conversationId: ConversationId | null;
   /** What the fan wrote last, when he asks something: searched in one touch. */
   lastFanLine?: string | null;
+  /** The question it opens on. */
+  opened?: string | null;
   onClose: () => void;
 }): JSX.Element {
-  const [view, setView] = useState<View>(HOME);
+  const [view, setView] = useState<View>(opened === null ? HOME : { at: 'question', id: opened });
   const [query, setQuery] = useState('');
   const sheet = useChatterPersona(creatorId);
   const limits = useCreatorLimits(creatorId);
@@ -78,7 +82,7 @@ export function AskHerDrawer({
             <Icon name="back" />
           </button>
         ) : null}
-        <h2 ref={heading} tabIndex={-1}>
+        <h2 ref={heading} tabIndex={-1} className="nv-h2">
           {title}
         </h2>
         <button type="button" className="nv-iconbtn ah-quiet" aria-label="Fermer" onClick={onClose}>
@@ -139,9 +143,11 @@ export function AskHerDrawer({
         creatorName={creatorName}
         question={chosen}
         phrases={waitingPhrases}
+        alone={conversationId === null}
         onWithdrawn={() => {
           setView(HOME);
         }}
+        onRead={onClose}
       />,
     );
 
@@ -158,6 +164,7 @@ export function AskHerDrawer({
       questions={questions}
       here={read.data.stories.map((story) => story.questionId)}
       open={open}
+      alone={conversationId === null}
       phrases={waitingPhrases}
       lastFanLine={lastFanLine}
       onAsk={(text, sheetSays) => {
@@ -183,6 +190,7 @@ function Home({
   questions,
   here,
   open,
+  alone,
   phrases,
   lastFanLine,
   onAsk,
@@ -198,6 +206,8 @@ function Home({
   /** The questions asked for this fan. */
   here: readonly string[];
   open: boolean;
+  /** Without a conversation beside it. */
+  alone: boolean;
   phrases: readonly string[];
   lastFanLine: string | null;
   onAsk: (text: string, sheetSays: string | null) => void;
@@ -205,6 +215,14 @@ function Home({
 }): JSX.Element {
   const field = useRef<HTMLInputElement>(null);
   const now = useNow();
+  // In a window of its own, the search is what he came for; the window has taken the focus by then.
+  useEffect(() => {
+    if (!alone) return;
+    const frame = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [alone]);
   const asked = questions.filter((one) => here.includes(one.id));
   const said = saidFacts(questions);
   return (
@@ -244,6 +262,7 @@ function Home({
           groups={groups}
           questions={questions}
           open={open}
+          alone={alone}
           phrases={phrases}
           now={now}
           onAsk={onAsk}
@@ -252,7 +271,7 @@ function Home({
         <>
           {lastFanLine?.includes('?') !== true ? null : (
             <section>
-              <h3>Il vient de demander</h3>
+              <h3 className="nv-h3">Il vient de demander</h3>
               <button
                 type="button"
                 className="ah-now"
@@ -267,7 +286,7 @@ function Home({
           )}
           {asked.length === 0 ? null : (
             <section>
-              <h3>Pour ce fan</h3>
+              <h3 className="nv-h3">Pour ce fan</h3>
               {asked.map((one) => (
                 <button
                   key={one.id}
@@ -301,7 +320,7 @@ function Home({
             </p>
           ) : (
             <section>
-              <h3>Ce qu’on sait {ofName(creatorName)}</h3>
+              <h3 className="nv-h3">Ce qu’on sait {ofName(creatorName)}</h3>
               {sheetDown ? <p className="ah-muted">Sa fiche ne s’ouvre pas pour l’instant.</p> : null}
               {groups.map((group, index) => (
                 <Group key={group.key} group={group} open={index === 0 && group.key === 'limits'} />
@@ -332,9 +351,7 @@ function Group({ group, open }: { group: FactGroup; open: boolean }): JSX.Elemen
             <dt>{fact.label}</dt>
             <dd>
               {fact.value}
-              {fact.said?.audience === 'team' ? (
-                <small data-tone="keep">Pour l’équipe, ne le dis pas au fan</small>
-              ) : null}
+              {fact.said?.audience === 'team' ? <small>Pour l’équipe, ne le dis pas au fan</small> : null}
             </dd>
           </div>
         ))}
@@ -350,6 +367,7 @@ function Results({
   groups,
   questions,
   open,
+  alone,
   phrases,
   now,
   onAsk,
@@ -360,6 +378,7 @@ function Results({
   groups: readonly FactGroup[];
   questions: readonly TeamQuestion[];
   open: boolean;
+  alone: boolean;
   phrases: readonly string[];
   now: Date;
   onAsk: (text: string, sheetSays: string | null) => void;
@@ -392,7 +411,11 @@ function Results({
         onAsk(text, sheetSays === null ? null : lineOf(sheetSays));
       }}
     >
-      {found.kind === 'waiting' ? 'Le demander aussi pour ce fan' : `Poser la question à ${creatorName}`}
+      {found.kind === 'waiting'
+        ? alone
+          ? 'Me prévenir aussi'
+          : 'Le demander aussi pour ce fan'
+        : `Poser la question à ${creatorName}`}
     </button>
   ) : (
     <p className="ah-muted">
@@ -404,7 +427,7 @@ function Results({
     return (
       <>
         <section role="status">
-          <h3>
+          <h3 className="nv-h3">
             {question.mine ? 'Tu l’as déjà demandé' : `${question.askedBy ?? 'L’agence'} l’a déjà demandé`}
           </h3>
           <p>« {question.question} »</p>
@@ -420,7 +443,7 @@ function Results({
       <section role="status">
         {facts.length === 0 ? (
           <>
-            <h3>On ne le sait pas encore</h3>
+            <h3 className="nv-h3">On ne le sait pas encore</h3>
             <p className="ah-muted">Rien là-dessus dans sa fiche ni dans ses réponses.</p>
           </>
         ) : (
@@ -438,26 +461,18 @@ function Results({
         )}
       </section>
       <section>
-        {facts.length === 0 ? null : <h3>Ce n’est pas ça ?</h3>}
+        {facts.length === 0 ? null : <h3 className="nv-h3">Ce n’est pas ça ?</h3>}
         {ask}
       </section>
     </>
   );
 }
 
-/** « Lina la reçoit à 19 h », or where it waits for her when she has chosen no moment. */
-const whenRead = (creatorName: string, readAt: string | null, now: Date): string =>
-  readAt === null
-    ? `${creatorName} la trouvera en ouvrant Impera`
-    : Date.parse(readAt) <= now.getTime()
-      ? `${creatorName} l’a reçue`
-      : `${creatorName} la reçoit ${momentWords(readAt, now, readerZone())}`;
-
 function Meanwhile({ phrases }: { phrases: readonly string[] }): JSX.Element | null {
   if (phrases.length === 0) return null;
   return (
     <section>
-      <h3>En attendant, dis-lui</h3>
+      <h3 className="nv-h3">En attendant, dis-lui</h3>
       {phrases.map((phrase) => (
         <CopyWords key={phrase} text={phrase} />
       ))}
@@ -476,7 +491,7 @@ function AskForm({
 }: {
   creatorId: CreatorId;
   creatorName: string;
-  conversationId: ConversationId;
+  conversationId: ConversationId | null;
   text: string;
   sheetSays: string | null;
   nextReadAt: string | null;
@@ -546,7 +561,7 @@ function AskForm({
                 Elle la reçoit <b>{momentWords(nextReadAt, now, readerZone())}</b>.
               </>
             )}{' '}
-            Le pseudo du fan n’y est pas.
+            {conversationId === null ? 'Elle ne voit pas qui demande.' : 'Le pseudo du fan n’y est pas.'}
           </p>
         ) : (
           <p className="ah-failed" role="alert">
@@ -566,38 +581,76 @@ function QuestionView({
   creatorName,
   question,
   phrases,
+  alone,
   onWithdrawn,
+  onRead,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   question: TeamQuestion;
   phrases: readonly string[];
+  alone: boolean;
   onWithdrawn: () => void;
+  onRead: () => void;
 }): JSX.Element {
   const client = useQueryClient();
   const now = useNow();
   const [failed, setFailed] = useState<string | null>(null);
+  // Asked for no fan: read here, it leaves « Tes demandes ». In a conversation, the answer's own block says so.
+  const read = alone ? (
+    <footer className="ah__foot">
+      {failed === null ? null : (
+        <p className="ah-failed" role="alert">
+          {failed}
+        </p>
+      )}
+      <button
+        type="button"
+        className="nv-btn nv-btn--soft ah-wide"
+        onClick={() => {
+          void tellSaid(creatorId, question.id, null).then(async (outcome) => {
+            // Asked for a fan, or by somebody else: he has no line of his own to close.
+            const nothing = outcome.kind === 'refused' && outcome.code === 'creator_question_not_found';
+            if (outcome.kind !== 'ok' && !nothing) {
+              setFailed(failureWords(outcome));
+              return;
+            }
+            await readTeamAgain(client);
+            onRead();
+          });
+        }}
+      >
+        J’ai lu
+      </button>
+    </footer>
+  ) : null;
   if (question.state === 'answered')
     return (
-      <div className="ah__body">
-        <section>
-          <p className="ah-muted">{question.question}</p>
-          <p className="ah-big">{question.answer}</p>
-          {question.audience === 'team' ? <KeepIt /> : null}
-        </section>
-        <p className="ah-muted">Gardé avec sa fiche. Personne ne le lui redemandera.</p>
-      </div>
+      <>
+        <div className="ah__body">
+          <section>
+            <p className="ah-muted">{question.question}</p>
+            <p className="ah-big">{question.answer}</p>
+            {question.audience === 'team' ? <KeepIt /> : null}
+          </section>
+          <p className="ah-muted">Gardé avec sa fiche. Personne ne le lui redemandera.</p>
+        </div>
+        {read}
+      </>
     );
   if (question.state === 'refused')
     return (
-      <div className="ah__body">
-        <section>
-          <p className="ah-big">{question.question}</p>
-          <p className="ah-muted">
-            Elle préfère ne pas répondre. On ne le lui redemande pas, change de sujet avec lui.
-          </p>
-        </section>
-      </div>
+      <>
+        <div className="ah__body">
+          <section>
+            <p className="ah-big">{question.question}</p>
+            <p className="ah-muted">
+              Elle préfère ne pas répondre. On ne le lui redemande pas, change de sujet avec lui.
+            </p>
+          </section>
+        </div>
+        {read}
+      </>
     );
   return (
     <>
@@ -605,7 +658,10 @@ function QuestionView({
         <section>
           <p className="ah-big">{question.question}</p>
           <p className="ah-muted">
-            {whenRead(creatorName, question.readAt, now)}. Sa réponse s’affiche ici, dans la conversation.
+            {whenRead(creatorName, question.readAt, now)}.{' '}
+            {alone
+              ? 'Sa réponse s’affichera dans ton Aujourd’hui.'
+              : 'Sa réponse s’affiche ici, dans la conversation.'}
           </p>
           {question.mine ? null : (
             <p className="ah-muted">
@@ -614,10 +670,12 @@ function QuestionView({
           )}
         </section>
         <Meanwhile phrases={phrases} />
-        <section>
-          <h3>Si tu as fini ton shift</h3>
-          <p className="ah-muted">Celui qui reprend le fan reçoit sa réponse avec toute l’histoire.</p>
-        </section>
+        {alone ? null : (
+          <section>
+            <h3 className="nv-h3">Si tu as fini ton shift</h3>
+            <p className="ah-muted">Celui qui reprend le fan reçoit sa réponse avec toute l’histoire.</p>
+          </section>
+        )}
       </div>
       {question.mine ? (
         <footer className="ah__foot">

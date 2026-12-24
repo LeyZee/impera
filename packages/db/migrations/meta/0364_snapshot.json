@@ -4652,6 +4652,12 @@
       "name": "creator_question_asks",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
         "question_id": {
           "name": "question_id",
           "type": "uuid",
@@ -4662,7 +4668,7 @@
           "name": "conversation_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "creator_id": {
           "name": "creator_id",
@@ -4703,6 +4709,50 @@
         }
       },
       "indexes": {
+        "creator_question_asks_fan_unique": {
+          "name": "creator_question_asks_fan_unique",
+          "columns": [
+            {
+              "expression": "question_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "conversation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"creator_question_asks\".\"conversation_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "creator_question_asks_everybody_unique": {
+          "name": "creator_question_asks_everybody_unique",
+          "columns": [
+            {
+              "expression": "question_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asked_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"creator_question_asks\".\"conversation_id\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "creator_question_asks_creator_idx": {
           "name": "creator_question_asks_creator_idx",
           "columns": [
@@ -4772,12 +4822,7 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "creator_question_asks_question_id_conversation_id_pk": {
-          "name": "creator_question_asks_question_id_conversation_id_pk",
-          "columns": ["question_id", "conversation_id"]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
         "hers_read": {

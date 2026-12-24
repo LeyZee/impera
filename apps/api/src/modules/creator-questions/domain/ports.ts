@@ -4,6 +4,7 @@ import type {
   AskQuestionBody,
   CreatorId,
   HerQuestions,
+  MyQuestions,
   NotificationOutcome,
   NotificationRequest,
   QuestionSettings,
@@ -32,7 +33,20 @@ export interface TeamQuestionStore {
   /** Written once by subject: asked already, it is joined for this fan and answered as it stands. */
   ask(creatorId: CreatorId, userId: string, body: AskQuestionBody, now: Date): Promise<TeamQuestion>;
   withdraw(creatorId: CreatorId, userId: string, id: string, now: Date): Promise<void>;
-  said(creatorId: CreatorId, userId: string, id: string, conversationId: string, now: Date): Promise<void>;
+  said(
+    creatorId: CreatorId,
+    userId: string,
+    id: string,
+    conversationId: string | null,
+    now: Date,
+  ): Promise<void>;
+  /** What he asked of one creator and nobody closed; `reads`: her conversations are open to him now. */
+  mine(
+    creatorId: CreatorId,
+    userId: string,
+    reads: boolean,
+    now: Date,
+  ): Promise<MyQuestions['creators'][number]>;
   used(creatorId: CreatorId, userId: string, id: string, useId: string): Promise<void>;
 }
 

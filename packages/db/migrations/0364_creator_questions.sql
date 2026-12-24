@@ -1,15 +1,15 @@
 -- « Demander à la modèle » (Charles, 24/12, ADR 0207): additive. What her team asks her once per subject, the fans it
 -- was asked for, each use of an answer, the owner's settings and her moments. Nothing is ever deleted.
 CREATE TABLE "creator_question_asks" (
+	"id" uuid PRIMARY KEY NOT NULL,
 	"question_id" uuid NOT NULL,
-	"conversation_id" uuid NOT NULL,
+	"conversation_id" uuid,
 	"creator_id" uuid NOT NULL,
 	"asked_by" text NOT NULL,
 	"asked_by_name" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"said_at" timestamp with time zone,
 	"said_by" text,
-	CONSTRAINT "creator_question_asks_question_id_conversation_id_pk" PRIMARY KEY("question_id","conversation_id"),
 	CONSTRAINT "creator_question_asks_said_check" CHECK (("creator_question_asks"."said_at" is null) = ("creator_question_asks"."said_by" is null))
 );
 --> statement-breakpoint
@@ -89,6 +89,8 @@ ALTER TABLE "creator_question_uses" ADD CONSTRAINT "creator_question_uses_used_b
 ALTER TABLE "creator_questions" ADD CONSTRAINT "creator_questions_creator_id_creators_id_fk" FOREIGN KEY ("creator_id") REFERENCES "public"."creators"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "creator_questions" ADD CONSTRAINT "creator_questions_asked_by_user_id_fk" FOREIGN KEY ("asked_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "creator_questions" ADD CONSTRAINT "creator_questions_answered_by_user_id_fk" FOREIGN KEY ("answered_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "creator_question_asks_fan_unique" ON "creator_question_asks" USING btree ("question_id","conversation_id") WHERE "creator_question_asks"."conversation_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "creator_question_asks_everybody_unique" ON "creator_question_asks" USING btree ("question_id","asked_by") WHERE "creator_question_asks"."conversation_id" is null;--> statement-breakpoint
 CREATE INDEX "creator_question_asks_creator_idx" ON "creator_question_asks" USING btree ("creator_id","conversation_id");--> statement-breakpoint
 CREATE INDEX "creator_question_uses_creator_idx" ON "creator_question_uses" USING btree ("creator_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "creator_questions_subject_live_unique" ON "creator_questions" USING btree ("creator_id","subject") WHERE "creator_questions"."state" in ('waiting', 'answered', 'refused');--> statement-breakpoint

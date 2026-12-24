@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   ConversationIdSchema,
   questionSubject,
   underClosed,
   type CreatorId,
+  type MyQuestion,
   type QuestionStory,
   type TeamQuestion,
 } from '@impera/contracts';
@@ -130,7 +133,13 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
         const unsaid = await tx
           .select({ questionId: asks.questionId, conversationId: asks.conversationId })
           .from(asks)
-          .where(and(eq(asks.creatorId, creatorId), sql`${asks.saidAt} is null`));
+          .where(
+            and(
+              eq(asks.creatorId, creatorId),
+              sql`${asks.saidAt} is null`,
+              sql`${asks.conversationId} is not null`,
+            ),
+          );
         const full =
           rules.dailyMax !== null &&
           settledToday(rows, rules.her, now) + rows.filter((row) => row.state === 'waiting').length >=
@@ -160,16 +169,18 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
       return withTenantMember(db, creatorId, userId, async (tx) => {
         const rules = await rulesOf(tx, creatorId);
         if (rules.dailyMax === null) throw new QuestionsNotOpen();
-        const [conversation] = await tx
-          .select({ id: schema.conversations.id })
-          .from(schema.conversations)
-          .where(
-            and(
-              eq(schema.conversations.id, body.conversationId),
-              eq(schema.conversations.creatorId, creatorId),
-            ),
-          );
-        if (conversation === undefined) throw new QuestionNotFound();
+        if (body.conversationId !== null) {
+          const [conversation] = await tx
+            .select({ id: schema.conversations.id })
+            .from(schema.conversations)
+            .where(
+              and(
+                eq(schema.conversations.id, body.conversationId),
+                eq(schema.conversations.creatorId, creatorId),
+              ),
+            );
+          if (conversation === undefined) throw new QuestionNotFound();
+        }
         const subject = questionSubject(body.question);
         await endPastWeek(tx, creatorId, subject, now);
         const before = await liveRows(tx, creatorId, now);
@@ -200,6 +211,7 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
           await tx
             .insert(asks)
             .values({
+              id: randomUUID(),
               questionId: asked.id,
               conversationId: body.conversationId,
               creatorId,
@@ -213,6 +225,65 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
         );
         if (view === undefined) throw new QuestionMoved();
         return view;
+      });
+    },
+
+    mine: async (creatorId, userId, reads, now) => {
+      const isAway = await away(creatorId, now);
+      return withTenantMember(db, creatorId, userId, async (tx) => {
+        const [creator] = await tx
+          .select({ name: schema.creators.displayName })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, creatorId));
+        const live = await liveRows(tx, creatorId, now);
+        const views = new Map(
+          teamViews(live, await rulesOf(tx, creatorId), isAway, userId, now).map((view) => [view.id, view]),
+        );
+        const rows = await tx
+          .select({
+            questionId: asks.questionId,
+            askedAt: asks.createdAt,
+            conversationId: asks.conversationId,
+            fanName: schema.fans.displayName,
+          })
+          .from(asks)
+          .leftJoin(schema.conversations, eq(schema.conversations.id, asks.conversationId))
+          .leftJoin(schema.fans, eq(schema.fans.id, schema.conversations.fanId))
+          .where(and(eq(asks.creatorId, creatorId), eq(asks.askedBy, userId), sql`${asks.saidAt} is null`))
+          .orderBy(asks.createdAt);
+        const lines = rows.flatMap((row): MyQuestion[] => {
+          const view = views.get(row.questionId);
+          if (view === undefined || (!reads && view.state !== 'waiting')) return [];
+          return [
+            {
+              id: view.id,
+              question: view.question,
+              state: view.state,
+              answer: view.answer,
+              audience: view.audience,
+              askedAt: row.askedAt.toISOString(),
+              answeredAt: view.answeredAt,
+              readAt: view.readAt,
+              fan:
+                !reads || row.conversationId === null
+                  ? null
+                  : {
+                      conversationId: ConversationIdSchema.parse(row.conversationId),
+                      name: row.fanName ?? 'Un fan',
+                    },
+            },
+          ];
+        });
+        // What arrived first, the latest on top; then what waits, in the order he asked.
+        const arrived = lines
+          .filter((line) => line.state !== 'waiting')
+          .sort((a, b) => (b.answeredAt ?? '').localeCompare(a.answeredAt ?? ''));
+        return {
+          creatorId,
+          creatorName: creator?.name ?? '',
+          reads,
+          questions: [...arrived, ...lines.filter((line) => line.state === 'waiting')],
+        };
       });
     },
 
@@ -242,7 +313,10 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
       withTenantMember(db, creatorId, userId, async (tx) => {
         const where = and(
           eq(asks.questionId, id),
-          eq(asks.conversationId, conversationId),
+          // Asked for no fan in particular: his own line, that nobody else closes.
+          conversationId === null
+            ? and(sql`${asks.conversationId} is null`, eq(asks.askedBy, userId))
+            : eq(asks.conversationId, conversationId),
           eq(asks.creatorId, creatorId),
         );
         const [row] = await tx.select({ saidAt: asks.saidAt }).from(asks).where(where);

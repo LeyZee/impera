@@ -39,7 +39,14 @@ L'agence est prévenue une fois, après un délai saisi par le propriétaire. Il
 
 Chaque question garde pour quel fan, par qui et quand elle a été posée. Celui qui tient le fan au moment de la réponse lit l'histoire : la question, qui, quand, les derniers mots du fan avant, et ce qu'on lui a dit depuis. Tout est relu dans la conversation, rien n'est résumé ni supposé.
 
-### 7. Ce que chacun voit
+### 7. « Demander » à portée de main, et ses demandes
+
+(« OK maquette accès, code-la », Charles, 24/12, 20 h 21.) « Demander » est dans la conversation, dans le copilote, et sur l'« Aujourd'hui » du chatteur, où il retrouve ce qu'il a demandé : ce qui est arrivé d'abord, jamais plié, puis ce qui attend.
+
+- Une demande faite depuis « Aujourd'hui » n'est liée à aucun fan (`conversation_id` vide) ; elle n'est pas comptée comme un fan, et chaque chatteur ferme la sienne.
+- Hors de son shift, il lit seulement que sa question attend : ni le fan, ni la réponse.
+
+### 8. Ce que chacun voit
 
 - L'équipe qui lit sa fiche chatteur lit les questions et les réponses, sous les mêmes conditions de shift.
 - Elle ne lit ni le nom du chatteur, ni le fan, ni un montant : seulement combien de fans.

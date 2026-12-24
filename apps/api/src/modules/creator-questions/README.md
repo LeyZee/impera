@@ -12,7 +12,8 @@ savoir, ou ferme le sujet.
 - `infra/db/` : une porte par lecteur. `team-store` (`withTenantMember`), `her-store` (`withCreatorAccount`),
   `agency-store` (le propriétaire, un manager de sa liste en lecture, et la tâche par `withTenantJob`).
 - `infra/http/` : `/v1/creators/:creatorId/questions` (l'équipe), `/v1/creator-space/questions` (elle),
-  `/v1/creator-questions/agency` (l'agence).
+  `/v1/creator-questions/agency` (l'agence), `/v1/creator-questions/mine` (ce qu'un chatteur a demandé, pour son
+  « Aujourd'hui »).
 
 La recherche (`searchHer`), le sujet d'une question (`questionSubject`) et ce qu'un sujet fermé couvre (`underClosed`) sont dans `packages/contracts` : l'écran et le
 serveur lisent pareil, sans IA. Le maximum par jour et le délai avant alerte sont saisis par le propriétaire : tant que le

@@ -17,6 +17,7 @@ import { firstFanOf } from './to-talk/view';
 import './today.css';
 
 import { urgencies } from '@/agent/queue';
+import { MyAsksCards } from '@/ask-her/team/MyAsksCard';
 import { MyReportsFold, useMyReports, type MyReports } from '@/reports/MyReports';
 import { ReportPanel } from '@/reports/ReportPanel';
 import { reportOf } from '@/reports/model';
@@ -175,6 +176,7 @@ function Day({
           now={now}
           onReport={onReport}
         />
+        <MyAsksCards shiftCreatorId={open?.creatorId ?? null} enabled={away === null && inTeam} />
         {away === null ? (
           <MyShiftCard
             state={state}

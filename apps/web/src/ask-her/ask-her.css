@@ -201,9 +201,6 @@ button.ah-row {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -231,12 +228,6 @@ button.ah-row {
   display: grid;
   gap: var(--nv-space-1);
   min-width: 0;
-}
-.ah__body h3 {
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  line-height: 24px;
-  font-weight: 600;
 }
 .ah__body p {
   margin: 0;
@@ -312,7 +303,7 @@ button.ah-row {
   align-items: center;
   gap: var(--nv-space-2);
 }
-.ah-group[data-key='limits'] .nv-disclosure__title svg {
+.ah-group[data-key='limits'] .nv-disclosure__title {
   color: var(--nv-warning);
 }
 .ah-fact {
@@ -372,11 +363,14 @@ button.ah-row {
 }
 
 /* ───────────── Hers: one question at a time ───────────── */
-.nv-page > .ah-flow,
+.ah-flow,
 .ah-flow__form {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-6);
+}
+/* The page keeps its width; what she reads and writes holds in a phone's, everywhere. */
+.ah-flow > * {
   width: 100%;
   max-width: 600px;
   margin-inline: auto;
@@ -541,4 +535,69 @@ button.ah-row {
   .ah-known {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* « Tes demandes à Lina », on a chatter's « Aujourd'hui »: the whole width under « À toi » and his shift. */
+.ah-mine {
+  grid-column: 1 / -1;
+  order: 1;
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.ah-mine__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 36px;
+}
+.ah-mine__head h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ah-mine__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ah-mine .ah-asked {
+  align-items: flex-start;
+  color: inherit;
+  text-decoration: none;
+}
+.ah-asked svg {
+  margin-top: 2px;
+}
+.ah-asked b {
+  display: block;
+  font-weight: 500;
+}
+.ah-asked em {
+  display: block;
+  font-style: normal;
+}
+.ah-asked small {
+  margin-top: 2px;
+}
+@media (hover: hover) {
+  a.ah-row:hover {
+    background: var(--nv-fill-soft);
+  }
+}
+/* On a phone, it goes before his shift: « Demander » is on the first screen (Design, 24/12). */
+@media (max-width: 1180px) {
+  .first-row > .ah-mine ~ * {
+    order: 2;
+  }
+}
+/* The drawer in a window of its own: its header is the window's. */
+.ah-dialog .tm-dialog__head {
+  display: none;
+}
+.ah-dialog .tm-dialog__scroll {
+  display: flex;
+  height: min(640px, 80dvh);
+  padding: 0;
+  overflow: hidden;
 }

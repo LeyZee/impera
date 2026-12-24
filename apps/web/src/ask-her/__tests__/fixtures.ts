@@ -3,6 +3,8 @@ import {
   CreatorIdSchema,
   type AgencyQuestions,
   type HerQuestions,
+  type MyQuestion,
+  type MyQuestions,
   type TeamQuestion,
   type TeamQuestions,
 } from '@impera/contracts';
@@ -68,4 +70,21 @@ export const agency = (over: Partial<AgencyQuestions> = {}): AgencyQuestions => 
   toSettle: [],
   latest: [],
   ...over,
+});
+
+export const myQuestion = (n: number, over: Partial<MyQuestion> = {}): MyQuestion => ({
+  id: uuid(n),
+  question: `Question ${String(n)} ?`,
+  state: 'waiting',
+  answer: null,
+  audience: null,
+  askedAt: '2026-12-20T10:00:00.000Z',
+  answeredAt: null,
+  readAt: null,
+  fan: { conversationId: CONVERSATION, name: 'fan_17' },
+  ...over,
+});
+
+export const mine = (questions: readonly MyQuestion[], reads = true): MyQuestions => ({
+  creators: [{ creatorId: CREATOR, creatorName: 'Demo', reads, questions: [...questions] }],
 });

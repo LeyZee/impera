@@ -184,16 +184,48 @@ export const TeamQuestionsQuerySchema = z.strictObject({ conversationId: Convers
 export const AskQuestionBodySchema = z.strictObject({
   id: QuestionIdSchema,
   question: oneLine(QUESTION_MAX),
-  conversationId: ConversationIdSchema,
+  /** `null` from « Aujourd'hui »: for no fan in particular. */
+  conversationId: ConversationIdSchema.nullable(),
   sheetSays: oneLine(QUESTION_SHEET_MAX).optional(),
 });
 export type AskQuestionBody = z.infer<typeof AskQuestionBodySchema>;
 
 export const TeamQuestionParamsSchema = z.strictObject({ creatorId: CreatorIdSchema, id: QuestionIdSchema });
-/** `POST …/:id/said`: this fan was told. */
-export const SaidQuestionBodySchema = z.strictObject({ conversationId: ConversationIdSchema });
+/** `POST …/:id/said`: this fan was told; `null` for what he asked for no fan in particular, once he has read it. */
+export const SaidQuestionBodySchema = z.strictObject({ conversationId: ConversationIdSchema.nullable() });
 /** `POST …/:id/used`: her answer was copied for a fan; `id` is the gesture's, so a replay counts once. */
 export const UsedQuestionBodySchema = z.strictObject({ id: QuestionIdSchema });
+
+/** One thing he asked and nobody closed yet: a question asked for two fans is two lines. */
+export const MyQuestionSchema = z.strictObject({
+  id: QuestionIdSchema,
+  question: z.string(),
+  state: z.enum(['waiting', 'answered', 'refused']),
+  answer: z.string().nullable(),
+  audience: QuestionAudienceSchema.nullable(),
+  askedAt: z.iso.datetime(),
+  answeredAt: z.iso.datetime().nullable(),
+  readAt: z.iso.datetime().nullable(),
+  /** `null`: asked for no fan in particular, or read off his shift. */
+  fan: z.strictObject({ conversationId: ConversationIdSchema, name: z.string() }).nullable(),
+});
+export type MyQuestion = z.infer<typeof MyQuestionSchema>;
+
+/**
+ * `GET /v1/creator-questions/mine`: « Tes demandes » on a chatter's « Aujourd'hui ». Off his shift he only reads what
+ * still waits, without the fan nor any answer: the answer goes to whoever holds the fan.
+ */
+export const MyQuestionsSchema = z.strictObject({
+  creators: z.array(
+    z.strictObject({
+      creatorId: CreatorIdSchema,
+      creatorName: z.string(),
+      reads: z.boolean(),
+      questions: z.array(MyQuestionSchema),
+    }),
+  ),
+});
+export type MyQuestions = z.infer<typeof MyQuestionsSchema>;
 
 /* ---- What she reads and sends ---- */
 

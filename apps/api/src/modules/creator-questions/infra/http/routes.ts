@@ -3,9 +3,11 @@ import {
   AnswerForHerBodySchema,
   AnswerQuestionBodySchema,
   AskQuestionBodySchema,
+  CreatorIdSchema,
   DomainError,
   HerQuestionParamsSchema,
   HerQuestionsSchema,
+  MyQuestionsSchema,
   QuestionMomentsBodySchema,
   QuestionSettingsBodySchema,
   SaidQuestionBodySchema,
@@ -94,6 +96,20 @@ export function createQuestionRoutes(deps: QuestionRoutesDeps): FastifyPluginAsy
           request.query.conversationId ?? null,
           clock(),
         );
+      },
+    );
+
+    app.get(
+      '/creator-questions/mine',
+      { ...teamOnly, schema: { response: { 200: MyQuestionsSchema } } },
+      async (request) => {
+        const { userId } = actorOf(request);
+        const open = [...(request.user?.creatorIds ?? []), ...(request.user?.shiftCreatorIds ?? [])];
+        const all = new Set([...open, ...(request.user?.routedCreatorIds ?? [])]);
+        const creators = [];
+        for (const id of all)
+          creators.push(await team.mine(CreatorIdSchema.parse(id), userId, open.includes(id), clock()));
+        return { creators };
       },
     );
 

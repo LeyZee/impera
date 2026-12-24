@@ -1,6 +1,7 @@
 import {
   AgencyQuestionsListSchema,
   HerQuestionsSchema,
+  MyQuestionsSchema,
   TeamQuestionsSchema,
   type AgencyQuestions,
   type AnswerQuestionBody,
@@ -8,6 +9,7 @@ import {
   type ConversationId,
   type CreatorId,
   type HerQuestions,
+  type MyQuestions,
   type QuestionAudience,
   type QuestionLasts,
   type QuestionSettings,
@@ -39,15 +41,26 @@ async function read<T>(url: string, parse: (json: unknown) => T): Promise<T> {
 /** What her team knows and asks, with the story of one conversation. Read again while he waits for her answer. */
 export function useTeamQuestions(
   creatorId: CreatorId,
-  conversationId: ConversationId,
+  conversationId: ConversationId | null,
 ): UseQueryResult<TeamQuestions> {
   return useQuery({
     queryKey: [...TEAM_KEY, creatorId, conversationId],
     queryFn: () =>
       read(
-        `/v1/creators/${creatorId}/questions?conversationId=${encodeURIComponent(conversationId)}`,
+        `/v1/creators/${creatorId}/questions${conversationId === null ? '' : `?conversationId=${encodeURIComponent(conversationId)}`}`,
         (json) => TeamQuestionsSchema.parse(json),
       ),
+    retry: 1,
+    refetchInterval: 60_000,
+  });
+}
+
+/** « Tes demandes », on his « Aujourd'hui »: under the team's key, so that any gesture on a question reads it again. */
+export function useMyQuestions(enabled: boolean): UseQueryResult<MyQuestions> {
+  return useQuery({
+    queryKey: [...TEAM_KEY, 'mine'],
+    queryFn: () => read('/v1/creator-questions/mine', (json) => MyQuestionsSchema.parse(json)),
+    enabled,
     retry: 1,
     refetchInterval: 60_000,
   });
@@ -89,7 +102,7 @@ export const withdrawQuestion = (creatorId: CreatorId, id: string): Promise<Outc
 export const tellSaid = (
   creatorId: CreatorId,
   id: string,
-  conversationId: ConversationId,
+  conversationId: ConversationId | null,
 ): Promise<Outcome<null>> => send('POST', teamUrl(creatorId, `/${id}/said`), { conversationId });
 /** Her answer was copied: counted, so that she reads how often her words served. Never holds the copy back. */
 export const tellUsed = (creatorId: CreatorId, id: string): Promise<Outcome<null>> =>

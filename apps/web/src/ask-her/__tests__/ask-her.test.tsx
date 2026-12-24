@@ -17,8 +17,9 @@ import { HerKnownPage } from '../her/HerKnownPage';
 import { HerQuestionsPage } from '../her/HerQuestionsPage';
 import { AskHerDrawer } from '../team/AskHerDrawer';
 import { HerAnswer } from '../team/HerAnswer';
+import { MyAsksCards } from '../team/MyAsksCard';
 
-import { agency, CONVERSATION, CREATOR, hers, team, teamQuestion, uuid } from './fixtures';
+import { agency, CONVERSATION, CREATOR, hers, mine, myQuestion, team, teamQuestion, uuid } from './fixtures';
 
 interface Sent {
   readonly method: string;
@@ -53,6 +54,7 @@ function show(Screen: () => JSX.Element | null): void {
     routeTree: root.addChildren([
       to('/', Screen),
       to('/aujourdhui', () => null),
+      to('/suivi', () => null),
       to('/aujourdhui/ce-que-ton-equipe-sait', () => null),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -307,5 +309,78 @@ describe('the agency’s card', () => {
     show(() => <TeamAsksCard creatorId={CREATOR} isOwner={false} />);
     expect(await screen.findByText('Tu fumes ?')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('« Tes demandes », on his « Aujourd’hui »', () => {
+  const card = (shift: string | null = CREATOR) =>
+    function Card(): JSX.Element {
+      return <MyAsksCards shiftCreatorId={shift} enabled />;
+    };
+  const answered = (n: number) =>
+    myQuestion(n, {
+      state: 'answered',
+      answer: `Réponse ${String(n)}`,
+      audience: 'fans',
+      answeredAt: '2026-12-20T12:00:00.000Z',
+    });
+
+  it('shows every answer that arrived and folds what waits beyond three lines', async () => {
+    const asks = [answered(1), answered(2), answered(3), answered(4), myQuestion(5), myQuestion(6)];
+    serve({ '/v1/creator-questions/mine': mine(asks) });
+    show(card());
+    expect(await screen.findByText('Réponse 4')).toBeTruthy();
+    const fold = screen.getByText('Les 2 autres').closest('details');
+    if (fold === null) throw new Error('no fold');
+    expect(within(fold).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
+    expect(within(fold).queryByText(/Réponse/)).toBeNull();
+    expect(screen.getByRole('link', { name: /Réponse 1/ }).getAttribute('href')).toContain(CONVERSATION);
+  });
+
+  it('keeps « Demander » at its place with nothing asked, and only on his shift', async () => {
+    serve({ '/v1/creator-questions/mine': mine([]) });
+    show(card());
+    expect(await screen.findByRole('button', { name: 'Demander à Demo' })).toBeTruthy();
+    cleanup();
+    show(card(null));
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByText('Tes demandes à Demo')).toBeNull();
+  });
+
+  it('only says what waits off his shift: no door, no « Demander »', async () => {
+    serve({ '/v1/creator-questions/mine': mine([myQuestion(1, { fan: null })], false) });
+    show(card(null));
+    expect(await screen.findByText('La réponse ira à qui a le fan.')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('asks for no fan in particular, and closes what he read', async () => {
+    const own = { ...answered(1), fan: null };
+    serve({
+      '/v1/creator-questions/mine': mine([own]),
+      [`/v1/creators/${CREATOR}/questions`]: team({
+        questions: [teamQuestion(1, { state: 'answered', answer: 'Réponse 1', audience: 'fans' })],
+      }),
+    });
+    show(card());
+    fireEvent.click(await screen.findByRole('button', { name: /Réponse 1/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'J’ai lu' }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toMatchObject({
+        url: `/v1/creators/${CREATOR}/questions/${uuid(1)}/said`,
+        body: { conversationId: null },
+      });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Demander à Demo' }));
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'une moto' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Poser la question à Demo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer à Demo' }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toMatchObject({ method: 'POST', body: { conversationId: null } });
+    });
+    expect(sent.at(-1)?.url).toBe(`/v1/creators/${CREATOR}/questions`);
   });
 });

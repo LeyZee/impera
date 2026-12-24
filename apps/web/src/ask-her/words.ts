@@ -1,4 +1,4 @@
-import { addDays, clockAt, dayOf, longDay } from '@/scheduling/time';
+import { addDays, clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
 import type { Outcome } from '@/screens/agenda/api';
 import { NOT_SENT } from '@/screens/agenda/api';
 
@@ -14,6 +14,14 @@ export function momentWords(instant: string, now: Date, zone: string): string {
   if (day === today) return clock;
   return day === addDays(today, 1) ? `demain ${clock}` : `${longDay(day)} ${clock}`;
 }
+
+/** « Lina la reçoit à 19 h », or where it waits for her when she has chosen no moment. */
+export const whenRead = (creatorName: string, readAt: string | null, now: Date): string =>
+  readAt === null
+    ? `${creatorName} la trouvera en ouvrant Impera`
+    : Date.parse(readAt) <= now.getTime()
+      ? `${creatorName} l’a reçue`
+      : `${creatorName} la reçoit ${momentWords(readAt, now, readerZone())}`;
 
 /** The same, for what already happened: « 18 h 13 », « Hier, 18 h 13 ». */
 export function agoWords(instant: string, now: Date, zone: string): string {

@@ -27,7 +27,8 @@ export async function liveRows(tx: Transaction, creatorId: CreatorId, now: Date)
   const rows = await tx
     .select({
       question: questions,
-      fans: sql<number>`(select count(*)::int from ${asks} where ${asks.questionId} = ${questions.id})`,
+      // Named in full: both tables have an `id`, and Drizzle drops the table's name in a one-table query.
+      fans: sql<number>`(select count(a.conversation_id)::int from ${asks} a where a.question_id = "creator_questions"."id")`,
     })
     .from(questions)
     .where(

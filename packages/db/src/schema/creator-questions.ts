@@ -16,7 +16,6 @@ import {
   integer,
   pgPolicy,
   pgTable,
-  primaryKey,
   text,
   uniqueIndex,
   uuid,
@@ -152,12 +151,12 @@ export const creatorQuestions = pgTable(
 export const creatorQuestionAsks = pgTable(
   'creator_question_asks',
   {
+    id: uuid('id').primaryKey(),
     questionId: uuid('question_id')
       .notNull()
       .references(() => creatorQuestions.id),
-    conversationId: uuid('conversation_id')
-      .notNull()
-      .references(() => conversations.id),
+    /** `null`: asked from « Aujourd'hui », for no fan in particular. */
+    conversationId: uuid('conversation_id').references(() => conversations.id),
     creatorId: uuid('creator_id')
       .notNull()
       .references(() => creators.id),
@@ -170,7 +169,12 @@ export const creatorQuestionAsks = pgTable(
     saidBy: text('said_by').references(() => user.id),
   },
   (t) => [
-    primaryKey({ columns: [t.questionId, t.conversationId] }),
+    uniqueIndex('creator_question_asks_fan_unique')
+      .on(t.questionId, t.conversationId)
+      .where(sql`${t.conversationId} is not null`),
+    uniqueIndex('creator_question_asks_everybody_unique')
+      .on(t.questionId, t.askedBy)
+      .where(sql`${t.conversationId} is null`),
     index('creator_question_asks_creator_idx').on(t.creatorId, t.conversationId),
     check('creator_question_asks_said_check', sql`(${t.saidAt} is null) = (${t.saidBy} is null)`),
     pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),

@@ -208,6 +208,7 @@ describe('what her team asks her: the policies', () => {
   it('nobody rewrites a question, whom it is for, nor removes anything', async () => {
     await withTenantMember(test.app.db, nora, chatter, (tx) =>
       tx.insert(s.creatorQuestionAsks).values({
+        id: randomUUID(),
         questionId: id,
         conversationId: conversation,
         creatorId: nora,

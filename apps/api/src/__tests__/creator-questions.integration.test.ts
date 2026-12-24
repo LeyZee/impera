@@ -6,6 +6,7 @@ import {
   CreatorIdSchema,
   FanIdSchema,
   HerQuestionsSchema,
+  MyQuestionsSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -71,9 +72,13 @@ describe('what her team asks her (ADR 0207)', () => {
         )
       ).json(),
     );
-  const ask = (who: Who, question: string, conversationId: string, more: object = {}) =>
+  const mine = async (who: Who) =>
+    MyQuestionsSchema.parse((await call('GET', '/v1/creator-questions/mine', who)).json()).creators.find(
+      (one) => one.creatorId === nora,
+    );
+  const ask = (who: Who, question: string, conversationId: string | null, more: object = {}) =>
     call('POST', base(), who, { id: randomUUID(), question, conversationId, ...more });
-  const asked = async (who: Who, question: string, conversationId: string, more: object = {}) =>
+  const asked = async (who: Who, question: string, conversationId: string | null, more: object = {}) =>
     TeamQuestionSchema.parse((await ask(who, question, conversationId, more)).json());
   const hers = async (who: 'nora' | 'ines' = 'nora') =>
     HerQuestionsSchema.parse((await call('GET', '/v1/creator-space/questions', who)).json());
@@ -424,6 +429,43 @@ describe('what her team asks her (ADR 0207)', () => {
       'creator_question.settle',
     ]);
     expect(JSON.stringify(audited)).not.toContain('groupe inventé');
+  });
+
+  it('lists what he asked until he closes it, and off his shift only that it still waits', async () => {
+    await call('PUT', `${base()}/settings`, 'owner', { dailyMax: 20, lateAfterHours: 3, waitingPhrases: [] });
+    const free = await asked('first', 'Ton parfum ?', null);
+    await asked('first', 'Ton parfum ?', fanA);
+    await asked('second', 'Ton parfum ?', null);
+    const lines = async (who: Who) => (await mine(who))?.questions.filter((q) => q.id === free.id);
+    expect(await lines('first')).toMatchObject([
+      { state: 'waiting', fan: null },
+      { state: 'waiting', fan: { conversationId: fanA, name: 'Fan inventé' } },
+    ]);
+    // Nobody in particular: she reads how many fans, never a chatter counted as one.
+    now = new Date('2026-12-10T10:00:00Z');
+    expect((await hers()).toAnswer.find((q) => q.id === free.id)?.fans).toBe(1);
+    await test.admin.db.insert(schema.creatorQuestionAsks).values({
+      id: randomUUID(),
+      questionId: free.id,
+      conversationId: fanB,
+      creatorId: nora,
+      askedBy: users.get('off') ?? '',
+      askedByName: 'Membre off',
+    });
+    expect(await mine('off')).toMatchObject({ reads: false, questions: [{ id: free.id, fan: null }] });
+    const answer = { answer: 'Un parfum inventé', audience: 'team', lasts: 'always' };
+    expect((await her(free.id, 'answer', answer)).statusCode).toBe(204);
+    expect((await mine('off'))?.questions).toEqual([]);
+    expect((await mine('first'))?.questions[0]).toMatchObject({ answer: 'Un parfum inventé' });
+    // His own line, told once: the other chatter's stays, and the fan's too.
+    for (let i = 0; i < 2; i += 1)
+      expect(
+        (await call('POST', `${base()}/${free.id}/said`, 'first', { conversationId: null })).statusCode,
+      ).toBe(204);
+    expect(await lines('first')).toMatchObject([{ fan: { conversationId: fanA } }]);
+    expect(await lines('second')).toHaveLength(1);
+    expect((await call('GET', '/v1/creator-questions/mine', 'nora')).statusCode).toBe(403);
+    expect(await mine('stranger')).toBeUndefined();
   });
 
   it('asks nothing while she is away, and rings nobody', async () => {
