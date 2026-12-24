@@ -587,7 +587,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /: changer les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     const from = within(dialog).getByRole('combobox', { name: 'À partir de la quinzaine' });
     // 1 November already has rules: the next free periods only.
@@ -614,7 +614,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /: changer les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Poser ces règles' }));
@@ -767,7 +767,7 @@ describe('Réglages › Règles de paie', () => {
       },
     };
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /: nouvelles règles$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /: changer les règles$/u }));
     const dialog = screen.getByRole('dialog', { name: 'Nouvelles règles de paie' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Poser ces règles' }));
