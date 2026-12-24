@@ -188,3 +188,23 @@ export const RevealTrackingLinkDailySchema = z.object({
     }),
   ),
 });
+
+/**
+ * `POST /v1/scripts/batch` (read in the documentation on 2026-12-24, no real answer seen): the scripts created, in the
+ * order sent. Only what Impera keeps is read: Reveal's id, and the name that proves the order.
+ */
+export const RevealCreatedScriptsSchema = z.object({
+  data: z.array(z.object({ id: bounded, name: z.string() })),
+});
+
+/** A refused batch: which script of it, and Reveal's code. Its `message` may quote our text, so it is not read. */
+export const RevealScriptRefusalSchema = z.object({
+  index: z.number().int().nonnegative().nullable().optional(),
+  code: bounded,
+});
+
+/** `GET /v1/scripts?modelId`: the list, without any text. */
+export const RevealScriptsPageSchema = z.object({
+  data: z.array(z.object({ id: bounded, name: z.string(), createdAt: z.iso.datetime({ offset: true }) })),
+  pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+});

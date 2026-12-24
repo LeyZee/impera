@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import type { SalesFeedFetch } from '../../modules/connectors';
 
+import { createFakeScripts, type FakeScripts } from './crm-scripts';
 import {
   daysBetween,
   TRACKING_DETAIL_SINCE,
@@ -132,6 +133,8 @@ export interface FakeCrm {
   rateLimitChatterStats(times: number, retryAfterSeconds: number): void;
   /** The register's position of a sale's line, `null` when none. */
   positionOf(saleId: string): string | null;
+  /** Her scripts at Reveal, and how the next creation misbehaves. */
+  readonly scripts: FakeScripts;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
   /** The webhooks registered, by id: what Reveal would post to. */
   readonly webhooks: ReadonlyMap<
@@ -165,7 +168,7 @@ export interface FakeCrm {
   ): { readonly body: string; readonly headers: Record<string, string> };
 }
 
-type Access = 'stats' | 'sales' | 'webhooks';
+type Access = 'stats' | 'sales' | 'webhooks' | 'scripts:read' | 'scripts:write';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
@@ -573,7 +576,11 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       ? 'sales'
       : path.startsWith('/v1/webhooks')
         ? 'webhooks'
-        : 'stats';
+        : path.startsWith('/v1/scripts')
+          ? method === 'GET'
+            ? 'scripts:read'
+            : 'scripts:write'
+          : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -1107,6 +1114,8 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     return reply.code(202).send({ ...delivery });
   });
 
+  const scripts = createFakeScripts(app, { inScope, now });
+
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
   // ---- Sending the deliveries
@@ -1267,6 +1276,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     },
     positionOf: (saleId) =>
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
+    scripts,
     calls,
     webhooks,
     deliveries,
