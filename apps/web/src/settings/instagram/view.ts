@@ -20,12 +20,15 @@ export function cardDotOf(accounts: readonly InstagramAccountStatus[]): Dot {
 const PARIS_DAY = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short' });
 const PARIS_HOUR = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', timeStyle: 'short' });
 
+/** « 14:05 » as recent screens write it, « 14 h 05 ». */
+const spacedHour = (text: string): string => text.replace(/(\d{2}):(\d{2})/u, '$1 h $2');
+
 /** « lu aujourd’hui à 14:25 », « lu le 2 nov. à 14:05 ». */
 function lastReadOf(iso: string, now: Date): string {
   const at = new Date(iso);
   return PARIS_DAY.format(at) === PARIS_DAY.format(now)
-    ? `lu aujourd’hui à ${PARIS_HOUR.format(at)}`
-    : `lu le ${dayTime(iso)}`;
+    ? `lu aujourd’hui à ${spacedHour(PARIS_HOUR.format(at))}`
+    : `lu le ${spacedHour(dayTime(iso))}`;
 }
 
 /** The line under her name: the account, then what is true of its reading. */
@@ -35,13 +38,24 @@ export function accountLineOf(account: InstagramAccountStatus, now: Date): strin
     account.state === 'expired'
       ? 'accès expiré'
       : account.readingAlert
-        ? 'lecture en panne depuis deux nuits'
+        ? 'lecture en panne'
         : account.state === 'expiring'
           ? 'accès bientôt expiré'
           : account.lastReadAt === null
             ? 'première lecture dans l’heure'
             : lastReadOf(account.lastReadAt, now);
   return account.username === null ? read : `@${account.username} · ${read}`;
+}
+
+/** The card's one sentence once something is connected: it follows the worst of the accounts. */
+export function connectedLineOf(accounts: readonly InstagramAccountStatus[]): string {
+  if (accounts.some((account) => account.state === 'expired'))
+    return 'Un accès a expiré : rebranche le compte.';
+  if (accounts.some((account) => account.readingAlert))
+    return 'La lecture est en panne sur un compte. Les chiffres ne bougent plus.';
+  if (accounts.some((account) => account.state === 'expiring'))
+    return 'Un accès expire bientôt : rebranche le compte.';
+  return 'Lu tout seul toutes les heures. L’accès se renouvelle sans toi.';
 }
 
 /** What the button beside her account offers, `null` when there is nothing to connect. */

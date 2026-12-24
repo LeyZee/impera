@@ -6,6 +6,9 @@ import { disconnectInstagram, startInstagramConsent, type Whose } from './api';
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { ReauthRequired, showError, type ShownError } from '@/settings/services/api';
 
+/** The only place a consent may send this window. */
+const CONSENT_ORIGIN = 'https://www.instagram.com/';
+
 interface Pending {
   /** What the password unlocks, said in the prompt. */
   readonly lead: string;
@@ -53,8 +56,13 @@ export function useInstagramActions(): InstagramActions {
       'Instagram n’a pas été ouvert.',
       async () => {
         const answer = await startInstagramConsent(whose);
-        if (answer.ok) window.location.assign(answer.value);
-        else setNotice({ message: answer.refusal.message, isSessionExpired: false });
+        if (!answer.ok) setNotice({ message: answer.refusal.message, isSessionExpired: false });
+        else if (answer.value.startsWith(CONSENT_ORIGIN)) window.location.assign(answer.value);
+        else
+          setNotice({
+            message: 'Instagram n’a pas été ouvert : adresse inattendue.',
+            isSessionExpired: false,
+          });
       },
     );
   };

@@ -14,6 +14,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 const USER = { role: 'owner' } satisfies Pick<Me, 'role'>;
 const CONNECTED = {
+  ready: true,
   state: 'connected',
   username: 'compte.exemple',
   connectedAt: '2026-11-02T13:05:00.000Z',
@@ -23,7 +24,7 @@ const CONNECTED = {
 };
 
 function arrive(search: string): ReturnType<typeof vi.fn> {
-  vi.stubGlobal('location', { search, reload: vi.fn() });
+  vi.stubGlobal('location', { search, pathname: '/retour-instagram', reload: vi.fn() });
   const fetched = vi.fn(() => Promise.resolve(new Response(JSON.stringify(CONNECTED))));
   vi.stubGlobal('fetch', fetched);
   render(
@@ -47,6 +48,11 @@ describe('the address Instagram sends back to (INS-01)', () => {
       expect(navigate).toHaveBeenCalledWith({ to: '/reglages/ventes', replace: true });
     });
     expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not say she refused when Instagram failed for another reason', async () => {
+    arrive('?error=server_error');
+    expect(await screen.findByText(/Instagram n’a pas terminé la connexion/u)).toBeDefined();
   });
 
   it('says nothing was connected when she refused', async () => {

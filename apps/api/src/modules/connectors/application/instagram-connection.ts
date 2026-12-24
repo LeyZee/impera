@@ -79,8 +79,10 @@ export function createInstagramConnection(deps: {
 
   async function status(creatorId: string): Promise<InstagramAccountStatus> {
     const account = store === null ? null : await store.account(creatorId);
+    const ready = store !== null && Boolean((await store.app())?.secret);
     if (account === null) {
       return {
+        ready,
         state: 'not_connected',
         username: null,
         connectedAt: null,
@@ -96,6 +98,7 @@ export function createInstagramConnection(deps: {
         ? 0
         : Math.floor((at.getTime() - account.failingSince.getTime()) / DAY_MS) + 1;
     return {
+      ready,
       state: token === 'valid' ? 'connected' : token,
       username: account.username,
       connectedAt: account.connectedAt.toISOString(),

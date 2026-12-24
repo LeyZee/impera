@@ -27,6 +27,7 @@ const app = (state: string) => ({
   redirectUri: REDIRECT,
 });
 const NOT_CONNECTED = {
+  ready: true,
   state: 'not_connected',
   username: null,
   connectedAt: null,
@@ -40,7 +41,7 @@ const CONNECTED = {
   username: 'compte.exemple',
   connectedAt: '2026-11-02T13:05:00.000Z',
 };
-const CONSENT = 'https://exemple.test/consentement';
+const CONSENT = 'https://www.instagram.com/oauth/authorize?client_id=123456789';
 
 function serve(answer: (call: Call) => Response): Call[] {
   const calls: Call[] = [];
@@ -145,12 +146,24 @@ describe('Réglages › Plateformes, Instagram read only (INS-01)', () => {
   it('offers to connect again when the access expired', async () => {
     serve(owner('configured', { ...CONNECTED, state: 'expired' }));
     render(<InstagramCard />);
-    expect(await screen.findByText(/accès expiré/u)).toBeDefined();
+    expect(await screen.findByText('Un accès a expiré : rebranche le compte.')).toBeDefined();
+    expect(screen.queryByText(/Lu tout seul/u)).toBeNull();
     expect(screen.getByRole('button', { name: 'Rebrancher : Camille' })).toBeDefined();
   });
 });
 
 describe('Moi › Profil, her Instagram account (INS-01)', () => {
+  it('never leaves for an address that is not Instagram’s', async () => {
+    const assign = stubLocation();
+    serve((call) =>
+      json(call.path.endsWith('/connect') ? { url: 'https://exemple.test/ailleurs' } : NOT_CONNECTED),
+    );
+    render(<HerInstagramCard />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter avec Instagram' }));
+    expect(await screen.findByText(/adresse inattendue/u)).toBeDefined();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('lets her open Instagram herself', async () => {
     const assign = stubLocation();
     const calls = serve((call) => json(call.path.endsWith('/connect') ? { url: CONSENT } : NOT_CONNECTED));
@@ -160,6 +173,13 @@ describe('Moi › Profil, her Instagram account (INS-01)', () => {
       expect(assign).toHaveBeenCalledWith(CONSENT);
     });
     expect(calls.at(-1)?.path).toBe('/v1/creator-space/instagram/connect');
+  });
+
+  it('shows no button while the agency has not prepared Instagram', async () => {
+    serve(() => json({ ...NOT_CONNECTED, ready: false }));
+    render(<HerInstagramCard />);
+    expect(await screen.findByText('Ton agence prépare le branchement.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Connecter avec Instagram' })).toBeNull();
   });
 
   it('says why the server refused', async () => {

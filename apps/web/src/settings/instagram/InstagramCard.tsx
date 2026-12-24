@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 import { AppForm } from './AppForm';
 import { ConfirmDisconnect, useInstagramActions, type InstagramActions } from './actions';
 import { fetchInstagramAccount, fetchInstagramApp } from './api';
-import { accountLineOf, cardDotOf, connectLabelOf, dotOf, type Dot } from './view';
+import { accountLineOf, cardDotOf, connectLabelOf, connectedLineOf, dotOf, type Dot } from './view';
 
 import { fetchCreators } from '@/creators/api';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
@@ -101,10 +101,10 @@ export function InstagramCard(): JSX.Element | null {
             </small>
           </h2>
           <p className="sv-muted sf-line" data-state={app.state} aria-live="polite">
-            {headLineOf(app, anyConnected, rows.length)}
+            {headLineOf(app, rows)}
           </p>
         </div>
-        {only === undefined ? null : (
+        {only === undefined || isChangingApp ? null : (
           <div className="sf-head__act">
             <button
               type="button"
@@ -156,7 +156,7 @@ export function InstagramCard(): JSX.Element | null {
       {app.state === 'configured' && !anyConnected && !isChangingApp ? (
         <button
           type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm sv-self-start"
+          className="nv-btn nv-btn--plain nv-btn--sm sv-self-start ig-flush"
           onClick={() => {
             setIsChangingApp(true);
           }}
@@ -168,7 +168,7 @@ export function InstagramCard(): JSX.Element | null {
   );
 }
 
-function headLineOf(app: InstagramAppStatus, anyConnected: boolean, creators: number): string {
+function headLineOf(app: InstagramAppStatus, rows: readonly Row[]): string {
   switch (app.state) {
     case 'off':
       return 'Cette installation ne peut pas encore garder un secret chiffré : cela se règle au déploiement, pas ici.';
@@ -177,8 +177,9 @@ function headLineOf(app: InstagramAppStatus, anyConnected: boolean, creators: nu
     case 'needs_reconnect':
       return 'Le secret gardé ne se lit plus. Colle-le de nouveau.';
     case 'configured':
-      if (anyConnected) return 'Lu tout seul toutes les heures. L’accès se renouvelle sans toi.';
-      return creators === 0
+      if (rows.some((row) => row.account.state !== 'not_connected'))
+        return connectedLineOf(rows.map((row) => row.account));
+      return rows.length === 0
         ? 'Ajoute d’abord une créatrice : son compte Instagram se branche ici.'
         : 'Impera lira les publications et leurs chiffres, sans rien pouvoir publier.';
   }
@@ -220,7 +221,7 @@ function AccountRow({
           {account.state === 'not_connected' ? null : (
             <button
               type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm"
+              className="nv-btn nv-btn--plain nv-btn--sm ig-row__off"
               disabled={actions.busy}
               aria-label={`Débrancher : ${creator.displayName}`}
               onClick={() => {

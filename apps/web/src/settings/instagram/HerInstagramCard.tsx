@@ -9,6 +9,7 @@ import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { showError, type ShownError } from '@/settings/services/api';
 import '@/settings/services/services.css';
 import '@/settings/sales-feed/sales-feed.css';
+import './instagram.css';
 
 type Load =
   | { readonly kind: 'loading' }
@@ -57,10 +58,10 @@ export function HerInstagramCard(): JSX.Element | null {
   }
 
   const { account } = load;
-  const label = connectLabelOf(account);
   const connected = account.state !== 'not_connected';
+  const label = account.ready ? connectLabelOf(account) : null;
   return (
-    <div className="nv-plate sf-key">
+    <div className="nv-plate sf-key ig-hers">
       <div className="sf-head">
         <span className="sv-dot sv-dot--big" data-dot={dotOf(account)} />
         <div className="sf-head__text">
@@ -70,7 +71,9 @@ export function HerInstagramCard(): JSX.Element | null {
           <p className="sv-muted sf-line" aria-live="polite">
             {connected
               ? accountLineOf(account, new Date())
-              : 'Impera lira tes publications et leurs chiffres. Il ne pourra rien publier.'}
+              : account.ready
+                ? 'Impera lira tes publications et leurs chiffres. Il ne pourra rien publier.'
+                : 'Ton agence prépare le branchement.'}
           </p>
         </div>
       </div>
@@ -90,7 +93,7 @@ export function HerInstagramCard(): JSX.Element | null {
         {connected ? (
           <button
             type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
+            className="nv-btn nv-btn--plain nv-btn--sm ig-flush"
             disabled={actions.busy}
             onClick={() => {
               setIsConfirming(true);

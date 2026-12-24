@@ -120,7 +120,7 @@ export function AppForm({
             aria-label="Secret de l’application"
           />
         </div>
-        <div className="ls-form__act">
+        <div className="ls-form__act ig-act">
           <button type="submit" className="nv-btn nv-btn--soft nv-btn--sm" disabled={isBusy}>
             Enregistrer
           </button>
@@ -151,7 +151,7 @@ export function AppForm({
         </span>
         <button
           type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm"
+          className="nv-btn nv-btn--plain nv-btn--sm ig-flush-phone"
           onClick={() => {
             void navigator.clipboard.writeText(redirectUri).then(
               () => {

@@ -29,6 +29,8 @@ export const InstagramAppStatusSchema = z.strictObject({
 export type InstagramAppStatus = z.infer<typeof InstagramAppStatusSchema>;
 
 export const InstagramAccountStatusSchema = z.strictObject({
+  /** The agency's application is in place: without it there is nothing to connect yet. */
+  ready: z.boolean(),
   /** `expired`: she has to connect again. `expiring`: under seven days, amber. */
   state: z.enum(['not_connected', 'connected', 'expiring', 'expired']),
   username: z.string().nullable(),
