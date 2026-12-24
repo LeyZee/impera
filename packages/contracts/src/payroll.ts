@@ -1130,6 +1130,8 @@ export const HeldSaleSchema = z.object({
   platformSaleId: z.string().min(1),
   event: SaleEventSchema,
   platformAccountId: PlatformAccountIdSchema,
+  /** What was sold: a `mass_dm` counts for no one until the validator says so (ADR 0101 §§ 29, 30). */
+  saleType: SaleTypeSchema,
   status: SaleStatusSchema,
   /** The line's own instant: a refund's, not its sale's. */
   occurredAt: z.iso.datetime(),

@@ -14,7 +14,7 @@ import {
 import { MediaTile } from './parts';
 
 import { useNow } from '@/scheduling/useNow';
-import { ScriptArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Empty } from '@/shell/states';
 
 /**
@@ -45,8 +45,8 @@ export function CopyView({
   return (
     <div className="se-copy-list">
       {ready.length === 0 ? (
-        <Empty plate art={<ScriptArt />} title="Rien à recopier">
-          Un script passe ici quand rien ne lui manque et que tu le dis « Prêt à copier dans Reveal ».
+        <Empty plate icon={<Icon name="document" size={20} />} title="Aucun script écrit à recopier.">
+          Un script que tu écris arrive ici dès que tu le dis prêt.
         </Empty>
       ) : (
         ready.map((view) => (
@@ -105,7 +105,8 @@ function CopyScript({
         copy(key, text);
       }}
     >
-      {copied.has(key) ? '✓ Copié' : 'Copier'}
+      {copied.has(key) ? <Icon name="done" /> : null}
+      {copied.has(key) ? 'Copié' : 'Copier'}
     </button>
   );
 
@@ -126,8 +127,7 @@ function CopyScript({
         </div>
         <p className="se-note">
           Dans Reveal, crée un script au même nom, puis chaque étape dans cet ordre, avec ses médias et son
-          prix. Les branches d’une même étape vont au même rang. Quand l’import suivant le lit, Impera le
-          reconnaît et y rattache l’ordre et les conditions de ses branches.
+          prix. Les branches d’une étape vont au même rang. L’import suivant le reconnaît.
         </p>
         <div className="se-copy__row">
           <span className="se-copy__k">Nom</span>

@@ -127,6 +127,8 @@ const PASSES_QUIET_HOURS: ReadonlySet<NotificationReason> = new Set([
   'agency_urgent',
   // A change of where a member is paid (ADR 0165 § 5): heard before the next transfer, or it protects nobody.
   'payout_change',
+  // Her own paid cam about to start (« Rappel avant la cam », 18/12/2026): a cam is often at night, like a shift.
+  'own_cam_start',
 ]);
 
 /**

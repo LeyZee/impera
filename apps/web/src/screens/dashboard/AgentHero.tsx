@@ -26,6 +26,7 @@ export function AgentHero({
   tip,
   globalStop = false,
   opensSettings = false,
+  unanswered = 0,
 }: {
   agent: AgentState;
   mode: AgentMode;
@@ -39,12 +40,14 @@ export function AgentHero({
   globalStop?: boolean;
   /** The account holds Réglages, the owner alone: an action that leads there is offered to no one else. */
   opensSettings?: boolean;
+  /** Her fans « sans réponse », as the menu counts them: a calm line never contradicts it. */
+  unanswered?: number;
 }): JSX.Element {
   const stopped = mode === 'stop';
   // A stopped agent keeps the grave lines only (minor, consent, distress: choix de Charles, 28/10); the server sends
   // no other, and the filter holds while the mode has just changed and the list is not read again yet.
   const todos = stopped ? waiting.filter((todo) => todo.tone === 'bad') : waiting;
-  const state = heroState(agent, todos, mode, { globalStop });
+  const state = heroState(agent, todos, mode, { globalStop, unanswered });
   const hero =
     state.actionTo === undefined || opensSettings
       ? state
@@ -120,7 +123,12 @@ export function AgentHero({
       {/* Reveal cut: nobody knows what waits, a calm line would say the contrary (Design, 27/11). */}
       {stopped ||
       (todos.length === 0 && hero.tone === 'ok') ||
-      agent.beat?.tone === 'bad' ? null : todos.length === 0 ? (
+      agent.beat?.tone === 'bad' ? null : todos.length === 0 && unanswered > 0 ? (
+        <Link to="/suivi" className="db-more nv-tap">
+          {unanswered === 1 ? 'Voir le fan sans réponse' : `Voir les ${String(unanswered)} fans sans réponse`}
+          <Chevron className="db-chev" />
+        </Link>
+      ) : todos.length === 0 ? (
         <div className="nv-calm nv-swap">
           <span className="nv-dot nv-tone--ok" aria-hidden="true" />
           Rien à traiter pour l’instant.
@@ -173,7 +181,9 @@ export function AgentHero({
           ))}
           {more === 0 ? null : (
             <Link to="/suivi" className="db-more nv-tap">
-              {more === 1 ? 'Une autre à traiter dans Suivi' : `${String(more)} autres à traiter dans Suivi`}
+              {more === 1
+                ? 'Une autre à traiter dans Messages'
+                : `${String(more)} autres à traiter dans Messages`}
               <Chevron className="db-chev" />
             </Link>
           )}

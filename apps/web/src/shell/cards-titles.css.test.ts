@@ -90,12 +90,12 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
    * selection) is not a card either.
    */
   const LIST_PLATES: ReadonlySet<string> = new Set([
+    'ans-list',
+    'hi-panel',
     'ins-creators',
     'ins-rank',
     'ps-versions',
     'db-fans',
-    'st-queues__who',
-    'st-tile',
     'tm-gone',
     'tm-panel',
     'tr-panel',
@@ -152,13 +152,16 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
     for (const name of ['su-card', 'ps-head', 'sc-next', 'ins-lead', 'py-sum']) expect(cards).toContain(name);
   });
 
-  it('round every card at 26 and every item in a card at 18, never 34', () => {
+  it('round every card at 10 (Nuit pro, ADR 0179), 26 and 18 only until its screen’s lot, never 34', () => {
     const found: string[] = [];
     for (const name of cards) {
       for (const { path, rule: one } of cardRules(name)) {
         for (const property of ['--_radius', 'border-radius']) {
           const value = valueOf(one.body, property);
-          if (value !== undefined && !['var(--nv-radius-lg)', 'var(--nv-radius-md)'].includes(value)) {
+          if (
+            value !== undefined &&
+            !['var(--nv-radius-card)', 'var(--nv-radius-lg)', 'var(--nv-radius-md)'].includes(value)
+          ) {
             found.push(`${path}: ${one.selector} { ${property}: ${value} }`);
           }
         }
@@ -340,13 +343,17 @@ describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', 
     ".ps-title[data-placeholder='true']",
     '.fi-none',
     '.pg-empty__t',
-    '.own-quiet em',
+    // Lyah signs in her own face: the one exception in the content (nuit-pro.md, « Le canal », Charles 22/12).
+    '.cnl-lyah__sign',
+    '.quay__sign',
     '.ag-reel__quote',
     '.rw-reveal__title',
     '.tc-hero__name',
     '.rw-member__name',
     // The welcome of a first sign-in, a line said to her (maquette validée par Charles le 27/11).
     '.fw__title',
+    // Lyah's name, violet and italic wherever she heads a card or a line (« Le canal », Charles, 21/12).
+    '.lyah-name',
   ]);
 
   it('keep Instrument Serif for the empty states, never for a title', () => {

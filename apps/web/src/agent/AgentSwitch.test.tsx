@@ -35,7 +35,6 @@ function show(state: AgentStateInput, readOnly = false): void {
         zone={PARIS}
         state={state}
         read={1}
-        variant="header"
         readOnly={readOnly}
       />
     </QueryClientProvider>,
@@ -157,7 +156,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
     show({ ...on, aiOutage: { since: null, zone: PARIS } });
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Couper' })).toBeNull();
-    expect(screen.getByText('Ce qui manque : une clé IA, dans Réglages › Modèles IA.')).toBeTruthy();
+    expect(screen.getByText('Ce qui manque : une clé IA, dans Réglages › Modèles et budget.')).toBeTruthy();
     cleanup();
     // An outage under way keeps its gestures: a model may come back.
     show({ ...on, aiOutage: { since: '2026-11-20T10:00:00Z', zone: PARIS } });
@@ -177,7 +176,6 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
           zone={PARIS}
           state={{ ...on, aiOutage: { since: null, zone: PARIS } }}
           read={1}
-          variant="header"
           isOwner
         />
       ),
@@ -191,7 +189,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    const link = await screen.findByRole('link', { name: 'Réglages › Modèles IA' });
+    const link = await screen.findByRole('link', { name: 'Réglages › Modèles et budget' });
     expect(link.getAttribute('href')).toBe('/reglages/modeles-ia');
   });
 

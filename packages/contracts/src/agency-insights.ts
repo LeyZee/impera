@@ -115,6 +115,17 @@ export type AgencySaleKind = z.infer<typeof AgencySaleKindSchema>;
  */
 export const AGENCY_TRANSFER_VAT_BPS = 2_000;
 
+/**
+ * The VAT the platform adds to a transfer of `agencyMinor` (ADR 0106 § 6): its rate, to the nearest cent, a half up;
+ * nothing on a part at zero or below.
+ */
+export function agencyTransferVat(agencyMinor: number): number {
+  if (agencyMinor <= 0) return 0;
+  const scaled = agencyMinor * AGENCY_TRANSFER_VAT_BPS;
+  const whole = Math.floor(scaled / 10_000);
+  return scaled - whole * 10_000 >= 5_000 ? whole + 1 : whole;
+}
+
 const cents = z.number().int();
 const count = z.number().int().nonnegative();
 const day = z.iso.date();
@@ -324,22 +335,24 @@ export const AgencyInsightsSchema = z.strictObject({
     averagePerPayingMinor: cents.nullable(),
   }),
   /**
-   * The period's refunds one by one, the latest first (ADR 0092 § 4): those the totals take off (on their sale's day)
-   * and those whose sale is older than the register (on their own day, `delayDays` null). Read by whoever reads the
-   * sellers, never by the MCP (ADR 0144): it names the chatter of each sale. Never a fan.
+   * The refunds that arrived in the period, by their own day whatever their sale's, the latest first (ADR 0092,
+   * amendment of 22/12/2026): what the platform may take off its next payout. Read by whoever reads the sellers,
+   * never by the MCP (ADR 0144): it names the chatter of each sale. Never a fan. The amounts are null for dollars while no rate is known.
    */
-  refundList: z.array(
+  refundsArrived: z.array(
     z.strictObject({
       /** When the fan was refunded. */
       refundedAt: z.iso.datetime(),
       creatorId: CreatorIdSchema,
       kind: AgencySaleKindSchema,
-      /** What the fan got back, VAT included, in euro cents; null for dollars while no rate is known. */
+      /** What the fan got back, VAT included, in euro cents. */
       amountMinor: count.nullable(),
-      /** Who sold the sale refunded, as « Qui a vendu » says it. */
+      /** What it takes back of the agency's part and of hers, in euro cents. */
+      agencyMinor: count.nullable(),
+      creatorMinor: count.nullable(),
       seller: DashboardSalesSellerSchema,
-      /** Whole days from the sale to its refund; null when the sale is not in the register. */
-      delayDays: count.nullable(),
+      /** Its sale's day: before `from`, the figures of an earlier period carry it; null when not in the register. */
+      saleDay: z.iso.date().nullable(),
     }),
   ),
   /** Refunds of the period whose sale is older than the register: counted in no figure (CRM-02's note). */

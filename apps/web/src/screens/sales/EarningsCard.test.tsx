@@ -12,6 +12,7 @@ const today = {
   to: '2026-11-03',
   estimated: true,
   latest: true,
+  since: '2026-09-01',
   totals: [
     {
       currency: 'EUR',
@@ -71,6 +72,7 @@ const today = {
       fanName: null,
     },
   ],
+  days: [],
   linesOmitted: 0,
   refundsWithoutSale: 0,
 };
@@ -82,6 +84,7 @@ const october = {
   to: '2026-10-31',
   estimated: false,
   latest: false,
+  since: '2026-09-01',
   totals: [],
   lines: [],
 };

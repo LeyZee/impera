@@ -143,6 +143,8 @@ interface Data {
   gap: boolean;
   /** Tuesday's report sent and waiting for the agency, with no gap (recette CHAT-09). */
   pending?: boolean;
+  /** Monday's report sent too, waiting for the agency. */
+  sent?: boolean;
   /** A shift on Monday 2 November, 16 h – 22 h at the reader's hour: the week after this one (CHA-04). */
   nextWeek?: boolean;
   /** Basile's Friday shift, offered to Théo: the server's planning carries it (recette 05/11, CHAT-05). */
@@ -237,6 +239,7 @@ function serve(
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
     pending: data.pending ?? false,
+    sent: data.sent ?? false,
     offered: data.offered ?? false,
     meZone: data.meZone ?? null,
     nextWeek: data.nextWeek ?? false,
@@ -310,7 +313,10 @@ function serve(
                 status: 200,
                 body: {
                   reports: state.earlier
-                    ? [state.gap ? GAPPED : state.pending === true ? PENDING : VALIDATED]
+                    ? [
+                        state.gap ? GAPPED : state.pending === true ? PENDING : VALIDATED,
+                        ...(state.sent === true ? [{ ...PENDING, id: id(609), shiftId: id(103) }] : []),
+                      ]
                     : [],
                   shifts: state.earlier ? EARLIER : [],
                   accounts: [account],
@@ -352,7 +358,8 @@ const refused = (code: string, details: Record<string, unknown> = {}): Reply => 
 const text = (element: Element | null | undefined): string =>
   (element?.textContent ?? '').replaceAll('\u00a0', ' ');
 
-function renderPage(away: MyAwayStatus | null = null): void {
+function renderPage(away: MyAwayStatus | null = null): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -364,12 +371,13 @@ function renderPage(away: MyAwayStatus | null = null): void {
     history: createMemoryHistory({ initialEntries: ['/planning'] }),
   });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <ReopenProvider>
         <RouterProvider router={router} />
       </ReopenProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => {
@@ -463,6 +471,20 @@ describe('the chatter’s Planning', () => {
     );
     fireEvent.click(within(monday).getByRole('button', { name: /^Faire mon rapport du lundi 26 octobre/u }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('keeps the fold open once its report has left, so that he reads it is sent', async () => {
+    serve({ earlier: true });
+    const client = renderPage();
+    const details = (await screen.findByText('Plus tôt cette semaine (2)')).closest('details');
+    await waitFor(() => {
+      expect(details?.open).toBe(true);
+    });
+    serve({ earlier: true, sent: true });
+    await client.invalidateQueries();
+    const chip = await screen.findByRole('button', { name: /Rapport du lundi 26 octobre.* : En attente/u });
+    expect(chip.closest('details')?.open).toBe(true);
+    expect(text(chip.closest('details')?.querySelector('summary'))).not.toContain('à faire');
   });
 
   it('says a report sent and waiting as sent, never as one to make (CHAT-09)', async () => {
@@ -576,7 +598,7 @@ describe('the chatter’s Planning', () => {
     renderPage();
     await screen.findByText('2 shifts · 12 h');
     fireEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
-    expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine.' })).toBeTruthy();
     expect(weeks.at(-1)).toBe('2026-11-01T21:00:00.000Z');
     fireEvent.click(screen.getByRole('button', { name: 'Cette semaine' }));
     expect(await screen.findByText('2 shifts · 12 h')).toBeTruthy();
@@ -978,15 +1000,15 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(document.querySelector('.sc-folds')?.getAttribute('data-wide')).toBe('true');
   });
 
-  it('reads six weeks for the month, and opens a day touched in detail', async () => {
+  it('reads the month’s whole weeks, and opens a day touched in detail', async () => {
     serve();
     renderPage();
     await screen.findByRole('region', { name: 'Aujourd’hui' });
     fireEvent.click(screen.getByRole('radio', { name: 'L’équipe' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Mois' }));
     const month = await screen.findByRole('table', { name: 'Planning de l’équipe, octobre 2026' });
-    // From Monday 28 September, 42 days of 24 h: the hour the change of time adds is cut back.
-    expect(calendars.at(-1)).toBe('2026-09-27T22:00:00.000Z/2026-11-08T22:00:00.000Z');
+    // From Monday 28 September, 35 days and the hour the change of time adds.
+    expect(calendars.at(-1)).toBe('2026-09-27T22:00:00.000Z/2026-11-01T23:00:00.000Z');
     expect(text(screen.getByText(/^Toi :/u))).toBe('Toi : 6 h en octobre');
     const wednesday = within(month).getByRole('button', { name: /^mercredi 28 octobre/u });
     // Théo's night runs on into Wednesday: two shifts that day, one his.
@@ -995,7 +1017,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     );
     const tuesday = within(month).getByRole('button', { name: /^mardi 27 octobre/u });
     expect(tuesday.getAttribute('aria-label')).toContain('ton shift');
-    expect(within(month).getAllByRole('cell')).toHaveLength(42);
+    expect(within(month).getAllByRole('cell')).toHaveLength(35);
     fireEvent.click(wednesday);
     expect(wednesday.getAttribute('aria-pressed')).toBe('true');
     const detail = screen.getByRole('region', { name: 'mercredi 28 octobre' });

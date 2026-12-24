@@ -3,6 +3,7 @@ import type { Brief, BuyerType, CallTrace, LlmGateway, VoiceInput, VoiceScriptSt
 
 import { answerViolations, followUpViolations, type AnswerChecks } from '../domain/answer-checks';
 import { fitBubbles, type BubbleBudget } from '../domain/bubbles';
+import { DEFAULT_EMOJI_STREAK_MAX, tidyEmojis } from '../domain/emojis';
 import { DEFAULT_FORM_SETTINGS, formBubbles, type FormSettings } from '../domain/form';
 import {
   checksOf,
@@ -166,7 +167,7 @@ export async function writeFollowUp(
     ...(cleared.length > 0 && { cleared }),
     isBlocked: isBlocked(violations) || !voice.ok || written.length === 0,
     costUsd: looked.confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
-    latencyMs: voice.ok ? voice.value.meta.latencyMs : 0,
+    latencyMs: looked.confirmLatencyMs + latencyOf(voice),
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,
   };
@@ -199,6 +200,8 @@ export interface WrittenAnswer {
   readonly cleared?: readonly GuardCode[];
   /** What the second looks cost, counted with the answer. */
   readonly confirmCostUsd: number;
+  /** How long she took to write, a rewrite and the second looks included. */
+  readonly latencyMs: number;
 }
 
 /**
@@ -215,11 +218,17 @@ export async function writeAnswer(
     const voice = await gateway.voice(asked);
     // The voice writes her accounts as tokens; code puts her handle in, from her active version, only for an account
     // open now (Sécurité, 27/11). The guards read the answer as it leaves: a token left blocks it.
-    const written = resolveAccountTokens(
+    const resolved = resolveAccountTokens(
       voice.ok ? fitBubbles(voice.value.output.bubbles, guards.budget) : [],
       persona.guardSettings.ownAccounts,
       guards.context.ownAccountsOpen,
     );
+    // Her emojis put right by code: a slip of form is no reason to write her whole answer again (audit du 23/12/2026).
+    const written = tidyEmojis(resolved, {
+      flirting: guards.context.flirting === true,
+      ...(guards.context.previousTurns !== undefined && { previousTurns: guards.context.previousTurns }),
+      streakMax: persona.guardSettings.emojiStreakMax ?? DEFAULT_EMOJI_STREAK_MAX,
+    });
     // Every guard of her answer, as the bench of ordinary sentences reads them (`answerViolations`).
     const found = answerViolations(written, persona.guardSettings, guards);
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
@@ -273,12 +282,18 @@ export async function writeAnswer(
   const violations = lastLook.violations;
   const cleared = [...new Set([...kept.cleared, ...lastLook.cleared])];
   const confirmCostUsd = first.confirmCostUsd + (retried?.confirmCostUsd ?? 0) + lastLook.confirmCostUsd;
+  const latencyMs =
+    latencyOf(first.voice) +
+    first.confirmLatencyMs +
+    (retried === undefined ? 0 : latencyOf(retried.voice) + retried.confirmLatencyMs) +
+    lastLook.confirmLatencyMs;
   return {
     voice,
     written,
     violations,
     ...(cleared.length > 0 && { cleared }),
     confirmCostUsd,
+    latencyMs,
     ...(retried !== undefined && !firstStands && { retried: blockingCodes(first.violations) }),
     firstCostUsd:
       retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
@@ -291,10 +306,16 @@ interface Looked {
   readonly violations: readonly GuardViolation[];
   readonly cleared: readonly GuardCode[];
   readonly confirmCostUsd: number;
+  readonly confirmLatencyMs: number;
+}
+
+/** How long she took to write, 0 when no model answered. */
+function latencyOf(voice: VoiceResult): number {
+  return voice.ok ? voice.value.meta.latencyMs : 0;
 }
 
 function notLooked(violations: readonly GuardViolation[]): Looked {
-  return { violations, cleared: [], confirmCostUsd: 0 };
+  return { violations, cleared: [], confirmCostUsd: 0, confirmLatencyMs: 0 };
 }
 
 /**
@@ -326,6 +347,7 @@ async function secondLook(
     violations: withoutCleared(violations, cleared),
     cleared,
     confirmCostUsd: confirmed.value.meta.costUsd ?? 0,
+    confirmLatencyMs: confirmed.value.meta.latencyMs,
   };
 }
 

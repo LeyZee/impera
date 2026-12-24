@@ -4,7 +4,7 @@
 # (sslmode=verify-full). Every variable is set in Coolify, never in a file of the repository.
 #
 # Local rehearsal against the development Postgres, with a .env.prod (ignored by git) copied from .env.example and the
-# database host set to `postgres`, and the invoices' buckets and SENTRY_DSN as the CI job `images` writes them (https
+# database host set to `postgres`, DATABASE_POOL_MAX=5, RATE_LIMIT_POOL_MAX=2, and the invoices' buckets and SENTRY_DSN as the CI job `images` writes them (https
 # hosts under `.invalid`: nothing is issued, none is reached); the database first, the migrations need it up:
 #   docker compose up -d --wait postgres
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
@@ -12,6 +12,8 @@ x-api-env: &api-env
   NODE_ENV: production
   LOG_LEVEL: ${LOG_LEVEL:-info}
   RELEASE: ${SOURCE_COMMIT:-unknown}
+  # The same commit, shown by the API's /health; empty (null there) when Coolify does not give it.
+  SOURCE_COMMIT: ${SOURCE_COMMIT:-}
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
   # Coolify's proxy, then the web container's nginx.
   TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
@@ -21,8 +23,8 @@ x-api-env: &api-env
   DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-5}
   DATABASE_SERVICE_POOL_MAX: ${DATABASE_SERVICE_POOL_MAX:-5}
   RATE_LIMIT_POOL_MAX: ${RATE_LIMIT_POOL_MAX:-2}
-  # The pooler's « Pool Size »: set, api and worker refuse to start on pools it would not hold (connection-budget.ts).
-  DATABASE_POOLER_POOL_SIZE: ${DATABASE_POOLER_POOL_SIZE:-}
+  # Keep the startup guard enabled even if Coolify leaves this empty. Override with the actual per-role pool size.
+  DATABASE_POOLER_POOL_SIZE: ${DATABASE_POOLER_POOL_SIZE:-15}
   # A burst of jobs given up on rings the owners once (operations.md); empty: the defaults of config.ts.
   JOB_FAILURE_BURST_COUNT: ${JOB_FAILURE_BURST_COUNT:-}
   JOB_FAILURE_BURST_WINDOW_MINUTES: ${JOB_FAILURE_BURST_WINDOW_MINUTES:-}

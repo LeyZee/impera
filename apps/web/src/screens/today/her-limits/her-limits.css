@@ -2,17 +2,6 @@
  * « Prévenir l'agence » (Charles, 21/11): her absences and what she no longer does. Quiet, at the foot of her day:
  * never red, never the one big thing.
  */
-.hl-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  padding: var(--nv-plate-pad);
-}
-.hl-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 .hl-lead {
   margin: 0;
   color: var(--nv-ink-muted);

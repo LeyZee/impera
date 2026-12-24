@@ -19,6 +19,11 @@ import { chooseValue } from '@/test/select';
 import { settingsOf } from '@/test/settings';
 
 const confirmIdentity = vi.fn<(password: string, code: string) => Promise<string>>();
+/** Only the sellers are read here: the rest of the figures is the Dashboard's to check. */
+let sellers: readonly unknown[] | undefined;
+vi.mock('@/screens/dashboard/agency/api', () => ({
+  useAgencyInsights: () => ({ data: sellers === undefined ? undefined : { sellers } }),
+}));
 vi.mock('@/settings/services/api', () => ({
   confirmIdentity: (password: string, code: string) => confirmIdentity(password, code),
 }));
@@ -104,11 +109,14 @@ function serve(
     presets?: readonly unknown[];
     /** Each member's extension version, the CRM serving 0.1.3. */
     versions?: readonly unknown[];
+    /** Who sold this month in the register; the figures are refused without it. */
+    sellers?: readonly unknown[];
     /** The trace of Théo's zone: the newest page, then the one before `before`. */
     zones?: readonly { readonly changes: readonly unknown[]; readonly nextBefore: string | null }[];
   } = {},
 ): Posted[] {
   const posted: Posted[] = [];
+  sellers = routes.sellers;
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string, init?: RequestInit) => {
@@ -173,20 +181,16 @@ function renderPage(at = '/equipe/membres', canManage = true, viewerId = id(99))
     path: '/equipe/membres',
     validateSearch: parseTeamSearch,
     component: function Team() {
-      const { onglet, membre } = team.useSearch();
+      const { membre } = team.useSearch();
       const navigate = team.useNavigate();
       return (
         <MembersPage
-          tab={onglet === 'managers' ? 'manager' : 'chatter'}
           selected={membre ?? null}
           canManage={canManage}
           // As the router mounts it: only the owner and an active manager open Membres, and both see the setup.
           seesSetup
           viewerId={viewerId}
-          onTab={(tab) =>
-            void navigate({ search: (s) => ({ ...s, onglet: tab === 'manager' ? 'managers' : undefined }) })
-          }
-          onSelect={(memberId) => void navigate({ search: (s) => ({ ...s, membre: memberId ?? undefined }) })}
+          onSelect={(memberId) => void navigate({ search: { membre: memberId ?? undefined } })}
         />
       );
     },
@@ -233,17 +237,12 @@ afterEach(() => {
 });
 
 describe('Équipe › Membres', () => {
-  it('lists the chatters at work first, folds those who left, and counts each tab', async () => {
+  it('lists the chatters at work first, then the managers, and folds those who left', async () => {
     serve();
     renderPage();
-    await screen.findByRole('list', { name: 'Chatteurs' });
-    // A sentence under the title, as on the other tabs: who is active is counted in the capsule (GES-21).
-    expect(screen.getByText('Qui travaille pour l’agence, à quel taux, sur quels comptes.')).toBeDefined();
-    expect(names('Chatteurs')).toEqual(['Théo', 'Basile']);
-    expect(within(screen.getByRole('radio', { name: /Chatteurs/u })).getByText('2')).toBeDefined();
-    expect(within(screen.getByRole('radio', { name: /Managers/u })).getByText('1')).toBeDefined();
+    await screen.findByRole('list', { name: 'L’équipe' });
+    expect(names('L’équipe')).toEqual(['Théo', 'Basile', 'Inès']);
     expect(names('Partis')).toEqual(['Jules']);
-    expect(screen.getAllByText(/Confirmé · 15\s%/u).length).toBeGreaterThan(0);
   });
 
   it('keeps each member’s extension version whole, and says the one that is behind', async () => {
@@ -254,29 +253,38 @@ describe('Équipe › Membres', () => {
       ],
     });
     renderPage();
-    const theo = await screen.findByText('· Extension\u00a00.1.3', { normalizer: (value) => value.trim() });
-    // Its own span, outside the facts that take the ellipsis (Design 10/12).
-    expect(theo.className).toBe('tm-row__version');
+    // His version is in his details; only the one that is behind says so on the list.
+    expect(await screen.findByText('Version 0.1.3, à jour')).toBeDefined();
     expect(await screen.findByText('Extension à mettre à jour')).toBeDefined();
     expect(screen.getAllByText('Extension à mettre à jour')).toHaveLength(1);
   });
 
-  it('keeps the managers tab in the address', async () => {
-    serve();
-    const router = renderPage();
-    fireEvent.click(await screen.findByRole('radio', { name: /Managers/u }));
-    await waitFor(() => {
-      expect(names('Managers')).toEqual(['Inès']);
+  it('shows what each one sold this month in the register, and nothing where it cannot be read', async () => {
+    serve({
+      sellers: [{ seller: { kind: 'member', memberId: THEO.id, name: 'Théo' }, revenueMinor: 12_300 }],
     });
-    expect(router.state.location.search).toEqual({ onglet: 'managers' });
+    renderPage(`/equipe/membres?membre=${THEO.id}`);
+    const sheet = await screen.findByRole('region', { name: 'Théo' });
+    expect((await within(sheet).findByText('Vendu ce mois-ci')).nextElementSibling?.textContent).toMatch(
+      /^123\s€$/u,
+    );
+    const row = within(screen.getByRole('list', { name: 'L’équipe' })).getByRole('button', {
+      name: /^Théo/u,
+    });
+    expect(row.querySelector('.tm-row__sold')?.textContent).toMatch(/^123\s€$/u);
+    cleanup();
+    serve();
+    renderPage(`/equipe/membres?membre=${THEO.id}`);
+    await screen.findByText('Commission');
+    expect(screen.queryByText('Vendu ce mois-ci')).toBeNull();
   });
 
   it('searches by name and says when nobody answers', async () => {
     serve();
     renderPage();
-    const search = await screen.findByLabelText('Rechercher un membre');
+    const search = await screen.findByLabelText('Chercher un membre');
     fireEvent.change(search, { target: { value: 'basi' } });
-    expect(names('Chatteurs')).toEqual(['Basile']);
+    expect(names('L’équipe')).toEqual(['Basile']);
     fireEvent.change(search, { target: { value: 'Zoé' } });
     expect(screen.getByText('Personne ne répond à « Zoé ».')).toBeDefined();
   });
@@ -293,7 +301,7 @@ describe('Équipe › Membres', () => {
     const sheet = await screen.findByRole('region', { name: 'Théo' });
     expect(router.state.location.search).toEqual({ membre: THEO.id });
     expect(within(sheet).getByText(/Confirmé · depuis le/u)).toBeDefined();
-    expect(within(sheet).getByText('Léa')).toBeDefined();
+    expect(within(sheet).getByText(/^Chatteur, chez Léa$/u)).toBeDefined();
     expect(within(sheet).getByText('Lues par toi et les managers, jamais par Théo.')).toBeDefined();
     // Where his work is, from his record (EQ-11).
     const work = within(sheet).getByRole('navigation', { name: 'Le travail de Théo' });
@@ -307,7 +315,7 @@ describe('Équipe › Membres', () => {
       ['Son relevé', `/paie/quinzaine?membre=${THEO.id}`],
       ['Son dossier', `/equipe/membres/${THEO.id}/dossier`],
     ]);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer la fiche' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Équipe' }));
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
     });
@@ -330,7 +338,7 @@ describe('Équipe › Membres', () => {
     renderPage(`/equipe/membres?membre=${THEO.id}`);
     const sheet = await screen.findByRole('region', { name: 'Théo' });
     const block = await within(sheet).findByRole('region', { name: 'Fuseau du téléphone' });
-    expect(within(block).getByText(/sa paie reste à l’heure de l’agence/u)).toBeDefined();
+    expect(within(block).getByText(/Sa paie reste à l’heure de l’agence/u)).toBeDefined();
     const rows = () =>
       within(block)
         .getAllByRole('listitem')
@@ -403,7 +411,7 @@ describe('Équipe › Membres', () => {
     ).toBeDefined();
     cleanup();
 
-    renderPage(`/equipe/membres?onglet=managers&membre=${INES.id}`);
+    renderPage(`/equipe/membres?membre=${INES.id}`);
     await screen.findByRole('region', { name: 'Inès' });
     expect(screen.queryByRole('region', { name: 'Mise en route du membre' })).toBeNull();
   });
@@ -424,7 +432,7 @@ describe('Équipe › Membres', () => {
     expect(within(card).getByText('2 sur 3')).toBeDefined();
     cleanup();
 
-    renderPage(`/equipe/membres?onglet=managers&membre=${INES.id}`, false);
+    renderPage(`/equipe/membres?membre=${INES.id}`, false);
     await screen.findByRole('region', { name: 'Inès' });
     expect(screen.queryByRole('region', { name: 'Mise en route du membre' })).toBeNull();
   });
@@ -479,7 +487,7 @@ describe('Équipe › Membres', () => {
     expect(screen.queryByText('Part de l’équipe')).toBeNull();
     cleanup();
     serve({ members: { status: 200, body: { members: [demoted, manager] } } });
-    renderPage(`/equipe/membres?onglet=managers&membre=${manager.id}`);
+    renderPage(`/equipe/membres?membre=${manager.id}`);
     await screen.findByRole('region', { name: 'Rose' });
     expect(screen.getByText('Part de l’équipe')).toBeDefined();
   });
@@ -487,7 +495,7 @@ describe('Équipe › Membres', () => {
   it('offers the first member to an empty team, and says when the server does not answer', async () => {
     serve({ members: { status: 200, body: { members: [] } } });
     renderPage();
-    expect(await screen.findByText('Ton équipe commence ici')).toBeDefined();
+    expect(await screen.findByText('Ajoute ton premier chatteur ou manager.')).toBeDefined();
     expect(screen.getAllByRole('button', { name: 'Ajouter un membre' })).toHaveLength(1);
     cleanup();
     serve({ members: { status: 503 } });
@@ -1035,7 +1043,7 @@ describe('a link from the sheet', () => {
     });
     serve({ members: { status: 200, body: { members: [reset, invited] } } });
     renderPage(`/equipe/membres?membre=${invited.id}`);
-    const list = await screen.findByRole('list', { name: 'Chatteurs' });
+    const list = await screen.findByRole('list', { name: 'L’équipe' });
     const invitedOf = (name: string): boolean =>
       within(list)
         .getAllByRole('button')
@@ -1053,35 +1061,36 @@ describe('a link from the sheet', () => {
     const expired = member(16, { displayName: 'Koffi', invitationPending: true, invitationExpiresAt: dead });
     serve({ members: { status: 200, body: { members: [THEO, BASILE, invited, expired] } } });
     renderPage();
-    const list = await screen.findByRole('list', { name: 'Chatteurs' });
+    const list = await screen.findByRole('list', { name: 'L’équipe' });
     const side = (name: string): string =>
       within(list)
         .getAllByRole('button')
         .find((row) => row.querySelector('.nv-convo__name')?.textContent === name)
         ?.querySelector('.tm-row__pills')?.textContent ?? '';
     expect(side('Théo')).toBe('');
-    expect(side('Basile')).toBe('En congé');
+    // A status that lasts sits on the line of his role, not on one of its own (Design, 23/12).
+    expect(side('Basile')).toBe('');
+    expect(within(list).getByText('En congé').parentElement?.textContent).toBe('Chatteur · En congé');
     expect(side('Mialy')).toBe('Invitation envoyée');
     expect(side('Koffi')).toBe('Lien expiré');
   });
 
-  it('says a status under the name and the country in words, without a flag (GES-21)', async () => {
+  it('says a status under the name, without a flag (GES-21)', async () => {
     serve();
     renderPage();
-    const list = await screen.findByRole('list', { name: 'Chatteurs' });
+    const list = await screen.findByRole('list', { name: 'L’équipe' });
     const basile = within(list)
       .getAllByRole('button')
       .find((row) => row.querySelector('.nv-convo__name')?.textContent === 'Basile');
     const main = basile?.querySelector('.nv-convo__main');
-    // Name, then his pill, then the line of his country, rate and creators, which keeps the row's width.
+    // Name, then what he does here and where he stands, on one line.
     expect([...(main?.children ?? [])].map((one) => one.className)).toEqual([
       'nv-convo__name tm-name',
-      'tm-row__pills',
-      'nv-convo__preview tm-row__preview',
+      'nv-convo__preview',
     ]);
     expect(basile?.querySelector('.nv-convo__side')).toBeNull();
     expect(list.textContent).not.toMatch(/\p{Regional_Indicator}/u);
-    expect(main?.querySelector('.nv-convo__preview')?.textContent).toMatch(/^Bénin · /u);
+    expect(main?.querySelector('.nv-convo__preview')?.textContent).toBe('Chatteur · En congé');
   });
 
   it('opens the first member on a wide screen, and leaves the hint once his sheet is closed (GES-21)', async () => {
@@ -1091,33 +1100,33 @@ describe('a link from the sheet', () => {
     // The address stays the list's: nothing was chosen.
     expect(router.state.location.search).toEqual({});
     expect(
-      within(screen.getByRole('list', { name: 'Chatteurs' }))
+      within(screen.getByRole('list', { name: 'L’équipe' }))
         .getAllByRole('button')
         .find((row) => row.getAttribute('aria-current') === 'true')?.textContent,
     ).toContain('Théo');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer la fiche' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Équipe' }));
     await screen.findByText('Aucune fiche ouverte');
     expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
   });
 
-  it('keeps the hint on a narrower screen: nothing opens by itself (GES-21)', async () => {
+  it('opens nothing by itself on a phone, where the sheet takes the list’s place (GES-21)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: !query.includes('1280px'),
+      matches: !query.includes('900px'),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
     serve();
     renderPage();
-    await screen.findByRole('list', { name: 'Chatteurs' });
+    await screen.findByRole('list', { name: 'L’équipe' });
     expect(screen.getByText('Aucune fiche ouverte')).toBeDefined();
     expect(screen.queryByRole('region', { name: 'Théo' })).toBeNull();
   });
 
-  it('says the member’s city and hour under the name, never an IANA zone (EQ-07, EQ-08)', async () => {
+  it('says the member’s city and hour on the line of his details, never an IANA zone (EQ-07, EQ-08)', async () => {
     serve();
     renderPage(`/equipe/membres?membre=${THEO.id}`);
     const sheet = await screen.findByRole('region', { name: 'Théo' });
-    expect(sheet.querySelector('.tm-sheet__where')?.textContent).toMatch(/^🇧🇯 Porto-Novo · \d+\sh\s\d{2}$/u);
+    expect(within(sheet).getByText(/^Porto-Novo, \d+\sh\s\d{2}$/u)).toBeDefined();
     expect(sheet.textContent).not.toContain('Africa/');
     expect(sheet.textContent).not.toContain('Chez lui');
     expect(within(sheet).getByText('Dans l’équipe depuis')).toBeDefined();
@@ -1125,7 +1134,7 @@ describe('a link from the sheet', () => {
 
   it('shows a manager his own record without the notes about him', async () => {
     serve();
-    renderPage(`/equipe/membres?onglet=managers&membre=${INES.id}`, false, INES.userId);
+    renderPage(`/equipe/membres?membre=${INES.id}`, false, INES.userId);
     expect(await screen.findByRole('region', { name: 'Inès' })).toBeDefined();
     expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
   });
@@ -1139,7 +1148,7 @@ describe('a link from the sheet', () => {
       commission: share,
     });
     serve({ members: { status: 200, body: { members: [INES, colleague] } } });
-    renderPage(`/equipe/membres?onglet=managers&membre=${colleague.id}`, false, INES.userId);
+    renderPage(`/equipe/membres?membre=${colleague.id}`, false, INES.userId);
     const sheet = await screen.findByRole('region', { name: 'Rose' });
     expect(within(sheet).queryByText('Commission')).toBeNull();
     // Her rate is never shown. Her local hour under the name may hold « 15 », so the rate is looked for as a rate.
@@ -1156,7 +1165,7 @@ describe('a link from the sheet', () => {
   it('opens the fold of those who left when the search finds only them', async () => {
     serve();
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Rechercher un membre'), { target: { value: 'jules' } });
+    fireEvent.change(await screen.findByLabelText('Chercher un membre'), { target: { value: 'jules' } });
     expect(await screen.findByText(/Aucun membre actuel ne répond à « jules »/u)).toBeDefined();
     expect(screen.getByRole('group').hasAttribute('open')).toBe(true);
   });
@@ -1191,7 +1200,7 @@ describe('a member removed from a platform (ADR 0076 § 5)', () => {
     });
     renderPage(`/equipe/membres?membre=${THEO.id}`);
     const sheet = await screen.findByRole('region', { name: 'Théo' });
-    const list = screen.getByRole('list', { name: 'Chatteurs' });
+    const list = screen.getByRole('list', { name: 'L’équipe' });
     const side = (name: string): string =>
       within(list)
         .getAllByRole('button')
@@ -1201,7 +1210,7 @@ describe('a member removed from a platform (ADR 0076 § 5)', () => {
       expect(side('Théo')).toBe('Retiré de Reveal');
     });
     // Beside his status, never in its place: the removal turns nothing off here.
-    expect(side('Basile')).toBe('Retiré de RevealEn congé');
+    expect(side('Basile')).toBe('Retiré de Reveal');
     expect(text(within(sheet).getByRole('status'))).toBe(
       'Retiré de Reveal le 5 nov., toujours actif chez Impera. Son lien reste, ses ventes passées lui restent ' +
         'attribuées ; son départ se fait par « Changer le statut ».',

@@ -1,0 +1,196 @@
+import {
+  CreatorIdSchema,
+  CustomOrderIdSchema,
+  emptyCustomPriceGrid,
+  FanIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+} from '@impera/contracts';
+import { eq, schema, withAdmin } from '@impera/db';
+import { createTestDb, type TestDb } from '@impera/db/testing';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { createUnansweredCheck } from '../modules/custom-orders/infra/db/unanswered';
+
+/**
+ * The agency's net under a fan's order left without her answer (audit des workflows du 06/12, point 1), on a real base
+ * through the admin connection. Everything is invented (ADR 0010), the hours too: they are not the agency's.
+ */
+describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
+  let test: TestDb;
+  const nora = newId(CreatorIdSchema);
+  const lea = newId(CreatorIdSchema);
+  const zoe = newId(CreatorIdSchema);
+  const at = (value: string) => new Date(value);
+  const now = at('2026-11-27T12:00:00Z');
+  const ids = {
+    late: newId(CustomOrderIdSchema),
+    recent: newId(CustomOrderIdSchema),
+    gathering: newId(CustomOrderIdSchema),
+    noGrid: newId(CustomOrderIdSchema),
+    archived: newId(CustomOrderIdSchema),
+    camKept: newId(CustomOrderIdSchema),
+    camPaused: newId(CustomOrderIdSchema),
+    videoLate: newId(CustomOrderIdSchema),
+    videoOnTime: newId(CustomOrderIdSchema),
+  };
+
+  beforeAll(async () => {
+    test = await createTestDb(inject('pgSuperuserUrl'));
+    await withAdmin(test.admin.db, async (tx) => {
+      for (const [creatorId, name, archivedAt] of [
+        [nora, 'nora', null],
+        [lea, 'lea', null],
+        [zoe, 'zoe', at('2026-11-01T00:00:00Z')],
+      ] as const)
+        await tx.insert(schema.creators).values({
+          id: creatorId,
+          nameKey: `creatrice_${name}`,
+          displayName: `Créatrice ${name}`,
+          timezone: 'Europe/Paris',
+          archivedAt,
+        });
+      const grid = (answerHours: number, deliveryDays: number | null = null) => {
+        const empty = emptyCustomPriceGrid();
+        return { ...empty, delays: { ...empty.delays, answerHours, deliveryDays } };
+      };
+      // Her grid in force is the latest version: the older one would let every order wait.
+      await tx.insert(schema.customPriceGrids).values([
+        { creatorId: nora, version: 1, grid: grid(99) },
+        { creatorId: nora, version: 2, grid: grid(2, 1) },
+        { creatorId: zoe, version: 1, grid: grid(2) },
+      ]);
+      const orders: {
+        id: string;
+        creatorId: string;
+        state: string;
+        updatedAt: string;
+        flags?: object;
+        cam?: true;
+      }[] = [
+        { id: ids.late, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T09:30:00Z' },
+        { id: ids.recent, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T11:00:00Z' },
+        { id: ids.gathering, creatorId: nora, state: 'gathering', updatedAt: '2026-11-27T06:00:00Z' },
+        { id: ids.noGrid, creatorId: lea, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+        { id: ids.archived, creatorId: zoe, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+        // Two paid videos to make in one day: one past it, one still in time.
+        { id: ids.videoLate, creatorId: nora, state: 'deposit_paid', updatedAt: '2026-11-26T10:00:00Z' },
+        { id: ids.videoOnTime, creatorId: nora, state: 'deposit_paid', updatedAt: '2026-11-27T11:00:00Z' },
+        // Two paid cams to come: a fan with a weak signal only keeps his; a real doubt pauses it (Charles 18/12).
+        {
+          id: ids.camKept,
+          creatorId: lea,
+          state: 'deposit_paid',
+          updatedAt: '2026-11-27T08:00:00Z',
+          flags: { ageDisputed: { since: '2026-11-27T09:00:00.000Z', by: 'policy', weak: true } },
+          cam: true,
+        },
+        {
+          id: ids.camPaused,
+          creatorId: lea,
+          state: 'deposit_paid',
+          updatedAt: '2026-11-27T08:00:00Z',
+          flags: { ageDisputed: { since: '2026-11-27T09:00:00.000Z', by: 'human' } },
+          cam: true,
+        },
+      ];
+      for (const [index, order] of orders.entries()) {
+        const account = newId(PlatformAccountIdSchema);
+        const fan = newId(FanIdSchema);
+        await tx.insert(schema.platformAccounts).values({
+          id: account,
+          creatorId: order.creatorId,
+          platform: 'reveal',
+          handle: `demo-${String(index)}`,
+        });
+        await tx.insert(schema.fans).values({
+          id: fan,
+          creatorId: order.creatorId,
+          platformAccountId: account,
+          platformFanId: `fan-${String(index)}`,
+          displayName: `Fan ${String(index)}`,
+          flags: order.flags ?? {},
+        });
+        await tx.insert(schema.customOrders).values({
+          id: order.id,
+          creatorId: order.creatorId,
+          fanId: fan,
+          state: order.state,
+          format: 'video',
+          lastInboundMessageId: `m-${order.id}`,
+          updatedAt: at(order.updatedAt),
+          ...(order.cam === true && {
+            format: 'video_call_talk',
+            camStartsAt: at('2026-11-27T21:00:00Z'),
+            camEndsAt: at('2026-11-27T21:30:00Z'),
+          }),
+        });
+      }
+    });
+  });
+
+  afterAll(async () => {
+    await test.close();
+  });
+
+  it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
+    const check = createUnansweredCheck(test.admin.db, test.app.db);
+    // The late order, the paused cam, and the video past its delivery.
+    expect(await check.run(now, 'corr-1')).toBe(3);
+    expect(await check.run(now, 'corr-2')).toBe(0);
+    const events = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ creatorId: schema.domainEvents.creatorId, payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_unanswered')),
+    );
+    expect(events).toEqual([{ creatorId: nora, payload: { orderId: ids.late } }]);
+  });
+
+  it('pauses once a paid cam with a fan in real doubt, its slot freed; a weak signal alone keeps it', async () => {
+    const slots = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ id: schema.customOrders.id, startsAt: schema.customOrders.camStartsAt })
+        .from(schema.customOrders)
+        .where(eq(schema.customOrders.creatorId, lea)),
+    );
+    expect(slots.find((row) => row.id === ids.camPaused)?.startsAt).toBeNull();
+    expect(slots.find((row) => row.id === ids.camKept)?.startsAt).toEqual(at('2026-11-27T21:00:00Z'));
+    const held = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_held')),
+    );
+    expect(held).toEqual([{ payload: { orderId: ids.camPaused, why: 'paused' } }]);
+  });
+
+  it('tells once a paid video past her « Délai de livraison », not one still in time', async () => {
+    const late = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ creatorId: schema.domainEvents.creatorId, payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_late')),
+    );
+    expect(late).toEqual([{ creatorId: nora, payload: { orderId: ids.videoLate, by: 'overdue' } }]);
+  });
+
+  it('pauses and tells again a slot the agency places again while the fan is still out of reach', async () => {
+    await withAdmin(test.admin.db, (tx) =>
+      tx
+        .update(schema.customOrders)
+        .set({ camStartsAt: at('2026-11-28T21:00:00Z'), camEndsAt: at('2026-11-28T21:30:00Z') })
+        .where(eq(schema.customOrders.id, ids.camPaused)),
+    );
+    const check = createUnansweredCheck(test.admin.db, test.app.db);
+    expect(await check.run(now, 'corr-3')).toBe(1);
+    expect(await check.run(now, 'corr-4')).toBe(0);
+    const held = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ id: schema.domainEvents.id })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_held')),
+    );
+    expect(held).toHaveLength(2);
+  });
+});

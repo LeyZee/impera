@@ -1,9 +1,9 @@
 import { useId, useState, type JSX } from 'react';
 
 import { useCreators } from '@/creators/api';
-import { LinkHours } from '@/creators/links/LinkHours';
 import { LinksSection } from '@/creators/links/LinksSection';
 import '@/creators/persona/persona.css';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -63,19 +63,16 @@ export function TrafficPage({
               <SkeletonCard lines={4} />
             </Skeleton>
           ) : creator === undefined ? (
-            <Empty plate title="Aucune créatrice pour l’instant">
+            <Empty plate icon={<Icon name="link" size={20} />} title="Aucune créatrice pour l’instant.">
               Ses liens arrivent ici dès qu’une créatrice t’est confiée.
             </Empty>
           ) : (
-            <>
-              <LinkHours key={`hours-${creator.id}`} creatorId={creator.id} />
-              <LinksSection
-                key={creator.id}
-                creatorId={creator.id}
-                creatorName={creator.displayName}
-                canEdit={canEdit}
-              />
-            </>
+            <LinksSection
+              key={creator.id}
+              creatorId={creator.id}
+              creatorName={creator.displayName}
+              canEdit={canEdit}
+            />
           )}
         </section>
       </div>

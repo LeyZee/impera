@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
 import {
   STOCK_ORDER,
-  platformDays,
   statusOf,
   stockCategory as categoryWith,
   stockRulesOf,
@@ -126,16 +125,5 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
     expect(statusOf(3, 7)).toBe('low');
     expect(statusOf(3.5, 7)).toBe('short');
     expect(statusOf(7, 7)).toBe('ok');
-  });
-
-  it('gives a platform the days of its weakest category', () => {
-    const categories = [
-      stockCategory('instagram_post', counts({ stockFiles: 5 })),
-      stockCategory('instagram_story', counts({ stockFiles: 8 })),
-      stockCategory('feed_video', counts({ stockFiles: 4 })),
-    ];
-    expect(platformDays(categories, 'instagram')).toBe(2);
-    expect(platformDays(categories, 'reveal')).toBe(4);
-    expect(platformDays(categories, 'telegram')).toBeNull();
   });
 });

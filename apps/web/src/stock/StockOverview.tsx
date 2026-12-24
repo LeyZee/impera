@@ -1,43 +1,49 @@
 import type { ContentStock, CreatorId, StockCategory } from '@impera/contracts';
-import { useState, type JSX } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
 import {
   PLATFORM_NAMES,
   STOCK_COLOURS,
+  STOCK_ICONS,
   STOCK_NAMES,
-  STOCK_RULES,
-  STOCK_USES,
-  daysLabel,
+  aheadOf,
   droppedByDay,
   figuresOf,
   fillOf,
   headlineOf,
   mediaCountOf,
-  paceOf,
   paceSet,
   platformsOf,
-  unitsOf,
+  ringTone,
+  type StockFigures,
 } from './model';
 
+import { creatorsSearch } from '@/creators/search';
 import { useNow } from '@/scheduling/useNow';
-import { Donut, Meter, Ring, Spark, useLit } from '@/shell/figures/figures';
+import { Icon } from '@/shell/Icon';
+import { Donut, Ring, Spark, useLit } from '@/shell/figures/figures';
 import { Failure } from '@/shell/states';
 
 import './stock.css';
 
 /**
- * Coffre Impera, the agency's view (ADR 0163): Créatrices › Médias for the owner and an active manager. The answer
- * first (the platform that runs dry first, what is missing most), four figures, the days of advance by use against
- * their target, what is inside, then one card per category, grouped by where it goes out; a card opens her media.
+ * Her coffre as the agency reads it (ADR 0163, « ok maquette » du 23/12): Créatrices › Contenu › Coffre, for the owner
+ * and an active manager. One card answers: what she has ahead, a ring per use, green once enough. Then her Reveal vault
+ * (`children`), and what is inside. A ring opens its media; each use's rule is said there.
  */
 export function StockSection({
   creatorId,
   creatorName,
+  isOwner,
+  children,
 }: {
   creatorId: CreatorId;
   creatorName: string;
+  isOwner: boolean;
+  children?: ReactNode;
 }): JSX.Element {
   const door: StockDoor = { kind: 'team', creatorId };
   const stock = useStock(door);
@@ -69,179 +75,152 @@ export function StockSection({
         />
       </div>
     );
-  return <Overview stock={stock.data} creatorName={creatorName} now={now} onOpen={setOpened} />;
+  return (
+    <Overview
+      stock={stock.data}
+      creator={{ id: creatorId, name: creatorName }}
+      isOwner={isOwner}
+      now={now}
+      onOpen={setOpened}
+    >
+      {children}
+    </Overview>
+  );
 }
 
 function Overview({
   stock,
-  creatorName,
+  creator,
+  isOwner,
   now,
   onOpen,
+  children,
 }: {
   stock: ContentStock;
-  creatorName: string;
+  creator: { readonly id: CreatorId; readonly name: string };
+  isOwner: boolean;
   now: Date;
   onOpen: (opened: StockOpened) => void;
+  children?: ReactNode;
 }): JSX.Element {
-  const headline = headlineOf(stock, now);
+  const headline = headlineOf(stock, now, isOwner);
   const figures = figuresOf(stock, now);
-  const platforms = platformsOf(stock);
-  const opened = new Set(
-    platforms.filter((one) => one.open).flatMap((one) => one.categories.map((c) => c.category)),
-  );
-  const paced = stock.categories.filter((one) => one.mode === 'days' && opened.has(one.category));
-  const change = figures.dropped14 - figures.droppedBefore;
+  const paced = paceSet(stock);
+  const platforms = platformsOf(stock).filter((one) => one.categories.length > 0);
+  // While her rhythm asks nothing, a ring at zero says nothing: only what she has is drawn.
+  const shown = platforms
+    .filter((one) => one.open)
+    .flatMap((one) => one.categories)
+    .filter((one) => paced || one.stockUnits > 0);
+  const closed = platforms.filter((one) => !one.open).map((one) => PLATFORM_NAMES[one.platform]);
 
   return (
-    <div className="st-page nv-swap" aria-label={`Coffre Impera de ${creatorName}`} role="region">
-      <header className="nv-plate nv-plate--pad st-hero" data-tone={headline.tone}>
-        <span className="nv-eyebrow">Coffre Impera</span>
-        <p className="st-answer">{headline.title}</p>
-        <p className="st-hero__lead">{headline.lead}</p>
-        {figures.toValidate === 0 ? null : (
-          <div className="st-hero__actions">
+    <div className="st-page nv-swap" aria-label={`Coffre de ${creator.name}`} role="region">
+      <section className="nv-plate nv-plate--pad st-ahead" aria-labelledby="st-ahead-title">
+        <header className="st-ahead__head">
+          <div className="st-ahead__words">
+            <h2 id="st-ahead-title" className="nv-h2 st-ahead__title">
+              {headline.title}
+            </h2>
+            <p className="st-muted">{headline.lead}</p>
+          </div>
+          {!paced && isOwner ? (
+            <Link
+              to="/creatrices"
+              search={creatorsSearch('shoot', creator.id)}
+              className="nv-btn nv-btn--soft"
+            >
+              Régler son rythme
+            </Link>
+          ) : figures.toValidate === 0 ? null : (
             <button
               type="button"
-              className="nv-btn nv-btn--sm nv-btn--soft"
+              className="nv-btn nv-btn--soft"
               onClick={() => {
                 onOpen({ kind: 'to_validate' });
               }}
             >
-              Relire les {figures.toValidate} descriptions
+              {figures.toValidate === 1
+                ? 'Relire la description'
+                : `Relire les ${String(figures.toValidate)} descriptions`}
             </button>
-          </div>
-        )}
-      </header>
-
-      <div className="st-tiles">
-        <div className="nv-tile st-tile-figure">
-          <span className="nv-tile__label">En stock</span>
-          <span className="nv-tile__value nv-num">{figures.inStock} médias</span>
-          <span className="nv-tile__sub">
-            {figures.scripts === 0
-              ? 'aucun dans un script'
-              : `dont ${String(figures.scripts)} dans des scripts`}
-          </span>
-        </div>
-        <div className="nv-tile st-tile-figure st-tile-figure--spark">
-          <span className="nv-tile__label">Déposés sur 14 jours</span>
-          <span className="nv-tile__value nv-num">{figures.dropped14}</span>
-          <span className={`nv-delta ${change >= 0 ? 'nv-delta--better' : 'nv-delta--worse'}`}>
-            {change >= 0 ? '+' : '−'}
-            {Math.abs(change)} face aux 14 j d’avant
-          </span>
-          <Spark values={droppedByDay(stock, now)} tone={change >= 0 ? 'up' : 'down'} />
-        </div>
-        <div className="nv-tile st-tile-figure">
-          <span className="nv-tile__label">Partis cette semaine</span>
-          <span className="nv-tile__value nv-num">{figures.out7}</span>
-          <span className="nv-tile__sub">marqués « Publié » par l’équipe</span>
-        </div>
-        <button
-          type="button"
-          className="nv-tile st-tile-figure st-tile-figure--open"
-          data-tone={figures.toValidate > 0 ? 'warn' : undefined}
-          disabled={figures.toValidate === 0}
-          onClick={() => {
-            onOpen({ kind: 'to_validate' });
-          }}
-        >
-          <span className="nv-tile__label">Descriptions à valider</span>
-          <span className="nv-tile__value nv-num">{figures.toValidate}</span>
-          <span className="nv-tile__sub">
-            {figures.failed === 0
-              ? 'toutes écrites par Lyah'
-              : `et ${String(figures.failed)} que Lyah n’a pas su décrire`}
-          </span>
-        </button>
-      </div>
-
-      <div className="st-duo">
-        <section className="nv-plate nv-plate--pad st-days" aria-labelledby="st-days-title">
-          <h3 id="st-days-title" className="nv-h3">
-            Jours d’avance par usage
-          </h3>
-          <p className="st-muted">Le trait marque l’objectif réglé pour elle, par réseau.</p>
-          <ul className="st-bars">
-            {paced.map((one) => (
+          )}
+        </header>
+        {shown.length === 0 ? null : (
+          <ul className="st-uses">
+            {shown.map((one) => (
               <li key={one.category}>
-                <button
-                  type="button"
-                  className="st-bar"
-                  style={{ '--st-c': STOCK_COLOURS[one.category] }}
-                  onClick={() => {
-                    onOpen({ kind: 'category', category: one.category });
-                  }}
-                >
-                  <span className="st-bar__name">{STOCK_NAMES[one.category]}</span>
-                  <Meter
-                    percent={((one.daysAhead ?? 0) / 14) * 100}
-                    mark={((one.target ?? 0) / 14) * 100}
-                    colour={STOCK_COLOURS[one.category]}
-                  />
-                  <span className="st-bar__days nv-num" data-status={one.status}>
-                    {daysLabel(one.daysAhead ?? 0)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Inside stock={stock} />
-      </div>
-
-      {platforms.map((platform) =>
-        platform.categories.length === 0 ? null : (
-          <section
-            key={platform.platform}
-            className="st-platform"
-            data-open={platform.open}
-            aria-labelledby={`st-p-${platform.platform}`}
-          >
-            <header className="st-platform__head">
-              <h3 id={`st-p-${platform.platform}`} className="nv-h3">
-                {PLATFORM_NAMES[platform.platform]}
-              </h3>
-              <span className="st-muted nv-num">
-                {!platform.open
-                  ? `pas encore ouvert à ${creatorName} : ses tuiles arrivent avec le branchement`
-                  : platform.days === null
-                    ? paceSet(stock)
-                      ? 'en bonus'
-                      : 'rythme à régler'
-                    : platform.days >= 14
-                      ? 'tient plus de deux semaines'
-                      : `tient ${daysLabel(platform.days)}`}
-              </span>
-            </header>
-            <div className="st-cards">
-              {platform.categories.map((one) => (
-                <CategoryCard
-                  key={one.category}
+                <CategoryRing
                   category={one}
-                  awaited={platform.open}
-                  paced={paceSet(stock)}
+                  paced={paced}
                   onOpen={() => {
                     onOpen({ kind: 'category', category: one.category });
                   }}
                 />
-              ))}
-            </div>
-            {platform.platform === 'reveal' ? (
-              <p className="st-wall">
-                Cloison : rien de ce qui est au-dessus ne part vers Instagram. Le code le refuse, même si
-                quelqu’un se trompe de catégorie.
-              </p>
-            ) : null}
-          </section>
-        ),
-      )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {closed.length === 0 ? null : (
+          <p className="st-muted">{closed.join(' et ')} : rien à prévoir tant que ce n’est pas branché.</p>
+        )}
+      </section>
+      {children}
+      {stock.media.length === 0 ? null : <Inside stock={stock} figures={figures} now={now} />}
     </div>
   );
 }
 
-/** What is inside: a donut of the media in stock by category, its legend lighting each slice. */
-function Inside({ stock }: { stock: ContentStock }): JSX.Element {
+/** How a category's ring reads: green once enough, ink while it fills, amber when it lacks; quiet when nothing asks. */
+const RING_COLOURS: Readonly<Record<'enough' | 'filling' | 'lacking' | 'quiet', string>> = {
+  enough: 'var(--nv-success)',
+  filling: 'var(--nv-ink)',
+  lacking: 'var(--nv-warning)',
+  quiet: 'var(--nv-ink-faint)',
+};
+
+/** One category: what she has of it against what it takes, its mark and its name; a tap opens its media. */
+function CategoryRing({
+  category,
+  paced,
+  onOpen,
+}: {
+  category: StockCategory;
+  /** False while her rhythm asks nothing at all: nothing can be said lacking (recette L02-11). */
+  paced: boolean;
+  onOpen: () => void;
+}): JSX.Element {
+  const fill = fillOf(category);
+  const sub = aheadOf(category, paced);
+  return (
+    <button type="button" className="st-use" onClick={onOpen}>
+      <Ring
+        className="st-use__draw"
+        share={fill / 100}
+        label={`${String(category.stockUnits)} en stock`}
+        colour={RING_COLOURS[ringTone(category, paced)]}
+      >
+        {category.stockUnits}
+      </Ring>
+      <span className="st-use__name">
+        <Icon name={STOCK_ICONS[category.category]} />
+        {STOCK_NAMES[category.category]}
+      </span>
+      {sub === null ? null : <span className="st-use__sub">{sub}</span>}
+    </button>
+  );
+}
+
+/** What is inside, once something is: a donut by category, and what came in and went out lately. */
+function Inside({
+  stock,
+  figures,
+  now,
+}: {
+  stock: ContentStock;
+  figures: StockFigures;
+  now: Date;
+}): JSX.Element {
   const { lit, setLit, row } = useLit();
   const slices = stock.categories
     .map((one) => ({
@@ -251,20 +230,23 @@ function Inside({ stock }: { stock: ContentStock }): JSX.Element {
       value: mediaCountOf(stock, one.category).inStock,
     }))
     .filter((one) => one.value > 0);
-  const total = slices.reduce((sum, one) => sum + one.value, 0);
+  const total = figures.inStock;
   const shown = lit === null ? undefined : slices[lit];
+  const change = figures.dropped14 - figures.droppedBefore;
   return (
     <section className="nv-plate nv-plate--pad st-inside" aria-labelledby="st-inside-title">
-      <h3 id="st-inside-title" className="nv-h3">
+      <h2 id="st-inside-title" className="nv-h3">
         Ce qu’il y a dedans
-      </h3>
+      </h2>
       {total === 0 ? (
-        <p className="st-muted">Rien en stock pour l’instant.</p>
+        <p className="st-muted">Plus rien en stock : tout est parti ou programmé.</p>
       ) : (
         <div className="nv-donut-row">
           <Donut label="Médias en stock par catégorie" slices={slices} lit={lit} onLit={setLit}>
             <b className="nv-donut__value nv-num">{shown === undefined ? total : shown.value}</b>
-            <span className="nv-donut__sub">{shown === undefined ? 'médias' : shown.label}</span>
+            <span className="nv-donut__sub">
+              {shown === undefined ? (total === 1 ? 'média' : 'médias') : shown.label}
+            </span>
           </Donut>
           <ul className="nv-breakdown">
             {slices.map((one, index) => (
@@ -286,75 +268,33 @@ function Inside({ stock }: { stock: ContentStock }): JSX.Element {
           </ul>
         </div>
       )}
-    </section>
-  );
-}
-
-function CategoryCard({
-  category,
-  awaited,
-  paced,
-  onOpen,
-}: {
-  category: StockCategory;
-  /** False while her platform is not open: nothing is expected, nothing is lacking. */
-  awaited: boolean;
-  /** False while her rhythm asks nothing at all: nothing can be said lacking, nor « Rien » (recette L02-11). */
-  paced: boolean;
-  onOpen: () => void;
-}): JSX.Element {
-  const fill = fillOf(category);
-  const rule = STOCK_RULES[category.category];
-  const centre =
-    category.mode === 'days'
-      ? daysLabel(category.daysAhead ?? 0).replace(' +', '+')
-      : category.mode === 'count'
-        ? `${String(category.stockUnits)}/${String(category.target ?? 0)}`
-        : '+';
-  return (
-    <article
-      className="nv-plate nv-plate--pad st-card"
-      style={{ '--st-c': STOCK_COLOURS[category.category] }}
-      data-status={category.status}
-      aria-labelledby={`st-c-${category.category}`}
-    >
-      <header className="st-card__head">
-        <Ring
-          className="st-card__ring"
-          share={fill / 100}
-          label={`${String(fill)} % de l’objectif`}
-          colour={STOCK_COLOURS[category.category]}
-        >
-          {centre}
-        </Ring>
-        <div className="st-card__titles">
-          <h4 id={`st-c-${category.category}`} className="st-card__name">
-            {STOCK_NAMES[category.category]}
-          </h4>
-          <span className="st-card__pace">{paceOf(category, paced)}</span>
-        </div>
-      </header>
-      <p className="st-card__use">{STOCK_USES[category.category]}</p>
-      {rule === undefined ? null : <span className="st-rule">{rule}</span>}
-      <dl className="st-card__facts">
+      <dl className="st-moves">
         <div>
-          <dt>En stock</dt>
-          <dd className="nv-num">{unitsOf(category.category, category.stockUnits)}</dd>
-        </div>
-        <div>
-          <dt>Parti en 7 j</dt>
-          <dd className="nv-num">{category.outUnits7}</dd>
-        </div>
-        <div>
-          <dt>Manque</dt>
-          <dd className="nv-num" data-tone={awaited && category.lacking > 0 ? 'warn' : undefined}>
-            {!paced ? '—' : !awaited || category.lacking === 0 ? 'Rien' : category.lacking}
+          <dt>Déposés en 14 jours</dt>
+          <dd className="nv-num">
+            {figures.dropped14}
+            {change === 0 ? null : (
+              <span className={`nv-delta ${change > 0 ? 'nv-delta--better' : 'nv-delta--worse'}`}>
+                {change > 0 ? '+' : '−'}
+                {Math.abs(change)}
+              </span>
+            )}
           </dd>
+          {figures.dropped14 === 0 ? null : (
+            <Spark values={droppedByDay(stock, now)} tone={change >= 0 ? 'up' : 'down'} />
+          )}
         </div>
+        <div>
+          <dt>Partis en 7 jours</dt>
+          <dd className="nv-num">{figures.out7}</dd>
+        </div>
+        {figures.failed === 0 ? null : (
+          <div>
+            <dt>Que Lyah n’a pas su décrire</dt>
+            <dd className="nv-num">{figures.failed}</dd>
+          </div>
+        )}
       </dl>
-      <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-card__open" onClick={onOpen}>
-        Ouvrir la catégorie →
-      </button>
-    </article>
+    </section>
   );
 }

@@ -27,12 +27,13 @@ export function withKeys(text: string): ReactNode {
   );
 }
 
-/** A chip's tone, as the dot of its tinted tag: go in the rising green, ok in cyan, warn in amber, danger in red. */
+/** A chip's tone, as the dot of its tinted tag: go in the rising green, ok in green, warn in amber, danger in red, off in grey (nothing runs yet). */
 const TONE: Readonly<Record<HelpTone, string>> = {
   go: 'var(--nv-trend-up)',
   warn: 'var(--nv-warning)',
   danger: 'var(--nv-danger)',
   ok: 'var(--nv-success)',
+  off: 'var(--nv-ink-faint)',
 };
 
 const STAR = (

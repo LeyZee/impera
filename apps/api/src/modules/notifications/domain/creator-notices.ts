@@ -1,9 +1,10 @@
 import type { NotificationKind, PushMessage } from '@impera/contracts';
 
 /**
- * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Four things ring:
+ * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Five things ring:
  * a request for content (the agency's, the stock's or a trend idea's), a script the cadence asks, a proposition of the
- * agency for her agenda, and her week validated by the owner, ready for her to accept. Each one is told once per
+ * agency for her agenda, her week validated by the owner, ready for her to accept, and a fan's order or cam waiting for
+ * her answer (audit des workflows du 06/12, point 1). Each one is told once per
  * account (its object key), on the sort she may turn off. The lock screen says what to do and by when, never what the
  * request says: its words stay in the app.
  */
@@ -16,6 +17,13 @@ export type CreatorNoticeSubject =
       readonly dueOn: string;
     }
   | { readonly kind: 'proposition'; readonly suggestionId: string }
+  /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
+  | { readonly kind: 'fan_order'; readonly orderId: string }
+  /**
+   * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
+   * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
+   */
+  | { readonly kind: 'cam_reminder'; readonly orderId: string; readonly startsAt: string }
   | {
       readonly kind: 'week';
       /** Her Monday (`YYYY-MM-DD`). */
@@ -34,6 +42,8 @@ export interface CreatorNotice {
 const CONTENT_SCREEN = '/contenu';
 const AGENDA_SCREEN = '/agenda';
 const WEEK_SCREEN = '/agenda?vue=semaine';
+/** Semaine › Commandes de fans, where she answers (maquette « Commandes de fans », 06/12/2026). */
+const ORDERS_SCREEN = '/agenda/commandes';
 
 /** A calendar day as she reads it: « jeudi 3 décembre ». The day is hers already, so it is formatted as is. */
 const DAY = new Intl.DateTimeFormat('fr-FR', {
@@ -49,6 +59,34 @@ export function creatorNoticeKind(subject: CreatorNoticeSubject): NotificationKi
   return subject.kind === 'week' ? 'week_to_validate' : 'agency_request';
 }
 
+/**
+ * The reason it rings for: her own cam about to start passes the quiet hours and the cap (a cam is often at night);
+ * every other notice is a question of hers, held at night and capped.
+ */
+export function creatorNoticeReason(subject: CreatorNoticeSubject): 'own_cam_start' | 'decision' {
+  return subject.kind === 'cam_reminder' ? 'own_cam_start' : 'decision';
+}
+
+/**
+ * Whether her reminder before a paid cam falls in the window (after `from`, at or before `to`): `minutes` before its
+ * start, the cam not started yet at `to`, and paid before that moment (a cam paid closer to its start than her
+ * reminder rings nothing: she has just seen it). No minutes typed, no reminder.
+ */
+export function camReminderDue(
+  cam: { readonly startsAt: Date; readonly paidAt: Date; readonly minutes: number | null },
+  from: Date,
+  to: Date,
+): boolean {
+  if (cam.minutes === null) return false;
+  const remindAt = cam.startsAt.getTime() - cam.minutes * 60_000;
+  return (
+    remindAt > from.getTime() &&
+    remindAt <= to.getTime() &&
+    cam.startsAt.getTime() > to.getTime() &&
+    cam.paidAt.getTime() <= remindAt
+  );
+}
+
 /** Once per account and thing asked: a replayed job, or the next run seeing it again, rings nothing twice. */
 export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
   switch (subject.kind) {
@@ -58,6 +96,10 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `proposition:${subject.suggestionId}`;
     case 'week':
       return `week:${subject.week}`;
+    case 'fan_order':
+      return `fan_order:${subject.orderId}`;
+    case 'cam_reminder':
+      return `cam_reminder:${subject.orderId}:${subject.startsAt}`;
   }
 }
 
@@ -80,6 +122,20 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         title: 'Nouvelle proposition pour ton agenda',
         body: 'Ouvre ton agenda pour l’accepter ou la refuser.',
         url: AGENDA_SCREEN,
+      };
+    case 'fan_order':
+      // Generic on the lock screen (Charles 06/12/2026): neither his name, nor what he asks, nor an amount.
+      return {
+        title: 'Une commande d’un fan t’attend',
+        body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
+      };
+    case 'cam_reminder':
+      // Generic too: neither his name, nor the hour, nor an amount; the hour is in the app, at the top of her orders.
+      return {
+        title: 'Ta cam commence bientôt',
+        body: 'Ouvre ta semaine pour la voir.',
+        url: ORDERS_SCREEN,
       };
     case 'week':
       return {

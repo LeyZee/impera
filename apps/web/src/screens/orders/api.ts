@@ -1,6 +1,7 @@
 import {
   CreatorCustomOrderSchema,
   CreatorCustomOrdersSchema,
+  type CamOutcomeBody,
   type CreatorCustomOrder,
   type CustomOrderId,
   type DecideCustomOrderBody,
@@ -43,6 +44,30 @@ export async function decideHerOrder(
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+  });
+  if (response.status === 409) throw new AnswerRefused('already');
+  if (!response.ok) throw new AnswerRefused('failed');
+  return CreatorCustomOrderSchema.parse(await response.json());
+}
+
+/** « Le soir de la cam », once it has started: made, or he did not come; the order as it now stands. */
+export async function sayCamOutcome(id: CustomOrderId, body: CamOutcomeBody): Promise<CreatorCustomOrder> {
+  const response = await fetch(`${BASE}/${id}/cam-outcome`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 409) throw new AnswerRefused('already');
+  if (!response.ok) throw new AnswerRefused('failed');
+  return CreatorCustomOrderSchema.parse(await response.json());
+}
+
+/** « Je n'y arriverai pas à temps »: the agency is told once; said again, nothing more. */
+export async function sayLate(id: CustomOrderId): Promise<CreatorCustomOrder> {
+  const response = await fetch(`${BASE}/${id}/late`, {
+    method: 'POST',
+    credentials: 'include',
   });
   if (response.status === 409) throw new AnswerRefused('already');
   if (!response.ok) throw new AnswerRefused('failed');

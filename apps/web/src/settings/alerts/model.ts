@@ -316,7 +316,7 @@ export interface TestVerdict {
   readonly warning: string | null;
 }
 
-const quoted = (words: readonly string[]): string => words.map((word) => `« ${word} »`).join(', ');
+const quoted = (words: readonly string[]): string => words.map((word) => `«\u00a0${word}\u00a0»`).join(', ');
 
 export function testVerdict(sent: AlertTestBody, result: AlertTestResult, pausesAgent: boolean): TestVerdict {
   const rings = result.keywords.length > 0 || result.phraseMatched === true;

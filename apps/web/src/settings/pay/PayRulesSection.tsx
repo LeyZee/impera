@@ -30,6 +30,7 @@ import {
   refusalText,
   SOURCE_LABELS,
   startablePeriods,
+  vatText,
 } from '@/reports/model';
 import '@/reports/reports.css';
 import { accountLine, platformName } from '@/scheduling/model';
@@ -212,7 +213,7 @@ function AccountRules({
     <li className="nv-plate rp-account nv-enter" style={{ '--nv-i': Math.min(index + 1, 8) }}>
       <div className="rp-account__head">
         <div className="rp-account__who">
-          <p className="rp-account__name">{entry.account.creatorName}</p>
+          <p className="nv-h3 rp-account__name">{entry.account.creatorName}</p>
           <p className="rp-account__handle">{accountLine(entry.account)}</p>
         </div>
         <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onAdd}>
@@ -236,7 +237,7 @@ function AccountRules({
         <div className="nv-note nv-note--warn rp-account__vat" role="status">
           <p className="nv-note__title">TVA différente de celle de {platformName(entry.account.platform)}</p>
           <span className="nv-num">
-            {platformName(entry.account.platform)} lit {percentText(vatGap.read)} de TVA sur ses ventes des 30
+            {platformName(entry.account.platform)} lit {vatText(vatGap.read)} de TVA sur ses ventes des 30
             derniers jours ; tes règles disent {percentText(vatGap.rules)}. La paie prend la TVA lue par{' '}
             {platformName(entry.account.platform)} ; tes règles ne servent qu’aux quinzaines sans vente lue.
             Corrige-les pour qu’elles disent la même chose.
@@ -262,7 +263,7 @@ function AccountRules({
         </div>
       ))}
       {past.length === 0 ? null : (
-        <details className="nv-disclosure rp-account__past">
+        <details className="nv-disclosure nv-disclosure--flush">
           <summary>
             <span className="nv-disclosure__title">Avant</span>
             <span className="nv-disclosure__sum">

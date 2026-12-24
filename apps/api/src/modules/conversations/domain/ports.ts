@@ -64,6 +64,7 @@ import type {
   MessageView,
   Money,
   OpenCustomOrder,
+  PaidCamTime,
   OutboundMedia,
   PlatformAccountId,
   SafetyEvent,
@@ -210,6 +211,11 @@ interface ConversationRepository {
    * last word on who holds it (no release nor handoff since).
    */
   isHeldBy(id: ConversationId, userId: UserId): Promise<boolean>;
+  /**
+   * Whether a draft refused while he waited is the last word on who holds the conversation: no takeover, release nor
+   * handoff since (Charles 23/12: answered by the person who refused, it goes back to Lyah in Copilote).
+   */
+  isHeldByRefusal(id: ConversationId): Promise<boolean>;
   /**
    * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
@@ -416,6 +422,13 @@ interface EventWriter {
    * `script_started` since. The episode lives in his journal, never in memory.
    */
   scriptsExhaustedSaid(conversationId: ConversationId): Promise<boolean>;
+  /**
+   * Her latest short silence for him (`reply_deferred` with `short_silence`, Charles 23/12/2026): when it began and when
+   * it ends; `null` when she never kept one. Whether it still holds is read from what he did since (`silenceEnd`).
+   */
+  shortSilence(
+    conversationId: ConversationId,
+  ): Promise<{ readonly since: Date; readonly until: Date } | null>;
   /** How many times she teased him about a run he left (`script_abandon_teased`, Charles 20/11). */
   abandonTeases(conversationId: ConversationId, scriptRunId: ScriptRunId): Promise<number>;
   /**
@@ -597,6 +610,8 @@ export type KeptCustomOrderTurn = Exclude<CustomOrderTurn, { readonly kind: 'non
 interface CustomOrderJournal {
   /** His order still before her yes, or null. */
   open(fanId: FanId): Promise<OpenCustomOrder | null>;
+  /** His cams paid and still to give: when, never his Instagram pseudo (ADR 0159 § 5). */
+  paidCams(fanId: FanId): Promise<readonly PaidCamTime[]>;
   /** What the turn decided, kept once per message of his: the same message again changes nothing. */
   record(entry: {
     readonly fanId: FanId;
@@ -908,6 +923,8 @@ export interface ProposedFact {
 }
 
 export interface ComposeInput {
+  /** Aborted when the turn is over before its answer (he wrote again): no new call to the AI after it. */
+  readonly abandoned?: AbortSignal;
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
   /**
@@ -919,6 +936,15 @@ export interface ComposeInput {
   readonly standing?: 'payer' | 'new' | 'time_waster' | 'proven_time_waster';
   /** His proofs asked before this message (method § 10.25.1). */
   readonly proofAsksBefore?: number;
+  /**
+   * Her short silence (Charles 23/12/2026): when her last one for him began, and whether this answer is her first word
+   * since one ended. Absent, none was ever kept.
+   */
+  readonly shortSilence?: {
+    readonly lastSince: Date | null;
+    readonly backFrom: boolean;
+    readonly holding?: true;
+  };
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
   readonly fanId: FanId;
@@ -970,6 +996,8 @@ export interface ComposeInput {
    * `null`, none open. Absent, no store is wired and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** His cams paid and still to give (Charles 23/12): she tells their hour again when he asks. Absent: none. */
+  readonly paidCams?: readonly PaidCamTime[];
   /** The replies of her objection bank he already received (ADR 0090 § B). */
   readonly usedObjectionReplies?: readonly string[];
   /** What she already answered him about meeting her (`meeting_answered`); absent, nothing given yet. */
@@ -1107,6 +1135,8 @@ export type ComposeResult =
       readonly saleTrouble?: SaleTroubleKind;
       /** She teased him about the run he left: one `script_abandon_teased` on that run (Charles 20/11). */
       readonly abandonTeased?: true;
+      /** She said what hurt her: her short silence holds until then (`reply_deferred`, Charles 23/12/2026). */
+      readonly shortSilenceUntil?: Date;
       /**
        * He asked to see her: the reason code chose, or her tease once every reason was given (Charles 21/11). A reason
        * or the tease is one `meeting_answered`; « heavy » and « next party » journal nothing.
@@ -1142,6 +1172,8 @@ export type ComposeResult =
        * `deferredRespondAt`, otherwise nothing comes back.
        */
       readonly retryAt?: Date;
+      /** Her short silence still holds (Charles 23/12/2026): the brain read nothing that ends it, his message waits. */
+      readonly silenceHolds?: true;
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];
@@ -1166,6 +1198,7 @@ interface ComposedAlert {
  * root. It resolves the persona from `creatorId` itself. Called outside any transaction: it may take seconds.
  */
 export interface DraftComposer {
+  /** `input.abandoned` aborts when he wrote again: no further call to the AI for an answer nobody will read. */
   compose(input: ComposeInput): Promise<ComposeResult>;
 }
 

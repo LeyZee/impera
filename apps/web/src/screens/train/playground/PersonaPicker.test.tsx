@@ -206,7 +206,7 @@ describe('PersonaPicker (PRO-21, Charles 11/11)', () => {
     expect(await screen.findByText('Version 0.0.2')).toBeDefined();
     expect(screen.queryByText(/0\.0\.3/u)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Activer cette version' })).toBeNull();
-    expect(screen.getByText(/Sa version en vigueur, celle que lisent ses fans/u)).toBeDefined();
+    expect(screen.getByText(/Sa version en vigueur\./u)).toBeDefined();
   });
 
   it('says so when a creator has no persona in force, and plays nothing', async () => {

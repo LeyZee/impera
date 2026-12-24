@@ -5,7 +5,6 @@ import type { JSX, ReactNode } from 'react';
 import { Empty, Loading, Unreachable } from './parts';
 
 import { gapText, yearRange, yearSlices } from '@/invoices/model';
-import { InvoiceArt } from '@/shell/art/EmptyArt';
 import { Failure } from '@/shell/states';
 
 /**
@@ -38,7 +37,7 @@ export function InvoiceYears({
    * Said instead when the latest year, the only one read, holds no document: a sentence for the reader, not how
    * « Plus anciennes » reads (CHA-18). Once he reads further, the years without a document are said by their days.
    */
-  none?: { readonly whisper: string; readonly text: string; readonly action?: ReactNode };
+  none?: { readonly whisper: string; readonly text?: string; readonly action?: ReactNode };
   /**
    * The day the reader joined the team, when known: once the years read reach it, nothing lies before it, and
    * « Plus anciennes » goes (recette visuelle 16/11, CHA-18).
@@ -66,12 +65,14 @@ export function InvoiceYears({
   return (
     <div className="rp-sec">
       {only?.kind === 'gap' && none !== undefined && (years.data.pages.length === 1 || !further) ? (
-        <Empty whisper={none.whisper} text={none.text} action={none.action} art={<InvoiceArt />} />
+        <Empty whisper={none.whisper} text={none.text} action={none.action} icon="document" />
       ) : only?.kind === 'gap' ? (
         <Empty
           whisper={gapText(only.range)}
           text={
-            further ? `${hint} « Plus anciennes » remonte d’une année à la fois, jusqu’à dix ans.` : first
+            further
+              ? `${hint} «\u00a0Plus anciennes\u00a0» remonte d’une année à la fois, jusqu’à dix ans.`
+              : first
           }
         />
       ) : (

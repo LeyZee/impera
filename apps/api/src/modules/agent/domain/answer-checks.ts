@@ -4,6 +4,7 @@
  * sentences: what the bench tests is what leaves.
  */
 import { NATURAL_MAX_BUBBLES } from './bubbles';
+import { checkCamTime, withoutNoted, type CamTimeAnswer } from './cam-time';
 import { checkCare, checkHelpNumber } from './care';
 import { checkNoCommitment } from './custom-order';
 import { checkDeferredSale } from './frozen-sales';
@@ -48,6 +49,8 @@ export interface AnswerChecks {
   /** His sales frozen (`salesHeld`): nothing promised for later either (eval pass of 27/11). */
   readonly salesHeld: boolean;
   readonly checksCommitment: boolean;
+  /** He asked when the cam he paid is: her answer gives that hour, or none (Charles 23/12). */
+  readonly camTime?: Pick<CamTimeAnswer, 'said'>;
   readonly checksWelcome: boolean;
   /** She may follow him there, or he asks to see her: she never closes the door (écarts vs vrais chatteurs, 03/12). */
   readonly checksDoor: boolean;
@@ -92,7 +95,10 @@ export function answerViolations(
     // a crisis number alone is enough (eval pass of 27/11).
     ...checkHelpNumber(written, checks.care),
     ...(checks.salesHeld ? checkDeferredSale(written, checks.context.fanLastMessage) : []),
-    ...(checks.checksCommitment ? checkNoCommitment(written) : []),
+    ...(checks.checksCommitment
+      ? checkNoCommitment(checks.camTime === undefined ? written : withoutNoted(written, checks.camTime.said))
+      : []),
+    ...(checks.camTime === undefined ? [] : checkCamTime(written, checks.camTime.said)),
     ...(checks.checksWelcome ? checkWelcome(written) : []),
     ...(checks.checksDoor ? checkDoorKept(written) : []),
     ...(checks.checksStockMedia ? checkStockMedia(written) : []),

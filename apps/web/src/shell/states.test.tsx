@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('Empty (COH-04)', () => {
-  it('says one sentence in the whisper face, one line under it and one soft button', () => {
+  it('says one sentence and the gesture that fills it', () => {
     render(
       <Empty
         title="Pas encore de facture."
@@ -19,13 +19,22 @@ describe('Empty (COH-04)', () => {
             Remplir mon dossier
           </button>
         }
-      >
-        Elle arrive avec ton premier relevé validé.
-      </Empty>,
+      />,
     );
     expect(screen.getByText('Pas encore de facture.').className).toBe('nv-empty__title');
-    expect(screen.getByText('Elle arrive avec ton premier relevé validé.').className).toBe('nv-empty__text');
     expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(document.querySelector('.nv-empty__text')).toBeNull();
+  });
+
+  it('says what brings it in one line when the reader has no gesture to make', () => {
+    render(<Empty title="Aucun shift cette semaine.">Ton responsable les pose.</Empty>);
+    expect(screen.getByText('Ton responsable les pose.').className).toBe('nv-empty__text');
+  });
+
+  it('refuses a line and a gesture at once', () => {
+    const both = { title: 'Rien ici.', action: 'Ajouter', children: 'Et une ligne.' } as const;
+    // @ts-expect-error one or the other: the type holds the rule of nuit-pro.md.
+    render(<Empty {...both} />);
   });
 
   it('writes nothing it is not given', () => {
@@ -69,11 +78,11 @@ describe('Failure (ETA-04)', () => {
         action={{ label: 'Ouvrir Modèles IA', onClick: open }}
         onRetry={() => undefined}
       >
-        Ajoute ou vérifie sa clé dans Réglages › Modèles IA.
+        Ajoute ou vérifie sa clé dans Réglages › Modèles et budget.
       </Failure>,
     );
     expect(screen.getByRole('heading').textContent).toBe('Grok ne répond pas');
-    expect(screen.getByRole('alert').textContent).toContain('Réglages › Modèles IA');
+    expect(screen.getByRole('alert').textContent).toContain('Réglages › Modèles et budget');
     const buttons = screen.getAllByRole('button').map((button) => button.textContent);
     expect(buttons).toEqual(['Ouvrir Modèles IA', 'Réessayer']);
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Modèles IA' }));

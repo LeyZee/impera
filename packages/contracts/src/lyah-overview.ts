@@ -26,6 +26,10 @@ export const LyahNightSchema = z.strictObject({
 });
 export type LyahNight = z.infer<typeof LyahNightSchema>;
 
+/** One hour of the night in progress: what she sold, in euro cents. */
+export const LyahSoldHourSchema = z.strictObject({ from: at, salesMinor: count });
+export type LyahSoldHour = z.infer<typeof LyahSoldHourSchema>;
+
 export const LyahCreatorLineSchema = z.strictObject({
   creatorId: CreatorIdSchema,
   name: z.string().min(1),
@@ -51,6 +55,8 @@ export const LyahOverviewSchema = z.strictObject({
   summary: LyahTodaySchema,
   /** The last 14 nights (30 for `month`), oldest first, the night in progress last. */
   nights: z.array(LyahNightSchema).min(1),
+  /** The night in progress hour by hour, from its start to now, oldest first; quiet hours at zero. */
+  tonight: z.array(LyahSoldHourSchema).min(1),
   /** Why she handed conversations to a human over the period, most frequent first; causes never seen left out. */
   handoffs: z.array(z.strictObject({ cause: HandoffCauseSchema, count: count.min(1) })),
   /** One line per creator the owner runs, the most sold first. */
@@ -76,7 +82,7 @@ export const LyahOverviewQuerySchema = z.strictObject({ period: LyahPeriodSchema
 export const LyahSideSchema = z.strictObject({
   /** Conversations where this side wrote at least once over the range: the fans it was active with. */
   conversations: count,
-  /** Paid messages of this side bought over the range, dated by their sending. */
+  /** Sales the platform's register gives this side's account over the range. */
   sales: count,
   salesEurMinor: count,
 });

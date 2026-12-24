@@ -12,6 +12,7 @@ import {
   dayStacks,
   deltaText,
   euros,
+  eurosAlike,
   hourLabel,
   hoursLabel,
   kindLead,
@@ -66,7 +67,7 @@ describe('the agency’s figures as the screen says them (ADR 0078)', () => {
       'Tips',
       'Autres ventes',
     ]);
-    expect(kindLead(slices)).toBe('PPV en privé en tête, 61\u00a0% du chiffre');
+    expect(kindLead(slices)).toBe('PPV en privé en tête, 61\u00a0%');
     expect(kindLead(slices.slice(0, 1))).toBe('Tout vient de : PPV en privé');
     expect(kindLead([])).toBeUndefined();
   });
@@ -85,8 +86,15 @@ describe('the agency’s figures as the screen says them (ADR 0078)', () => {
   it('cuts a day by kind, in the ring’s order and colours', () => {
     const day = AGENCY_WEEK.days[0];
     if (day === undefined) throw new Error('fixture');
-    expect(dayStacks(day)).toEqual([6_000, 10_000, 0, 4_000, 0]);
-    expect(STACKS.map((stack) => stack.colour)).toEqual([KINDS[1], KINDS[0], KINDS[3], KINDS[2], OTHER]);
+    expect(dayStacks(day)).toEqual([6_000, 10_000, 0, 4_000, 0, 0]);
+    expect(STACKS.map((stack) => stack.colour)).toEqual([
+      KINDS[1],
+      KINDS[0],
+      KINDS[3],
+      KINDS[2],
+      KINDS[4],
+      OTHER,
+    ]);
   });
 
   it('reads three months a week a column on a phone, the last week shorter', () => {
@@ -253,5 +261,12 @@ describe('moneyShares', () => {
       moneyShares({ ...figures, netMinor: 8_000, agencyMinor: 3_000, creatorMinor: 5_000 }).ofNet,
     ).toEqual({ creator: 62.5, agency: 37.5 });
     expect(figures.agencyMinor).toBe(2_490);
+  });
+});
+
+describe('figures read side by side (audit des dashboards, 21/12)', () => {
+  it('say their cents all or none', () => {
+    expect([54_100, 90_183].map(eurosAlike([54_100, 90_183]))).toEqual(['541,00\u00a0€', '901,83\u00a0€']);
+    expect([54_100, 90_200].map(eurosAlike([54_100, 90_200]))).toEqual(['541\u00a0€', '902\u00a0€']);
   });
 });

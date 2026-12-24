@@ -1,201 +1,221 @@
 import type {
   ContentIdeaList,
   CreatorOverview,
-  CreatorProgress,
-  CreatorRhythm,
   CreatorTodoCount,
+  FanWaitingPage,
+  Planning,
 } from '@impera/contracts';
 
+import type { PartState } from '../content/Part';
 import type { CreatorSheet } from '../search';
 
 import { requestOf } from './model';
 
-import { MODE_LABEL } from '@/agent/mode';
+import { since, waitOf } from '@/screens/fans/model';
 
 /*
  * Her Aperçu (« ok maquette fiche », Charles, 12/12): how she is in five seconds, in words. Pure, so that the sheet only
- * lays it out and the tests read it without a browser. Red is kept for what stops her fans' answers, amber for what
- * waits; a day of her week is ink when done, amber when missed, never green nor red.
+ * lays it out and the tests read it without a browser. « Urgent » is kept for what leaves her fans without an answer.
  */
 
-/** A line of « À traiter », the same row as the Dashboard's: where it is settled, or nothing to open. */
+/** Where a line of « À toi » leads: a sheet of hers, a tile of « Pour creuser », or nowhere from here. */
+export type ApercuPlace =
+  | { readonly kind: 'sheet'; readonly sheet: CreatorSheet }
+  | { readonly kind: 'dig'; readonly key: string }
+  | null;
+
+/** A line of « À toi »: what waits, why it matters, « Urgent » when her fans have nobody, and what settles it. */
 export interface ApercuTodo {
   readonly key: string;
-  readonly tone: 'danger' | 'warn' | 'neutral';
+  readonly urgent: boolean;
   readonly title: string;
   readonly detail: string | null;
-  /** The sheet of hers where it is settled; `null` for what is settled elsewhere (the extension). */
-  readonly sheet: CreatorSheet | null;
-  readonly where: string;
+  readonly place: ApercuPlace;
+  /** The words of its button, said when it is the first. */
+  readonly gesture: string;
 }
 
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
 
-/** What waits on her now, the gravest first: nothing when nothing does, and the card is not drawn. */
+/** Her fans without an answer, as Messages counts them (`GET /v1/fans/waiting`), and since when the oldest waits. */
+export interface ApercuFans {
+  readonly unanswered: number;
+  /** Among them, one whom nobody will answer: no agent, or the member who holds him is gone. */
+  readonly forgotten: boolean;
+  /** « 30 h »; null when the server does not say it. */
+  readonly oldest: string | null;
+}
+
+export function apercuFans(
+  page: FanWaitingPage | undefined,
+  creatorId: string,
+  now: Date,
+): ApercuFans | null {
+  if (page === undefined) return null;
+  const unanswered = page.perCreator.find((one) => one.creatorId === creatorId)?.unanswered ?? 0;
+  const hers = page.items.filter((item) => item.creatorId === creatorId && item.waitingSince !== null);
+  const oldest = hers.map((item) => item.waitingSince ?? '').toSorted()[0];
+  return {
+    unanswered,
+    forgotten: hers.some((item) => waitOf(item, now).tone === 'bad'),
+    oldest: oldest === undefined ? null : since(oldest, now),
+  };
+}
+
+/** What waits on her now, the urgent first: nothing when nothing does. */
 export function apercuTodos({
   card,
+  nobodyAnswers,
   count,
-  readyToCopy,
+  fans,
+  scripts,
+  lyahWithoutScripts,
+  noObjective,
   today,
 }: {
   card: CreatorOverview | undefined;
+  /** Neither Lyah nor anyone on shift answers her fans at this moment. */
+  nobodyAnswers: boolean;
   count: CreatorTodoCount | undefined;
-  readyToCopy: number;
+  fans: ApercuFans | null;
+  /** Her scripts by where they stand; null while they are not read. */
+  scripts: { readonly toCopy: number; readonly ready: number } | null;
+  /** The server holds Lyah back for want of a script. */
+  lyahWithoutScripts: boolean;
+  /** The month is read, no objective is set, and the reader is the one who sets it. */
+  noObjective: boolean;
   today: string;
 }): readonly ApercuTodo[] {
   const lines: ApercuTodo[] = [];
-  const expired = card?.expiredSessions ?? [];
-  if (expired.length > 0)
+  const to = (sheet: CreatorSheet): ApercuPlace => ({ kind: 'sheet', sheet });
+  if ((card?.expiredSessions ?? []).length > 0)
     lines.push({
       key: 'session',
-      tone: 'danger',
+      urgent: true,
       title: 'Session Reveal expirée',
-      detail: 'Rien n’est lu ni envoyé tant qu’elle n’est pas reconnectée depuis l’extension.',
-      sheet: null,
-      where: 'Extension',
+      detail: 'Rien n’est lu ni envoyé : reconnecte-la depuis l’extension',
+      place: null,
+      gesture: 'Reconnecter',
     });
-  if (count !== undefined && count.todos > 0)
+  const grave = count?.grave ?? 0;
+  if (fans !== null && fans.unanswered > 0)
     lines.push({
       key: 'fans',
-      tone: count.grave > 0 ? 'danger' : 'warn',
-      title: `${plural(count.todos, 'conversation à traiter', 'conversations à traiter')}${
-        count.grave > 0 ? `, dont ${plural(count.grave, 'urgente', 'urgentes')}` : ''
-      }`,
-      detail: null,
-      sheet: 'fans',
-      where: 'Fans',
+      urgent: nobodyAnswers || fans.forgotten || grave > 0,
+      title: plural(fans.unanswered, 'fan sans réponse', 'fans sans réponse'),
+      detail: fans.oldest === null ? null : `Le premier attend depuis ${fans.oldest}`,
+      place: to('fans'),
+      gesture: 'Ouvrir ses fans',
+    });
+  else if (count !== undefined && count.todos > 0)
+    // Nobody waits for an answer, and yet a draft or a hand-over does.
+    lines.push({
+      key: 'queue',
+      urgent: grave > 0,
+      title: plural(count.todos, 'conversation à traiter', 'conversations à traiter'),
+      detail: 'Un brouillon à relire, ou un fan passé à un humain',
+      place: to('fans'),
+      gesture: 'Ouvrir ses fans',
     });
   const request = card?.requests == null ? null : requestOf(card.requests, today);
   if (request?.late === true)
     lines.push({
       key: 'requests',
-      tone: 'warn',
+      urgent: false,
       title: `${request.value} en retard`,
       detail: request.note,
-      sheet: 'requests',
-      where: 'Semaine',
+      place: to('requests'),
+      gesture: 'Voir la demande',
     });
-  if (readyToCopy > 0)
+  if (scripts !== null && scripts.toCopy > 0)
     lines.push({
       key: 'copy',
-      tone: 'neutral',
-      title: `${plural(readyToCopy, 'script à copier', 'scripts à copier')} dans Reveal`,
-      detail: null,
-      sheet: 'copy',
-      where: 'Contenu',
+      urgent: false,
+      title: `${plural(scripts.toCopy, 'script à copier', 'scripts à copier')} dans Reveal`,
+      detail: 'Lyah ne le propose qu’une fois copié',
+      place: to('copy'),
+      gesture: 'Copier',
     });
-  return lines;
+  else if (lyahWithoutScripts)
+    lines.push({
+      key: 'scripts',
+      urgent: false,
+      title: 'Aucun script prêt',
+      detail: 'Lyah n’a rien à proposer',
+      place: to('scripts'),
+      gesture: 'Donner un script',
+    });
+  else if (scripts?.ready === 1)
+    lines.push({
+      key: 'scripts',
+      urgent: false,
+      title: 'Un seul script prêt',
+      detail: 'Lyah n’aura bientôt rien d’autre à proposer',
+      place: to('scripts'),
+      gesture: 'Donner un script',
+    });
+  if (noObjective)
+    lines.push({
+      key: 'objective',
+      urgent: false,
+      title: 'Pas d’objectif ce mois-ci',
+      detail: 'La courbe n’a pas de repère',
+      place: { kind: 'dig', key: 'objective' },
+      gesture: 'Fixer',
+    });
+  return lines.toSorted((a, b) => Number(b.urgent) - Number(a.urgent));
 }
 
-/** One day of her week, as a box: done (ink, a tick), missed (amber), today (ringed), to come (an outline). */
-export interface ApercuDay {
-  readonly day: string;
-  readonly letter: string;
-  readonly state: 'done' | 'missed' | 'none' | 'ahead';
-  readonly today: boolean;
-  /** What a screen reader says of it. */
-  readonly words: string;
+/** Who chats with her fans now and next, read in her planning. */
+export function apercuShifts(
+  planning: Pick<Planning, 'shifts' | 'members'> | undefined,
+  now: Date,
+): { readonly current: readonly ApercuShift[]; readonly next: ApercuShift | null } | null {
+  if (planning === undefined) return null;
+  const at = now.toISOString();
+  const named = planning.shifts
+    .map((shift) => ({
+      memberId: shift.memberId,
+      name: planning.members.find((member) => member.id === shift.memberId)?.displayName ?? 'Un chatteur',
+      startsAt: new Date(shift.startsAt).toISOString(),
+      endsAt: new Date(shift.endsAt).toISOString(),
+      checkedInAt: shift.checkedInAt,
+    }))
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return {
+    current: named.filter((shift) => shift.startsAt <= at && at < shift.endsAt),
+    next: named.find((shift) => shift.startsAt > at) ?? null,
+  };
 }
 
-const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
-const NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const;
-
-/** Her week from her « Où elle en est »: its title in words, then a box a day, no words under them. */
-export function apercuWeek(progress: CreatorProgress): {
-  readonly title: string;
-  readonly days: readonly ApercuDay[];
-} {
-  const days = progress.days.map((day, index): ApercuDay => {
-    const name = NAMES[index] ?? '';
-    const asked = day.essentialsAsked > 0;
-    const state = day.ahead
-      ? 'ahead'
-      : !asked
-        ? 'none'
-        : day.essentialsDone >= day.essentialsAsked
-          ? 'done'
-          : 'missed';
-    const today = day.day === progress.today;
-    return {
-      day: day.day,
-      letter: LETTERS[index] ?? '',
-      state,
-      today,
-      words: `${name}${today ? ' (aujourd’hui)' : ''} : ${
-        state === 'ahead'
-          ? 'à venir'
-          : state === 'none'
-            ? 'rien de demandé'
-            : state === 'done'
-              ? 'fait'
-              : today
-                ? `${String(day.essentialsDone)} sur ${String(day.essentialsAsked)}, en cours`
-                : 'manqué'
-      }`,
-    };
-  });
-  // Today is not missed while it runs: it counts once done.
-  const done = days.filter((day) => day.state === 'done').length;
-  const missed = days.filter((day) => day.state === 'missed' && !day.today).length;
-  const title =
-    done === 0 && missed === 0
-      ? 'Rien de fait ni de manqué pour l’instant'
-      : missed === 0
-        ? plural(done, 'jour fait', 'jours faits')
-        : `${plural(done, 'jour fait', 'jours faits')}, ${String(missed)} ${missed === 1 ? 'manqué' : 'manqués'}`;
-  return { title, days };
+export interface ApercuShift {
+  readonly memberId: string;
+  readonly name: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  /** When they said « Je prends mon poste »; null while they have not. */
+  readonly checkedInAt: string | null;
 }
 
-/** A line of « Lyah pour elle »: what the header above does not say (Design, 12/12). A tone only when it is wrong. */
-export interface ApercuLyahRow {
-  readonly key: 'mode' | 'persona' | 'reveal';
-  readonly label: string;
-  readonly value: string;
-  readonly tone: 'warn' | 'bad' | null;
-}
-
-/** Her mode as set, whether a persona is active, and her Reveal session. */
-export function apercuLyahRows(card: CreatorOverview, hasPersona: boolean): readonly ApercuLyahRow[] {
-  const expired = card.expiredSessions.includes('reveal');
-  return [
-    {
-      key: 'mode',
-      label: 'Mode',
-      value: card.globalStop ? 'Arrêt pour toutes' : MODE_LABEL[card.mode],
-      tone: null,
-    },
-    {
-      key: 'persona',
-      label: 'Persona',
-      value: hasPersona ? 'Active' : 'Aucune active',
-      tone: hasPersona ? null : 'warn',
-    },
-    {
-      key: 'reveal',
-      label: 'Reveal',
-      value: expired ? 'Session expirée' : 'Session à jour',
-      tone: expired ? 'bad' : null,
-    },
-  ];
-}
-
-/** The summary of « Ce qu'on lui demande », folded in Semaine: how many are open, and late. */
-export function requestsSum(requests: CreatorOverview['requests'] | undefined, today: string): string | null {
+/** « Tout ce qu'on lui a demandé »: how many are open, amber once the first is late. */
+export function requestsState(
+  requests: CreatorOverview['requests'] | undefined,
+  today: string,
+): PartState | null {
   if (requests == null) return null;
-  if (requests.open === 0) return 'Rien d’ouvert';
+  if (requests.open === 0) return { text: 'Rien d’ouvert', warn: false };
   const late = requestOf(requests, today)?.late === true;
-  return `${plural(requests.open, 'ouverte', 'ouvertes')}${late ? ', la première en retard' : ''}`;
+  return {
+    text: `${plural(requests.open, 'ouverte', 'ouvertes')}${late ? ', la première en retard' : ''}`,
+    warn: late,
+  };
 }
 
-/** The summary of « Les idées du jour »: how many wait to be validated today. */
-export function ideasSum(list: ContentIdeaList | undefined): string | null {
+/** « Ses idées du jour »: how many wait to be validated today. */
+export function ideasSum(list: ContentIdeaList | undefined): PartState | null {
   if (list === undefined) return null;
   const proposed = list.items.filter((idea) => idea.state === 'proposed').length;
-  return proposed === 0 ? 'Aucune à valider' : plural(proposed, 'à valider', 'à valider');
-}
-
-/** The summary of « Tournage »: whether her rhythm is set. */
-export function shootSum(rhythm: CreatorRhythm | null | undefined): string | null {
-  if (rhythm === undefined) return null;
-  return rhythm === null ? 'Rythme pas encore réglé' : 'Rythme réglé';
+  return proposed === 0
+    ? { text: 'Aucune à valider', warn: false }
+    : { text: `${String(proposed)} à valider`, warn: true };
 }

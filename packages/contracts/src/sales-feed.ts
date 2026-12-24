@@ -194,6 +194,8 @@ export const PlatformTrackingLinkSchema = z.object({
   newSubscribers: count,
   paidSubscribers: count,
   revenueInclVat: count,
+  /** Without VAT nor the platform's commission: the agency's share plus the creator's; `null` when not given. */
+  revenueNet: count.nullable(),
 });
 export type PlatformTrackingLink = z.infer<typeof PlatformTrackingLinkSchema>;
 
@@ -205,6 +207,8 @@ export const PlatformTrackingLinkDaySchema = z.object({
   clicks: count,
   newSubscribers: count,
   revenueInclVat: count,
+  /** As the link's own `revenueNet`. */
+  revenueNet: count.nullable(),
 });
 export type PlatformTrackingLinkDay = z.infer<typeof PlatformTrackingLinkDaySchema>;
 
@@ -290,6 +294,48 @@ export const SalesFeedStatusSchema = z.object({
     .nullable(),
 });
 export type SalesFeedStatus = z.infer<typeof SalesFeedStatusSchema>;
+
+const payoutTotal = z.object({ count: z.number().int().min(0), amountMinor: cents.min(0) });
+
+/**
+ * The agency's next transfer from a platform, estimated by its public rule on the sales Impera read (ADR 0204): the
+ * agency's part alone, before VAT, in euro cents. The key gives no transfer, so this is never a statement. `payout` is
+ * `null` when there is nothing to estimate from: no key ever connected, no reading yet, or a platform whose rule is
+ * not known.
+ */
+export const NextPayoutSchema = z.object({
+  payout: z
+    .object({
+      /** The day the transfer leaves on. */
+      on: z.iso.date(),
+      /** The last transfer that left before it, by the same estimate; `null` when the register does not tell. */
+      previousOn: z.iso.date().nullable(),
+      minimumMinor: cents.min(0),
+      holdDays: z.number().int().min(0),
+      /** What is due; below zero when the refunds of paid sales take more than the new sales bring. */
+      amountMinor: cents,
+      /** Under the platform's minimum: nothing leaves on `on`, the amount waits for `following`. */
+      deferred: z.boolean(),
+      /** The VAT the platform adds, estimated (ADR 0106 § 6), never part of `amountMinor`. */
+      vatMinor: cents.min(0),
+      /** The sales validated for it, refunded ones included: the lines below take those off. */
+      sales: payoutTotal.extend({ from: z.iso.date().nullable(), to: z.iso.date().nullable() }),
+      /** The last day of sale it pays, and whether that day is over. */
+      salesUntil: z.iso.date(),
+      complete: z.boolean(),
+      refundedBefore: payoutTotal,
+      /** Held while the platform decides; `null` when it could not be read now. */
+      refundAsked: payoutTotal.nullable(),
+      /** Sales already paid, refunded since; `saleDay` when there is one and its day is known. */
+      refundedAfter: payoutTotal.extend({ saleDay: z.iso.date().nullable() }),
+      following: z.object({ on: z.iso.date(), from: z.iso.date(), amountMinor: cents.min(0) }),
+    })
+    .nullable(),
+  /** Whether the sales behind it are up to date: `refused`, the key is to connect again; `late`, no answer for a day. */
+  reading: z.enum(['current', 'late', 'refused']),
+  lastReadAt: z.iso.datetime().nullable(),
+});
+export type NextPayout = z.infer<typeof NextPayoutSchema>;
 
 export const SaveSalesFeedKeyBodySchema = z.object({ key: pastedSecret(512) });
 export type SaveSalesFeedKeyBody = z.infer<typeof SaveSalesFeedKeyBodySchema>;
@@ -891,6 +937,14 @@ export const CreatorEarningsLineSchema = z.strictObject({
 });
 export type CreatorEarningsLine = z.infer<typeof CreatorEarningsLineSchema>;
 
+/** What a day of the period left her in one currency, refunds taken off their sale's day; a day without a sale is absent. */
+export const CreatorEarningsDaySchema = z.strictObject({
+  day: z.iso.date(),
+  currency: CurrencySchema,
+  creatorMinor: z.number().int(),
+});
+export type CreatorEarningsDay = z.infer<typeof CreatorEarningsDaySchema>;
+
 /**
  * Her Ventes over one period (CR-04): `from` and `to` both included, `estimated` while the period is not over (a
  * sale may still come, a refund still be taken), `latest` when it is the current one. Strict: no seller, no source
@@ -902,7 +956,11 @@ export const CreatorEarningsSchema = z.strictObject({
   to: z.iso.date(),
   estimated: z.boolean(),
   latest: z.boolean(),
+  /** The day of her register's oldest line, null without one: a period begun before it was read only in part (ADR 0146 § 4). */
+  since: z.iso.date().nullable(),
   totals: z.array(CreatorEarningsTotalSchema),
+  /** Her part day by day, all of it: `lines` stops at `EARNINGS_MAX_LINES`, a curve must not. */
+  days: z.array(CreatorEarningsDaySchema),
   lines: z.array(CreatorEarningsLineSchema),
   linesOmitted: z.number().int().min(0),
   refundsWithoutSale: z.number().int().min(0),

@@ -2,6 +2,8 @@ import { ANNOUNCEMENT_BODY_MAX, type Announcement, type CreatorId } from '@imper
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
+
 import { TeamNav } from './TeamNav';
 import {
   ANNOUNCEMENTS_KEY,
@@ -17,6 +19,7 @@ import { useCreators } from '@/creators/api';
 import { useGrowingArea } from '@/lib/growing-area';
 import { clockAt, dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Ring } from '@/shell/figures/figures';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
@@ -34,14 +37,9 @@ export function AnnouncementsPage({ owner }: { owner: boolean }): JSX.Element {
   const zone = readerZone();
   const today = dayOf(useNow(), zone);
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Équipe"
-        title={screenLabel('/equipe/annonces')}
-        lead="Un mot à toute l’équipe ou aux membres d’une créatrice, lu dans leur Aujourd’hui."
-        tabs={<TeamNav />}
-      />
-      {/* The page's body is one row: its two cards keep their own height, « Envoyées » right under the composer. */}
+    <Page>
+      <PageHeader eyebrow="Équipe" title={screenLabel('/equipe/annonces')} tabs={<TeamNav />} />
+      {/* What to write on the left, what was sent and who read it on the right; one under the other on a phone. */}
       <div className="an-page">
         <Composer />
         {announcements.isError ? (
@@ -51,7 +49,7 @@ export function AnnouncementsPage({ owner }: { owner: boolean }): JSX.Element {
             }}
           />
         ) : announcements.data === undefined ? null : (
-          <Panel className="an-card nv-enter" title="Envoyées">
+          <Panel className="an-card nv-enter" title="Déjà envoyées">
             {announcements.data.length === 0 ? (
               <p className="an-none">Aucune annonce pour l’instant.</p>
             ) : (
@@ -78,8 +76,8 @@ function Composer(): JSX.Element {
   const [problem, setProblem] = useState<string | null>(null);
   const hint = useId();
   const audiences: readonly { readonly id: CreatorId | null; readonly label: string }[] = [
-    { id: null, label: 'Toute l’équipe' },
-    ...(creators.data ?? []).map((creator) => ({ id: creator.id, label: creator.displayName })),
+    { id: null, label: 'Tout le monde' },
+    ...(creators.data ?? []).map((creator) => ({ id: creator.id, label: `Chez ${creator.displayName}` })),
   ];
   const send = async (): Promise<void> => {
     const body = draft.trim();
@@ -97,7 +95,7 @@ function Composer(): JSX.Element {
   };
   const left = ANNOUNCEMENT_BODY_MAX - draft.length;
   return (
-    <Panel className="an-card" title="Nouvelle annonce">
+    <Panel className="an-card" title="Écrire à l’équipe">
       <form
         className="an-compose"
         onSubmit={(event) => {
@@ -105,9 +103,6 @@ function Composer(): JSX.Element {
           void send();
         }}
       >
-        <p className="nv-eyebrow" aria-hidden="true">
-          Pour
-        </p>
         <div className="an-chips" role="radiogroup" aria-label="Pour">
           {audiences.map((audience) => (
             <button
@@ -130,7 +125,7 @@ function Composer(): JSX.Element {
           value={draft}
           rows={3}
           maxLength={ANNOUNCEMENT_BODY_MAX}
-          placeholder="Ton message à l’équipe"
+          placeholder="Ce que l’équipe doit savoir"
           aria-label="Annonce"
           aria-describedby={hint}
           onChange={(event) => {
@@ -141,11 +136,11 @@ function Composer(): JSX.Element {
           <p id={hint} className="an-hint">
             {draft.length >= COUNT_FROM
               ? `${String(left)} ${left === 1 ? 'caractère restant' : 'caractères restants'}`
-              : 'Jamais de pseudo ni de message de fan.'}
+              : 'Elle arrive dans leur Aujourd’hui. Jamais de pseudo ni de message de fan.'}
           </p>
           <button
             type="submit"
-            className="nv-btn nv-btn--neon nv-btn--sm"
+            className="nv-btn nv-btn--neon"
             disabled={draft.trim() === '' || busy}
             aria-busy={busy}
           >
@@ -194,6 +189,16 @@ function Sent({
   };
   return (
     <li className="an-item">
+      {announcement.reads === null || announcement.reads.of === 0 ? null : (
+        <Ring
+          className="an-ring"
+          share={announcement.reads.read / announcement.reads.of}
+          label={readsLine(announcement.reads)}
+          colour="var(--nv-ink)"
+        >
+          {announcement.reads.read}/{announcement.reads.of}
+        </Ring>
+      )}
       <p className="an-item__meta">
         <b>{announcement.mine ? 'Toi' : announcement.authorName}</b>
         <span>
@@ -214,9 +219,7 @@ function Sent({
             }}
           >
             {readsLine(announcement.reads)}
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4.5 6 3.5 3.5L11.5 6" />
-            </svg>
+            <Icon name="expand" />
           </button>
         )}
         {announcement.mine || owner ? (

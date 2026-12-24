@@ -12,6 +12,8 @@ import { parsePersonaYaml } from './persona/source';
 import { SCRIPT, viewOf } from './scripts/prepared/fixtures';
 import { CREATOR_GONE } from './search';
 
+import { AGENCY_WEEK } from '@/screens/dashboard/agency/fixture';
+
 /** A version stored at format 2: the draft is the version itself, nothing moved (ADR 0079 § 5). */
 const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });
 
@@ -60,6 +62,7 @@ const card = (creator: typeof ANNA) =>
     ? {
         creatorId: creator.id,
         mode: 'copilot',
+        revealSession: 'valid',
         sales: {
           from: '2026-11-16',
           to: '2026-11-20',
@@ -78,6 +81,13 @@ const card = (creator: typeof ANNA) =>
         requests: { open: 2, next: { category: 'feed_video', dueOn: '2000-01-05', late: true } },
       }
     : { creatorId: creator.id, mode: 'stop', sales: null, onShift: [], requests: { open: 0, next: null } };
+
+/** Her week as the register tells it: one creator, whoever the test calls. */
+const HER_WEEK = {
+  ...AGENCY_WEEK,
+  creators: AGENCY_WEEK.creators.slice(0, 1),
+  byCreator: AGENCY_WEEK.byCreator.slice(0, 1).map((one) => ({ ...one, creatorId: ANNA.id })),
+};
 
 /** The creators the list answers (`null`: the list fails), each with the demo persona as her stored one. */
 async function serve(creators: readonly (typeof ANNA)[] | null): Promise<void> {
@@ -123,6 +133,8 @@ async function serve(creators: readonly (typeof ANNA)[] | null): Promise<void> {
           alerts: [],
         });
       }
+      // Her month in the register, on her Aperçu: hers alone.
+      if (url.startsWith('/v1/dashboard/agency?')) return json(HER_WEEK);
       return json({}, 404);
     }),
   );
@@ -160,13 +172,9 @@ const picked = (name: string): Promise<void> =>
     expect(views.closest('.nv-page__actions')).toBeNull();
   });
 
-/** The card of a creator in the list. */
-const cardOf = async (name: string): Promise<HTMLElement> => {
-  const link = await screen.findByRole('link', { name });
-  const item = link.closest('li');
-  if (item === null) throw new Error(`no card for ${name}`);
-  return item;
-};
+/** The line of a creator in the list, a link to her page. */
+const lineOf = (name: string): Promise<HTMLElement> =>
+  screen.findByRole('link', { name: new RegExp(`^(.\\s*)?${name}`, 'u') });
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
@@ -191,27 +199,20 @@ afterEach(() => {
 });
 
 describe('Créatrices, the creator in the address (recette 28/10)', () => {
-  it('opens on the list, even with one creator, and a card opens her sheet, « Créatrices » going back', async () => {
+  it('opens on the list, even with one creator, and a line opens her sheet, « Créatrices » going back', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, '/creatrices');
-    const anna = await cardOf('Anna');
+    const anna = await lineOf('Anna');
     expect(screen.getByRole('heading', { level: 1, name: 'Créatrices' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Ajouter une créatrice' })).toBeDefined();
     expect(screen.queryByRole('navigation', { name: 'Fiche de la créatrice' })).toBeNull();
+    // Her month, and under her name what matters before opening her page; Lyah's switch is on her page alone.
     await waitFor(() => {
-      expect(within(anna).getByText('1 846,50 €')).toBeDefined();
+      expect(anna.textContent).toMatch(/1\s155\s€/u);
     });
-    // Her AI's switch on her card (ADR 0148 § 1): the state in words, and the owner's gestures.
-    expect(within(anna).getByText('Lyah active · Copilote')).toBeDefined();
-    expect(within(anna).getByRole('button', { name: 'Pause' })).toBeDefined();
-    expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
-    expect(within(anna).getByText('du 16 au 20 nov.')).toBeDefined();
-    expect(within(anna).getByText(/^Théo jusqu’à/u)).toBeDefined();
-    expect(within(anna).getByText('🎥 Feed · Vidéo short')).toBeDefined();
-    expect(within(anna).getByText(/^En retard depuis .* · 1 autre attendu$/u)).toBeDefined();
-    expect(within(anna).getByText('3, dont 1 urgent')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
 
-    fireEvent.click(within(anna).getByRole('link', { name: 'Anna' }));
+    fireEvent.click(anna);
     await picked('Anna');
     expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
     // The browser tab names her and the tab of her sheet (NAV-06).
@@ -222,7 +223,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     expect(screen.queryByRole('button', { name: 'Ajouter une créatrice' })).toBeNull();
 
     fireEvent.click(back());
-    await cardOf('Anna');
+    await lineOf('Anna');
     expect(router.state.location.search).toEqual({});
     expect(document.title).toBe('Créatrices · Impera');
   });
@@ -234,8 +235,8 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     cleanup();
     await serve([ANNA, BEA]);
     renderAt(owner, `/creatrices?creatrice=${CLEO.id}`);
-    await cardOf('Bea');
-    expect(screen.getByRole('link', { name: 'Anna' })).toBeDefined();
+    await lineOf('Bea');
+    expect(await lineOf('Anna')).toBeDefined();
   });
 
   it('says what her agent actually does, not « Lyah active · Copilote » without a script (recette 27/11, G18, PRO-03)', async () => {
@@ -260,15 +261,12 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       if (url === '/v1/dashboard/todos') return json({ items: [], creators: [] });
       return json({});
     });
-    renderAt(manager, '/creatrices');
-    const anna = await cardOf('Anna');
-    await waitFor(() => {
-      expect(within(anna).getByText('Lyah en attente de scripts')).toBeDefined();
-    });
-    expect(within(anna).queryByText('Lyah active · Copilote')).toBeNull();
+    renderAt(manager, `/creatrices?creatrice=${ANNA.id}`);
+    expect(await screen.findByText('Lyah en attente de scripts')).toBeDefined();
+    expect(screen.queryByText('Lyah active · Copilote')).toBeNull();
   });
 
-  it('says the AI outage on her card and her header, red, an Arrêt staying an Arrêt (recette 27/11, A9)', async () => {
+  it('says the AI outage on her line and her page, red, an Arrêt staying an Arrêt (recette 27/11, A9)', async () => {
     await serve([ANNA, BEA]);
     const served = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation((url: string | URL | Request, init?: RequestInit) => {
@@ -303,31 +301,23 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       return served(url, init);
     });
     const router = renderAt(owner, '/creatrices');
-    const anna = await cardOf('Anna');
+    const anna = await lineOf('Anna');
     await waitFor(() => {
       expect(within(anna).getByText('Lyah indisponible')).toBeDefined();
     });
-    expect(within(anna).getByText(/^depuis 14\sh\s05, un humain répond$/u)).toBeDefined();
-    expect(within(anna).queryByText('Lyah active · Copilote')).toBeNull();
-    expect(anna.querySelector('.ai-switch__dot--outage')).not.toBeNull();
-    // Its label is red by its state (switch.css), as the pill's.
-    expect(anna.querySelector(".ai-switch[data-state='outage'] .ai-switch__label")?.textContent).toBe(
-      'Lyah indisponible',
-    );
+    expect(within(anna).getByText('Lyah indisponible').getAttribute('data-tone')).toBe('bad');
     // Cut by someone: still said as such during the outage.
-    const bea = await cardOf('Bea');
-    expect(within(bea).getByText('Lyah coupée')).toBeDefined();
-    expect(within(bea).queryByText('Lyah indisponible')).toBeNull();
-    // Her sheet's header says it as her card does.
+    expect((await lineOf('Bea')).textContent).not.toContain('Lyah indisponible');
+    // Her page says it whole, red by its state (switch.css), as the pill's.
     router.history.push(`/creatrices?creatrice=${ANNA.id}`);
     await waitFor(() => {
-      const header = document.querySelector('.ai-switch--header');
-      expect(header?.textContent).toContain('Lyah indisponible');
-      expect(header?.querySelector('.ai-switch__dot--outage')).not.toBeNull();
+      const shown = document.querySelector(".ai-switch[data-state='outage']");
+      expect(shown?.textContent).toMatch(/depuis 14\sh\s05, un humain répond/u);
+      expect(shown?.querySelector('.ai-switch__label')?.textContent).toBe('Lyah indisponible');
     });
   });
 
-  it('says on a card only what the server gives: no figures for a reader whose scope is his own', async () => {
+  it('says on a line only what the server gives: no figures for a reader whose scope is his own', async () => {
     await serve([ANNA]);
     vi.mocked(fetch).mockImplementation((url: string | URL | Request) => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -341,23 +331,18 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       return json({});
     });
     const router = renderAt(manager, '/creatrices');
-    const anna = await cardOf('Anna');
-    await waitFor(() => {
-      expect(within(anna).getByText('Lyah active · Automatique')).toBeDefined();
-    });
-    // An active manager pauses and cuts her AI here as on the Dashboard (ADR 0148 § 1).
-    expect(within(anna).getByRole('button', { name: 'Pause' })).toBeDefined();
-    expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
-    expect(within(anna).queryByText('Chiffre d’affaires')).toBeNull();
-    expect(within(anna).queryByText('En poste')).toBeNull();
-    expect(within(anna).queryByText('Contenu attendu')).toBeNull();
-    expect(within(anna).getByText('Rien')).toBeDefined();
-    expect(within(anna).queryByText('Mise en route')).toBeNull();
+    const anna = await lineOf('Anna');
+    expect(anna.textContent).not.toMatch(/€|attend/u);
+    expect(screen.queryByText('Mise en route')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ajouter une créatrice' })).toBeNull();
-    fireEvent.click(within(anna).getByRole('link', { name: 'Anna' }));
+    fireEvent.click(anna);
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
     });
+    // An active manager pauses and cuts her AI on her page as on the Dashboard (ADR 0148 § 1).
+    expect(await screen.findByText('Lyah active · Automatique')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Couper' })).toBeDefined();
   });
 
   it('gives the owner her Accès, a card of Compte in the address, and keeps it from anyone else (CR-02)', async () => {
@@ -436,7 +421,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     // « Les abandonner » lets the navigation through, back to the list.
     fireEvent.click(back());
     fireEvent.click(await screen.findByRole('button', { name: 'Les abandonner' }));
-    await cardOf('Bea');
+    await lineOf('Bea');
     expect(router.state.location.search).toEqual({});
   });
 
@@ -458,11 +443,11 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
   it('adds a creator from the list, her sheet opening once she is created, « Annuler » back to the list', async () => {
     await serve([ANNA, BEA]);
     const router = renderAt(owner, '/creatrices');
-    await cardOf('Anna');
+    await lineOf('Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une créatrice' }));
     await screen.findByLabelText('Prénom ou pseudo');
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    await cardOf('Anna');
+    await lineOf('Anna');
 
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une créatrice' }));
     fireEvent.change(await screen.findByLabelText('Prénom ou pseudo'), { target: { value: 'Cleo' } });
@@ -487,8 +472,8 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
     ).toBeDefined();
     expect(router.state.location.search).toEqual({ onglet: 'compte', creatrice: BEA.id });
     expect(within(views).getByRole('link', { name: 'Compte' }).getAttribute('aria-current')).toBe('page');
-    // One page, a card per subject, in this order (ADR 0149 § 1, audit des onglets du 10/12): who she is first,
-    // what Lyah does moved to its tab, the archive last and apart.
+    // One page, a card per subject, in this order (ADR 0149 § 1, audit des onglets du 10/12), one shown at a time:
+    // who she is first, what Lyah does in its tab, the archive last.
     expect([...document.querySelectorAll('.cr-account__card')].map((card) => card.id)).toEqual([
       'profil',
       'acces',
@@ -521,18 +506,14 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Aperçu', 'Fans', 'Lyah', 'Contenu', 'Semaine', 'Persona', 'Compte']);
-    // Aperçu: what waits on her (the Dashboard's rows), Lyah, her fortnight, who is on shift, her week.
-    const todo = await screen.findByRole('region', { name: /À traiter/u });
-    expect(within(todo).getByText('3 conversations à traiter, dont 1 urgente')).toBeDefined();
-    expect(within(todo).getByText('🎥 Feed · Vidéo short en retard')).toBeDefined();
-    // Lyah for her: what her header does not say, her mode, her persona, her Reveal session.
-    expect([...document.querySelectorAll('.ap-rows__row')].map((row) => row.textContent)).toEqual([
-      'ModeCopilote',
-      'PersonaActive',
-      'RevealSession à jour',
-    ]);
-    expect(screen.getByText('1 846,50 €', { selector: '.ap-figure' })).toBeDefined();
-    expect(screen.getByText('Théo', { selector: '.ap-shift__name' })).toBeDefined();
+    // Aperçu: her month, what waits on her, her figures, then Lyah, who answers and her week (maquette du 21/12).
+    expect(await screen.findByRole('region', { name: 'Son chiffre d’affaires' })).toBeDefined();
+    expect(screen.getByText('1 846 €', { selector: '.ap-month__figure' })).toBeDefined();
+    // What waits on her first, large, then who answers; the rest under them.
+    expect(await screen.findByText('3 conversations à traiter')).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Qui répond' })).toBeDefined();
+    expect(screen.getByText('Où ils vont')).toBeDefined();
+    expect(screen.getByText('Pour creuser')).toBeDefined();
     // Semaine: one page, her week open, the rest folded.
     fireEvent.click(within(views).getByRole('link', { name: 'Semaine' }));
     await waitFor(() => {
@@ -540,21 +521,13 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     });
     expect((await screen.findAllByRole('alert'))[0]?.textContent).toContain('Le serveur ne répond pas');
     expect(screen.getByRole('button', { name: 'Proposer une tâche' })).toBeDefined();
-    const parts = [...document.querySelectorAll('.cr-week__part')];
-    expect(parts.map((part) => part.querySelector('.nv-disclosure__title')?.textContent)).toEqual([
-      'Ce qu’on lui demande',
-      'Les idées du jour',
-      'Tournage',
-    ]);
-    expect(parts.map((part) => part.hasAttribute('open'))).toEqual([false, false, false]);
-    expect(screen.queryByRole('radiogroup')).toBeNull();
-    // An address naming a part opens it.
-    router.history.push(`/creatrices?onglet=semaine&vue=idees&creatrice=${ANNA.id}`);
+    // Her ideas are a page of her week, by a door; what was asked of her folds at its foot.
+    fireEvent.click(await screen.findByRole('link', { name: /^Ses idées du jour/u }));
     await waitFor(() => {
-      expect(document.querySelectorAll('.cr-week__part')[1]?.hasAttribute('open')).toBe(true);
+      expect(router.state.location.search).toEqual({ onglet: 'semaine', vue: 'idees', creatrice: ANNA.id });
     });
     expect(within(views).getByRole('link', { name: 'Semaine' }).getAttribute('aria-current')).toBe('page');
-    // Contenu: four views, a filter under those that hold two.
+    // Contenu: four views on one level, never a filter under them.
     fireEvent.click(within(views).getByRole('link', { name: 'Contenu' }));
     const selector = await screen.findByRole('radiogroup', { name: 'Vue de son contenu' });
     expect(
@@ -564,22 +537,18 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     ).toEqual(['Déposés', 'Coffre', 'Scripts', 'Commandes']);
     fireEvent.click(within(selector).getByRole('radio', { name: 'Coffre' }));
     await waitFor(() => {
+      expect(router.state.location.search).toEqual({ onglet: 'contenu', vue: 'impera', creatrice: ANNA.id });
+    });
+    // Her Reveal vault is a page of her coffre, with its way back.
+    router.history.push(`/creatrices?onglet=contenu&vue=coffre&creatrice=${ANNA.id}`);
+    await waitFor(() => {
       expect(router.state.location.search).toEqual({ onglet: 'contenu', vue: 'coffre', creatrice: ANNA.id });
     });
-    fireEvent.click(
-      within(await screen.findByRole('radiogroup', { name: 'Quel coffre' })).getByRole('radio', {
-        name: 'Impera',
-      }),
-    );
+    expect(screen.queryByRole('radiogroup', { name: 'Vue de son contenu' })).toBeNull();
+    fireEvent.click(await screen.findByRole('link', { name: 'Coffre' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ onglet: 'contenu', vue: 'impera', creatrice: ANNA.id });
     });
-    // The view stays lit under its filter.
-    expect(
-      within(screen.getByRole('radiogroup', { name: 'Vue de son contenu' }))
-        .getByRole('radio', { name: 'Coffre' })
-        .getAttribute('aria-checked'),
-    ).toBe('true');
   });
 
   it('opens on Aperçu for an active manager too, with Contenu and Semaine; the other tabs the owner’s', async () => {
@@ -592,17 +561,14 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Aperçu', 'Fans', 'Contenu', 'Semaine', 'Persona']);
-    // Charles, 12/12: the manager reads her fortnight too.
-    expect(await screen.findByText('1 846,50 €', { selector: '.ap-figure' })).toBeDefined();
+    // The manager reads her money and the agency's part too (Charles, 12/12 and 21/12), not the settings.
+    expect(await screen.findByText('Où ils vont')).toBeDefined();
     // No « Mise en route »: the owner's.
     expect(screen.queryByRole('region', { name: 'Mise en route de la créatrice' })).toBeNull();
     // Structures and her made-to-measure prices are the owner's; a manager reads her orders and the envies.
     router.history.push(`/creatrices?onglet=contenu&vue=scripts&creatrice=${ANNA.id}`);
-    expect(
-      within(await screen.findByRole('radiogroup', { name: 'Quels scripts' }))
-        .getAllByRole('radio')
-        .map((radio) => radio.textContent),
-    ).toEqual(['Tous', 'À copier dans Reveal']);
+    expect(await screen.findByRole('link', { name: /^À recopier dans Reveal/u })).toBeDefined();
+    expect(screen.queryByRole('link', { name: /^Structures de l’agence/u })).toBeNull();
     router.history.push(`/creatrices?onglet=contenu&vue=a-copier&creatrice=${ANNA.id}`);
     await screen.findByText('Scripts envoyés par Anna');
     // The addresses of before lead to their place (ADR 0149 § 5, navigation du 06/12).
@@ -660,16 +626,10 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
 });
 
 describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () => {
-  it('shows the agency’s structures as a filter of Scripts, to the owner', async () => {
+  it('opens the agency’s structures by a door of Scripts, to the owner', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?onglet=contenu&vue=scripts&creatrice=${ANNA.id}`);
-    const selector = await screen.findByRole('radiogroup', { name: 'Quels scripts' });
-    expect(
-      within(selector)
-        .getAllByRole('radio')
-        .map((radio) => radio.textContent),
-    ).toEqual(['Tous', 'À copier dans Reveal', 'Structures']);
-    fireEvent.click(within(selector).getByRole('radio', { name: 'Structures' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Structures de l’agence/u }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({
         onglet: 'contenu',
@@ -698,8 +658,6 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
       ),
     );
     const router = renderAt(owner, `/creatrices?onglet=contenu&vue=a-copier&creatrice=${ANNA.id}`);
-    // The filter counts what waits to be copied.
-    expect(await screen.findByRole('radio', { name: 'À copier dans Reveal · 1' })).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir le script' }));
     await waitFor(() => {
       // The script open is in the address: a reload lands on it, a step back on the list (PRO1-06).
@@ -714,7 +672,7 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
     expect(await screen.findByRole('button', { name: /Ses scripts/u })).toBeDefined();
     // Another tab, then « Scripts » again: the list, not that script.
     router.history.push(`/creatrices?onglet=semaine&creatrice=${ANNA.id}`);
-    await screen.findByText('Son agenda');
+    await screen.findByRole('button', { name: 'Proposer une tâche' });
     router.history.push(`/creatrices?onglet=contenu&vue=scripts&creatrice=${ANNA.id}`);
     expect(await screen.findByRole('button', { name: /Nouveau script/u })).toBeDefined();
     // Its own address opens it again, as a reload does.
@@ -769,9 +727,9 @@ describe('Créatrices, what a member without the list reads', () => {
   it('tells a member that no creator is entrusted to him, instead of the example', async () => {
     await serve([]);
     renderAt(manager, '/creatrices');
-    expect(await screen.findByText('Aucune créatrice ne t’est confiée')).toBeDefined();
-    // The whole screen is empty: its drawing stands above the sentence.
-    expect(document.querySelector('.nv-empty__art svg')).not.toBeNull();
+    expect(await screen.findByText('Aucune créatrice ne t’est confiée.')).toBeDefined();
+    // Nuit pro: the icon of the subject, no picture (Design, 22/12: a card alone on the screen has one).
+    expect(document.querySelectorAll('.nv-empty svg')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
   });
 
@@ -844,6 +802,39 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
   });
 });
 
+describe('one page per creator (« Oui, une seule page », Charles, 21/12)', () => {
+  it('leads the Dashboard’s address of a creator to her page, for the owner and a manager', async () => {
+    for (const user of [owner, manager]) {
+      await serve([ANNA]);
+      const router = renderAt(user, `/?creatrice=${ANNA.id}`);
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/creatrices');
+        expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
+      });
+      cleanup();
+    }
+  });
+
+  it('says « Pas encore de vente » in the place of her month while the register holds none', async () => {
+    await serve([ANNA]);
+    const answered = vi.mocked(fetch).getMockImplementation();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url.startsWith('/v1/dashboard/agency?'))
+          return Promise.resolve(new Response(JSON.stringify({ ...HER_WEEK, registerSince: null })));
+        if (answered === undefined) throw new Error('serve() answers first');
+        return answered(url, init);
+      }),
+    );
+    renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
+    expect(await screen.findByText('Pas encore de vente')).toBeDefined();
+    // No row of zeros under it.
+    expect(document.querySelector('.fst')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pour creuser' })).toBeNull();
+  });
+});
+
 describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
   const step = (key: string, state: 'done' | 'todo' | 'waiting', note: unknown = null) => ({
     key,
@@ -880,7 +871,7 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     );
   }
 
-  it('says on her card how far she is, her next step opening where it is done', async () => {
+  it('says under the list how far she is, her next step opening where it is done', async () => {
     await serveSetup(
       ALL_DONE.map((one) =>
         one.key === 'agency_rate'
@@ -891,16 +882,21 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
       ),
     );
     const router = renderAt(owner, '/creatrices');
-    const anna = await cardOf('Anna');
-    await within(anna).findByText('Mise en route');
-    expect(within(anna).getByText('8 sur 10')).toBeDefined();
+    await screen.findByText('Mise en route');
+    expect(screen.getByRole('img', { name: 'Anna : 8 étapes sur 10' })).toBeDefined();
     // What is to do comes before what waits on her.
-    fireEvent.click(within(anna).getByRole('link', { name: 'Prochaine étape : La part de l’agence' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Continuer avec Anna : La part de l’agence' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ onglet: 'compte', creatrice: ANNA.id });
     });
     // On the card of the page of Compte where it is done.
     expect(router.state.location.hash).toBe('part');
+    // That card alone shows; the others stay mounted, hidden.
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.cr-account__card:not([hidden])')].map((card) => card.id),
+      ).toEqual(['part']);
+    });
   });
 
   it('lays out every step on her Aperçu, the next one first, and on no other tab', async () => {
@@ -912,6 +908,9 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     const card = await screen.findByRole('region', { name: 'Mise en route de la créatrice' });
     expect(within(card).getByText('9 sur 10')).toBeDefined();
+    // One line at the foot of the page, until it is unfolded (maquette du 21/12).
+    expect(within(card).queryAllByRole('listitem')).toHaveLength(0);
+    fireEvent.click(within(card).getByRole('button', { name: /^Mise en route/u }));
     expect(within(card).getByText('Les règles de paie de ses comptes')).toBeDefined();
     expect(
       within(card).getByRole('link', { name: 'Régler : Les règles de paie de ses comptes' }),
@@ -919,7 +918,6 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     expect(
       within(card).getByText('1 compte sur 2 · Sans elles, les rapports de fin de shift sont refusés.'),
     ).toBeDefined();
-    fireEvent.click(within(card).getByRole('button', { name: 'Tout voir' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Voir les 9 étapes faites' }));
     // Ten steps under their groups' names (Design, #1213), which are not steps.
     expect(within(card).getAllByRole('listitem')).toHaveLength(10);
@@ -932,7 +930,7 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
   it('is gone once all is done, and never asked for anyone but the owner', async () => {
     await serveSetup(ALL_DONE);
     renderAt(owner, '/creatrices');
-    await cardOf('Anna');
+    await lineOf('Anna');
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/dashboard/setup/creators')).toBe(true);
     });
@@ -941,7 +939,7 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
 
     await serveSetup(ALL_DONE.map((one) => ({ ...one, state: 'todo' })));
     renderAt(manager, '/creatrices');
-    await cardOf('Anna');
+    await lineOf('Anna');
     expect(screen.queryByText('Mise en route')).toBeNull();
     expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/dashboard/setup/creators')).toBe(false);
   });

@@ -1,275 +1,330 @@
-import type { CreatorSummary } from '@impera/contracts';
+import { isSetupComplete, type CreatorOverview, type CreatorSummary, type Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
-import { useCreatorProgress } from '../progress/api';
 import { usePreparedScripts } from '../scripts/prepared/api';
-import { creatorsSearch, type CreatorSheet } from '../search';
+import { creatorsSearch } from '../search';
 
+import { HerMonth, NoSaleYet } from './HerMonth';
 import { useCreatorsOverview } from './api';
-import { hasActivePersonaOf, salesOf } from './model';
-import { apercuLyahRows, apercuTodos, apercuWeek, type ApercuTodo } from './sheet-model';
+import { nobodyAnswersOf } from './list-lines';
+import { apercuFans, apercuShifts, apercuTodos, type ApercuShift, type ApercuTodo } from './sheet-model';
 import './apercu.css';
 import '@/screens/dashboard/dashboard.css';
+import '@/screens/dashboard/agency/owner.css';
 
-import { agentStateOf, withPersona } from '@/agent/state';
-import { initialOf } from '@/lib/utils';
-import { clockAt, dayOf, mondayOf, readerZone } from '@/scheduling/time';
+import { CreatorAgentSwitch } from '@/agent/CreatorAgentSwitch';
+import type { AgentState } from '@/agent/state';
+import { useAgentState } from '@/agent/useAgentState';
+import { usePlanning } from '@/scheduling/api';
+import { addDays, clockAt, dayOf, dayWordOf, rangeAt, readerZone, zonedInstant } from '@/scheduling/time';
+import { useNow } from '@/scheduling/useNow';
+import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
+import { Comparable, Settled } from '@/screens/dashboard/agency/AgencyInsights';
+import { DigTiles } from '@/screens/dashboard/agency/Dig';
+import { MoneyFrom, MoneyGoes } from '@/screens/dashboard/agency/MoneyParts';
+import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
+import { Card } from '@/screens/dashboard/agency/Overview';
+import { NotYours, useAgencyInsights, useAgencySteering } from '@/screens/dashboard/agency/api';
+import { herDigItems } from '@/screens/dashboard/agency/dig-items';
+import {
+  comparable,
+  conclusionWait,
+  DEFAULT_SELECTION,
+  type AgencySelection,
+} from '@/screens/dashboard/agency/period';
+import { MinorCases } from '@/screens/dashboard/minor/MinorCases';
+import { useWaiting } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
-import { useAiOutage } from '@/screens/tracking/outage';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
 import { useCreatorSetups } from '@/setup/api';
+import { creatorLines, progressOf as setupProgress } from '@/setup/model';
+import { Avatar } from '@/shell/Avatar';
+import { FirstThing, type Thing } from '@/shell/FirstThing';
 import { Icon } from '@/shell/Icon';
+import { LyahName } from '@/shell/LyahName';
+import { useFloatingTip } from '@/shell/figures/tip';
+import { Failure } from '@/shell/states';
 
 /**
- * Aperçu, the first tab of her sheet (« ok maquette fiche », Charles, 12/12; avis favorable Design): how she is in five
- * seconds, every card leading to the tab where it is settled. What waits on her (gone when nothing does), Lyah for
- * her, her fortnight, who is on shift on her, her week, and her « Mise en route » folded at the bottom, the owner's.
- * Nothing new is read: her card of the list, « À traiter », her scripts and her week, as the other screens read them.
+ * Aperçu, the first tab of her sheet and the one page of a creator (« Oui, une seule page », Charles, 21/12, ADR 0200;
+ * « Ok maquette », 23/12). Her month as one lit curve, then the one thing to do beside who answers her fans and Lyah's
+ * switch, where her money comes from and goes, and every analysis behind a tile; her « Mise en route » at the foot, the
+ * owner's. Her week, her fans and Lyah's settings are said by their own tabs, never twice. Nothing new is read: the
+ * register, her card of the list, Messages, her planning.
  */
 export function ApercuSheet({
   creator,
-  isOwner,
+  user,
+  day = null,
 }: {
   creator: CreatorSummary;
-  isOwner: boolean;
+  user: Pick<Me, 'role' | 'teamScope' | 'team'>;
+  /** The day she opens on; the month running today without one. */
+  day?: string | null;
 }): JSX.Element {
+  const isOwner = user.role === 'owner';
+  const now = useNow();
+  const tip = useFloatingTip();
+  const [selection, setSelection] = useState<AgencySelection>(
+    day === null ? DEFAULT_SELECTION : { unit: 'day', at: day },
+  );
+  const [opened, setOpened] = useState<string | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
   const overview = useCreatorsOverview();
   const queue = useQuery(todosAcrossQuery);
+  const waiting = useWaiting();
   const scripts = usePreparedScripts(creator.id);
   const setups = useCreatorSetups(isOwner);
-  const aiOutage = useAiOutage();
+  const insights = useAgencyInsights(selection, creator.id);
+  const steering = useAgencySteering(creator.id);
   const card = overview.data?.find((one) => one.creatorId === creator.id);
-  const count = queue.data?.creators.find((one) => one.creatorId === creator.id);
-  const readyToCopy = (scripts.data ?? []).filter((one) => one.state === 'ready_to_copy').length;
-  const today = dayOf(new Date(), creator.timezone);
-  const todos = apercuTodos({ card, count, readyToCopy, today });
   const setup = setups.data?.find((one) => one.creatorId === creator.id);
-  const lyah =
-    card === undefined
-      ? null
-      : agentStateOf(
-          { ...withPersona(card, hasActivePersonaOf(setup)), aiOutage },
-          creator.timezone,
-          new Date(),
+  const lyah = useAgentState(creator, isOwner);
+  // Her figures are not this account's (a scope of its own): the page says the rest, and no money.
+  const refused = insights.error instanceof NotYours;
+  const data = refused || insights.data?.creators.length === 0 ? undefined : insights.data;
+  const neverSold =
+    insights.data !== undefined &&
+    !refused &&
+    (insights.data.registerSince === null || insights.data.creators.length === 0);
+  const steps =
+    setup === undefined || isSetupComplete(setup.steps) ? null : creatorLines(creator.id, setup.steps);
+  const left = (steps ?? []).filter((line) => line.state === 'todo');
+  const todos = apercuTodos({
+    card,
+    // Nobody on shift and Lyah held back: whoever writes now waits for no one in particular.
+    nobodyAnswers: nobodyAnswersOf(card, lyah),
+    count: queue.data?.creators.find((one) => one.creatorId === creator.id),
+    fans: apercuFans(waiting.data, creator.id, now),
+    scripts:
+      scripts.data === undefined
+        ? null
+        : {
+            toCopy: scripts.data.filter((one) => one.state === 'ready_to_copy').length,
+            ready: scripts.data.filter((one) => one.state === 'matched').length,
+          },
+    lyahWithoutScripts: lyah?.kind === 'no_scripts',
+    noObjective: isOwner && data?.objectives?.objectiveMinor === null,
+    today: dayOf(now, creator.timezone),
+  });
+  const goTo = (id: string): void => {
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+  const setUp = (): void => {
+    setSettingUp(true);
+    goTo('mise-en-route');
+  };
+  // Nothing sold and nothing waiting: what is left of her « Mise en route » is the first thing to do.
+  const things: readonly Thing[] =
+    neverSold && todos.length === 0
+      ? left.slice(0, 3).map((line) => ({
+          key: line.key,
+          title: line.label,
+          detail: line.hint,
+          urgent: line.urgent === true,
+          gesture: 'Commencer',
+          wrap: (className, children) => (
+            <button type="button" className={className} onClick={setUp}>
+              {children}
+            </button>
+          ),
+        }))
+      : todos.map((todo) =>
+          thingOf(creator, todo, (key) => {
+            setOpened(key);
+            goTo(`creuser-${key}`);
+          }),
         );
-  const lyahStopped = lyah !== null && lyah.kind !== 'on' && lyah.kind !== 'out';
+  const who = [{ id: creator.id, displayName: creator.displayName }];
   return (
     <section className="ap-page" aria-label={`Aperçu de ${creator.displayName}`}>
-      <div className="ap-grid" data-calm={todos.length === 0 || undefined}>
-        {todos.length === 0 ? null : <TodoCard creator={creator} todos={todos} />}
-        <article className="nv-plate ap-card ap-card--lyah" aria-labelledby="ap-lyah">
-          <h2 id="ap-lyah" className="nv-eyebrow">
-            Lyah pour elle
-          </h2>
-          {card === undefined ? (
-            <p className="ap-card__quiet">{overview.isError ? 'Son état ne se charge pas.' : '…'}</p>
-          ) : (
-            <dl className="ap-rows">
-              {apercuLyahRows(card, hasActivePersonaOf(setup) ?? card.hasActivePersona).map((row) => (
-                <div key={row.key} className="ap-rows__row">
-                  <dt>{row.label}</dt>
-                  <dd>
-                    {row.tone === null ? null : (
-                      <span className={`nv-dot nv-tone--${row.tone}`} aria-hidden="true" />
-                    )}
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <GoLink creator={creator} sheet="hours">
-            Voir ses réglages de Lyah
-          </GoLink>
-        </article>
-        {card === undefined || card.onShift === null ? null : (
-          <article className="nv-plate ap-card ap-card--sales" aria-labelledby="ap-sales">
-            <h2 id="ap-sales" className="nv-eyebrow">
-              Sa quinzaine
-            </h2>
-            <Fortnight sales={card.sales} />
-            <GoLink creator={creator} sheet="fans">
-              Voir ses fans
-            </GoLink>
-          </article>
-        )}
-        {card?.onShift == null ? null : (
-          <article className="nv-plate ap-card ap-card--shift" aria-labelledby="ap-shift">
-            <h2 id="ap-shift" className="nv-eyebrow">
-              En poste sur elle
-            </h2>
-            {card.onShift.length === 0 ? (
-              <>
-                <p className="ap-card__lead">Personne en ce moment.</p>
-                <p className="ap-card__note">
-                  {lyahStopped || lyah === null
-                    ? 'Lyah ne répond pas en ce moment : personne ne répond à ses fans d’ici le prochain shift.'
-                    : 'Lyah répond à ses fans en attendant.'}
-                </p>
-              </>
-            ) : (
-              <ul className="ap-shift">
-                {card.onShift.map((one) => (
-                  <li key={one.memberId} className="ap-shift__one">
-                    <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-                      {initialOf(one.name)}
-                    </span>
-                    <span className="ap-shift__name">{one.name}</span>
-                    <span className="ap-shift__until nv-num">
-                      jusqu’à {clockAt(one.endsAt, readerZone())}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
-        )}
-        <WeekCard creator={creator} today={today} />
-      </div>
-      {isOwner ? <CreatorSetupBlock creatorId={creator.id} /> : null}
-    </section>
-  );
-}
-
-/** « À traiter »: the Dashboard's row, a dot that says how pressing, the whole line opens where it is settled. */
-function TodoCard({
-  creator,
-  todos,
-}: {
-  creator: CreatorSummary;
-  todos: readonly ApercuTodo[];
-}): JSX.Element {
-  return (
-    <section className="nv-plate db-todo ap-card--todo" aria-labelledby="ap-todo">
-      <header className="db-todo__head">
-        <h2 id="ap-todo" className="nv-h3">
-          À traiter
-        </h2>
-        <span className="db-todo__count nv-num" aria-label={`${String(todos.length)} à traiter`}>
-          {todos.length}
-        </span>
-      </header>
-      <ul className="db-todo__list">
-        {todos.map((todo) => (
-          <li key={todo.key} className="db-todo__item" data-tone={todo.tone}>
-            <TodoLine creator={creator} todo={todo} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function TodoLine({ creator, todo }: { creator: CreatorSummary; todo: ApercuTodo }): JSX.Element {
-  const body = (
-    <>
-      <span className="db-todo__dot" aria-hidden="true" />
-      <span className="db-todo__body">
-        <span className="db-todo__text nv-num">{todo.title}</span>
-        {todo.detail === null ? null : <span className="db-todo__detail">{todo.detail}</span>}
-      </span>
-    </>
-  );
-  if (todo.sheet === null)
-    return (
-      <div className="db-todo__row">
-        {body}
-        <span className="db-todo__where">{todo.where}</span>
-      </div>
-    );
-  return (
-    <Link
-      to="/creatrices"
-      search={creatorsSearch(todo.sheet, creator.id)}
-      className="db-todo__row db-todo__row--link"
-    >
-      {body}
-      <span className="db-todo__where">{todo.where}</span>
-      <Icon name="next" className="db-todo__go" />
-    </Link>
-  );
-}
-
-/** Her fortnight's revenue, its sales and refunds; no curve: the server reads only the total (écart accepté, Design). */
-function Fortnight({ sales }: { sales: NonNullable<Parameters<typeof salesOf>[0]> | null }): JSX.Element {
-  const figure = salesOf(sales);
-  return (
-    <>
-      <p className="ap-figure nv-num">{figure.value}</p>
-      <p className="ap-card__note">
-        {sales === null
-          ? figure.note
-          : `${String(sales.sales)} vente${sales.sales > 1 ? 's' : ''}${
-              sales.refunds > 0
-                ? `, ${String(sales.refunds)} remboursement${sales.refunds > 1 ? 's' : ''}`
-                : ''
-            } · ${figure.note}`}
-      </p>
-    </>
-  );
-}
-
-/** Her week, a box a day: ink and a tick when done, amber when missed, today ringed, to come an outline. */
-function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }): JSX.Element {
-  const progress = useCreatorProgress(creator.id, mondayOf(today));
-  const week = progress.data === undefined ? null : apercuWeek(progress.data);
-  return (
-    <article className="nv-plate ap-card ap-card--week" aria-labelledby="ap-week">
-      <h2 id="ap-week" className="nv-eyebrow">
-        Sa semaine
-      </h2>
-      {week === null ? (
-        <p className="ap-card__quiet">{progress.isError ? 'Sa semaine ne se charge pas.' : '…'}</p>
+      {/* A fan whose age waits on a person comes before all (ADR 0178). */}
+      <MinorCases creators={who} enabled />
+      {refused ? null : neverSold ? (
+        <NoSaleYet setup={steps === null ? null : setupProgress(steps)} onSetup={setUp} />
+      ) : data === undefined ? (
+        insights.isError ? (
+          <Failure onRetry={() => void insights.refetch()} />
+        ) : (
+          <div
+            className="db-loading nv-plate ap-month--loading"
+            role="status"
+            aria-busy="true"
+            aria-label="Chargement de son chiffre d’affaires"
+          />
+        )
       ) : (
-        <>
-          <p className="ap-card__lead">{week.title}</p>
-          <ol className="ap-days" aria-label="Ses sept jours">
-            {week.days.map((day) => (
-              <li
-                key={day.day}
-                className="ap-day"
-                data-state={day.state}
-                data-today={day.today || undefined}
-                aria-label={day.words}
-              >
-                <span className="ap-day__letter" aria-hidden="true">
-                  {day.letter}
-                </span>
-                <span className="ap-day__box" aria-hidden="true">
-                  {day.state === 'done' ? <Icon name="done" /> : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
+        <HerMonth insights={data} selection={selection} onSelection={setSelection} />
       )}
-      <GoLink creator={creator} sheet="agenda">
-        Ouvrir Semaine
-      </GoLink>
-    </article>
+      <div className="ap-now">
+        <FirstThing
+          things={things}
+          empty={
+            card === undefined && !overview.isError ? '…' : `Rien ne t’attend chez ${creator.displayName}`
+          }
+        />
+        <WhoAnswers
+          creator={creator}
+          card={card}
+          lyah={lyah}
+          now={now}
+          gesture={<CreatorAgentSwitch creator={creator} user={user} />}
+        />
+      </div>
+      {/* What she has not answered yet, the owner answering in her place (INS-05): nothing if nothing waits. */}
+      {isOwner ? (
+        <>
+          <OwnerDecisions creators={[creator]} showWho={false} at="top" />
+          <OwnerDecisions creators={[creator]} showWho={false} at="under-day" />
+        </>
+      ) : null}
+      {data === undefined || neverSold ? null : (
+        <Comparable.Provider value={comparable(data)}>
+          <Settled.Provider value={conclusionWait(data) === null}>
+            {data.totals.current.revenueMinor > 0 ? (
+              <div className="cnl-pair">
+                {data.kinds.length === 0 ? null : (
+                  <Card title={`D’où viennent les ${wholeEuros(data.totals.current.revenueMinor)}`}>
+                    <MoneyFrom insights={data} />
+                  </Card>
+                )}
+                <Card title="Où ils vont">
+                  <MoneyGoes insights={data} several={false} her={creator.displayName} />
+                </Card>
+              </div>
+            ) : null}
+            <Card title="Pour creuser">
+              <DigTiles
+                items={herDigItems({
+                  insights: data,
+                  steering: steering.data,
+                  opensTracking: true,
+                  canEdit: isOwner,
+                  tip,
+                })}
+                opened={opened}
+                onOpen={setOpened}
+              />
+              {data.dollarsLeftOut ? (
+                <p className="ins-note" role="note">
+                  Des ventes en dollars sont laissées de côté : aucun taux de change n’est encore connu
+                  (Équipe › Paie).
+                </p>
+              ) : null}
+            </Card>
+          </Settled.Provider>
+        </Comparable.Provider>
+      )}
+      {isOwner ? <CreatorSetupBlock creatorId={creator.id} open={settingUp} onToggle={setSettingUp} /> : null}
+      {tip.element}
+    </section>
   );
 }
 
-/** The way from a card to the tab where it is settled: the plain small button and its chevron, as everywhere. */
-function GoLink({
+/** A line of hers as « À toi » draws it: her tab, a tile of « Pour creuser », or words alone. */
+function thingOf(creator: CreatorSummary, todo: ApercuTodo, onDig: (key: string) => void): Thing {
+  const { key, title, detail, urgent, gesture, place } = todo;
+  return {
+    key,
+    title,
+    detail,
+    urgent,
+    gesture,
+    wrap:
+      place === null
+        ? null
+        : place.kind === 'dig'
+          ? (className, children) => (
+              <button
+                type="button"
+                className={className}
+                onClick={() => {
+                  onDig(place.key);
+                }}
+              >
+                {children}
+              </button>
+            )
+          : (className, children) => (
+              <Link to="/creatrices" search={creatorsSearch(place.sheet, creator.id)} className={className}>
+                {children}
+              </Link>
+            ),
+  };
+}
+
+/** Who answers her fans now and who comes next, from her planning; then Lyah, with the gestures that stop her. */
+function WhoAnswers({
   creator,
-  sheet,
-  children,
+  card,
+  lyah,
+  now,
+  gesture,
 }: {
   creator: CreatorSummary;
-  sheet: CreatorSheet;
-  children: string;
+  card: CreatorOverview | undefined;
+  lyah: AgentState | null;
+  now: Date;
+  gesture: ReactNode;
 }): JSX.Element {
+  const zone = readerZone();
+  const today = dayOf(now, zone);
+  const planning = usePlanning({
+    from: zonedInstant(addDays(today, -1), 0, zone).toISOString(),
+    to: zonedInstant(addDays(today, 7), 0, zone).toISOString(),
+    creatorId: creator.id,
+  });
+  const shifts = apercuShifts(planning.data, now);
+  const answers = lyah?.kind === 'on' && card?.mode !== 'copilot';
   return (
-    <Link
-      to="/creatrices"
-      search={creatorsSearch(sheet, creator.id)}
-      className="nv-btn nv-btn--plain nv-btn--sm ap-card__go"
-    >
-      {children}
-      <Icon name="next" />
+    <section className="nv-plate ap-who" aria-labelledby="ap-who">
+      <h2 id="ap-who" className="nv-h3">
+        Qui répond
+      </h2>
+      {shifts === null ? (
+        <p className="ap-who__note">{planning.isError ? 'Son planning ne se charge pas.' : '…'}</p>
+      ) : shifts.current.length === 0 ? (
+        <div>
+          <p className="ap-who__lead">{answers ? <LyahName /> : 'Personne'}</p>
+          {shifts.next === null ? (
+            <p className="ap-who__note">Aucun shift à son nom ces sept jours.</p>
+          ) : answers ? (
+            <p className="ap-who__note">Personne de l’équipe n’est en shift.</p>
+          ) : null}
+        </div>
+      ) : (
+        shifts.current.map((shift) => (
+          <div key={shift.memberId}>
+            <p className="ap-who__lead ap-who__lead--cut">{shift.name}</p>
+            <p className="ap-who__note nv-num">
+              Jusqu’à {clockAt(shift.endsAt, zone)}
+              {shift.checkedInAt === null ? ', poste pas encore pris' : ''}
+            </p>
+          </div>
+        ))
+      )}
+      {gesture}
+      {shifts?.next == null ? null : <NextShift shift={shifts.next} zone={zone} today={today} />}
+    </section>
+  );
+}
+
+/** Who comes next; the line opens the planning. */
+function NextShift({ shift, zone, today }: { shift: ApercuShift; zone: string; today: string }): JSX.Element {
+  return (
+    <Link to="/equipe/planning" className="wl-row ap-who__next">
+      <Avatar kind="chatter" name={shift.name} size={32} />
+      <span className="wl-text">
+        <span className="wl-title ap-who__name">Ensuite, {shift.name}</span>
+        <span className="wl-detail nv-num">
+          {dayWordOf(shift.startsAt, zone, today)}, {rangeAt(shift.startsAt, shift.endsAt, zone)}
+        </span>
+      </span>
+      <Icon name="next" className="wl-go" />
     </Link>
   );
 }

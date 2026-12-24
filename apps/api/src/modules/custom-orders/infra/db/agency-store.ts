@@ -9,6 +9,8 @@ import {
   CustomOrderStateSchema,
   newId,
   type AdvanceCustomOrderBody,
+  type AgreeCamTimeBody,
+  type CamTimeRefusal,
   type CreatorId,
   type CustomOrderId,
   type CustomOrderState,
@@ -27,7 +29,14 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import { camSlotOf, needsCamSlot, type CamDelays, type CamSlotPorts } from '../../domain/cam';
+import {
+  agreedCamAt,
+  camSlotOf,
+  needsCamSlot,
+  unreachable,
+  type CamDelays,
+  type CamSlotPorts,
+} from '../../domain/cam';
 import type { CustomPriceActor } from '../../domain/ports';
 
 type SQL = ReturnType<typeof sql>;
@@ -39,7 +48,9 @@ export type CustomOrderMove =
   | { readonly kind: 'moved'; readonly order: CustomOrderView }
   | { readonly kind: 'not_found' }
   /** The order is not in a state this move leaves from (already answered, delivered, cancelled…). */
-  | { readonly kind: 'refused'; readonly state: CustomOrderState };
+  | { readonly kind: 'refused'; readonly state: CustomOrderState }
+  /** The agreed hour cannot be kept (`agreeCamTime` alone). */
+  | { readonly kind: 'cam_refused'; readonly why: CamTimeRefusal };
 
 /**
  * His custom orders as the agency reads and answers them (ADR 0159 § A.3): read by the owner and by an active manager
@@ -71,12 +82,20 @@ export interface CustomOrderAgencyStore {
     orderId: CustomOrderId,
     actor: CustomPriceActor,
   ): Promise<CustomOrderMove | null>;
+  /** « Heure convenue » (Charles 23/12/2026): a paid cam set, or moved, to the hour agreed with him and with her. */
+  agreeCamTime(
+    creatorId: CreatorId,
+    orderId: CustomOrderId,
+    body: AgreeCamTimeBody,
+    actor: CustomPriceActor,
+  ): Promise<CustomOrderMove | null>;
 }
 
 const COLUMNS = {
   id: customOrders.id,
   fanId: customOrders.fanId,
   fanName: fans.displayName,
+  fanFlags: fans.flags,
   state: customOrders.state,
   format: customOrders.format,
   supplements: customOrders.supplements,
@@ -112,9 +131,9 @@ function select(tx: Transaction, where: SQL | undefined, forMove: boolean) {
 type Row = Awaited<ReturnType<typeof select>>[number];
 
 /** A row as the contract has it: written by this module and the agent's turn, still parsed on the way out. */
-function viewOf(row: Row): CustomOrderView {
+export function viewOf(row: Row): CustomOrderView {
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
-  const { camStartsAt, camEndsAt, depositSaleId, ...rest } = row;
+  const { camStartsAt, camEndsAt, depositSaleId, fanFlags, ...rest } = row;
   return CustomOrderViewSchema.parse({
     ...rest,
     depositByTip: depositSaleId !== null,
@@ -122,6 +141,7 @@ function viewOf(row: Row): CustomOrderView {
       camStartsAt === null || camEndsAt === null
         ? null
         : { startsAt: camStartsAt.toISOString(), endsAt: camEndsAt.toISOString() },
+    paused: unreachable(fanFlags),
     // A card the contract cannot read stays out rather than breaking the list: the boxes beside it still show.
     card: !card?.success ? null : card.data,
     createdAt: row.createdAt.toISOString(),
@@ -130,7 +150,11 @@ function viewOf(row: Row): CustomOrderView {
   });
 }
 
-async function one(tx: Transaction, creatorId: CreatorId, orderId: CustomOrderId): Promise<Row | undefined> {
+export async function one(
+  tx: Transaction,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+): Promise<Row | undefined> {
   const [row] = await select(
     tx,
     and(eq(customOrders.creatorId, creatorId), eq(customOrders.id, orderId)),
@@ -181,6 +205,8 @@ export async function bookedCams(
   tx: Transaction,
   creatorId: CreatorId,
   now: Date,
+  /** The order being moved: never in the way of itself. */
+  except?: CustomOrderId,
 ): Promise<{ startsAt: Date; endsAt: Date }[]> {
   const rows = await tx
     .select({ startsAt: customOrders.camStartsAt, endsAt: customOrders.camEndsAt })
@@ -190,12 +216,17 @@ export async function bookedCams(
         eq(customOrders.creatorId, creatorId),
         eq(customOrders.state, 'deposit_paid'),
         sql`${customOrders.camEndsAt} > ${now}`,
+        except === undefined ? undefined : sql`${customOrders.id} <> ${except}`,
       ),
     );
   return rows.flatMap((row) =>
     row.startsAt === null || row.endsAt === null ? [] : [{ startsAt: row.startsAt, endsAt: row.endsAt }],
   );
 }
+
+/** One cam placed at a time for her, until the transaction ends. */
+const lockCams = (tx: Transaction, creatorId: CreatorId) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cam:${creatorId}`}))`);
 
 /**
  * The slot booked for a call or a video call paid in full (ADR 0159 § 5): her first room in her dispos cam, or none.
@@ -208,7 +239,7 @@ export async function bookCam(
   minutes: number,
   now: Date,
 ): Promise<{ camStartsAt: Date; camEndsAt: Date } | Record<string, never>> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cam:${creatorId}`}))`);
+  await lockCams(tx, creatorId);
   const slot = await camSlotOf(
     {
       room: (ask) => agenda.room(creatorId, ask),
@@ -226,7 +257,7 @@ export async function bookCam(
  * One order moved by a person (the owner, or herself in her app): the move checked against `CUSTOM_ORDER_MOVES`, a
  * call or a video call paid in full booked in her dispos cam, and the audit, never a price.
  */
-async function moveOrder(
+export async function moveOrder(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,
@@ -337,6 +368,46 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
       as(creatorId, actor, 'answer', (tx) =>
         moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {}),
       ),
+
+    agreeCamTime: (creatorId, orderId, body, actor) =>
+      as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
+        const before = await one(tx, creatorId, orderId);
+        if (before === undefined) return { kind: 'not_found' };
+        const from = CustomOrderStateSchema.parse(before.state);
+        // Only a paid cam: no hour is promised to him before (ADR 0159 § 5).
+        if (from !== 'deposit_paid' || !needsCamSlot(CustomFormatSchema.nullable().parse(before.format)))
+          return { kind: 'refused', state: from };
+        // Paused (Charles 18/12/2026): the next run would free the hour again, and nobody may tell it to him.
+        if (unreachable(before.fanFlags)) return { kind: 'cam_refused', why: 'paused' };
+        await lockCams(tx, creatorId);
+        const at = new Date();
+        const agreed = await agreedCamAt(
+          {
+            absence: (day) => agenda.absence(creatorId, day),
+            booked: () => bookedCams(tx, creatorId, at, orderId),
+          },
+          new Date(body.startsAt),
+          before.minutes ?? body.minutes ?? null,
+          at,
+        );
+        if ('refused' in agreed) return { kind: 'cam_refused', why: agreed.refused };
+        await tx
+          .update(customOrders)
+          .set({ camStartsAt: agreed.cam.startsAt, camEndsAt: agreed.cam.endsAt, updatedAt: at })
+          .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+        await tx.insert(auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId: actor.userId,
+          action: 'custom_order.cam_time',
+          entity: 'custom_order',
+          entityId: orderId,
+          ip: actor.ip,
+          details: { moved: before.camStartsAt !== null },
+        });
+        const after = await one(tx, creatorId, orderId);
+        if (after === undefined) throw new Error('custom order vanished after its cam time');
+        return { kind: 'moved', order: viewOf(after) };
+      }),
 
     undoDeposit: (creatorId, orderId, actor) =>
       as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {

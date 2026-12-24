@@ -283,16 +283,18 @@ describe('TrackingPage', () => {
   it('sends to Créatrices when there is no creator yet, with no developer command', async () => {
     serve({ creators: { status: 200, body: { creators: [] } } });
     renderPage();
-    expect(await screen.findByText('Aucune créatrice pour l’instant')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
+    expect(await screen.findByText('Aucune créatrice pour l’instant.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Ajouter une créatrice' }).getAttribute('href')).toBe(
+      '/creatrices',
+    );
     expect(screen.queryByText(/pnpm/u)).toBeNull();
   });
 
   it('never sends a team member to Créatrices, which is not in his rail', async () => {
     serve({ creators: { status: 200, body: { creators: [] } } });
     renderPage('/suivi', true, false);
-    expect(await screen.findByText('Rien pour toi pour l’instant')).toBeDefined();
-    expect(screen.queryByText('Aucune créatrice pour l’instant')).toBeNull();
+    expect(await screen.findByText('Rien pour toi pour l’instant.')).toBeDefined();
+    expect(screen.queryByText('Aucune créatrice pour l’instant.')).toBeNull();
     expect(document.querySelector('a[href="/creatrices"]')).toBeNull();
   });
 
@@ -368,7 +370,7 @@ describe('TrackingPage', () => {
       'Fan sans nom',
       'Fan 1',
     ]);
-    expect(rows[0]?.textContent).toContain('À valider');
+    expect(rows[0]?.textContent).toContain('Réponse prête');
     // What it counts, never « non lus »: reading does not lower it (CHAT-13).
     expect(rows[0]?.querySelector('.tr-unread')?.getAttribute('aria-label')).toBe('3 sans réponse');
     expect(rows[0]?.textContent).not.toContain('non lu');
@@ -486,7 +488,7 @@ describe('TrackingPage', () => {
     const rows = within(queue).getAllByRole('button');
     expect(rows.map((row) => row.querySelector('.nv-convo__name')?.textContent)).toEqual([
       'Kévin · Mineur possible · Léa',
-      'Arthur · Brouillon à valider · Inès',
+      'Arthur · Réponse prête · Inès',
     ]);
     // Inès's conversation is not in the loaded list: it opens with her id, from the queue's line.
     const second = rows[1];
@@ -622,7 +624,7 @@ describe('TrackingPage', () => {
     const rows = within(queue).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Lyah indisponible · 4 fans'),
-      expect.stringContaining('Brouillon à valider'),
+      expect.stringContaining('Réponse prête'),
     ]);
     expect(rows[0]?.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
     expect(rows[1]?.querySelector('.nv-dot')?.classList.contains('nv-tone--warn')).toBe(true);
@@ -962,10 +964,10 @@ describe('the reader of Suivi', () => {
     expect(within(draft).getByText(/attend qu’il soit levé/u)).toBeDefined();
     expect(within(draft).queryByRole('button', { name: 'Valider' })).toBeNull();
     expect(screen.getAllByText('Arrêt actif')).toHaveLength(2);
-    // Her line says the stop, never « À valider »: nothing can be decided until it is lifted.
+    // Her line says the stop, never « Réponse prête »: nothing can be decided until it is lifted.
     const list = screen.getByRole('list', { name: 'À toi' });
     expect(within(list).getByText('Arrêt actif')).toBeDefined();
-    expect(within(list).queryByText('À valider')).toBeNull();
+    expect(within(list).queryByText('Réponse prête')).toBeNull();
     expect(posted).toEqual([]);
   });
 
@@ -1119,6 +1121,15 @@ describe('the reader of Suivi', () => {
     expect(document.querySelector('.tr-reader__state-label')?.textContent).toBe('Mode soin');
     expect(screen.queryByText('Rien à faire', { selector: '.tr-reader__state-label' })).toBeNull();
     expect(screen.queryByText('Rien à signaler')).toBeNull();
+  });
+
+  it('says who answers him at the head of his conversation, as Aperçu does (audit du 06/12)', async () => {
+    serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ mode: 'copilot', heldBy: null }) }),
+    });
+    renderPage(OPEN);
+    expect((await screen.findByText(/^Répond : /u)).getAttribute('data-who')).toBe('lyah_proposes');
   });
 
   it('shows a chatter the care mode without « Il va mieux », and a creator nothing of it', async () => {
@@ -1644,10 +1655,10 @@ describe('his desire score in Suivi (P3-12)', () => {
     const list = await screen.findByRole('group', { name: 'Conversations' });
     expect(names(list)).toEqual(['Noé', 'Théo', 'Basile']);
     expect(screen.getByRole('radio', { name: 'Récents' }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Chauds d’abord' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Les plus chauds' }));
     expect(names(list)).toEqual(['Basile', 'Théo', 'Noé']);
     expect(window.localStorage.getItem('impera.suivi.order')).toBe('hot');
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Chauds d’abord' }), { key: 'ArrowLeft' });
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Les plus chauds' }), { key: 'ArrowLeft' });
     expect(names(list)).toEqual(['Noé', 'Théo', 'Basile']);
   });
 

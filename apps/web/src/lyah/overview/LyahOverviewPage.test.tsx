@@ -37,6 +37,7 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
     headline: '2 fans attendent une réponse de Lyah depuis plus de 30 minutes.',
     conversations: 6,
     salesMinor: 4_200,
+    sales: 3,
     aiCostMinor: 300,
     salesPerAiEuro: 14,
     pillars: [
@@ -48,6 +49,10 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
     ],
   },
   nights: [night(5, 1_000, 200), night(6, 4_200, 300, true)],
+  tonight: [
+    { from: '2026-12-06T17:00:00.000Z', salesMinor: 0 },
+    { from: '2026-12-06T18:00:00.000Z', salesMinor: 4_200 },
+  ],
   handoffs: [
     { cause: 'meeting', count: 3 },
     { cause: 'budget', count: 1 },
@@ -78,20 +83,34 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
 });
 
 let asked: string[];
+/** What the server answers for the period. */
+let view: LyahOverview;
 /** The creators' cards (`GET /v1/dashboard/creators`): what Lyah does for each; none by default. */
 let cards: unknown[];
+/** Her cuts by code (`GET /v1/lyah/cuts`, ADR 0193 § 2); none by default. */
+let byCode: unknown[];
 
 beforeEach(() => {
   asked = [];
+  view = VIEW;
   cards = [];
+  byCode = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (input === '/v1/dashboard/creators') return json({ creators: cards });
       if (input === '/v1/creators') return json({ creators: [] });
+      if (input.startsWith('/v1/lyah/cuts'))
+        return json({
+          from: '2026-12-01T17:00:00.000Z',
+          to: '2026-12-02T05:00:00.000Z',
+          cuts: [],
+          truncated: false,
+          byCode,
+        });
       asked.push(input);
-      return json(VIEW);
+      return json(view);
     }),
   );
 });
@@ -104,8 +123,10 @@ function renderPage(): void {
   const root = createRootRoute();
   const page = createRoute({ getParentRoute: () => root, path: '/', component: LyahOverviewPage });
   const suivi = createRoute({ getParentRoute: () => root, path: '/suivi' });
+  const creatrices = createRoute({ getParentRoute: () => root, path: '/creatrices' });
+  const relire = createRoute({ getParentRoute: () => root, path: '/lyah/a-relire' });
   const router = createRouter({
-    routeTree: root.addChildren([page, suivi]),
+    routeTree: root.addChildren([page, suivi, creatrices, relire]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
@@ -117,22 +138,48 @@ function renderPage(): void {
 
 const plain = (text: string | null): string => (text ?? '').replace(/[\u00a0\u202f]/gu, ' ');
 
-describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
-  it('leads with her verdict, and who answers the fans now, nobody linked to what waits', async () => {
+/** Opens a line of « Pour creuser » and gives it back. */
+async function open(title: string): Promise<HTMLElement> {
+  const word = await screen.findByText(title);
+  const fold = word.closest('details');
+  if (fold === null) throw new Error(`${title}: no fold`);
+  fold.open = true;
+  fireEvent(fold, new Event('toggle'));
+  return fold;
+}
+const card = (n: number, agentStatus: string) => ({
+  creatorId: id(n),
+  mode: 'copilot',
+  agentStatus,
+  sales: null,
+  onShift: null,
+  requests: null,
+});
+
+describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
+  it('leads with what she sold over seven nights, what it cost and what is left', async () => {
     renderPage();
-    expect(
-      await screen.findByRole('heading', {
-        name: '2 fans attendent une réponse de Lyah depuis plus de 30 minutes.',
-      }),
-    ).toBeTruthy();
-    expect(asked).toEqual(['/v1/lyah/overview?period=night']);
-    const who = screen.getByLabelText('Qui répond maintenant aux fans de la période');
+    expect(await screen.findByRole('heading', { name: 'Lyah a vendu' })).toBeTruthy();
+    expect(asked).toEqual(['/v1/lyah/overview?period=week']);
+    expect(screen.getByText('3 € d’IA').parentElement?.textContent).toMatch(/soit 39\s€ gagnés/u);
+    expect(screen.getByText('6 conversations')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /^Ventes de Lyah cumulées, cette nuit : 42/u })).toBeTruthy();
+  });
+
+  it('says who answers the fans now, nobody linked to what waits', async () => {
+    renderPage();
+    const who = await screen.findByRole('region', { name: 'Qui répond maintenant' });
     expect(
       within(who)
-        .getAllByRole('listitem')
-        .map((item) => plain(item.textContent)),
-    ).toEqual(['Lyah3 fans', 'Lyah propose1 fan', 'Un chatteur1 fan', 'Personne2 fans']);
-    expect(within(who).getByRole('link', { name: 'Voir qui attend' }).getAttribute('href')).toBe('/suivi');
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Lyah seule', 'Lyah propose', 'Un chatteur', 'Personne']);
+    expect(
+      within(who)
+        .getAllByRole('definition')
+        .map((figure) => figure.textContent),
+    ).toEqual(['3', '1', '1', '2']);
+    expect(within(who).getByRole('link', { name: 'Ouvrir Messages' }).getAttribute('href')).toBe('/suivi');
   });
 
   it('shows her five lights, the ones not read yet in grey', async () => {
@@ -144,7 +191,9 @@ describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
   });
 
   it('draws one column per night, the cap named in its reading', async () => {
+    view = { ...VIEW, period: 'week' };
     renderPage();
+    await open('Nuit par nuit');
     const chart = await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
     const columns = within(chart).getAllByRole('button');
     expect(columns).toHaveLength(2);
@@ -154,60 +203,91 @@ describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
     expect(screen.getByText('plafond atteint')).toBeTruthy();
   });
 
-  it('never writes « 0 € » twice on the axis of empty nights (Design, 12/12)', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify({ ...VIEW, nights: [night(5, 0, 0), night(6, 0, 0)] }), {
-            status: 200,
-          }),
-        ),
-      ),
-    );
+  it('never writes « 0 € » twice on the axis of nights that sold a few cents (Design, 12/12)', async () => {
+    view = { ...VIEW, period: 'week', nights: [night(5, 10, 0), night(6, 0, 0)] };
     renderPage();
-    const chart = await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
-    const axis = [...(chart.closest('.lyo-card')?.querySelectorAll('.nv-cols__grid i') ?? [])].map((tick) =>
-      plain(tick.textContent),
-    );
+    const fold = await open('Nuit par nuit');
+    await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
+    const axis = [...fold.querySelectorAll('.nv-cols__grid i')].map((tick) => plain(tick.textContent));
     expect(axis).toEqual(['0 €', '1 €', '2 €', '3 €', '4 €']);
+  });
+
+  it('names no best night of a single one, and counts her sales (Design, 22/12)', async () => {
+    renderPage();
+    expect(await screen.findByText('Par créatrice')).toBeTruthy();
+    expect(screen.queryByText('Nuit par nuit')).toBeNull();
+    expect(screen.getByText('3 ventes')).toBeTruthy();
   });
 
   it('says why she handed over, her against the chatters, and each creator', async () => {
     renderPage();
     expect(await screen.findByText('Demande de rencontre')).toBeTruthy();
     expect(screen.getByText('Plafond IA atteint')).toBeTruthy();
-    const creators = screen.getByRole('region', { name: 'Par créatrice' });
-    expect(within(creators).getByText('2 fans attendent Lyah')).toBeTruthy();
+    const creators = await open('Par créatrice');
+    expect(await within(creators).findByText('2 fans attendent Lyah')).toBeTruthy();
     expect(within(creators).getByText('personne n’attend Lyah')).toBeTruthy();
-    const team = screen.getByRole('region', { name: 'Lyah face aux chatteurs' });
+    const team = await open('Face aux chatteurs');
+    await within(team).findByText('Conversations');
     expect(plain(team.textContent)).toContain('Chatteurs 10 €');
   });
 
   it('never says green that nobody waits for her while she runs for no creator (recette finale 12/12, RF-10)', async () => {
-    const card = (n: number) => ({
-      creatorId: id(n),
-      mode: 'copilot',
-      agentStatus: 'no_scripts',
-      sales: null,
-      onShift: null,
-      requests: null,
-    });
-    cards = [card(1), card(2)];
+    cards = [card(1, 'no_scripts'), card(2, 'no_scripts')];
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Lyah en attente de scripts' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Il lui manque deux choses pour prendre la nuit' }),
+    ).toBeTruthy();
     const lights = screen.getByRole('list', { name: 'Ses cinq voyants' });
     const responds = within(lights).getAllByRole('listitem')[0];
     expect(plain(responds?.textContent ?? '')).toBe('Répondne répond à personne');
     expect(responds?.querySelector('.nv-dot')?.className).toContain('nv-tone--warn');
-    const creators = screen.getByRole('region', { name: 'Par créatrice' });
+    const creators = await open('Par créatrice');
+    expect(await within(creators).findAllByText('En attente de scripts')).toHaveLength(2);
     expect(within(creators).queryByText('personne n’attend Lyah')).toBeNull();
-    expect(within(creators).getAllByText('En attente de scripts')).toHaveLength(2);
+  });
+
+  it('before her first night, shows her name and what she lacks, never a row of zeros', async () => {
+    cards = [card(1, 'no_scripts'), card(2, 'no_persona')];
+    view = { ...VIEW, nights: [night(5, 0, 0), night(6, 0, 0)] };
+    renderPage();
+    const sign = await screen.findByRole('region', { name: 'Lyah' });
+    const gestures = within(sign).getAllByRole('link');
+    expect(gestures.map((link) => link.textContent)).toEqual(['Donner', 'Activer']);
+    expect(gestures.map((link) => link.classList.contains('nv-btn--neon'))).toEqual([true, false]);
+    expect(screen.getByRole('region', { name: 'Qui répond maintenant' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Ses cinq voyants' })).toBeNull();
+    expect(screen.queryByText('Pour creuser')).toBeNull();
+  });
+
+  // ADR 0193 § 2: the code's cuts counted by guard, a code said once whatever its kind, the dumb share where judged.
+  it('counts her cuts by guard, the most cut first, with the owner’s verdicts', async () => {
+    byCode = [
+      { kind: 'retry', code: 'ai_disclosure', cuts: 2, dumb: 0, right: 0 },
+      { kind: 'handoff', code: 'minor', cuts: 3, dumb: 1, right: 1 },
+      { kind: 'care', code: 'self_harm', cuts: 1, dumb: 0, right: 0 },
+      { kind: 'handoff', code: 'self_harm', cuts: 1, dumb: 1, right: 0 },
+    ];
+    renderPage();
+    const fold = await open('Ses coupures');
+    expect(within(fold).getByText('7 coupures sur la période')).toBeTruthy();
+    await within(fold).findByText('Mineur possible');
+    const items = within(fold)
+      .getAllByRole('listitem')
+      .map((item) => plain(item.textContent));
+    // At equal counts, the guard judged dumber first.
+    expect(items).toEqual([
+      'Mineur possible1 bête sur 2 jugées3',
+      'Détresse1 bête sur 1 jugée2',
+      'Un aveu d’IA2',
+    ]);
+    expect(within(fold).getByRole('link', { name: 'Juger dans À relire' }).getAttribute('href')).toBe(
+      '/lyah/a-relire',
+    );
   });
 
   it('asks the server again for another period', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('radio', { name: '7 nuits' }));
-    expect(asked).toContain('/v1/lyah/overview?period=week');
+    fireEvent.click(await screen.findByRole('radio', { name: '30 nuits' }));
+    expect(asked).toContain('/v1/lyah/overview?period=month');
   });
 });

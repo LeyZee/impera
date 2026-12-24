@@ -1,7 +1,9 @@
 import type { WaitingToAgencyMessage } from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
+
+import { Icon } from '../../shell/Icon';
 
 import { MessagesTodo } from './MessagesTodo';
 import { useAiSessions } from './ai-sessions';
@@ -11,6 +13,7 @@ import {
   agencyShareItems,
   departureRevealItem,
   aiSessionItems,
+  camTimeItems,
   copyWaitItems,
   firstPayoutItem,
   lateItems,
@@ -26,6 +29,7 @@ import {
 
 import { usePendingDocuments } from '@/contractors/api';
 import { creatorsQuery } from '@/creators/api';
+import { customOrdersQueryKey, fetchCustomOrders } from '@/creators/custom-orders/api';
 import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
 import { fetchPreparedScripts, preparedKey } from '@/creators/scripts/prepared/api';
 import { creatorsSearch } from '@/creators/search';
@@ -86,6 +90,25 @@ export function useTodoLines(
         })),
       )
     : [];
+  // Her paid cams with no hour agreed yet (Charles, 23/12): the owner's, who alone notes it.
+  const orders = useQueries({
+    queries: (forOwner ? (creators.data ?? []) : []).map((creator) => ({
+      queryKey: [...customOrdersQueryKey(creator.id), 'active'],
+      queryFn: () => fetchCustomOrders(creator.id, 'active'),
+      retry: 1,
+    })),
+  });
+  const cams = forOwner
+    ? camTimeItems(
+        (creators.data ?? []).map((creator, index) => ({
+          creatorId: creator.id,
+          name: creator.displayName,
+          zone: creator.timezone,
+          orders: orders[index]?.data,
+        })),
+        now,
+      )
+    : [];
   // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
@@ -134,6 +157,7 @@ export function useTodoLines(
         : []),
     ],
     copies,
+    cams,
   );
   return { items, written };
 }
@@ -194,59 +218,83 @@ export function TodoCard({
   );
 }
 
+/** The members' files a line leads to, each by its name. */
+function TodoMembers({ item }: { item: TodoItem }): JSX.Element | null {
+  if (item.members.length === 0) return null;
+  return (
+    <span className="db-todo__who">
+      {item.members.map((member) => (
+        <Link
+          key={member.memberId}
+          to="/equipe/membres/$memberId/dossier"
+          params={{ memberId: member.memberId }}
+          className="nv-btn nv-btn--soft nv-btn--sm"
+        >
+          {member.name}
+        </Link>
+      ))}
+      {item.more ? <span aria-hidden="true">…</span> : null}
+    </span>
+  );
+}
+
+/** Where a line is settled, as search and address: the creator's sheet it opens when it names one. */
+const wayOf = (item: TodoItem) =>
+  item.to === '/creatrices' && item.creatorId !== undefined
+    ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
+    : {};
+
+/** The gesture of a line that leads « À toi »: a button to where it is settled, or the files it names. */
+export function TodoGesture({ item }: { item: TodoItem }): JSX.Element | null {
+  if (item.to === null) return <TodoMembers item={item} />;
+  return (
+    <Link to={item.to} {...wayOf(item)} className="nv-btn nv-btn--neon inb__lead-act">
+      {item.where}
+      <Icon name="next" />
+    </Link>
+  );
+}
+
 /** One line of « À faire », leading where it is settled: shared with « À toi » (ADR 0188). */
-export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
+export function TodoRow({
+  item,
+  hint = null,
+  badge = null,
+}: {
+  item: TodoItem;
+  /** When it is due, said where the line says nothing else under its title. */
+  hint?: string | null;
+  /** What stands before the way in: the line's level in a word. */
+  badge?: ReactNode;
+}): JSX.Element {
+  const detail = item.detail.length > 0 || hint === null ? item.detail : [hint];
   const body = (
     <>
       <span className="db-todo__dot" aria-hidden="true" />
       <span className="db-todo__body">
         <span className="db-todo__text nv-num">{item.title}</span>
-        {item.detail.map((line) => (
+        {detail.map((line) => (
           <span key={line} className="db-todo__detail">
             {line}
           </span>
         ))}
-        {item.members.length === 0 ? null : (
-          <span className="db-todo__who">
-            {item.members.map((member) => (
-              <Link
-                key={member.memberId}
-                to="/equipe/membres/$memberId/dossier"
-                params={{ memberId: member.memberId }}
-                className="nv-btn nv-btn--soft nv-btn--sm"
-              >
-                {member.name}
-              </Link>
-            ))}
-            {item.more ? <span aria-hidden="true">…</span> : null}
-          </span>
-        )}
+        <TodoMembers item={item} />
       </span>
     </>
   );
-  if (item.to === null) return <div className="db-todo__row">{body}</div>;
+  if (item.to === null)
+    return (
+      <div className="db-todo__row">
+        {body}
+        {badge}
+      </div>
+    );
   return (
-    <Link
-      to={item.to}
-      {...(item.to === '/creatrices' && item.creatorId !== undefined
-        ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-        : {})}
-      className="db-todo__row db-todo__row--link"
-    >
+    <Link to={item.to} {...wayOf(item)} className="db-todo__row db-todo__row--link">
       {body}
+      {badge}
       <span className="db-todo__where">{item.where}</span>
-      <svg
-        className="db-todo__go"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m9 6 6 6-6 6" />
-      </svg>
+      <Icon name="next" className="db-todo__go" />
     </Link>
   );
 }

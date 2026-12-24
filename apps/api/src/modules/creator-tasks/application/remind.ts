@@ -21,7 +21,7 @@ export async function remind(
 ): Promise<readonly NotificationOutcome[]> {
   const found = await deps.source.reminderOf(payload.taskId);
   if (found === null) return [];
-  const message = reminderMessage(found.task, payload.startsAt, found.timeZone, at);
+  const message = reminderMessage(found.task, payload.startsAt, found.timeZone, at, found.byAgent);
   if (message === null) return [];
   const outcomes: NotificationOutcome[] = [];
   for (const userId of found.accounts)

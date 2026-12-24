@@ -1,6 +1,8 @@
-import type { DraftView } from '@impera/contracts';
+import { responderOf, type DraftView } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+
+import { Icon } from '../../shell/Icon';
 
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
@@ -38,14 +40,15 @@ import { useThreeColumns } from './useThreeColumns';
 import {
   bubblesFromText,
   bubblesProblem,
-  MODE_LABELS,
   READER_STATE_LABELS,
   situationOf,
   STOP_SITUATION,
   withCare,
 } from './view';
 
+import { useCreatorsOverview } from '@/creators/overview/api';
 import { initialOf } from '@/lib/utils';
+import { RESPONDER_LABELS } from '@/lyah/overview/view';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The reader follows the conversation more closely than the list: a draft or a fan's message shows up quickly. */
@@ -75,6 +78,7 @@ export function Reader({
   onClosedToYou,
   backLabel = 'Toutes les conversations',
   creatorLink,
+  aiSwitch,
 }: {
   creatorId: string;
   conversationId: string;
@@ -104,6 +108,8 @@ export function Reader({
    * des fans). Nothing elsewhere.
    */
   creatorLink?: ReactNode;
+  /** Lyah on him, on or off, in place of « Reprendre la main » (« À répondre »): its cut can be undone from the list. */
+  aiSwitch?: ReactNode;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -158,7 +164,8 @@ export function Reader({
   const loaded = query.data !== undefined && !isFinal(query.error);
   const back = (
     <button type="button" className="nv-btn nv-btn--plain nv-btn--sm tr-back" onClick={onClose}>
-      ← {backLabel}
+      <Icon name="back" />
+      {backLabel}
     </button>
   );
 
@@ -195,6 +202,7 @@ export function Reader({
           released={released}
           sheetBeside={beside}
           creatorLink={creatorLink}
+          aiSwitch={aiSwitch}
         />
       )}
     </section>
@@ -235,6 +243,7 @@ function Loaded({
   released,
   sheetBeside,
   creatorLink,
+  aiSwitch,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   back: JSX.Element;
@@ -254,6 +263,7 @@ function Loaded({
   /** On a wide screen his sheet has its own column beside the reader (`useThreeColumns`): not drawn here again. */
   sheetBeside: boolean;
   creatorLink: ReactNode;
+  aiSwitch: ReactNode;
 }): JSX.Element {
   const { detail } = read;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
@@ -311,6 +321,16 @@ function Loaded({
         ? 'doubt'
         : (detail.ageState ?? null);
   const ageBadge = ageState === null ? null : AGE_BADGES[ageState];
+  // Her agent's state from the creators' cards; unknown (not read, or not the reader's to read): Lyah taken as running.
+  const cards = useCreatorsOverview();
+  const responder = responderOf({
+    state: drafts.state,
+    mode: detail.mode,
+    heldBy: detail.heldBy,
+    // His limits unreadable: taken as muted, as the buttons stay cut (Sécurité, 04/12).
+    ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
+    agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
+  });
   const client = useQueryClient();
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
   const chatterAge =
@@ -433,10 +453,20 @@ function Loaded({
                       : situation.label}
                 </span>
               </span>
-              <span className="nv-meta">{MODE_LABELS[detail.mode]}</span>
+              {/* Who answers him now, one word read as Lyah › Aperçu reads it (audit des workflows, point 8). */}
+              {situation.label === 'Personne ne répond' &&
+              responder === 'nobody' &&
+              ageBadge === null ? null : (
+                <span
+                  className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
+                  data-who={responder}
+                >
+                  Répond : {RESPONDER_LABELS[responder]}
+                </span>
+              )}
             </span>
           </span>
-          {canDecide && !isHuman && !fanWaits && !muted ? handButton : null}
+          {canDecide && !isHuman && !fanWaits && !muted ? (aiSwitch ?? handButton) : null}
         </header>
         {/* With the fan's name, never scrolled away: on a phone the top stays in view above the thread (D-03). */}
         {sheetBeside ? null : (
@@ -515,7 +545,9 @@ function Loaded({
             {why === null ? (mine ? 'Tu as la main.' : 'Un humain a la main.') : `${why}.`}
             {mine
               ? ' Tu réponds dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
-              : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
+              : detail.heldBy === 'other'
+                ? ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'
+                : ' À toi de lui répondre dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
           {canGiveBack ? (

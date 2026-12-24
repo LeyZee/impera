@@ -7,6 +7,12 @@
   align-self: start;
   padding: var(--nv-space-2);
 }
+/* The card titles of the chatter's screens, at the size of « À faire » on Aujourd'hui. */
+.tr-panel > .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
 .tr-list {
   margin: 0;
   padding: 0;
@@ -48,13 +54,13 @@
   justify-content: center;
   min-width: var(--nv-pill-count);
   height: var(--nv-pill-count);
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-ink);
   color: var(--nv-void);
   font-size: var(--nv-text-caption);
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
 }
 /* In « À traiter », why he waits follows his pseudo, quieter. */
 .tr-cause {
@@ -82,7 +88,7 @@
 }
 .tr-skeleton i {
   height: 52px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: tr-breathe var(--nv-dur-breathe) var(--nv-ease-in-out) infinite alternate;
 }
@@ -234,7 +240,7 @@
 }
 .tr-aside__body > .tr-card__essentials {
   padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
@@ -280,7 +286,7 @@
   /* The state and the mode on one line, under the name (D-03); when a long state (« Pas parti : à envoyer dans
    * Reveal ») leaves no room, the mode goes under it instead of running under the button (recette 11/11). */
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: 4px;
   white-space: nowrap;
 }
 .tr-reader__body {
@@ -349,7 +355,7 @@
   gap: var(--nv-space-3);
   margin: 0;
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
@@ -364,10 +370,10 @@
   color: var(--nv-ink);
 }
 /* His care mode (ADR 0088, trou béant 4): since when and what it means, then « Il va mieux », asked twice. A calm
- * blue (the series' blue, light) and a heart, seen without reading; never the amber of a person to act, the only
+ * blue (the information's, light) and a heart, seen without reading; never the amber of a person to act, the only
  * alarm on the conversation (Design, recette du 21/11). */
 .tr-care {
-  background: color-mix(in srgb, var(--nv-series-2) 13%, transparent);
+  background: color-mix(in srgb, var(--nv-info) 13%, transparent);
   color: var(--nv-ink);
 }
 .tr-care > p:first-child {
@@ -381,7 +387,7 @@
   gap: var(--nv-space-2);
 }
 .nv-status.tr-status--care {
-  --_c: var(--nv-series-2);
+  --_c: var(--nv-info);
 }
 /* On the first line of a title that wraps, as on a phone. */
 .tr-care__icon {
@@ -389,7 +395,7 @@
   width: 20px;
   height: 20px;
   margin-top: 1px;
-  color: var(--nv-series-2);
+  color: var(--nv-info);
 }
 .tr-care__confirm {
   display: flex;
@@ -424,7 +430,7 @@
   flex-direction: column;
   gap: var(--nv-space-2);
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-danger) 12%, transparent);
 }
 .tr-hand__confirm-actions {
@@ -435,7 +441,7 @@
 }
 /* The fan's sheet: one folded band, its line says what is inside; opened, his limits, what is left, his desire. */
 .tr-sheet {
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   /* A hairline holds its edge where the tint is too light to (Jour, recette CHAT-07). */
   box-shadow: inset 0 0 0 1px var(--nv-hairline);
@@ -474,7 +480,7 @@
   gap: var(--nv-space-3);
   margin: 0;
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -492,7 +498,7 @@
 }
 /* The fan's limits: one folded line, amber when one stops the agent; the rows on a quiet tint, never a second glass. */
 .tr-limits {
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .tr-limits > summary {
@@ -580,7 +586,7 @@
   align-self: center;
   margin: var(--nv-space-1) 0;
   max-width: 90%;
-  padding: 2px var(--nv-space-3);
+  padding: 4px var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   background: var(--nv-glass-fill);
   font-size: var(--nv-text-footnote);
@@ -623,7 +629,7 @@
 .tr-draft {
   align-self: stretch;
   margin-top: var(--nv-space-2);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .tr-draft-sending {
@@ -676,7 +682,7 @@
      (« Lina Te… », « Maya … », PIL-10). Only a name wider than the whole list is cut, at its end. */
   .tr-groups .tr-row__name {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: 4px;
   }
   .tr-groups .tr-row__pseudo {
     flex: 0 0 auto;
@@ -716,7 +722,7 @@
 .tr-released {
   margin: 0 0 var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -726,7 +732,7 @@
 .tr-stopped {
   margin: 0;
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--nv-warning) 14%, transparent);
   color: var(--nv-ink);
   font-size: var(--nv-text-footnote);
@@ -750,7 +756,7 @@
   align-items: baseline;
   column-gap: var(--nv-space-2);
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--_c) 14%, transparent);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -765,7 +771,7 @@
 }
 .tr-alert strong {
   color: var(--_c);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* « Le marquer fragile ? » (ADR 0085 § 9, lot b2): its two answers on their own line, under the sentence. */
 .tr-fragile__actions {
@@ -779,13 +785,13 @@
 /* « Récents · Chauds d'abord » (P3-12): above the list, quiet, the list's own width. */
 .tr-order {
   display: flex;
-  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-3);
+  padding: 0 var(--nv-space-2) var(--nv-space-3);
 }
 
 /* The search on the pseudos of the conversations already read, above the list. */
 .tr-search {
   display: block;
-  padding: 0 var(--nv-space-2) var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-3);
 }
 
 /* « Désir » in the reader's sheet of the fan (P3-12): a neutral gauge and the band in a word, then the curve. */
@@ -918,7 +924,7 @@
     gap: var(--nv-space-1);
     margin: calc(-1 * var(--nv-plate-pad)) calc(-1 * var(--nv-plate-pad)) 0;
     padding: var(--nv-space-2) var(--nv-plate-pad) var(--nv-space-3);
-    border-radius: var(--nv-radius-lg) var(--nv-radius-lg) 0 0;
+    border-radius: var(--nv-radius-card) var(--nv-radius-card) 0 0;
     background: var(--nv-surface-raised);
     box-shadow: 0 1px 0 var(--nv-hairline);
   }
@@ -969,7 +975,7 @@
 }
 .tr-stop__in {
   margin: 0;
-  padding: 10px 14px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
@@ -1058,4 +1064,58 @@
 /* « Âge contesté » under a strong suspicion: the red of « Ne lui écris pas. », not the status amber (Design, 04/12). */
 .nv-status.tr-status--danger {
   --_c: var(--nv-danger);
+}
+
+/* Who answers him now (audit des workflows, point 8): nobody is said in amber, as on Lyah › Aperçu. */
+.nv-meta.tr-reader__answers--nobody {
+  color: var(--nv-warning);
+}
+
+/* « Toutes » (agency, 23/12): one list, since when he waits at its end, the rest behind one line. */
+.tr-line__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-line__side {
+  display: grid;
+  justify-items: end;
+}
+.tr-line__when {
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+}
+.tr-line__when--bad {
+  color: var(--nv-danger);
+  font-weight: 600;
+}
+.tr-line__says {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.tr-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .tr-fold:hover {
+    background: var(--nv-glass-fill);
+    color: var(--nv-ink);
+  }
+}
+.tr-fold:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
 }

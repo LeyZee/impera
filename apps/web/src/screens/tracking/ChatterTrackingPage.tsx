@@ -11,7 +11,7 @@ import '@/scheduling/scheduling.css';
 import { addDays, dayOf, longDay, rangeAt, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { useMembers } from '@/screens/team/api';
-import { ChatArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -112,16 +112,13 @@ function NothingListed(): JSX.Element {
   return (
     <Empty
       plate
-      art={<ChatArt />}
-      title="Aucune conversation pour l’instant"
+      icon={<Icon name="message" size={20} />}
+      title="Aucune conversation pour l’instant."
       action={
         <Link to="/aujourdhui" className="nv-btn nv-btn--soft">
           Voir mon shift
         </Link>
       }
-    >
-      Pendant ton shift, toutes les conversations de ta créatrice arrivent ici, ce qui attend une réponse en
-      tête. Tu y valides les brouillons de Lyah ; tu réponds aux fans dans Reveal.
-    </Empty>
+    />
   );
 }

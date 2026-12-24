@@ -1,15 +1,15 @@
 # Module `custom-orders` : les commandes sur mesure (ADR 0159)
 
-Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réaction, un appel, une visio. Premier lot : la **grille des prix sur mesure** de chaque créatrice. Deuxième : **comprendre la demande avant son oui** (`customOrderTurn`). Le prix annoncé, l'acompte et la livraison viennent dans les lots suivants de l'ADR 0159.
+Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réaction, un appel, une cam. Premier lot : la **grille des prix sur mesure** de chaque créatrice. Deuxième : **comprendre la demande avant son oui** (`customOrderTurn`). Le prix annoncé, l'acompte et la livraison viennent dans les lots suivants de l'ADR 0159.
 
 - **Peut dépendre de** : aucun module (feuille).
 - **Tables possédées** : `custom_price_grids` (migration 0236).
-- **Jobs émis** : aucun. **Job traité** : `custom_orders.deposit` (mis en file par le registre des ventes du module `connectors`).
-- **Événements publiés** : `custom_order_deposit_recognized`, `custom_order_deposit_refunded` (alerte `custom_order_deposit`).
+- **Jobs émis** : aucun. **Jobs traités** : `custom_orders.deposit` (mis en file par le registre des ventes du module `connectors`), `custom_orders.unanswered` (crontab, toutes les 5 minutes).
+- **Événements publiés** : `custom_order_deposit_recognized`, `custom_order_deposit_refunded` (alerte `custom_order_deposit`), `custom_order_unanswered` (alerte du même nom, migration 0330).
 
 ## La grille
 
-Un prix par format (fixe, ou à la minute avec un minimum pour un appel ou une visio ; une vidéo a des minutes comprises et un pourcentage par minute en plus), puis des suppléments en pourcentage du prix du format, qui s'ajoutent quel que soit le format. Chaque ligne porte « Elle le fait ? » : sur non, la demande est déclinée sans lui demander. Le calcul est `quoteCustomOrder` du contrat (`@impera/contracts`), le même pour l'écran et pour le serveur : jamais un modèle de langage ne calcule un prix.
+Un prix par format (fixe, ou à la minute avec un minimum pour un appel ou une cam ; une vidéo a des minutes comprises et un pourcentage par minute en plus), puis des suppléments en pourcentage du prix du format, qui s'ajoutent quel que soit le format. Chaque ligne porte « Elle le fait ? » : sur non, la demande est déclinée sans lui demander. Le calcul est `quoteCustomOrder` du contrat (`@impera/contracts`), le même pour l'écran et pour le serveur : jamais un modèle de langage ne calcule un prix.
 
 ## Qui lit, qui écrit
 
@@ -31,6 +31,20 @@ Chaque réponse passe sous les gardes `no_commitment` (ni oui, ni prix, ni déla
 
 Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orders.deposit`. Sous sa RLS, dans une transaction : il passe sa commande à « Acompte reçu » seulement si le fan a une seule commande à `creator_yes`, sans drapeau (doute d'âge, signalement, ventes gelées, « Ne plus lui écrire »), que le pourboire est venu après son oui, en euros, et couvre l'acompte. Une cam prend alors son créneau comme pour un acompte saisi. Le résultat est journalisé par son nom (`DepositOutcome`), jamais avec un montant. Tout autre cas reste à une personne. Un remboursement de ce pourboire est signalé, rien ne bouge seul.
 
+## Le filet de l'agence (`infra/db/unanswered.ts`, audit des workflows du 06/12, point 1)
+
+Toutes les 5 minutes, `custom_orders.unanswered` lit, sur la connexion admin, les commandes « Attend sa réponse » des créatrices non archivées. Une commande qui attend depuis plus que son « Temps pour répondre » (grille en vigueur, `delays.answerHours`) publie `custom_order_unanswered` une seule fois (index unique sur la commande). L'alerte « Commande sans réponse » va au propriétaire et aux managers qui la suivent, jamais à un chatteur (fermée par le code, comme les alertes de pilotage). Sans « Temps pour répondre » saisi, rien ne part : le délai est un réglage de Charles, jamais une valeur du code. Rien ne bouge dans la commande : une personne répond avec elle ou pour elle.
+
+Le même passage sort de l'agenda une cam payée dont le fan est devenu injoignable (doute d'âge réel, signalement, « Ne plus lui écrire ») : la connexion admin ne fait que lire lesquelles ; le créneau est libéré sous la RLS de sa créatrice, la commande reste à « Acompte reçu » et `custom_order_held` (`why: 'paused'`) part avec. Un créneau déjà libéré n'est pas relu, donc l'alerte part une fois ; un créneau que l'agence replace alors que le fan est toujours injoignable est de nouveau retiré, et l'alerte repart. L'alerte « Cam à reprendre » dit à l'agence de décider du remboursement, fait à la main sur la plateforme ; rien n'est remboursé ni annulé par le code (choix de Charles du 18/12/2026).
+
+## Le soir de la cam (`infra/db/creator-store.ts`, maquette « Commandes de fans » v4, § 3)
+
+Une fois l'heure de début passée, elle dit dans son app comment la cam s'est passée. « C'est fait », une fois le créneau fini, passe la commande à « Livrée ». « Il n'est pas venu » ne rembourse rien : le créneau est libéré, `cam_no_shows` augmente, et l'alerte « Cam à reprendre » (`why: 'no_show'`) dit à l'agence de lui proposer un autre créneau. Au-delà des reports permis par sa grille (`camReschedules`), la cam est perdue : la commande est annulée sans remboursement (`why: 'lost'`) ; sans reports saisis, rien n'est perdu d'office. Les deux sont audités (`custom_order.cam_outcome`) ; avant l'heure, ou hors « Acompte reçu » : 409.
+
+## Une vidéo à faire (`domain/delivery.ts`, maquette « Commandes de fans » v4, § 3)
+
+Une commande faite (pas une cam) est à elle de faire une fois payée, ou dès son oui si rien n'est payé d'avance. Elle est due son « Délai de livraison » plus tard (`delays.deliveryDays`) : son app montre le temps qui reste, puis « En retard ». « Déposer la vidéo » ouvre son Contenu ; « Je n'y arriverai pas à temps » publie `custom_order_late` (`by: 'creator'`). Le passage du filet publie le même événement pour une commande dont le délai est passé (`by: 'overdue'`). Une seule fois par commande (index unique), quelle que soit la source. L'alerte « Vidéo en retard » va au propriétaire et aux managers, jamais à un chatteur. Rien ne bouge dans la commande ; sans délai saisi, rien n'est jamais dû ni en retard.
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/custom-prices` : la grille en vigueur, la grille vide (version 0) avant le premier enregistrement.
@@ -38,9 +52,12 @@ Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orde
 - `GET /v1/creators/:creatorId/custom-orders?scope=active|all` : ses commandes, la plus récente d'abord, avec le nom du fan et sa dernière conversation. Propriétaire, ou manager actif qui la suit (lecture seule).
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/decision` : son oui à un prix (`priceMinor`, l'acompte est calculé) ou son non. Propriétaire seul ; une commande déjà répondue : `custom_order_move_conflict` (409).
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/advance` : acompte reçu (seulement si son prix en demande un), livrée, annulée. Propriétaire seul.
+- `POST /v1/creators/:creatorId/custom-orders/:orderId/cam-time` : « Heure convenue » (Charles, 23/12/2026), `{ startsAt, minutes? }` : l'heure calée à la main avec lui et avec elle pour une cam payée, quand aucune dispo cam n'avait de place, après une absence du fan, ou pour la déplacer. Ni ses dispos ni ses délais ne comptent, une personne a décidé ; sa fin est la durée payée. Propriétaire seul, audité sans l'heure (`custom_order.cam_time`). Heure passée, autre cam à cette heure, elle absente ce jour-là, durée inconnue : `custom_order_cam_time_conflict` (409, `details.why`), rien n'est écrit. Ses commandes, son agenda, son rappel et le panneau du chatteur lisent ce créneau comme un autre ; le fan n'est pas prévenu, et Lyah ne le lit pas.
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/undo-deposit` : « Ce n'était pas ça », un acompte posé par le code remis à « Elle accepte », la cam libérée. Propriétaire seul ; un acompte saisi par une personne, ou une commande ailleurs : `custom_order_move_conflict` (409).
 - `GET /v1/creator-space/custom-orders` : ses commandes dans son app (maquette « Commandes de fans », 06/12) : en cours, et finies depuis une semaine ; pour chacune l'étape (`decide`, `payment`, `todo`, `done`), ce qu'il demande, le prix proposé par sa grille, ce qu'il lui a payé en tout (remboursements déduits), l'heure avant laquelle répondre (son « Temps pour répondre »), le créneau de la cam. Son Instagram seulement une fois la cam payée ; rien de l'agence. Sa créatrice est lue dans son compte, ses lignes sous sa RLS, la table restant fermée au compte créatrice.
 - `POST /v1/creator-space/custom-orders/:orderId/decision` : sa réponse, oui à un prix ou non, par le même mouvement que celui du propriétaire, audité à son nom (`by: 'creator'`), jamais avec le prix. Déjà répondue : 409 ; commande d'une autre créatrice : 404.
+- `POST /v1/creator-space/custom-orders/:orderId/cam-outcome` : `{ outcome: 'done' | 'no_show' }`, le soir de la cam (voir plus haut). Commande d'une autre créatrice : 404 ; cam pas commencée ou commande ailleurs : 409.
+- `POST /v1/creator-space/custom-orders/:orderId/late` : « Je n'y arriverai pas à temps », pour une commande faite à elle de faire ; redit, rien de plus. Commande d'une autre créatrice : 404 ; cam ou commande ailleurs : 409.
 - Refus : `custom_prices_creator_not_found` (404), aussi pour un compte qui n'est pas le propriétaire de l'agence.
 
 ## Règles tenues par le code

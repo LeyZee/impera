@@ -49,6 +49,7 @@ export type { SaleTroubleSeen } from './domain/sale-trouble';
 export { withoutOrders } from './domain/injection';
 /** The safety net in code, read by `conversation.respond` to answer a fan in distress out of her hours (ADR 0088). */
 export { safetySigns } from './domain/safety-net';
+export { silenceEnd } from './domain/short-silence';
 export { declaredAdultAge } from './domain/sexualization';
 export { fanStanding, type FanStanding } from './domain/standing';
 export {
@@ -224,6 +225,8 @@ export interface DraftComposerStartOptions {
   readonly baseStyleOf?: BaseStyleSource;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent or false, the form as before. */
   readonly naturalForm?: boolean;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent or false, off. */
+  readonly voiceLeads?: boolean;
   /** The guards in two stages (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193); absent or false, off. */
   readonly guardConfirm?: boolean;
 }
@@ -275,6 +278,7 @@ export function composerFields(
       guardSettings,
       splitMessages: persona.splitMessages,
       playsJealous: persona.playsJealous,
+      ...(persona.shortSilence !== undefined && { shortSilence: persona.shortSilence }),
       resumedKyc: persona.resumedKyc,
       ...(profileBio !== null && profileBio.trim() !== '' && { profileBio }),
       ...(baseStyle !== null && {
@@ -339,6 +343,7 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.lastPurchaseAt !== undefined && { lastPurchaseAt: options.lastPurchaseAt }),
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
     ...(options.naturalForm === true && { naturalForm: true }),
+    ...(options.voiceLeads === true && { voiceLeads: true }),
     ...(options.guardConfirm === true && { guardConfirm: true }),
     ...(options.ageTwoLevels === true && { ageTwoLevels: true }),
   });

@@ -1,38 +1,66 @@
 /*
- * « À toi » (ADR 0188, lot 1): one list by level, in the column beside the month. The rows are those of « À faire »
- * (`db-todo__*`); here only the level headings, « Plus tard » and what opens under a line. No bar on the left; red is
- * urgent, amber before tonight, plain the rest. One neon: the first urgent line.
+ * « À toi » (ADR 0188, lot 1): one list, urgent first, beside the month. The rows are those of « À faire »
+ * (`db-todo__*`); here only the level's word, « Plus tard » and what opens under a line. No bar on the left, no light:
+ * red is urgent, amber before tonight, plain the rest.
  */
 .inb {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
+  padding: var(--nv-plate-pad);
 }
-.inb__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.inb__level {
+.inb__head {
   display: flex;
   align-items: center;
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-3);
 }
-.inb__level[data-level='urgent'] {
-  color: var(--nv-danger);
+.inb__head > h2 {
+  margin: 0;
 }
-.inb__level[data-level='today'] {
-  color: var(--nv-warning);
+/* The first thing to do, in large, with its one gesture. */
+.inb__lead {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--nv-space-3);
 }
-.inb__level-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+.inb__lead-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
 }
-.inb__hint {
-  font-weight: 400;
-  color: var(--nv-ink-faint);
+.inb__lead-words {
+  flex: 1;
+  min-width: 0;
+}
+.inb__lead-title,
+.inb__lead-detail {
+  margin: 0;
+  text-wrap: pretty;
+}
+.inb__lead-title {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.inb__lead-detail {
+  margin-top: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+}
+.inb__lead-act {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .inb__lead-row {
+    flex-wrap: wrap;
+  }
+  .inb__lead-row > .inb__lead-act {
+    order: 1;
+    flex: 1 0 100%;
+    min-height: 48px;
+  }
 }
 .inb__line {
   display: flex;
@@ -54,21 +82,86 @@
 .inb__go--open {
   transform: rotate(90deg);
 }
-/* The first urgent line holds the screen's one neon: its title, which inherits the line's ink. */
-.inb__item[data-neon] {
-  color: var(--nv-neon-ink);
+/* The level in a word at the line's right: urgent is a flat red, never a glow; due today, plain amber words. */
+.inb__when {
+  padding: var(--nv-space-1) var(--nv-space-2);
+  border-radius: var(--nv-radius-xs);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 600;
+  color: var(--nv-warning);
 }
-.inb__later {
-  flex: none;
-  min-height: 44px;
-  color: var(--nv-ink-faint);
+.inb__when:not([data-level='urgent']) {
+  padding-inline: 0;
+}
+.inb__when[data-level='urgent'] {
+  color: var(--nv-void);
+  background: var(--nv-danger);
+}
+/* « Plus tard » takes the chevron's place under the pointer or the keyboard. */
+.inb__line {
+  position: relative;
+}
+/* Never as loud as the gesture beside it. */
+.inb__later.nv-iconbtn {
+  color: var(--nv-ink-muted);
+  background: none;
+  box-shadow: none;
+}
+.inb__line .inb__later {
+  position: absolute;
+  inset-block-start: calc(50% - 17px);
+  inset-inline-end: var(--nv-space-1);
+}
+.inb__later.nv-iconbtn:hover {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
+@media (hover: hover) {
+  .inb__line:not(:hover, :focus-within) .inb__later {
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .inb__line[data-later]:is(:hover, :focus-within) {
+    --_go: hidden;
+  }
+}
+/* Under a finger the chevron stays, as on every line; « Plus tard » stands before it, the level goes under the words. */
+@media (hover: none) {
+  .inb__line .inb__later {
+    inset-inline-end: calc(var(--nv-space-3) + var(--nv-space-5) + var(--nv-space-1));
+  }
+  /* The room of « Plus tard » before the chevron, which then spans the words and the level. */
+  .inb__line[data-later] {
+    --_go-room: var(--nv-space-8);
+    --_go-rows: 1 / span 2;
+  }
+  .inb__line[data-later] .inb__when {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: calc(-1 * var(--nv-space-2));
+    padding: 0;
+  }
+}
+/* The hairlines start and stop with the words; only the pressed fill runs past them. */
+.inb__item {
+  position: relative;
+}
+.inb__item + .inb__item::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--nv-space-3) auto;
+  height: 1px;
+  background: var(--nv-hairline);
 }
 .inb__menu {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
-  padding: 0 var(--nv-space-3) var(--nv-space-2) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+  padding: 0 var(--nv-space-3) var(--nv-space-2) var(--nv-space-3);
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
@@ -82,7 +175,7 @@
 }
 .inb__inside {
   min-width: 0;
-  padding: 0 0 var(--nv-space-3) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+  padding: 0 0 var(--nv-space-3) var(--nv-space-3);
 }
 /* On a phone what opens takes the line's whole width: the indent would push it past the plate. */
 @media (max-width: 720px) {
@@ -90,6 +183,42 @@
   .inb__menu {
     padding-left: 0;
   }
+}
+/* The rest behind one tap, its head saying how many and how many before tonight; its words line up with the list. */
+.inb__fold {
+  display: flex;
+  flex-direction: column;
+}
+.inb__more {
+  order: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.inb__more:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.inb__more[aria-expanded='true'] > .nv-icon {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .inb__more:hover {
+    background: var(--nv-select);
+    color: var(--nv-ink);
+  }
+}
+.inb__chores {
+  margin: var(--nv-space-4) 0 var(--nv-space-1);
 }
 .inb__aside {
   display: flex;

@@ -434,7 +434,7 @@ describe('Faire mon rapport', () => {
     await screen.findByRole('dialog');
     fireEvent.change(amountField(), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon rapport' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Suivi' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Messages' }));
     await screen.findByText('Écran Suivi');
     await act(() => vi.advanceTimersByTimeAsync(5_000));
 
@@ -456,7 +456,7 @@ describe('Faire mon rapport', () => {
     await screen.findByRole('dialog');
     fireEvent.change(amountField(), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon rapport' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Suivi' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Messages' }));
     await screen.findByText('Écran Suivi');
 
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
@@ -507,7 +507,7 @@ describe('Faire mon rapport', () => {
     served.rules = null;
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Faire mon rapport' }));
-    expect(await screen.findByText('Pas encore de règles de paie')).toBeTruthy();
+    expect(await screen.findByText('Pas encore de règles de paie.')).toBeTruthy();
     expect(screen.queryByLabelText('Ce que tu as généré')).toBeNull();
   });
 });

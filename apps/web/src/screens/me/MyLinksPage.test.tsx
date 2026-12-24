@@ -126,7 +126,7 @@ describe('Moi › Mes liens', () => {
   it('says so when the agency placed no link yet', async () => {
     serve(() => new Response(JSON.stringify({ links: [] })));
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Pas encore de lien' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Pas encore de lien.' })).toBeTruthy();
   });
 
   it('says the server does not answer, and reads again on « Réessayer »', async () => {

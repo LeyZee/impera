@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   agencySelectionOf,
   agencySearch,
-  agentPeriodOf,
   agentRuns,
   changePercent,
   chartTip,
@@ -150,6 +149,12 @@ describe('heroState', () => {
   it('is calm when nothing waits', () => {
     expect(heroState(agent, [], 'copilot')).toMatchObject({ tone: 'ok' });
     expect(heroState(agent, [], 'copilot').action).toBeUndefined();
+  });
+
+  it('never says that nothing waits while fans have no answer (audit des dashboards, 21/12)', () => {
+    const hero = heroState(agent, [], 'copilot', { unanswered: 20 });
+    expect(hero).toMatchObject({ tone: 'warn', headline: '**20 fans** sans réponse' });
+    expect(heroState(agent, [], 'copilot', { unanswered: 1 }).headline).toBe('**Un fan** sans réponse');
   });
 
   it('counts what waits and offers the action only when one is urgent', () => {
@@ -319,11 +324,5 @@ describe('the agency’s days in the address (ADR 0146)', () => {
       du: '2026-10-01',
       au: '2026-10-19',
     });
-  });
-
-  it('gives the agent’s blocks a month or days chosen as 30 days', () => {
-    expect(agentPeriodOf({ unit: 'custom', from: '2026-10-01', to: '2026-10-19' })).toBe('month');
-    expect(agentPeriodOf({ unit: 'week' })).toBe('week');
-    expect(agentPeriodOf({ unit: 'day' })).toBe('day');
   });
 });

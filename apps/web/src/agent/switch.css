@@ -1,16 +1,14 @@
 /*
- * Her AI's switch (ADR 0148 § 1): the state in words, then the gestures. In her sheet's header, next to her name,
- * without a card (avis Design, 19/11); on her card in the list, one block above the figures, the same two lines on
- * every card (state, then detail) so that the cards' rows line up. The AI is violet (`--nv-agent`, as in the
- * calendar), a pause or a stop amber: a state someone chose, never an alarm. No coloured bar on any side.
+ * Her AI's switch (ADR 0148 § 1): the state in words, then the gestures at its right, under it when there is no room. The
+ * AI is violet (`--nv-agent`, as in the calendar), a pause or a stop amber: a state someone chose, never an alarm. No
+ * coloured bar on any side.
  */
 .ai-switch {
   position: relative;
-  /* Above the card's stretched link: its buttons stay their own. */
-  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--nv-space-3) var(--nv-space-4);
   min-width: 0;
 }
@@ -25,6 +23,8 @@
 
 .ai-switch .nv-dot.ai-switch__dot {
   flex: none;
+  /* Flat: the light is the curve's alone (« Le canal »). */
+  box-shadow: none;
   /* On the first line's middle, whatever the second says. */
   margin-top: calc((1lh - 8px) / 2);
 }
@@ -53,6 +53,8 @@
 }
 
 .ai-switch__label {
+  font-size: var(--ai-switch-label, inherit);
+  line-height: 1.2;
   font-weight: 600;
 }
 .ai-switch[data-state='paused'] .ai-switch__label,
@@ -68,14 +70,18 @@
   color: var(--nv-danger);
 }
 
+.ai-switch__detail::first-letter {
+  text-transform: uppercase;
+}
 .ai-switch__detail {
   color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
+  font-size: var(--ai-switch-detail, var(--nv-text-footnote));
 }
 
 /* What the switch lacks to run (L01-36): the warning ink, as its notice, on a line of its own under the state, the
    owner's way to Modèles IA underlined as the Playground's « Ses scripts » (avis Design, #1156). */
 .ai-switch__missing {
+  flex-basis: 100%;
   min-width: 0;
   margin: 0;
   color: var(--nv-warning);
@@ -101,31 +107,6 @@
   font-size: var(--nv-text-footnote);
 }
 
-/* On a card: the state over the full width, two lines always (the second kept even when empty), the gestures under. */
-.ai-switch--card {
-  flex-direction: column;
-  align-items: stretch;
-}
-.ai-switch--card .ai-switch__words {
-  min-height: 2lh;
-}
-.ai-switch--card .ai-switch__detail:empty::before {
-  content: '\00a0';
-}
-
-/* In the header: on the right of her name on a wide screen, under it on a phone (the header's own rule). */
-.ai-switch--header {
-  justify-content: flex-end;
-}
-.ai-switch--header .ai-switch__state {
-  text-align: start;
-}
-/* A row: what is missing takes a line of its own (a card is a column already, a basis there would be a height). */
-.ai-switch--header .ai-switch__missing {
-  flex-basis: 100%;
-  text-align: end;
-}
-
 /* The dialogs' sentence over the whole width under the title. */
 .ai-dialog__lead {
   margin: 0;
@@ -142,7 +123,7 @@
   height: auto;
   min-height: 48px;
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   white-space: normal;
 }
 
@@ -152,26 +133,8 @@
   color: var(--nv-ink-muted);
 }
 
-/* A phone: her AI's state between her name and the tabs, so it never reads as the tab's content (avis Design, 19/11),
-   its button on the page's right edge. */
-@media (max-width: 820px) {
-  .nv-page__head:has(.ai-switch--header) > .nv-page__actions {
-    grid-row: 2;
-    justify-content: stretch;
-  }
-  .nv-page__head:has(.ai-switch--header) > .nv-page__tabs {
-    grid-row: 3;
-  }
-  .ai-switch--header {
-    flex: 1;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-  }
-  /* What is missing goes under the state, never beside it in a narrow column (avis Design, #1156). */
-  .ai-switch--header:has(.ai-switch__missing) {
-    flex-wrap: wrap;
-  }
-  .ai-switch--header .ai-switch__missing {
-    text-align: start;
+@media (max-width: 720px) {
+  .ai-switch .ai-switch__actions > .nv-btn {
+    min-height: 44px;
   }
 }

@@ -9,8 +9,8 @@ import { clockOf } from '@/scheduling/time';
 
 /**
  * One palette per axis, none shared between blocks (relecture 06/11): the kinds of sale take one true hue each
- * (`--nv-kind-1..4`: PPV copper, subscriptions sky, tips pink, mass DMs indigo, ADR 0106 avenant du 11/12), then
- * « Autres ventes » the grey fold; who sold takes the team's ink, the agent's violet and the team's grey; a total,
+ * (`--nv-kind-1..5`: PPV magenta, subscriptions cyan, tips indigo, mass DMs gold, payment links pale grey, ADR 0106
+ * avenant du 23/12), then « Autres ventes » the grey fold; who sold takes the team's ink, the agent's violet and the team's grey; a total,
  * the creators' bars and the hours' ramp take the data ink alone.
  */
 export const KINDS = [
@@ -18,6 +18,7 @@ export const KINDS = [
   'var(--nv-kind-2)',
   'var(--nv-kind-3)',
   'var(--nv-kind-4)',
+  'var(--nv-kind-5)',
 ] as const;
 /** The four categorical series, for what is not money (the AI's providers and uses, Lyah › Coût). */
 export const SERIES = [
@@ -41,6 +42,12 @@ export function frNumber(value: number, options?: Intl.NumberFormatOptions): str
 export function euros(cents: number): string {
   const digits = cents % 100 === 0 ? 0 : 2;
   return `${frNumber(cents / 100, { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u00a0€`;
+}
+
+/** Figures read side by side say their cents all or none: « 541,00 € » beside « 901,83 € » (audit du 21/12). */
+export function eurosAlike(beside: readonly number[]): (cents: number) => string {
+  if (beside.every((cents) => cents % 100 === 0)) return euros;
+  return (cents) => `${frNumber(cents / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
 }
 
 /** « 1,2 k€ », « 18 k€ »: an axis label, never a figure to read. */
@@ -250,22 +257,25 @@ const KIND_SLICES: readonly {
   { key: 'ppv', label: 'PPV en privé', kinds: ['ppv'] },
   { key: 'mass_dm', label: 'Mass DM', kinds: ['mass_dm'] },
   { key: 'tips', label: 'Tips', kinds: ['tips'] },
-  {
-    key: 'other',
-    label: 'Autres ventes',
-    kinds: ['payment_links', 'boudoir', 'paid_messages', 'other'],
-  },
+  { key: 'links', label: 'Liens de paiement', kinds: ['payment_links'] },
+  { key: 'other', label: 'Autres ventes', kinds: ['boudoir', 'paid_messages', 'other'] },
 ];
 
 /** What « Autres ventes » holds, for its tip. */
-export const OTHER_KINDS_NOTE = 'Liens de paiement, boudoir, messages payants et le reste.';
+export const OTHER_KINDS_NOTE = 'Boudoir, messages payants et le reste.';
 
 /**
  * Each kind's step of the ramp, by its usual weight (relecture Design 19/11): the PPV, the biggest, the strongest tone,
  * then the subscriptions, the tips, the Mass DM; « Autres ventes » the neutral fold. Fixed per kind, never by the
  * period's rank: a filter or another month never repaints a kind (dataviz: colour follows the entity).
  */
-const KIND_STEP: Readonly<Record<string, number>> = { ppv: 0, subscriptions: 1, tips: 2, mass_dm: 3 };
+const KIND_STEP: Readonly<Record<string, number>> = {
+  ppv: 0,
+  subscriptions: 1,
+  tips: 2,
+  mass_dm: 3,
+  links: 4,
+};
 
 function kindColour(key: string): string {
   const step = KIND_STEP[key];
@@ -310,8 +320,15 @@ export function kindLead(slices: readonly Slice[]): string | undefined {
   const share = shares[shown.indexOf(top)] ?? 0;
   return shown.length === 1
     ? `Tout vient de : ${top.label}`
-    : `${top.label} en tête, ${String(share)}\u00a0% du chiffre`;
+    : `${top.label} en tête, ${String(share)}\u00a0%`;
 }
+
+/** The sellers who are no member of the team, as « Qui a vendu » names them. */
+export const SELLER_NAME: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
+  agent: 'Lyah',
+  unlinked: 'Chatteur non relié',
+  none: 'Sans chatteur',
+};
 
 /** What a line of « Qui a vendu » that is not a member stands for, in its tip. */
 export const SELLER_NOTES: Readonly<Record<DashboardSalesSeller['kind'], string>> = {
@@ -496,13 +513,6 @@ export const REFUND_KIND: Readonly<Record<AgencySaleKind, string>> = {
   other: 'Autre vente',
 };
 
-/** How long after its sale a refund came: « le jour même », « 3 jours après »; none for a sale out of the register. */
-export function refundDelayLabel(days: number | null): string {
-  if (days === null) return 'vente hors registre';
-  if (days === 0) return 'le jour même';
-  return `${frNumber(days)} jour${days > 1 ? 's' : ''} après`;
-}
-
 /** When a refund came, always with its day: « 6 nov., 14 h 05 », in the platform's zone. */
 export function refundDateLabel(iso: string, timeZone: string): string {
   const at = new Date(iso);
@@ -510,21 +520,4 @@ export function refundDateLabel(iso: string, timeZone: string): string {
     .toLocaleTimeString('fr-FR', { timeZone, hour: 'numeric', minute: '2-digit' })
     .replace(':', '\u00a0h\u00a0');
   return `${at.toLocaleDateString('fr-FR', { timeZone, day: 'numeric', month: 'short' })}, ${time}`;
-}
-
-/** A seller's key in the refunds' filter: a member by id, the others by kind. */
-export const sellerKeyOf = (seller: DashboardSalesSeller): string =>
-  seller.kind === 'member' ? `member:${seller.memberId}` : seller.kind;
-
-/** The refunds a filter keeps: one creator or all, one seller or all (`'all'`). */
-export function refundsKept(
-  list: AgencyInsights['refundList'],
-  creatorId: string,
-  seller: string,
-): AgencyInsights['refundList'] {
-  return list.filter(
-    (one) =>
-      (creatorId === 'all' || one.creatorId === creatorId) &&
-      (seller === 'all' || sellerKeyOf(one.seller) === seller),
-  );
 }

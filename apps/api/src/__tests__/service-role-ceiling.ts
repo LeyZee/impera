@@ -34,8 +34,12 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // query bounded by her `creator_id`; those tables have no policy for the server's own reads.
   'modules/creator-tasks': 2,
   'modules/creator-week': 2,
-  // The agent's turn reads the creator's own custom price grid (ADR 0159): one creator per call, read only.
-  'modules/custom-orders': 1,
+  // The agent's turn reads the creator's own custom price grid (ADR 0159): one creator per call, read only. +1 (audit
+  // des workflows du 06/12, point 1): the sweep of orders waiting for her answer past her delay, across creators, writes
+  // only `custom_order_unanswered` to the outbox. +1 (Charles 18/12/2026, « Mettre en pause »): the same run reads,
+  // across creators, which paid cams have a fan out of reach; each pause is then written under her own tenant, never
+  // by the service role.
+  'modules/custom-orders': 3,
   'modules/fans': 1,
   'modules/invoicing': 12,
   'modules/mcp': 1,
@@ -116,6 +120,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * back (+4), and 284 with Lyah's resume after a stop nobody took (ADR 0195 § 2), a job over every creator by nature
  * (+1), then 285 with the worker's lateness that a simulated fan on the server waits for (ADR 0172, avenant du
  * 10/12/2026, +1), then 286 with the owner's weekly review (ADR 0194 § 1), whose job asks which account is the oldest
- * owner in office, an id only (+1).
+ * owner in office, an id only (+1), then 287 with the agency's net under a fan's order left without her answer (audit
+ * des workflows du 06/12, point 1), a job over every creator by nature that writes only its event to the outbox (+1),
+ * then 288 with the same job reading which paid cams have a fan out of reach (Charles 18/12/2026), the pause itself
+ * written under her tenant (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 286;
+export const SERVICE_ROLE_TOTAL_AT_START = 288;

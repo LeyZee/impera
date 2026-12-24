@@ -9,6 +9,7 @@ import { TelegramForbidden, TelegramOff, fetchOverview, removeBot, removeChat } 
 import { botLine, chatChoices, chatLine, goneChats, goneLine, initials, plural } from './model';
 import './telegram.css';
 
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
 
 /** The page refreshes on its own: a bot removed from a channel turns orange without a reload. */
@@ -121,16 +122,13 @@ export function TelegramSection(): JSX.Element {
         <Empty
           plate
           icon={<TelegramGlyph />}
-          title="Aucun bot pour l’instant"
+          title="Aucun bot pour l’instant."
           action={
             <button type="button" className="nv-btn nv-btn--neon" onClick={openAdd}>
               Ajouter un bot
             </button>
           }
-        >
-          Un bot Telegram se crée en une minute avec @BotFather, puis tu le fais administrateur du canal de la
-          modèle. Impera te guide pas à pas.
-        </Empty>
+        />
       ) : (
         <BotsList
           overview={overview}
@@ -415,7 +413,7 @@ function BotsList({
         Ajouter un bot
       </button>
       <div className="tg-callout">
-        <InfoGlyph />
+        <Icon name="info" />
         <span>
           Un bot peut publier dans les canaux de plusieurs modèles. Le canal d’une modèle se relie à elle
           depuis sa fiche, section Canal Telegram.
@@ -429,22 +427,6 @@ function TelegramGlyph(): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M21.4 4.3 2.9 11.4c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.4-1.3z" />
-    </svg>
-  );
-}
-
-function InfoGlyph(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5M12 8h.01" />
     </svg>
   );
 }

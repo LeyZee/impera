@@ -36,7 +36,7 @@
   inset-block: 0;
   inset-inline-start: 0;
   border-radius: inherit;
-  background: var(--nv-success);
+  background: var(--nv-ink-muted);
   transition: inline-size var(--nv-dur-slow) var(--nv-ease-out);
 }
 .su-list {
@@ -148,4 +148,46 @@
 }
 .su-list > .su-group + * {
   border-top: 0;
+}
+
+/* One line at the foot of her Aperçu (maquette du 21/12): the name, the meter in ink, the count, the chevron. */
+.su-card--slim {
+  gap: 0;
+  padding: 0 var(--nv-plate-pad);
+}
+.su-slim {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--nv-space-4);
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.su-slim:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-control);
+}
+.su-slim .su-title {
+  font-weight: 500;
+}
+.su-slim .su-count {
+  margin: 0;
+}
+.su-slim__go {
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+.su-slim[aria-expanded='true'] .su-slim__go {
+  transform: rotate(90deg);
+}
+.su-card--slim .su-more {
+  margin-block-end: var(--nv-space-3);
 }

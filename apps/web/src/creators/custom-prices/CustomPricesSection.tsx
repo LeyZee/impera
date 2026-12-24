@@ -116,7 +116,6 @@ function GridSheet({
   view: CustomPriceGridView;
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
-  const id = useId();
   const queryClient = useQueryClient();
   const saved = useMemo(() => draftOf(view.grid), [view.grid]);
   const [draft, setDraft] = useState<GridDraft>(saved);
@@ -197,16 +196,10 @@ function GridSheet({
         : `${String(changes)} modifications`;
 
   return (
-    <section className="ps-page smp-page" aria-labelledby={`${id}-title`}>
-      <div className="nv-plate ps-head smp-head" ref={head}>
-        <p className="nv-eyebrow">Réservé au propriétaire</p>
-        <h2 className="ps-title nv-h2" id={`${id}-title`}>
-          Prix sur mesure de {creatorName}
-        </h2>
+    <section className="ps-page smp-page" aria-label={`Prix sur mesure de ${creatorName}`}>
+      <div className="smp-head" ref={head}>
         <p className="ps-muted">
-          Le prix d’une demande : celui du format, plus chaque supplément en pourcentage de ce prix. Ce calcul
-          pré-remplit le prix proposé à {creatorName}, elle l’accepte ou le change, et rien n’est annoncé au
-          fan avant son oui. Tout se paie dans Reveal.
+          {creatorName} accepte ou change chaque prix : rien n’est annoncé au fan avant son oui.
         </p>
         <p className="ps-muted smp-saved">{savedLine(view.updatedAt)}</p>
         {problem === null ? null : (
@@ -242,10 +235,7 @@ function GridSheet({
         ) : null}
       </div>
 
-      <Card
-        title="Formats"
-        lead="Ce qu’il commande. Un champ vide : pas encore de prix, la demande partira sans prix proposé."
-      >
+      <Card title="Formats" lead="Vide : la demande part sans prix proposé.">
         <div className="smp-colhead smp-colhead--formats" aria-hidden="true">
           <span>Format</span>
           <span>Prix</span>
@@ -268,14 +258,11 @@ function GridSheet({
         </ul>
       </Card>
 
-      <Card
-        title="Suppléments"
-        lead="Ce qu’il y a dedans, nommé par toi. Un pourcentage du prix du format, ajouté quel que soit le format : il rend plus chères la vidéo, l’appel et la visio."
-      >
+      <Card title="Suppléments" lead="Un pourcentage du prix, ajouté à tous les formats.">
         {draft.supplements.length === 0 ? (
           <p className="ps-muted smp-empty">
-            Aucun supplément pour l’instant. Ajoute ce qui rend une demande plus chère, et éteins « Elle le
-            fait » pour ce qu’elle refuse : Lyah déclinera sans lui demander.
+            Ajoute ce qui rend une demande plus chère. Éteins « Elle le fait » pour ce qu’elle refuse : Lyah
+            déclinera.
           </p>
         ) : (
           <>
@@ -327,12 +314,11 @@ function GridSheet({
 
       <Card
         title="Vidéos déjà tournées"
-        lead="Celles qu’elle vend hors des scripts, par type nommé par toi. Chaque vidéo prend un prix rond tiré dans la fourchette de son type, puis le garde. Jamais offerte, jamais deux fois au même fan."
+        lead="Vendues hors des scripts. Chacune prend un prix rond dans la fourchette de son type, et le garde. Jamais offerte, jamais deux fois au même fan."
       >
         {draft.readyVideos.length === 0 ? (
           <p className="ps-muted smp-empty">
-            Aucun type pour l’instant. Ajoute chaque type de vidéo qu’elle a déjà tournée, avec sa fourchette
-            : elle choisit le type en déposant la vidéo.
+            Ajoute chaque type de vidéo avec sa fourchette : elle le choisit en déposant.
           </p>
         ) : (
           <>
@@ -378,7 +364,7 @@ function GridSheet({
 
       <Card
         title={`Les commandes de ${creatorName}`}
-        lead="Où le code place une cam dans ses dispos cam et ce qu’il promet. Vide : aucun créneau n’est proposé, aucun délai promis."
+        lead="Vide : aucun créneau n’est proposé, aucun délai promis."
       >
         <ul className="smp-rows smp-rows--delays">
           {DELAY_FIELDS.map((field) => (
@@ -406,7 +392,6 @@ function GridSheet({
 
       <SaveBar
         show={dirty && !headSeen}
-        warn={read.grid === null}
         text={changeText}
         saveLabel="Enregistrer"
         saving={saving}

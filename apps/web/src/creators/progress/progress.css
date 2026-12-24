@@ -10,13 +10,12 @@
   flex-direction: column;
   gap: var(--nv-space-1);
 }
-/* The answer of the band, in strong ink: how many days she held her essentials. */
+/* The answer of the band under its title, a calm sentence: how many days she held her essentials. */
 .pg-band__line {
   margin: 0;
-  color: var(--nv-ink);
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 700;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
 }
 .pg-band__key {
   margin: calc(var(--nv-space-2) * -1) 0 0;
@@ -42,12 +41,25 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-2) 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
+}
+.pg-days[data-small] {
+  gap: 0;
+}
+.pg-days[data-small] .pg-day {
+  --nv-donut-size: 32px;
 }
 .pg-day[data-today] {
   background: color-mix(in srgb, var(--nv-series-1) 10%, transparent);
+}
+/* Small, beside other cards: today is told by its name alone (Design, 22/12). */
+.pg-days[data-small] .pg-day {
+  background: none;
+}
+.pg-days[data-small] .pg-day:not([data-today]) .pg-day__name {
+  font-weight: 500;
 }
 .pg-day[data-ahead] {
   opacity: 0.45;
@@ -55,7 +67,7 @@
 .pg-day__name {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-day[data-today] .pg-day__name {
   color: var(--nv-ink);
@@ -63,7 +75,7 @@
 .pg-day__count {
   color: var(--nv-ink);
   font-size: var(--nv-text-footnote);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-day[data-held] .pg-day__count {
   color: var(--nv-series-1);
@@ -82,7 +94,7 @@
 .pg-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .pg-row__top {
   display: flex;
@@ -94,9 +106,9 @@
 .pg-row__label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--nv-space-2);
   color: var(--nv-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pg-row__words {
   color: var(--nv-ink-muted);
@@ -104,7 +116,7 @@
 
 @media (max-width: 720px) {
   .pg-days {
-    gap: 2px;
+    gap: var(--nv-space-1);
   }
   .pg-day {
     --nv-donut-size: 38px;

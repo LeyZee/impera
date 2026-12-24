@@ -2,6 +2,8 @@ import type { DropMediaKind, StockMedium } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   correctMedium,
   mediumReviewKey,
@@ -197,11 +199,7 @@ function ViewerBody({
 }
 
 function Arrow(): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
-      <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Icon name="next" />;
 }
 
 /** Its description: read in its drop's review, the same rows the agency validates. */
@@ -374,8 +372,8 @@ function Description({
       )}
       <p className="st-desc__note">
         {her
-          ? 'Ta correction compte tout de suite, pour toi comme pour l’agence. L’ancienne version reste au journal.'
-          : 'Toi, le manager et la créatrice voyez et modifiez le même texte. Les chatteurs et Lyah le lisent.'}
+          ? 'Ta correction compte tout de suite, l’agence la voit aussi.'
+          : 'La créatrice voit et modifie le même texte. Les chatteurs et Lyah le lisent.'}
       </p>
     </div>
   );

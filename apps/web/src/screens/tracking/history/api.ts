@@ -85,8 +85,6 @@ const PageSchema = pageOf(AlertTriggerItemSchema);
 export const HISTORY_PAGE = 50;
 
 export interface HistoryFilter {
-  /** `true`: the lines nobody of the agency marked seen. */
-  readonly unseen: boolean;
   readonly alert: AlertChoice | null;
 }
 
@@ -103,7 +101,6 @@ export async function fetchTriggers(
   let cursor: string | null = null;
   for (let page = 0; page < pages; page += 1) {
     const query = new URLSearchParams({ creatorId, limit: String(HISTORY_PAGE) });
-    if (filter.unseen) query.set('seen', 'false');
     if (filter.alert !== null) query.set('alert', filter.alert);
     if (cursor !== null) query.set('cursor', cursor);
     const read = await call(`/v1/alerts/triggers?${query.toString()}`, (body) => PageSchema.safeParse(body));
@@ -136,7 +133,7 @@ export interface HistoryRead {
 export function useHistory(creatorIds: readonly string[], filter: HistoryFilter, pages: number): HistoryRead {
   const read = useQueries({
     queries: creatorIds.map((creatorId) => ({
-      queryKey: [...HISTORY_KEY, creatorId, filter.unseen, filter.alert, pages],
+      queryKey: [...HISTORY_KEY, creatorId, filter.alert, pages],
       queryFn: () => fetchTriggers(creatorId, filter, pages),
       refetchInterval: REFRESH_MS,
     })),

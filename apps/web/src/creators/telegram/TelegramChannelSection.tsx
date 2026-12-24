@@ -11,6 +11,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
+import { Icon } from '../../shell/Icon';
 import { SaveBar, useOnScreen } from '../SaveBar';
 import { Segment, SwitchRow } from '../persona/fields';
 
@@ -191,7 +192,7 @@ function ChannelForm({
       : pending.text !== null
         ? { dot: pending.wrong ? 'warn' : 'idle', text: pending.text }
         : changed
-          ? { dot: 'ok', text: 'Modifié, prêt à enregistrer' }
+          ? { dot: 'warn', text: 'Modifié, prêt à enregistrer' }
           : notice !== null
             ? { dot: 'ok', text: notice }
             : stored.saved
@@ -237,13 +238,14 @@ function ChannelForm({
           </span>
         </div>
         {warnings.length > 0 && !changed ? (
-          <ul className="tc-warnings" aria-label="Ce qui empêche les posts de partir">
-            {warnings.map((warning) => (
-              <li key={warning} className="tc-warning">
-                {WARNING_TEXT[warning]}
-              </li>
-            ))}
-          </ul>
+          <div className="nv-note nv-note--warn">
+            <p className="nv-note__title">Aucun post ne part pour l’instant</p>
+            <ul className="tc-warnings" aria-label="Ce qui empêche les posts de partir">
+              {warnings.map((warning) => (
+                <li key={warning}>{WARNING_TEXT[warning]}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {problem?.expired === true ? <SignInAgain /> : null}
         {reauth ? (
@@ -509,7 +511,6 @@ function ChannelForm({
       </div>
       <SaveBar
         show={dirty && !headOnScreen}
-        warn={pending.wrong || times.unreadable}
         text={state.text}
         saveLabel="Enregistrer"
         saving={saving}
@@ -645,9 +646,7 @@ function LinkLine({
       {isChannelLink ? (
         // A state, not an action: the link the channel's posts end on.
         <span className="nv-status nv-status--sent tc-link__state">
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none">
-            <path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <Icon name="done" />
           Lien du canal
         </span>
       ) : (

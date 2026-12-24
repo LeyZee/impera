@@ -37,7 +37,7 @@
     gap: var(--nv-space-1);
     min-height: 320px;
     padding: var(--nv-space-5);
-    border-radius: var(--nv-radius-lg);
+    border-radius: var(--nv-radius-card);
     box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
     text-align: center;
   }
@@ -55,27 +55,16 @@
   color: var(--nv-ink-faint);
 }
 
-/* The search and the tabs: one row on a wide side, stacked when narrow. */
-.tm-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--nv-space-2);
-  align-items: center;
-}
-@media (max-width: 420px) {
-  .tm-tools {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .tm-search {
-  --_radius: var(--nv-radius-full);
   min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
   height: 44px;
-  padding: 0 var(--nv-space-4);
-  border-radius: var(--nv-radius-full);
+  margin-bottom: var(--nv-space-2);
+  padding: 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   cursor: text;
   transition: box-shadow var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -115,20 +104,6 @@
 .tm-search input::-webkit-search-cancel-button {
   cursor: pointer;
 }
-.tm-seg {
-  position: relative;
-  flex: none;
-}
-.tm-count {
-  margin-left: 6px;
-  color: var(--nv-ink-faint);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.nv-seg__opt[aria-checked='true'] .tm-count {
-  color: var(--nv-ink-muted);
-}
-
 .tm-panel {
   width: 100%;
   padding: var(--nv-space-2);
@@ -182,7 +157,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--nv-pill-info);
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: var(--nv-radius-full);
   outline: 1px dashed var(--nv-ink-faint);
   outline-offset: -1px;
@@ -224,20 +199,6 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tm-color) 70%, transparent);
 }
 
-/* Status pills: green at work, quiet while away, amber when suspended, faint once gone. Red stays for urgencies. */
-.nv-status.tm-status--ok {
-  --_c: var(--nv-success);
-}
-.nv-status.tm-status--away {
-  --_c: var(--nv-ink-muted);
-}
-.nv-status.tm-status--warn {
-  --_c: var(--nv-warning);
-}
-.nv-status.tm-status--gone {
-  --_c: var(--nv-ink-faint);
-}
-
 .tm-skeleton {
   display: flex;
   flex-direction: column;
@@ -246,7 +207,7 @@
 }
 .tm-skeleton i {
   height: 56px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: tm-breathe calc(var(--nv-dur-slow) * 4) var(--nv-ease-out) infinite alternate;
 }
@@ -264,14 +225,109 @@
   flex-direction: column;
   gap: var(--nv-space-4);
   min-width: 0;
+}
+.tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
   padding: var(--nv-plate-pad);
+}
+/* One line for each thing about him: some open a page, others unfold where they stand; both read as one list. */
+.tm-lines {
+  gap: 0;
+  padding-block: var(--nv-space-2);
+}
+.tm-doors {
+  display: flex;
+  flex-direction: column;
+}
+.tm-door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--nv-target-min);
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.tm-door svg {
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .tm-door:hover {
+    background: var(--nv-glass-fill);
+  }
+  .tm-door:hover svg {
+    transform: translateX(2px);
+  }
+}
+.tm-door:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.tm-row__sold {
+  flex: none;
+  align-self: center;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+}
+
+/* What he declared, one bar a day. */
+.tm-days {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.tm-days__plot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-width: 420px;
+  height: 72px;
+}
+.tm-days__day {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--nv-radius-control);
+  display: flex;
+  align-items: flex-end;
+}
+.tm-days__day::before {
+  content: '';
+  width: 100%;
+  height: max(4px, var(--_h));
+  border-radius: var(--nv-radius-control) var(--nv-radius-control) 0 0;
+  background: var(--nv-mean-team);
+  transform-origin: bottom;
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+.tm-days__day:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.tm-days__plot.is-lit .tm-days__day:not(.is-on)::before {
+  opacity: 0.4;
 }
 .tm-sheet .tm-back {
   align-self: flex-start;
 }
 .tm-back::before {
   content: '‹';
-  margin-right: 6px;
+  margin-right: 8px;
   font-size: 1.2em;
   line-height: 1;
 }
@@ -293,7 +349,7 @@
 .tm-sheet__who {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
@@ -318,7 +374,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--nv-pill-info);
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-select-strong);
   color: var(--nv-ink);
@@ -331,42 +387,25 @@
   }
 }
 
-/* The figures: the rate first and largest, then his hour, then a manager's share. */
+/* His figures, side by side on the card: no tile inside a card. */
 .tm-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
 .tm-figure {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.tm-figure:hover {
-  background: var(--nv-plate-hover);
-  transform: translateY(-1px);
 }
 .tm-figure__value {
-  margin-top: 2px;
   font-size: var(--nv-text-title-1);
   line-height: 1.15;
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.tm-figure:first-child .tm-figure__value {
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  letter-spacing: var(--nv-text-hero-tracking);
 }
 /* No rate yet: words in muted ink at a headline's size, never a dash drawn at the size of a figure. */
 .tm-figure .tm-figure__value.tm-figure__value--none {
@@ -390,8 +429,12 @@
 .tm-facts {
   margin: 0;
   display: grid;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   overflow: hidden;
+}
+/* Straight in a card, the facts start under its title. */
+.nv-panel > .tm-facts > div {
+  padding-inline: var(--nv-plate-pad);
 }
 .tm-facts > div {
   display: grid;
@@ -429,20 +472,10 @@
 @media (max-width: 520px) {
   .tm-facts > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 4px;
   }
 }
 
-.tm-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding-top: var(--nv-space-4);
-  border-top: 1px solid var(--nv-hairline);
-}
-.tm-block h3 {
-  margin: 0;
-}
 .tm-hint {
   margin: 0;
   color: var(--nv-ink-muted);
@@ -489,8 +522,8 @@
 }
 .tm-recap {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--nv-radius-md);
+  padding: 12px 12px;
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-track);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
@@ -501,7 +534,7 @@
   padding-left: 1.1em;
   list-style: disc outside;
   display: grid;
-  gap: 2px;
+  gap: 4px;
 }
 .tm-self-start {
   align-self: flex-start;
@@ -548,7 +581,7 @@
 }
 .tm-notes li {
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
@@ -586,7 +619,7 @@
   justify-content: space-between;
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-2) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
@@ -597,7 +630,7 @@
 .tm-zones__move {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
@@ -650,7 +683,7 @@
 .tm-steps li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   transition: color var(--nv-dur-slow) var(--nv-ease-out);
 }
 .tm-steps__num {
@@ -684,7 +717,7 @@
 .tm-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 .tm-field .nv-field__control {
@@ -714,13 +747,13 @@
   align-items: center;
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
 }
 .tm-zone__time {
   font-size: var(--nv-text-title-2);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .tm-zone__name {
@@ -740,11 +773,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
   min-height: 64px;
   padding: var(--nv-space-3);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink);
@@ -782,7 +815,7 @@
 }
 .tm-preset__rate {
   font-size: var(--nv-text-title-2);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 520px) {
@@ -832,20 +865,7 @@
   padding: var(--nv-plate-pad);
 }
 
-/* Where the member is and what hour it is there, under the name (EQ-08). */
-.tm-sheet__where {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-
 /* The owner's gestures on a member once added (EQ-10): one row under the head. */
-.tm-sheet__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-}
 .tm-sheet__actions {
   display: flex;
   flex-wrap: wrap;
@@ -861,7 +881,7 @@
 .tm-shades {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 4px;
   /* The first dot lines up with the label; its tap target spills into the margin. */
   margin-inline-start: -6px;
 }
@@ -945,10 +965,6 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rv-count {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
 /* No box to tick on a row that invites or that the reader cannot confirm: the columns stay aligned. */
 .rv-tick-space {
   width: 22px;
@@ -958,13 +974,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
-.rv-fold.sf-dismissed {
-  border-top: 0;
-  padding: 4px 0;
+/* Both folds in one card, as every list of folds. */
+.rv-folds {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
 }
-.rv-fold > .sf-import__list > .sf-imp:first-child {
+.rv-folds .sf-import__list {
+  margin-inline: calc(-1 * var(--nv-plate-pad));
+}
+.rv-folds .sf-import__list > .sf-imp:first-child {
   border-top: 1px solid var(--nv-hairline);
 }
 /* `rva-`, not `rv-row`: that one is the review card's flex row, loaded on Aujourd'hui, and it broke this grid (L05-127).
@@ -973,6 +992,18 @@
 .sf-imp.rva-row,
 .sf-imp.rv-linked {
   grid-template-columns: 22px 40px minmax(0, 1fr) minmax(0, 260px) 168px;
+}
+/* Not one box in the list: no empty column before the faces, that line up with the names' above. */
+@media (min-width: 640px) {
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 260px) 168px;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row > .rv-tick-space {
+    display: none;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rv-own > .sf-imp__who {
+    grid-column: 2 / -1;
+  }
 }
 @media (max-width: 639px) {
   .sf-imp.rva-row {
@@ -1005,6 +1036,16 @@
     min-height: 44px;
     align-items: center;
   }
+  /* No box to tick: the face starts the line there too. */
+  .rva-row:has(> .rv-tick-space) {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .rva-row > .rv-tick-space {
+    display: none;
+  }
+  .rva-row:has(> .rv-tick-space) > .sf-imp__who {
+    grid-column: 2 / -1;
+  }
   /* A row that invites carries two buttons: they go under the menu, at the right. */
   .rv-inviting > .sf-imp__act {
     grid-column: 1 / -1;
@@ -1014,12 +1055,55 @@
     grid-row: 3;
   }
 }
+/* A name on the messages: its face, who it is, its one gesture, as an account set aside. */
+.sf-imp.wn-row {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+.wn-pick {
+  display: grid;
+  gap: var(--nv-space-1);
+  margin: 0 calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.wn-pick__row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--nv-space-1) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: transparent;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wn-pick__row:hover {
+  background: var(--nv-fill-soft);
+}
+.wn-pick__row:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.wn-pick__row small {
+  margin-left: auto;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.wn-pick__lyah {
+  color: var(--nv-mean-lyah);
+}
 /* The reader's own account: no gesture, so who he is takes the rest of the line, its note included. */
 .sf-imp.rv-own > .sf-imp__who {
   grid-column: 3 / -1;
 }
 /* A removal on the platform, under the account's name: amber, a state to act on (ADR 0076 § 5). */
-.sf-imp__meta.rv-warn {
+.sf-imp__meta.rv-warn,
+.nv-disclosure__sum.rv-warn {
   color: var(--nv-warning);
 }
 
@@ -1058,5 +1142,5 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 2px 0;
+  margin: 4px 0;
 }

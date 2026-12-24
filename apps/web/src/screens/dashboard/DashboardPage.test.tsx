@@ -131,7 +131,7 @@ describe('DashboardPage on the server’s data', () => {
     expect(screen.queryByText(/bientôt/u)).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Ventes/u })).toBeNull();
     // A reader without the sales is told why they are not here (recette 04/12, L03-27).
-    expect(screen.getByText(/se lisent au propriétaire et aux managers/u)).toBeDefined();
+    expect(screen.getByText(/réservées au propriétaire et aux managers/u)).toBeDefined();
     expect(screen.getByText('Théo')).toBeDefined();
     // The best fans' bar names no colour: the agent's part is the data colour, not the urgencies' red.
     expect(screen.getByText(/d’abord la part de Lyah, puis celle des chatteurs/u)).toBeDefined();
@@ -250,7 +250,7 @@ describe('DashboardPage on the server’s data', () => {
       body: apiDashboard({ todos: [{ ...draft, tone: 'warn', kind: 'awaiting_approval' }] }),
     });
     renderDashboard();
-    fireEvent.click(await screen.findByRole('button', { name: 'À valider dans Suivi : Kévin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'À valider : Kévin' }));
     await waitFor(() => {
       expect(location()).toBe(`/suivi?conversation=${draft.conversationId}`);
     });
@@ -276,7 +276,7 @@ describe('DashboardPage on the server’s data', () => {
     await waitFor(() => {
       expect(headline()).toBe('L’IA qui écrit attend sa clé');
     });
-    expect(screen.getByText(/^Le propriétaire la pose dans Réglages › Modèles IA\./u)).toBeDefined();
+    expect(screen.getByText(/^Le propriétaire la pose dans Réglages\./u)).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Poser la clé' })).toBeNull();
   });
 
@@ -774,7 +774,9 @@ describe('DashboardPage before any creator exists', () => {
     await waitFor(() => {
       expect(headline()).toBe('Ajoute ta première créatrice');
     });
-    expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
+    expect(screen.getByRole('link', { name: 'Ajouter une créatrice' }).getAttribute('href')).toBe(
+      '/creatrices',
+    );
     expect(screen.queryByText('Kévin')).toBeNull();
     expect(screen.queryByText('Exemple')).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();

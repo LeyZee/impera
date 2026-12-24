@@ -139,6 +139,27 @@ export function estimateLine(
   return `${whose} : ${amountText(commissionMinor, 'EUR')}`;
 }
 
+/** What the estimate of several reports is asked on: an account's total in one currency, by any of its shifts. */
+export interface EstimatePart {
+  readonly shiftId: string;
+  readonly amountMinor: number;
+}
+
+/** The parts of an estimate: one an account and currency, of the reports that pay (`withoutPayEffect` aside). */
+export function estimateParts(reports: readonly ShiftReport[]): EstimatePart[] {
+  const parts = new Map<string, EstimatePart>();
+  for (const report of reports) {
+    if (withoutPayEffect(report)) continue;
+    const key = `${report.platformAccountId} ${report.amount.currency}`;
+    const part = parts.get(key);
+    parts.set(key, {
+      shiftId: part?.shiftId ?? report.shiftId,
+      amountMinor: (part?.amountMinor ?? 0) + report.amount.amountMinor,
+    });
+  }
+  return [...parts.values()];
+}
+
 /** What the estimate leaves to the statement, said beside it. */
 export const ESTIMATE_LEAVES = 'avant paliers, objectifs, primes et malus';
 
@@ -383,6 +404,9 @@ export function periodSums(reports: readonly ShiftReport[]): PeriodSum[] {
 export const percentText = (bps: number): string =>
   `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}${NBSP}%`;
 
+/** A VAT read back from the platform's amounts carries their cents' rounding (20,01 %): no rate has a second decimal. */
+export const vatText = (bps: number): string => percentText(Math.round(bps / 10) * 10);
+
 /** A typed percentage in basis points, 0 to `max` (100 %) with two decimals at most; `null` otherwise. */
 export function parsePercent(text: string, max = 10_000): number | null {
   const match = /^(\d{1,4})(?:[.,](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0%]/gu, ''));
@@ -561,52 +585,6 @@ export function awaitsDecision(report: ShiftReport, now: Date): boolean {
     return false;
   }
   return !(report.check?.state === 'complete' && report.check.verdict === 'within');
-}
-
-/**
- * Why the counts of Équipe › Rapports differ (recette MAN-09, G12), in one line under « N rapports attendent »: what
- * is the reader's, split between « Tout valider » and the gaps read one by one, then the reports that are not his to
- * decide (his own shifts, a gap waiting for its member). `null` when every waiting report is his and goes in the lot:
- * the numbers then say the same thing.
- */
-export function waitingSplit(
-  waiting: readonly ShiftReport[],
-  held: ReadonlySet<string>,
-  now: Date,
-): string | null {
-  const mine = waiting.filter((one) => one.canReview && !held.has(one.id) && !gapWaits(one, now));
-  const gaps = mine.filter(hasGap).length;
-  const lot = mine.length - gaps;
-  const own = waiting.filter((one) => !one.canReview).length;
-  const explaining = waiting.filter((one) => one.canReview && gapWaits(one, now)).length;
-  if (gaps === 0 && own === 0 && explaining === 0) return null;
-  const parts: string[] = [];
-  if (mine.length > 0) {
-    parts.push(
-      gaps === 0
-        ? `${String(mine.length)} pour toi`
-        : lot === 0
-          ? `${String(gaps)} ${gaps === 1 ? 'écart' : 'écarts'} pour toi, à relire un par un`
-          : `${String(mine.length)} pour toi : ${String(lot)} dans « Tout valider », ${String(gaps)} ${
-              gaps === 1 ? 'écart à relire' : 'écarts à relire un par un'
-            }`,
-    );
-  }
-  if (own > 0) {
-    parts.push(
-      own === 1
-        ? '1 est le tien, un autre membre le valide'
-        : `${String(own)} sont les tiens, un autre membre les valide`,
-    );
-  }
-  if (explaining > 0) {
-    parts.push(
-      explaining === 1
-        ? '1 écart attend l’explication de son membre'
-        : `${String(explaining)} écarts attendent l’explication de leur membre`,
-    );
-  }
-  return parts.join(' · ');
 }
 
 /** « 3 à décider maintenant » : what the tab Équipe › Rapports counts and the page says under its waiting reports. */

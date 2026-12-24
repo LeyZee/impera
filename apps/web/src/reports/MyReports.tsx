@@ -2,9 +2,10 @@ import type { PayPeriod, ShiftReportList, ShiftReportStatus } from '@impera/cont
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { useReports, useSchedulingSettings } from './api';
+import { useEstimatedCommission, useReports, useSchedulingSettings } from './api';
 import {
   amountText,
+  ESTIMATE_LEAVES,
   GAP_TO_EXPLAIN,
   gapWaits,
   linesOf,
@@ -23,6 +24,7 @@ import {
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -83,6 +85,10 @@ export function MyReportsCard({
 }): JSX.Element | null {
   const { list, period } = reports;
   const now = useNow();
+  const ofPeriod = (list?.reports ?? []).filter((one) => one.period === period);
+  // His commission, what he works for, before the gross it comes from (audit du 21/12): the server's estimate, on what
+  // he declared and nobody sent back. Without it (no rate yet, sales read by the connector) the gross alone is said.
+  const estimated = useEstimatedCommission(ofPeriod.filter((one) => one.status !== 'rejected'));
   if (reports.isError) {
     return (
       <Panel className="rp-mine nv-enter" eyebrow="Mes rapports">
@@ -103,7 +109,6 @@ export function MyReportsCard({
     );
   }
   const accounts = new Map(list.accounts.map((account) => [account.id, account]));
-  const ofPeriod = list.reports.filter((one) => one.period === period);
   const sums = periodSums(ofPeriod);
   const lines = linesOf(list).filter((line) => line.report !== null && line.report.period === period);
   // What is left to do lives in Aujourd'hui's « À faire »: an empty period says nothing more while a report waits there.
@@ -119,7 +124,14 @@ export function MyReportsCard({
   const without = made.length - paying.length;
 
   return (
-    <Panel className="rp-mine nv-enter" eyebrow={`Mes rapports · quinzaine ${periodLine(period)}`}>
+    <Panel
+      className="rp-mine nv-enter"
+      eyebrow={
+        <>
+          Mes rapports <span className="rp-mine__period">quinzaine {periodLine(period)}</span>
+        </>
+      }
+    >
       <div className="rp-sec">
         {sums.length === 0 && without > 0 ? (
           <p className="rp-mine__empty">
@@ -132,8 +144,18 @@ export function MyReportsCard({
           </p>
         ) : (
           <div className="rp-figures">
+            {estimated === null ? null : (
+              <div className="rp-figures__one">
+                <span className="rp-figures__label">Ta commission estimée</span>
+                <span className="rp-figures__value nv-num">{amountText(estimated, 'EUR')}</span>
+              </div>
+            )}
             {sums.map((sum) => (
-              <div key={sum.currency} className="rp-figures__row">
+              <div
+                key={sum.currency}
+                className="rp-figures__row"
+                data-under={estimated === null ? undefined : ''}
+              >
                 {/* No report validated yet in this currency: no « Validé 0,00 $US » that reads as one at zero. */}
                 {sum.validated === 0 && sum.waiting + sum.sentBack > 0 ? null : (
                   <div className="rp-figures__one">
@@ -164,19 +186,18 @@ export function MyReportsCard({
             ))}
             {/* Two amounts beside « Ma quinzaine »'s net: which is which, in one line (recette finale 12/12, RF-41). */}
             <p className="rp-figures__note">
-              Le brut que tu déclares, tel que la plateforme l’affiche. Ta commission se calcule sur le net,
-              dans Ma quinzaine.
+              {estimated === null
+                ? 'Le brut que tu déclares, tel que la plateforme l’affiche. Ta commission se calcule sur le net, dans Ma quinzaine.'
+                : `Estimée sur le brut que tu déclares, ${ESTIMATE_LEAVES}.`}
             </p>
           </div>
         )}
 
         {sums.length === 0 && without === 0 ? null : (
-          // His commission is computed by the pay, from the net: Commissions says it, never an estimate here.
+          // The pay's own figure, from the net, is on Commissions: the estimate above never stands for it.
           <Link to="/commissions" className="rp-mine__pay nv-hit">
-            Ta commission est dans Commissions
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-            </svg>
+            {estimated === null ? 'Ta commission est dans Commissions' : 'Le détail est dans Commissions'}
+            <Icon name="next" size={16} />
           </Link>
         )}
 

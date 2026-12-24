@@ -19,6 +19,8 @@ import {
 } from '@/payroll/model';
 import { followingPeriod, percentText, periodTitle, previousPeriod } from '@/reports/model';
 import { accountLine } from '@/scheduling/model';
+import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/icons';
 import { Empty as StateEmpty, Failure } from '@/shell/states';
 
 /** The pieces Paie's screens and Commissions share (EQ-05). */
@@ -150,15 +152,6 @@ export function GoalTicks({
   );
 }
 
-export function LockIcon(): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-      <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
-    </svg>
-  );
-}
-
 /**
  * A page's title when it shows one period: the period itself, the screen's main fact. Its arrows go in the page's
  * actions, out of the heading, so the heading's name is the period alone.
@@ -199,9 +192,7 @@ export function PeriodArrows({
           onPeriod(previousPeriod(period));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-        </svg>
+        <Icon name="back" />
       </button>
       {named ? (
         <p className="sc-week__label nv-swap" key={period} aria-live="polite">
@@ -219,9 +210,7 @@ export function PeriodArrows({
           onPeriod(followingPeriod(period));
         }}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-        </svg>
+        <Icon name="next" />
       </button>
     </span>
   );
@@ -250,23 +239,26 @@ export function Unreachable({ what, onRetry }: { what: string; onRetry: () => vo
   );
 }
 
-/** Pay's empty state: the shell's `Empty` (COH-04), its sentence and one line, at most one soft button. */
+/** Pay's empty state: the shell's `Empty`, its sentence and the gesture that fills it, or one line without one. */
 export function Empty({
   whisper,
   text,
   action,
-  art,
+  icon,
 }: {
   whisper: string;
-  text: string;
+  /** What brings it; left out when there is a gesture. */
+  text?: string | undefined;
   action?: ReactNode;
-  /** A picture above the sentence, when the whole screen is empty. */
-  art?: ReactNode;
+  /** The icon of the dictionary above the sentence (Nuit pro: no picture). */
+  icon?: IconName;
 }): JSX.Element {
   return (
-    <StateEmpty title={whisper} action={action} art={art}>
-      {text}
-    </StateEmpty>
+    <StateEmpty
+      title={whisper}
+      icon={icon === undefined ? undefined : <Icon name={icon} size={20} />}
+      {...(action === undefined ? { children: text } : { action })}
+    />
   );
 }
 

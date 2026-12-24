@@ -23,9 +23,11 @@ const HOUR_MS = 3_600_000;
 export interface LyahCreatorFacts {
   /** Conversations where the AI sent at least one message. */
   readonly conversations: number;
-  /** Her paid messages written by the AI and bought, by currency, in cents. */
+  /** What the platform's register gives the agent's account, refunds off, by currency, in cents. */
   readonly salesEurMinor: number;
   readonly salesUsdMinor: number;
+  /** The sales behind those cents, one refunded in full left out. */
+  readonly sales: number;
   /** Fans whose last message waits for an answer for more than 30 minutes, nothing under way (the Dashboard's net). */
   readonly fansWaiting: number;
   /** Her AI calls' exact cost, every purpose, in millionths of a dollar. */
@@ -152,6 +154,7 @@ export function lyahToday(input: {
     headline,
     conversations,
     salesMinor,
+    sales: sum((one) => one.sales),
     aiCostMinor,
     salesPerAiEuro,
     pillars,

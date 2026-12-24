@@ -1,6 +1,7 @@
 import {
   FanFlagsSchema,
   type AgeAlert,
+  type AgeSignKind,
   type FanFlagName,
   type FanFlags,
   type SetFanFlagBody,
@@ -16,6 +17,7 @@ import {
   AgeNotDisputed,
   MinorReported,
   MinorReportStep,
+  SpendingLimitRaised,
 } from './errors';
 
 /** Who may change a fan's limits: a human or the policy, never a model alone (P3-02). */
@@ -47,6 +49,27 @@ export function withFlagIfUnset(flags: FanFlags, change: FlagChange): FanFlags |
   return flags[change.flag] === undefined ? withFlag(flags, change) : null;
 }
 
+/** The limits a connected agent may set (ADR 0026 § 5): never his age, neither way. */
+export type FlagBrake = Extract<
+  FlagChange,
+  { readonly flag: 'salesFrozen' | 'noExplicit' | 'fragile' | 'doNotContact' | 'spendingLimitMinor' }
+>;
+
+/**
+ * His limits with this brake, or `null` when nothing would change. Only ever tighter, read under the row lock: a freeze
+ * already set keeps its reason and its start (another reason could be lifted by itself), and a spending limit is
+ * refused above the one in force.
+ */
+export function withBrake(flags: FanFlags, brake: FlagBrake): FanFlags | null {
+  if (
+    brake.flag === 'spendingLimitMinor' &&
+    flags.spendingLimitMinor !== undefined &&
+    brake.value > flags.spendingLimitMinor
+  )
+    throw new SpendingLimitRaised();
+  return brake.flag === 'spendingLimitMinor' ? withFlag(flags, brake) : withFlagIfUnset(flags, brake);
+}
+
 /**
  * His age taken back: no confirmation, and disputed so that his own statement no longer confirms it. Written even
  * when his age was not confirmed yet (a sign of a minor before any statement); a dispute keeps its first date.
@@ -61,6 +84,8 @@ export interface MinorSuspicion {
   readonly strong: boolean;
   /** A weak signal only (Charles 10/12/2026): Lyah neutral, the chatters free. Ignored with `strong`. */
   readonly weak?: boolean;
+  /** A weak signal's kind, said in words on the chatter's band; kept with a weak signal only. */
+  readonly sign?: AgeSignKind;
   readonly alert?: AgeAlert;
 }
 
@@ -118,6 +143,7 @@ export function withMinorSuspicion(flags: FanFlags, suspicion: MinorSuspicion, n
       by: suspicion.by,
       ...(suspicion.strong && { strong: true }),
       ...(weak && { weak: true }),
+      ...(weak && suspicion.sign !== undefined && { sign: suspicion.sign }),
       ...(suspicion.alert !== undefined && { alert: suspicion.alert }),
     },
   });

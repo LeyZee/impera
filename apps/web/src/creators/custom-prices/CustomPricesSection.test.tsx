@@ -88,10 +88,9 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     serve();
     renderSection();
     expect(await screen.findByText('Jamais enregistrée : remplis les prix, puis enregistre.')).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Prix sur mesure de Anna' })).toBeDefined();
     expect(within(row('Vidéo pour lui')).getByLabelText('Prix')).toHaveProperty('value', '');
     expect(within(row('Appel')).getByLabelText('Prix à la minute')).toBeDefined();
-    expect(screen.getByText(/^Aucun supplément pour l’instant/u)).toBeDefined();
+    expect(screen.getByText(/^Ajoute ce qui rend une demande plus chère/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   });
 
@@ -121,11 +120,11 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     serve();
     renderSection();
     await screen.findByText(/^Jamais enregistrée/u);
-    fireEvent.click(within(row('Visio sexuelle')).getByRole('switch'));
-    expect(within(row('Visio sexuelle')).getByText('Lyah décline sans lui demander.')).toBeDefined();
-    fireEvent.click(screen.getByRole('radio', { name: 'Visio sexuelle' }));
+    fireEvent.click(within(row('Cam sexuelle')).getByRole('switch'));
+    expect(within(row('Cam sexuelle')).getByText('Lyah décline sans lui demander.')).toBeDefined();
+    fireEvent.click(screen.getByRole('radio', { name: 'Cam sexuelle' }));
     expect(
-      screen.getByText('Elle ne le fait pas (Visio sexuelle) : Lyah déclinera sans lui demander.'),
+      screen.getByText('Elle ne le fait pas (Cam sexuelle) : Lyah déclinera sans lui demander.'),
     ).toBeDefined();
   });
 
@@ -143,7 +142,7 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
   it('adds a type of video already shot with its range, and saves it in the grid', async () => {
     const puts = serve();
     renderSection();
-    await screen.findByText(/^Aucun type pour l’instant/u);
+    await screen.findByText(/^Ajoute chaque type de vidéo/u);
     fireEvent.click(screen.getByRole('button', { name: /Ajouter un type de vidéo/u }));
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
     fireEvent.change(screen.getByLabelText('Type de vidéo'), { target: { value: 'Type A' } });

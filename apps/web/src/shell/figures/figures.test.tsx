@@ -257,6 +257,9 @@ describe('Meter with its objective, and Ring', () => {
     const mark = container.querySelector('.nv-meter__mark');
     expect(mark?.getAttribute('style')).toContain('--_m: 100%');
     expect(render(<Meter percent={40} />).container.querySelector('.nv-meter__mark')).toBeNull();
+    // One line per step on the same track.
+    const steps = render(<Meter percent={40} mark={[60, 100]} />).container;
+    expect(steps.querySelectorAll('.nv-meter__mark')).toHaveLength(2);
   });
 
   it('draws a ring to its share, says it to a screen reader, and draws no value at nothing', () => {

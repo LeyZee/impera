@@ -329,6 +329,22 @@ describe('the sales feed read by pay', () => {
     expect(await rowsOf('2026-11-05')).toEqual([['member', 'same_day', 1, 400]]);
   });
 
+  it('gives the refunds that arrived in the days, one by one, with their sale’s day and the parts taken back', async () => {
+    const arrived = await withAdmin(test.admin.db, (tx) =>
+      salesFeedTotals.refundsArrivedOf(tx, {
+        creatorId: CreatorIdSchema.parse(creator),
+        from: '2026-10-12',
+        to: '2026-10-20',
+      }),
+    );
+    expect(arrived.map((one) => [one.seller.kind, one.saleDay])).toEqual([
+      ['member', '2026-10-15'],
+      ['none', null],
+    ]);
+    for (const one of arrived)
+      expect(one.agencyMinor + one.creatorMinor).toBeLessThanOrEqual(one.grossInclVatMinor);
+  });
+
   it('reads nothing for no account', async () => {
     const lines = await withAdmin(test.admin.db, (tx) =>
       salesFeedReadsForPay.linesOfSalesBetween(tx, {

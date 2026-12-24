@@ -58,6 +58,13 @@ class MemoryOrders implements OrderStore {
     return Promise.resolve(this.open.get(who.fanId) ?? null);
   }
 
+  /** Each fan's paid cams, as the store reads them: with what stays people's. */
+  readonly paid = new Map<string, Awaited<ReturnType<NonNullable<OrderStore['paidCamsFor']>>>>();
+
+  paidCamsFor(_tx: unknown, who: { readonly fanId: string }) {
+    return Promise.resolve(this.paid.get(who.fanId) ?? []);
+  }
+
   record(_tx: unknown, record: OrderRecord): Promise<void> {
     if (this.records.some((one) => one.inboundMessageId === record.inboundMessageId))
       return Promise.resolve();
@@ -74,6 +81,7 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
   let creatorId: CreatorId;
   let platformAccountId: PlatformAccountId;
   let conversations: ConversationsModule;
+  let deps: ConversationsDeps;
   /** The same conversations, with her custom orders kept (ADR 0159). */
   let ordering: ConversationsModule;
   const orders = new MemoryOrders();
@@ -142,7 +150,7 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     await test.admin.db
       .insert(schema.platformAccounts)
       .values({ id: platformAccountId, creatorId, platform: 'reveal', handle: 'composer' });
-    conversations = createConversationsModule({
+    deps = {
       db: test.app.db,
       adminDb: test.service.db,
       fans: createFansModule({ db: test.app.db, adminDb: test.service.db }),
@@ -157,7 +165,8 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
       voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
       guard: PASS_GUARD,
       composer,
-    });
+    };
+    conversations = createConversationsModule(deps);
     ordering = createConversationsModule({
       db: test.app.db,
       adminDb: test.service.db,
@@ -818,6 +827,42 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     expect(await state(id)).toBe('pending');
   });
 
+  it('writes during the usual wait: gives up at once when he writes again, and holds the next answer until its end', async () => {
+    const id = await fanWrites('c-ahead', 'Salut');
+    const waits: number[] = [];
+    let seen: AbortSignal | undefined;
+    let onWait: () => Promise<void> = () => Promise.resolve();
+    const ahead = createConversationsModule({
+      ...deps,
+      composer: {
+        compose: (input) => {
+          seen = input.abandoned;
+          return waits.length === 0
+            ? new Promise(() => undefined)
+            : Promise.resolve({ kind: 'draft', bubbles: ['Coucou'], softViolations: [], costUsd: 0 });
+        },
+      },
+      answerAhead: async (ms) => {
+        waits.push(ms);
+        await onWait();
+      },
+    });
+    const job = { creatorId, conversationId: id, correlationId: 'test' };
+    onWait = async () => {
+      onWait = () => Promise.resolve();
+      await fanWrites('c-ahead', 'Tu es là ?');
+    };
+    await ahead.jobs.respond(job, NO_LOG);
+    expect(seen?.aborted).toBe(true);
+    expect(await drafts(id)).toHaveLength(0);
+    expect(await state(id)).toBe('pending');
+
+    const before = waits.length;
+    await ahead.jobs.respond(job, NO_LOG);
+    expect(waits.slice(before).reduce((sum, ms) => sum + ms, 0)).toBeGreaterThan(0);
+    expect(await drafts(id)).toHaveLength(1);
+  });
+
   it('stamps the draft with the persona active for her, the version Automatique is proved on (ADR 0022)', async () => {
     const personaVersionId = newId(PersonaVersionIdSchema);
     await test.admin.db.insert(schema.personaVersions).values({
@@ -882,6 +927,23 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     expect(composer.inputs.at(-1)).toMatchObject({ openCustomOrder: asked });
     // Nothing about his order on that turn: nothing kept.
     expect(orders.records).toHaveLength(1);
+  });
+
+  it('hands her the hour of a cam he paid, never his Instagram pseudo nor its kind (Charles 23/12)', async () => {
+    const id = await fanWrites('c-paid-cam', "C'est quand notre cam ?");
+    const startsAt = new Date('2027-01-07T20:30:00Z');
+    const endsAt = new Date('2027-01-07T20:45:00Z');
+    const [conversation] = await test.admin.db
+      .select({ fanId: schema.conversations.fanId })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, id));
+    orders.paid.set(conversation?.fanId ?? '', [
+      { startsAt, endsAt, camKind: 'dressed', instagram: 'pseudo_invente' },
+    ]);
+    composer.next = { kind: 'held', reason: 'no_reply', detail: [], costUsd: 0 };
+    await ordering.jobs.respond({ creatorId, conversationId: id, correlationId: 'test' }, NO_LOG);
+    expect(composer.inputs.at(-1)?.paidCams).toEqual([{ startsAt, endsAt, voiceOnly: false }]);
+    expect(JSON.stringify(composer.inputs.at(-1))).not.toContain('pseudo_invente');
   });
 
   it('without the store, reads no order and keeps nothing (ADR 0090 as before)', async () => {

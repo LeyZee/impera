@@ -23,6 +23,21 @@ export const CREATOR_ALERT_CODES = [
    * Charles 06/12/2026): « Reconnu seul », to undo when it was not that.
    */
   'custom_order_deposit',
+  /**
+   * A fan's order still waits for her answer past her « Temps pour répondre » (audit des workflows du 06/12, point 1):
+   * the agency is her net, it answers with her or for her. Never to a chatter.
+   */
+  'custom_order_unanswered',
+  /**
+   * A paid cam the agency takes back: paused, the fan did not come, or lost past her reports (`custom_order_held`).
+   * Never to a chatter: a person of the agency places another slot or decides of a refund.
+   */
+  'custom_order_held',
+  /**
+   * A made video will not be delivered in time: she said so, or its « Délai de livraison » is past
+   * (`custom_order_late`). Never to a chatter: a person of the agency sees it with her and tells the fan.
+   */
+  'custom_order_late',
   /** A script step's price on the platform is no longer the one decided (system alert `script_price`). */
   'script_price',
   /** The agent would open a script and none is playable for this fan (ADR 0150 § C). */
@@ -62,6 +77,9 @@ export const CREATOR_ALERT_FAMILY: Readonly<Record<CreatorAlertCode, CreatorAler
   sale: 'sales',
   offer_proposed: 'sales',
   custom_order_deposit: 'sales',
+  custom_order_unanswered: 'sales',
+  custom_order_held: 'sales',
+  custom_order_late: 'sales',
   script_price: 'sales',
   scripts_exhausted: 'conversation',
   her_alerts: 'conversation',
@@ -102,6 +120,9 @@ export const CREATOR_ALERT_DEFAULTS: Readonly<Record<CreatorAlertCode, CreatorAl
   sale: routing('deliver', 'muted', 'muted'),
   offer_proposed: routing('deliver', 'deliver', 'deliver'),
   custom_order_deposit: routing('deliver', 'muted', 'off'),
+  custom_order_unanswered: routing('deliver', 'deliver', 'off'),
+  custom_order_held: routing('deliver', 'deliver', 'off'),
+  custom_order_late: routing('deliver', 'deliver', 'off'),
   script_price: routing('deliver', 'deliver', 'off'),
   scripts_exhausted: routing('deliver', 'deliver', 'muted'),
   her_alerts: routing('deliver', 'muted', 'deliver'),
@@ -121,11 +142,15 @@ export function isCreatorAlertLocked(code: CreatorAlertCode): boolean {
 
 /**
  * Never to a chatter (ADR 0094 § 3): the steering alerts are for the owner and the managers. Their « chatteur en
- * shift » is closed on `off`, whatever is asked; the code decides, never a setting.
+ * shift » is closed on `off`, whatever is asked; the code decides, never a setting. So is a fan's order left without
+ * her answer: the agency answers with her, a chatter never decides an order (audit des workflows du 06/12, point 1).
  */
 export const CHATTER_CLOSED_CREATOR_ALERTS: readonly CreatorAlertCode[] = [
   'uncovered_account',
   'shift_not_taken',
+  'custom_order_unanswered',
+  'custom_order_held',
+  'custom_order_late',
 ];
 
 export function isClosedToChatters(code: CreatorAlertCode): boolean {

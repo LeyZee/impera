@@ -1,74 +1,42 @@
-import type {
-  CommissionPreset,
-  CreatorSummary,
-  TeamMember,
-  TeamPlatformRemoval,
-  TeamRole,
-} from '@impera/contracts';
-import { placeSegmentThumb } from '@impera/design-system';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type JSX, type KeyboardEvent } from 'react';
+import type { TeamMember, TeamPlatformRemoval } from '@impera/contracts';
+import { useState, type JSX } from 'react';
 
 import { AddMemberPanel } from './AddMemberPanel';
 import { MemberSheet } from './MemberSheet';
 import { TeamNav } from './TeamNav';
 import { useExtensionVersions, useMembers, usePlatformRemovals, usePresets } from './api';
 import {
-  creatorNames,
   extensionLineOf,
   invitationState,
   listMembers,
-  payReserved,
-  rateLine,
   removalPill,
-  TAB_LABELS,
+  ROLE_LABELS,
   type ExtensionLine,
 } from './model';
-import { Avatar, Notice, StatusPill } from './parts';
+import { Avatar, Notice, StatusWord } from './parts';
+import { useSoldThisMonth } from './sold';
 import './team.css';
 
 import { useCreators } from '@/creators/api';
-import { countryName } from '@/lib/country';
-import { TeamArt } from '@/shell/art/EmptyArt';
+import { euros } from '@/screens/dashboard/agency/view';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Failure } from '@/shell/states';
-
-const TABS: readonly TeamRole[] = ['chatter', 'manager'];
-
-/** Wide enough for the list and a member's sheet side by side with room to spare: the first member opens there. */
-const WIDE = '(min-width: 1280px)';
-
-function subscribeWide(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => undefined;
-  const query = window.matchMedia(WIDE);
-  // An old engine, or a stand-in, without the listener: read once, never followed.
-  if (typeof query.addEventListener !== 'function') return () => undefined;
-  query.addEventListener('change', onChange);
-  return () => {
-    query.removeEventListener('change', onChange);
-  };
-}
-
-const isWide = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches;
-
-/** Whether the screen is wide (1280 px and more), kept up to date as the window changes. */
-const useWide = (): boolean => useSyncExternalStore(subscribeWide, isWide, () => false);
+import { useBesideList } from '@/shell/useBesideList';
 
 /**
- * Équipe › Membres (EQ-01, ADR 0024): the agency's chatters and managers, a tab each, searched by name; a member
- * opens on the right with his creators, his rate, his first access and the internal notes. The owner adds a member
+ * Équipe › Membres (EQ-01, ADR 0024): the agency's chatters and managers in one list, searched by name, each with
+ * what he sold this month; a member opens on the right with his figures and everything about him. The owner adds a member
  * from here and shares his invitation link (EQ-10); an active manager reads the team.
  */
 export function MembersPage({
-  tab,
   selected,
   canManage,
   seesSetup = canManage,
   viewerId,
-  onTab,
   onSelect,
 }: {
-  tab: TeamRole;
   /** The member open on the right (`/equipe/membres?membre=<id>`), or null for the list alone. */
   selected: string | null;
   /** The owner adds members, makes their links and sees their rates; a manager reads. */
@@ -77,7 +45,6 @@ export function MembersPage({
   seesSetup?: boolean;
   /** The account reading: a manager's own record shows no notes, he never reads those about him. */
   viewerId: string;
-  onTab: (tab: TeamRole) => void;
   onSelect: (memberId: string | null) => void;
 }): JSX.Element {
   const members = useMembers();
@@ -94,16 +61,18 @@ export function MembersPage({
       : extensionLineOf(member.userId, extension.data.versions, extension.data.served);
   const removalsOf = (member: TeamMember): TeamPlatformRemoval[] =>
     member.status === 'left' ? [] : (removals.data ?? []).filter((removal) => removal.memberId === member.id);
+  // What each one sold this month, in the platforms' register: the Dashboard's own figure, never another count.
+  const sold = useSoldThisMonth();
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const all = members.data ?? [];
-  const lists = listMembers(all, tab, query);
+  const lists = listMembers(all, query);
   // A search that only finds members who left opens their fold, so the list and the fold do not contradict.
   const searching = query.trim() !== '';
   const onlyGone = searching && lists.current.length === 0 && lists.gone.length > 0;
   // Nothing chosen on a wide screen: the first member of the list opens rather than a column that says « nothing »
   // (recette visuelle 16/11, GES-21). The address stays the list's; closing that sheet leaves the column to its hint.
-  const wide = useWide();
+  const wide = useBesideList();
   const [dismissed, setDismissed] = useState(false);
   const first = selected === null && wide && !dismissed ? (lists.current[0] ?? null) : null;
   const open = all.find((member) => member.id === selected) ?? first;
@@ -127,8 +96,6 @@ export function MembersPage({
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/membres')}
-        // A sentence, as on the other tabs: who is active is counted in the capsule (GES-21).
-        lead="Qui travaille pour l’agence, à quel taux, sur quels comptes."
         tabs={<TeamNav />}
         {...(all.length === 0 || add === undefined ? {} : { actions: add })}
       />
@@ -148,66 +115,49 @@ export function MembersPage({
         </Panel>
       ) : all.length === 0 ? (
         canManage ? (
-          <Notice
-            art={<TeamArt />}
-            title="Ton équipe commence ici"
-            text="Ajoute un chatteur ou un manager : tu lui envoies ensuite son lien d’invitation, et il choisit son mot de passe."
-          >
+          <Notice icon={<Icon name="fans" size={20} />} title="Ajoute ton premier chatteur ou manager.">
             {add}
           </Notice>
         ) : (
           <Notice
-            art={<TeamArt />}
-            title="Personne dans l’équipe pour l’instant"
+            icon={<Icon name="fans" size={20} />}
+            title="Personne dans l’équipe pour l’instant."
             text="Les membres ajoutés par l’agence arrivent ici."
           />
         )
       ) : (
         <div className="tm-layout">
           <div className="tm-side">
-            <div className="tm-tools">
-              <label className="tm-search nv-glass nv-glass--thin">
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.5" />
-                  <path d="m10.5 10.5 3 3" />
-                </svg>
-                <span className="sr-only">Rechercher un membre</span>
+            <Panel className="tm-panel">
+              <label className="tm-search">
+                <Icon name="search" />
+                <span className="sr-only">Chercher un membre</span>
                 <input
                   type="search"
                   value={query}
-                  placeholder="Rechercher"
+                  placeholder="Chercher un membre"
                   onChange={(event) => {
                     setQuery(event.target.value);
                   }}
                 />
               </label>
-              <Tabs tab={tab} counts={lists.counts} onTab={onTab} />
-            </div>
-            <Panel className="tm-panel">
               {lists.current.length === 0 ? (
                 <p className="tm-none nv-swap">
                   {query.trim() === ''
-                    ? tab === 'manager'
-                      ? 'Aucun manager pour l’instant.'
-                      : 'Aucun chatteur pour l’instant.'
+                    ? 'Tout le monde est parti.'
                     : onlyGone
                       ? `Aucun membre actuel ne répond à « ${query.trim()} ». Parmi les partis, ci-dessous :`
                       : `Personne ne répond à « ${query.trim()} ».`}
                 </p>
               ) : (
-                <ul className="nv-list tm-list" aria-label={TAB_LABELS[tab]}>
+                <ul className="nv-list tm-list" aria-label="L’équipe">
                   {lists.current.map((member) => (
                     <Row
                       key={member.id}
                       member={member}
-                      presets={known}
-                      creators={names}
                       removals={removalsOf(member)}
+                      sold={sold === null ? null : (sold.get(member.id) ?? 0)}
                       extension={extensionOf(member)}
-                      rateHidden={payReserved(member, {
-                        isOwner: canManage,
-                        isSelf: member.userId === viewerId,
-                      })}
                       isOpen={member.id === open?.id}
                       onOpen={() => {
                         onSelect(member.id);
@@ -229,13 +179,8 @@ export function MembersPage({
                       <Row
                         key={member.id}
                         member={member}
-                        presets={known}
-                        creators={names}
                         removals={removalsOf(member)}
-                        rateHidden={payReserved(member, {
-                          isOwner: canManage,
-                          isSelf: member.userId === viewerId,
-                        })}
+                        sold={sold === null ? null : (sold.get(member.id) ?? 0)}
                         isOpen={member.id === selected}
                         onOpen={() => {
                           onSelect(member.id);
@@ -261,6 +206,8 @@ export function MembersPage({
               presets={known}
               creators={names}
               removals={removalsOf(open)}
+              extension={extensionOf(open)}
+              sold={sold === null ? null : (sold.get(open.id) ?? 0)}
               canManage={canManage}
               seesSetup={seesSetup}
               isSelf={open.userId === viewerId}
@@ -280,7 +227,6 @@ export function MembersPage({
           onClose={(created) => {
             setAdding(false);
             if (created !== null) {
-              onTab(created.teamRole);
               onSelect(created.id);
             }
           }}
@@ -292,27 +238,22 @@ export function MembersPage({
 
 function Row({
   member,
-  presets,
-  creators,
   removals,
   extension = null,
-  rateHidden,
+  sold,
   isOpen,
   onOpen,
 }: {
   member: TeamMember;
-  presets: readonly CommissionPreset[];
-  creators: readonly CreatorSummary[];
   /** His accounts removed from a platform while he is still here (ADR 0076 § 5). */
   removals: readonly TeamPlatformRemoval[];
   /** His extension's version, for the owner (Charles 06/12); null when not read or never said. */
   extension?: ExtensionLine | null;
-  /** Another manager's rate, for a manager: the owner's alone, left out of the line (`payReserved`). */
-  rateHidden: boolean;
+  /** His sales of the month, in euro cents; null when they cannot be read. */
+  sold: number | null;
   isOpen: boolean;
   onOpen: () => void;
 }): JSX.Element {
-  const theirs = creatorNames(member, creators);
   // Still to choose a password: one pill, « Invité » or « Lien expiré », in place of the status (EQ-05, EQ-06). A reset
   // link out for one who has a password is not an invitation (the summary says the same).
   const access = member.invitationPending ? invitationState(member, new Date()).kind : null;
@@ -321,9 +262,7 @@ function Row({
       <span className="tm-invited tm-invited--expired">Lien expiré</span>
     ) : access !== null ? (
       <span className="tm-invited">Invitation envoyée</span>
-    ) : member.status === 'active' ? null : (
-      <StatusPill member={member} />
-    );
+    ) : null;
   const outdated = extension?.outdated === true;
   const pills =
     removals.length === 0 && status === null && !outdated ? null : (
@@ -353,86 +292,21 @@ function Row({
         <Avatar member={member} />
         <span className="nv-convo__main">
           <span className="nv-convo__name tm-name">{member.displayName}</span>
-          {/* « Actif » is the rule, not news: a pill only for what is not (EQ-05), under his name, so that the line
-              of his creators keeps the row's width (recette visuelle 16/11, GES-21). */}
+          {/* « Actif » is the rule, not news: a pill only for what is not (EQ-05), under his name, so that
+              the row keeps its width (recette visuelle 16/11, GES-21). */}
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
-          {/* The country in words: a flag is an emoji, read « FR » on some systems (GES-21). */}
-          {/* His version keeps its place whole (Design 10/12): on a phone the facts before it give way first. */}
-          <span className="nv-convo__preview tm-row__preview">
-            <span className="tm-row__facts">
-              {countryName(member.country)}
-              {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
-              {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
-            </span>
-            {extension === null ? null : (
-              <span className="tm-row__version">{` · Extension\u00a0${extension.version}`}</span>
+          <span className="nv-convo__preview">
+            {ROLE_LABELS[member.teamRole]}
+            {access !== null || member.status === 'active' ? null : (
+              <>
+                {' · '}
+                <StatusWord member={member} />
+              </>
             )}
           </span>
         </span>
+        {sold === null || sold === 0 ? null : <span className="tm-row__sold nv-num">{euros(sold)}</span>}
       </button>
     </li>
-  );
-}
-
-const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-
-/** Chatteurs | Managers: a segmented control whose thumb slides; the arrow keys move it. */
-function Tabs({
-  tab,
-  counts,
-  onTab,
-}: {
-  tab: TeamRole;
-  counts: Readonly<Record<TeamRole, number>>;
-  onTab: (tab: TeamRole) => void;
-}): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
-  const thumb = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-  const index = TABS.indexOf(tab);
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    placeSegmentThumb(element, index, TABS.length, placed.current ? (thumb.current ?? undefined) : undefined);
-    placed.current = true;
-  }, [index]);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const step = STEPS[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const next = TABS[(index + step + TABS.length) % TABS.length] ?? tab;
-    ref.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
-    onTab(next);
-  };
-
-  return (
-    <div
-      className="nv-seg nv-glass nv-glass--thin tm-seg"
-      role="radiogroup"
-      aria-label="Rôle"
-      ref={ref}
-      onKeyDown={onKeyDown}
-    >
-      <span className="nv-seg__thumb nv-glass nv-glass--thin" ref={thumb} aria-hidden="true" />
-      {TABS.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          data-tab={option}
-          className="nv-seg__opt"
-          aria-checked={option === tab}
-          tabIndex={option === tab ? 0 : -1}
-          onClick={() => {
-            onTab(option);
-          }}
-        >
-          {TAB_LABELS[option]}
-          <span className="tm-count">{counts[option]}</span>
-        </button>
-      ))}
-    </div>
   );
 }

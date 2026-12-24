@@ -5,6 +5,8 @@ packages:
 
 # Security fixes for transitive dev dependencies (security.md §5). Remove an entry once the parent ships the fix.
 overrides:
+  # WXT uses linkedom through css-select and htmlparser2. Remove once both require domutils >=4.1.0.
+  domutils: 4.1.0
   # eslint-plugin-boundaries pins handlebars 4.7.9 (GHSA-8r5x-fm3f-whwj, GHSA-p8wg-vrv2-v86f, ...). 4.7.10 is a patch release.
   handlebars: 4.7.10
   # Fastify's validator takes fast-uri 3 and 4 (GHSA-333x-w4r6-6crp and its siblings); both fixes are of 19/10/2026,
@@ -48,6 +50,8 @@ overrides:
   # asks postcss ^8.5.32, whose 8.5.35 is of 11/12/2026; 8.5.34 (27/11) has passed it. Remove on 25/12/2026, once
   # 8.5.35 is 14 days old.
   postcss: 8.5.34
+  # Pin the patched version of parse5 for jsdom until the parent requires at least 8.1.1.
+  'parse5@8': 8.1.1
 
 auditConfig:
   ignoreGhsas:

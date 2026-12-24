@@ -1,8 +1,10 @@
-/* Lyah › Aperçu (maquette « moniteur de Lyah », validée le 06/12). Nuit pro: plates, no bar on a side, 4-pt. */
+/* Lyah › Aperçu as « Le canal » draws it (maquette validée le 22/12): her sales are the one light, all else is flat. */
+/* As tall as what it says, never the page: its picture keeps its own height. */
 .lyo {
+  align-self: start;
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-3);
+  gap: var(--nv-card-gap);
 }
 .lyo-quiet {
   margin: 0;
@@ -10,91 +12,124 @@
   font-size: var(--nv-text-footnote);
 }
 
-/* Her face, the verdict, who answers, the period. */
-.lyo-verdict {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  gap: var(--nv-space-3);
-}
-.lyo-verdict__face {
-  width: 64px;
-  height: 64px;
-}
-.lyo-verdict__body {
+/* What she sold, in ink over her light; the period and the facts at its right. */
+.lyo-sold {
   display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nv-space-6);
 }
-.lyo-verdict__headline {
+.lyo-sold__title {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  margin: 0;
-  text-wrap: pretty;
-}
-.lyo-verdict__figs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px var(--nv-space-4);
+  gap: var(--nv-space-3);
   margin: 0;
 }
-.lyo-verdict__figs dt {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
+.lyo-sold__what {
+  font-size: var(--nv-text-callout);
+  font-weight: 400;
 }
-.lyo-verdict__figs dd {
-  margin: 0;
+.lyo-sold__value {
+  font-size: var(--quay-figure);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--nv-ink);
+}
+.lyo-sold__facts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--nv-space-2);
+  text-align: right;
+}
+.lyo-sold__facts p {
+  margin: 0;
+}
+.lyo-sold__facts b {
+  font-weight: 600;
+  color: var(--nv-ink);
 }
 .lyo-period {
   min-width: 260px;
+  margin-bottom: var(--nv-space-2);
 }
 
-.lyo-who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  font-size: var(--nv-text-footnote);
+/* What she waits for: the thing, then its gesture. */
+.lyo-lacks {
+  padding: var(--nv-space-5) var(--nv-plate-pad) var(--nv-space-2);
 }
-.lyo-who__title {
-  color: var(--nv-ink-muted);
+/* Over the curve, nothing shows through it. */
+.quay__beside > .lyo-lacks {
+  background: var(--nv-surface-raised);
 }
-.lyo-who__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+.lyo-lacks > h2 {
+  margin: 0 0 var(--nv-space-4);
+  text-wrap: balance;
+}
+.lyo-lacks__list,
+.lyo-why {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.lyo-who__item {
-  display: inline-flex;
-  gap: 8px;
+.lyo-lacks__line,
+.lyo-why__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
 }
-.lyo-who__label {
+.lyo-lacks__line {
+  padding: var(--nv-space-3) 0;
+  font-weight: 500;
+}
+.lyo-lacks__act {
+  flex: none;
+  min-width: 112px;
+}
+.lyo-why__line {
+  min-height: 48px;
+}
+.lyo-why__line:first-child {
+  border-top: 0;
+}
+.lyo-why__line .nv-num {
   color: var(--nv-ink-muted);
 }
-.lyo-who__item[data-who='lyah'] .lyo-who__label,
-.lyo-who__item[data-who='lyah_proposes'] .lyo-who__label {
-  color: var(--nv-agent);
+
+/* Who answers: four figures; nobody, in red, is the one to act on. */
+.lyo-who {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-space-4);
+  margin: 0;
 }
-/* Nobody is the one to act on: amber, the warning, never the urgencies' red. */
-.lyo-who__item[data-who='nobody'] {
-  color: var(--nv-warning);
+.lyo-who dt {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
 }
-.lyo-who__item[data-who='nobody'] .lyo-who__label {
-  color: inherit;
+.lyo-who dd {
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+}
+.lyo-who [data-who='nobody'][data-some='yes'] dd {
+  color: var(--nv-danger);
+}
+.lyo-who__act {
+  align-self: flex-start;
 }
 
-/* Five lights in a row on a computer, two by two on a phone. */
+/* Five lights in a row on a computer; one plate of five lines on a phone. */
 .lyo-lights {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -102,13 +137,13 @@
 .lyo-light {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 112px;
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
 }
 .lyo-light__label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--nv-space-2);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
@@ -119,22 +154,12 @@
   color: var(--nv-ink-faint);
   font-weight: 400;
 }
-.lyo-light > .nv-spark {
-  margin-top: auto;
-}
 
 .lyo-card {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-2);
   min-width: 0;
-}
-.lyo-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px var(--nv-space-3);
 }
 .lyo-legend {
   margin: 0;
@@ -278,23 +303,7 @@
   color: var(--nv-danger);
 }
 
-/* The technical health folds (nv-disclosure): a sentence when closed, the hours when open. */
-.lyo-health__body {
-  padding: 0 var(--nv-plate-pad) var(--nv-plate-pad);
-}
-.lyo-chev {
-  width: 12px;
-  height: 12px;
-}
-
 @media (max-width: 960px) {
-  .lyo-lights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* Five lights two by two: the fifth takes the row, never an orphan. */
-  .lyo-light:last-child {
-    grid-column: 1 / -1;
-  }
   .lyo-pair {
     grid-template-columns: 1fr;
   }
@@ -317,36 +326,62 @@
   }
 }
 @media (max-width: 560px) {
-  /* The health sentence stands for the folded figures: under its title and whole, never cut (as ps-fold). */
-  .lyo-health > summary {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .lyo-health > summary > .nv-disclosure__title {
-    margin-right: auto;
-  }
-  .lyo-health > summary > .nv-disclosure__sum {
-    order: 1;
-    flex: 1 1 100%;
-    text-align: left;
-    white-space: normal;
-  }
-  .lyo-verdict {
-    grid-template-columns: auto 1fr;
-  }
-  .lyo-verdict__face {
-    width: 44px;
-    height: 44px;
-  }
-  .lyo-period {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
   .lyo-bar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .lyo-bar > .nv-meter {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+}
+
+/* Her cuts by guard (ADR 0193 § 2): the judged share under the guard's name, the way to judge them in À relire. */
+.lyo-bar__note {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+
+@media (min-width: 721px) {
+  .lyo-light {
+    border: 1px solid var(--nv-plate-edge);
+    border-radius: var(--nv-radius-card);
+    background: var(--nv-plate);
+  }
+}
+@media (max-width: 720px) {
+  .lyo-sold {
+    flex-direction: column;
+    gap: var(--nv-space-1);
+  }
+  .lyo-sold__facts {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .lyo-lights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: var(--nv-space-1) var(--nv-plate-pad);
+    border: 1px solid var(--nv-plate-edge);
+    border-radius: var(--nv-radius-card);
+    background: var(--nv-plate);
+  }
+  .lyo-light {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0;
+  }
+  .lyo-light + .lyo-light {
+    border-top: 1px solid var(--nv-hairline);
+  }
+  .lyo-who {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lyo-lacks__act {
+    min-height: 44px;
   }
 }

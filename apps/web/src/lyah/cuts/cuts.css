@@ -1,0 +1,113 @@
+/* Lyah › À relire, « Ses coupures » (ADR 0193 § 2), and the counts by guard of Aperçu. */
+.lc-cuts {
+  padding: var(--nv-space-4) var(--nv-plate-pad) var(--nv-space-2);
+}
+.lc-cuts__head {
+  display: grid;
+  gap: var(--nv-space-1);
+  padding-bottom: var(--nv-space-2);
+}
+.lc-cuts__title {
+  margin: 0;
+}
+.lc-cuts__lead {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.lc-group {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.lc-group b {
+  min-width: 24px;
+  color: var(--nv-ink);
+  text-align: right;
+}
+.lc-group__meter {
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-tile-fill);
+}
+.lc-group__meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nv-mean-lyah);
+}
+@media (max-width: 640px) {
+  .lc-group__meter {
+    display: none;
+  }
+}
+.lc-cuts__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lc-cut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  padding-block: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+}
+.lc-cut:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.lc-cut__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+}
+.lc-cut__kind {
+  font-weight: 600;
+}
+.lc-cut__when {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+}
+/* The conversation sits apart from the date, at the end of the verdicts: on the phone, its target is a thumb's. */
+.lc-cut__verdict > .lc-cut__open {
+  margin-inline-start: auto;
+}
+@media (max-width: 560px) {
+  .lc-cut__head {
+    flex-direction: column;
+    gap: var(--nv-space-1);
+  }
+  /* Alone on its line: its words on the card's left edge, not its padding's (Design, 18/12, as .ap-card__go). */
+  .lc-cut__verdict > .lc-cut__open {
+    min-height: 44px;
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}
+.lc-cut__codes {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lc-cut__fan {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lc-cut__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.lc-cut__error {
+  color: var(--nv-danger);
+  font-size: var(--nv-text-footnote);
+}

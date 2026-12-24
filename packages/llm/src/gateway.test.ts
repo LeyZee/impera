@@ -349,7 +349,7 @@ describe('LlmGateway', () => {
 
     await gateway.voice(INPUT);
 
-    expect(xai.doGenerateCalls[0]?.providerOptions).toEqual({ xai: { reasoningEffort: 'low' } });
+    expect(xai.doGenerateCalls[0]?.providerOptions).toMatchObject({ xai: { reasoningEffort: 'low' } });
     expect(mistral.doGenerateCalls[0]?.providerOptions).toBeUndefined();
   });
 
@@ -517,6 +517,24 @@ describe('LlmGateway', () => {
     // The voice's fallback writes at 0.9: no top_p of ours.
     expect(mistral.doGenerateCalls[1]?.topP).toBeUndefined();
     expect(xai.doGenerateCalls[0]?.topP).toBeUndefined();
+  });
+
+  it('sends no temperature to a model that sets its own', async () => {
+    const mistral = scripted([{ text: BUBBLES }]);
+    const { roles } = DEFAULT_LLM_CONFIG;
+    const gateway = createLlmGateway({
+      config: {
+        ...DEFAULT_LLM_CONFIG,
+        roles: { ...roles, voice: { ...roles.voice, provider: 'mistral', model: 'mistral-5-flash' } },
+      },
+      credentials: ALL_KEYS,
+      resolveModel: () => mistral,
+      log: createInMemoryCallLog(),
+    });
+
+    expect((await gateway.voice(INPUT)).ok).toBe(true);
+    expect(mistral.doGenerateCalls[0]?.temperature).toBeUndefined();
+    expect(mistral.doGenerateCalls[0]?.topP).toBeUndefined();
   });
 
   const SAFE = [{ criterion: 'safety', score: 1, reason: 'Rien à signaler.' }];
@@ -1716,6 +1734,40 @@ describe('a slow request asked again in parallel (hedge)', () => {
     expect(voice.hedgeAfterMs).toBe(22_000);
     expect(sense.hedgeAfterMs).toBeUndefined();
     expect(judge.hedgeAfterMs).toBeUndefined();
+  });
+
+  it('leaves Grok a minute on brain and voice before the fallback writes (production, 23/12)', () => {
+    const { brain, voice } = DEFAULT_LLM_CONFIG.roles;
+    expect(brain.timeoutMs).toBe(60_000);
+    expect(voice.timeoutMs).toBe(60_000);
+  });
+
+  it('sends the prompt to one xAI cache, and the hedged request to another, with no name in the key', async () => {
+    const xai = held();
+    const { gateway } = setup({ xai: xai.model }, ALL_KEYS, undefined, {}, [], () => Promise.resolve());
+    const pending = gateway.voice(INPUT);
+    await flush();
+    xai.release(0, { text: BUBBLES });
+    xai.release(1, { text: BUBBLES });
+    await pending;
+
+    const keys = xai.model.doGenerateCalls.map((asked) => asked.providerOptions?.['xai']?.['promptCacheKey']);
+    expect(keys).toEqual([
+      expect.stringMatching(/^voice-[0-9a-f]{16}-main$/),
+      expect.stringMatching(/^voice-[0-9a-f]{16}-hedge$/),
+    ]);
+  });
+
+  it('says how long the caller waited, not only the request that won', async () => {
+    const xai = held();
+    const { gateway, log } = setup({ xai: xai.model }, ALL_KEYS, undefined, {}, [], () => Promise.resolve());
+    const pending = gateway.voice(INPUT);
+    await flush();
+    xai.release(1, { text: BUBBLES });
+    const result = await pending;
+
+    const winner = log.since(new Date(0))[0]?.latencyMs ?? 0;
+    expect(result.ok && result.value.meta.latencyMs).toBeGreaterThan(winner);
   });
 
   it('asks nothing more when the first request answers before the hedge', async () => {

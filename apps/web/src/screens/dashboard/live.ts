@@ -24,7 +24,7 @@ import { cityOf, clockAt, lengthOf, readerZone, withFirstOfMonth } from '@/sched
 /** What a handoff or a waiting draft is called on the screen, in the trade's words. */
 const KIND_LABEL: Readonly<Record<DashboardTodo['kind'], string>> = {
   ...CAUSE_LABELS,
-  awaiting_approval: 'À valider dans Suivi',
+  awaiting_approval: 'À valider',
   send_failed: 'Envoi échoué',
   unanswered: 'Sans réponse',
   fragile_proposed: 'Le marquer fragile ?',
@@ -191,8 +191,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       // Réglages is the owner's alone: anyone else of the team reads who sets the key, as the hero says it.
       sub: voice.keyMissing
         ? reader === 'owner'
-          ? 'à poser dans Réglages › Modèles IA'
-          : 'posée par le propriétaire dans Réglages › Modèles IA'
+          ? 'à poser dans Réglages › Modèles et budget'
+          : 'posée par le propriétaire dans Réglages › Modèles et budget'
         : voice.medianWriteMs === null
           ? 'temps pour écrire pas encore mesuré'
           : `écrit en ${(voice.medianWriteMs / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s`,
@@ -200,8 +200,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
         ...(voice.keyMissing
           ? [
               reader === 'owner'
-                ? (['À poser dans', 'Réglages › Modèles IA'] as const)
-                : (['Posée par', 'le propriétaire, dans Réglages › Modèles IA'] as const),
+                ? (['À poser dans', 'Réglages › Modèles et budget'] as const)
+                : (['Posée par', 'le propriétaire, dans Réglages › Modèles et budget'] as const),
             ]
           : []),
         [
@@ -400,11 +400,11 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       tone: 'warn',
       stalled: true,
       headline: 'L’IA qui écrit **attend sa clé**',
-      lead: 'Pose-la dans Réglages › Modèles IA. D’ici là, les conversations restent aux chatteurs dans Reveal.',
+      lead: 'Pose-la dans Réglages › Modèles et budget. D’ici là, les chatteurs répondent dans Reveal.',
       action: 'Poser la clé',
       actionTo: '/reglages/modeles-ia',
       leadWithoutAction:
-        'Le propriétaire la pose dans Réglages › Modèles IA. D’ici là, les conversations restent aux chatteurs dans Reveal.',
+        'Le propriétaire la pose dans Réglages. D’ici là, les chatteurs répondent dans Reveal.',
       foldTitle: 'Une étape reste à faire',
     };
   }

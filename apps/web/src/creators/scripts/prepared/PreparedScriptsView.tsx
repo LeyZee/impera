@@ -10,7 +10,7 @@ import { vaultAccounts } from './media';
 import { useEditorMedia } from './useEditorMedia';
 import './prepared.css';
 
-import { ScriptArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
 
 /**
@@ -72,10 +72,22 @@ export function PreparedScriptsView({
     }
     if (scripts.data.length === 0)
       return (
-        <Empty plate art={<ScriptArt />} title="Pas encore de script">
-          Écris le premier à partir des médias décrits de son coffre : étapes, branches, prix. Il se recopie
-          ensuite à la main dans Reveal.
-        </Empty>
+        <Empty
+          plate
+          icon={<Icon name="document" size={20} />}
+          title="Pas encore de script."
+          action={
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon"
+              onClick={() => {
+                setCreating(true);
+              }}
+            >
+              Écrire le premier
+            </button>
+          }
+        />
       );
     return <PreparedList scripts={scripts.data} onOpen={setEditing} />;
   };
@@ -86,15 +98,19 @@ export function PreparedScriptsView({
         <>
           <div className="se-filters">
             <h2 className="nv-h2">Ses scripts</h2>
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon"
-              onClick={() => {
-                setCreating(true);
-              }}
-            >
-              ＋ Nouveau script
-            </button>
+            {/* An empty list carries the gesture itself: one button to begin, never two. */}
+            {scripts.data?.length === 0 ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  setCreating(true);
+                }}
+              >
+                <Icon name="add" />
+                Nouveau script
+              </button>
+            )}
           </div>
           {list()}
         </>

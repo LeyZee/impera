@@ -623,7 +623,7 @@ function LogoStep({
       />
       {refused === null ? null : (
         <p className="tm-warn nv-swap" role="alert">
-          « {refused.name} » n’est pas gardé. {refusalText(refused.refusal)}
+          «&nbsp;{refused.name}&nbsp;» n’est pas gardé. {refusalText(refused.refusal)}
         </p>
       )}
       <div className="bf-logo-actions">

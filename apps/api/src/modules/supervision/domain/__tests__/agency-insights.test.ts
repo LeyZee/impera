@@ -1,5 +1,6 @@
 import {
   AgencyInsightsSchema,
+  agencyTransferVat,
   CreatorIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -11,7 +12,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   agencyInsights,
-  agencyTransferVat,
   agencyRange,
   agencySpan,
   objectivesOf,
@@ -68,7 +68,7 @@ function creator(
     totals: { from: RANGE.previousFrom, to: RANGE.to, rows: [...rows], refundsWithoutSale: 0 },
     hours: [],
     fans: [],
-    refunds: [],
+    refundsArrived: [],
     refundsWithoutSale: 0,
     objectiveMinor: null,
     registerSince: null,
@@ -658,62 +658,49 @@ describe('subscribersOf (ADR 0081)', () => {
   });
 });
 
-describe('the refunds one by one (ADR 0092 § 4)', () => {
-  const refund = (patch: Partial<AgencyCreatorRead['refunds'][number]> = {}) => ({
+describe('the refunds that arrived in the period (ADR 0092, 22/12/2026)', () => {
+  const arrived = (patch: Partial<AgencyCreatorRead['refundsArrived'][number]> = {}) => ({
     saleType: 'ppv' as const,
     currency: 'EUR' as const,
     grossInclVatMinor: 1200,
+    agencyMinor: 300,
+    creatorMinor: 500,
     refundedAt: new Date('2026-11-06T10:00:00Z'),
-    saleOccurredAt: new Date('2026-11-04T09:00:00Z'),
+    saleDay: '2026-10-02',
     seller: theo,
     ...patch,
   });
 
-  it('lists every creator’s refunds, the latest first, the seller named and the whole days since the sale', () => {
+  it('gives every creator’s, the latest first, with the parts taken back and the sale’s day', () => {
     const read = insights([
-      creator(LINA, 'Lina Test', [], {
-        refunds: [
-          refund(),
-          refund({ saleType: 'subscription', refundedAt: new Date('2026-11-04T09:30:00Z') }),
-        ],
-      }),
+      creator(LINA, 'Lina Test', [], { refundsArrived: [arrived()] }),
       creator(MAYA, 'Maya Démo', [], {
-        refunds: [
-          refund({
-            seller: { kind: 'agent' },
-            refundedAt: new Date('2026-11-05T12:00:00Z'),
-            saleOccurredAt: null,
-          }),
-        ],
+        refundsArrived: [arrived({ refundedAt: new Date('2026-11-06T12:00:00Z'), saleDay: null })],
       }),
     ]);
-    expect(read.refundList).toEqual([
+    expect(read.refundsArrived).toEqual([
+      expect.objectContaining({ creatorId: MAYA, saleDay: null }),
       {
         refundedAt: '2026-11-06T10:00:00.000Z',
         creatorId: LINA,
         kind: 'ppv',
         amountMinor: 1200,
+        agencyMinor: 300,
+        creatorMinor: 500,
         seller: { kind: 'member', memberId: THEO, name: 'Théo' },
-        delayDays: 2,
+        saleDay: '2026-10-02',
       },
-      {
-        refundedAt: '2026-11-05T12:00:00.000Z',
-        creatorId: MAYA,
-        kind: 'ppv',
-        amountMinor: 1200,
-        seller: { kind: 'agent' },
-        delayDays: null,
-      },
-      expect.objectContaining({ creatorId: LINA, kind: 'subscriptions', delayDays: 0 }),
     ]);
+    // In no figure of the period.
+    expect(read.totals.current.refunds).toBe(0);
   });
 
-  it('converts a dollar refund at the rate, and says none without one', () => {
-    const lines = [
-      creator(LINA, 'Lina Test', [], { refunds: [refund({ currency: 'USD', grossInclVatMinor: 1000 })] }),
-    ];
-    expect(insights(lines).refundList[0]?.amountMinor).toBeNull();
-    expect(insights(lines, { day: '2026-11-01', rateMicros: 900_000 }).refundList[0]?.amountMinor).toBe(900);
+  it('converts a dollar refund and its parts at the rate, and says none without one', () => {
+    const lines = [creator(LINA, 'Lina Test', [], { refundsArrived: [arrived({ currency: 'USD' })] })];
+    const amounts = (read: ReturnType<typeof insights>) =>
+      read.refundsArrived.map((one) => [one.amountMinor, one.agencyMinor, one.creatorMinor]);
+    expect(amounts(insights(lines))).toEqual([[null, null, null]]);
+    expect(amounts(insights(lines, { day: '2026-11-01', rateMicros: 900_000 }))).toEqual([[1080, 270, 450]]);
   });
 });
 

@@ -10,21 +10,21 @@ La nuit chaude, le néon rouge comme seule lumière, Geist pour l'interface, Pla
 
 ## Ce qui change
 
-Le verre et les capsules quittent le contenu et les contrôles de page. Une carte est une surface plate avec un filet d'un pixel ; un contrôle (segment, sélecteur, bouton) est plat, rayon 6 px. Le verre reste pour ce qui flotte au-dessus de la page : menus, fenêtres, info-bulles.
+Le verre et les capsules quittent le contenu et les contrôles de page. Une carte est une surface plate avec un filet d'un pixel ; un contrôle (segment, sélecteur, bouton) est plat, rayon 6 px. Le verre reste pour ce qui flotte au-dessus de la page : menus, fenêtres, info-bulles, et au téléphone la barre d'onglets et la barre d'enregistrement. Au PC, une barre qui flotte dans la page (enregistrement d'une fiche) est une plaque opaque, surface relevée, rayon de carte.
 
 ## Une règle par problème
 
 ### Texte : 7 tailles, 3 graisses
 
-| Rôle | Jeton | Taille | Graisse |
-|---|---|---|---|
-| Chiffre héros | `--nv-text-metric` | 32 px (22 sur téléphone) | 600 |
-| Titre de page | `--nv-text-title-1` | 28 px (22 sur téléphone) | 600 |
-| Titre de section | `--nv-text-title-2` | 20 px | 600 |
-| Titre de carte | `--nv-text-headline` | 16 px | 600 |
-| Texte (défaut) | `--nv-text-body` | 14 px | 400, 500 pour l'accent |
-| Secondaire | `--nv-text-footnote` | 13 px | 400 |
-| Légende | `--nv-text-caption` | 12 px | 500 |
+| Rôle             | Jeton                | Taille                   | Graisse                |
+| ---------------- | -------------------- | ------------------------ | ---------------------- |
+| Chiffre héros    | `--nv-text-metric`   | 32 px (22 sur téléphone) | 600                    |
+| Titre de page    | `--nv-text-title-1`  | 28 px (22 sur téléphone) | 600                    |
+| Titre de section | `--nv-text-title-2`  | 20 px                    | 600                    |
+| Titre de carte   | `--nv-text-headline` | 16 px                    | 600                    |
+| Texte (défaut)   | `--nv-text-body`     | 14 px                    | 400, 500 pour l'accent |
+| Secondaire       | `--nv-text-footnote` | 13 px                    | 400                    |
+| Légende          | `--nv-text-caption`  | 12 px                    | 500                    |
 
 Graisses : 400, 500, 600 seulement. `large-title`, `callout` et `hero` disparaissent des écrans au fil des lots.
 
@@ -32,13 +32,13 @@ Graisses : 400, 500, 600 seulement. `large-title`, `callout` et `hero` disparais
 
 Grille de 4 : 4, 8, 12, 16, 24, 32, 48 (`--nv-space-1` à `-12`, sans `-5` ni `-10` dans les écrans). Rythme fixe :
 
-| Où | PC | Téléphone |
-|---|---|---|
-| Marge de page | 32 | 16 |
-| Intérieur de carte | 20 | 16 |
-| Entre deux cartes | 16 | 12 |
-| Entre deux bandes de page | 32 | 24 |
-| Entre un titre de carte et son contenu | 16 | 12 |
+| Où                                     | PC  | Téléphone |
+| -------------------------------------- | --- | --------- |
+| Marge de page                          | 32  | 16        |
+| Intérieur de carte                     | 20  | 16        |
+| Entre deux cartes                      | 16  | 12        |
+| Entre deux bandes de page              | 32  | 24        |
+| Entre un titre de carte et son contenu | 16  | 12        |
 
 ### Rayons et surfaces
 
@@ -48,11 +48,11 @@ Rayons : 6 px pour un contrôle, 10 px pour une carte, rond seulement pour un av
 
 Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule : 640, 1 024, 1 440. Chaque écran prend l'une de trois trames :
 
-| Trame | Nom dans le code | Forme | Écrans |
-|---|---|---|---|
-| Vue d'ensemble | `overview` | en-tête ; rangée de 4 tuiles de chiffres (2 × 2 sur téléphone) ; cartes 8 + 4 puis 4 + 4 + 4 | Dashboard, Aujourd'hui (chatteur, créatrice), Ventes de la créatrice, Commissions |
-| Liste | `list` | en-tête ; barre de filtres ; tableau sur toute la largeur ; le détail s'ouvre à droite (4 colonnes) ou en page | À répondre, Fans, Équipe › Membres et Rapports, Paie › Relevés, Alertes, Trafic, Créatrices |
-| Fiche | `sheet` | fil d'Ariane ; en-tête avec statut et actions ; onglets soulignés ; contenu 8 + 4 | fiche créatrice, fiche membre, Réglages, Moi |
+| Trame          | Nom dans le code | Forme                                                                                                          | Écrans                                                                                      |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Vue d'ensemble | `overview`       | en-tête ; rangée de 4 tuiles de chiffres (2 × 2 sur téléphone) ; cartes 8 + 4 puis 4 + 4 + 4                   | Dashboard, Aujourd'hui (chatteur, créatrice), Ventes de la créatrice, Commissions           |
+| Liste          | `list`           | en-tête ; barre de filtres ; tableau sur toute la largeur ; le détail s'ouvre à droite (4 colonnes) ou en page | À répondre, Fans, Équipe › Membres et Rapports, Paie › Relevés, Alertes, Trafic, Créatrices |
+| Fiche          | `sheet`          | fil d'Ariane ; en-tête avec statut et actions ; onglets soulignés ; contenu 8 + 4                              | fiche créatrice, fiche membre, Réglages, Moi                                                |
 
 Un écran sans tableau ni chiffres (formulaire, réglage) est une fiche dont la colonne de 4 porte l'aide ou le résumé. Aucun écran ne laisse une colonne vide à droite : un contenu étroit se centre dans sa carte, il ne laisse pas la moitié de la page vide.
 
@@ -74,7 +74,7 @@ Il n'apparaît que là où il filtre l'écran (Dashboard, Créatrices, Suivi ›
 
 ### Coque
 
-Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, une barre plate et opaque au pied de l'écran, un filet au-dessus. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
+Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, flou épais et voile dense pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
 
 ### Barre d'éditeur
 
@@ -86,17 +86,67 @@ Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Ja
 
 ### Couleur
 
-| Sens | Jeton | Quand |
-|---|---|---|
-| Urgent | `--nv-danger` | argent ou sécurité en jeu, à faire maintenant |
-| À faire | `--nv-warning` | à traiter aujourd'hui, au-delà du délai réglé dans le CRM |
-| Ça va | `--nv-success` (vert) | réussi, en poste, en hausse, interrupteur allumé |
-| Info | `--nv-ink-faint` | tout le reste |
-| Action | `--nv-neon` | icône de la section active, et au plus une action principale par écran |
+| Sens    | Jeton                 | Quand                                                                                                                             |
+| ------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Urgent  | `--nv-danger`         | argent ou sécurité en jeu, à faire maintenant                                                                                     |
+| À faire | `--nv-warning`        | à traiter aujourd'hui, au-delà du délai réglé dans le CRM                                                                         |
+| Ça va   | `--nv-success` (vert) | réussi, en poste, en hausse, interrupteur allumé                                                                                  |
+| Info    | `--nv-ink-faint`      | tout le reste                                                                                                                     |
+| Action  | `--nv-neon`           | icône de la section active, et au plus une action principale par écran ; une seule donnée, la courbe du héros (voir « Le canal ») |
 
 L'ambre n'est jamais une note sans action ni une attente normale : sans geste à faire, c'est de l'info (gris). Le rouge n'est jamais une non-urgence. Un même fait a la même couleur sur tous les écrans. L'info n'emprunte pas la teinte d'une série de graphique ni celle de l'agence ; une série garde le même sens d'un écran à l'autre (une seule correspondance série → sens, écrite dans `tokens.css`).
 
 Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance.
+
+### Le canal : un seul endroit éclairé
+
+Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'essentiel le 23/12/2026 (carte « Retirer aussi les bâtiments et l'eau de ton Dashboard ? » : « Oui, juste la courbe en néon »). Tout reste plat, sauf un endroit par écran, qui porte la marque : une courbe en néon, sur le fond de sa carte. Ni bâtiments, ni eau, ni reflet, nulle part : le décor brouillait la lecture.
+
+| Écran                                                             | Ce qui est éclairé                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Dashboard, page d'une créatrice, Aujourd'hui de la créatrice      | la courbe du mois, en néon rouge ; la période comparée en pointillé fin |
+| Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
+| Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
+
+- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
+- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro.
+- **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
+- **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
+- **Sous la main ou au clavier**, la lampe se pose sur le jour lu, et l'info-bulle dit ses chiffres. La courbe a son résumé en texte pour un lecteur d'écran.
+- **Le mouvement** : la lumière court une fois le long de la courbe à l'entrée et à chaque nouvelle période, puis la lampe s'allume. Rien ne bouge quand la personne demande moins d'animation.
+- **De jour, la courbe est un trait plein**, sans cœur blanc : le halo se réduit, la couleur suffit.
+- **Sans aucune vente, la lumière est éteinte** : la courbe est une ligne grise au bas de la carte, et une phrase dit qu'elle s'allumera à la première vente.
+- **L'urgence ne brille pas** : un aplat `--nv-danger` et le mot « Urgent ». Elle ne se confond jamais avec la marque.
+- **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche, sans halo, même en grand avant sa première nuit. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
+- **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
+- **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
+
+### Hiérarchie d'un écran de chiffres
+
+Principe validé par Charles le 23/12/2026 sur le Dashboard, à suivre sur tout écran de synthèse.
+
+- **Un fait se dit à un seul endroit.** Un compte écrit sur une carte ne revient ni dans le titre, ni dans une autre carte, ni en chiffre dans le menu.
+- **Une seule chose à faire en grand**, avec le seul bouton plein de l'écran. Les autres urgences restent visibles dessous, en ligne ; le reste se replie sous une phrase qui dit combien et si ça presse. Le matin, « Ton point du matin » porte ce bouton jusqu'à « C'est vu » : « À toi » reste dessous, sans rien en grand, ses urgences toujours visibles.
+- **Rien n'est supprimé** : une analyse tient sur une tuile qui répond déjà, et s'ouvre en entier dessous.
+- **Un tout et ses parts : un anneau** et sa légende chiffrée. Sous la main ou au clavier, la part sort de l'anneau et prend le milieu, les autres s'effacent.
+
+### La réponse d'abord
+
+Hors du Dashboard, chaque onglet d'un même menu suit le même ordre (« ok maquette » de Charles, 23/12/2026).
+
+- **La réponse** (`Answer`) : ce que la personne vient chercher, en grand et à l'encre, avec à côté de quoi elle est faite et le seul bouton plein de l'écran. Un écran sans chiffre à lui n'en invente pas : il commence par sa liste.
+- **De quoi elle est faite** (`Shares`) : une barre coupée en parts et sa légende chiffrée, chaque part dans la couleur de son sens.
+- **La liste, et ce qu'elle ouvre à côté** au PC (`useBesideList`) : la première ligne est déjà ouverte, jamais un panneau vide. Au téléphone, la ligne ouvre sa page ou son panneau.
+- **Le reste plié** (`Fold`) : une ligne par sujet, sa réponse à droite, son détail une fois ouverte. Une urgence n'est jamais pliée.
+- **Un état est un mot** (`StateWord`) : gris s'il ne demande rien, ambre s'il y a à faire, rouge s'il y a urgence. Jamais une pastille de fond dans une liste.
+- **L'équipe est à l'encre et aux gris** partout, Lyah en violet ; seul le planning donne une teinte à chaque personne.
+
+### Survol
+
+- **Tout ce qui s'ouvre répond à la main** : fond de ligne qui s'éclaire, chevron qui avance. Ce qui ne s'ouvre pas ne fait pas semblant.
+- **Une carte sous la main** éclaire son filet, et une lueur neutre suit la souris (`shell/hand-light.ts`). Neutre, jamais rouge : le néon reste au héros.
+- **Le survol n'apporte jamais une information absente ailleurs** : au doigt et au clavier, tout se lit aussi.
+- Durées et courbes par les jetons `--nv-dur-*` et `--nv-ease-*` ; aucun mouvement quand la personne en demande moins.
 
 ### Contrôles et bords
 
@@ -108,7 +158,7 @@ Lucide seul, trait 1,6, 16 ou 20 px, par le dictionnaire `apps/web/src/shell/ico
 
 ### États
 
-Un seul état vide (`<Empty>`, `apps/web/src/shell/Empty.tsx`) : une icône du dictionnaire, une phrase, l'action qui le remplit. Pas d'illustration géante, pas de serif centré.
+Un seul état vide (`<Empty>`, `apps/web/src/shell/states.tsx`) : une phrase, puis l'action qui le remplit. Une deuxième ligne, courte, seulement quand la personne ne peut rien faire elle-même (« Ton responsable les pose. ») ; le type refuse les deux à la fois. Un bouton déjà en tête d'écran disparaît quand l'état vide le porte. L'icône, seule et à l'encre douce, quand la carte est seule à l'écran ; aucune dans une carte qui a déjà un titre. Pas de ligne d'eau : « Le canal » reste au héros. Pas d'illustration géante, pas de serif centré.
 
 ## Comment on y va
 
@@ -116,4 +166,4 @@ Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ;
 
 ## Vitrine
 
-`/vitrine`, en développement seulement : chaque brique dans ses états (texte, couleurs, boutons, barre d'éditeur, état vide, dictionnaire d'icônes). Une brique nouvelle y entre dans la même PR.
+`/vitrine`, en développement seulement : chaque brique dans ses états (texte, couleurs, boutons, barre d'éditeur, état vide, réponse d'un écran, dictionnaire d'icônes). Une brique nouvelle y entre dans la même PR.

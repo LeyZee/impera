@@ -11,8 +11,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DashboardPage } from '../DashboardPage';
-
 import { AgencyPage } from './AgencyPage';
 import { AGENCY_WEEK, LINA } from './fixture';
 import { STEERING } from './steering-fixture';
@@ -114,15 +112,17 @@ function show(page: () => ReactNode): void {
   );
 }
 
-/** Opens a fold of « Pour creuser » by its title: its body mounts then. */
+/** Opens a tile of « Pour creuser » by its title: its body mounts then, under the tiles. */
 async function dig(title: string): Promise<HTMLElement> {
-  const name = await screen.findByText(title, { selector: '.nv-disclosure__title' });
-  const fold = name.closest('details');
-  if (fold === null) throw new Error(title);
-  fold.open = true;
-  fireEvent(fold, new Event('toggle'));
-  return fold;
+  const tile = await screen.findByRole('button', { name: new RegExp(`^${title}`, 'u') });
+  fireEvent.click(tile);
+  const body = document.getElementById(tile.getAttribute('aria-controls') ?? '');
+  if (body === null) throw new Error(title);
+  return body;
 }
+
+/** The month's light, the figure and its curve. */
+const HERO = 'Le chiffre d’affaires de la période';
 
 /** An invented night: no real figure (ADR 0010). */
 const NIGHT = {
@@ -132,6 +132,7 @@ const NIGHT = {
   headline: 'Lyah tient la nuit, deux fans attendent.',
   conversations: 12,
   salesMinor: 4500,
+  sales: 3,
   aiCostMinor: 150,
   salesPerAiEuro: 30,
   pillars: [
@@ -144,32 +145,15 @@ const NIGHT = {
 };
 
 describe('« Lyah aujourd’hui » on the owner’s Dashboard (Charles, 06/12)', () => {
-  it('says her night under what waits: her sentence, her figures, her five lights, a link to Lyah', async () => {
+  it('says her night in one band, her name as its title, a link to Lyah', async () => {
     serve([CREATOR], { lyah: { status: 200, body: NIGHT } });
     show(agencyPage);
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Lyah aujourd’hui' })).closest(
-      'section',
-    );
-    if (card === null) throw new Error('card');
-    const inCard = within(card);
-    expect(inCard.getByText('Lyah tient la nuit, deux fans attendent.')).toBeDefined();
-    expect(card.querySelector('.ovw-lyah-today__figs')?.textContent).toBe(
-      'Conversations12Coût IA1,50\u00a0€',
-    );
-    const lights = inCard.getByRole('list', { name: 'Ses cinq voyants' });
-    expect(
-      within(lights)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual([
-      'Répond2 fans attendent Lyah',
-      'Plaîtpas encore mesuré',
-      'Vend45\u00a0€',
-      'Rentable30 € pour 1 €',
-      'Sûrepas encore mesuré',
-    ]);
-    expect(card.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('needs_you');
-    expect(inCard.getByRole('link', { name: 'Ouvrir Lyah' }).getAttribute('href')).toBe('/lyah');
+    const band = await screen.findByRole('region', { name: 'Lyah' });
+    expect(within(band).getByText('Tient la nuit, deux fans attendent.')).toBeDefined();
+    expect(within(band).getByText(/^12 conversations, 45 € de ventes, 1,50 € d’IA/u)).toBeDefined();
+    expect(within(band).getByRole('link', { name: 'Ouvrir Lyah' }).getAttribute('href')).toBe('/lyah');
+    // Never her mascot beside the canal's light (Design, 21/12).
+    expect(document.querySelector('.lyah-mascot')).toBeNull();
   });
 
   it('says « Équipe » in one line: who is on post, the way to the planning', async () => {
@@ -187,18 +171,17 @@ describe('« Lyah aujourd’hui » on the owner’s Dashboard (Charles, 06/12)',
       ],
     });
     show(agencyPage);
-    const line = await screen.findByRole('region', { name: 'Équipe' });
-    expect(within(line).getByText('1 en poste : Julien Démo')).toBeDefined();
-    expect(within(line).getByRole('link', { name: 'Planning' }).getAttribute('href')).toBe(
-      '/equipe/planning',
-    );
+    const now = await screen.findByRole('region', { name: 'L’agence maintenant' });
+    const team = within(now).getByRole('link', { name: /Équipe/u });
+    expect(within(team).getByText('1 en poste : Julien Démo')).toBeDefined();
+    expect(team.getAttribute('href')).toBe('/equipe/planning');
   });
 
   it('shows nothing when the night cannot be read', async () => {
     serve([CREATOR]);
     show(agencyPage);
-    await screen.findByRole('heading', { level: 2, name: 'À toi' });
-    expect(screen.queryByRole('heading', { level: 2, name: 'Lyah aujourd’hui' })).toBeNull();
+    await screen.findByRole('region', { name: HERO });
+    expect(screen.queryByRole('region', { name: 'Lyah' })).toBeNull();
   });
 });
 
@@ -216,16 +199,17 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         canAddCreator
       />
     ));
-    expect(await screen.findByRole('group', { name: 'Les chiffres de la période' })).toBeTruthy();
-    // The answer is the title (maquette du 04/12): the screen's name stays above it.
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/face aux/u);
-    expect(screen.getByText(/^Dashboard · /u)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: HERO })).toBeTruthy();
+    // The menu's word titles the page; the answer is the figure, in ink, and its change beside it (22/12).
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Dashboard');
+    expect(within(screen.getByRole('region', { name: HERO })).getByText('+18 %')).toBeTruthy();
+    expect(screen.getByText(/^sur la période du /u)).toBeTruthy();
     // No chips of its own any more: one selector, in the menu.
     expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Ce que montre le Dashboard' })).toBeNull();
   });
 
-  it('says the AI budget in the banners’ face, without « Pour toute l’agence » on the agency’s view (ADM-26)', async () => {
+  it('says the AI budget of the day on its door, to the models (ADM-26)', async () => {
     serve();
     show(() => (
       <AgencyPage
@@ -238,12 +222,9 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         canAddCreator
       />
     ));
-    const budget = await screen.findByRole('complementary', { name: 'Budget IA du jour, toutes créatrices' });
-    expect(budget.textContent).not.toContain('Pour toute l’agence');
-    expect(budget.querySelector('.db-orb')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Voir les modèles IA' }).getAttribute('href')).toBe(
-      '/reglages/modeles-ia',
-    );
+    const budget = await screen.findByRole('link', { name: /Budget IA du jour/u });
+    expect(budget.textContent).toMatch(/ sur .*€/u);
+    expect(budget.getAttribute('href')).toBe('/reglages/modeles-ia');
   });
 
   it('asks for a first creator before any, never empty charts (DASH-13)', async () => {
@@ -259,8 +240,8 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         canAddCreator
       />
     ));
-    expect(await screen.findByRole('link', { name: 'Aller à Créatrices' })).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Les chiffres de la période' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Ajouter une créatrice' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: HERO })).toBeNull();
   });
 
   it('puts the figures before what the agency runs, the AI budget last (PIL-04)', async () => {
@@ -276,65 +257,21 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         canAddCreator
       />
     ));
-    const budget = await screen.findByRole('complementary', { name: 'Budget IA du jour, toutes créatrices' });
-    const figures = await screen.findByRole('group', { name: 'Les chiffres de la période' });
+    const budget = await screen.findByRole('link', { name: /Budget IA du jour/u });
+    const figures = await screen.findByRole('region', { name: HERO });
     expect(figures.compareDocumentPosition(budget) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('puts her agent first on a creator’s Dashboard, her figures under it, nothing of the agency’s (PIL-01, PIL-04)', async () => {
-    serve();
-    show(() => (
-      <DashboardPage
-        period="week"
-        onPeriod={() => undefined}
-        forOwner
-        agency={{
-          selection: { unit: 'week' },
-          onSelection: () => undefined,
-          onAgency: () => undefined,
-          canOpenSettings: true,
-        }}
-      />
-    ));
-    const figures = await screen.findByRole('heading', { name: /Les chiffres de/u });
-    const hero = document.querySelector('.db-hero');
-    if (hero === null) throw new Error('hero');
-    expect(hero.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText(/Budget IA du jour/u)).toBeNull();
-  });
-
-  it('puts her figures first on a creator’s Dashboard, one period control, no second sales panel', async () => {
-    serve();
-    show(() => (
-      <DashboardPage
-        period="week"
-        onPeriod={() => undefined}
-        forOwner
-        agency={{
-          selection: { unit: 'week' },
-          onSelection: () => undefined,
-          onAgency: () => undefined,
-          canOpenSettings: true,
-        }}
-      />
-    ));
-    expect(await screen.findByRole('heading', { name: /Les chiffres de/u })).toBeTruthy();
-    // Whose it is reads in the header: the chips are gone, the menu's selector chooses (ADR 0134 § 3).
-    expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
-    expect(screen.getAllByRole('radiogroup', { name: 'Période' })).toHaveLength(1);
-    expect(screen.queryByRole('heading', { name: /Ventes lues chez/u })).toBeNull();
-  });
-
-  it('says the money first, then folds the rest on lines that already answer (maquette du 27/11)', async () => {
+  it('says the money first, then the rest on tiles that already answer (« ok maquette », 23/12)', async () => {
     serve();
     show(agencyPage);
-    const money = await screen.findByRole('group', { name: 'Les chiffres de la période' });
+    const money = await screen.findByRole('region', { name: HERO });
     const folds = await screen.findByRole('heading', { name: /Pour creuser/u });
     expect(money.compareDocumentPosition(folds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Today read in the steering, not a second objective of the day.
     expect(screen.queryByRole('heading', { name: /Objectif du jour/u })).toBeNull();
-    expect(await screen.findByText(/^Aujourd’hui .*, hier /u)).toBeTruthy();
-    // Each fold answers without opening; its body mounts on demand.
+    expect((await within(money).findByText('aujourd’hui')).textContent).toMatch(/€ aujourd’hui$/u);
+    // Each tile answers without opening; its body mounts on demand.
     expect(document.querySelector('.stg-traffic')).toBeNull();
     const traffic = await dig('Du trafic à l’argent');
     const path = traffic.querySelector('.stg-traffic');
@@ -353,11 +290,12 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(screen.queryByText(/Les 10 fans/u)).toBeNull();
   });
 
-  it('names the quiet blocks in one line instead of empty cards', async () => {
+  it('leaves out a card with nothing to say, without a line about it (Design, 22/12)', async () => {
     serve();
     show(agencyPage);
-    const quiet = await screen.findByText(/Se montreront quand ils auront de quoi dire/u);
-    expect(quiet.closest('p')?.textContent).toMatch(/fans brûlés/u);
+    await screen.findByText('Pour creuser');
+    expect(screen.queryByText(/fans brûlés/iu)).toBeNull();
+    expect(screen.queryByText(/Se montreront/u)).toBeNull();
   });
 
   it('never says « règle à saisir » when the fans brûlés could not be read (Design, #1176)', async () => {
@@ -399,7 +337,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     const set = await screen.findByRole('button', { name: 'Fixer les objectifs' });
     // Never « Dans les clous » or « En retard » against nothing.
     expect(screen.queryByText(/Dans les clous|En retard/u)).toBeNull();
-    expect(document.querySelector("[data-figure='revenue'] .nv-meter")).toBeNull();
+    expect(screen.queryByText(/de l’objectif$/u)).toBeNull();
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
     expect(document.getElementById('creuser-creators')).toBeNull();
@@ -411,14 +349,14 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     });
   });
 
-  it('folds the period into one row that says what is compared, and opens it (Design, maquette du 04/12)', async () => {
+  it('folds the period into one row that says what is read, and opens it (Design, maquette du 04/12)', async () => {
     serve();
     show(agencyPage);
-    const row = await screen.findByRole('button', { name: /^Comparé aux .*Changer$/u });
+    const row = await screen.findByRole('button', { name: /Changer la période$/u });
     expect(row.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(row);
     expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(row.textContent).toMatch(/Fermer$/u);
+    expect(screen.getByRole('button', { name: /Fermer$/u })).toBe(row);
   });
 
   it('keeps one period control while no creator is linked to the register yet (recette L08-M07)', async () => {
@@ -437,7 +375,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(screen.getAllByRole('radiogroup', { name: 'Période' })).toHaveLength(1);
   });
 
-  it('reads the month against its objective: the pill, the bar and the end at this pace', async () => {
+  it('reads the month against its objective: hung at the month’s end, and no verdict beside it', async () => {
     const objectives = {
       month: '2026-11-01',
       daysGone: 6,
@@ -461,10 +399,9 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       [CREATOR],
     );
     show(agencyPage);
-    expect((await screen.findByRole('heading', { level: 1, name: /^Dans les clous/u })).textContent).toMatch(
-      /face aux/u,
-    );
-    expect(document.querySelector("[data-figure='revenue'] .nv-meter .nv-meter__mark")).not.toBeNull();
+    const hero = await screen.findByRole('region', { name: HERO });
+    expect(within(hero).getByText('Objectif 6 000 €')).toBeTruthy();
+    expect(screen.queryByText(/Dans les clous|En retard/u)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Fixer l/u })).toBeNull();
     expect(screen.getByRole('button', { name: 'Modifier les objectifs' })).toBeTruthy();
   });
@@ -484,14 +421,14 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     const cut = await screen.findByRole('alert');
     expect(cut.textContent).toMatch(/La lecture de Reveal est coupée/u);
     expect(within(cut).getByRole('link', { name: 'Reconnecter Reveal' })).toBeTruthy();
-    const money = await screen.findByRole('group', { name: 'Les chiffres de la période' });
+    const money = await screen.findByRole('region', { name: HERO });
     expect(cut.compareDocumentPosition(money) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('says nothing of Reveal while it is read', async () => {
     serve();
     show(agencyPage);
-    await screen.findByRole('group', { name: 'Les chiffres de la période' });
+    await screen.findByRole('region', { name: HERO });
     expect(screen.queryByText(/La lecture de Reveal est/u)).toBeNull();
   });
 
@@ -521,7 +458,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       '75 %',
       '0 %',
     ]);
-    expect(screen.getByText(/ce ne sont pas les mêmes fans/u)).toBeTruthy();
+    expect(screen.getByText(/ce ne sont pas les mêmes/u)).toBeTruthy();
   });
 
   it('names the payers who stopped, and opens the conversation of one Impera reads (ADR 0092 § 3)', async () => {
@@ -546,13 +483,13 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
   it('says nothing of the steering to an account whose scope is its own', async () => {
     serve([CREATOR], { steering: { status: 403, body: { error: 'creator_forbidden' } } });
     show(agencyPage);
-    await screen.findByRole('group', { name: 'Les chiffres de la période' });
+    await screen.findByRole('region', { name: HERO });
     await screen.findByRole('heading', { name: /Pour creuser/u });
     expect(screen.queryByText('Du trafic à l’argent')).toBeNull();
     expect(screen.queryByText('Gros fans')).toBeNull();
   });
 
-  it('opens on the fans who wait, a grave one on its own urgent line, before any figure (ADR 0188)', async () => {
+  it('opens on the fans who wait, a grave one on its own urgent line (ADR 0188)', async () => {
     const todo = {
       id: 'todo-demo-1',
       kind: 'minor',
@@ -568,18 +505,18 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     };
     serve([CREATOR], { todos: { items: [todo], creators: [] } });
     show(agencyPage);
-    const urgent = await screen.findByRole('region', { name: 'Urgent' });
-    const line = within(urgent).getByRole('button', { name: /fan_demo_doute/u });
-    expect(line.closest('li')?.getAttribute('data-tone')).toBe('danger');
-    expect(within(line).getByText(/depuis 14 min/u)).toBeTruthy();
+    const card = await screen.findByRole('region', { name: 'À toi' });
+    await within(card).findByText('fan_demo_doute');
+    // Named « Urgent » beside the title, never by its colour alone.
+    expect(within(card).getByText('Urgent')).toBeTruthy();
+    expect(within(card).getByText(/depuis 14 min/u)).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Voir la conversation' })).toBeTruthy();
     // A grave fan is never summed up with the others, and holds no « Plus tard ».
-    expect(within(urgent).queryByText(/fans? t’attend/u)).toBeNull();
-    expect(within(urgent).queryByRole('button', { name: 'Plus tard' })).toBeNull();
-    const figures = await screen.findByRole('group', { name: 'Les chiffres de la période' });
-    expect(urgent.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).queryByText(/Réponds à/u)).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Plus tard' })).toBeNull();
   });
 
-  it('says a failing server once, above « À toi », never under « L’argent » (recette L05-241)', async () => {
+  it('says a failing server once, at the top, and never that nobody waits (recette L05-241)', async () => {
     serveDashboard((url) => {
       if (url.pathname === '/v1/dashboard/agency') return { status: 503 };
       // The whole server down: « À toi »'s own read fails too, and keeps quiet under the page's failure (Design 04/12).
@@ -589,12 +526,12 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     });
     show(agencyPage);
     const failure = await screen.findByRole('heading', { name: 'Le serveur ne répond pas' });
-    const todo = screen.getByRole('heading', { name: /À toi/u });
-    // The failure comes first in the page, and only once.
-    expect(failure.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(failure).toBeTruthy();
+    // Nothing is known of who waits: the card stays out rather than say « Aucun fan ne t’attend ».
+    expect(screen.queryByText('Aucun fan ne t’attend')).toBeNull();
     expect(screen.getAllByRole('heading', { name: 'Le serveur ne répond pas' })).toHaveLength(1);
     expect(screen.queryByText('Impossible de lire qui t’attend')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Réessayer' })).toHaveLength(1);
-    expect(screen.queryByRole('group', { name: 'Les chiffres de la période' })).toBeNull();
+    expect(screen.queryByRole('region', { name: HERO })).toBeNull();
   });
 });

@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { healthLine, nightParts, nightRows, ratioText, responderTotal, shares } from './view';
+import {
+  bestNightWord,
+  healthLine,
+  keptWord,
+  nightParts,
+  nightRows,
+  callsLine,
+  ratioText,
+  responderTotal,
+  salesQuay,
+  shares,
+  teamWord,
+} from './view';
 
 const plain = (text: string): string => text.replace(/[\u00a0\u202f]/gu, ' ');
 
 describe('Lyah › Aperçu, the words', () => {
   it('says the yield of a euro of AI, and nothing before any spend', () => {
-    expect(plain(ratioText(12.5))).toBe('12,5 € pour 1 €');
+    expect(plain(ratioText(36.8))).toBe('37 € pour 1 €');
+    expect(plain(ratioText(0.4))).toBe('0,4 € pour 1 €');
     expect(ratioText(null)).toBe('rien dépensé');
   });
 
@@ -44,9 +57,48 @@ describe('Lyah › Aperçu, the words', () => {
       failed,
       fallback,
     });
-    expect(healthLine([hour(0)])).toBe('Aucun appel à l’IA ces dernières 24 heures.');
-    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe(
-      '7 appels à l’IA, 1 en échec, 2 servis par le modèle de secours.',
-    );
+    expect(healthLine([hour(0)])).toBe('Aucun appel en 24\u00a0h');
+    expect(healthLine([hour(68), hour(2)])).toBe('Aucun échec en 24\u00a0h');
+    expect(healthLine([hour(5, 1), hour(2, 0, 2)])).toBe('1 échec en 24\u00a0h');
+    expect(callsLine([hour(68), hour(2)])).toBe('70 appels');
+    expect(callsLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels, dont 2 en secours');
+  });
+
+  it('says what is left once the AI is paid, never a loss dressed as a gain', () => {
+    const said = (salesMinor: number, aiCostMinor: number): string => {
+      const word = keptWord({ salesMinor, aiCostMinor });
+      return plain(word.cost + word.kept);
+    };
+    expect(said(4_200, 300)).toBe('3 € d’IA, soit 39 € gagnés');
+    expect(said(7_600, 150)).toBe('2 € d’IA, soit 74 € gagnés');
+    expect(said(100, 300)).toBe('3 € d’IA, pas encore remboursés');
+    expect(said(0, 0)).toBe('0 € d’IA');
+  });
+
+  it('draws the sales of the period read alone, added night after night', () => {
+    const nights = Array.from({ length: 14 }, (_, i) => ({
+      from: new Date(Date.UTC(2026, 11, i + 1, 17)).toISOString(),
+      salesMinor: 1_000,
+      aiCostMinor: 100,
+      capHit: false,
+    }));
+    const tonight = [0, 700, 0].map((salesMinor, i) => ({
+      from: new Date(Date.UTC(2026, 11, 14, 17 + i)).toISOString(),
+      salesMinor,
+    }));
+    const week = salesQuay({ period: 'week', nights, tonight }, 'Europe/Paris').drawing;
+    expect(week.steps.map((step) => step.total)).toEqual([1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000]);
+    expect(week.axis).toEqual(['8 déc.', '9', '10', '11', '12', '13', 'ce soir']);
+    const night = salesQuay({ period: 'night', nights, tonight }, 'Europe/Paris');
+    expect(night.drawing.axis).toEqual(['18\u00a0h', 'maintenant']);
+    expect(night.drawing.steps.map((step) => step.total)).toEqual([0, 700, 700]);
+    expect(night.drawing.steps[1]?.title).toBe('19\u00a0h – 20\u00a0h');
+    expect(plain(bestNightWord(nights, 'Europe/Paris') ?? '')).toBe('La meilleure : mar. 1er déc., 10 €');
+  });
+
+  it('says nothing of a team without a conversation', () => {
+    const side = (conversations: number) => ({ conversations, salesMinor: 0 });
+    expect(teamWord({ ai: side(0), human: side(0) })).toBeNull();
+    expect(plain(teamWord({ ai: side(3), human: side(1) }) ?? '')).toBe('Elle tient 75 % des conversations');
   });
 });

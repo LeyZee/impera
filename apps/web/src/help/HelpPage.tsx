@@ -6,6 +6,7 @@ import { french, Guide, withKeys } from './Guide';
 import { AUDIENCE_COLOUR, audienceOf } from './beside';
 import { HELP, type HelpAudience } from './guides';
 
+import { Icon } from '@/shell/Icon';
 import { NavIcon, type NavIconName } from '@/shell/NavIcon';
 import { Page, PageHeader } from '@/shell/layout';
 
@@ -14,7 +15,8 @@ import './help.css';
 /** The pages of help that already exist, each for whom it serves. */
 const PAGES: readonly {
   readonly to: '/aide/installer' | '/aide/extension' | '/aide/reveal' | '/notifications';
-  readonly icon: NavIconName;
+  /** Reveal's plug is the dictionary's: the same gesture wears it on every screen (recette L06-26). */
+  readonly icon: NavIconName | 'reveal';
   readonly label: string;
   readonly for: readonly HelpAudience[];
 }[] = [
@@ -36,7 +38,7 @@ const PAGES: readonly {
     label: 'Installer l’extension',
     for: ['owner', 'manager', 'chatter'],
   },
-  { to: '/aide/reveal', icon: 'compass', label: 'Reconnecter Reveal', for: ['owner'] },
+  { to: '/aide/reveal', icon: 'reveal', label: 'Reconnecter Reveal', for: ['owner'] },
 ];
 
 /**
@@ -108,7 +110,7 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
           {PAGES.filter((page) => page.for.includes(audience)).map((page) => (
             <Link key={page.to} to={page.to} className="nv-tile hp__link">
               <span className="hp__link-icon" aria-hidden="true">
-                <NavIcon name={page.icon} />
+                {page.icon === 'reveal' ? <Icon name="reveal" size={20} /> : <NavIcon name={page.icon} />}
               </span>
               {page.label}
             </Link>
@@ -149,10 +151,7 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
 export function HelpPage({ user }: { user: Me }): JSX.Element {
   return (
     <Page width="narrow">
-      <PageHeader
-        title="Aide"
-        lead="Ce qu’il faut savoir pour ton travail, et les gestes difficiles pas à pas."
-      />
+      <PageHeader title="Aide" />
       <HelpContent audience={audienceOf(user)} />
     </Page>
   );

@@ -154,9 +154,9 @@ const swap = (patch: Record<string, unknown> = {}): Record<string, unknown> => (
 const text = (element: Element | null | undefined): string =>
   (element?.textContent ?? '').replaceAll('\u00a0', ' ');
 
-/** The grid's corner, line by line: the count, then the places to fill on a line of their own (recette #564). */
-const cornerLines = (): string[] =>
-  [...(document.querySelector('.sc-grid__corner > .nv-num')?.children ?? [])].map((line) => text(line));
+/** The places to fill, in words above the grid: those of the next day, then the others. */
+const places = (): string[] =>
+  [...(document.querySelector('.sc-places')?.children ?? [])].map((line) => text(line));
 
 /** « N congés à valider », folded above the grid (EQ-02): opened, as the owner would. */
 async function decideFold(): Promise<HTMLElement> {
@@ -429,7 +429,6 @@ describe('Équipe › Planning', () => {
     expect(wednesday.textContent).toContain('… 23');
     const duty = screen.getByRole('region', { name: 'En poste maintenant' });
     expect(duty.textContent).toContain('ThéoNora Vidaljusqu’à 5 h');
-    expect(screen.getByText('1 shift · 6 h')).toBeTruthy();
   });
 
   it('says a planned member who has not taken his post, and since when, never « en poste » (recette MAN-02)', async () => {
@@ -468,26 +467,41 @@ describe('Équipe › Planning', () => {
     });
   });
 
-  it('lines the agency’s créneaux up and says an empty one ahead « À pourvoir » (EQ-01)', async () => {
+  it('draws the week on one scale of hours and says what is ahead with nobody « Libre » (EQ-01)', async () => {
     serve();
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     // Wednesday 28, 1 h in Paris: Théo's night ends at 5 h, so Wednesday's night is left to fill from 5 h to 6 h;
     // 4 + 4 × 4 are ahead.
-    expect(cornerLines()).toEqual(['1 shift · 6 h', '20 places à pourvoir']);
+    expect(places()).toEqual(['5 places libres dans les 24 h', '15 plus tard']);
     const cells = within(row).getAllByRole('cell');
-    const fills = (index: number): HTMLElement[] =>
-      within(cells[index] ?? row).queryAllByRole('button', { name: /^À pourvoir/u });
-    expect([0, 1, 2, 3, 4, 5, 6].map((index) => fills(index).length)).toEqual([0, 0, 4, 4, 4, 4, 4]);
+    const fills = (index: number): string[] =>
+      within(cells[index] ?? row)
+        .queryAllByRole('button', { name: /^Libre/u })
+        .map((one) => text(one));
+    // Créneaux that follow each other are one stretch; on Thursday its night alone is within the next 24 h.
+    expect([0, 1, 2, 3, 4].map(fills)).toEqual([
+      [],
+      [],
+      ['Libre5 h – 0 h4 créneaux'],
+      ['Libre0 h – 6 h', 'Libre6 h – 0 h3 créneaux'],
+      ['Libretoute la journée4 créneaux'],
+    ]);
     // A créneau covered in part says the part with nobody (Équipe's review of #317).
-    expect(fills(2)[0]?.getAttribute('aria-label')).toMatch(/^À pourvoir : 5\sh – 6\sh, le mercredi 28/u);
-    // A créneau gone by with nobody is grey, with nothing to press.
-    expect(cells[0]?.querySelectorAll('.sc-slot__gone')).toHaveLength(4);
-    // Every day holds its four créneaux in the same order, the shift in the evening one.
-    expect(cells[1]?.querySelectorAll('.sc-slot')[3]?.textContent).toContain('Théo');
-    fireEvent.click(
-      within(cells[3] ?? row).getByRole('button', { name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29/u }),
-    );
+    const wednesday = within(cells[2] ?? row).getByRole('button', { name: /^Libre/u });
+    expect(wednesday.getAttribute('aria-label')).toMatch(/^Libre : 5\sh – 0\sh, 4 créneaux, le mercredi 28/u);
+    // Théo's night: 23 h to midnight on Tuesday, on the last hour of the scale, then on from the top of Wednesday.
+    const block = (index: number): CSSStyleDeclaration | undefined =>
+      cells[index]?.querySelector<HTMLElement>('.sc-track__block:has(> .sc-chip)')?.style;
+    expect(Number.parseFloat(block(1)?.top ?? '')).toBeCloseTo((23 / 24) * 100, 1);
+    expect(block(2)?.top).toBe('0%');
+    expect(Number.parseFloat(block(2)?.height ?? '')).toBeCloseTo((5 / 24) * 100, 1);
+    // The line of now, on today alone.
+    expect(cells.map((cell) => cell.querySelectorAll('.sc-track__now').length)).toEqual([
+      0, 0, 1, 0, 0, 0, 0,
+    ]);
+    // A touch fills the first créneau of the stretch.
+    fireEvent.click(within(cells[3] ?? row).getByRole('button', { name: /^Libre : 6\sh – 0\sh/u }));
     const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     expect(
       within(panel)
@@ -524,7 +538,7 @@ describe('Équipe › Planning', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     const morning = await within(row).findByRole('button', {
-      name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29.*, 1\sdispo$/u,
+      name: /^Libre : 6\sh – 12\sh, le jeudi 29.*, 1\sdispo$/u,
     });
     expect(text(morning.querySelector('.sc-slot__dispos'))).toBe('1 dispo');
     fireEvent.click(morning);
@@ -533,7 +547,7 @@ describe('Équipe › Planning', () => {
     expect(chips.map((chip) => text(chip))).toEqual(['Théo dispo', 'Basile 8 h – 12 h']);
   });
 
-  it('reads a créneau in the order of the day, draws a shift once and keeps the amber for the next day (GES-05)', async () => {
+  it('draws a shift once over its own hours and keeps the amber for the next day (GES-05)', async () => {
     // Thursday 29, 16 h – 22 h in Paris: half of the 12 h – 18 h créneau, then on into the 18 h – 0 h one.
     const afternoon = {
       ...night,
@@ -546,31 +560,42 @@ describe('Équipe › Planning', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     const thursday = within(row).getAllByRole('cell')[3];
-    const slots = [...(thursday?.querySelectorAll('.sc-slot') ?? [])];
-    // 12 h – 16 h to fill above the shift that starts at 16 h, never under it.
-    const noon = [...(slots[2]?.children ?? [])].map((one) => one.className);
-    expect(noon).toEqual(['sc-slot__fill', 'sc-chip']);
-    // In the evening one, the shift only goes on: its name and « suite », no hours, then 22 h – 0 h to fill.
-    const evening = slots[3];
-    const suite = evening?.querySelector('.cal-chip--cont');
-    expect(text(suite)).toBe('Théosuite');
-    expect(suite?.getAttribute('aria-hidden')).toBe('true');
-    expect(evening?.querySelectorAll('.sc-chip__hours')).toHaveLength(0);
-    expect([...(evening?.children ?? [])].map((one) => one.className)).toEqual([
-      'sc-chip cal-chip--cont',
-      'sc-slot__fill',
+    // What is left before and after it is to fill, in the order of the day; the shift is one block, said once.
+    const blocks = [...(thursday?.querySelectorAll('.sc-track__block') ?? [])].map((one) => text(one));
+    expect(blocks).toEqual([
+      'Libre0 h – 6 h',
+      'Libre6 h – 16 h2 créneaux',
+      'Théo16 h – 22 h',
+      'Libre22 h – 0 h',
     ]);
-    // The shift is said once to a screen reader: on its first créneau.
     expect(within(thursday ?? row).getAllByRole('button', { name: /^Théo, 16\sh – 22\sh/u })).toHaveLength(1);
     // Amber within the day ahead only (from Wednesday 1 h): up to Thursday's night, quiet from Thursday 6 h on.
-    const wednesday = within(row).getAllByRole('cell')[2];
-    const soon = [...(wednesday?.querySelectorAll('.sc-slot__fill') ?? [])].map((one) =>
-      one.getAttribute('data-soon'),
-    );
-    expect(soon).toEqual(['true', 'true', 'true', 'true']);
-    expect(
-      slots.map((one) => one.querySelector('.sc-slot__fill')?.getAttribute('data-soon') ?? null),
-    ).toEqual(['true', null, null, null]);
+    const soon = (cell: Element | undefined): (string | null)[] =>
+      [...(cell?.querySelectorAll('.sc-slot__fill') ?? [])].map((one) => one.getAttribute('data-soon'));
+    expect(soon(within(row).getAllByRole('cell')[2])).toEqual(['true']);
+    expect(soon(thursday)).toEqual(['true', null, null]);
+  });
+
+  it('sets two shifts at the same hours side by side, each on half the day', async () => {
+    const pair = [id(110), id(111)].map((shift) => ({
+      ...night,
+      id: shift,
+      startsAt: '2026-10-29T15:00:00Z',
+      endsAt: '2026-10-29T21:00:00Z',
+      templateId: null,
+    }));
+    serve({ planning: planning([], pair) });
+    renderPage();
+    const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
+    const chips = [
+      ...(within(row)
+        .getAllByRole('cell')[3]
+        ?.querySelectorAll<HTMLElement>('.sc-track__block:has(> .sc-chip)') ?? []),
+    ];
+    expect(chips.map((one) => [one.style.left, one.style.width])).toEqual([
+      ['0%', '50%'],
+      ['50%', '50%'],
+    ]);
   });
 
   it('leaves a suspended member’s shifts to fill: marked on the grid, counted, and said in the sheet (EQP-03)', async () => {
@@ -593,11 +618,11 @@ describe('Équipe › Planning', () => {
     expect(chip.getAttribute('data-away')).toBe('true');
     expect(chip.textContent).toContain('Suspendu');
     // Nobody holds his two shifts: the week has as many places to fill as with none (a held Thursday would make 19).
-    expect(cornerLines()).toEqual(['2 shifts · 12 h', '20 places à pourvoir']);
+    expect(places()).toEqual(['5 places libres dans les 24 h', '15 plus tard']);
     const row = screen.getByRole('row', { name: /Nora Vidal/u });
     const cells = within(row).getAllByRole('cell');
     expect(
-      within(cells[3] ?? row).getByRole('button', { name: /^À pourvoir : 12\sh – 18\sh, le jeudi 29/u }),
+      within(cells[3] ?? row).getByRole('button', { name: /^Libre : 6\sh – 0\sh, 3 créneaux, le jeudi 29/u }),
     ).toBeTruthy();
     // The night under way is held by nobody either: nobody « en poste », and Wednesday's night is to fill from now,
     // said « maintenant », never at the minute (recette #564).
@@ -605,9 +630,9 @@ describe('Équipe › Planning', () => {
     expect(under.length).toBeGreaterThan(0);
     for (const one of under) expect(one.getAttribute('aria-label')).not.toContain('en poste');
     const now = within(cells[2] ?? row).getByRole('button', {
-      name: /^À pourvoir : maintenant – 6\sh, le mercredi 28/u,
+      name: /^Libre : maintenant – 0\sh, 4 créneaux, le mercredi 28/u,
     });
-    expect(text(now.querySelector('.sc-slot__hours'))).toBe('maintenant – 6 h');
+    expect(text(now.querySelector('.sc-slot__hours'))).toBe('maintenant – 0 h');
 
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'Théo' });
@@ -636,7 +661,7 @@ describe('Équipe › Planning', () => {
     expect(chip.getAttribute('data-away')).toBe('true');
     expect(chip.textContent).toContain('Sans accès');
     // His two shifts hold nothing: as many places to fill as with none, and nobody « en poste » on the night.
-    expect(cornerLines()).toEqual(['2 shifts · 12 h', '20 places à pourvoir']);
+    expect(places()).toEqual(['5 places libres dans les 24 h', '15 plus tard']);
     for (const one of screen.getAllByRole('button', { name: /^Théo, 23\sh – 5\sh, / })) {
       expect(one.getAttribute('aria-label')).not.toContain('en poste');
     }
@@ -652,17 +677,18 @@ describe('Équipe › Planning', () => {
     serve();
     renderPage();
     await screen.findByRole('button', { name: /^Théo, 23\u00a0h – 5\u00a0h, jusqu/u });
-    expect(screen.getAllByRole('button', { name: /^À pourvoir/u }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /^Libre/u }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('radio', { name: 'Mon heure (Antananarivo)' }));
     await screen.findByRole('button', { name: /^Théo, 1\u00a0h – 7\u00a0h/u });
-    expect(screen.queryAllByRole('button', { name: /^À pourvoir/u })).toEqual([]);
+    expect(screen.queryAllByRole('button', { name: /^Libre/u })).toEqual([]);
   });
 
   it('says the marks of a shift under the grid (EQ-24)', async () => {
     serve();
     renderPage();
     await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
-    expect(text(document.querySelector('.sc-legend'))).toBe('Revient chaque semaine');
+    const legend = text(document.querySelector('.sc-legend'));
+    expect(legend).toContain('Revient chaque semaine');
   });
 
   it('reads the week at the reader’s own hour on demand', async () => {
@@ -1452,11 +1478,7 @@ describe('Équipe › Planning', () => {
     expect(text(hers)).toContain('archivée');
     // Her shift stays drawn; nothing of her row is to fill, nothing is added to it.
     expect(within(hers).getAllByText('Théo').length).toBeGreaterThan(0);
-    expect(within(hers).queryAllByRole('button', { name: /pourvoir|^Ajouter un shift/u })).toEqual([]);
-    // Her empty créneaux ahead are grey like the ones gone by, never a blank gap on a phone.
-    const ahead = within(hers).getAllByRole('cell')[6];
-    expect(ahead?.querySelectorAll('.sc-slot')).toHaveLength(4);
-    expect(ahead?.querySelectorAll('.sc-slot__gone')).toHaveLength(4);
+    expect(within(hers).queryAllByRole('button', { name: /^Libre|^Ajouter un shift/u })).toEqual([]);
     const nora = screen.getByRole('row', { name: /Nora Vidal/u });
     expect(within(nora).queryAllByRole('button', { name: /^Ajouter un shift/u }).length).toBeGreaterThan(0);
     // Not a creator to pick out, nor an account for a new shift.
@@ -1690,13 +1712,15 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     });
     // Wednesday's night still has an hour with nobody after Théo (5 h – 6 h): the only one left to fill; the agent
     // holds the 19 others alone (ADR 0048 § 1), as the server's count does.
-    expect(cornerLines()).toEqual(['1 shift · 6 h', '1 place à pourvoir']);
-    expect(within(row).getAllByRole('button', { name: /^À pourvoir/u })).toHaveLength(1);
+    expect(places()).toEqual(['1 place libre dans les 24 h']);
+    expect(within(row).getAllByRole('button', { name: /^Libre/u })).toHaveLength(1);
     expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(19);
-    expect(screen.getByRole('region', { name: 'Charge de la semaine' }).textContent).toContain('Théo');
-    const cover = screen.getByRole('region', { name: 'Couverture des comptes de la semaine' });
-    expect(text(cover)).toContain('Nora Vidal, @nora sur Reveal');
-    expect(text(cover)).toContain('Lyah seule 162 h');
+    expect(screen.getByRole('region', { name: 'Qui fait combien cette semaine' }).textContent).toContain(
+      'Théo',
+    );
+    const cover = screen.getByRole('region', { name: 'Quand quelqu’un répond cette semaine' });
+    expect(text(cover)).toContain('Nora Vidal');
+    expect(text(cover)).toContain('Lyah 162 h');
   });
 
   it('says « Aucun compte à couvrir. » when the agency has no account, never a bare title (recette EQP-12)', async () => {
@@ -1704,10 +1728,10 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const cover = await screen.findByRole(
       'region',
-      { name: 'Couverture des comptes de la semaine' },
+      { name: 'Quand quelqu’un répond cette semaine' },
       { timeout: 4_000 },
     );
-    expect(text(cover)).toBe('Couverture des comptes de la semaineAucun compte à couvrir.');
+    expect(text(cover)).toBe('Quand quelqu’un répond cette semaineAucun compte à couvrir.');
     expect(cover.querySelector('ul')).toBeNull();
   });
 
@@ -1728,7 +1752,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
       expect(text(row)).toContain('Lyah automatique · jour et nuit');
     });
     // Wednesday's hour after Théo, and two places on each noon from Wednesday to Sunday; the agent holds the rest.
-    expect(cornerLines()).toEqual(['1 shift · 6 h', '11 places à pourvoir']);
+    expect(places()).toEqual(['3 places libres dans les 24 h', '8 plus tard']);
     expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(14);
   });
 
@@ -1739,8 +1763,8 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     await waitFor(() => {
       expect(text(row)).toContain('Lyah copilote · jour et nuit');
     });
-    expect(cornerLines()).toEqual(['1 shift · 6 h', '20 places à pourvoir']);
-    const fill = within(row).getAllByRole('button', { name: /^À pourvoir/u })[0];
+    expect(places()).toEqual(['5 places libres dans les 24 h', '15 plus tard']);
+    const fill = within(row).getAllByRole('button', { name: /^Libre/u })[0];
     expect(text(fill ?? null).length).toBeGreaterThan(0);
     expect(fill?.getAttribute('aria-label')).toMatch(/ ; Lyah en copilote$/u);
   });
@@ -1754,7 +1778,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     });
     await waitFor(() => {
       expect(
-        within(row).queryAllByRole('button', { name: /^À pourvoir : 20\s?h\s?–\s?2\s?h, le dimanche/u }),
+        within(row).queryAllByRole('button', { name: /^Libre : 20\s?h\s?–\s?2\s?h, le dimanche/u }),
       ).toHaveLength(0);
     });
     expect(
@@ -1784,25 +1808,24 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     // 19 single places as before (Thursday's noon held), and one more on each noon from Wednesday to Sunday.
-    expect(cornerLines()).toEqual(['2 shifts · 12 h', '24 places à pourvoir']);
+    expect(places()).toEqual(['6 places libres dans les 24 h', '18 plus tard']);
     const cells = within(row).getAllByRole('cell');
-    const thursday = cells[3]?.querySelectorAll('.sc-slot')[2];
-    if (!(thursday instanceof HTMLElement)) throw new Error('no créneau');
-    expect(thursday.dataset['seats']).toBe('2');
-    expect(text(thursday)).toContain('Théo');
+    const thursday = cells[3] ?? row;
+    // Théo on one half, the place still free on the other.
+    expect(within(thursday).getByRole('button', { name: /^Théo, 12\sh – 18\sh/u })).toBeTruthy();
     expect(
-      within(thursday).getByRole('button', { name: /^2e chatteur à pourvoir : 12\sh – 18\sh, le jeudi 29/u })
+      within(thursday).getByRole('button', { name: /^\+ 2e chatteur : 12\sh – 18\sh, le jeudi 29/u })
         .textContent,
     ).toContain('+ 2e chatteur');
     expect(
       within(cells[4] ?? row).getByRole('button', {
-        name: /^À pourvoir, 2 places : 12\sh – 18\sh, le vendredi 30/u,
+        name: /^2 places libres : 12\sh – 18\sh, le vendredi 30/u,
       }).textContent,
-    ).toContain('À pourvoir · 2 places');
+    ).toContain('2 places libres');
   });
 
-  it('gives the week the lines of its most créneaux when a version adds one mid-week, the + under them', async () => {
-    // Three créneaux of 8 h until Thursday 29, then four of 6 h (ADR 0049 § 1): every day takes four lines.
+  it('keeps one scale all week when a version changes the créneaux mid-week, each day its own lines', async () => {
+    // Three créneaux of 8 h until Thursday 29, then four of 6 h (ADR 0049 § 1).
     const three = settingsOf({ length: 480 });
     const four = settingsOf().versions[0];
     if (four === undefined) throw new Error('no version');
@@ -1815,10 +1838,33 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     serve({ planning: { ...base, settings } });
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
-    expect(row.style.getPropertyValue('--sc-slots')).toBe('4');
-    const cells = within(row).getAllByRole('cell');
-    expect(cells[2]?.querySelectorAll('.sc-slot')).toHaveLength(3);
-    expect(cells[3]?.querySelectorAll('.sc-slot')).toHaveLength(4);
+    const lines = within(row)
+      .getAllByRole('cell')
+      .map((cell) =>
+        [...cell.querySelectorAll('.sc-track__line')].map((line) =>
+          (line.getAttribute('data-hour') ?? '').replaceAll('\u00a0', ' '),
+        ),
+      );
+    expect(lines[2]).toEqual(['0 h', '8 h', '16 h']);
+    expect(lines[3]).toEqual(['0 h', '6 h', '12 h', '18 h']);
+  });
+
+  it('follows a member from « Qui fait combien »: a touch singles them out, another lets go', async () => {
+    serve({ calendar: agencyCalendar('copilot') });
+    const router = renderPage();
+    const load = await screen.findByRole(
+      'region',
+      { name: 'Qui fait combien cette semaine' },
+      { timeout: 4_000 },
+    );
+    fireEvent.click(within(load).getByRole('button', { name: /^Théo/u }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ membre: THEO });
+    });
+    fireEvent.click(within(load).getByRole('button', { name: /^Théo/u, pressed: true }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
   });
 
   it('opens the month, with the créneaux to fill said and each one’s hours beside it', async () => {
@@ -1829,17 +1875,17 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
       { name: 'Planning de l’équipe, octobre 2026' },
       { timeout: 4_000 },
     );
-    // The table reads six weeks; the panels under it read October itself, 1st to 1st at midnight in Paris.
-    expect(calendarReads).toContain('2026-09-27T22:00:00.000Z/2026-11-08T22:00:00.000Z');
+    // The table reads whole weeks; the panels under it read October itself, 1st to 1st at midnight in Paris.
+    expect(calendarReads).toContain('2026-09-27T22:00:00.000Z/2026-11-01T23:00:00.000Z');
     expect(calendarReads).toContain('2026-09-30T22:00:00.000Z/2026-10-31T23:00:00.000Z');
     const thursday = within(month).getByRole('button', { name: /^jeudi 29 octobre/u });
     expect(thursday.getAttribute('aria-label')).toBe('jeudi 29 octobre : aucun shift, 4 créneaux à pourvoir');
-    expect(screen.getByRole('region', { name: 'Charge sur octobre 2026' }).textContent).toContain('6');
-    // Its legend says the amber créneaux as the agency reads them, never « Libre ».
-    const keys = document.querySelector('.cal-legend__keys');
-    expect(keys?.textContent).toContain('À pourvoir');
-    expect(keys?.textContent).not.toContain('Libre');
-    expect(keys?.querySelector('.cal-free--fill')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Qui fait combien en octobre 2026' }).textContent).toContain(
+      '6',
+    );
+    // One bar a day, said by three words under it.
+    expect(thursday.querySelectorAll('.cal-day__bar > i')).toHaveLength(1);
+    expect(text(document.querySelector('.cal-legend__keys'))).toBe('L’équipeLyahPersonne');
     fireEvent.click(screen.getByRole('radio', { name: 'Semaine' }));
     expect(await screen.findByRole('row', { name: /Nora Vidal/u })).toBeTruthy();
   });

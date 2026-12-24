@@ -17,6 +17,7 @@ import { CountUp, Section } from '../parts';
 
 import { ObjectivesCard, objectivesSub } from './Objectives';
 import { PeriodBar } from './PeriodBar';
+import { Refunds } from './Refunds';
 import { NotYours, useAgencyInsights } from './api';
 import {
   againstText,
@@ -37,7 +38,6 @@ import {
   dayStacks,
   deltaText,
   euros,
-  exactEuros,
   heatOf,
   hourLabel,
   hoursLabel,
@@ -52,12 +52,8 @@ import {
   OTHER_KINDS_NOTE,
   ppvRate,
   readAtLabel,
-  REFUND_KIND,
-  refundDateLabel,
-  refundDelayLabel,
-  refundsKept,
-  sellerKeyOf,
   frNumber,
+  SELLER_NAME,
   SELLER_NOTES,
   sellerRanking,
   shareOf,
@@ -74,7 +70,6 @@ import {
 import './agency.css';
 
 import { initialOf } from '@/lib/utils';
-import { Select, type SelectOption } from '@/shell/Select';
 import { Columns, Donut, Spark } from '@/shell/figures/figures';
 import { type FloatingTip, type TipContent } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
@@ -495,7 +490,7 @@ function MoneySplit({
                 <span className="ins-money__key" data-part={part.key} aria-hidden="true" />
                 <span className="ins-money__label">{part.label}</span>
                 <span className="ins-money__value">{euros(part.cents)}</span>
-                <span className="ins-money__share">{String(shares.ofRevenue[part.key])}&nbsp;%</span>
+                <span className="ins-money__share">{String(shares.ofRevenue[part.key])}&nbsp;% du total</span>
               </li>
             ))}
           </ul>
@@ -585,7 +580,7 @@ export function Figures({
         current.netMinor,
         previous.netMinor,
         null,
-        'Ce qui reste après la TVA des fans et la commission de la plateforme : la part de l’agence et celle des créatrices.',
+        'Après la TVA des fans et la commission de la plateforme.',
       ),
     },
     {
@@ -630,7 +625,7 @@ export function Figures({
         previousCents: previous.agencyTransferVatMinor,
         revenueMinor: 0,
         netMinor: null,
-        text: `Une estimation : la plateforme ajoute ${VAT_RATE} de TVA à la part de l’agence sur chaque virement. Elle se reverse à l’État ; le montant exact est sur le relevé de virement.`,
+        text: `Une estimation, à ${VAT_RATE} de la part de l’agence. Le montant à reverser à l’État est sur le relevé de virement.`,
       }),
     },
   ];
@@ -977,12 +972,6 @@ const SELLER_MARK: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
   unlinked: '?',
   none: '–',
 };
-export const SELLER_NAME: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
-  agent: 'Lyah',
-  unlinked: 'Chatteur non relié',
-  none: 'Sans chatteur',
-};
-
 /**
  * Who sold, one line each, bars from the same start: widths are shares of the biggest line's revenue. The sellers come
  * first, ranked; the sales of no seller after them, unranked, under a rule (recette visuelle 16/11, PIL-03).
@@ -1248,105 +1237,6 @@ export function Hours({ insights, tip }: { insights: AgencyInsights; tip: Floati
   );
 }
 
-const ALL = 'all';
-
-/** A seller as « Qui a vendu » names him. */
-const sellerLabel = (seller: AgencyInsights['refundList'][number]['seller']): string =>
-  seller.kind === 'member' ? seller.name : SELLER_NAME[seller.kind];
-
-/**
- * The period's refunds one by one (ADR 0092 § 4): when, whose, what, how much, who sold it and how long after the sale.
- * Read only; filtered by creator and by the sale's chatter, each filter shown only when it has a choice to make.
- */
-export function Refunds({ insights }: { insights: AgencyInsights }): JSX.Element {
-  const [creatorId, setCreatorId] = useState<string>(ALL);
-  const [seller, setSeller] = useState<string>(ALL);
-  const list = insights.refundList;
-  const names = new Map(insights.creators.map((one) => [one.creatorId, one.name] as const));
-  const creatorChoices: SelectOption<string>[] = [
-    { value: ALL, label: 'Toutes les créatrices' },
-    ...insights.creators
-      .filter((one) => list.some((refund) => refund.creatorId === one.creatorId))
-      .map((one) => ({ value: one.creatorId, label: one.name })),
-  ];
-  const sellers = new Map(list.map((one) => [sellerKeyOf(one.seller), sellerLabel(one.seller)] as const));
-  const sellerChoices: SelectOption<string>[] = [
-    { value: ALL, label: 'Tous les chatteurs' },
-    ...[...sellers].map(([value, label]) => ({ value, label })),
-  ];
-  const kept = refundsKept(list, creatorId, seller);
-  const several = insights.creators.length > 1;
-  return (
-    <div className="nv-plate ins-refunds">
-      {creatorChoices.length > 2 || sellerChoices.length > 2 ? (
-        <div className="ins-refunds__filters">
-          {several && creatorChoices.length > 2 ? (
-            <Select
-              className="ins-refunds__select"
-              ariaLabel="Créatrice"
-              listWidth="options"
-              search="never"
-              value={creatorId}
-              options={creatorChoices}
-              onChange={setCreatorId}
-            />
-          ) : null}
-          {sellerChoices.length > 2 ? (
-            <Select
-              className="ins-refunds__select"
-              ariaLabel="Chatteur de la vente"
-              listWidth="options"
-              search="never"
-              value={seller}
-              options={sellerChoices}
-              onChange={setSeller}
-            />
-          ) : null}
-        </div>
-      ) : null}
-      {kept.length === 0 ? (
-        <p className="ins-refunds__none">Aucun remboursement pour ce choix.</p>
-      ) : (
-        <table className="ins-refunds__table">
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              {several ? <th scope="col">Créatrice</th> : null}
-              <th scope="col">Type</th>
-              <th scope="col" className="ins-refunds__money">
-                Montant
-              </th>
-              <th scope="col" className="ins-refunds__seller">
-                Chatteur de la vente
-              </th>
-              <th scope="col">Délai depuis la vente</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kept.map((one, i) => (
-              <tr key={`${one.refundedAt}-${String(i)}`}>
-                <td className="ins-refunds__date">{refundDateLabel(one.refundedAt, insights.timeZone)}</td>
-                {several ? <td className="ins-refunds__who">{names.get(one.creatorId) ?? '—'}</td> : null}
-                <td className="ins-refunds__kind">{REFUND_KIND[one.kind]}</td>
-                <td className="ins-refunds__money">
-                  {one.amountMinor === null ? '—' : exactEuros(one.amountMinor)}
-                </td>
-                <td
-                  className="ins-refunds__seller"
-                  data-named={one.seller.kind === 'member' || one.seller.kind === 'agent' ? '' : undefined}
-                >
-                  {sellerLabel(one.seller)}
-                </td>
-                <td className="ins-refunds__delay">{refundDelayLabel(one.delayDays)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
 /** A count of the snapshot: « en calcul » while the platform has not computed it. */
 const LATER = 'en calcul chez Reveal';
 const countText = (n: number | null): string => (n === null ? '—' : frNumber(n));
@@ -1495,10 +1385,7 @@ export function Subscribers({ insights, tip }: { insights: AgencyInsights; tip: 
   const subs = insights.subscribers;
   if (subs === null) {
     return (
-      <p className="nv-plate ins-empty">
-        Les abonnés arrivent avec la première lecture des statistiques de Reveal, dans l’heure qui suit la
-        connexion de la clé.
-      </p>
+      <p className="nv-plate ins-empty">Les abonnés arrivent dans l’heure qui suit la connexion de la clé.</p>
     );
   }
   const { current, previous } = subs;
@@ -1819,10 +1706,10 @@ export function AgencyInsightsPanel({
             <Hours insights={insights} tip={tip} />
           </Section>
 
-          {insights.refundList.length > 0 ? (
+          {insights.refundsArrived.length > 0 ? (
             <Section
               title="Les remboursements"
-              sub="un par un, lus dans le registre des ventes"
+              sub="arrivés sur la période, quel que soit le jour de la vente"
               index={next()}
             >
               <Refunds insights={insights} />

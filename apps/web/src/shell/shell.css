@@ -68,8 +68,13 @@
   flex-direction: column;
   gap: 2px;
   padding: var(--nv-space-4) var(--nv-space-3) var(--nv-space-3);
-  background: var(--nv-void);
-  border-right: 1px solid var(--nv-hairline);
+}
+/* A computer: flat on the ground of the night, a hairline on its right (Nuit pro). A phone: the glass bar. */
+@media (min-width: 821px) {
+  .nv-rail {
+    background: var(--nv-void);
+    border-right: 1px solid var(--nv-hairline);
+  }
 }
 .nv-rail__brand {
   display: flex;
@@ -135,6 +140,10 @@
 .nv-rail__count {
   flex: none;
   margin-left: auto;
+}
+/* Moi's news: the phone's alone, the bell says them on a computer. */
+.nv-rail__news {
+  display: none;
 }
 /* A sales read stopped (recette L08-D02): a still red dot at Réglages' row end, on the icon's corner without labels. */
 .nv-rail__alarm {
@@ -1062,8 +1071,8 @@
 
 /* ── « Plus », the phone's fifth place, and its sheet ── */
 :root {
-  /* The top of the phone's tab bar (14 px from the bottom, 64 px high): sheets and cards float above it. */
-  --nv-above-tabbar: calc(14px + 64px + env(safe-area-inset-bottom, 0px));
+  /* The top of the phone's tab bar (12 px from the bottom, 64 px high): sheets and cards float above it. */
+  --nv-above-tabbar: calc(12px + 64px + env(safe-area-inset-bottom, 0px));
   /* The install card as it lays out on a phone (two lines of text, its buttons, padding), measured (CR-01); the card
      keeps at least this height, so the room the page leaves for it is never short. */
   --nv-install-height: 138px;
@@ -1439,6 +1448,18 @@
 .nv-page[data-width='narrow'] {
   --_page-width: var(--nv-page-narrow);
 }
+/* On a narrow page a card's title is a step under its group's, as in Réglages. */
+.nv-page[data-width='narrow'] .nv-panel__head .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* A card's one name is its title, in ink. */
+.nv-page[data-width='narrow'] .nv-panel__head > div > .nv-eyebrow:only-child {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
 /* Every block keeps to the column, on the title's left edge; the header too, so its tabs never pass the column's
    right edge. A screen sets no width of its own on a page-level block (recette visuelle 16/11, COH-02). */
 .nv-page > * {
@@ -1479,6 +1500,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--nv-space-4);
+}
+/* The « ? » takes a column only where there is one: an empty column would keep its gap, and hold the buttons off the
+   page's right edge. */
+.nv-page__head:has(> .nv-page__help) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .nv-page__title {
   grid-column: 1;
@@ -1547,6 +1573,11 @@
   margin-top: var(--nv-space-4);
   /* The tabs sit on the header's hairline, the lit one underlined (Nuit pro). */
   border-bottom: 1px solid var(--nv-hairline);
+}
+/* Under tabs, the period comes after them: on the page's left as on the Dashboard, and the tabs never move when a tab
+   has none (audit du 21/12). */
+.nv-page__head[data-tabs] > .nv-page__controls {
+  grid-row: 3;
 }
 /* A way back in the eyebrow (« ← Créatrices », « ← Moi › Préférences ») is a plain button: its padding is pulled back so
    its text starts on the same line as the title below, the padding staying as the pressed and hovered surface. Its
@@ -1741,10 +1772,28 @@
 .nv-subnav__count {
   flex: none;
 }
+/* Something is wrong behind the tab: amber, as every warning. */
+.nv-subnav__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-warning);
+}
+/* In a card's block, which already has its insets: on the card's text line, only what is missing for the height of the
+   other empty cards; nothing more under a title. */
+.nv-panel__sec > .nv-empty,
+.rp-sec > .nv-empty {
+  padding: calc(var(--nv-space-6) - var(--nv-plate-pad)) 0;
+}
+.nv-panel__head + .rp-sec > .nv-empty {
+  padding-top: 0;
+}
 
 /* ── An empty state on a card of its own (`Empty plate`): the card the height of its words ── */
 .nv-empty-plate {
-  justify-content: center;
+  align-self: start;
+  width: 100%;
 }
 
 /* ── A page that leads nowhere: a card the height of its words, under a compass (CRE-35) ── */
@@ -1850,7 +1899,7 @@
 @media (max-width: 820px) {
   .nv-app {
     /* The room the stage keeps under the page for the tab bar, and above it. */
-    --nv-tabbar-room: calc(88px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(var(--nv-above-tabbar) + var(--nv-space-4));
     /* Installed on an iPhone, the page runs under the clock and the notch (viewport-fit=cover): it starts below. */
     --nv-stage-top: calc(8px + env(safe-area-inset-top, 0px));
     height: auto;
@@ -1866,29 +1915,25 @@
      both, never behind them (CR-01, passe téléphone). The same room as --nv-stage-top and --nv-tabbar-room. */
   :root:has(.nv-app) {
     scroll-padding-top: calc(8px + env(safe-area-inset-top, 0px));
-    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--nv-above-tabbar) + var(--nv-space-4));
   }
   /* A fill page takes exactly the screen above the tab bar: its own column scrolls, never the composer away. */
   .nv-page--fill {
-    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room));
+    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-goto-room, 0px));
     min-height: 0;
   }
-  /* A flat bar across the foot of the screen, a hairline above it (Nuit pro): opaque, so no line of the page
-     behind can be read through its labels (recette persona-fiche v1). */
+  /* A glass capsule floating at the foot of the screen (Charles, 06/12: liquid glass on a phone), the page scrolling
+     under it; its material is the design system's `.nv-glass-bar`, dense enough that no line behind can be read
+     through its labels (recette persona-fiche v1). Its top is --nv-above-tabbar: 64 px high, 12 px over the edge. */
   .nv-rail {
     position: fixed;
     z-index: 30;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: max(var(--nv-space-3), env(safe-area-inset-left, 0px));
+    right: max(var(--nv-space-3), env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nv-space-3) + env(safe-area-inset-bottom, 0px));
     flex-direction: row;
     justify-content: space-around;
-    padding: var(--nv-space-1) max(var(--nv-space-2), env(safe-area-inset-right, 0px))
-      calc(var(--nv-space-2) + env(safe-area-inset-bottom, 0px))
-      max(var(--nv-space-2), env(safe-area-inset-left, 0px));
-    border-right: 0;
-    border-top: 1px solid var(--nv-hairline);
-    background: var(--nv-void);
+    padding: var(--nv-space-1);
   }
   .nv-rail__brand,
   .nv-rail__head,
@@ -1923,6 +1968,9 @@
   /* A rail of one to three tabs (a chatter or a manager, before their screens): a capsule fitted to them, centred. */
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) {
     justify-content: center;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
   }
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) .nv-rail__item {
     flex: none;
@@ -1933,7 +1981,7 @@
     flex-direction: column;
     justify-content: center;
     gap: var(--nv-space-1);
-    height: 52px;
+    height: 56px;
     padding: 0;
     /* The guide's floor for a label (recette visuelle 16/11, CRE-23). */
     font-size: 11px;
@@ -1964,6 +2012,9 @@
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
     box-shadow: var(--nv-shadow-cutout);
   }
+  .nv-rail__news {
+    display: contents;
+  }
   /* The open tab: its label in ink and its icon in neon, no ground (Nuit pro). */
   .nv-rail__item:hover:not([aria-current='page']) {
     background: none;
@@ -1986,8 +2037,11 @@
   .nv-page__head {
     grid-template-columns: minmax(0, 1fr);
   }
+  .nv-page__head:has(> .nv-page__help) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .nv-page__actions {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 3;
     justify-content: flex-start;
     margin-top: 16px;
@@ -2134,7 +2188,10 @@
     gap: 2px;
   }
   .nv-stage:has(> .nv-install) .nv-page--fill {
-    height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-install-room, 0px));
+    height: calc(
+      100dvh - var(--nv-stage-top) - var(--nv-tabbar-room) - var(--nv-goto-room, 0px) -
+        var(--nv-install-room, 0px)
+    );
   }
   /* The card takes its height off the page's too: a page still as tall as the stage pushed its last lines under the
      tab bar, by the card's height less the room kept for the bar (pages of Moi, 26/11). */
@@ -2189,7 +2246,7 @@
 }
 @media (max-width: 820px) {
   .nv-app:has(.nv-offline) {
-    --nv-tabbar-room: calc(88px + 56px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(var(--nv-above-tabbar) + var(--nv-space-4) + 56px);
   }
 }
 @media (min-width: 821px) {
@@ -2326,17 +2383,9 @@
 .nv-help-ext__shot {
   margin: 0 auto;
   width: min(100%, 260px);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   overflow: hidden;
-  box-shadow:
-    0 0 0 1px var(--nv-glass-edge),
-    var(--nv-shadow-lift),
-    0 24px 60px -20px var(--nv-aura-neon);
-  transform: rotate(-1.5deg);
-  transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.nv-help-ext__shot:hover {
-  transform: rotate(0deg) translateY(-2px);
+  border: 1px solid var(--nv-plate-edge);
 }
 .nv-help-ext__shot img {
   display: block;
@@ -2362,39 +2411,18 @@
   align-content: start;
   gap: 6px;
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
-  transition:
-    transform var(--nv-dur-slow) var(--nv-ease-spring),
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
-}
-.nv-help-ext__offer:hover {
-  transform: translateY(-2px);
-  background: var(--nv-plate-hover);
-  box-shadow:
-    inset 0 0 0 1px var(--nv-glass-edge),
-    var(--nv-shadow-lift);
 }
 .nv-help-ext__offer strong {
   font-size: var(--nv-text-body);
   line-height: var(--nv-text-body-leading);
   font-weight: 600;
   color: var(--nv-ink);
-}
-@media (prefers-reduced-motion: reduce) {
-  .nv-help-ext__offer {
-    transition: none;
-  }
-  .nv-help-ext__offer:hover,
-  .nv-help-ext__shot,
-  .nv-help-ext__shot:hover {
-    transform: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .nv-float {
@@ -2415,9 +2443,6 @@
 .nv-notif__state {
   margin: 0;
   color: var(--nv-ink);
-}
-.nv-notif__state[data-state='denied'] {
-  color: var(--nv-warning);
 }
 .nv-notif__state[data-state='reading'] {
   color: var(--nv-ink-faint);
@@ -2701,7 +2726,7 @@ label.nv-notif__row {
   stroke-dasharray: 3 3;
 }
 
-/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the five families, then each line by day. */
+/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the six families, then each line by day. */
 .nv-inbox [data-family='money'] {
   --nv-inbox-hue: var(--nv-sale);
 }
@@ -2714,7 +2739,15 @@ label.nv-notif__row {
 .nv-inbox [data-family='alert'] {
   --nv-inbox-hue: var(--nv-series-3);
 }
+/* The agency's in the agent's violet (Design, #1317): a meaning token, far from the sales' gold, never a status. */
+.nv-inbox [data-family='agency'] {
+  --nv-inbox-hue: var(--nv-mean-lyah);
+}
 .nv-inbox [data-family='safety'] {
+  --nv-inbox-hue: var(--nv-danger);
+}
+/* An urgent line takes the urgency's red, whatever its family. */
+.nv-inbox [data-family][data-urgent] {
   --nv-inbox-hue: var(--nv-danger);
 }
 .nv-inbox__head {
@@ -2727,10 +2760,10 @@ label.nv-notif__row {
   margin: 0;
 }
 .nv-inbox__big {
-  font-family: var(--nv-font-display);
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .nv-inbox__small {
@@ -2818,6 +2851,7 @@ label.nv-notif__row {
 .nv-inbox__body[data-lit='day'] [data-family='day'],
 .nv-inbox__body[data-lit='team'] [data-family='team'],
 .nv-inbox__body[data-lit='alert'] [data-family='alert'],
+.nv-inbox__body[data-lit='agency'] [data-family='agency'],
 .nv-inbox__body[data-lit='safety'] [data-family='safety'] {
   opacity: 1;
 }
@@ -2874,6 +2908,11 @@ label.nv-notif__row {
   color: var(--nv-ink-muted);
   font-size: 12px;
 }
+/* The same notification said once (audit UI du 21/12, A2): how many times, the newest's time on the right. */
+.nv-inbox__count {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
 .nv-inbox__time {
   flex: none;
   color: var(--nv-ink-faint);
@@ -2882,20 +2921,14 @@ label.nv-notif__row {
 /* A line opens its page: a chevron says so, and slides on hover. */
 .nv-inbox__go {
   flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--nv-ink-faint);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--nv-ink-faint);
   transition:
     transform var(--nv-dur-fast) var(--nv-ease-out),
-    stroke var(--nv-dur-fast) var(--nv-ease-out);
+    color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .nv-inbox__item:hover .nv-inbox__go,
 .nv-inbox__item:focus-visible .nv-inbox__go {
-  stroke: var(--nv-ink);
+  color: var(--nv-ink);
   transform: translateX(3px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2917,42 +2950,45 @@ label.nv-notif__row {
 .nv-inbox__big {
   text-wrap: balance;
 }
-@media (max-width: 640px) {
-  .nv-inbox__big {
-    font-size: var(--nv-text-metric);
-    line-height: var(--nv-text-metric-leading);
-  }
-}
 
-/* The screen's guides under its title (demande de Charles du 21/11) : one quiet line, « Pas à pas », on a row of
-   its own; opened, the guides, each folded. Everything keeps to the page's column (recette Design du 26/11): the line's
-   14 px inset and the body's are pulled back, here only, so « Pas à pas » stands under the title's first letter and
-   the guides take the width of the screen's cards; the names of the guides follow the words, the chevron after them. */
+/* The screen's guides (demande de Charles du 21/11; Nuit pro, audit du 21/12): a « ? » at the end of the title's row,
+   after the screen's own buttons, on a phone too; pressed, the guides open under the header, each folded. */
+.nv-page__help.nv-btn {
+  grid-column: 3;
+  grid-row: 1;
+  /* On the title's own line, under the eyebrow's, as on the Dashboard: never between a lead and the tabs. */
+  align-self: start;
+  margin-top: calc(var(--nv-text-footnote-leading) + (var(--nv-text-title-1-leading) - 36px) / 2);
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+  color: var(--nv-ink-muted);
+}
+.nv-page__help .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+.nv-page__help[aria-expanded='true'] {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
 .nv-page__guides {
   grid-column: 1 / -1;
-  grid-row: 4;
-  margin-top: 12px;
-}
-.nv-page__guides > summary {
-  margin-inline: -14px;
-}
-.nv-page__guides .nv-disclosure__sum {
-  flex: 0 1 auto;
-  text-align: left;
-}
-.nv-page__guides-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--nv-ink-faint);
-}
-.nv-page__guides-icon svg {
-  width: 16px;
-  height: 16px;
-}
-.nv-page__guides-list.nv-disclosure__body {
+  grid-row: 5;
   display: grid;
-  gap: 8px;
-  padding: 8px 0 0;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-3);
+}
+@media (max-width: 820px) {
+  .nv-page__help.nv-btn {
+    grid-column: 2;
+    margin-top: calc(var(--nv-text-footnote-leading) + (var(--nv-text-title-2-leading) - 44px) / 2);
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
 }
 /* Running: one ripple at each read of Reveal (27/11/2026), nothing in between. */
 .nv-rail__beat {

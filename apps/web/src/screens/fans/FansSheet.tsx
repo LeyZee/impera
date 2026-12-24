@@ -7,24 +7,44 @@ import {
 import { useDeferredValue, useId, useState, type JSX } from 'react';
 
 import { FANS_ERRORS, fansErrorKind, useFans } from './api';
+import './answer-page.css';
 import './fans.css';
-import { EMPTY_LINES, FILTERS, PERIOD_LABELS, SORT_LABELS, countLine, filterLabel, verdictOf } from './model';
-import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
+import {
+  EMPTY_LINES,
+  PERIOD_LABELS,
+  SORT_LABELS,
+  boughtWords,
+  byUrgency,
+  capsuleOf,
+  filterLabel,
+  lockWhy,
+} from './model';
+import { AiCapsule, CutIslands, Line, nameOf, useAiSwitch, useNow } from './parts';
 
+import { Segment } from '@/creators/persona/fields';
 import { Reader } from '@/screens/tracking/Reader';
 import '@/screens/tracking/tracking.css';
 import { Select } from '@/shell/Select';
 import { Panel } from '@/shell/layout';
 import { Failure, Skeleton } from '@/shell/states';
+import { useBesideList } from '@/shell/useBesideList';
 
 const PERIODS: readonly AgencyPeriod[] = ['week', 'month', 'quarter'];
 const SORTS: readonly FanListSort[] = ['waiting', 'last_message', 'paid', 'last_payment'];
 
+/** The filters in sight, in one word; the others behind « Autres filtres ». */
+const FIRST_FILTERS = [
+  ['all', 'Tous'],
+  ['unanswered', 'Attendent'],
+  ['payers', 'Payeurs'],
+] as const satisfies readonly (readonly [FanListFilter, string])[];
+const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid'];
+
 /**
- * Créatrices › <elle> › Fans (écran des fans, maquette validée le 27/11): every fan of hers, one line each, who answers
- * him, since when he waits, what he spent, his last purchase and the scripts he bought, and the capsule that cuts the
- * agent off or gives him back to it. A line opens his whole conversation beside the list (below it on a phone), read
- * only: one answers in Reveal. For the owner and an active manager of her list, as the server serves it (ADR 0124).
+ * Créatrices › <elle> › Fans (« ok maquette », 23/12): every fan of hers, one line each, who answers him, what he spent
+ * and since when he waits, and one of them open beside the list with his whole conversation, read only (one answers in
+ * Reveal), his purchases and the switch that cuts Lyah off or gives him back to her. On a phone, the list, then the
+ * fan. For the owner and an active manager of her list, as the server serves it (ADR 0124).
  */
 export function FansSheet({
   creatorId,
@@ -40,19 +60,23 @@ export function FansSheet({
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const { cuts, failure, switchAi, undo } = useAiSwitch();
+  const now = useNow();
   const q = useDeferredValue(search);
   const fans = useFans({ creatorId, filter, sort, period, q });
-  const now = useNow();
   const pages = fans.data?.pages ?? [];
-  const items = pages.flatMap((page) => page.items);
+  const read = pages.flatMap((page) => page.items);
+  // Who waits first: among them, those nobody will answer before the others.
+  const items = sort === 'waiting' && filter !== 'big_payers' ? byUrgency(read, now) : read;
   const first = pages[0];
 
-  const reading = open !== null;
-  const verdict = first === undefined ? null : verdictOf(first, now);
+  // Beside the list, the first of them is open already: never an empty pane to fill by hand.
+  const beside = useBesideList();
+  const shown =
+    open ?? (beside ? (items.find((item) => item.conversationId !== null)?.conversationId ?? null) : null);
+  const fan = items.find((item) => item.conversationId === shown);
 
   const list = (
-    <Panel className="fa-panel">
-      {verdict === null ? null : <Verdict verdict={verdict} />}
+    <Panel className="fa-panel ans-list">
       <div className="fa-tools">
         <label className="fa-search">
           <span className="sr-only">Chercher un fan par son pseudo</span>
@@ -67,57 +91,60 @@ export function FansSheet({
           />
         </label>
       </div>
-      <div className="fa-chips" role="group" aria-label="Filtres">
-        {FILTERS.map((one) => {
-          const count =
-            first === undefined
-              ? null
-              : one === 'unanswered'
-                ? first.counts.unanswered
-                : one === 'no_ai'
-                  ? first.counts.noAi
-                  : null;
-          return (
-            <button
-              key={one}
-              type="button"
-              className="nv-chip"
-              aria-pressed={filter === one}
-              onClick={() => {
-                setFilter(one);
-              }}
-            >
-              {filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}
-              {count === null || count === 0 ? null : <span className="fa-chip-count"> {count}</span>}
-            </button>
-          );
-        })}
-      </div>
+      <Segment<FanListFilter>
+        label="Quels fans"
+        value={filter}
+        options={FIRST_FILTERS.map(([value, label]) => ({ value, label }))}
+        onChange={setFilter}
+      />
       <div className="fa-bar">
-        <p className="fa-count" aria-live="polite">
-          {first === undefined ? ' ' : countLine(first.total)}
-        </p>
-        <label className="sr-only" htmlFor={`${id}-period`}>
-          Période des gros fans
+        <label className="sr-only" htmlFor={`${id}-more`}>
+          Autres filtres
         </label>
-        <Select<AgencyPeriod>
-          id={`${id}-period`}
+        <Select<FanListFilter>
+          id={`${id}-more`}
           className="fa-select"
-          value={period}
-          options={PERIODS.map((one) => ({ value: one, label: PERIOD_LABELS[one] ?? one }))}
-          onChange={setPeriod}
+          value={OTHER_FILTERS.includes(filter) ? filter : 'all'}
+          options={[
+            { value: 'all', label: 'Autres filtres' },
+            ...OTHER_FILTERS.map((one) => ({
+              value: one,
+              label:
+                one === 'no_ai' && first !== undefined && first.counts.noAi > 0
+                  ? `${filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}\u00a0${String(first.counts.noAi)}`
+                  : filterLabel(one, FAN_LAPSED_DAYS_DEFAULT),
+            })),
+          ]}
+          onChange={setFilter}
         />
-        <label className="sr-only" htmlFor={`${id}-sort`}>
-          Trier par
-        </label>
-        <Select<FanListSort>
-          id={`${id}-sort`}
-          className="fa-select"
-          value={filter === 'big_payers' ? 'paid' : sort}
-          disabled={filter === 'big_payers'}
-          options={SORTS.map((one) => ({ value: one, label: SORT_LABELS[one] }))}
-          onChange={setSort}
-        />
+        {/* The biggest payers are those of a period, already in their order. */}
+        {filter === 'big_payers' ? (
+          <>
+            <label className="sr-only" htmlFor={`${id}-period`}>
+              Période des gros payeurs
+            </label>
+            <Select<AgencyPeriod>
+              id={`${id}-period`}
+              className="fa-select"
+              value={period}
+              options={PERIODS.map((one) => ({ value: one, label: PERIOD_LABELS[one] ?? one }))}
+              onChange={setPeriod}
+            />
+          </>
+        ) : (
+          <>
+            <label className="sr-only" htmlFor={`${id}-sort`}>
+              Trier par
+            </label>
+            <Select<FanListSort>
+              id={`${id}-sort`}
+              className="fa-select"
+              value={sort}
+              options={SORTS.map((one) => ({ value: one, label: SORT_LABELS[one] }))}
+              onChange={setSort}
+            />
+          </>
+        )}
       </div>
       {failure === null ? null : (
         <p className="fa-failure" role="alert">
@@ -148,25 +175,16 @@ export function FansSheet({
         <p className="fa-empty">{q.trim() === '' ? EMPTY_LINES[filter] : 'Aucun fan ne porte ce pseudo.'}</p>
       ) : (
         <>
-          <div className="fa-head" aria-hidden="true">
-            <span>Fan</span>
-            <span className="fa-num">Attend</span>
-            <span className="fa-num">Dépensé</span>
-            <span className="fa-num">Dernier achat</span>
-            <span className="fa-num">Scripts achetés</span>
-            <span className="fa-cap-head">Lyah</span>
-          </div>
-          <ul className="nv-list fa-list" aria-label="Fans" aria-busy={fans.isPlaceholderData}>
+          <ul className="nv-list ans-rows fa-list" aria-label="Fans" aria-busy={fans.isPlaceholderData}>
             {items.map((item) => (
               <Line
                 key={item.fanId}
                 item={item}
                 now={now}
-                open={item.conversationId !== null && item.conversationId === open}
+                open={item.conversationId !== null && item.conversationId === shown}
                 onOpen={() => {
                   setOpen(item.conversationId);
                 }}
-                onSwitch={(to) => void switchAi(creatorId, item, to)}
               />
             ))}
           </ul>
@@ -187,31 +205,40 @@ export function FansSheet({
           ) : null}
         </>
       )}
-      <p className="fa-note">
-        On ne répond pas d’ici : la conversation se lit ici, la réponse s’écrit dans Reveal.
-      </p>
     </Panel>
   );
 
   return (
-    <div className={reading ? 'fa-sheet fa-sheet--reading' : 'fa-sheet'}>
-      {reading ? (
-        <div className="tr-layout tr-is-reading fa-layout">
-          <div className="tr-side fa-side">{list}</div>
+    <div className={open === null ? 'fa-sheet' : 'fa-sheet tr-is-reading'}>
+      <div className="tr-layout ans-layout">
+        <div className="tr-side fa-side">{list}</div>
+        {shown === null ? null : (
           <Reader
-            key={open}
+            key={shown}
             creatorId={creatorId}
-            conversationId={open}
+            conversationId={shown}
             canDecide
             backLabel={`Tous les fans de ${creatorName}`}
+            creatorLink={fan === undefined ? undefined : boughtWords(fan, now)}
+            aiSwitch={
+              fan === undefined ? undefined : (
+                <span className="ans-ai">
+                  Lyah
+                  <AiCapsule
+                    capsule={capsuleOf(fan)}
+                    name={nameOf(fan)}
+                    why={lockWhy(fan)}
+                    onSwitch={(to) => void switchAi(creatorId, fan, to)}
+                  />
+                </span>
+              )
+            }
             onClose={() => {
               setOpen(null);
             }}
           />
-        </div>
-      ) : (
-        list
-      )}
+        )}
+      </div>
       <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </div>
   );

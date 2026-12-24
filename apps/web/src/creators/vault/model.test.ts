@@ -11,7 +11,6 @@ import {
   SYNC_PATIENCE_MS,
   durationLine,
   findFolder,
-  folderLine,
   folderName,
   momentTag,
   mediaKindLine,
@@ -22,7 +21,6 @@ import {
   suggestedLine,
   syncedLine,
   uploadedLine,
-  vaultFigures,
   waveOf,
 } from './model';
 
@@ -115,18 +113,6 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     expect(plain(suggestedLine({ min: 900, max: 900 }))).toBe('9 €');
   });
 
-  it('gives the three figures: media still listed, folders, folders without ☀️ or 🌙', () => {
-    expect(
-      vaultFigures(
-        viewOf([
-          folderOf({ media: [mediaOf(), mediaOf({ removed: true })] }),
-          folderOf({ folderRef: 'f2', moment: null, media: [mediaOf({ kind: 'video' })] }),
-          folderOf({ folderRef: null, folderName: null, moment: null, media: [] }),
-        ]),
-      ),
-    ).toEqual({ media: 2, folders: 3, unmarked: 1 });
-  });
-
   it('waits for the sync until its date moves, then says it is done', () => {
     const waiting = { kind: 'waiting', since: '2026-11-16T10:00:00.000Z', askedAt: 1_000 } as const;
     expect(polls(waiting)).toBe(true);
@@ -157,14 +143,6 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     expect(phaseLine({ kind: 'none' })?.text).toContain('extension');
     expect(phaseLine({ kind: 'failed' })?.tone).toBe('warn');
     expect(phaseLine({ kind: 'waiting', since: null, askedAt: 0 })?.tone).toBe('muted');
-  });
-
-  it('says what a folder holds, then what Reveal removed from it', () => {
-    expect(folderLine([mediaOf({ kind: 'image' }), mediaOf({ kind: 'image', removed: true })])).toBe(
-      '1 photo · 1 retiré de Reveal',
-    );
-    expect(folderLine([mediaOf({ removed: true }), mediaOf({ removed: true })])).toBe('2 retirés de Reveal');
-    expect(folderLine([mediaOf({ kind: 'audio' })])).toBe('1 vocal');
   });
 
   it('draws the same wave for the same voice note, each bar between 0.2 and 1', () => {

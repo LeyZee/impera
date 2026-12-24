@@ -10,7 +10,8 @@ import { giftCountText } from '@/payroll/held-sales';
 import { myDayTitle } from '@/payroll/my-sales';
 import { useSchedulingSettings } from '@/reports/api';
 import { addDays } from '@/scheduling/time';
-import { Panel } from '@/shell/layout';
+import { Fold } from '@/shell/Fold';
+import { Icon } from '@/shell/Icon';
 
 /** « novembre », the month of a period's first day, as the owner's count names it. */
 const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
@@ -25,7 +26,7 @@ function dayLabel(day: string, today: string): string {
 /**
  * Paie › Quinzaine, « Donner une vente » (ADR 0101 §§ 1, 2, 7, 17), for the owner and an active manager on an open
  * period: a chatter who convinced a fan says so to his manager, who finds the sale here by its day, a member's or the
- * agent's, among those where someone else was on shift, and gives it, whole or shared. The day goes back to the
+ * agent's, among those where someone else was on shift, and gives it, whole or shared. A Mass DM is always there. The day goes back to the
  * period's first and forward to today at most. The owner reads under it how many sales each validator gave this month:
  * a share by reflex is the risk the default « Toute la vente » is there for.
  */
@@ -38,6 +39,7 @@ export function SalesToGivePanel({
   reads,
   owner,
   startDay,
+  anchor,
 }: {
   period: PayPeriod;
   /** No closing has closed the period: a sale may still be given there. */
@@ -51,6 +53,8 @@ export function SalesToGivePanel({
   owner: boolean;
   /** The day to open on, from « Voir les ventes de ce shift » (ADR 0101 § 19); the last day otherwise. */
   startDay?: string | undefined;
+  /** Where « Voir les ventes de ce shift » leads. */
+  anchor?: string;
 }): JSX.Element | null {
   const first = period;
   const last = payPeriodLastDay(period) < today ? payPeriodLastDay(period) : today;
@@ -72,11 +76,12 @@ export function SalesToGivePanel({
   const counts = gifts.data?.period === period ? gifts.data.counts : [];
 
   return (
-    <Panel className="nv-enter py-held py-give" title="Donner une vente">
-      <div className="rp-sec">
+    <Fold title="Donner une vente" sum="à un autre membre" {...(anchor === undefined ? {} : { id: anchor })}>
+      <div className="py-give">
         <p className="py-quiet">
-          Un autre membre a convaincu le fan ? Retrouve la vente par son jour : seules s’affichent celles où
-          un autre membre était en poste sur le compte, d’un chatteur ou de Lyah.
+          Un autre membre a convaincu le fan ? Retrouve la vente par son jour, si un autre membre était en
+          poste sur le compte. Les ventes de Mass DM y sont aussi : elles ne comptent pour personne tant que
+          tu ne les as pas attribuées.
         </p>
         <div className="py-give__day" role="group" aria-label="Jour de la vente">
           <button
@@ -89,9 +94,7 @@ export function SalesToGivePanel({
               setDay(addDays(day, -1));
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m10 3.5-4.5 4.5 4.5 4.5" />
-            </svg>
+            <Icon name="back" />
           </button>
           <span className="py-give__label nv-num" aria-live="polite">
             {dayLabel(day, today)}
@@ -106,9 +109,7 @@ export function SalesToGivePanel({
               setDay(addDays(day, 1));
             }}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 3.5 4.5 4.5-4.5 4.5" />
-            </svg>
+            <Icon name="next" />
           </button>
         </div>
         {read === undefined ? (
@@ -125,7 +126,7 @@ export function SalesToGivePanel({
             </p>
           )
         ) : read.sales.length === 0 ? (
-          <p className="py-quiet">Aucune vente ce jour où un autre membre était en poste sur le compte.</p>
+          <p className="py-quiet">Aucune vente à donner ce jour-là.</p>
         ) : (
           <SaleCards period={period} sales={read.sales} names={names} me={me} zone={zone} />
         )}
@@ -140,6 +141,6 @@ export function SalesToGivePanel({
           </div>
         )}
       </div>
-    </Panel>
+    </Fold>
   );
 }

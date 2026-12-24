@@ -44,7 +44,7 @@ import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy } from './holds';
+import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -189,6 +189,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), heldBy(sql`${userId}`)));
+        return row !== undefined;
+      },
+      async isHeldByRefusal(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), refusalHolds()));
         return row !== undefined;
       },
       async isAgeHoldCleared(id) {
@@ -670,6 +677,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           ? { level: body.payload.to, group: body.payload.group }
           : null;
       },
+      async shortSilence(conversationId) {
+        const [last] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'reply_deferred'),
+              sql`${schema.conversationEvents.payload} ->> 'reason' = 'short_silence'`,
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (last === undefined) return null;
+        const { body } = toStoredEvent(last);
+        if (body.type !== 'reply_deferred' || body.payload.since === undefined) return null;
+        return { since: new Date(body.payload.since), until: new Date(body.payload.until) };
+      },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx
           .select({ type: schema.conversationEvents.type })
@@ -952,7 +977,10 @@ export interface CustomOrderStorePort {
       readonly at: Date;
     },
   ): Promise<void>;
-  /** His cams paid and still to give, for the copilot panel only (people, never the AI); without it, none. */
+  /**
+   * His cams paid and still to give, for the copilot panel; the agent's turn gets their hours alone (`paidCams`).
+   * Without it, none.
+   */
   readonly paidCamsFor?: (
     tx: DbTransaction,
     who: { readonly creatorId: CreatorId; readonly fanId: FanId },
@@ -973,6 +1001,13 @@ const bindCustomOrders = (
   creatorId: CreatorId,
 ): NonNullable<Transaction['customOrders']> => ({
   open: (fanId) => store.openFor(tx, { creatorId, fanId }),
+  // The kind and the Instagram pseudo stay here: people's, never the AI's.
+  paidCams: async (fanId) =>
+    ((await store.paidCamsFor?.(tx, { creatorId, fanId })) ?? []).map(({ startsAt, endsAt, camKind }) => ({
+      startsAt,
+      endsAt,
+      voiceOnly: camKind === null,
+    })),
   record: (entry) => store.record(tx, { creatorId, ...entry }),
 });
 

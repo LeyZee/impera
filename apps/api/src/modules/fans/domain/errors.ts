@@ -94,3 +94,13 @@ export class MinorReportStep extends DomainError {
     super(MINOR_REPORT_STEP, 'Appuie d’abord sur Bloquer et signaler');
   }
 }
+
+/** A connected agent asked for a spending limit above the one in force (ADR 0026 § 5): only a person raises it. */
+export class SpendingLimitRaised extends DomainError {
+  constructor() {
+    super(
+      'spending_limit_raised_conflict',
+      'Un agent connecté baisse un plafond de dépense, il ne le remonte jamais',
+    );
+  }
+}

@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState, type JSX } from 'react';
 
+import { Icon } from '../shell/Icon';
+
 import {
   byDay,
   clockOfInstant,
@@ -11,13 +13,15 @@ import {
   familyCounts,
   headline,
   inboxQuery,
+  isUrgent,
+  linesOf,
   type InboxFamily,
 } from './inbox';
 
 import { NavIcon } from '@/shell/NavIcon';
 import { useLit } from '@/shell/figures/figures';
 import { Panel, PanelSection } from '@/shell/layout';
-import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
  * « Tes notifications » (trou 9 du 21/11): the last seven days of the account, the ones kept without ringing included,
@@ -54,16 +58,16 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
     <Panel eyebrow="Tes 7 derniers jours" className="nv-inbox">
       <div className="nv-inbox__body" data-lit={litFamily ?? undefined}>
         <PanelSection className="nv-inbox__head">
-          <p className="nv-inbox__answer">
-            <span className="nv-inbox__big">{answer.big}</span>
-            {answer.small === null ? null : <span className="nv-inbox__small">{answer.small}</span>}
-          </p>
           {items.length === 0 ? (
-            <p className="nv-notif__hint">
+            <Empty title={answer.big}>
               Quand Impera te préviendra de quelque chose, ça restera ici une semaine.
-            </p>
+            </Empty>
           ) : (
             <>
+              <p className="nv-inbox__answer">
+                <span className="nv-inbox__big">{answer.big}</span>
+                {answer.small === null ? null : <span className="nv-inbox__small">{answer.small}</span>}
+              </p>
               <div className="nv-inbox__bar" aria-hidden="true">
                 {counts.map((c, index) => (
                   <span
@@ -98,17 +102,19 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
         {days.map((day) => (
           <PanelSection key={day.key} label={day.label} className="nv-inbox__day">
             <ul className="nv-inbox__list">
-              {day.items.map((item, index) => {
+              {linesOf(day.items).map((line, index) => {
+                const { item } = line;
                 const family = FAMILY_OF[item.reason];
                 return (
                   <li key={item.id} style={{ '--nv-i': index }}>
                     <a
                       className="nv-inbox__item"
-                      href={item.url}
+                      href={line.url}
                       data-family={family}
+                      data-urgent={isUrgent(item.reason) ? '' : undefined}
                       onClick={(event) => {
                         event.preventDefault();
-                        void router.navigate({ href: item.url });
+                        void router.navigate({ href: line.url });
                       }}
                     >
                       <span className="nv-inbox__icon" title={FAMILY_WORDS[family]}>
@@ -116,14 +122,15 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
                       </span>
                       <span className="nv-inbox__text">
                         <span className="nv-inbox__title">{item.title}</span>
-                        {item.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
+                        {line.count > 1 ? (
+                          <span className="nv-inbox__count nv-num">{`${String(line.count)} fois`}</span>
+                        ) : null}
+                        {line.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
                       </span>
                       <time className="nv-inbox__time nv-num" dateTime={item.at}>
                         {clockOfInstant(item.at)}
                       </time>
-                      <svg className="nv-inbox__go" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M9 6l6 6-6 6" />
-                      </svg>
+                      <Icon name="next" className="nv-inbox__go" />
                     </a>
                   </li>
                 );

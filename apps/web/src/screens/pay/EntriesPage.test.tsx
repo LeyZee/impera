@@ -143,11 +143,18 @@ function renderPage(user: Me, initial = `/paie/primes-malus?quinzaine=${NOV1}`):
   );
 }
 
+/** What an element says, its decorations (an avatar's initials) aside. */
+const saidBy = (element: Element | null): string => {
+  const copy = element?.cloneNode(true);
+  if (!(copy instanceof Element)) return '';
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return text(copy);
+};
 /** The entries of the period, in their list's order: the member's name and what follows. */
-const rows = (): string[] => [...document.querySelectorAll('.py-entry')].map((one) => text(one));
+const rows = (): string[] => [...document.querySelectorAll('.py-entry')].map((one) => saidBy(one));
 const entry = (name: string, kind: string): HTMLElement => {
   const found = [...document.querySelectorAll<HTMLElement>('.py-entry')].find((one) =>
-    text(one.querySelector('.py-entry__who')).startsWith(`${name}${kind}`),
+    saidBy(one.querySelector('.py-entry__who')).startsWith(`${name}${kind}`),
   );
   if (found === undefined) throw new Error(`No entry for ${name}`);
   return found;
@@ -236,8 +243,10 @@ describe('Paie › Primes et malus', () => {
     // One neon, in the card it adds to, named for what it adds (GES-13).
     const add = screen.getByRole('button', { name: 'Ajouter une prime ou un malus' });
     expect(add.className).toContain('nv-btn--neon');
-    expect(add.closest('.nv-panel')?.querySelector('h2')?.textContent).toBe('Saisies');
-    expect(document.querySelector('.nv-page__actions')?.textContent).not.toContain('Ajouter');
+    expect(add.closest('.nv-panel')?.querySelector('h2')?.textContent.replace(/\s/gu, ' ')).toBe(
+      '+2,60 € au total',
+    );
+    expect(document.querySelector('.nv-page__head')?.textContent).not.toContain('Ajouter');
   });
 
   it('opens, without a choice, on the quinzaine Quinzaine opens on: an ended one left to validate (recette L05-098)', async () => {

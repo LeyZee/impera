@@ -7,7 +7,7 @@ import { Dialog } from '@/shell/Dialog';
 /** Her words (CR-05 lot c2): her agenda, and what stays in Impera. */
 const AGENDA_LINK_WORDS: CalendarLinkWords = {
   intro:
-    'Ajoute ton agenda au calendrier de ton téléphone : il s’y met à jour tout seul. Le Calendrier d’Apple le relit à peu près toutes les heures ; Google Agenda peut mettre jusqu’à une journée. Tes tâches à heures et celles d’un jour y vont, avec leur titre et à quoi elles servent. Tes routines et tes fiches de tournage restent ici. Tu pourras y ajouter qui répond à tes fans.',
+    'Tes tâches arrivent dans le calendrier de ton téléphone et s’y mettent à jour : toutes les heures chez Apple, jusqu’à une journée chez Google. Tes routines et tes fiches de tournage restent ici.',
   made: 'Garde-le pour toi : quiconque l’a voit ton agenda.',
   stopped: 'Le calendrier où tu l’as ajouté ne recevra plus ton agenda.',
 };

@@ -188,7 +188,7 @@ function Body({
     const missing = `Les règles de paie de ${accountLine(data.account)} ne sont pas posées pour la quinzaine ${periodLine(data.period)}.`;
     if (agency === null) {
       return (
-        <Notice tone="warn" onClose={onClose} title="Pas encore de règles de paie">
+        <Notice tone="warn" onClose={onClose} title="Pas encore de règles de paie.">
           {missing} Préviens l’agence : ton rapport se fera dès qu’elles le seront.
         </Notice>
       );
@@ -197,7 +197,7 @@ function Body({
       <Notice
         tone="warn"
         onClose={onClose}
-        title="Pas encore de règles de paie"
+        title="Pas encore de règles de paie."
         action={
           agency.canSetRules ? (
             <Link to="/reglages/regles-de-paie" className="nv-btn nv-btn--neon" onClick={onClose}>
@@ -228,7 +228,7 @@ function Body({
     // The member's mini feedback replaces the report there (ADR 0050 § 10, trous béants n° 1).
     if (agency === null) return <FeedbackPanel data={data} zone={zone} onClose={onClose} />;
     return (
-      <Notice tone="info" onClose={onClose} title="Rien à déclarer">
+      <Notice tone="info" onClose={onClose} title="Rien à déclarer.">
         Sur la quinzaine {periodLine(data.period)}, la paie de ce compte lit les ventes relevées par le
         connecteur : pas de montant à déclarer pour ce shift.
       </Notice>

@@ -68,6 +68,12 @@ function show(): void {
   );
 }
 
+/** The lines of « À faire », as she reads them: what, and when. */
+const todo = (): (readonly (string | null)[])[] =>
+  [...document.querySelectorAll('.hrd-line')].map((line) =>
+    [...line.querySelectorAll('.hrd-line__words > *')].map((word) => word.textContent),
+  );
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
@@ -91,17 +97,21 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    const card = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
-    if (card === null) throw new Error('no card');
-    const lines = [...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent);
-    expect(lines).toEqual([
-      `📸${DROP_CATEGORY_LABELS.feed_shoot}En retard depuis dim. 25 oct.`,
-      `⭕${DROP_CATEGORY_LABELS.reveal_story}Pour aujourd’hui`,
-    ]);
-    expect(card.querySelector('.sc-send__due--late')?.textContent).toBe('En retard depuis dim. 25 oct.');
-    const go = screen.getByRole('link', { name: 'Déposer la première' });
-    expect(go.className).toContain('nv-btn--neon');
-    expect(go.getAttribute('href')).toMatch(/^\/contenu\?demande=/u);
+    await screen.findByRole('heading', { level: 2, name: 'À faire' });
+    await waitFor(() => {
+      expect(todo()).toEqual([
+        [DROP_CATEGORY_LABELS.feed_shoot, 'En retard depuis dim. 25 oct.'],
+        [DROP_CATEGORY_LABELS.reveal_story, 'Pour aujourd’hui'],
+      ]);
+    });
+    expect(document.querySelector('.hrd-line__detail[data-late]')?.textContent).toBe(
+      'En retard depuis dim. 25 oct.',
+    );
+    // By the title on a computer, under her money on a phone: the same way, one of the two shown.
+    const [go, thumb] = screen.getAllByRole('link', { name: 'Déposer' });
+    expect(go?.className).toContain('nv-btn--neon');
+    expect(go?.getAttribute('href')).toMatch(/^\/contenu\?demande=/u);
+    expect(thumb?.getAttribute('href')).toBe(go?.getAttribute('href'));
   });
 
   it('puts what waits on her answer on top, and sends her answer (ADR 0164)', async () => {
@@ -138,8 +148,8 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     );
     show();
     const question = await screen.findByRole('heading', { level: 2, name: decision.question });
-    const cards = [...document.querySelectorAll('.sc-today > *')];
-    expect(cards[0]?.contains(question)).toBe(true);
+    const team = screen.getByRole('region', { name: 'Ton équipe' });
+    expect(question.compareDocumentPosition(team)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     fireEvent.click(screen.getByRole('button', { name: 'Oui, à 18 h 30' }));
     expect(await screen.findByText('Je publie à 18 h 30.')).toBeTruthy();
     expect(sent).toEqual([JSON.stringify({ answer: 'yes' })]);
@@ -155,11 +165,12 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    await screen.findByRole('heading', { level: 2, name: 'Qui répond à tes fans' });
+    await screen.findByText('Personne ne répond à tes fans');
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/creator-space/content')).toBe(true);
     });
-    expect(screen.queryByRole('heading', { name: 'À déposer' })).toBeNull();
+    expect(todo()).toEqual([]);
+    expect(screen.getAllByRole('link', { name: 'Déposer' })[0]?.getAttribute('href')).toBe('/contenu');
   });
 
   it('names tomorrow’s request the evening before, so she can shoot it in time (L04-03)', async () => {
@@ -168,11 +179,9 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    const card = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
-    if (card === null) throw new Error('no card');
-    expect([...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent)).toEqual([
-      `⭕${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
-    ]);
+    await waitFor(() => {
+      expect(todo()).toEqual([[DROP_CATEGORY_LABELS.reveal_story, 'Pour demain']]);
+    });
   });
 
   it('says no network in « Qui répond », never an endless skeleton (L04-12)', async () => {
@@ -198,7 +207,8 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       ],
     });
     show();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Qui répond à tes fans' })).toBeDefined();
+    expect(await screen.findByText('Iris répond à tes fans')).toBeDefined();
+    expect(document.querySelector('.nv-disclosure__sum')?.textContent).toBe(nb('jusqu’à 18 h'));
     const lines = [...document.querySelectorAll('.sc-fans__line')].map((line) => line.textContent);
     expect(lines).toEqual([
       nb('En ce moment : Iris jusqu’à 18 h.'),
@@ -230,7 +240,8 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       ],
     });
     show();
-    await screen.findByText('Théo');
+    await screen.findByText('Personne ne répond à tes fans');
+    expect(document.querySelector('.nv-disclosure__sum')?.textContent).toBe(nb('dès 15 h 30'));
     const lines = [...document.querySelectorAll('.sc-fans__line')].map((line) => line.textContent);
     // Théo is said once: the next line only has who comes after him.
     expect(lines).toEqual([
@@ -267,43 +278,42 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     vi.setSystemTime(new Date('2026-11-04T08:10:00Z'));
   });
 
-  it('opens on where her day stands, what to start with, what is next, and the way into Semaine', async () => {
+  it('lists what waits on her: her tasks, those with an hour first, then the agency’s proposals', async () => {
     serve({ current: [], next: [] }, 200, agendaOf());
     show();
-    expect(await screen.findByText('4 choses à faire')).toBeDefined();
-    expect(screen.getByText('Story du matin')).toBeDefined();
-    expect(screen.getByText(/Ensuite :/u).textContent).toContain('Tournage tenue rouge');
-    expect(screen.getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe('/semaine');
+    await screen.findByText('Story du matin');
+    const lines = todo();
+    expect(lines.length).toBeGreaterThan(2);
+    const titles = lines.map(([title]) => title);
+    expect(titles.indexOf('Tournage tenue rouge')).toBeLessThan(titles.indexOf('Story du matin'));
   });
 
-  it('puts what she owes first, and never calls an empty agenda a day off while she owes (CRE-01)', async () => {
-    serve({ current: [], next: [] }, 200, agendaOf({ tasks: [], suggestions: [] }), {
-      requests: [requestOf({ dueOn: '2026-11-01', reason: 'La séance promise' })],
-      drops: [],
-    });
-    show();
-    expect(await screen.findByText('Rien à l’agenda')).toBeDefined();
-    expect(screen.queryByText('Profite de ta journée.')).toBeNull();
-    const send = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
-    const day = screen.getByRole('region', { name: 'Ta journée' });
-    expect(send?.compareDocumentPosition(day)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // One request alone: the button needs no ordinal.
-    expect(screen.getByRole('link', { name: 'Déposer' })).toBeDefined();
-  });
-
-  it('opens on « L’essentiel du jour », counting her tasks and what she owes, before anything else (Charles, 21/11)', async () => {
+  it('puts what she owes late first, and never calls an empty agenda a day off while she owes (CRE-01)', async () => {
     serve({ current: [], next: [] }, 200, agendaOf(), {
       requests: [requestOf({ dueOn: '2026-11-01', reason: 'La séance promise' })],
       drops: [],
     });
     show();
-    const hero = (await screen.findByRole('heading', { level: 2, name: 'À faire aujourd’hui' })).closest(
-      'section',
-    );
-    expect(await screen.findByText('1 envoi à faire')).toBeDefined();
-    expect(screen.getByRole('button', { name: /^Tâches\s*\d+\/\d+$/u })).toBeDefined();
-    const send = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
-    expect(send === null ? null : hero?.compareDocumentPosition(send)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await waitFor(() => {
+      expect(todo()[0]?.[1]).toBe('En retard depuis dim. 1 nov.');
+    });
+    expect(screen.queryByText('Rien ne t’attend aujourd’hui.')).toBeNull();
+  });
+
+  it('says nothing waits in one sentence, with the way into her week', async () => {
+    serve({ current: [], next: [] }, 200, agendaOf({ tasks: [], suggestions: [] }));
+    show();
+    expect(await screen.findByText('Rien ne t’attend aujourd’hui.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe('/semaine');
+  });
+
+  it('ticks a task of her agenda from the list: it leaves it at once', async () => {
+    serve({ current: [], next: [] }, 200, agendaOf());
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cocher Story du matin' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Cocher Story du matin' })).toBeNull();
+    });
   });
 
   it('says her essentials once: no third card when nothing else is at the agenda (audit 27/11)', async () => {
@@ -343,27 +353,18 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     show();
     expect((await screen.findAllByText('Ta vidéo du jour sur Reveal')).length).toBeGreaterThan(0);
     await waitFor(() => {
-      expect(screen.queryByRole('region', { name: 'Ta journée' })).toBeNull();
+      expect(screen.queryByText('Rien ne t’attend aujourd’hui.')).toBeNull();
     });
     expect(screen.queryByText(/juste au-dessus/u)).toBeNull();
     expect(screen.queryByText(/puis tes chiffres/u)).toBeNull();
   });
 
-  it('counts what the agency waits on her for, and takes her to her week to answer', async () => {
-    serve({ current: [], next: [] }, 200, agendaOf());
+  it('counts what the agency proposes, and takes her to her week to answer', async () => {
+    serve({ current: [], next: [] }, 200, agendaOf({ tasks: [] }));
     show();
-    expect(await screen.findByRole('heading', { name: 'Propositions de l’agence' })).toBeDefined();
-    expect(screen.queryByRole('heading', { name: 'À décider' })).toBeNull();
-    // The week's number, saying how many are today's: the glance above counts today's (CRE-05).
-    expect(screen.getByText('2 attendent ta réponse cette semaine, dont 1 pour aujourd’hui.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/semaine?vue=semaine');
-
-    cleanup();
-    localStorage.clear();
-    serve({ current: [], next: [] }, 200, agendaOf({ suggestions: [] }));
-    show();
-    await screen.findByText('4 choses à faire');
-    expect(screen.queryByRole('heading', { name: 'Propositions de l’agence' })).toBeNull();
+    const line = (await screen.findByText('2 propositions de l’agence')).closest('a');
+    expect(line?.textContent).toContain('dont 1 pour aujourd’hui');
+    expect(line?.getAttribute('href')).toBe('/semaine?vue=semaine');
   });
 
   it('keeps who answers her fans when her agenda cannot be read', async () => {
@@ -395,7 +396,7 @@ describe('Aujourd’hui, her kept copy (CRE-02)', () => {
       ),
     );
     show();
-    expect(await screen.findByText('Rien à faire')).toBeDefined();
+    expect(await screen.findByText('Rien ne t’attend aujourd’hui.')).toBeDefined();
     expect(screen.getByText('Mise à jour…')).toBeDefined();
   });
 

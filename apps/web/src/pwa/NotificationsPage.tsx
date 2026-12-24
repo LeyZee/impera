@@ -21,6 +21,7 @@ import {
   type TurnOnOutcome,
 } from './push';
 
+import { MorningBriefSettings } from '@/morning-brief/MorningBriefSettings';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { clockOf } from '@/scheduling/time';
 import { OffRailBack } from '@/shell/OffRailBack';
@@ -153,7 +154,10 @@ function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
   return (
     <Panel title="Cet appareil">
       <PanelSection className="nv-notif__device">
-        <p className="nv-notif__state" data-state={state ?? 'reading'}>
+        <p
+          className={state === 'denied' ? 'nv-note nv-note--warn' : 'nv-notif__state'}
+          data-state={state ?? 'reading'}
+        >
           {state === null ? 'Lecture…' : STATE_WORDS[state]}
         </p>
         <div className="nv-notif__actions">
@@ -483,7 +487,14 @@ function Kinds(): JSX.Element {
   );
 }
 
-export function NotificationsPage({ creator = false }: { creator?: boolean }): JSX.Element {
+export function NotificationsPage({
+  creator = false,
+  owner = false,
+}: {
+  creator?: boolean;
+  /** His own morning brief is set here (ADR 0202). */
+  owner?: boolean;
+}): JSX.Element {
   const preferences = useQuery(preferencesQuery);
   return (
     <Page width="narrow">
@@ -495,6 +506,7 @@ export function NotificationsPage({ creator = false }: { creator?: boolean }): J
       <div className="nv-notif">
         <NotificationInbox />
         <ThisDevice quiet={preferences.isError && preferences.data === undefined} />
+        {owner ? <MorningBriefSettings /> : null}
         {preferences.data === undefined ? (
           preferences.isError ? (
             // Said as every screen that reads first says it (ETA-21): amber, what to do, « Réessayer ».

@@ -3,6 +3,7 @@ import {
   type AiForecast,
   type AiForecastRange,
   type AiSpendLine,
+  type AiUsage,
   type AiUsageDay,
 } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
@@ -13,6 +14,7 @@ import { countText, eurText } from './view';
 
 import { OTHER, SERIES } from '@/screens/dashboard/agency/view';
 import { CountUp } from '@/screens/dashboard/parts';
+import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';
 import type { FloatingTip, TipContent } from '@/shell/figures/tip';
 
@@ -36,7 +38,7 @@ const LINE_NOTES: Readonly<Record<AiSpendLine, string>> = {
   telegram: 'les posts de son canal',
   instagram: 'réponses aux commentaires et veille',
   playground: 'vos essais et les tests de qualité',
-  other: 'les « Essai réel » des Réglages',
+  other: 'les «\u00a0Essai réel\u00a0» des Réglages',
 };
 
 /**
@@ -44,7 +46,7 @@ const LINE_NOTES: Readonly<Record<AiSpendLine, string>> = {
  * media the eyes', the playground and the services' trials share the neutral one, as the tests do there.
  */
 export const LINE_COLOURS: Readonly<Record<AiSpendLine, string>> = {
-  chatting: SERIES[0],
+  chatting: 'var(--nv-mean-lyah)',
   telegram: SERIES[1],
   media: SERIES[2],
   instagram: SERIES[3],
@@ -135,6 +137,31 @@ export function verdictOf(
 
 const formatShare = (value: number): string => shareText(value);
 
+/** The verdict, when it says to look: amber, with where to change the cap if the cap is why. */
+export function Verdict({ usage }: { usage: AiUsage }): JSX.Element | null {
+  const { forecast } = usage;
+  if (forecast === null) return null;
+  const { past } = curveOf(usage.days, usage.today.day, forecast.nextMonth.month);
+  const verdict = verdictOf(forecast, {
+    days: past.filter((day) => (day.spent ?? 0) >= forecast.cap.capEur * CAPPED_AT).length,
+    of: past.length,
+  });
+  if (verdict.tone === 'ok') return null;
+  return (
+    <div className="nv-plate cia-fc-verdict" role="note">
+      <span className="cia-fc-verdict__icon" aria-hidden="true">
+        <Icon name="warning" size={20} />
+      </span>
+      <p className="cia-fc-verdict__text">{verdict.text}</p>
+      {verdict.cap ? (
+        <Link to="/reglages/modeles-ia" className="nv-btn nv-btn--soft nv-btn--sm cia-fc-verdict__act">
+          Régler le plafond
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /** Low to high as a band on a track, the realistic figure as a mark; the scale ends past the busiest case. */
 function Band({ range, end, label }: { range: AiForecastRange; end: number; label: string }): JSX.Element {
   const at = (eur: number): string => `${String(end === 0 ? 0 : Math.min(100, (eur / end) * 100))}%`;
@@ -180,7 +207,7 @@ function Lines({
           aside: LINE_NOTES[l.line],
         };
   return (
-    <article className="nv-plate ins-ring-card">
+    <article className="cia-part">
       <h3 className="nv-h3 ins-card__title">{`Par usage, en ${next}`}</h3>
       {total <= 0 ? (
         <p className="ins-empty">Aucun appel facturé.</p>
@@ -258,7 +285,7 @@ function Lines({
 function Creators({ forecast, next }: { forecast: AiForecast; next: string }): JSX.Element {
   const end = Math.max(0, ...forecast.creators.map((c) => c.nextMonth.high));
   return (
-    <div className="nv-plate cia-fc-list">
+    <div className="cia-part cia-fc-list">
       <h3 className="nv-h3">{`Par créatrice, en ${next}`}</h3>
       {forecast.creators.length === 0 ? (
         <p className="ins-none">Aucune créatrice n’a encore d’appel.</p>
@@ -333,7 +360,7 @@ export function Forecast({
 }): JSX.Element {
   if (forecast === null) {
     return (
-      <p className="nv-plate ins-empty">
+      <p className="ins-empty">
         Le prévisionnel apparaît après une première journée complète avec des appels.
       </p>
     );
@@ -343,12 +370,6 @@ export function Forecast({
   const current = monthName(thisMonth.month);
   const growth = `${String(Math.round(AI_FORECAST_TRAFFIC_GROWTH * 100))}\u00a0%`;
   const curve = curveOf(days, today, nextMonth.month);
-  const monthShare =
-    sales === null || sales.thisMonthEur === 0 ? null : thisMonth.realistic / sales.thisMonthEur;
-  const verdict = verdictOf(forecast, {
-    days: curve.past.filter((d) => (d.spent ?? 0) >= cap.capEur * CAPPED_AT).length,
-    of: curve.past.length,
-  });
   const nextDays = daysOf(nextMonth.month);
   const perDay: AiForecastRange = {
     low: nextMonth.low / nextDays,
@@ -358,69 +379,13 @@ export function Forecast({
 
   return (
     <div className="cia-fc">
-      <div className="nv-plate cia-fc-hero nv-enter" style={{ '--nv-i': 1 }}>
-        <div className="cia-fc-hero__figures">
-          <div className="nv-figure">
-            <span className="nv-figure__label">{`Lyah en ${current}`}</span>
-            <CountUp
-              className="nv-figure__value ins-lead__value"
-              value={thisMonth.realistic}
-              format={forecastEur}
-            />
-            <span className="nv-figure__note">{`dont ${forecastEur(thisMonth.monthSoFarEur)} déjà dépensés, ${rangeText(thisMonth)} d’ici la fin du mois`}</span>
-          </div>
-          <div className="nv-figure">
-            <span className="nv-figure__label">Part de vos ventes</span>
-            {monthShare === null ? (
-              <span className="nv-figure__value ins-lead__value">—</span>
-            ) : (
-              <CountUp className="nv-figure__value ins-lead__value" value={monthShare} format={formatShare} />
-            )}
-            <span className="nv-figure__note">
-              {sales === null
-                ? 'aucune vente lue sur ces jours'
-                : `de ${forecastEur(sales.thisMonthEur)} de ventes prévues en ${current}, net de Reveal`}
-            </span>
-          </div>
-        </div>
-        <div
-          className="cia-fc-verdict"
-          data-tone={verdict.tone}
-          role={verdict.tone === 'warn' ? 'note' : undefined}
-        >
-          <span className="cia-fc-verdict__icon" aria-hidden="true">
-            {verdict.tone === 'ok' ? (
-              <svg viewBox="0 0 20 20" width="18" height="18">
-                <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <path
-                  d="m6.5 10.2 2.4 2.4 4.6-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 20 20" width="18" height="18">
-                <path
-                  d="M10 2.5 18 16.5H2z"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-                <path d="M10 8v4M10 14.2v.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            )}
-          </span>
-          <p className="cia-fc-verdict__text">{verdict.text}</p>
-          {verdict.cap ? (
-            <Link to="/reglages/modeles-ia" className="nv-btn nv-btn--soft nv-btn--sm cia-fc-verdict__act">
-              Régler le plafond
-            </Link>
-          ) : null}
-        </div>
+      <div className="cia-fc-hero">
+        <p className="cia-fc-hero__say">
+          {`${current.charAt(0).toUpperCase()}${current.slice(1)} finira ${rangeText(thisMonth)}`}
+          {sales === null || sales.thisMonthEur === 0
+            ? '. Aucune vente lue sur ces jours.'
+            : `, pour ${forecastEur(sales.thisMonthEur)} de ventes prévues, net de Reveal.`}
+        </p>
         <ForecastChart
           past={curve.past}
           future={curve.future}
@@ -465,8 +430,8 @@ export function Forecast({
               note: `${countText(Math.round(forecast.conversationsPerDay))} conversation${forecast.conversationsPerDay >= 2 ? 's' : ''} par jour, la dernière semaine`,
             },
           ] as const
-        ).map((t, i) => (
-          <div key={t.label} className="nv-plate ins-tile nv-enter" style={{ '--nv-i': i + 2 }}>
+        ).map((t) => (
+          <div key={t.label} className="ins-tile">
             <dt>{t.label}</dt>
             <dd>
               {t.value === null ? (
@@ -480,7 +445,7 @@ export function Forecast({
         ))}
       </dl>
 
-      <div className="ins-pair cia-fc-pair nv-enter" style={{ '--nv-i': 6 }}>
+      <div className="ins-pair cia-fc-pair">
         <Lines forecast={forecast} next={next} tip={tip} />
         <Creators forecast={forecast} next={next} />
       </div>

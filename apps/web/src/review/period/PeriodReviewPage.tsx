@@ -785,7 +785,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
   const review = reviews?.find((r) => r.id === picked) ?? reviews?.[0];
   const lead =
     review === undefined
-      ? undefined
+      ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
       : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
   let content: ReactNode;
   if (reviews === undefined) {
@@ -793,8 +793,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
   } else if (review === undefined) {
     content = (
       <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
-        Il lit tes conversations de la période, une fois qu’elles sont arrivées dans Impera. Rien à faire
-        d’ici là.
+        Il arrive seul, une fois tes conversations dans Impera.
       </Empty>
     );
   } else {
@@ -822,7 +821,8 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
     );
   }
   return (
-    <Page width="wide" className="mb-page">
+    // Two columns only once there is a review to read beside its benchmarks (maquette « mon-bilan »).
+    <Page width={review === undefined ? 'narrow' : 'wide'} className="mb-page">
       <PageHeader eyebrow="Moi" title={screenLabel('/moi/bilan')} lead={lead} tabs={tabs} />
       {content}
     </Page>

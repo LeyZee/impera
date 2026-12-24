@@ -110,12 +110,12 @@ describe('Aujourd’hui', () => {
     expect(hero?.textContent).toContain('encore 4 h');
     expect(hero?.textContent).toContain('23 h – 5 h');
     // No window of Suivi is promised while EQ-13 is not built: only the passations arrive there (CHAT-02).
-    expect(hero?.textContent).toContain('Les passations qu’on te confie arrivent dans Suivi.');
+    expect(hero?.textContent).toContain('Les passations qu’on te confie arrivent dans Messages.');
     expect(hero?.textContent).not.toMatch(/reste ouvert|restent ouvertes/u);
     expect(screen.getByRole('progressbar', { name: 'Avancée du shift' }).getAttribute('aria-valuenow')).toBe(
       '33',
     );
-    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ouvrir Messages' })).toBeTruthy();
     expect(screen.getByText('Ensuite').closest('section')?.textContent).toContain('Demain · 23 h – 5 h');
   });
 
@@ -160,7 +160,7 @@ describe('Aujourd’hui', () => {
     expect(screen.getByRole('link', { name: 'Voir mon planning' })).toBeTruthy();
     expect(screen.queryByText('Tout mon planning')).toBeNull();
     expect(hero?.textContent).not.toMatch(/s’ouvrir/u);
-    expect(screen.queryByRole('link', { name: 'Ouvrir Suivi' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ouvrir Messages' })).toBeNull();
   });
 
   it('says a shift just over without promising Suivi a window', async () => {
@@ -169,8 +169,8 @@ describe('Aujourd’hui', () => {
     const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
     expect(hero?.textContent).toContain('Shift fini');
     expect(hero?.textContent).not.toMatch(/Suivi ouvert/u);
-    expect(hero?.textContent).toContain('Les passations qu’on t’a confiées restent dans Suivi.');
-    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' })).toBeTruthy();
+    expect(hero?.textContent).toContain('Les passations qu’on t’a confiées restent dans Messages.');
+    expect(screen.getByRole('link', { name: 'Ouvrir Messages' })).toBeTruthy();
   });
 
   it('says first and alone that the member is suspended, never « Aucun shift prévu » (CHAT-09)', async () => {
@@ -434,7 +434,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Voir sa conversation' }).className).toContain('nv-btn--neon');
     });
-    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' }).className).toContain('nv-btn--soft');
+    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--soft');
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
   });
 
@@ -452,7 +452,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     const button = screen.getByRole('button', { name: 'Je prends mon poste' });
     // The check-in takes the light; Suivi steps back until it is done.
     expect(button.className).toContain('nv-btn--neon');
-    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' }).className).toContain('nv-btn--soft');
+    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--soft');
     checkedIn = true;
     button.click();
     await waitFor(() => {
@@ -461,7 +461,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     expect(posts).toEqual([`/v1/scheduling/shifts/${id(101)}/check-in`]);
     expect(hero?.textContent).toMatch(/Poste pris à 22\s?h\s?58/u);
     expect(screen.queryByRole('button', { name: 'Je prends mon poste' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' }).className).toContain('nv-btn--neon');
+    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--neon');
   });
 
   it('offers the shift about to start, and says a refusal under the button, never in silence', async () => {

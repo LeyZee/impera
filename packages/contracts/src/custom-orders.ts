@@ -154,6 +154,17 @@ export const OpenCustomOrderSchema = z
   .strict();
 export type OpenCustomOrder = z.infer<typeof OpenCustomOrderSchema>;
 
+/**
+ * A cam he paid in full, as the agent's turn may read it: when, and whether it is a voice call. Never his Instagram
+ * pseudo nor its kind (ADR 0159 § 5).
+ */
+export interface PaidCamTime {
+  /** `null`: paid, its hour not noted yet. */
+  readonly startsAt: Date | null;
+  readonly endsAt: Date | null;
+  readonly voiceOnly: boolean;
+}
+
 /** The grid's price on the card, as stored: the sum, her refusal given in advance, or « hors grille ». */
 export const StoredCustomQuoteSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -211,9 +222,12 @@ export const CustomOrderViewSchema = z.object({
   decidedAt: z.iso.datetime().nullable(),
   /**
    * A call's or a video call's slot, booked by the code in her dispos cam once he paid it all (ADR 0159 § 5); null
-   * before, for anything else, or when none of her dispos cam had room (the hour is then set with her).
+   * before, for anything else, or when none of her dispos cam had room: the owner then types the hour agreed with her
+   * and him (`POST …/cam-time`).
    */
   cam: CustomOrderCamSchema.nullable().default(null),
+  /** Nobody writes to this fan any more: his paid cam is paused, no hour is agreed, the agency decides. */
+  paused: z.boolean().default(false),
   /**
    * « Reconnu seul » (ADR 0159 § 5, Charles 06/12/2026): the code read his tip as the deposit, no person did. Only such
    * a deposit may be undone (`POST …/undo-deposit`).
@@ -234,6 +248,14 @@ export const DecideCustomOrderBodySchema = z.discriminatedUnion('decision', [
   z.object({ decision: z.literal('no') }),
 ]);
 export type DecideCustomOrderBody = z.infer<typeof DecideCustomOrderBodySchema>;
+
+/**
+ * How her paid cam went, said by her once it has started (maquette « Commandes de fans » v4, « Le soir de la cam »):
+ * `done` closes it as made; `no_show` he did not come, never refunded (Charles 06/12/2026): another slot is owed to
+ * him while her « Reports si le fan ne vient pas » allow, then the cam is lost.
+ */
+export const CamOutcomeBodySchema = z.strictObject({ outcome: z.enum(['done', 'no_show']) });
+export type CamOutcomeBody = z.infer<typeof CamOutcomeBodySchema>;
 
 /** The next step of an order she said yes to: deposit received, delivered, or cancelled. */
 export const AdvanceCustomOrderBodySchema = z.object({
@@ -261,7 +283,31 @@ export const ACTIVE_CUSTOM_ORDER_STATES: readonly CustomOrderState[] = [
   'deposit_paid',
 ];
 
-export const CUSTOM_ORDER_ERROR_CODES = ['custom_order_not_found', 'custom_order_move_conflict'] as const;
+/**
+ * The hour agreed with him and with her for a paid cam (« heure convenue », Charles 23/12/2026), typed by the owner:
+ * where no dispo cam had room, after he missed it, or to move it. It ends its paid minutes later; `minutes` counts only
+ * for an order whose minutes were never said.
+ */
+export const AgreeCamTimeBodySchema = z.strictObject({
+  startsAt: z.iso.datetime(),
+  minutes: z.number().int().min(1).max(CUSTOM_MINUTES_MAX).optional(),
+});
+export type AgreeCamTimeBody = z.infer<typeof AgreeCamTimeBodySchema>;
+
+/**
+ * Why an agreed hour is not kept: it is past, another of her cams is there, she is away that day, how long the cam
+ * lasts is not known, or his orders are paused (`CustomOrderView.paused`).
+ */
+export const CAM_TIME_REFUSALS = ['past', 'taken', 'away', 'minutes_unknown', 'paused'] as const;
+export const CamTimeRefusalSchema = z.enum(CAM_TIME_REFUSALS);
+export type CamTimeRefusal = z.infer<typeof CamTimeRefusalSchema>;
+
+export const CUSTOM_ORDER_ERROR_CODES = [
+  'custom_order_not_found',
+  'custom_order_move_conflict',
+  /** The agreed hour is refused, `details.why` says why (`CamTimeRefusal`). */
+  'custom_order_cam_time_conflict',
+] as const;
 export type CustomOrderErrorCode = (typeof CUSTOM_ORDER_ERROR_CODES)[number];
 
 /**
@@ -300,6 +346,13 @@ export const CreatorCustomOrderSchema = z.object({
   /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
   answerBy: z.iso.datetime().nullable(),
   cam: CustomOrderCamSchema.nullable(),
+  /**
+   * A made order to do (not a cam): before when she delivers it, by her « Délai de livraison » counted from when it
+   * became hers to do; null for a cam, once done, or when no delay is typed.
+   */
+  deliverBy: z.iso.datetime().nullable(),
+  /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
+  lateTold: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

@@ -161,44 +161,52 @@ export function refundsOfDay(lines: readonly RefundLine[], day: string): SalesRe
   return { day, rows: sorted.map(([, row]) => row) };
 }
 
-/** One refund of the register, as the agency's list says it (ADR 0092 § 4): one line, never summed. */
-export interface RefundListed {
+/**
+ * One refund by its own day, as the agency's list says it (ADR 0092, amendment of 22/12/2026): one line, never summed,
+ * with the two parts it takes back and its sale's day.
+ */
+export interface RefundArrived {
   readonly platform: Platform;
   readonly saleType: SaleType;
   readonly currency: Currency;
   /** What the fan got back, VAT included, positive. */
   readonly grossInclVatMinor: number;
   readonly refundedAt: Date;
-  /** Its sale's instant; `null` when the sale is not in the register. */
-  readonly saleOccurredAt: Date | null;
   /** Its sale's seller when the sale is recorded, as the totals count it. */
   readonly seller: SaleSeller;
+  /** What the platform takes back of the agency's part and of hers, positive. */
+  readonly agencyMinor: number;
+  readonly creatorMinor: number;
+  /** Its sale's day in the platform's zone; `null` when the sale is not in the register. */
+  readonly saleDay: string | null;
 }
 
 /**
- * The refunds the totals of `range` take off (ADR 0092 § 4), one by one: each on its sale's day in its platform's
- * zone, or on its own day when the sale is not in the register (the totals' « refunds without sale »). The latest
- * refund first. Lines that are not refunds are left out. Pure.
+ * The refunds that arrived in `range`, each on its own day in its platform's zone, whatever its sale's day: the
+ * platform takes one that comes after a payout off the next payout, while the totals take it off its sale's day. The
+ * latest first. Lines that are not refunds are left out. Pure.
  */
-export function refundsListed(lines: readonly RefundLine[], range: TotalsRange): RefundListed[] {
-  const listed: RefundListed[] = [];
+export function refundsArrived(lines: readonly RefundLine[], range: TotalsRange): RefundArrived[] {
+  const arrived: RefundArrived[] = [];
   for (const line of lines) {
     if (line.event !== 'refund') continue;
     const timeZone = salesFeedTimeZone(line.platform);
     if (timeZone === null) throw new Error(`sales refunds: no zone for the platform ${line.platform}`);
-    const day = calendarDayAt(line.saleOccurredAt ?? line.occurredAt, timeZone);
+    const day = calendarDayAt(line.occurredAt, timeZone);
     if (day < range.from || day > range.to) continue;
-    listed.push({
+    arrived.push({
       platform: line.platform,
       saleType: line.saleType,
       currency: line.currency,
       grossInclVatMinor: line.grossInclVat,
+      agencyMinor: line.agency,
+      creatorMinor: line.creator,
       refundedAt: line.occurredAt,
-      saleOccurredAt: line.saleOccurredAt,
+      saleDay: line.saleOccurredAt === null ? null : calendarDayAt(line.saleOccurredAt, timeZone),
       seller: line.seller,
     });
   }
-  return listed.sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime());
+  return arrived.sort((a, b) => b.refundedAt.getTime() - a.refundedAt.getTime());
 }
 
 /**

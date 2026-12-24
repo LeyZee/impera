@@ -1,6 +1,7 @@
 import type { AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import { bestSlot, euros, frNumber, moneyShares, sellerRanking, shareOf, slotLabel } from './view';
+import type { MoneyPart } from './MoneyDonut';
+import { bestSlot, euros, frNumber, moneyShares, OTHER, sellerRanking, shareOf, slotLabel } from './view';
 
 /*
  * The owner's Dashboard (maquette du 27/11, lot 1): what its money band and its folded cards say, computed from the
@@ -78,6 +79,34 @@ export function moneyThirds(
   ];
 }
 
+const GOES: Readonly<Record<MoneyThird['key'], string>> = {
+  agency: 'var(--nv-mean-agency)',
+  creator: 'var(--nv-mean-creator)',
+  rest: OTHER,
+};
+/** The one part whose name does not say what it holds. */
+const REST_NOTE = 'La TVA reversée à l’État et la commission que garde la plateforme.';
+
+/** The three destinations as the ring draws them, each with its colour, what it was and what it holds. */
+export function goesParts(
+  insights: Pick<AgencyInsights, 'totals'>,
+  several: boolean,
+  compared: boolean,
+): MoneyPart[] {
+  const { current, previous } = insights.totals;
+  const before: Readonly<Record<MoneyThird['key'], number>> = {
+    agency: previous.agencyMinor,
+    creator: previous.creatorMinor,
+    rest: Math.max(0, previous.revenueMinor - previous.agencyMinor - previous.creatorMinor),
+  };
+  return moneyThirds(current, several).map((third) => ({
+    ...third,
+    colour: GOES[third.key],
+    previousCents: compared ? before[third.key] : null,
+    ...(third.key === 'rest' ? { note: REST_NOTE } : {}),
+  }));
+}
+
 /** Today's revenue and yesterday's, read in the steering's last days (its last day is today). */
 export function todayAndYesterday(
   steering: AgencySteering | undefined,
@@ -105,22 +134,7 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   const total = insights.totals.current.revenueMinor;
   if (top === undefined || total <= 0) return null;
   const name = top.seller.kind === 'member' ? top.seller.name : SELLER_SHORT[top.seller.kind];
-  const agent = insights.sellers.find((one) => one.seller.kind === 'agent');
-  const lead = `${name} en tête, ${String(shareOf(top.revenueMinor, total))} %`;
-  if (agent === undefined || top.seller.kind === 'agent') return lead;
-  return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
-}
-
-/** « Léa en tête, 70 % »: the creator who brought the most; null with one creator or no sale. */
-export function creatorsLine(
-  insights: Pick<AgencyInsights, 'byCreator' | 'creators' | 'totals'>,
-): string | null {
-  const total = insights.totals.current.revenueMinor;
-  if (insights.creators.length < 2 || total <= 0) return null;
-  const top = insights.byCreator.toSorted((a, b) => b.revenueMinor - a.revenueMinor)[0];
-  const name = insights.creators.find((one) => one.creatorId === top?.creatorId)?.name;
-  if (top === undefined || name === undefined) return null;
-  return `${name} en tête, ${String(shareOf(top.revenueMinor, total))} % du chiffre`;
+  return `${name} en tête`;
 }
 
 /** « 366 premiers achats, dont 92 déjà revenus » over the steering's 30 days; null when nobody bought. */
@@ -141,9 +155,7 @@ export function dependencyLine(dependency: AgencySteering['dependency']): string
       ? `${String(dependency.payingFans)} ${dependency.payingFans === 1 ? 'fan fait' : 'fans font'} tout le chiffre`
       : `5 fans font ${String(five)} % du chiffre`;
   const gone = dependency.lapsed.length;
-  return gone === 0
-    ? `${head} · aucun n’a décroché`
-    : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
+  return gone === 0 ? head : `${head} · ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`;
 }
 
 /** « Surtout entre 21 h et 0 h »; null without a sale. */
@@ -161,15 +173,53 @@ export function subscribersLine(subscribers: AgencyInsights['subscribers']): str
   return activeAtEnd === null ? fresh : `${frNumber(activeAtEnd)} actifs · ${fresh}`;
 }
 
-/** « 3 remboursements, 84 € »; null when none. */
-export function refundsLine(insights: Pick<AgencyInsights, 'refundList'>): string | null {
-  const list = insights.refundList;
-  if (list.length === 0) return null;
-  const amount = list.reduce((sum, one) => sum + (one.amountMinor ?? 0), 0);
-  return `${String(list.length)} ${list.length === 1 ? 'remboursement' : 'remboursements'}, ${euros(amount)}`;
-}
-
 /** « Net 6 970 € · 94 ventes »: the answer of the detail of the money. */
 export function detailLine(current: AgencyInsights['totals']['current']): string {
   return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ${current.sales > 1 ? 'ventes' : 'vente'}`;
+}
+
+/** A tile of « Pour creuser »: the figure of an answer, then the words that make it a sentence. */
+export interface TileWords {
+  readonly value: string;
+  readonly words: string;
+}
+
+export function sellerTile(insights: Pick<AgencyInsights, 'sellers' | 'totals'>): TileWords | null {
+  const top = sellerRanking(insights.sellers).ranked[0];
+  const total = insights.totals.current.revenueMinor;
+  if (top === undefined || total <= 0) return null;
+  const value = top.seller.kind === 'member' ? top.seller.name : SELLER_SHORT[top.seller.kind];
+  return { value, words: `${String(shareOf(top.revenueMinor, total))}\u00a0% des ventes` };
+}
+
+export function trafficTile(traffic: AgencySteering['traffic']): TileWords | null {
+  if (traffic.firstPurchase === 0) return null;
+  return {
+    value: `${frNumber(traffic.firstPurchase)} ${traffic.firstPurchase === 1 ? 'premier achat' : 'premiers achats'}`,
+    words:
+      traffic.regular === 0 ? 'sur 30 jours' : `sur 30 jours, dont ${frNumber(traffic.regular)} déjà revenus`,
+  };
+}
+
+export function dependencyTile(dependency: AgencySteering['dependency']): TileWords | null {
+  if (dependency.totalMinor <= 0 || dependency.payingFans === 0) return null;
+  const few = dependency.payingFans <= 5;
+  const gone = dependency.lapsed.length;
+  const share = shareOf(dependency.topOneMinor + dependency.nextFourMinor, dependency.totalMinor);
+  const one = few && dependency.payingFans === 1;
+  return {
+    value: few ? `${String(dependency.payingFans)} ${one ? 'fan' : 'fans'}` : '5 fans',
+    words: `${one ? 'fait' : 'font'} ${few ? 'tout le chiffre' : `${String(share)}\u00a0% du chiffre`}${
+      gone === 0 ? '' : `, ${String(gone)} ${gone === 1 ? 'a décroché' : 'ont décroché'}`
+    }`,
+  };
+}
+
+export function subscribersTile(subscribers: AgencyInsights['subscribers']): TileWords | null {
+  if (subscribers === null) return null;
+  const { activeAtEnd, newSubscribers } = subscribers.current;
+  return {
+    value: `+${frNumber(newSubscribers)}`,
+    words: activeAtEnd === null ? 'sur la période' : `sur la période, ${frNumber(activeAtEnd)} actifs`,
+  };
 }

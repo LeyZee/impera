@@ -10,6 +10,7 @@ import {
   PlatformAccountIdSchema,
   ShiftIdSchema,
   TeamMemberIdSchema,
+  UserIdSchema,
   type ConversationId,
   type CopilotDraftView,
   type CreatorId,
@@ -809,15 +810,60 @@ describe('copilot panel (ADR 0086)', () => {
     it('corrects the draft with the text really sent when a word changed', async () => {
       const onShift = await chatter({ from: -30, to: 60 });
       const token = await linkOf(onShift.cookie);
-      const { draftId } = await placedDraft('Mila', onShift, token);
+      const { conversationId, draftId } = await placedDraft('Mila', onShift, token);
 
       await sentOnReveal('Mila', 'Coucou mon cœur ✨');
       await sentOnReveal('Mila', FIXED_BUBBLES[1]);
+      // As many bubbles, other words: another one may still follow, so it waits a moment.
+      expect((await settled(draftId)).status).toBe('pending');
+      expect(await queued(`conversation.settle_placed:${draftId}`)).toEqual([{ in_minutes: 2 }]);
+      await sentOnReveal('Mila', 'tu me racontes ?');
+      await settle(conversationId, draftId);
+      const sent = ['Coucou mon cœur ✨', FIXED_BUBBLES[1], 'tu me racontes ?'];
       expect(await settled(draftId)).toEqual({
         status: 'sent',
-        finalBubbles: ['Coucou mon cœur ✨', FIXED_BUBBLES[1]],
-        ratings: [['live', { kind: 'corrected', text: `Coucou mon cœur ✨\n${FIXED_BUBBLES[1]}` }]],
+        finalBubbles: sent,
+        ratings: [['live', { kind: 'corrected', text: sent.join('\n') }]],
       });
+    });
+
+    it('drafts again for a fan once the chatter who refused her draft answered him, in Copilote only (Charles 23/12)', async () => {
+      const onShift = await chatter({ from: -30, to: 60 });
+      const token = await linkOf(onShift.cookie);
+      const refused = async (name: string) => {
+        const conversationId = await seed(nora, name);
+        const { draft } = await readyDraft(name, onShift.cookie);
+        const answer = await gesture(
+          draft.draftId,
+          { kind: 'rejected', creatorId: nora.creatorId, reason: 'too_long' },
+          token,
+        );
+        expect(answer.statusCode).toBe(200);
+        expect(await stateOf(conversationId)).toBe('human');
+        return conversationId;
+      };
+      const copilot = await refused('Suzie');
+      await sentOnReveal('Suzie', 'Ma propre réponse');
+      expect(await stateOf(copilot)).toBe('idle');
+
+      // A person who took the hand keeps it, whatever was refused before.
+      const taken = await refused('Tess');
+      await app.modules.conversations.takeover({
+        creatorId: nora.creatorId,
+        conversationId: taken,
+        userId: UserIdSchema.parse(ownerId),
+        correlationId: 'take',
+      });
+      await sentOnReveal('Tess', 'Ma propre réponse');
+      expect(await stateOf(taken)).toBe('human');
+
+      const automatic = await refused('Ugo');
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ mode: 'auto' })
+        .where(eq(schema.conversations.id, automatic));
+      await sentOnReveal('Ugo', 'Ma propre réponse');
+      expect(await stateOf(automatic)).toBe('human');
     });
 
     it('settles at its window what left of it, and expires a draft nothing left of', async () => {

@@ -119,7 +119,7 @@
 }
 .rw-digits {
   font-family: var(--nv-font-sans, Geist, system-ui, sans-serif);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /*
@@ -165,7 +165,7 @@
   /* Larger on a computer, where the stage is wide (Design, 16/11). */
   width: clamp(min(248px, 60vw), 26vw, 340px);
   aspect-ratio: 1;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   perspective: 900px;
 }
 .rw-reveal__art {
@@ -224,20 +224,21 @@
   opacity: 0;
   animation: rw-spark 1100ms cubic-bezier(0.1, 0.7, 0.3, 1) var(--_d) both;
 }
+/* 1 px on purpose: a spark is 3 to 8 px wide, where a token's radius would round the diamond into a dot. */
 .rw-reveal__spark[data-diamond='true'] {
   border-radius: 1px;
   rotate: 45deg;
 }
 .rw-reveal__kicker {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: #f0c46a;
   animation: rw-rise 450ms ease-out 500ms both;
 }
 .rw-reveal__title {
-  margin: 6px 0 0;
+  margin: var(--nv-space-2) 0 0;
   padding: 0 var(--nv-space-4);
   font-family: var(--nv-font-serif);
   font-size: min(68px, 13vw);
@@ -250,7 +251,7 @@
   width: 220px;
   max-width: 60vw;
   height: 1px;
-  margin: 14px 0 12px;
+  margin: var(--nv-space-4) 0 var(--nv-space-3);
   background: linear-gradient(90deg, transparent, var(--rw-tone), transparent);
   opacity: 0.7;
   animation: rw-rule 600ms ease-out 800ms both;
@@ -258,18 +259,18 @@
 .rw-reveal__text {
   margin: 0;
   padding: 0 var(--nv-space-5);
-  font-size: 16px;
+  font-size: var(--nv-text-body);
   color: rgb(246 238 241 / 0.78);
   text-wrap: balance;
   animation: rw-rise 450ms ease-out 920ms both;
 }
 .rw-reveal__chip {
-  margin: 14px 0 0;
-  padding: 7px 14px;
+  margin: var(--nv-space-4) 0 0;
+  padding: var(--nv-space-2) var(--nv-space-4);
   border: 1px solid rgb(240 196 106 / 0.38);
-  border-radius: 999px;
+  border-radius: var(--nv-radius-full);
   background: rgb(240 196 106 / 0.12);
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   font-weight: 500;
   animation: rw-rise 450ms ease-out 1100ms both;
 }
@@ -281,11 +282,11 @@
   --rw-also-ink: color-mix(in srgb, var(--rw-ink) 88%, transparent);
   --rw-also-faint: color-mix(in srgb, var(--rw-ink) 70%, transparent);
   --rw-also-line: color-mix(in srgb, var(--rw-ink) 28%, transparent);
-  margin-top: 22px;
+  margin-top: var(--nv-space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
 }
 .rw-reveal__alsosaid {
   position: absolute;
@@ -295,7 +296,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.rw-reveal__alsohead {
+/* Above .nv-eyebrow, whose ink follows the theme: the reveal is dark in Day too (audit UI 21/12). */
+.rw-reveal .rw-reveal__alsohead {
   color: var(--rw-also-faint);
   animation: rw-fade 300ms ease-out 1500ms both;
 }
@@ -318,7 +320,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   animation: rw-fade 300ms ease-out calc(1560ms + var(--nv-i, 0) * 60ms) both;
 }
 .rw-reveal__alsoobject {
@@ -331,7 +333,7 @@
   box-sizing: border-box;
   border: 1px solid var(--rw-also-line);
   border-radius: 50%;
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   font-weight: 600;
   color: var(--rw-also-ink);
 }
@@ -340,15 +342,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
   color: var(--rw-also-ink);
 }
 .rw-reveal__close {
-  margin-top: 26px;
-  padding: 11px 26px;
+  margin-top: 28px;
+  padding: var(--nv-space-3) 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--nv-radius-full);
   background: #f6eef1;
   color: #1a0b10;
   font: 600 15px var(--nv-font-sans);
@@ -471,7 +473,7 @@
   width: calc(var(--_s) * 4);
   height: var(--_s);
   margin: calc(var(--_s) / -2) 0 0 calc(var(--_s) / -2);
-  border-radius: 999px;
+  border-radius: var(--nv-radius-full);
   background: linear-gradient(
     90deg,
     var(--rw-forge-spark) 0,
@@ -655,12 +657,12 @@
   bottom: calc(var(--nv-above-tabbar) + 12px);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   width: max-content;
   max-width: calc(100vw - 28px);
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 6px 6px 6px 14px;
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--nv-space-4);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink);
@@ -695,7 +697,7 @@
     right: 24px;
     top: 6px;
     bottom: auto;
-    padding: 3px 3px 3px 12px;
+    padding: var(--nv-space-1) var(--nv-space-1) var(--nv-space-1) var(--nv-space-3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -732,7 +734,7 @@
 /* The way to the target is a progress: its blue, as the way to a tier. */
 .rw-challenge__body {
   display: grid;
-  gap: 6px;
+  gap: var(--nv-space-2);
   padding: 0 var(--nv-plate-pad) var(--nv-plate-pad);
 }
 .rw-challenge__title {
@@ -748,15 +750,15 @@
 }
 .rw-challenge__figures b {
   font-size: var(--nv-text-title-2);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .rw-challenge__gauge {
-  margin: 6px 0 4px;
+  margin: var(--nv-space-2) 0 var(--nv-space-1);
 }
 .rw-challenge__gauge .nv-gauge__fill,
 .rw-rank__gauge .nv-gauge__fill {
-  background: var(--nv-series-2);
+  background: var(--nv-info);
 }
 /* Met: the gold of what is earned, never the red of an urgency. */
 .rw-challenge__body[data-met='true'] .nv-gauge__fill {
@@ -785,7 +787,7 @@
 }
 .rw-rank__main {
   display: grid;
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
   flex: 1;
 }
@@ -843,7 +845,7 @@
 }
 .rw-quest__who {
   display: grid;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   flex: 1;
 }
@@ -870,7 +872,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 4px;
+  column-gap: var(--nv-space-1);
 }
 .rw-quest__streak svg {
   width: 14px;
@@ -888,7 +890,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
   color: var(--nv-ink-muted);
@@ -908,7 +910,7 @@
 /* The way to the next rank. */
 .rw-quest__way {
   display: grid;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .rw-quest__figures {
   display: flex;
@@ -919,7 +921,7 @@
 .rw-quest__reach {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .rw-quest__towards {
   font-size: var(--nv-text-footnote);
@@ -927,10 +929,10 @@
 }
 .rw-quest__track {
   /* Room for the flames above the bar. */
-  margin-top: 10px;
+  margin-top: var(--nv-space-3);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
 }
 .rw-quest__track .rw-quest__bar {
   flex: 1;
@@ -943,12 +945,12 @@
 }
 .rw-quest__percent {
   font-size: var(--nv-text-title-2);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1;
   color: var(--nv-ink);
 }
 .rw-quest__gain {
-  padding: 3px 9px;
+  padding: var(--nv-space-1) var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   background: var(--rw-quest-soft);
   font-size: var(--nv-text-caption);
@@ -1135,7 +1137,7 @@
   bottom: 3px;
   width: 2px;
   margin-left: -1px;
-  border-radius: 2px;
+  border-radius: var(--nv-radius-control);
   background: var(--nv-ink-faint);
   opacity: 0.5;
 }
@@ -1147,7 +1149,7 @@
 /* The goals within reach. */
 .rw-quest__goals {
   display: grid;
-  gap: 8px;
+  gap: var(--nv-space-2);
 }
 .rw-quest__label {
   margin: 0;
@@ -1160,20 +1162,13 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px;
 }
 .rw-quest__goal {
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: var(--nv-radius-md);
-  background: var(--nv-fill-soft);
-  transition:
-    transform var(--nv-dur-base) var(--nv-ease-spring),
-    background var(--nv-dur-fast);
+  padding: var(--nv-space-3) 0;
 }
 .rw-quest__goal > svg {
   flex: none;
@@ -1185,14 +1180,13 @@
   color: var(--rw-fire-mid);
   filter: drop-shadow(0 0 5px var(--rw-fire-glow));
 }
-.rw-quest__goal[data-near='true'] {
-  background: var(--rw-quest-soft);
-  box-shadow: inset 0 0 0 1px var(--rw-quest-glow);
+.rw-quest__goal + .rw-quest__goal {
+  border-top: 1px solid var(--nv-hairline);
 }
 .rw-quest__goal-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--nv-space-2);
   min-width: 0;
   flex: 1;
 }
@@ -1200,7 +1194,7 @@
   display: flex;
   white-space: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   margin: 0;
   font-size: var(--nv-text-footnote);
   font-weight: 600;
@@ -1208,10 +1202,10 @@
 }
 .rw-quest__near {
   flex: none;
-  padding: 1px 7px;
+  padding: 1px var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   background: linear-gradient(90deg, var(--rw-fire-deep), var(--rw-fire-mid));
-  font-size: 11px;
+  font-size: var(--nv-text-caption);
   color: var(--rw-fire-core);
   animation: rw-quest-near var(--nv-dur-breathe) var(--nv-ease-in-out) infinite alternate;
 }
@@ -1223,7 +1217,7 @@
 .rw-quest__goal-way {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--nv-space-3);
   margin: 0;
 }
 .rw-quest__mini,
@@ -1231,7 +1225,7 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 3px;
+  gap: var(--nv-space-1);
   height: 6px;
 }
 .rw-quest__mini {
@@ -1276,7 +1270,7 @@
 .rw-quest__left {
   flex: none;
   margin-left: auto;
-  padding-left: 6px;
+  padding-left: var(--nv-space-2);
   font-size: var(--nv-text-caption);
   font-weight: 600;
   color: var(--nv-ink-muted);
@@ -1298,9 +1292,6 @@
   }
   .rw-quest:has(.sc-card-link:hover) .rw-quest__fill::after {
     animation: rw-quest-shine-again var(--nv-dur-data) var(--nv-ease-in-out);
-  }
-  .rw-quest:has(.sc-card-link:hover) .rw-quest__goal[data-near='true'] {
-    transform: translateY(-2px);
   }
 }
 @keyframes rw-quest-shine-again {
@@ -1537,10 +1528,6 @@
     filter: drop-shadow(0 0 8px var(--rw-fire-glow));
   }
   /* The goals rise one after the other, the nearest first. */
-  .rw-quest:has(.sc-card-link:hover) .rw-quest__goal {
-    transform: translateY(-3px);
-    transition-delay: calc((var(--nv-i, 2) - 2) * 60ms);
-  }
   .rw-quest:has(.sc-card-link:hover) .rw-quest__goal > svg {
     color: var(--rw-fire-mid);
   }
@@ -1627,15 +1614,15 @@
 .rw-levels__rank {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-3) var(--nv-space-2);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
   text-align: center;
   color: var(--nv-ink-muted);
 }
 .rw-levels__name {
-  margin: 4px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-callout);
   font-weight: 600;
   color: var(--nv-ink);
@@ -1683,13 +1670,12 @@
 }
 .rw-member__name {
   margin: 0;
-  font-family: var(--nv-font-serif);
   font-size: var(--nv-text-title-1);
   line-height: 1.1;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .rw-member__name[data-none='true'] {
-  font-family: inherit;
   font-size: var(--nv-text-body);
   font-weight: 400;
   line-height: inherit;
@@ -1703,17 +1689,17 @@
 }
 .rw-member__facts > div {
   padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
 }
 .rw-member__facts dd {
   display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
+  gap: var(--nv-space-1);
+  margin: var(--nv-space-1) 0 0;
 }
 .rw-member__figure {
   font-size: var(--nv-text-title-2);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   color: var(--nv-ink);
 }
@@ -1747,7 +1733,7 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 6px;
+  gap: var(--nv-space-2);
   text-align: center;
 }
 @media (max-width: 480px) {
@@ -1765,5 +1751,5 @@
 /* A creator's streak medal (ADR 0107 § 1): her days engraved in Arabic numerals, heavier than a trophy's digits. */
 .rw-engraved {
   font-family: var(--nv-font-sans, Geist, system-ui, sans-serif);
-  font-weight: 800;
+  font-weight: 600;
 }

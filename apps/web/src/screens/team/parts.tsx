@@ -5,6 +5,7 @@ import { STATUS_LABELS, STATUS_TONES } from './model';
 
 import '@/scheduling/exchanges.css';
 import { initialsOf } from '@/settings/sales-feed/importing';
+import { StateWord } from '@/shell/StateWord';
 import { Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -33,31 +34,35 @@ export function Avatar({
   );
 }
 
-export function StatusPill({ member }: { member: TeamMember }): JSX.Element {
+/** Where he stands when he is not at work, in words: amber when suspended, grey while away or once gone. */
+export function StatusWord({ member }: { member: TeamMember }): JSX.Element {
   return (
-    <span className={`nv-status tm-status tm-status--${STATUS_TONES[member.status]}`}>
-      <span className="nv-status__dot" />
+    <StateWord tone={STATUS_TONES[member.status] === 'warn' ? 'warn' : 'quiet'}>
       {STATUS_LABELS[member.status]}
-    </span>
+    </StateWord>
   );
 }
 
 export function Notice({
   title,
   text,
-  art,
+  icon,
   children,
 }: {
   title: string;
-  text: string;
-  /** The picture of the subject, when the whole screen is empty. */
-  art?: JSX.Element;
+  /** What brings it; left out when there is a gesture. */
+  text?: string;
+  /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
+  icon?: JSX.Element;
   children?: ReactNode;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(art === undefined ? {} : { art })}>
-      {text}
-    </Empty>
+    <Empty
+      plate
+      title={title}
+      {...(icon === undefined ? {} : { icon })}
+      {...(children === undefined ? { children: text } : { action: children })}
+    />
   );
 }
 

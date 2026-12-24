@@ -211,8 +211,8 @@ describe('Paie › Exports', () => {
     renderPage();
     const panel = await waitFor(() => panelOf('Journal des prestataires'));
     // The fiscal year in progress by default: the calendar year, as the settings close it in December.
-    expect(within(panel).getByLabelText('Du')).toHaveProperty('value', '01/01/2026');
-    expect(within(panel).getByLabelText('Au')).toHaveProperty('value', '05/11/2026');
+    expect(screen.getByLabelText('Du')).toHaveProperty('value', '01/01/2026');
+    expect(screen.getByLabelText('Au')).toHaveProperty('value', '05/11/2026');
     fireEvent.click(within(panel).getByRole('button', { name: 'Préparer le journal' }));
     await within(panel).findByText(JOURNAL.fileName);
     expect(reads).toEqual(['/v1/payroll/accounting/journal?from=2026-01-01&to=2026-11-05']);
@@ -262,17 +262,17 @@ describe('Paie › Exports', () => {
     const panel = await waitFor(() => panelOf('Journal des prestataires'));
     // A fiscal year closing in June: the one in progress began on the 1st of July.
     await waitFor(() => {
-      expect(within(panel).getByLabelText('Du')).toHaveProperty('value', '01/07/2026');
+      expect(screen.getByLabelText('Du')).toHaveProperty('value', '01/07/2026');
     });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Exercice précédent' }));
-    expect(within(panel).getByLabelText('Du')).toHaveProperty('value', '01/07/2025');
-    expect(within(panel).getByLabelText('Au')).toHaveProperty('value', '30/06/2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Exercice précédent' }));
+    expect(screen.getByLabelText('Du')).toHaveProperty('value', '01/07/2025');
+    expect(screen.getByLabelText('Au')).toHaveProperty('value', '30/06/2026');
 
-    fireEvent.change(within(panel).getByLabelText('Du'), { target: { value: '2024-01-01' } });
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2024-01-01' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Préparer le journal' }));
-    expect(within(panel).getByText('Deux ans au plus.')).toBeTruthy();
-    fireEvent.change(within(panel).getByLabelText('Du'), { target: { value: '2026-07-01' } });
-    expect(within(panel).getByText('La fin suit le début.')).toBeTruthy();
+    expect(screen.getByText('Deux ans au plus.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-07-01' } });
+    expect(screen.getByText('La fin suit le début.')).toBeTruthy();
     expect(reads).toEqual([]);
   });
 
@@ -280,12 +280,12 @@ describe('Paie › Exports', () => {
   it('says under its own field a day it cannot read, and sends nothing', async () => {
     renderPage();
     const panel = await waitFor(() => panelOf('Journal des prestataires'));
-    const from = within(panel).getByLabelText('Du');
+    const from = screen.getByLabelText('Du');
     fireEvent.change(from, { target: { value: '31/02' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Préparer le journal' }));
-    const said = within(panel).getByText('Un jour comme 01/01/2026.');
+    const said = screen.getByText('Un jour comme 01/01/2026.');
     expect(from.getAttribute('aria-describedby')?.split(' ')).toContain(said.id);
-    expect(within(panel).getByLabelText('Au').getAttribute('aria-describedby')).not.toContain(said.id);
+    expect(screen.getByLabelText('Au').getAttribute('aria-describedby')).not.toContain(said.id);
     expect(reads).toEqual([]);
   });
 
@@ -341,7 +341,9 @@ describe('Paie › Exports', () => {
     renderPage();
     const panel = await waitFor(() => panelOf('Archive des PDF'));
     expect(panel.textContent).toContain('manifeste.csv');
-    expect(panel.textContent).toContain('« hébergeurs injoignables » n’abîme rien : relance l’export.');
+    expect(panel.textContent).toContain(
+      '«\u00a0hébergeurs injoignables\u00a0» n’abîme rien : relance l’export.',
+    );
     fireEvent.click(within(panel).getByRole('button', { name: 'Préparer l’archive' }));
     await within(panel).findByText('pieces-prestataires_20260101_20261105.zip');
     expect(reads).toEqual(['/v1/payroll/accounting/archive?from=2026-01-01&to=2026-11-05']);

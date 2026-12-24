@@ -8,47 +8,46 @@ import { useOnline } from '@/pwa/online';
  * nothing there yet (`Empty`), the server silent (`Failure`), the content on its way (`Skeleton`).
  */
 
+/** What an empty state says besides its sentence: the gesture that fills it, or one line when the reader has none. */
+type EmptyRest =
+  | {
+      /** The gesture that fills it: one button or link, soft unless it is the screen's only gesture. */
+      action?: ReactNode;
+      children?: undefined;
+    }
+  | {
+      action?: undefined;
+      /** What brings it, short, when the reader cannot fill it himself (« Ton responsable les pose. »). */
+      children?: ReactNode;
+    };
+
 /**
- * Nothing here yet (COH-04): one sentence in the whisper face, at most one line under it, at most one soft button
- * (`nv-btn nv-btn--soft`, a link or a button). On a card of its own with `plate`, inside the card it stands in for
- * otherwise.
+ * Nothing here yet (COH-04, Nuit pro, avis d'agence of 21/12): one sentence, and the gesture that fills it. A second
+ * line only when the reader has no gesture to make; the type refuses both at once. On a card of its own with `plate`,
+ * inside the card it stands in for otherwise.
+ * The icon goes where the empty state holds the screen or a pane, alone; none inside a card that already has a title.
  */
 export function Empty({
   title,
   children,
   action,
   icon,
-  art,
   plate = false,
   className,
 }: {
   /** The sentence: what is not there, said calmly (« Pas encore de facture. »). */
   title: ReactNode;
-  /** One line: what brings it, or what to do. */
-  children?: ReactNode;
-  /** One soft button, never a neon one: the screen keeps its own neon. */
-  action?: ReactNode;
-  /** A pictogram above the sentence, in a round of glass (the compass of a page that leads nowhere). */
+  /** An icon of the dictionary (`<Icon name=… size={20} />`): no picture (Nuit pro, ADR 0179). */
   icon?: ReactNode;
-  /**
-   * A picture above the sentence (`shell/art`), in place of the pictogram: for a screen that is empty as a whole, never
-   * for a line inside a card that holds other things.
-   */
-  art?: ReactNode;
   /** On a card of its own, when nothing else on the screen holds it. */
   plate?: boolean;
   className?: string;
-}): JSX.Element {
+} & EmptyRest): JSX.Element {
   // On a card of its own, the sentence is the card's heading; inside another card, a line of it.
   const Title = plate ? 'h2' : 'p';
   const body = (
     <div className={cn('nv-empty', plate ? undefined : className)}>
-      {art === undefined ? null : (
-        <span className="nv-empty__art" aria-hidden="true">
-          {art}
-        </span>
-      )}
-      {icon === undefined || art !== undefined ? null : (
+      {icon === undefined ? null : (
         <span className="nv-empty__icon" aria-hidden="true">
           {icon}
         </span>

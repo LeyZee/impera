@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   againstText,
-  canConclude,
   conclusionWait,
   CONCLUDE_MIN_REGISTER_DAYS,
   CONCLUDE_MIN_SALES,
@@ -86,14 +85,17 @@ describe('the agency’s days (ADR 0146)', () => {
 
   it('offers the period just before, then earlier ones of the same unit, a Saturday against a Saturday', () => {
     const months = compareChoices({ unit: 'month' }, '2026-11-01', TODAY);
-    expect(months[0]).toEqual({ value: 'previous', label: 'vs mois précédent' });
-    expect(months[1]).toEqual({ value: '2026-09-01', label: 'vs septembre 2026' });
+    expect(months[0]).toEqual({ value: 'previous', label: 'Comparé à octobre' });
+    expect(months[1]).toEqual({ value: '2026-09-01', label: 'Comparé à septembre' });
     expect(months.some((one) => one.value === '2025-11-01')).toBe(true);
     const days = compareChoices({ unit: 'day' }, '2026-11-14', TODAY);
     expect(days.slice(0, 2).map((one) => one.label)).toEqual([
-      'vs veille',
-      'vs même jour, semaine précédente',
+      'Comparé à la veille',
+      'Comparé au même jour, la semaine d’avant',
     ]);
+    expect(days[2]?.label).toBe('Comparé au jeu. 12 nov.');
+    expect(months.at(-1)?.label).toMatch(/^Comparé à .+ 2024$/u);
+    expect(compareChoices({ unit: 'week' }, '2026-11-16', TODAY)[1]?.label).toBe('Comparé aux 2–8 nov.');
     expect(
       compareChoices({ unit: 'custom', from: '2026-11-01', to: '2026-11-10' }, '2026-11-01', TODAY),
     ).toHaveLength(2);
@@ -166,13 +168,13 @@ describe('no conclusion on too few sales (ADR 0092 § 5)', () => {
 
   it('concludes only with enough sales and enough days of register, both', () => {
     const week = { from: '2026-11-10', to: '2026-11-16', registerSince: '2026-09-01' };
-    expect(canConclude(read({ ...week, sales: CONCLUDE_MIN_SALES }))).toBe(true);
-    expect(canConclude(read({ ...week, sales: CONCLUDE_MIN_SALES - 1 }))).toBe(false);
+    expect(conclusionWait(read({ ...week, sales: CONCLUDE_MIN_SALES }))).toBeNull();
+    expect(conclusionWait(read({ ...week, sales: CONCLUDE_MIN_SALES - 1 }))).not.toBeNull();
     const young = { ...week, registerSince: '2026-11-11', sales: CONCLUDE_MIN_SALES * 10 };
     expect(registerDays(read(young))).toBe(CONCLUDE_MIN_REGISTER_DAYS - 1);
-    expect(canConclude(read(young))).toBe(false);
+    expect(conclusionWait(read(young))).not.toBeNull();
     // A single day never holds enough days of register, however many sales.
-    expect(canConclude(read({ ...week, from: TODAY, sales: CONCLUDE_MIN_SALES * 10 }))).toBe(false);
+    expect(conclusionWait(read({ ...week, from: TODAY, sales: CONCLUDE_MIN_SALES * 10 }))).not.toBeNull();
   });
 
   it('says why: too little hindsight first, then too few sales', () => {

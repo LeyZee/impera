@@ -39,11 +39,14 @@ export function wireSupervision(
     readonly salesFeeds: ConnectorsModule['salesFeedStates'];
     /** Every job a worker task takes: a dead one is counted on the Dashboard. */
     readonly jobNames: () => readonly string[];
+    /** Tests only: another clock than the server's. */
+    readonly now?: () => Date;
   },
 ): WiredSupervision {
   const { db, adminDb, requireRole } = shared;
   const { llm, conversations, payroll } = deps;
   const module = createSupervisionModule({
+    ...(deps.now !== undefined && { now: deps.now }),
     db,
     adminDb,
     // « Mise en route »: her urgent alerts ring an owner's device at night only while this server sends push.
@@ -75,7 +78,7 @@ export function wireSupervision(
     allCreatorIds: deps.allCreatorIds,
     // The one sum of the register (CRM-04 lot a): the sales panel reads it, never sums again.
     salesTotalsOf: salesFeedTotals.totalsOf,
-    refundListOf: salesFeedTotals.refundListOf,
+    refundsArrivedOf: salesFeedTotals.refundsArrivedOf,
     salesTimeZone: salesFeedTimeZone,
     // The snapshot of the platforms' daily statistics (ADR 0081): subscribers, PPV and messages, never money.
     dailyStatsOf,

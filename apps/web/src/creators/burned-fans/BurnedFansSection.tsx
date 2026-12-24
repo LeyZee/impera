@@ -8,13 +8,16 @@ import { Field } from '../persona/fields';
 import { burnSettingKey, saveBurnSetting, useBurnSetting } from './api';
 import { BURN_FIELDS, burnSettingOf, burnTextsOf, type BurnTexts } from './model';
 
+import { Failure, SkeletonCard } from '@/shell/states';
+
 /**
  * Créatrices › Compte › Fans brûlés (ADR 0186), the owner's alone: the four numbers of the rule he validated on
  * 27/11. Empty, nothing is counted and the Dashboard says to set them here.
  */
-export function BurnedFansSection({ creatorId }: { creatorId: CreatorId }): JSX.Element | null {
+export function BurnedFansSection({ creatorId }: { creatorId: CreatorId }): JSX.Element {
   const read = useBurnSetting(creatorId);
-  if (read.data === undefined) return null;
+  if (read.data === undefined)
+    return read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard />;
   return <BurnForm key={creatorId} creatorId={creatorId} initial={burnTextsOf(read.data.setting)} />;
 }
 
@@ -45,9 +48,9 @@ function BurnForm({ creatorId, initial }: { creatorId: CreatorId; initial: BurnT
         Fans brûlés
       </h2>
       <p className="ft-lead">
-        Un fan acquis (il a acheté, ou il a vraiment discuté) que l’on perd : il se plaint, demande un
-        remboursement, ou se tait malgré nos messages. La même règle pour l’IA et pour l’équipe, jamais une
-        sanction. Tant que les cases sont vides, rien n’est compté.
+        Un fan acquis (il a acheté, ou vraiment discuté) que l’on perd : il se plaint, demande un
+        remboursement ou se tait malgré nos messages. La même règle pour l’IA et l’équipe, jamais une
+        sanction. Cases vides : rien n’est compté.
       </p>
       <form
         className="ft-fields"

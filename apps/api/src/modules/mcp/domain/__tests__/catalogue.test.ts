@@ -1,8 +1,8 @@
-import { MCP_CAPABILITIES } from '@impera/contracts';
+import { MCP_CAPABILITIES, MCP_GESTURE_CAPABILITIES } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { MCP_CATALOGUE, MCP_CATALOGUE_VERSION, toolNamed } from '../catalogue';
-import { NEVER_EXPOSED, neverExposedHits } from '../never-exposed';
+import { MCP_GESTURES, NEVER_EXPOSED, neverExposedHits } from '../never-exposed';
 
 describe('MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4)', () => {
   it('is pinned: a change of a name, a capability, a scope or a restriction shows in the PR', () => {
@@ -36,7 +36,7 @@ describe('MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4)', () => {
     expect(offending).toEqual([]);
   });
 
-  it('only reads, but for the simulated fans, and needs a known capability for every tool but whoami', () => {
+  it('only reads, but for the simulated fans and the closed list of gestures, and needs a known capability for every tool but whoami', () => {
     for (const tool of MCP_CATALOGUE) {
       if (tool.name === 'whoami') expect(tool.capability).toBeNull();
       else expect(MCP_CAPABILITIES).toContain(tool.capability);
@@ -45,9 +45,20 @@ describe('MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4)', () => {
         expect(tool).toMatchObject({ kind: 'simulate', capability: 'run:fan_sim', scope: 'creator' });
         continue;
       }
+      if (MCP_GESTURES.includes(tool.name)) {
+        expect(tool).toMatchObject({ kind: 'gesture', scope: 'creator' });
+        expect(MCP_GESTURE_CAPABILITIES).toContain(tool.capability);
+        continue;
+      }
       expect(tool.kind).toBe('read');
       expect(tool.capability?.startsWith('read:') ?? true).toBe(true);
     }
+  });
+
+  it('names in the closed list every tool that writes, and no other', () => {
+    expect(MCP_CATALOGUE.filter((tool) => tool.kind === 'gesture').map((tool) => tool.name)).toEqual([
+      ...MCP_GESTURES,
+    ]);
   });
 
   it('puts the text of fans and of scripts behind their own capabilities', () => {

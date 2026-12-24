@@ -221,21 +221,59 @@ describe('decideCall (ADR 0026 § 4, ADR 0105 § 1)', () => {
 
 describe('grantProblems', () => {
   it("accepts the owner-only capabilities on an access in the owner's name", () => {
-    expect(grantProblems(['read:script_content', 'prepare:team'], owner)).toEqual([]);
+    expect(grantProblems(['read:script_content', 'run:fan_sim'], owner, true)).toEqual([]);
   });
 
   it("refuses them in anyone else's name, and a capability asked twice", () => {
-    expect(grantProblems(['read:script_content'], manager)).toEqual(['owner_only']);
-    expect(grantProblems(['run:fan_sim'], manager)).toEqual(['owner_only']);
-    expect(grantProblems(['read:fans', 'read:fans'], owner)).toEqual(['capability_repeated']);
+    expect(grantProblems(['read:script_content'], manager, true)).toEqual(['owner_only']);
+    expect(grantProblems(['run:fan_sim'], manager, true)).toEqual(['owner_only']);
+    expect(grantProblems(['read:fans', 'read:fans'], owner, true)).toEqual(['capability_repeated']);
   });
 
   it("refuses what the person's role and scope may never hold", () => {
-    expect(grantProblems(['read:fans'], creator)).toEqual(['role_forbidden']);
-    expect(grantProblems(['read:status'], { role: 'operator', teamScope: 'self' })).toEqual([
+    expect(grantProblems(['read:fans'], creator, true)).toEqual(['role_forbidden']);
+    expect(grantProblems(['read:status'], { role: 'operator', teamScope: 'self' }, true)).toEqual([
       'role_forbidden',
     ]);
-    expect(grantProblems(['read:media'], creator)).toEqual(['role_forbidden']);
-    expect(grantProblems(['read:status', 'read:sales'], manager)).toEqual([]);
+    expect(grantProblems(['read:media'], creator, true)).toEqual(['role_forbidden']);
+    expect(grantProblems(['read:status', 'read:sales'], manager, true)).toEqual([]);
+  });
+
+  it('gives a gesture only while the server serves them, and only one that has a tool', () => {
+    expect(grantProblems(['write:brakes', 'write:drafts', 'write:tasks'], owner, true)).toEqual([]);
+    expect(grantProblems(['write:brakes'], owner, false)).toEqual(['gestures_closed']);
+    expect(grantProblems(['write:drops'], owner, true)).toEqual(['gestures_closed']);
+    expect(grantProblems(['prepare:team'], owner, true)).toEqual(['gestures_closed']);
+  });
+
+  it('never puts a fan’s words and a gesture that is not a brake on one access', () => {
+    for (const read of ['read:conversations', 'read:conversation_content', 'read:fans'] as const) {
+      expect(grantProblems([read, 'write:tasks'], owner, true)).toEqual(['fan_text_mixed']);
+      expect(grantProblems([read, 'write:brakes', 'write:drafts'], owner, true)).toEqual([]);
+    }
+    expect(grantProblems(['read:sales', 'write:tasks'], owner, true)).toEqual([]);
+  });
+});
+
+describe('decideCall on the gestures (ADR 0026 § 5)', () => {
+  it('confines each to the access’s creator, never to an access of the agency', () => {
+    expect(decideCall(tool('draft_reject'), grant(['write:drafts']), owner)).toEqual({
+      ok: true,
+      creatorId: A,
+    });
+    expect(decideCall(tool('draft_reject'), grant(['write:drafts'], null), owner)).toEqual({
+      ok: false,
+      refusal: 'creator_required',
+    });
+    expect(decideCall(tool('draft_reject'), grant(['write:brakes']), owner)).toEqual({
+      ok: false,
+      refusal: 'capability_missing',
+    });
+  });
+
+  it('refuses every call of an access that mixes a fan’s words and a task, whatever door wrote it', () => {
+    const mixed = grant(['read:fans', 'write:tasks']);
+    for (const name of ['fan_get', 'creator_task_create'])
+      expect(decideCall(tool(name), mixed, owner)).toEqual({ ok: false, refusal: 'fan_text_mixed' });
   });
 });

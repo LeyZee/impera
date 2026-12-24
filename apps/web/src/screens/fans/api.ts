@@ -129,6 +129,10 @@ export const waitingQuery = queryOptions({
   retryDelay: 400,
 });
 
+/** The fans « sans réponse » of one creator, as the rail and her Fans tab count them; 0 while nothing is read. */
+export const unansweredOf = (page: FanWaitingPage | undefined, creatorId: string | undefined): number =>
+  page?.perCreator.find((one) => one.creatorId === creatorId)?.unanswered ?? 0;
+
 export function useWaiting(enabled = true): UseQueryResult<FanWaitingPage> {
   return useQuery({ ...waitingQuery, enabled });
 }

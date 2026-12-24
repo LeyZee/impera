@@ -256,14 +256,14 @@ export function noteText(
       const linkedTo = note.linkedTo ?? (row === undefined ? (chatter?.link?.kind ?? null) : row.link);
       if (linkedTo === 'member') {
         const member = chatter?.link?.kind === 'member' ? memberName(chatter.link.memberId) : null;
-        const whom = member === null ? 'un membre' : `« ${member} »`;
-        return `Le compte « ${name} », celui de Lyah, est relié à ${whom} : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans « Équipe ${platform} ».`;
+        const whom = member === null ? 'un membre' : `«\u00a0${member}\u00a0»`;
+        return `Le compte «\u00a0${name}\u00a0», celui de Lyah, est relié à ${whom} : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans «\u00a0Équipe ${platform}\u00a0».`;
       }
       // Linked to nobody: a notice, the switch stays open (Charles, 04/12/2026, recette L08-M03).
-      return `Le compte « ${name} », celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans « Équipe ${platform} ».`;
+      return `Le compte «\u00a0${name}\u00a0», celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans «\u00a0Équipe ${platform}\u00a0».`;
     }
     case 'export_unknown_model':
-      return `L’export nomme « ${note.model} », qui n’est ni un identifiant ni un pseudo de modèle de ${platform} : ses lignes sont laissées de côté.`;
+      return `L’export nomme «\u00a0${note.model}\u00a0», qui n’est ni un identifiant ni un pseudo de modèle de ${platform} : ses lignes sont laissées de côté.`;
     case 'export_rows_outside':
       return `${plural(note.count, 'ligne de l’export tombe', 'lignes de l’export tombent')} hors des jours vérifiés : laissées de côté.`;
     case 'stats_unavailable':

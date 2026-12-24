@@ -23,7 +23,7 @@ export function ToTalkCard({
 }): JSX.Element | null {
   const read = useToTalk(creatorId);
   const data = read.data;
-  // Silent while it loads or fails: the hero's « Ouvrir Suivi » stays the way in.
+  // Silent while it loads or fails: the hero's « Ouvrir Messages » stays the way in.
   if (data === undefined) return null;
   const empty = data.waiting.length + data.newcomers.length + data.silent.length === 0;
   // The answer first, large (Design, 21/11): the fan to write to now; the lists then hold the others.
@@ -33,10 +33,10 @@ export function ToTalkCard({
   return (
     <section className="nv-plate tt-card nv-enter" aria-labelledby="tt-title">
       <header className="tt-head">
-        <h2 id="tt-title" className="nv-h2">
+        <h2 id="tt-title" className="nv-h3">
           À qui parler maintenant
         </h2>
-        {empty ? null : <span className="tt-hint">dans cet ordre</span>}
+        {empty ? null : <span className="tt-hint tt-head__order">dans cet ordre</span>}
       </header>
       {empty ? <p className="tt-empty">Personne n’attend : tout le monde a sa réponse.</p> : null}
       {first === undefined ? null : (
@@ -82,7 +82,7 @@ function Group({
                 to="/suivi"
                 search={{ conversation: fan.conversationId, creatrice: creatorId }}
                 className="tt-row nv-tap"
-                aria-label={`${fan.fanDisplayName} : ${action.toLowerCase()} sa conversation dans Suivi`}
+                aria-label={`${fan.fanDisplayName} : ${action.toLowerCase()} sa conversation dans Messages`}
               >
                 <span className="tt-who">
                   <span className="tt-who__top">

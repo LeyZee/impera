@@ -27,9 +27,9 @@ export const FORMAT_LABELS: Readonly<Record<CustomFormat, string>> = {
   reaction_video: 'Réaction filmée à sa photo',
   rating: 'Note de sa photo',
   call: 'Appel',
-  video_call_talk: 'Visio pour parler',
-  video_call_dressed: 'Visio habillée',
-  video_call_sexual: 'Visio sexuelle',
+  video_call_talk: 'Cam pour parler',
+  video_call_dressed: 'Cam habillée',
+  video_call_sexual: 'Cam sexuelle',
 };
 
 export const FORMAT_HINTS: Readonly<Record<CustomFormat, string>> = {
@@ -162,6 +162,14 @@ export const DELAY_FIELDS: readonly {
     max: CUSTOM_DELAY_MINUTES_MAX,
   },
   {
+    key: 'camReminderMinutes',
+    label: 'Rappel avant la cam',
+    hint: 'Elle est prévenue ce temps avant le début d’une cam payée. Vide : pas de rappel.',
+    unit: 'min',
+    min: 1,
+    max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
     key: 'deliveryDays',
     label: 'Délai de livraison d’une vidéo',
     hint: 'Dit au fan avec le prix ; vide, aucun délai n’est promis.',
@@ -226,6 +234,7 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       deliveryDays: text(grid.delays.deliveryDays),
       answerHours: text(grid.delays.answerHours),
       camReschedules: text(grid.delays.camReschedules),
+      camReminderMinutes: text(grid.delays.camReminderMinutes),
     },
   };
 }
@@ -305,6 +314,7 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     deliveryDays: null,
     answerHours: null,
     camReschedules: null,
+    camReminderMinutes: null,
   };
   for (const field of DELAY_FIELDS) {
     const value = wholeOf(draft.delays[field.key], field.min, field.max);

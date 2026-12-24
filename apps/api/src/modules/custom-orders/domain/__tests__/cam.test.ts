@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bookedAsBusy,
+  agreedCamAt,
   camDelaysOf,
   camSlotOf,
   needsCamSlot,
@@ -89,6 +90,7 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       deliveryDays: null,
       answerHours: null,
       camReschedules: null,
+      camReminderMinutes: null,
     };
     expect(camDelaysOf(typed)).toEqual(DELAYS);
     expect(camDelaysOf({ ...typed, camNoticeMinutes: null })).toBeNull();
@@ -128,6 +130,34 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       absence: () => Promise.resolve({ until: '2030-03-04' }),
     });
     expect(await camSlotOf(p, 30, NOW, DELAYS)).toBeNull();
+  });
+
+  it('keeps an hour agreed by a person outside her dispos, never past, taken nor on her absence', async () => {
+    const start = at('2030-03-05T20:00:00Z');
+    const free = { booked: () => Promise.resolve([]), absence: () => Promise.resolve(null) };
+    expect(await agreedCamAt(free, start, 30, NOW)).toEqual({
+      cam: { startsAt: start, endsAt: at('2030-03-05T20:30:00Z') },
+    });
+    expect(await agreedCamAt(free, start, null, NOW)).toEqual({ refused: 'minutes_unknown' });
+    expect(await agreedCamAt(free, NOW, 30, NOW)).toEqual({ refused: 'past' });
+    const other = (startsAt: string, endsAt: string) => ({
+      ...free,
+      booked: () => Promise.resolve([{ startsAt: at(startsAt), endsAt: at(endsAt) }]),
+    });
+    expect(await agreedCamAt(other('2030-03-05T20:29:00Z', '2030-03-05T21:00:00Z'), start, 30, NOW)).toEqual({
+      refused: 'taken',
+    });
+    // Side by side is a person's choice: her margin counts only for what the code places.
+    expect(
+      await agreedCamAt(other('2030-03-05T20:30:00Z', '2030-03-05T21:00:00Z'), start, 30, NOW),
+    ).toHaveProperty('cam');
+    // Away only at its last minute, past midnight: refused too.
+    const awayAfter = {
+      ...free,
+      absence: (instant: Date) =>
+        Promise.resolve(instant > at('2030-03-05T20:15:00Z') ? { until: '2030-03-07' } : null),
+    };
+    expect(await agreedCamAt(awayAfter, start, 30, NOW)).toEqual({ refused: 'away' });
   });
 
   it('takes a call and a video call, never a video', () => {

@@ -101,7 +101,9 @@ export const DEFAULT_LLM_CONFIG: LlmConfig = LlmConfigSchema.parse({
       model: 'grok-4.7',
       temperature: 0.9,
       maxOutputTokens: 400,
-      timeoutMs: 30_000,
+      // 60 s, not 30 (production journal, 23/12): on a slow day of Grok one voice request in three was cut at 30 s while
+      // it still thought, billed for nothing, and Mistral wrote in its place. The second request still leaves at 22 s.
+      timeoutMs: 60_000,
       hedgeAfterMs: 22_000,
       reasoningEffort: 'low',
       fallback: MISTRAL_FALLBACK,
@@ -111,9 +113,9 @@ export const DEFAULT_LLM_CONFIG: LlmConfig = LlmConfigSchema.parse({
       model: 'grok-4.7',
       temperature: 0.3,
       maxOutputTokens: 800,
-      // 45 s, not 30 (relevé du PC, 16/11): a long reading takes 25 to 29 s when Grok is well, and both requests hit
-      // 30 s when it is slow. Reversible: the second request still leaves at 22 s.
-      timeoutMs: 45_000,
+      // 60 s, not 45 (production journal, 23/12): good readings took up to 39 s on a slow day, and one in seven was cut
+      // at 45 s. Reversible: the second request still leaves at 22 s.
+      timeoutMs: 60_000,
       hedgeAfterMs: 22_000,
       reasoningEffort: 'low',
       fallback: MISTRAL_FALLBACK,

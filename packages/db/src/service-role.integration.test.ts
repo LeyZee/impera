@@ -127,18 +127,29 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * (ADR 0193 § 2) are read by him alone, in her tenant. His review's settings, priorities and frozen weeks (ADR 0194) are his alone.
  * The daily simulated fan quota (ADR 0172) is only read and changed by the owner through the API. What a person put
  * aside in « À toi » (ADR 0188 § 4) is his alone, read by no job.
+ * What the owner opens (ADR 0201) is his alone too.
+ * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
+ * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
+  'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
   'creator_revenue_objectives',
   'cut_verdicts',
   'fan_sim_daily_usage',
   'inbox_snoozes',
+  'mcp_gestures',
+  'morning_brief_settings',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',
   'payout_destinations',
+  'release_parts',
+  'releases',
+  'screen_opens',
+  'screen_usage_settings',
   'sender_label_links',
   'team_member_departures',
 ];

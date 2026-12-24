@@ -1,6 +1,7 @@
 /** Public entry point of the `creator-tasks` module (CR-05, ADR 0042 § 3 and § 4). Other modules import this file only. */
 import type {
   AgencySuggestion,
+  CreateSuggestionBody,
   CreatorTask,
   NotificationOutcome,
   NotificationRequest,
@@ -9,6 +10,7 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { remind } from './application/remind';
+import { suggestTask } from './application/suggest';
 import type { Interval } from './domain/availability';
 import type { AgendaFeedEntry } from './domain/feed';
 import type { ShootGuard, ShootSuggestion, WeekAgendaStore } from './domain/ports';
@@ -42,6 +44,16 @@ export interface CreatorTasksModule {
   readonly name: 'creator-tasks';
   /** Mounted under `/v1` by the server: her `/creator-space/agenda` and its writes, the agency's `/creators/:creatorId/suggestions`. */
   readonly routes: FastifyPluginAsyncZod;
+  /**
+   * « Proposer une tâche » (`POST /creators/:creatorId/suggestions`) for a connected agent (ADR 0026 § 5): the route's
+   * own command, as the owner or an active manager, under her agenda's rules, marked as an agent's.
+   */
+  readonly suggestByAgent: (
+    creatorId: string,
+    userId: string,
+    body: CreateSuggestionBody,
+    now: Date,
+  ) => Promise<AgencySuggestion>;
   /**
    * A shoot suggested with its sheet (VEI-01 d: an idea validated in « Idées du jour »), in her first room or undated,
    * under the owner's or an active manager's account and her agenda's rules. The trend watch writes no table of hers.
@@ -121,6 +133,8 @@ export function createCreatorTasksModule(deps: CreatorTasksDeps): CreatorTasksMo
     name: 'creator-tasks',
     routes: createCreatorTaskRoutes(agenda, suggestions, deps.guardShoot, deps.requireRole, deps.clock),
     feedOf: createDrizzleAgendaFeed(deps.db),
+    suggestByAgent: (creatorId, userId, body, now) =>
+      suggestTask({ store: suggestions, guard: deps.guardShoot }, creatorId, userId, body, now, true),
     suggestShoot: (creatorId, userId, shoot, now) => suggestions.suggestShoot(creatorId, userId, shoot, now),
     camRoom: createCamRoomReader(deps.adminDb),
     week: createDrizzleWeekAgendaStore(deps.db),

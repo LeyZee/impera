@@ -1620,7 +1620,7 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
       'cp-draft',
     ]);
     expect(plate?.querySelector('.cp-cam__over')?.textContent).toBe('📹 Cam payée');
-    expect(plate?.querySelector('.cp-cam__kind')?.textContent).toBe('Visio sexuelle');
+    expect(plate?.querySelector('.cp-cam__kind')?.textContent).toBe('Cam sexuelle');
     expect(plate?.querySelector('.cp-cam__today')?.textContent).toBe('aujourd’hui');
     expect(plate?.querySelector('.cp-cam__handle')?.textContent).toBe('pseudo.invente');
     expect(plate?.querySelector('a')).toBeNull();
@@ -1647,7 +1647,7 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector('summary')?.textContent).toBe('+2 autres cams');
     expect([...(fold?.querySelectorAll('.cp-cam__kind') ?? [])].map((node) => node.textContent)).toEqual([
-      'Visio habillée',
+      'Cam habillée',
       'Appel',
     ]);
     if (fold === null) throw new Error('no fold');
@@ -1761,7 +1761,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
   it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
     const at = new Date(2026, 11, 9, 22, 41);
-    const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at } };
+    const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at, sign: null } };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     const band = root.querySelector('.cp-age');
     expect(band?.classList.contains('nv-note--warn')).toBe(true);
@@ -1777,9 +1777,28 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(root.querySelector('.cp-draft__stop')).toBeNull();
   });
 
+  // Audit du 06/12: the kind of sign in words, never his words.
+  it('says in words what kind of sign raised the weak doubt', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const words = (sign: 'number' | 'class' | 'school_life'): string => {
+      const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at, sign } };
+      const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+      return root.querySelector('.cp-age__text')?.textContent ?? '';
+    };
+    expect(words('number')).toContain(
+      'un signe (un nombre qui peut être son âge) peut dire qu’il est mineur',
+    );
+    expect(words('class')).toContain('un signe (une classe d’école) peut dire');
+    expect(words('school_life')).toContain('un signe (sa vie au collège ou au lycée) peut dire');
+  });
+
   it('says why the panel is cut under a real doubt, in red, without offering to cut again', () => {
     const at = new Date(2026, 11, 9, 22, 41);
-    const standing = { ...standingOf({}, null), ageDisputed: true, ageCheck: { level: 'real' as const, at } };
+    const standing = {
+      ...standingOf({}, null),
+      ageDisputed: true,
+      ageCheck: { level: 'real' as const, at, sign: null },
+    };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     const band = root.querySelector('.cp-age');
     expect(band?.classList.contains('nv-note--danger')).toBe(true);
@@ -1792,7 +1811,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   });
 
   it('turns the weak band into the red question once asked, never a card in a card', () => {
-    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null } };
+    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null, sign: null } };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing, ageDoubt: 'confirm' }));
     expect(root.querySelector('.cp-age')).toBeNull();
     const question = root.querySelector('.cp-doubt');

@@ -28,6 +28,7 @@ import {
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
   BOT_PROOF_HINT,
+  BOT_PROOF_REASSURE_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
   TELLS_FANTASY_HINT,
@@ -43,7 +44,7 @@ import {
   PREPARE_SALE_HINT,
   GAUGE_HINT,
   NO_FREE_FINISH_HINT,
-  HAGGLE_HINT,
+  HAGGLE_HINTS,
   AFTERGLOW_HINTS,
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   HE_CAME_EARLY_HINT,
@@ -64,6 +65,7 @@ import {
   MURMUR_HINT,
   NO_MOANS_HINT,
   NOT_JEALOUS_HINT,
+  RIVAL_GAME_HINT,
   NOT_SHOWN_YET_HINT,
   ONE_NOTCH_HINT,
   OPENING_ALONE_HINT,
@@ -80,6 +82,8 @@ import {
   REGISTER_HINTS,
   SAYS_LOVE_HINT,
   SCHOOL_ROLE_HINT,
+  SILENCE_BACK_HINT,
+  SILENCE_STARTS_HINT,
   SPENDER_REGISTER_HINTS,
   TIME_WASTER_HINTS,
   UNOPENED_STEP_HINT,
@@ -182,8 +186,9 @@ export function occasionHintsOf(
     ? []
     : [
         // A proof demanded as a bot test: one short refusal, never the bot hint and the proof hint stacked.
+        // Reassured first, a new fan or a payer; the short refusal only when asked again or to a proven time-waster.
         ...(botProof
-          ? [BOT_PROOF_HINT]
+          ? [proof === 'relay' ? BOT_PROOF_REASSURE_HINT : BOT_PROOF_HINT]
           : brief.intent === 'asks_if_bot'
             ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
             : []),
@@ -233,6 +238,8 @@ export interface TurnHintFacts {
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
   readonly insulted: boolean;
   readonly afterInsult: boolean;
+  /** Her short silence: it begins with this answer, or this is her first word since (Charles 23/12/2026). */
+  readonly silence?: 'starts' | 'back' | null;
   /** He is annoyed with her (the brain's `frustrated`), without an insult: she never lectures him (fan simulé). */
   readonly annoyed: boolean;
   /** He asks her to tell him a fantasy in his words, and sex may be offered him now (avenant du 03/12). */
@@ -241,6 +248,8 @@ export interface TurnHintFacts {
   readonly echo: HisEcho | null;
   readonly memory: MemoryProbe | null;
   readonly playsJealous: boolean;
+  /** She may pretend a rival keeps him busy (`maySuspectRival`, Charles 24/12). */
+  readonly suspectsRival: boolean;
   readonly workPhase: WorkTeasePhase | undefined;
   readonly noSale: boolean;
   readonly backToSale: boolean;
@@ -297,15 +306,30 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
         : facts.annoyed && !care
           ? [ANNOYED_HINT]
           : []),
+    ...(facts.silence === 'starts'
+      ? [SILENCE_STARTS_HINT]
+      : facts.silence === 'back' && !care
+        ? [SILENCE_BACK_HINT]
+        : []),
     ...(sexting.degradedByHim ? [DEGRADING_FROM_HIM_HINT] : []),
     ...(asksSchoolRole(facts.fanText) ? [SCHOOL_ROLE_HINT] : []),
     ...(mentionsOtherWoman(facts.fanText)
       ? [facts.playsJealous ? JEALOUS_ALLOWED_HINT : NOT_JEALOUS_HINT]
-      : []),
+      : facts.suspectsRival
+        ? [RIVAL_GAME_HINT]
+        : []),
     ...(workHint === null ? [] : [workHint]),
     ...(facts.noSale ? [FREE_SEXTING_HINT] : []),
     ...(facts.backToSale ? [MEDIA_IS_HER_TRADE_HINT] : []),
-    ...(sexting.haggling ? [HAGGLE_HINT] : []),
+    ...(sexting.haggling
+      ? [
+          sexting.hagglesBefore === 0
+            ? HAGGLE_HINTS[0]
+            : sexting.hagglesBefore === 1
+              ? HAGGLE_HINTS[1]
+              : HAGGLE_HINTS[2],
+        ]
+      : []),
     ...(sexting.murmur ? [MURMUR_HINT] : []),
     ...(sexting.inPlay && register !== null
       ? [sexting.otherManWanted ? MOOD_KILLER_HINT : `${MOOD_KILLER_HINT}, ${MOOD_KILLER_OTHER_MAN_HINT}`]

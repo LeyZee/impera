@@ -34,7 +34,7 @@ describe('fromApi', () => {
     const { todos } = data;
     expect(todos.map((t) => [t.kind, t.title, t.tone])).toEqual([
       ['Lyah indisponible', '3 fans', 'bad'],
-      ['À valider dans Suivi', first.title, 'warn'],
+      ['À valider', first.title, 'warn'],
     ]);
     // The longest wait is the group's; it opens the latest conversation.
     expect(flat(todos[0]?.waiting)).toBe('depuis 33 min');
@@ -338,18 +338,18 @@ describe('fromApi', () => {
       actionTo: '/reglages/modeles-ia',
     });
     // The page has no « Services » heading: the lead names the page only.
-    expect(noKey.agent.lead).toContain('Pose-la dans Réglages › Modèles IA.');
+    expect(noKey.agent.lead).toContain('Pose-la dans Réglages › Modèles et budget.');
     expect(card('voice', noKey)).toMatchObject({ tone: 'warn', value: 'Clé manquante' });
-    expect(card('voice', noKey)?.rows[0]).toEqual(['À poser dans', 'Réglages › Modèles IA']);
+    expect(card('voice', noKey)?.rows[0]).toEqual(['À poser dans', 'Réglages › Modèles et budget']);
     // A manager does not hold Réglages: the card says who sets the key, as the hero does.
     const forTeam = fromApi(
       apiDashboard({ voice: { ok: false, keyMissing: true, medianWriteMs: null, outagesLast7d: 0 } }),
       'team',
     );
-    expect(card('voice', forTeam)?.sub).toBe('posée par le propriétaire dans Réglages › Modèles IA');
+    expect(card('voice', forTeam)?.sub).toBe('posée par le propriétaire dans Réglages › Modèles et budget');
     expect(card('voice', forTeam)?.rows[0]).toEqual([
       'Posée par',
-      'le propriétaire, dans Réglages › Modèles IA',
+      'le propriétaire, dans Réglages › Modèles et budget',
     ]);
     // Never linked and no key: Reveal leads, the key is said in the same lead.
     const both = fromApi(
@@ -409,7 +409,7 @@ describe('fromApi', () => {
     const [todo] = fromApi(
       apiDashboard({ todos: [{ ...draft, tone: 'warn', kind: 'awaiting_approval' }] }),
     ).todos;
-    expect(todo).toMatchObject({ kind: 'À valider dans Suivi', conversationId: draft.conversationId });
+    expect(todo).toMatchObject({ kind: 'À valider', conversationId: draft.conversationId });
   });
 
   it('says a Reveal no longer read in amber, never « Connectée » (recette 28/10, G8)', () => {

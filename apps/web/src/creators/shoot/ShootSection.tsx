@@ -65,6 +65,7 @@ import './shoot.css';
 
 import { addDays, dayOf, mondayOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { NavIcon } from '@/shell/NavIcon';
 import { NetLogo } from '@/shell/NetLogo';
 import { Meter } from '@/shell/figures/figures';
@@ -168,10 +169,7 @@ export function ShootSection({
               Commencer son gabarit
             </button>
           }
-        >
-          Commence son gabarit : son temps de tournage, puis ce qu’elle tourne chaque semaine. Chaque réglage
-          est le tien, rien n’est prérempli.
-        </Empty>
+        />
         {settings === null ? null : (
           <SettingsDialog
             title="Son gabarit"
@@ -600,7 +598,8 @@ function WeekBrowse({
           onChange({ kind: 'week', week: addDays(mode.week, -7) });
         }}
       >
-        ‹ Semaine d’avant
+        <Icon name="back" />
+        Semaine d’avant
       </button>
       <button
         type="button"
@@ -610,7 +609,8 @@ function WeekBrowse({
           onChange({ kind: 'week', week: addDays(mode.week, 7) });
         }}
       >
-        Semaine d’après ›
+        Semaine d’après
+        <Icon name="next" />
       </button>
     </nav>
   );
@@ -772,7 +772,7 @@ function SourceRow({
         <p className="sh-src__set">
           <span className="sh-src__every">{line.value === null ? '…' : line.unit}</span>
           <a className="sh-link" href={`/creatrices?${requestsQuery(creatorId)}`}>
-            réglé dans Agenda › Demandes
+            réglé dans Semaine
           </a>
         </p>
       ) : (

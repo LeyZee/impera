@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState, type JSX } from 'react
 
 import { SaveBar, useOnScreen } from '../SaveBar';
 import { Segment } from '../persona/fields';
+import { useSaveTone } from '../save-tone';
 
 import { ExceptionsPanel } from './ExceptionsPanel';
 import { HOURS_ERRORS, hoursErrorKind, hoursQueryKey, saveAgentHours, useAgentHours } from './api';
@@ -119,6 +120,7 @@ function HoursForm({
   view: AgentHoursView;
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const queryClient = useQueryClient();
   // Her slots in the order of the week when they arrive and once saved, never while she types (CREA-22).
   const [stored, setStored] = useState(() => ({ ...view, hours: sortedHours(view.hours) }));
@@ -209,7 +211,7 @@ function HoursForm({
               text: 'Son réglage enregistré ne se lit plus : Lyah suit les réglages d’origine. Enregistre pour le remplacer.',
             }
           : changed
-            ? { dot: 'ok', text: 'Modifié, prêt à enregistrer' }
+            ? { dot: 'warn', text: 'Modifié, prêt à enregistrer' }
             : notice !== null
               ? { dot: 'ok', text: notice }
               : stored.isDefault
@@ -250,7 +252,7 @@ function HoursForm({
             ) : null}
             <button
               type="button"
-              className="nv-btn nv-btn--neon"
+              className={`nv-btn ${saveTone}`}
               disabled={!changed || blocked || saving}
               aria-busy={saving}
               onClick={() => void save()}
@@ -304,8 +306,8 @@ function HoursForm({
             <div className="ps-stack ps-reveal">
               {/* Said only in this mode: « À toute heure » has no slot to be out of (CREA-23). */}
               <p className="ps-lead">
-                Hors de ses créneaux, Lyah n’écrit rien : les messages attendent, et elle y répond à
-                l’ouverture, le plus ancien d’abord. Un chatteur en poste répond dans Reveal, à toute heure.
+                Hors de ses créneaux, Lyah n’écrit rien : elle répond à l’ouverture, le plus ancien d’abord.
+                Un chatteur en poste répond à toute heure.
               </p>
               <Week slots={slots} quiet={draft.followUpQuiet} />
               <ul className="hr-days" aria-label="Créneaux">
@@ -388,7 +390,6 @@ function HoursForm({
       <ExceptionsPanel creatorId={creatorId} hours={stored.hours} />
       <SaveBar
         show={dirty && !headOnScreen}
-        warn={blocked}
         text={state.text}
         saveLabel="Enregistrer"
         saving={saving}

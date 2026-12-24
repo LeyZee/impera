@@ -5,24 +5,6 @@
   gap: var(--nv-space-4);
   padding: 4px var(--nv-plate-pad) var(--nv-plate-pad);
 }
-.ex-lead {
-  max-width: 68ch;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-/* A wide card: what the file holds on the left, how to ask for it on the right, the file under both (GES-16). */
-@media (min-width: 1100px) {
-  .ex-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    column-gap: var(--nv-group-gap);
-  }
-  .ex-body > :not(.ex-lead, .ex-form) {
-    grid-column: 1 / -1;
-  }
-}
 .ex-form {
   display: flex;
   flex-direction: column;
@@ -48,13 +30,6 @@
   flex: 1 1 160px;
   max-width: 220px;
 }
-.ex-form > .nv-field {
-  max-width: 220px;
-}
-.ex-ask {
-  align-self: flex-start;
-}
-
 /* A file ready: its name and weight, then the button that saves its bytes. */
 .ex-ready {
   display: flex;
@@ -68,7 +43,7 @@
   justify-content: space-between;
   gap: var(--nv-space-2) var(--nv-space-4);
   padding: var(--nv-space-3) var(--nv-space-4);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .ex-file__what {
@@ -144,9 +119,44 @@
 
 /* A phone: the fields take the card's width, as every other form's do (GES-16). */
 @media (max-width: 720px) {
-  .ex-days .nv-field,
-  .ex-form > .nv-field {
-    flex: 1 1 100%;
+  .ex-days .nv-field {
     max-width: none;
+  }
+  /* The days' row alone: the form is a column, where a full basis would be a height and squash its button. */
+  .ex-days .nv-field {
+    flex-basis: 100%;
+  }
+}
+
+/* One file a line: what it is on the left, how to ask for it on the right, the file under both. */
+.ex-line {
+  display: grid;
+  gap: var(--nv-space-3) var(--nv-space-4);
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+}
+.ex-line__what {
+  display: grid;
+  min-width: 0;
+}
+.ex-line__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ex-line__ask > .nv-btn {
+  flex: 1 1 auto;
+}
+@media (min-width: 720px) {
+  .ex-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .ex-line > :not(.ex-line__what, .ex-line__ask) {
+    grid-column: 1 / -1;
+  }
+  .ex-line__ask > .nv-btn {
+    flex: none;
   }
 }

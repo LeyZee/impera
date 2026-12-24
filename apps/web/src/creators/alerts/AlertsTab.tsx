@@ -22,6 +22,7 @@ import {
   withMode,
 } from './model';
 
+import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
 
 import './alerts.css';
@@ -86,12 +87,11 @@ export function AlertsTab({
   return (
     <div className="ca-page">
       <section className="nv-plate ps-panel ca-head" aria-labelledby="ca-title">
-        <h3 className="nv-h3 ca-head__title" id="ca-title">
+        <h2 className="nv-h2 ca-head__title" id="ca-title">
           Ses alertes
-        </h3>
+        </h2>
         <p className="ps-lead ca-head__lead">
-          Qui est prévenu quand il se passe quelque chose chez {creatorName} : toi, le manager qui la suit, le
-          chatteur en shift sur elle. Elle ne voit pas cet onglet.
+          Qui est prévenu quand il se passe quelque chose chez {creatorName}. Elle ne voit pas cet onglet.
         </p>
         <ul className="ca-legend" aria-label="Les trois choix">
           {CREATOR_ALERT_MODES.map((mode) => (
@@ -119,9 +119,9 @@ export function AlertsTab({
         >
           <header className="ca-card__head">
             <FamilyIcon family={group.family} />
-            <h4 className="ca-card__title" id={`ca-family-${group.family}`}>
+            <h3 className="nv-h3 ca-card__title" id={`ca-family-${group.family}`}>
               {FAMILY_TITLES[group.family]}
-            </h4>
+            </h3>
             <div className="ca-card__roles" aria-hidden="true">
               {CREATOR_ALERT_ROLES.map((role) => (
                 <span key={role}>{ROLE_LABELS[role]}</span>
@@ -296,12 +296,7 @@ function ModeIcon({ mode }: { mode: CreatorAlertMode }): JSX.Element {
 }
 
 function LockIcon(): JSX.Element {
-  return (
-    <svg {...SVG} className="ca-icon ca-icon--lock">
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  );
+  return <Icon name="locked" className="ca-icon--lock" />;
 }
 
 function FamilyIcon({ family }: { family: CreatorAlertFamily }): JSX.Element {

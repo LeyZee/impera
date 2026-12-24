@@ -320,6 +320,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   'telegram_private_link.remove': access('a délié son compte Telegram'),
   'mcp_grant.create': access('a ouvert un accès MCP'),
   'mcp_grant.revoke': access('a révoqué un accès MCP'),
+  'mcp_grant.suspend': access('a vu un accès MCP suspendu par Impera : trop de gestes d’un coup'),
   'provider_key.connected': action('access', providerKey, (d) => `a branché la clé de ${d.provider}`),
   'provider_key.replaced': action('access', providerKey, (d) => `a remplacé la clé de ${d.provider}`),
   'provider_key.disconnected': action('access', providerKey, (d) => `a débranché la clé de ${d.provider}`),

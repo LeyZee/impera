@@ -53,7 +53,7 @@ import type {
   VideoKeyframes,
 } from './gateway-types';
 import { computeHealth } from './health';
-import { loadPrompt, renderPrompt } from './prompts';
+import { loadPrompt, renderPrompt, withLedPassages } from './prompts';
 import { effectiveConfig, effectiveRoleConfig } from './role-models';
 import {
   BriefFromModelSchema,
@@ -251,7 +251,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     voice(input) {
-      const system = renderPrompt(prompts.voice, {
+      const system = renderPrompt(withLedPassages(prompts.voice, input.speaksFreely !== true), {
         creator_name: input.creatorName,
         agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,
@@ -272,6 +272,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.openAccounts,
           input.bubbleChars,
           input.naturalForm,
+          input.speaksFreely === true,
         ),
         canary,
       });
@@ -620,7 +621,10 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           ...(ref.provider === 'xai' && { providerOptions: { xai: { reasoningEffort: 'low' } } }),
         });
         const latencyMs = now().getTime() - startedAt;
-        const cost = costUsd(ref, answer.usage);
+        const cost = costUsd(ref, answer.usage, {
+          at: now(),
+          providerMetadata: answer.finalStep.providerMetadata,
+        });
         log.append({
           ...base,
           at: now(),
@@ -635,7 +639,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         const latencyMs = now().getTime() - startedAt;
         const { outcome, message, usage, refusedStatus } = classify(error);
         if (refusedStatus !== undefined) reportRefusal(ref.provider, refusedStatus);
-        const cost = usage === undefined ? undefined : costUsd(ref, usage);
+        const cost = usage === undefined ? undefined : costUsd(ref, usage, { at: now() });
         log.append({
           ...base,
           at: now(),

@@ -103,9 +103,13 @@ export function progressOf(progress: CreatorProgress): ProgressView {
       past.length === 0
         ? 'Sa semaine n’a pas commencé.'
         : askedDays.length === 0
-          ? 'Rien de demandé cette semaine pour l’instant.'
+          ? 'Aucun essentiel posé cette semaine pour l’instant.'
           : `L’essentiel tenu ${String(held)} ${held === 1 ? 'jour' : 'jours'} sur ${String(askedDays.length)}.`,
     days,
     rows,
   };
 }
+
+/** Nothing asked and nothing done all week: the rings would be seven empty circles (audit du 21/12). */
+export const isQuiet = (view: ProgressView): boolean =>
+  view.rows.length === 0 && view.days.every((day) => day.asked === 0 && day.done === 0 && day.extra === 0);

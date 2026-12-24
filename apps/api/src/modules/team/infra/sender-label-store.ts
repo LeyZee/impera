@@ -13,8 +13,12 @@ const { messages, platformAccounts, senderLabelLinks, teamMembers } = schema;
 /** The most names one reading lists, the most recent first: a bound of the reading, not a rule. */
 const LABELS_READ_MAX = 500;
 
-function targetOf(row: { readonly kind: string; readonly memberId: string | null }): SenderLabelTarget {
-  if (row.kind === 'agent') return { kind: 'agent' };
+/** What a link of the owner's says. */
+export function targetOf(row: {
+  readonly kind: string;
+  readonly memberId: string | null;
+}): SenderLabelTarget {
+  if (row.kind === 'agent' || row.kind === 'none') return { kind: row.kind };
   return { kind: 'member', memberId: TeamMemberIdSchema.parse(row.memberId) };
 }
 
@@ -78,6 +82,17 @@ export function createDrizzleSenderLabelStore(db: Database): SenderLabelStore {
             .where(eq(teamMembers.id, body.target.memberId));
           if (member === undefined) return 'member_not_found';
         }
+        // Someone is named: the name is no longer set aside.
+        if (body.target.kind !== 'none')
+          await tx
+            .delete(senderLabelLinks)
+            .where(
+              and(
+                eq(senderLabelLinks.platform, body.platform),
+                eq(senderLabelLinks.senderLabel, body.senderLabel),
+                eq(senderLabelLinks.kind, 'none'),
+              ),
+            );
         await tx
           .insert(senderLabelLinks)
           .values({

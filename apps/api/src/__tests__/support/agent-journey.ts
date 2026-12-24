@@ -108,7 +108,7 @@ export interface JourneyOptions {
   readonly sales?: (
     app: App,
     accountId: PlatformAccountId,
-  ) => Pick<DraftComposerStartOptions, 'scripts' | 'lastOfferAt'>;
+  ) => Pick<DraftComposerStartOptions, 'scripts' | 'lastOfferAt' | 'lastPurchaseAt'>;
 }
 
 /**
@@ -175,7 +175,10 @@ export async function startJourney(options: JourneyOptions = {}): Promise<Journe
     DATABASE_SERVICE_URL: test.serviceUrl,
     ...options.config,
   });
-  const app = await createApp(config, createLogger(config), options.appOptions);
+  const app = await createApp(config, createLogger(config), {
+    answersAhead: false,
+    ...options.appOptions,
+  });
   const clock = new TestClock(options.start);
   const creatorId = (await app.modules.persona.creators.create({ displayName: 'Créatrice de test' })).id;
   const accountId = newId(PlatformAccountIdSchema);

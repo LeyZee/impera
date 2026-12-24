@@ -12,9 +12,6 @@ import { RevealSalesPanel } from './RevealSales';
 import { PeriodControl, SalesPanel, salesSub } from './Sales';
 import { TodoCard } from './TodoCard';
 import { TopFans } from './TopFans';
-import { AgencyInsightsPanel } from './agency/AgencyInsights';
-import { SteeringPanel } from './agency/Steering';
-import type { AgencySelection } from './agency/period';
 import { agentRuns, litParts } from './logic';
 import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
@@ -26,6 +23,7 @@ import { useAgentModeWriter } from '@/agent/write';
 import { CreatorFace } from '@/creators/CreatorFace';
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
+import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -39,13 +37,6 @@ const REVEAL_SUB: Record<Period, string> = {
   day: 'depuis minuit, au centime près',
   week: 'les 7 derniers jours, au centime près',
   month: 'les 30 derniers jours, au centime près',
-};
-
-/** The agent's period, said on its blocks under the agency's figures: three months read as 30 days (ADR 0078 § 3). */
-const AGENT_SPAN: Record<Period, string> = {
-  day: 'aujourd’hui',
-  week: 'ces 7 jours',
-  month: 'ces 30 jours',
 };
 
 const FUNNEL_SUB: Record<Period, string> = {
@@ -100,7 +91,7 @@ function Missing({ label, onLeave }: { label: string; onLeave: (() => void) | un
     <Alone
       tone="idle"
       headline="Créatrice **introuvable**"
-      lead="Elle est archivée, ou ce lien n’est plus bon. Rien d’une autre créatrice n’est affiché à sa place."
+      lead="Elle est archivée, ou ce lien n’est plus bon."
     >
       {onLeave === undefined ? null : (
         <button type="button" className="nv-btn nv-btn--soft" onClick={onLeave}>
@@ -118,11 +109,9 @@ function Missing({ label, onLeave }: { label: string; onLeave: (() => void) | un
 function Offline({
   creatorName,
   onCreator,
-  agency,
 }: {
   creatorName: string | null;
   onCreator: ((creatorId: string) => void) | undefined;
-  agency: AgencyView | undefined;
 }): JSX.Element {
   const client = useQueryClient();
   return (
@@ -131,7 +120,7 @@ function Offline({
       {creatorName === null ? null : (
         <header className="db-top nv-enter">
           {/* Another creator's Dashboard may still answer: the choice stays at hand. */}
-          {agency === undefined ? <CreatorPicker onChoose={onCreator} /> : null}
+          <CreatorPicker onChoose={onCreator} />
           <div className="db-top__who">
             <span className="db-top__av" aria-hidden="true">
               {initialOf(creatorName)}
@@ -161,17 +150,17 @@ export function NoCreator({ canAddCreator }: { canAddCreator: boolean }): JSX.El
     <Alone
       tone="idle"
       headline="Ajoute ta **première créatrice**"
-      lead="Son agent, ce qui attend un humain et ses meilleurs fans arriveront ici dès que sa session Reveal sera reliée."
+      lead="Tout arrive ici dès que sa session Reveal est reliée."
     >
       <Link to="/creatrices" className="nv-btn nv-btn--soft">
-        Aller à Créatrices
+        Ajouter une créatrice
       </Link>
     </Alone>
   ) : (
     <Alone
       tone="idle"
       headline="Aucune créatrice **ne t’est confiée**"
-      lead="C’est le propriétaire de l’agence qui te les confie. Elles apparaîtront ici."
+      lead="Le propriétaire de l’agence te les confie."
     />
   );
 }
@@ -190,7 +179,6 @@ export function DashboardPage({
   reviewsReports = false,
   opensTracking = false,
   canAddCreator = false,
-  agency,
   asked,
   onLeave,
 }: {
@@ -207,8 +195,6 @@ export function DashboardPage({
   opensTracking?: boolean;
   /** The owner, who alone adds a creator: before any creator, the screen leads him to Créatrices (DASH-13). */
   canAddCreator?: boolean;
-  /** The owner's and an active manager's: her figures from the register lead the page (ADR 0078). */
-  agency?: AgencyView;
   /** The creator the address names (`?creatrice=`): her Dashboard, or the sentence that she is not found (PIL-01). */
   asked?: string | undefined;
   /** Out of a creator who is not found, to the Dashboard of the one followed. */
@@ -224,15 +210,9 @@ export function DashboardPage({
       </div>
     );
   }
-  if (view.status === 'offline')
-    return <Offline creatorName={view.creatorName} onCreator={onCreator} agency={agency} />;
+  if (view.status === 'offline') return <Offline creatorName={view.creatorName} onCreator={onCreator} />;
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
-  if (view.status === 'missing')
-    return agency === undefined ? (
-      <Missing label="Revenir au Dashboard" onLeave={onLeave} />
-    ) : (
-      <Missing label="Voir toute l’agence" onLeave={agency.onAgency} />
-    );
+  if (view.status === 'missing') return <Missing label="Revenir au Dashboard" onLeave={onLeave} />;
   return (
     <Loaded
       view={view}
@@ -242,17 +222,8 @@ export function DashboardPage({
       forOwner={forOwner}
       reviewsReports={reviewsReports}
       opensTracking={opensTracking}
-      agency={agency}
     />
   );
-}
-
-/** The agency's figures on a creator's Dashboard (ADR 0078): their period, and the way back to the whole agency. */
-export interface AgencyView {
-  readonly selection: AgencySelection;
-  readonly onSelection: (selection: AgencySelection) => void;
-  readonly onAgency: () => void;
-  readonly canOpenSettings: boolean;
 }
 
 function Loaded({
@@ -263,7 +234,6 @@ function Loaded({
   forOwner,
   reviewsReports,
   opensTracking,
-  agency,
 }: {
   view: Extract<DashboardView, { status: 'live' }>;
   period: Period;
@@ -272,13 +242,13 @@ function Loaded({
   forOwner: boolean;
   reviewsReports: boolean;
   opensTracking: boolean;
-  agency: AgencyView | undefined;
 }): JSX.Element {
   const tip = useFloatingTip();
+  const waiting = useWaiting(opensTracking);
   const sales = data.sales?.[period] ?? null;
   // With several creators the chips above name her: the header does not say her name a second time (DASH-03).
   const creators = useCreators().data;
-  const several = agency === undefined && (creators?.length ?? 0) >= 2;
+  const several = (creators?.length ?? 0) >= 2;
   // Her photo copied at her import (CRM-07 b2), read in the list: the Dashboard's answer does not carry it.
   const hasPhoto = creators?.find((one) => one.id === creatorId)?.hasAvatar === true;
   const ownerDecisions = (at: 'top' | 'under-day'): JSX.Element | null =>
@@ -311,10 +281,7 @@ function Loaded({
   // The global stop is said in the hero, next to the sentence it explains, not in this corner (DASH-08).
   const notice = writer.notice;
 
-  // With the agency's figures above, their control sets the period of the whole page: none down here.
-  const periodControl =
-    agency === undefined ? <PeriodControl period={period} onChange={onPeriod} /> : undefined;
-  // Three months read as 30 days in the agent's blocks: their lines say so (ADR 0078 § 3).
+  const periodControl = <PeriodControl period={period} onChange={onPeriod} />;
   const agentHero = (
     <AgentHero
       agent={data.agent}
@@ -325,6 +292,7 @@ function Loaded({
       tip={tip}
       globalStop={globalStop}
       opensSettings={forOwner}
+      unanswered={unansweredOf(waiting.data, creatorId)}
     />
   );
   return (
@@ -332,7 +300,7 @@ function Loaded({
       {/* A fan presented as a minor heads the page, above its title (maquette du 10/12, ADR 0178). */}
       <MinorCases
         creators={[{ id: creatorId, displayName: data.creator.name }]}
-        enabled={agency !== undefined || forOwner}
+        enabled={forOwner}
         part="banner"
       />
       {/* The screen's title, as on every other one: the agent's state is a block under it, never the page's title
@@ -340,8 +308,7 @@ function Loaded({
       <PageHeader title="Dashboard" />
       <header className="db-top nv-enter">
         {/* Whose agent this is, when the account sees several: the pill and Suivi follow the same choice. */}
-        {/* The owner and an active manager choose her in the menu's selector instead (ADR 0134 § 3). */}
-        {agency === undefined ? <CreatorPicker onChoose={onCreator} /> : null}
+        <CreatorPicker onChoose={onCreator} />
         <div className="db-top__who">
           {several ? null : (
             <CreatorFace
@@ -387,7 +354,7 @@ function Loaded({
           then the figures, then what the agency runs. A fan whose age waits on a person comes before all (ADR 0178). */}
       <MinorCases
         creators={[{ id: creatorId, displayName: data.creator.name }]}
-        enabled={agency !== undefined || forOwner}
+        enabled={forOwner}
         part="cards"
       />
       {agentHero}
@@ -395,28 +362,6 @@ function Loaded({
       {/* What she has not answered yet, the owner answering in her place (INS-05): here while one ends soon, else under
           the day's goal; nothing if nothing waits. */}
       {ownerDecisions('top')}
-
-      {/* A creator chosen from the agency: her figures from the register, under her agent (recette 06/11). */}
-      {agency === undefined ? null : (
-        <SteeringPanel
-          creatorId={creatorId}
-          opensTracking={opensTracking}
-          tip={tip}
-          index={2}
-          afterDay={ownerDecisions('under-day')}
-        />
-      )}
-      {agency === undefined ? null : (
-        <AgencyInsightsPanel
-          index={5}
-          selection={agency.selection}
-          onSelection={agency.onSelection}
-          creatorId={creatorId}
-          creatorName={data.creator.name}
-          canOpenSettings={agency.canOpenSettings}
-          tip={tip}
-        />
-      )}
 
       {sales === null ? null : (
         <>
@@ -438,8 +383,7 @@ function Loaded({
 
       {/* The platform's register, read by its API (CRM-04 lot c): the period's figures as it gives them, who sold for the
         owner and an active manager. Never on her Dashboard: the server sends her none. */}
-      {/* With the agency's figures above, who sold is said there, richer: not a second time here. */}
-      {data.revealSales === null || agency !== undefined ? null : (
+      {data.revealSales === null ? null : (
         <Section
           title={`Ventes lues chez ${data.revealSales.where}`}
           sub={REVEAL_SUB[period]}
@@ -452,20 +396,16 @@ function Loaded({
 
       {/* A reader without the agency's figures (an operator, a scope of his own: ADR 0043 § 7) is told why no sale is
           here, never left to think none was read (recette 04/12, L03-27). */}
-      {agency === undefined && !forOwner && sales === null && data.revealSales === null ? (
+      {!forOwner && sales === null && data.revealSales === null ? (
         <p className="db-notice db-notice--quiet db-notice--note">
-          Les ventes de la créatrice se lisent au propriétaire et aux managers : elles ne s’affichent pas ici.
+          Ses ventes sont réservées au propriétaire et aux managers.
         </p>
       ) : null}
 
       <Section
         title="Meilleurs fans"
-        sub={
-          agency === undefined
-            ? 'ce qu’ils ont dépensé : d’abord la part de Lyah, puis celle des chatteurs'
-            : `les achats vus dans ses conversations ${AGENT_SPAN[period]} : d’abord la part de Lyah, puis celle des chatteurs`
-        }
-        index={(sales === null ? 2 : 4) + (data.revealSales === null || agency !== undefined ? 0 : 1)}
+        sub={'ce qu’ils ont dépensé : d’abord la part de Lyah, puis celle des chatteurs'}
+        index={(sales === null ? 2 : 4) + (data.revealSales === null ? 0 : 1)}
         control={sales === null && data.revealSales === null ? periodControl : undefined}
       >
         <TopFans
@@ -473,26 +413,16 @@ function Loaded({
           tip={tip}
           onOpen={opensTracking ? openFan : undefined}
           usdNote={data.usdNote}
-          {...(agency === undefined
-            ? {}
-            : {
-                empty:
-                  'Aucun achat vu dans ses conversations : elles se lisent une fois la session Reveal capturée. Les ventes du registre sont plus haut.',
-              })}
         />
       </Section>
 
       {/* Until Reveal's purchases are observed, nothing stands for the sales: no « bientôt » line (recette 05/11, PRO-24). */}
 
-      {/* What the agency runs comes after the figures. On a creator chosen from the agency, the export, the invoices and
-          the reports are the agency's, said on its own view, not under each creator (PIL-04). The day's AI budget is
-          never on this screen: on « Toute l'agence » for the owner and an active manager, in Lyah › Coût,
-          never to an operator who can set nothing of it (PIL-27). */}
       {/* The export, the invoices and the documents are the owner's to settle (OPS-02, EQ-06 lot 8d), the reports that
           wait are their reviewer's (ADR 0073): one card, « À faire » (W3). */}
-      {agency === undefined ? <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} /> : null}
+      <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
       {/* Without the steering's cards, what she has not answered stands here when nothing ends soon. */}
-      {agency === undefined ? ownerDecisions('under-day') : null}
+      {ownerDecisions('under-day')}
 
       {tip.element}
     </div>

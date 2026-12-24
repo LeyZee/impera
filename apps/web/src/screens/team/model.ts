@@ -61,9 +61,6 @@ export const STATUS_TONES: Readonly<Record<TeamMemberStatus, StatusTone>> = {
 
 export const ROLE_LABELS: Readonly<Record<TeamRole, string>> = { chatter: 'Chatteur', manager: 'Manager' };
 
-/** The two tabs of the list, in the plural. */
-export const TAB_LABELS: Readonly<Record<TeamRole, string>> = { chatter: 'Chatteurs', manager: 'Managers' };
-
 const fold = (text: string): string =>
   text
     .normalize('NFD')
@@ -86,30 +83,27 @@ export function matches(member: TeamMember, query: string): boolean {
 }
 
 export interface MemberLists {
-  /** The members of the tab who answer the search and have not left, in the order below. */
+  /** The members who answer the search and have not left, in the order below. */
   readonly current: readonly TeamMember[];
   /** Those who left, folded at the foot of the list: never deleted (EQ-14). */
   readonly gone: readonly TeamMember[];
-  /** How many have not left, per tab, search aside: the counts on the tabs. */
-  readonly counts: Readonly<Record<TeamRole, number>>;
 }
 
 const ORDER: readonly TeamMemberStatus[] = ['active', 'travelling', 'on_leave', 'sick', 'suspended', 'left'];
 
-/** Split and order: at work first, then away, then suspended; by name inside each. */
-export function listMembers(members: readonly TeamMember[], tab: TeamRole, query: string): MemberLists {
-  const counts: Record<TeamRole, number> = { chatter: 0, manager: 0 };
-  for (const member of members) if (member.status !== 'left') counts[member.teamRole] += 1;
+/** Split and order: the chatters, then the managers; at work first, then away, then suspended; by name inside each. */
+export function listMembers(members: readonly TeamMember[], query: string): MemberLists {
   const shown = members
-    .filter((member) => member.teamRole === tab && matches(member, query))
+    .filter((member) => matches(member, query))
     .toSorted(
       (a, b) =>
-        ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.displayName.localeCompare(b.displayName, 'fr'),
+        Number(a.teamRole === 'manager') - Number(b.teamRole === 'manager') ||
+        ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
+        a.displayName.localeCompare(b.displayName, 'fr'),
     );
   return {
     current: shown.filter((member) => member.status !== 'left'),
     gone: shown.filter((member) => member.status === 'left'),
-    counts,
   };
 }
 
@@ -307,9 +301,8 @@ export const lastRate = (rates: readonly CommissionRate[]): CommissionRate | nul
 export const creatorNames = (member: TeamMember, creators: readonly CreatorSummary[]): string[] =>
   creators.filter((creator) => member.creatorIds.includes(creator.id)).map((creator) => creator.displayName);
 
-/** `/equipe?onglet=managers&membre=<id>`: the tab and the open member survive a reload and a back. */
+/** `/equipe/membres?membre=<id>`: the open member survives a reload and a back. */
 export interface TeamSearch {
-  readonly onglet?: 'managers' | undefined;
   readonly membre?: string | undefined;
 }
 
@@ -319,8 +312,7 @@ export interface TeamSearch {
  * (recette CHT-06).
  */
 export function parseTeamSearch(search: Record<string, unknown>): TeamSearch {
-  const { onglet } = search;
-  return { onglet: onglet === 'managers' ? onglet : undefined, membre: memberOf(search).membre };
+  return { membre: memberOf(search).membre };
 }
 
 /**

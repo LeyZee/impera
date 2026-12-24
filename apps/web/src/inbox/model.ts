@@ -1,5 +1,6 @@
 import { snoozeRefusal, type CreatorTodo, type InboxLevel, type InboxSnooze } from '@impera/contracts';
 
+import { lengthOf } from '@/scheduling/time';
 import type { TodoItem, TodoTone } from '@/screens/dashboard/todo';
 
 /**
@@ -37,15 +38,15 @@ export type InboxLine =
     };
 
 /**
- * Each level's name, and only what is true today beside it: the ringing by level and the morning summary come with
- * lot 2, and a line never promises what the code does not do (Design, 11/12).
+ * What a line says of its level (« Le canal », 22/12): the word at its right for what is urgent or due today, and for
+ * the rest a quiet line under a title that has none. A line never promises what the code does not do (Design, 11/12).
  */
 export const LEVEL_WORDS: Readonly<
-  Record<InboxLevel, { readonly name: string; readonly hint: string | null }>
+  Record<InboxLevel, { readonly word: string | null; readonly hint: string | null }>
 > = {
-  urgent: { name: 'Urgent', hint: null },
-  today: { name: 'Aujourd’hui', hint: 'avant ce soir' },
-  later: { name: 'Quand tu peux', hint: null },
+  urgent: { word: 'Urgent', hint: null },
+  today: { word: 'Avant ce soir', hint: null },
+  later: { word: null, hint: 'quand tu peux' },
 };
 
 /** Red is urgent, amber is before tonight, plain waits for the morning (ADR 0188 § 2). */
@@ -112,18 +113,64 @@ export function shownLines(
   return lines.filter((line) => line.level === 'urgent' || !aside.has(line.key));
 }
 
+/**
+ * The agency's paperwork (avis d'agence, Charles 21/12): VAT, shares at Reveal, the first transfer, documents, a
+ * gone member's access. Real, but not the business of the day: folded under the list, apart, unless it is urgent, since
+ * an urgent line is never hidden (ADR 0188 § 4). A backup that fails and sales left out of the figure are no paperwork:
+ * they stay in the list (Design, 21/12).
+ */
+const CHORE_PREFIXES: readonly string[] = ['vat', 'share', 'first-payout', 'paper-', 'departure-reveal'];
+
+export function isChore(line: InboxLine): boolean {
+  return (
+    line.kind === 'todo' &&
+    line.level !== 'urgent' &&
+    CHORE_PREFIXES.some((prefix) => line.item.key.startsWith(prefix))
+  );
+}
+
+/**
+ * The list cut for the eye (« ok maquette », Charles 23/12): the first line in large, alone; every other urgent one
+ * right under it, never behind a tap; the rest folded, the paperwork last. Nothing is dropped, only folded. `led`:
+ * another card already gives the first thing to do, so none is in large here.
+ */
+export function inboxFold(
+  lines: readonly InboxLine[],
+  led = false,
+): {
+  readonly lead: InboxLine | null;
+  readonly urgent: readonly InboxLine[];
+  readonly more: readonly InboxLine[];
+  readonly chores: readonly InboxLine[];
+} {
+  const chores = lines.filter(isChore);
+  const kept = lines.filter((line) => !isChore(line));
+  const lead = led ? null : (kept[0] ?? null);
+  const rest = lead === null ? kept : kept.slice(1);
+  return {
+    lead,
+    urgent: rest.filter((line) => line.level === 'urgent'),
+    more: rest.filter((line) => line.level !== 'urgent'),
+    chores,
+  };
+}
+
+/** « 7 autres, dont 2 avant ce soir », « 3 autres, rien ne presse »: what the fold holds, said on its head. */
+export function foldWords(folded: readonly InboxLine[], alone: boolean): string {
+  const soon = folded.filter((line) => line.level === 'today').length;
+  const count = folded.length;
+  const head = alone
+    ? `${String(count)} ${count > 1 ? 'choses' : 'chose'} à voir`
+    : count > 1
+      ? `${String(count)} autres`
+      : 'Une autre';
+  if (soon === 0) return `${head}, rien ne presse`;
+  return count === 1 ? `${head}, avant ce soir` : `${head}, dont ${String(soon)} avant ce soir`;
+}
+
 /** What the counter says: Urgent and Aujourd'hui only, « Quand tu peux » never makes a number (ADR 0188 § 2). */
 export function inboxCount(lines: readonly InboxLine[]): number {
   return lines.filter((line) => line.level !== 'later').length;
-}
-
-/** The lines by level, the empty levels left out. */
-export function inboxGroups(
-  lines: readonly InboxLine[],
-): { readonly level: InboxLevel; readonly lines: readonly InboxLine[] }[] {
-  return ORDER.map((level) => ({ level, lines: lines.filter((line) => line.level === level) })).filter(
-    (group) => group.lines.length > 0,
-  );
 }
 
 export interface LaterChoice {
@@ -147,4 +194,9 @@ export function laterChoices(now: Date): LaterChoice[] {
     { label: 'Demain 8 h', until: at(1, 8) },
     { label: 'Dans 2 jours', until: at(2, 8) },
   ].filter((choice) => snoozeRefusal(choice.until, now) === null);
+}
+
+/** « 45 min », « 5 h 30 », « 32 h »: how long someone has waited; past ten hours the minutes say nothing. */
+export function waitedOf(minutes: number): string {
+  return lengthOf((minutes < 600 ? minutes : Math.floor(minutes / 60) * 60) * 60_000);
 }

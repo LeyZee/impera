@@ -12,8 +12,11 @@
   justify-content: space-between;
   gap: var(--nv-space-3);
 }
-.tt-head .nv-h2 {
+.tt-head .nv-h3 {
   margin: 0;
+}
+.tt-head__order {
+  flex: none;
 }
 .tt-hint,
 .tt-empty {
@@ -47,7 +50,7 @@
   min-height: 44px;
   margin: 0 calc(-1 * var(--nv-space-2));
   padding: var(--nv-space-2);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   color: inherit;
   text-decoration: none;
   transition: background-color 160ms var(--nv-ease-spring-smooth, ease);
@@ -59,10 +62,10 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
+  padding: 0 var(--nv-space-2);
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .tt-tier[data-tier] {
@@ -71,13 +74,13 @@
   color: color-mix(in srgb, var(--_tier) 80%, var(--nv-ink));
 }
 .tt-tier[data-tier='new'] {
-  --_tier: var(--nv-series-2);
+  --_tier: var(--nv-info);
 }
 .tt-tier[data-tier='payer'] {
   --_tier: var(--nv-ink-muted);
 }
 .tt-tier[data-tier='good'] {
-  --_tier: var(--nv-series-1);
+  --_tier: var(--nv-success);
 }
 .tt-tier[data-tier='very_good'] {
   --_tier: var(--nv-series-3);
@@ -121,7 +124,7 @@
   min-height: 44px;
   margin-top: var(--nv-space-2);
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--nv-danger) 11%, transparent);
   color: inherit;
   text-decoration: none;
@@ -140,7 +143,7 @@
 .tt-held__see {
   color: var(--nv-danger);
   font-size: var(--nv-text-footnote);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .tt-go {
@@ -149,9 +152,9 @@
 }
 .tt-lead {
   display: grid;
-  gap: var(--nv-space-1);
+  gap: var(--nv-space-2);
   padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-glass-fill);
 }
 .tt-lead__eyebrow {
@@ -168,11 +171,10 @@
 .tt-lead__name {
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .tt-lead__go {
   justify-self: start;
-  margin-top: var(--nv-space-2);
 }
 
 /* On a phone: the wait under the name, the same button on the right of every line. */

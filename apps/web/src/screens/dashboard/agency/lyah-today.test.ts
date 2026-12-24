@@ -11,7 +11,7 @@ function line(name: string, lyah: LyahWord): CreatorLine {
     revenueMinor: 0,
     previousRevenueMinor: 0,
     objective: null,
-    lyah,
+    lyah: { ...lyah, kind: lyah.tone === 'ok' ? 'on' : 'idle', does: lyah.text },
     waiting: null,
   };
 }
@@ -39,7 +39,7 @@ describe('« Lyah aujourd’hui »', () => {
       '1 fan attend Lyah',
       '12,50 €',
       'rien dépensé',
-      '12,3 € pour 1 €',
+      '12 € pour 1 €',
     ]);
   });
 
@@ -78,6 +78,7 @@ describe('« Lyah aujourd’hui »', () => {
       headline: 'Une nuit calme.',
       conversations: 0,
       salesMinor: 0,
+      sales: 3,
       aiCostMinor: 0,
       salesPerAiEuro: null,
       pillars: [],

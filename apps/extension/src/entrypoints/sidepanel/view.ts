@@ -1,6 +1,7 @@
 import {
   FAN_TIER_WORDS,
   REJECT_REASONS,
+  type AgeSignKind,
   type CopilotAssist,
   type CopilotCam,
   type CopilotCut,
@@ -748,7 +749,7 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
   return h(
     'div',
     { class: 'nv-note nv-note--warn cp-shift-end', role: 'status' },
-    h('span', { class: 'cp-shift-end__text' }, `Ton shift finit dans ${String(end.minutes)} min`),
+    h('p', { class: 'nv-note__title' }, `Ton shift finit dans ${String(end.minutes)} min`),
     h(
       'button',
       { type: 'button', class: 'cp-shift-end__link', 'data-action': 'crm', 'data-path': REPORT_PATH },
@@ -756,6 +757,13 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
     ),
   );
 }
+
+/** A weak signal's kind in words (audit du 06/12): what kind of sign, never his words. */
+const AGE_SIGN_WORDS: Readonly<Record<AgeSignKind, string>> = {
+  number: 'un nombre qui peut être son âge',
+  class: 'une classe d’école',
+  school_life: 'sa vie au collège ou au lycée',
+};
 
 /**
  * Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): a doubt on his age, said where the chatter writes as soon as
@@ -785,7 +793,9 @@ function ageCheckBand(check: AgeCheck | null, step: AgeDoubtStep): HTMLElement |
     h(
       'p',
       { class: 'cp-age__text' },
-      `${when === null ? 'Un signe' : `Dans ${when}, un signe`} peut dire qu’il est mineur. Lyah reste neutre avec lui. Vérifie-le dans Reveal : s’il est mineur, coupe tout.`,
+      `${when === null ? 'Un signe' : `Dans ${when}, un signe`}${
+        check.sign === null ? '' : ` (${AGE_SIGN_WORDS[check.sign]})`
+      } peut dire qu’il est mineur. Lyah reste neutre avec lui. Vérifie-le dans Reveal : s’il est mineur, coupe tout.`,
     ),
     h(
       'button',

@@ -75,11 +75,14 @@ afterEach(() => {
 });
 
 describe('her week, as the owner reads it', () => {
-  it('says when it is not computed yet', async () => {
+  it('shows nothing of its own while it is not computed: her rhythm says when', async () => {
     // A week not computed yet is a normal answer, 204, never a 404 (MAN-08, DS-14).
     serve(null, 204);
-    show(true);
-    expect(await screen.findByText(/Pas encore préparée/)).toBeTruthy();
+    const { container } = show(true);
+    await waitFor(() => {
+      expect(container.querySelector('[aria-busy]')).toBeNull();
+    });
+    expect(container.textContent).toBe('');
   });
 
   it('warns amber over a day’s capacity, and sends the week as corrected', async () => {

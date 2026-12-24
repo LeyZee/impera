@@ -125,6 +125,13 @@ describe('the page’s header (COH-01)', () => {
     expect(tabs).toMatch(/border-bottom: 1px solid var\(--nv-hairline\);/u);
   });
 
+  it('gives the « ? » a column only where there is one, so that the buttons touch the right edge without it', () => {
+    expect(rule(shell, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\) auto;/u);
+    expect(rule(shell, '.nv-page__head:has(> .nv-page__help)')).toMatch(
+      /grid-template-columns: minmax\(0, 1fr\) auto auto;/u,
+    );
+  });
+
   it('keeps the title at one height: the eyebrow’s line kept when empty, a way back held to that line', () => {
     expect(rule(shell, '.nv-page__title:not(:has(> .nv-eyebrow))')).toMatch(
       /padding-top: var\(--nv-text-footnote-leading\);/u,
@@ -143,34 +150,36 @@ describe('the page’s header (COH-01)', () => {
   it('puts the tabs under the title on a phone, before the buttons', () => {
     const phone = shell.slice(shell.indexOf('@media (max-width: 820px) {'));
     expect(rule(phone, '.nv-page__head')).toMatch(/grid-template-columns: minmax\(0, 1fr\);/u);
+    // The « ? » of the screen's guides alone stands beside the title (audit du 21/12).
+    expect(rule(phone, '.nv-page__head:has(> .nv-page__help)')).toMatch(
+      /grid-template-columns: minmax\(0, 1fr\) auto;/u,
+    );
+    expect(rule(phone, '.nv-page__actions')).toMatch(/grid-column: 1 \/ -1;/u);
     expect(rule(phone, '.nv-page__actions')).toMatch(/grid-row: 3;/u);
   });
 });
 
-describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
+describe('Réglages, its groups in tabs and their sections beside the open one (audit du 21/12)', () => {
   const settings = strip(readFileSync(new URL('../screens/settings/settings.css', import.meta.url), 'utf8'));
+  const sections = strip(readFileSync(new URL('../creators/sections/sections.css', import.meta.url), 'utf8'));
   const phone = settings.slice(settings.indexOf('@media (max-width: 820px) {'));
 
-  it('stands the list on the page’s left, the section on its right, groups apart by the group gap', () => {
-    const body = rule(settings, '.rgl-body');
-    expect(body).toMatch(/grid-template-columns: 220px minmax\(0, 1fr\);/u);
-    expect(body).toMatch(/gap: var\(--nv-group-gap\);/u);
-  });
-
-  it('gives every line 44 px to the finger, the open one a neutral light', () => {
-    expect(rule(settings, '.rgl-list__item')).toMatch(/min-height: 44px;/u);
+  it('stands the list on the page’s left as the sections of a creator’s sheet do', () => {
+    const columns = /grid-template-columns: 300px minmax\(0, 1fr\);/u;
+    expect(rule(settings, '.rgl-body')).toMatch(columns);
+    expect(rule(sections, '.sx-tab')).toMatch(columns);
     expect(rule(settings, ".rgl-list__item[aria-current='page']")).toMatch(
-      /background-color: var\(--nv-select-strong\);/u,
+      /background-color: var\(--nv-plate-hover\);/u,
     );
     expect(settings).not.toMatch(/--nv-neon/u);
   });
 
-  it('is the screen of Réglages on a phone: the list alone, or a section alone with the way back', () => {
+  it('is the screen of Réglages on a phone: the list alone, or a section alone, 52 px to the finger', () => {
     expect(rule(phone, '.rgl-body')).toMatch(/grid-template-columns: minmax\(0, 1fr\);/u);
     expect(
       rule(phone, '.rgl-body[data-open] > .rgl-list,\n  .rgl-body:not([data-open]) > .rgl-section'),
     ).toMatch(/display: none;/u);
+    expect(rule(phone, '.rgl-list__item')).toMatch(/min-height: 52px;/u);
     expect(rule(phone, '.rgl-list__chevron')).toMatch(/display: block;/u);
-    expect(rule(phone, '.nv-eyebrow > .rgl-back')).toMatch(/display: inline-flex;/u);
   });
 });

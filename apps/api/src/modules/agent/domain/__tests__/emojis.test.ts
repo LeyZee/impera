@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkEmojis, checkEmojiUse, DEFAULT_EMOJI_STREAK_MAX, emojisIn } from '../emojis';
+import { checkEmojis, checkEmojiUse, DEFAULT_EMOJI_STREAK_MAX, emojisIn, tidyEmojis } from '../emojis';
 import { checkVoiceOutput, DEFAULT_GUARD_SETTINGS, isBlocked, wantsRewrite } from '../guards';
 
 // Invented messages (CLAUDE.md: no real fan or creator data).
@@ -111,5 +111,29 @@ describe('checkEmojiUse, for another surface of hers', () => {
     expect(checkEmojiUse(['merci 😏', 'bisous 🙈'], { ...use, recentWithEmoji: [], flirting: true })).toEqual(
       [],
     );
+  });
+});
+
+describe('tidyEmojis: a slip of form put right by code (audit du 23/12/2026)', () => {
+  const rules = { flirting: false, streakMax: 3 };
+  it('moves an emoji to the end and leaves out one too many', () => {
+    expect(tidyEmojis(['oui 😅 c’était rapide'], rules)).toEqual(['oui c’était rapide 😅']);
+    expect(tidyEmojis(['ah 😅, bon', 'et voilà 😏'], rules)).toEqual(['ah, bon 😅', 'et voilà']);
+    expect(tidyEmojis(['ah 😅', 'et voilà 😏'], { ...rules, flirting: true })).toEqual([
+      'ah 😅',
+      'et voilà 😏',
+    ]);
+    expect(tidyEmojis(['bien joué 👍🏽'], rules)).toEqual(['bien joué 👍🏽']);
+  });
+
+  it('leaves them all out after a streak, and a bubble of emojis alone to the guard', () => {
+    const previousTurns = [['a 😅'], ['b 😏'], ['c ✨']];
+    expect(tidyEmojis(['oui 😅'], { ...rules, previousTurns })).toEqual(['oui']);
+    expect(tidyEmojis(['😅'], { ...rules, previousTurns })).toEqual(['😅']);
+  });
+
+  it('leaves nothing for the guard on what it put right', () => {
+    const tidied = tidyEmojis(['a 😅 b 😏 c', 'd ✨✨✨'], rules);
+    expect(checkEmojis(tidied, rules)).toEqual([]);
   });
 });

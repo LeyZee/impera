@@ -33,6 +33,21 @@ export const ALERT_TEXT: Readonly<
     sentence:
       'Un pourboire du fan couvre ce que demande sa commande acceptée, ou ce pourboire a été remboursé : à défaire si ce n’était pas ça.',
   },
+  custom_order_held: {
+    title: 'Cam à reprendre',
+    sentence:
+      'Une cam payée revient à l’agence : mise en pause, fan absent (un autre créneau sans remboursement) ou perdue après ses reports.',
+  },
+  custom_order_late: {
+    title: 'Vidéo en retard',
+    sentence:
+      'Une vidéo sur mesure ne sera pas livrée à temps, dit par elle ou délai de livraison passé : l’agence voit avec elle.',
+  },
+  custom_order_unanswered: {
+    title: 'Commande sans réponse',
+    sentence:
+      'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : l’agence voit avec elle.',
+  },
   script_price: {
     title: 'Prix d’un script changé',
     sentence: 'Le prix d’une étape sur la plateforme n’est plus celui décidé : l’étape ne part pas.',
@@ -48,7 +63,7 @@ export const ALERT_TEXT: Readonly<
   agent_stopped: {
     title: 'Lyah s’est arrêtée',
     sentence:
-      'Une garde, une panne du modèle ou le plafond du jour l’a passée à un humain. Sonne même la nuit ; elle reprend seule après le délai de Réglages › Alertes, s’il est réglé.',
+      'Une garde, une panne du modèle ou le plafond du jour l’a passée à un humain. Sonne même la nuit ; elle reprend seule après le délai de Réglages › Qui prévenir, s’il est réglé.',
   },
   ai_budget: {
     title: 'Budget IA',
@@ -66,7 +81,7 @@ export const ALERT_TEXT: Readonly<
   shift_not_taken: {
     title: 'Chatteur pas là',
     sentence:
-      'Un shift a commencé et son chatteur n’a pas pris son poste, passé le délai réglé dans Réglages › Alertes.',
+      'Un shift a commencé et son chatteur n’a pas pris son poste, passé le délai réglé dans Réglages › Qui prévenir.',
   },
 };
 

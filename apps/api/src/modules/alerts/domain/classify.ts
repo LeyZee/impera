@@ -30,7 +30,11 @@ export interface ClassifiedAlert {
   readonly minor?: true;
   /** A tip taken as an order's deposit was refunded (ADR 0159 § 5): its notification says so. */
   readonly depositRefunded?: true;
+  /** Why a paid cam comes back to the agency (`custom_order_held`): its notification says what to do. */
+  readonly heldWhy?: HeldWhy;
 }
+
+export type HeldWhy = 'paused' | 'no_show' | 'lost';
 
 /** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
 const isHerWord = (trigger: AlertTrigger | undefined): boolean =>
@@ -81,6 +85,9 @@ export const ROUTED_EVENT_TYPES = [
   'shift_not_taken',
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
+  'custom_order_unanswered',
+  'custom_order_held',
+  'custom_order_late',
 ] as const;
 
 /** The alert an event is, or null when it is none of the tab's (or its payload does not read). */
@@ -157,6 +164,20 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
     case 'custom_order_deposit_refunded':
       return EVENT_PAYLOADS.custom_order_deposit_refunded.safeParse(payload).success
         ? { code: 'custom_order_deposit', conversationId: null, depositRefunded: true }
+        : null;
+    case 'custom_order_held': {
+      const read = EVENT_PAYLOADS.custom_order_held.safeParse(payload);
+      return read.success
+        ? { code: 'custom_order_held', conversationId: null, heldWhy: read.data.why }
+        : null;
+    }
+    case 'custom_order_late':
+      return EVENT_PAYLOADS.custom_order_late.safeParse(payload).success
+        ? { code: 'custom_order_late', conversationId: null }
+        : null;
+    case 'custom_order_unanswered':
+      return EVENT_PAYLOADS.custom_order_unanswered.safeParse(payload).success
+        ? { code: 'custom_order_unanswered', conversationId: null }
         : null;
     default:
       return null;

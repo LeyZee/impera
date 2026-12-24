@@ -18,9 +18,7 @@ export function HerProfilePage({ user }: { user: Me }): JSX.Element {
       <PageHeader
         eyebrow="Moi"
         title="Profil"
-        lead={
-          'Ton compte, puis ta fiche panneau par panneau. Une erreur\u00a0? Propose une correction dedans.'
-        }
+        lead={'Une erreur\u00a0? Propose une correction dans le panneau.'}
         tabs={<MeNav creator />}
       />
       <div className="me-profile">

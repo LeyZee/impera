@@ -4,22 +4,32 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { snooze, snoozesQuery, unsnooze } from './api';
-import { inboxGroups, inboxLines, laterChoices, LEVEL_WORDS, shownLines, type InboxLine } from './model';
+import {
+  foldWords,
+  inboxFold,
+  inboxLines,
+  laterChoices,
+  LEVEL_WORDS,
+  shownLines,
+  waitedOf,
+  type InboxLine,
+} from './model';
 import './inbox.css';
 
-import { lengthOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { MessagesTodo } from '@/screens/dashboard/MessagesTodo';
 import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
-import { TodoRow, useTodoLines } from '@/screens/dashboard/TodoCard';
+import { TodoGesture, TodoRow, useTodoLines } from '@/screens/dashboard/TodoCard';
 import { FansUnread, useFansWaiting } from '@/screens/dashboard/agency/Urgent';
 import { dueOf, useOwnerDecisions } from '@/screens/dashboard/owner-decisions';
 import { Chevron } from '@/screens/dashboard/parts';
+import { Icon } from '@/shell/Icon';
 
 /**
  * « À toi » (ADR 0188, lot 1): one list in place of « Ils t'attendent », « À faire » and « Elle n'a pas encore
- * répondu », by level, urgent first. Nothing at all while nothing waits (the Dashboard then hides the card); a queue of
- * fans that could not be read says so, never « nobody waits ». « Plus tard » on any line but an urgent one.
+ * répondu », the first thing to do in large with its one gesture, every urgent one in sight, the rest folded (« ok
+ * maquette », Charles 23/12). A queue of fans that could not be read says so, never « nobody waits ».
+ * « Plus tard » on any line but an urgent one.
  */
 export function Inbox({
   forOwner,
@@ -27,6 +37,7 @@ export function Inbox({
   opensTracking,
   creators,
   quiet,
+  led = null,
 }: {
   forOwner: boolean;
   reviewsReports: boolean;
@@ -34,8 +45,15 @@ export function Inbox({
   creators: readonly CreatorSummary[];
   /** The page already says the server is down, above: no second failure here. */
   quiet: boolean;
+  /**
+   * What the morning's point already asks for, just above: nothing is in large here then. `fans` when it reaches every
+   * waiting fan, and they are not said twice; `other` when it asks for something else, or for one creator's fans while
+   * others wait. Every urgent line left stays in sight.
+   */
+  led?: 'fans' | 'other' | null;
 }): JSX.Element | null {
   const now = useNow();
+  const [all, setAll] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
@@ -50,42 +68,85 @@ export function Inbox({
       endsSoon: decisions.some((one) => dueOf(one.decision.expiresAt, now).soon),
     },
   });
-  const shown = shownLines(lines, snoozes, now);
+  const shown = shownLines(lines, snoozes, now).filter((line) => led !== 'fans' || line.kind !== 'fans');
   const unread = waiting.unread && !quiet;
-  const aside = lines.filter((line) => !shown.includes(line));
+  const aside = lines.filter((line) => line.level !== 'urgent' && !shown.includes(line));
   // While a line is aside, its foot stays, alone if need be: « Les remettre » before its time (Design, 11/12).
-  if (shown.length === 0 && aside.length === 0 && !unread) return null;
-  // The one neon of the screen: the first urgent line (Design).
-  const neonKey = shown.find((line) => line.level === 'urgent')?.key;
+  if (shown.length === 0 && aside.length === 0 && !unread)
+    // Said of the fans alone, and only once their queue is read: another list still loading is never « nothing ».
+    return waiting.read && !quiet && led === null ? (
+      <Plate level={null}>
+        <p className="inb__lead-title">Aucun fan ne t’attend</p>
+      </Plate>
+    ) : null;
+
+  const { lead, urgent, more, chores } = inboxFold(shown, led !== null);
+  const folded = [...more, ...chores];
+  const line = (one: InboxLine): JSX.Element => (
+    <Line key={one.key} line={one} canAnswer={forOwner} creators={creators} messages={written} />
+  );
 
   return (
-    <div className="inb">
+    <Plate level={lead?.level ?? null}>
       {unread ? <FansUnread onRetry={waiting.retry} /> : null}
-      {inboxGroups(shown).map((group) => (
-        <section key={group.level} className="inb__group" aria-label={LEVEL_WORDS[group.level].name}>
-          <h3 className="nv-eyebrow inb__level" data-level={group.level}>
-            <span className="inb__level-dot" aria-hidden="true" />
-            {LEVEL_WORDS[group.level].name}
-            {LEVEL_WORDS[group.level].hint === null ? null : (
-              <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
-            )}
-          </h3>
-          <ul className="db-todo__list inb__list">
-            {group.lines.map((line) => (
-              <Line
-                key={line.key}
-                line={line}
-                neon={line.key === neonKey}
-                canAnswer={forOwner}
-                creators={creators}
-                messages={written}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {lead === null ? null : (
+        <Line key={lead.key} line={lead} canAnswer={forOwner} creators={creators} messages={written} lead />
+      )}
+      {urgent.length === 0 ? null : (
+        <ul className="db-todo__list db-todo__list--narrow">{urgent.map(line)}</ul>
+      )}
+      {folded.length === 0 ? null : (
+        <div className="inb__fold" data-open={all}>
+          <button
+            type="button"
+            className="inb__more"
+            aria-expanded={all}
+            onClick={() => {
+              setAll((was) => !was);
+            }}
+          >
+            <span className="nv-num">
+              {all ? 'Replier' : foldWords(folded, lead === null && urgent.length === 0)}
+            </span>
+            <Icon name="expand" />
+          </button>
+          {all ? (
+            <>
+              {more.length === 0 ? null : (
+                <ul className="db-todo__list db-todo__list--narrow">{more.map(line)}</ul>
+              )}
+              {chores.length === 0 ? null : (
+                <>
+                  <h3 className="nv-eyebrow inb__chores">Administratif</h3>
+                  <ul className="db-todo__list db-todo__list--narrow">{chores.map(line)}</ul>
+                </>
+              )}
+            </>
+          ) : null}
+        </div>
+      )}
       {aside.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
-    </div>
+    </Plate>
+  );
+}
+
+/** The card, its title, and the level of the first thing to do said once beside it. */
+function Plate({ level, children }: { level: InboxLine['level'] | null; children: ReactNode }): JSX.Element {
+  const word = level === null ? null : LEVEL_WORDS[level].word;
+  return (
+    <section className="nv-plate inb" aria-labelledby="inb-title">
+      <header className="inb__head">
+        <h2 className="nv-h3" id="inb-title">
+          À toi
+        </h2>
+        {word === null ? null : (
+          <span className="inb__when" data-level={level}>
+            {word}
+          </span>
+        )}
+      </header>
+      {children}
+    </section>
   );
 }
 
@@ -93,16 +154,17 @@ const TONE = { urgent: 'danger', today: 'warn', later: 'neutral' } as const;
 
 function Line({
   line,
-  neon,
   canAnswer,
   creators,
   messages,
+  lead = false,
 }: {
   line: InboxLine;
-  neon: boolean;
   canAnswer: boolean;
   creators: readonly CreatorSummary[];
   messages: Parameters<typeof MessagesTodo>[0]['messages'];
+  /** The first thing to do: in large, its gesture a button. */
+  lead?: boolean;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const [later, setLater] = useState(false);
@@ -111,88 +173,46 @@ function Line({
     setOpen((was) => !was);
   };
 
-  let row: ReactNode;
-  let inside: ReactNode = null;
-  switch (line.kind) {
-    case 'todo':
-      row = <TodoRow item={line.item} />;
-      break;
-    case 'fans':
-      row = (
-        <Row
-          // The words of Messages (« 10 sans personne »): the menu's count is every fan without an answer, this line
-          // only those nobody answers (recette finale 12/12, RF-02).
-          title={
-            line.count === 1
-              ? 'Un fan sans personne pour lui répondre'
-              : `${String(line.count)} fans sans personne pour leur répondre`
-          }
-          detail={`Le plus ancien depuis ${lengthOf(line.oldest.waitingMinutes * 60_000)} · ${line.oldest.creatorName}`}
-          onClick={() => void navigate({ to: '/suivi' })}
-        />
-      );
-      break;
-    case 'grave-fan':
-      row = (
-        <Row
-          title={line.todo.title}
-          detail={`${line.todo.creatorName} · ${line.todo.why} · depuis ${lengthOf(line.todo.waitingMinutes * 60_000)}`}
-          onClick={() =>
-            void navigate({
-              to: '/suivi',
-              search: { conversation: line.todo.conversationId, creatrice: line.todo.creatorId },
-            })
-          }
-        />
-      );
-      break;
-    case 'messages':
-      row = (
-        <Row
-          title={
-            line.count === 1
-              ? 'Une créatrice t’a écrit'
-              : `Tes créatrices t’ont écrit ${String(line.count)} fois`
-          }
-          detail={canAnswer ? 'Réponds ici' : 'À lire ici'}
-          open={open}
-          onClick={toggle}
-        />
-      );
-      inside = <MessagesTodo messages={messages} canAnswer={canAnswer} titled={false} />;
-      break;
-    case 'decisions':
-      row = (
-        <Row
-          title={
-            line.count === 1 ? '1 question sans réponse' : `${String(line.count)} questions sans réponse`
-          }
-          detail="Tes créatrices n’ont pas encore répondu"
-          open={open}
-          onClick={toggle}
-        />
-      );
-      inside = <OwnerDecisions creators={creators} showWho at="inbox" />;
-      break;
-  }
-
-  return (
-    <li className="db-todo__item inb__item" data-tone={TONE[line.level]} data-neon={neon || undefined}>
-      <div className="inb__line">
-        {row}
-        {line.level === 'urgent' ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm inb__later"
-            aria-expanded={later}
-            onClick={() => {
-              setLater((was) => !was);
-            }}
-          >
-            Plus tard
-          </button>
-        )}
-      </div>
+  const { word, hint } = LEVEL_WORDS[line.level];
+  const badge =
+    word === null ? null : (
+      <span className="inb__when" data-level={line.level}>
+        {word}
+      </span>
+    );
+  const said = wordsOf(line, canAnswer);
+  const inside =
+    line.kind === 'messages' ? (
+      <MessagesTodo messages={messages} canAnswer={canAnswer} titled={false} />
+    ) : line.kind === 'decisions' ? (
+      <OwnerDecisions creators={creators} showWho at="inbox" />
+    ) : null;
+  const act = (): void => {
+    if (line.kind === 'fans') void navigate({ to: '/suivi' });
+    else if (line.kind === 'grave-fan')
+      void navigate({
+        to: '/suivi',
+        search: { conversation: line.todo.conversationId, creatrice: line.todo.creatorId },
+      });
+    else toggle();
+  };
+  const aside =
+    line.level === 'urgent' ? null : (
+      <button
+        type="button"
+        className="nv-iconbtn inb__later"
+        aria-label="Plus tard"
+        title="Plus tard"
+        aria-expanded={later}
+        onClick={() => {
+          setLater((was) => !was);
+        }}
+      >
+        <Icon name="waiting" />
+      </button>
+    );
+  const under = (
+    <>
       {later ? (
         <LaterChoices
           lineKey={line.key}
@@ -202,17 +222,110 @@ function Line({
         />
       ) : null}
       {open && inside !== null ? <div className="inb__inside">{inside}</div> : null}
+    </>
+  );
+  if (lead)
+    return (
+      <div className="inb__lead">
+        <div className="inb__lead-row">
+          <div className="inb__lead-words">
+            <p className="inb__lead-title nv-num">{said.title}</p>
+            {said.detail === null ? null : <p className="inb__lead-detail">{said.detail}</p>}
+          </div>
+          {aside}
+          {line.kind === 'todo' ? (
+            <TodoGesture item={line.item} />
+          ) : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon inb__lead-act"
+              {...(inside === null ? {} : { 'aria-expanded': open })}
+              onClick={act}
+            >
+              {said.gesture}
+              {inside === null ? <Icon name="next" /> : null}
+            </button>
+          )}
+        </div>
+        {under}
+      </div>
+    );
+  return (
+    <li className="db-todo__item inb__item" data-tone={TONE[line.level]}>
+      <div className="inb__line" data-later={line.level === 'urgent' ? undefined : ''}>
+        {line.kind === 'todo' ? (
+          <TodoRow item={line.item} hint={hint} badge={badge} />
+        ) : (
+          <Row
+            badge={badge}
+            title={said.title}
+            detail={said.detail ?? ''}
+            {...(inside === null ? {} : { open })}
+            onClick={act}
+          />
+        )}
+        {aside}
+      </div>
+      {under}
     </li>
   );
 }
 
+interface LineWords {
+  readonly title: string;
+  readonly detail: string | null;
+  /** The button's words when the line leads the card. */
+  readonly gesture: string;
+}
+
+/** What a line says: its title, one detail, and the gesture that settles it. */
+function wordsOf(line: InboxLine, canAnswer: boolean): LineWords {
+  switch (line.kind) {
+    case 'todo':
+      return {
+        title: line.item.title,
+        detail: line.item.detail[0] ?? LEVEL_WORDS[line.level].hint,
+        gesture: line.item.where,
+      };
+    case 'fans':
+      return {
+        title: line.count === 1 ? 'Réponds à un fan' : `Réponds à ${String(line.count)} fans`,
+        detail: `${line.count === 1 ? 'Il' : 'Le premier'} attend chez ${line.oldest.creatorName} depuis ${waitedOf(line.oldest.waitingMinutes)}`,
+        gesture: 'Ouvrir les messages',
+      };
+    case 'grave-fan':
+      return {
+        title: line.todo.title,
+        detail: `${line.todo.creatorName} · ${line.todo.why} · depuis ${waitedOf(line.todo.waitingMinutes)}`,
+        gesture: 'Voir la conversation',
+      };
+    case 'messages':
+      return {
+        title:
+          line.count === 1
+            ? 'Une créatrice t’a écrit'
+            : `Tes créatrices t’ont écrit ${String(line.count)} fois`,
+        detail: canAnswer ? 'Réponds ici' : 'À lire ici',
+        gesture: canAnswer ? 'Répondre' : 'Lire',
+      };
+    case 'decisions':
+      return {
+        title: line.count === 1 ? '1 question sans réponse' : `${String(line.count)} questions sans réponse`,
+        detail: 'Tes créatrices n’ont pas encore répondu',
+        gesture: 'Voir les questions',
+      };
+  }
+}
+
 /** A line that is not a link of « À faire »: the same row, a button. */
 function Row({
+  badge,
   title,
   detail,
   open,
   onClick,
 }: {
+  badge: ReactNode;
   title: string;
   detail: string;
   open?: boolean;
@@ -225,11 +338,11 @@ function Row({
       {...(open === undefined ? {} : { 'aria-expanded': open })}
       onClick={onClick}
     >
-      <span className="db-todo__dot" aria-hidden="true" />
       <span className="db-todo__body">
         <span className="db-todo__text nv-num">{title}</span>
         <span className="db-todo__detail">{detail}</span>
       </span>
+      {badge}
       <Chevron className={open === true ? 'db-todo__go inb__go inb__go--open' : 'db-todo__go inb__go'} />
     </button>
   );

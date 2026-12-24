@@ -350,6 +350,9 @@ export const EVENT_TYPES = [
   'departure_reveal_open',
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
+  'custom_order_unanswered',
+  'custom_order_held',
+  'custom_order_late',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -506,7 +509,15 @@ export const EVENT_PAYLOADS = {
    * next slot, when the answer is tried again. The conversation stays pending. `time_waster`: his answer waits his
    * turn (ADR 0135 § 6), the same way.
    */
-  reply_deferred: z.object({ reason: z.enum(['outside_hours', 'time_waster']), until: z.iso.datetime() }),
+  /**
+   * Her answer waits until `until`: out of her hours, a time-waster's wait (ADR 0135 § 6), or her short silence after he
+   * crossed a line, `since` being when that silence began (each message of his meanwhile journals the same silence).
+   */
+  reply_deferred: z.object({
+    reason: z.enum(['outside_hours', 'time_waster', 'short_silence']),
+    until: z.iso.datetime(),
+    since: z.iso.datetime().optional(),
+  }),
   /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
   fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
   /**
@@ -888,6 +899,31 @@ export const EVENT_PAYLOADS = {
    */
   custom_order_deposit_refunded: z.strictObject({ orderId: CustomOrderIdSchema }),
   /**
+   * The agency's net (audit des workflows du 06/12, point 1): a fan's order waits for her answer past her « Temps pour
+   * répondre » (`answerHours`, typed by Charles). Published once per order by `custom_orders.unanswered`; neither the
+   * fan, nor what he asks, nor an amount.
+   */
+  custom_order_unanswered: z.strictObject({ orderId: CustomOrderIdSchema }),
+  /**
+   * A paid cam the agency takes back (maquette « Commandes de fans » v4, Charles 06/12 and 18/12/2026): `paused` when
+   * the fan may no longer be met (the slot is freed, the owner decides of a refund), `no_show` when he did not come and
+   * another slot is owed to him, `lost` when he missed past her « Reports si le fan ne vient pas ». Neither the fan
+   * nor an amount.
+   */
+  custom_order_held: z.strictObject({
+    orderId: CustomOrderIdSchema,
+    why: z.enum(['paused', 'no_show', 'lost']),
+  }),
+  /**
+   * A made video will not be delivered in time (maquette « Commandes de fans » v4, « Une vidéo à faire »): she says so
+   * in her app (`creator`), or the sweep finds it past her « Délai de livraison » (`overdue`). Once per order; neither
+   * the fan nor an amount.
+   */
+  custom_order_late: z.strictObject({
+    orderId: CustomOrderIdSchema,
+    by: z.enum(['creator', 'overdue']),
+  }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -1034,6 +1070,9 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('departure_reveal_open'),
   typedEvent('custom_order_deposit_recognized'),
   typedEvent('custom_order_deposit_refunded'),
+  typedEvent('custom_order_unanswered'),
+  typedEvent('custom_order_held'),
+  typedEvent('custom_order_late'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

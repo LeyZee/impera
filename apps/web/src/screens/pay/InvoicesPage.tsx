@@ -18,7 +18,6 @@ import '@/scheduling/scheduling.css';
 import { useMembers } from '@/screens/team/api';
 import '@/screens/team/team.css';
 import { Select } from '@/shell/Select';
-import { InvoiceArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 
 /** What the reader opened on a document: an answer to his own, the end of a contest, or its detail. */
@@ -102,20 +101,26 @@ export function InvoicesPage({
     </ul>
   );
 
+  // A document that waits is above, once: the quinzaine's list holds the others.
+  const above = new Set(
+    [...(contests.data?.documents ?? []), ...(dues.data?.documents ?? [])].map((item) => item.id),
+  );
+  const others = byPeriod.data?.documents.filter((item) => !above.has(item.id)) ?? [];
+  const someAbove = others.length < (byPeriod.data?.documents.length ?? 0);
+
   const chosenName = memberId === undefined ? null : nameOf(memberId);
 
   return (
-    <Page>
+    <Page className="py-page">
       <PageHeader
         eyebrow="Paie"
         title="Factures"
-        lead="Les factures et avoirs émis au nom de chaque membre : contestations, échéances, quinzaines."
         tabs={<PayNav user={user} period={period} />}
         {...(period === null
           ? {}
           : {
-              // One period bar for Paie, at one place (recette visuelle 16/11, GES-02): the header's.
-              actions: (
+              // One period bar for Paie, at one place (recette visuelle 16/11, GES-02): under the tabs.
+              controls: (
                 <PeriodArrows
                   period={period}
                   current={current}
@@ -151,7 +156,13 @@ export function InvoicesPage({
         {period === null ? null : <AwaitingInvoices period={period} owner={owner} nameOf={nameOf} />}
         <Panel
           className="nv-enter iv-docs"
-          title={chosenName === null ? 'Documents de la quinzaine' : `${chosenName}, sur l’année`}
+          title={
+            chosenName !== null
+              ? `${chosenName}, sur l’année`
+              : someAbove
+                ? 'Les autres documents de la quinzaine'
+                : 'Documents de la quinzaine'
+          }
           actions={
             <div className="iv-filter">
               <label className="sr-only" htmlFor={`${id}-member`}>
@@ -185,12 +196,18 @@ export function InvoicesPage({
               <Loading rows={3} />
             ) : byPeriod.data.documents.length === 0 ? (
               <Empty
-                art={<InvoiceArt />}
+                icon="document"
                 whisper="Aucun document sur cette quinzaine."
-                text="Les factures s’émettent à la validation des relevés, pour chaque membre au dossier complet."
+                text="Les factures arrivent quand les relevés sont validés."
               />
             ) : (
-              <div className="rp-sec">{list(byPeriod.data.documents, timeZone)}</div>
+              <div className="rp-sec">
+                {others.length === 0 ? (
+                  <p className="py-quiet">Tous les documents de la quinzaine sont au-dessus.</p>
+                ) : (
+                  list(others, timeZone)
+                )}
+              </div>
             )
           ) : timeZone === null ? (
             <Loading rows={3} />

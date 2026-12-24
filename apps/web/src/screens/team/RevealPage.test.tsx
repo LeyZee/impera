@@ -18,11 +18,12 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { RevealPage } from './RevealPage';
 
+import { HOLD_MS, HoldProvider } from '@/reports/Hold';
 import { chooseValue, openList, valuesOf } from '@/test/select';
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -165,12 +166,20 @@ const TEAM = {
 
 function renderPage(bounded = false): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const root = createRootRoute();
+  // The tabs read the reader's role from the shell's context.
+  const root = createRootRoute({ beforeLoad: () => ({ user: { role: bounded ? 'operator' : 'owner' } }) });
   const page = createRoute({
     getParentRoute: () => root,
     path: '/equipe/reveal',
     component: () => (
-      <RevealPage platform="reveal" bounded={bounded} ownCreatorIds={[LUNE]} onOpenMember={() => undefined} />
+      <HoldProvider>
+        <RevealPage
+          platform="reveal"
+          bounded={bounded}
+          ownCreatorIds={[LUNE]}
+          onOpenMember={() => undefined}
+        />
+      </HoldProvider>
     ),
   });
   const router = createRouter({
@@ -230,14 +239,16 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
       }),
     });
     renderPage();
-    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal à confirmer' });
+    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal reconnus' });
     expect(within(toConfirm).getByText('Même e-mail')).toBeTruthy();
-    expect(screen.getByText('2 nouveaux chatteurs sur Reveal')).toBeTruthy();
+    // A ticked bot sits in the closed fold: the count says it.
+    expect(screen.getByText('2 cochés, dont 1 dans « Bots et comptes écartés »')).toBeTruthy();
     // The invitation is one row at a time: no box to tick, a button instead.
-    expect(within(toConfirm).queryByRole('checkbox', { name: 'Confirmer Nora Test' })).toBeNull();
-    expect(within(toConfirm).getByRole('button', { name: 'Inviter Nora Test' })).toBeTruthy();
+    const unnamed = screen.getByRole('list', { name: 'Comptes de Reveal sans nom' });
+    expect(within(unnamed).queryByRole('checkbox', { name: 'Confirmer Nora Test' })).toBeNull();
+    expect(within(unnamed).getByRole('button', { name: 'Inviter Nora Test' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer la sélection (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Relier les 2 cochés' }));
     await waitFor(() => {
       expect(screen.getByText('Ce compte n’est plus dans la liste de la plateforme.')).toBeTruthy();
     });
@@ -302,7 +313,7 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
       [`GET ${BASE}`]: ok(overview([removed], { newCount: 0, removalCount: 0 })),
     });
     renderPage();
-    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal à confirmer' });
+    const toConfirm = await screen.findByRole('list', { name: 'Comptes de Reveal reconnus' });
     expect(within(toConfirm).getByText('Même e-mail · parti le 1er novembre 2026')).toBeTruthy();
     expect(within(toConfirm).getByText('Retiré de Reveal le 5 nov.')).toBeTruthy();
     expect(within(toConfirm).queryByRole('button', { name: 'Inviter Hugo Test' })).toBeNull();
@@ -411,6 +422,106 @@ describe('Équipe › Comptes Reveal (ADR 0076)', () => {
   it('tells an account that is not the owner’s nor an active manager’s that the review is not here', async () => {
     serve({ [`GET ${BASE}`]: apiError(403, 'role_forbidden', 'Non') });
     renderPage();
-    expect(await screen.findByText('Réservé au propriétaire et aux managers actifs')).toBeTruthy();
+    expect(await screen.findByText('Réservé au propriétaire et aux managers actifs.')).toBeTruthy();
+  });
+});
+
+describe('the names that write to the fans (ADR 0170 § 7, « OK maquette », 23/12)', () => {
+  const LINKS = '/v1/team/sender-labels/links';
+  const LINK = '0192f3a0-0000-7000-8000-0000000000e1';
+  const nameRow = (senderLabel: string, target?: object, attribution?: object): object => ({
+    platform: 'reveal',
+    senderLabel,
+    messages: 4,
+    lastAt: '2026-12-20T10:00:00Z',
+    links: target === undefined ? [] : [{ linkId: LINK, target }],
+    attribution: attribution ?? { kind: 'unattributed', reason: 'unknown_label' },
+  });
+  const served = (labels: object[], rows: TeamImportRow[] = []): ReturnType<typeof serve> =>
+    serve({
+      ...TEAM,
+      [`GET ${BASE}`]: ok(overview(rows, { newCount: rows.length, removalCount: 0 })),
+      [`GET ${BASE}/counts`]: ok({ newCount: rows.length, removalCount: 0, abnormalRead: false }),
+      [`GET /v1/team/sender-labels?creatorId=${LUNE}`]: ok({ labels }),
+      [`GET /v1/team/sender-labels?creatorId=${id(12)}`]: ok({ labels: [] }),
+      [`PUT ${LINKS}`]: ok({}),
+      [`DELETE ${LINKS}/${LINK}`]: ok({}),
+    });
+  const afterHold = async (): Promise<void> => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HOLD_MS);
+    });
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts the names with the accounts, on the page as on its tab', async () => {
+    served([nameRow('Nom A')], [NORA]);
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Noms à relier' });
+    expect(within(list).getByText('Nom A')).toBeTruthy();
+    expect(screen.getByText('1 nom, 1 compte')).toBeTruthy();
+    // Nora is to invite: nothing can be ticked, so no button asks for it.
+    expect(screen.queryByRole('button', { name: /^Coche un compte|^Relier le/u })).toBeNull();
+    const tab = await screen.findByRole('link', { name: /^Comptes Reveal/u });
+    await waitFor(() => {
+      expect(tab.textContent).toContain('1 nom à relier');
+    });
+    expect(tab.textContent).toContain('2');
+  });
+
+  it('links a name to a member after five seconds, or nothing if taken back', async () => {
+    const fetch = served([nameRow('Nom A')]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Relier Nom A' }));
+    fireEvent.click(screen.getByRole('button', { name: /Théo/u }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    await afterHold();
+    expect(bodyOf(fetch, 'PUT', LINKS)).toBeNull();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Relier Nom A' }));
+    fireEvent.click(screen.getByRole('button', { name: /Théo/u }));
+    await afterHold();
+    expect(bodyOf(fetch, 'PUT', LINKS)).toEqual({
+      platform: 'reveal',
+      senderLabel: 'Nom A',
+      target: { kind: 'member', memberId: mid(2) },
+    });
+  });
+
+  it('sets a name aside, and changes who a name is by taking its old link off', async () => {
+    const fetch = served([
+      nameRow('Nom A'),
+      nameRow('Nom B', { kind: 'member', memberId: mid(2) }, { kind: 'chatter', memberId: mid(2) }),
+    ]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Relier Nom A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Écarter' }));
+    await afterHold();
+    expect(bodyOf(fetch, 'PUT', LINKS)).toMatchObject({ senderLabel: 'Nom A', target: { kind: 'none' } });
+
+    fetch.mockClear();
+    expect(await screen.findByText('écrit par Théo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Changer Nom B' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lyah' }));
+    await afterHold();
+    expect(bodyOf(fetch, 'PUT', LINKS)).toMatchObject({ senderLabel: 'Nom B', target: { kind: 'agent' } });
+    await waitFor(() => {
+      expect(
+        fetch.mock.calls.some(([url, init]) => url === `${LINKS}/${LINK}` && init?.method === 'DELETE'),
+      ).toBe(true);
+    });
+  });
+
+  it('asks nothing of the names for a manager', async () => {
+    const fetch = served([nameRow('Nom A')], [NORA]);
+    renderPage(true);
+    await screen.findByRole('list', { name: 'Comptes de Reveal sans nom' });
+    expect(fetch.mock.calls.some(([url]) => url.startsWith('/v1/team/sender-labels'))).toBe(false);
+    expect(screen.queryByText('Nom A')).toBeNull();
   });
 });

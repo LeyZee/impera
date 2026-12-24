@@ -22,6 +22,8 @@ import {
 import { createPortal } from 'react-dom';
 import { z } from 'zod';
 
+import { Icon } from '../../shell/Icon';
+
 import { ShareLink } from './ShareLink';
 import { createInvitationLink, createMember, MEMBERS_KEY, type Outcome } from './api';
 import {
@@ -383,9 +385,7 @@ export function AddMemberPanel({
               )}
             </div>
             <button type="button" className="tm-close" aria-label="Fermer" disabled={busy} onClick={close}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m4 4 8 8M12 4l-8 8" />
-              </svg>
+              <Icon name="close" />
             </button>
           </header>
 
@@ -831,7 +831,7 @@ function Rate({
         <Field
           id={`${id}-share`}
           label="Part du net de l’équipe"
-          hint="Ce que ce membre touche sur le net de son équipe, en plus de ses ventes. Laisse vide s’il n’y en a pas."
+          hint="Sur le net de son équipe, en plus de ses ventes. Vide : pas de part."
           problem={problems.teamShare}
         >
           <span className="tm-percent">

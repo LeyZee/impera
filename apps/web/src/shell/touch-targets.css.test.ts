@@ -115,10 +115,10 @@ describe('touch targets on a phone (CR-01)', () => {
     const phone = css.slice(css.indexOf('@media (max-width: 820px) {'));
     const root = rule(phone, ':root:has(.nv-app)');
     expect(root).toContain('scroll-padding-top: calc(8px + env(safe-area-inset-top, 0px))');
-    expect(root).toContain('scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px))');
-    // The same room the stage keeps for the tab bar (Nuit pro: a flat bar at the foot, no longer floating).
+    expect(root).toContain('scroll-padding-bottom: calc(var(--nv-above-tabbar) + var(--nv-space-4))');
+    // The same room the stage keeps for the floating glass bar: its top, and 16 px so the last line rises whole above it.
     expect(rule(phone, '.nv-app')).toContain(
-      '--nv-tabbar-room: calc(88px + env(safe-area-inset-bottom, 0px))',
+      '--nv-tabbar-room: calc(var(--nv-above-tabbar) + var(--nv-space-4))',
     );
   });
 

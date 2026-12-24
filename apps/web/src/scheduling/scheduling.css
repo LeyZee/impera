@@ -27,7 +27,7 @@
 }
 .sc-skeleton i {
   height: 56px;
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: sc-breathe var(--nv-dur-breathe) var(--nv-ease-in-out) infinite alternate;
 }
@@ -64,7 +64,7 @@
   text-align: center;
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .sc-week__back {
@@ -81,7 +81,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   background: var(--nv-plate);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink-muted);
@@ -91,7 +91,6 @@
     color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
-.sc-arrow svg,
 .sc-add svg {
   width: 16px;
   height: 16px;
@@ -149,7 +148,7 @@
 }
 .sc-focus b {
   color: var(--nv-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-filters {
   display: flex;
@@ -221,7 +220,7 @@ button.sc-duty__one:active {
   transition-duration: var(--nv-dur-instant);
 }
 .sc-duty__who {
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-duty__where {
   color: var(--nv-ink-muted);
@@ -299,7 +298,7 @@ button.sc-duty__one:active {
    the days keep the room a shift's hours need. */
 @media (min-width: 1280px) {
   .sc-grid {
-    grid-template-columns: calc(160px + var(--nv-space-4) + var(--nv-plate-pad)) repeat(7, minmax(0, 1fr));
+    grid-template-columns: calc(192px + var(--nv-space-4) + var(--nv-plate-pad)) repeat(7, minmax(0, 1fr));
   }
 }
 .sc-grid[data-loading='true'] {
@@ -326,7 +325,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--nv-space-1);
   padding: var(--nv-space-4) var(--nv-space-1) var(--nv-space-3);
   color: var(--nv-ink-muted);
 }
@@ -340,10 +339,10 @@ button.sc-duty__one:active {
   place-items: center;
   min-width: 30px;
   height: 30px;
-  padding: 0 6px;
+  padding: 0 var(--nv-space-2);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-callout);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .sc-grid__day[data-past='true'] .sc-grid__daynum {
@@ -360,7 +359,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
   padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) var(--nv-plate-pad);
 }
@@ -369,7 +368,7 @@ button.sc-duty__one:active {
   display: -webkit-box;
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
-  font-weight: 650;
+  font-weight: 600;
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -394,10 +393,10 @@ button.sc-duty__one:active {
 .sc-grid__cell {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: 76px;
-  padding: var(--nv-space-2) 4px;
+  padding: var(--nv-space-2) var(--nv-space-1);
   border-left: 1px solid var(--nv-hairline);
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
@@ -411,7 +410,7 @@ button.sc-duty__one:active {
   background: var(--nv-select-strong);
 }
 .sc-grid__row:last-child .sc-grid__cell:last-child {
-  border-bottom-right-radius: var(--nv-radius-lg);
+  border-bottom-right-radius: var(--nv-radius-card);
 }
 
 /* A shift: tinted with its member's colour, the name, the hours. No coloured bar on its side (Charles's rule;
@@ -427,7 +426,7 @@ button.sc-duty__one:active {
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 6px 8px;
+  padding: var(--nv-space-2) var(--nv-space-2);
   border: 0;
   border-radius: var(--nv-radius-sm);
   background: color-mix(in srgb, var(--sc-color) 16%, var(--nv-surface-raised));
@@ -502,11 +501,11 @@ button.sc-duty__one:active {
 .sc-chip__who {
   display: inline-flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--nv-space-2);
   max-width: 100%;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-chip__name {
   display: -webkit-box;
@@ -523,7 +522,7 @@ button.sc-duty__one:active {
 }
 /* Room on the right for the weekly mark, so a long name never runs under it (EQ-24). */
 .sc-chip[data-repeat='true'] .sc-chip__who {
-  padding-right: 12px;
+  padding-right: var(--nv-space-3);
 }
 .sc-chip__hours {
   font-size: var(--nv-text-caption);
@@ -558,7 +557,7 @@ button.sc-duty__one:active {
 .sc-chip__away {
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-warning);
   white-space: nowrap;
 }
@@ -575,6 +574,224 @@ button.sc-duty__one:active {
   stroke-linejoin: round;
 }
 
+/* The week on one scale of hours: a block is as tall as it lasts, and noon stands on the same line all week. */
+.sc-grid__row--scale > .sc-grid__account {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--nv-space-3);
+  padding-right: calc(var(--nv-space-8) + var(--nv-space-4));
+}
+/* Below a full desk the name wants the width more than its picture does. */
+@media (min-width: 821px) and (max-width: 1279px) {
+  .sc-grid__row--scale > .sc-grid__account > .sc-grid__face {
+    display: none;
+  }
+}
+.sc-grid__names {
+  display: grid;
+  min-width: 0;
+}
+.sc-axis {
+  position: absolute;
+  top: var(--nv-space-3);
+  right: var(--nv-space-2);
+  width: var(--nv-space-8);
+  height: var(--sc-day);
+}
+.sc-axis__hour {
+  position: absolute;
+  right: 0;
+  font-size: var(--nv-text-caption);
+  line-height: 1;
+  color: var(--nv-ink-faint);
+  white-space: nowrap;
+}
+.sc-grid {
+  --sc-day: 216px;
+}
+.sc-grid__row--scale > .sc-grid__cell {
+  padding: var(--nv-space-3) var(--nv-space-1) var(--nv-space-1);
+}
+.sc-track {
+  position: relative;
+  height: var(--sc-day);
+  flex: none;
+}
+.sc-track__line {
+  position: absolute;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  border-top: 1px solid var(--nv-hairline);
+}
+.sc-track__line:first-child {
+  border-top-color: transparent;
+}
+.sc-track__block {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  border: 1px solid transparent;
+  container-type: size;
+}
+.sc-track__block:focus-within,
+.sc-track__block:hover {
+  z-index: 1;
+}
+.sc-track__now {
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-neon);
+  pointer-events: none;
+}
+.sc-track > .sc-track__block > * {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: var(--nv-space-1) var(--nv-space-2);
+}
+.sc-track__block > .sc-chip:hover {
+  transform: none;
+}
+.sc-track__block > .sc-chip > .sc-chip__repeat {
+  top: var(--nv-space-2);
+}
+.sc-slot__several {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-faint);
+}
+.sc-track__block > .sc-slot__fill {
+  background-color: var(--nv-surface-raised);
+}
+.sc-track__block > .sc-slot__fill[data-soon='true'] {
+  background-color: color-mix(in srgb, var(--nv-warning) 7%, var(--nv-surface-raised));
+}
+@media (hover: hover) {
+  .sc-track__block > .sc-slot__fill:hover {
+    background-color: color-mix(in srgb, var(--nv-ink) 8%, var(--nv-surface-raised));
+  }
+  .sc-track__block > .sc-slot__fill[data-soon='true']:hover {
+    background-color: color-mix(in srgb, var(--nv-warning) 15%, var(--nv-surface-raised));
+  }
+}
+/* The day under way is said by its number and the line of now: no plate behind it. */
+.sc-grid__row--scale > .sc-grid__cell[data-today='true'] {
+  background: transparent;
+}
+.sc-track__block > .sc-chip {
+  background: color-mix(in srgb, var(--sc-color) 26%, var(--nv-surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-color) 48%, transparent);
+}
+.sc-track__block > .sc-chip:hover {
+  background: color-mix(in srgb, var(--sc-color) 38%, var(--nv-surface-raised));
+}
+.sc-track__block > .sc-chip[data-phase='past'] {
+  background: color-mix(in srgb, var(--sc-color) 12%, var(--nv-surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-color) 24%, transparent);
+}
+/* Two side by side leave a name's width each: the hours stay in its label and its panel. */
+@container (max-width: 92px) {
+  .sc-track__block > * > :is(.sc-chip__hours, .sc-chip__left, .sc-slot__several) {
+    display: none;
+  }
+  .sc-track__block > * > .sc-slot__hours {
+    white-space: normal;
+  }
+  .sc-track > .sc-track__block > .sc-slot__fill {
+    padding-inline: var(--nv-space-1);
+  }
+  .sc-track__block .sc-chip__name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow-wrap: normal;
+    word-break: break-all;
+  }
+  .sc-track__block > .sc-chip {
+    padding-inline: var(--nv-space-1);
+  }
+}
+/* What a block says goes by its height, whatever the scale of the day: everything, its name and one line, or its name
+   alone, never a line cut in two; its hours are in its label, its tip and its panel. */
+@container (max-height: 73px) {
+  .sc-track__block .sc-slot__several:has(+ .sc-slot__dispos) {
+    display: none;
+  }
+}
+@container (max-height: 57px) {
+  .sc-track > .sc-track__block > * {
+    gap: 0;
+    padding-block: 4px;
+  }
+  .sc-track__block :is(.sc-chip__name, .sc-slot__label) {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .sc-track__block :is(.sc-chip__left, .sc-slot__several, .sc-slot__dispos),
+  .sc-track__block > .sc-chip[data-away='true'] > .sc-chip__hours {
+    display: none;
+  }
+}
+@container (max-height: 41px) {
+  .sc-track > .sc-track__block > * {
+    padding-block: 0;
+    justify-content: center;
+  }
+  .sc-track__block :is(.sc-chip__hours, .sc-chip__away, .sc-slot__hours, .sc-track__hours) {
+    display: none;
+  }
+}
+/* Beside a place left open: the whole name on two small lines, because half a name does not say who. */
+@container (max-width: 112px) and (min-height: 50px) {
+  .sc-track > .sc-track__block > .sc-chip .sc-chip__name {
+    font-size: var(--nv-text-caption);
+    line-height: var(--nv-text-caption-leading);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+/* Narrower than its hours, beside someone's shift: « Libre » alone. */
+@container (max-width: 56px) {
+  .sc-track__block > .sc-slot__fill > :is(.sc-slot__hours, .sc-slot__dispos) {
+    display: none;
+  }
+}
+/* Under way: the line of now runs along its top, its words start under it. */
+.sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+  padding-top: 4px;
+}
+@container (min-height: 58px) {
+  .sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+    padding-top: var(--nv-space-2);
+  }
+}
+
+/* The places to fill, in words above the grid: those of the next day in amber. */
+.sc-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  margin: 0;
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border-bottom: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-places__soon {
+  font-weight: 600;
+  color: var(--nv-warning);
+}
+
 /* The day cut into the agency's créneaux (EQ-01): one créneau at the same height all week, the + under them. */
 .sc-grid__row--slots {
   grid-template-rows: repeat(var(--sc-slots), auto) auto;
@@ -586,7 +803,7 @@ button.sc-duty__one:active {
   grid-row: 1 / -1;
   display: grid;
   grid-template-rows: subgrid;
-  row-gap: 4px;
+  row-gap: var(--nv-space-1);
 }
 /*
  * The + on the last line, under the most créneaux of the week, whatever a day with fewer holds (ADR 0049 § 1). Only
@@ -600,13 +817,13 @@ button.sc-duty__one:active {
 .sc-slot {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: 40px;
 }
 /* A créneau that wants two chatters (ADR 0049 § 2): each one a half card, the free place dashed under them. */
 .sc-slot[data-seats='2'] > .sc-chip {
-  padding-block: 3px;
+  padding-block: var(--nv-space-1);
 }
 .sc-slot[data-seats='2'] > .sc-chip ~ .sc-slot__fill {
   flex: 0 0 auto;
@@ -625,7 +842,7 @@ button.sc-duty__one:active {
   min-width: 0;
   min-height: 40px;
   margin: 0;
-  padding: 4px 8px;
+  padding: var(--nv-space-1) var(--nv-space-2);
   border: 1px dashed color-mix(in srgb, var(--nv-ink-faint) 45%, transparent);
   border-radius: var(--nv-radius-sm);
   background: transparent;
@@ -653,7 +870,7 @@ button.sc-duty__one:active {
 .sc-slot__label {
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-slot__hours {
   font-size: var(--nv-text-caption);
@@ -663,24 +880,6 @@ button.sc-duty__one:active {
 }
 .sc-slot__fill[data-soon='true'] .sc-slot__hours {
   color: var(--nv-ink-muted);
-}
-/* An empty créneau gone by: grey, nothing to do about it now. */
-.sc-slot__gone {
-  flex: 1;
-  min-height: 40px;
-  border: 1px dashed var(--nv-hairline);
-  border-radius: var(--nv-radius-sm);
-}
-.sc-grid__corner > .nv-num {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* The places to fill, on their own line under the count and never cut (recette #564). */
-.sc-grid__tofill {
-  color: var(--nv-warning);
-  font-weight: 600;
-  white-space: nowrap;
 }
 /* The marks of a shift, said once under the grid (EQ-24). */
 .sc-legend {
@@ -694,10 +893,17 @@ button.sc-duty__one:active {
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-muted);
 }
+.sc-zone {
+  margin: 0;
+  padding-inline: var(--nv-plate-pad);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-muted);
+}
 .sc-legend__one {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .sc-legend__icon {
   width: 11px;
@@ -755,13 +961,13 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
   min-height: var(--nv-target-min);
   margin: 0;
-  padding: 6px 0;
+  padding: var(--nv-space-2) 0;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-control);
   background: transparent;
   color: var(--nv-ink-muted);
   font: inherit;
@@ -795,19 +1001,18 @@ button.sc-duty__one:active {
 .sc-days__num {
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 @media (max-width: 820px) {
   /* The day as one list: a créneau gone by and empty is an empty box, and a shift's « suite » follows the shift itself
      on the line above. Neither says anything here (recette visuelle 16/11, GES-05). */
-  .sc-slot:has(> .sc-slot__gone),
   .sc-slot > .sc-chip[data-carried='true'] {
     display: none;
   }
   .sc-days {
     display: flex;
-    gap: 2px;
+    gap: var(--nv-space-1);
     padding: var(--nv-space-2);
     border-bottom: 1px solid var(--nv-hairline);
   }
@@ -839,7 +1044,7 @@ button.sc-duty__one:active {
   .sc-grid__row--slots > .sc-grid__cell[data-picked='true'] {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--nv-space-1);
   }
   .sc-grid__cell[data-today='true'],
   .sc-grid__cell:hover,
@@ -854,7 +1059,7 @@ button.sc-duty__one:active {
     align-items: center;
     column-gap: var(--nv-space-3);
     row-gap: 1px;
-    padding: 8px 28px 8px 12px;
+    padding: var(--nv-space-2) 28px var(--nv-space-2) var(--nv-space-3);
   }
   .sc-chip__who,
   .sc-chip__hours {
@@ -867,7 +1072,7 @@ button.sc-duty__one:active {
     justify-self: end;
   }
   .sc-slot__fill {
-    padding: 8px 12px;
+    padding: var(--nv-space-2) var(--nv-space-3);
   }
   .sc-chip__repeat {
     top: 50%;
@@ -875,8 +1080,34 @@ button.sc-duty__one:active {
     margin-top: -5.5px;
   }
   .sc-add {
-    min-height: 36px;
+    min-height: 44px;
     opacity: 0.7;
+  }
+  /* A creator's day alone: her name in a line, then the scale with its hours on the left. */
+  .sc-grid {
+    --sc-day: 336px;
+  }
+  .sc-grid__row--scale {
+    position: relative;
+  }
+  .sc-grid__row--scale > .sc-grid__account {
+    position: static;
+    align-items: center;
+    padding: var(--nv-space-3) var(--nv-space-4) 0;
+  }
+  .sc-grid__row--scale > .sc-grid__cell {
+    padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) calc(var(--nv-space-4) + 44px);
+  }
+  .sc-axis {
+    top: auto;
+    right: auto;
+    left: var(--nv-space-4);
+    bottom: calc(var(--nv-space-3) + 44px + var(--nv-space-1));
+    width: 36px;
+  }
+  .sc-axis__hour {
+    right: auto;
+    left: 0;
   }
   .sc-week__label {
     min-width: 0;
@@ -937,7 +1168,7 @@ button.sc-duty__one:active {
   margin: 0;
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .sc-sheet__day {
   margin: 0;
@@ -997,7 +1228,7 @@ button.sc-duty__one:active {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .sc-link {
   appearance: none;
@@ -1059,7 +1290,7 @@ button.sc-duty__one:active {
   gap: var(--nv-space-2) var(--nv-space-3);
 }
 .sc-state {
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-hero__when {
   font-size: var(--nv-text-footnote);
@@ -1068,7 +1299,7 @@ button.sc-duty__one:active {
 .sc-hero__who {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .sc-hero__kicker {
   margin: 0;
@@ -1081,12 +1312,6 @@ button.sc-duty__one:active {
   /* Her name in Geist, bold: the serif is the whisper of an empty state, never a name (DASH-23). */
   text-wrap: balance;
 }
-.sc-hero--none .sc-hero__title {
-  font-family: var(--nv-font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: normal;
-}
 .sc-hero__where {
   margin: 0;
   color: var(--nv-ink-muted);
@@ -1098,11 +1323,11 @@ button.sc-duty__one:active {
   margin: 0;
   font-size: var(--nv-text-title-1);
   line-height: var(--nv-text-title-1-leading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .sc-hero__day {
   font-size: var(--nv-text-callout);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink-muted);
 }
 /* The time left runs the card's whole width, not to an arbitrary 420 px (ETA-20). */
@@ -1144,7 +1369,7 @@ button.sc-duty__one:active {
 .sc-next__who,
 .sc-next__hours {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-next__where,
 .sc-next__in {
@@ -1219,7 +1444,7 @@ button.sc-duty__one:active {
   align-items: center;
   gap: var(--nv-space-4);
   padding: var(--nv-space-3) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
@@ -1252,7 +1477,7 @@ button.sc-duty__one:active {
 .sc-mine__range,
 .sc-mine__who {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .sc-mine__range {
   font-size: var(--nv-text-callout);
@@ -1330,7 +1555,7 @@ button.sc-duty__one:active {
   margin: 0;
 }
 .sc-off__lead {
-  margin: 2px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
@@ -1371,15 +1596,6 @@ button.sc-duty__one:active {
   }
 }
 /* Her Aujourd'hui: who answers her fans, quiet lines, never a hero (CR-02, prototype validé le 02/11). */
-.sc-fans {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad);
-}
-.sc-fans__title {
-  margin: 0;
-}
 .sc-fans__line {
   margin: 0;
   font-size: var(--nv-text-footnote);
@@ -1390,34 +1606,9 @@ button.sc-duty__one:active {
   color: var(--nv-ink-muted);
   font-weight: 600;
 }
-.sc-fans__retry {
-  align-self: flex-start;
-}
-/* Her day's glance on Aujourd'hui (CREA-19): read only, its way into Agenda at its foot. */
-.sc-day__open {
-  align-self: flex-start;
-}
-/* « À décider »: what the agency waits on her for, counted, and where to answer. */
-.sc-decide {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-4);
-  padding: var(--nv-plate-pad);
-}
-.sc-decide__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  min-width: 0;
-}
-.sc-decide .nv-btn {
-  flex: none;
-}
-
 /* On a member's chip of « Ajouter un shift »: his week covers the hours (ADR 0171, trou 16). */
 .sc-cover {
-  margin-left: 2px;
+  margin-left: var(--nv-space-1);
   font-size: var(--nv-text-caption);
   font-weight: 600;
   color: var(--nv-ink-muted);
@@ -1462,4 +1653,19 @@ button.sc-duty__one:active {
 }
 .sc-duty__one:has(.sc-duty__late) .sc-duty__where {
   min-width: 0;
+}
+/* On a phone they take their own line, whole: the longest wait (« depuis 1 h 13 ») ran past the edge. */
+@media (max-width: 560px) {
+  .sc-duty__one:has(.sc-duty__late) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--nv-space-2);
+    border-radius: var(--nv-radius-card);
+  }
+  .sc-duty__late {
+    flex: 1 1 100%;
+    padding-left: var(--nv-space-4);
+    text-align: left;
+    white-space: normal;
+  }
 }

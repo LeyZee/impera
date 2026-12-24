@@ -115,7 +115,6 @@ export function settingOfTexts(
 
 /** The line under the board: what is counted, and where it is set (« Compté : payeurs et plus, 30 jours. »). */
 export function countedText(setting: FanWishesSetting): string {
-  if (!setting.enabled) return 'Éteint. Réglé dans « Réglages des envies ».';
   if (!settingComplete(setting)) return 'Réglage incomplet. Réglé dans « Réglages des envies ».';
   const from = setting.fromTier === null ? '' : WISH_TIER_LABELS[setting.fromTier].toLowerCase();
   const above = setting.fromTier === 'whale' ? 'baleines' : `${from} et plus`;

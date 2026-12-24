@@ -37,28 +37,60 @@
   padding: 0 8px;
   font-weight: 600;
 }
-.lsw-pair {
+.lsw-now,
+.lsw-now__side {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--nv-space-4);
 }
 @media (min-width: 1024px) {
-  .lsw-pair {
-    grid-template-columns: 1fr 1fr;
+  .lsw-now {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
   }
+}
+/* Its seven days, low and light beside the answer. */
+.lsw-days {
+  --nv-cols-height: 112px;
+}
+.lsw-days .nv-cols {
+  padding-left: 0;
+}
+.lsw-days .nv-col:nth-child(n) .nv-col__label {
+  display: block;
+  text-align: center;
+}
+.lsw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  /* The week and its settings on one line: the gear alone, its word kept for a screen reader. */
+  .lsw-controls {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .lsw-controls__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* The rest of the week, one line each. */
+.lsw-more {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
 }
 .lsw-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-}
-.lsw-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
 }
 .lsw-quiet {
   margin: 0;
@@ -68,66 +100,21 @@
 .lsw-sub {
   margin: 4px 0 0;
 }
-.lsw-verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.lsw-verdict__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px;
-  margin: 0;
-}
-.lsw-verdict__figure {
-  font-size: var(--nv-text-metric);
-  letter-spacing: -0.025em;
-}
-.lsw-verdict__aim,
-.lsw-verdict__none {
-  color: var(--nv-ink-muted);
-  font-weight: 500;
-}
-.lsw-verdict__line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.lsw-verdict__figs,
 .lsw-figs {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
   margin: 0;
 }
-.lsw-verdict__figs dt,
 .lsw-figs dt {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   font-weight: 600;
 }
-.lsw-verdict__figs dd,
 .lsw-figs dd {
   margin: 4px 0 0;
   font-size: var(--nv-text-title-2);
   font-weight: 600;
-}
-.lsw-verdict__todo {
-  margin: 0;
-  color: var(--nv-ink-muted);
-}
-.lsw-estimated {
-  color: var(--nv-ink-faint);
-  font-weight: 500;
-}
-.lsw-split {
-  display: flex;
-  height: 10px;
 }
 .lsw-legend {
   margin: 0;
@@ -150,11 +137,52 @@
 .lsw-ahead__line {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
+  min-height: 56px;
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: 8px var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink);
+  text-decoration: none;
 }
-.lsw-ahead__line[data-acts='yes'] .nv-dot {
-  background: var(--nv-warning);
+@media (hover: hover) {
+  .lsw-ahead__line:hover {
+    background: var(--nv-row-hover);
+  }
+}
+.lsw-ahead__words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.lsw-ahead__words b {
+  font-weight: 600;
+}
+.lsw-ahead__words small {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lsw-ahead__line > .nv-icon,
+.lsw-ahead__line > svg {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+/* The creators' week, a line each. */
+.lsw-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lsw-rows > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.lsw-rows .nv-key {
+  margin-inline-end: 8px;
 }
 .lsw-bars {
   display: flex;
@@ -166,7 +194,7 @@
 }
 .lsw-bar {
   display: grid;
-  grid-template-columns: minmax(7rem, 11rem) 1fr auto;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr) auto;
   align-items: center;
   gap: 12px;
 }
@@ -179,7 +207,7 @@
   font-weight: 600;
 }
 .lsw-bar__value {
-  min-width: 4ch;
+  min-width: 7ch;
   text-align: right;
 }
 .lsw-scroll {
@@ -278,9 +306,6 @@
   flex-direction: column;
   gap: 12px;
 }
-.lsw-settings__form {
-  padding: 0 16px 16px;
-}
 .lsw-actions {
   display: flex;
   flex-wrap: wrap;
@@ -330,22 +355,6 @@
 /* His numbers take the steppers of the persona's fields, as narrow as a number. */
 .lsw-number > :last-child {
   max-width: 260px;
-}
-@media (max-width: 720px) {
-  /* The settings' summary passes under its title, whole, never cut (as ps-fold). */
-  .lsw-settings > summary {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .lsw-settings > summary > .nv-disclosure__title {
-    margin-right: auto;
-  }
-  .lsw-settings > summary > .nv-disclosure__sum {
-    order: 1;
-    flex: 1 1 100%;
-    text-align: left;
-    white-space: normal;
-  }
 }
 /* The first weeks: a column is never wider than one of eight, and the few there are sit on the right, where the
    weeks to come will push them (Design 11/12). A lone week never fills the card. */

@@ -34,6 +34,7 @@ import '@/reports/reports.css';
 import { CalendarLinkBody, SHIFT_LINK_WORDS } from '@/scheduling/CalendarLinkBody';
 import { MyAwayCard } from '@/scheduling/MyAwayCard';
 import { MonthNav, TeamPanel } from '@/scheduling/TeamCalendar';
+import { ViewChoice } from '@/scheduling/ViewChoice';
 import { WeekNav } from '@/scheduling/WeekNav';
 import { useCalendar, useLeaves, useMyAvailability, usePlanning, useSwaps } from '@/scheduling/api';
 import { monthWindow, type CalendarSearch } from '@/scheduling/calendar';
@@ -56,7 +57,7 @@ import { useNow } from '@/scheduling/useNow';
 import { useMembers } from '@/screens/team/api';
 import '@/screens/team/team.css';
 import { Dialog } from '@/shell/Dialog';
-import { PlanningArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
 
@@ -192,7 +193,7 @@ export function MyPlanningPage({
   });
 
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         title="Planning"
         lead={
@@ -217,58 +218,34 @@ export function MyPlanningPage({
         }
       />
       {/* One body under the header: the page's grid gives its free height to that one. */}
-      <div className="sc-stack">
+      {/* The team's grid takes the page, a column a day holds a name; his own shifts keep the reading column. The header
+          does not move from one to the other. */}
+      <div className="sc-stack" data-reading={team ? undefined : 'true'}>
         {away === null ? null : <MyAwayCard status={away} />}
         <div className="cal-bar">
-          <div className="tm-choices" role="radiogroup" aria-label="Planning affiché">
-            <button
-              type="button"
-              role="radio"
-              className="nv-chip"
-              aria-checked={!team}
-              onClick={() => {
-                show({ vue: undefined });
-              }}
-            >
-              Mes shifts
-            </button>
-            <button
-              type="button"
-              role="radio"
-              className="nv-chip"
-              aria-checked={team}
-              onClick={() => {
-                show({ vue: 'equipe' });
-              }}
-            >
-              L’équipe
-            </button>
-          </div>
+          <ViewChoice
+            label="Planning affiché"
+            options={[
+              { id: 'mine', label: 'Mes shifts' },
+              { id: 'team', label: 'L’équipe' },
+            ]}
+            value={team ? 'team' : 'mine'}
+            onChange={(view) => {
+              show({ vue: view === 'team' ? 'equipe' : undefined });
+            }}
+          />
           {team ? (
-            <div className="tm-choices" role="radiogroup" aria-label="Période">
-              <button
-                type="button"
-                role="radio"
-                className="nv-chip"
-                aria-checked={!byMonth}
-                onClick={() => {
-                  show({ affichage: undefined });
-                }}
-              >
-                Semaine
-              </button>
-              <button
-                type="button"
-                role="radio"
-                className="nv-chip"
-                aria-checked={byMonth}
-                onClick={() => {
-                  show({ affichage: 'mois' });
-                }}
-              >
-                Mois
-              </button>
-            </div>
+            <ViewChoice
+              label="Période"
+              options={[
+                { id: 'week', label: 'Semaine' },
+                { id: 'month', label: 'Mois' },
+              ]}
+              value={byMonth ? 'month' : 'week'}
+              onChange={(period) => {
+                show({ affichage: period === 'month' ? 'mois' : undefined });
+              }}
+            />
           ) : (
             // His own shifts in his phone's calendar: where the shifts are, not a tab of Moi (ADR 0134, lot 1).
             <button
@@ -580,6 +557,10 @@ function Week({
   ]
     .filter((part) => part !== null)
     .join(' · ');
+  // Opened on a report to make, the fold stays open on that week: sending it never hides the line that says it left.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const week = days[0] ?? null;
+  if (foldSum !== '' && openedOn !== week) setOpenedOn(week);
   // A day under « Semaine prochaine » is a level below it.
   const daySection = (
     { day, shifts }: { day: string; shifts: Shift[] },
@@ -635,8 +616,8 @@ function Week({
     return (
       <div className="sc-mine nv-swap" key={days[0]}>
         {leaves}
-        <Empty plate art={<PlanningArt />} title="Aucun shift cette semaine">
-          Ton responsable te place sur le planning : tes shifts s’afficheront ici dès qu’ils sont posés.
+        <Empty plate icon={<Icon name="calendar" size={20} />} title="Aucun shift cette semaine.">
+          Tes shifts apparaissent ici dès que ton manager les pose.
         </Empty>
         {following}
       </div>
@@ -655,7 +636,10 @@ function Week({
       {leaves}
       {earlier.length === 0 ? null : (
         // A report due is the page's one action: the fold opens on it, said in the amber of « À faire » (L03-06).
-        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier" open={foldSum !== ''}>
+        <details
+          className="nv-disclosure nv-plate sc-fold sc-mine__earlier"
+          open={foldSum !== '' || openedOn === week}
+        >
           <summary>
             <span className="nv-disclosure__title">Plus tôt cette semaine ({earlierCount})</span>
             {foldSum === '' ? null : (

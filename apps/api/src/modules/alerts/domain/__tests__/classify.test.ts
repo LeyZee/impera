@@ -187,6 +187,36 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
     expect(classifyEvent('custom_order_deposit_recognized', { ...payload, grossMinor: 3000 })).toBeNull();
   });
 
+  it('tells an order left unanswered past her time, without the fan nor an amount', () => {
+    const payload = { orderId: '01900000-0000-7000-8000-0000000000e2' };
+    expect(classifyEvent('custom_order_unanswered', payload)).toEqual({
+      code: 'custom_order_unanswered',
+      conversationId: null,
+    });
+    expect(classifyEvent('custom_order_unanswered', { ...payload, fanName: 'x' })).toBeNull();
+  });
+
+  it('tells a paid cam back to the agency by why, without the fan nor an amount', () => {
+    const orderId = '01900000-0000-7000-8000-0000000000e3';
+    for (const why of ['paused', 'no_show', 'lost'] as const)
+      expect(classifyEvent('custom_order_held', { orderId, why })).toEqual({
+        code: 'custom_order_held',
+        conversationId: null,
+        heldWhy: why,
+      });
+    expect(classifyEvent('custom_order_held', { orderId, why: 'other' })).toBeNull();
+  });
+
+  it('tells a made video that will be late, said by her or past its delay', () => {
+    const orderId = '01900000-0000-7000-8000-0000000000e4';
+    for (const by of ['creator', 'overdue'] as const)
+      expect(classifyEvent('custom_order_late', { orderId, by })).toEqual({
+        code: 'custom_order_late',
+        conversationId: null,
+      });
+    expect(classifyEvent('custom_order_late', { orderId, by: 'creator', fanName: 'x' })).toBeNull();
+  });
+
   it('rings « Lyah s’est arrêtée » for a stop of the system, never for a case of a person (ADR 0195 § 1)', () => {
     for (const cause of ['guard', 'llm_unavailable', 'budget'])
       expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause })).toEqual({

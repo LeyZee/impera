@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
 import { Field } from '../persona/fields';
+import { useSaveTone } from '../save-tone';
 
 import { StartCapForm } from './StartCapForm';
 import { fanTiersKey, saveFanTiers, useFanTiers } from './api';
@@ -22,6 +23,7 @@ export function FanTiersSection({ creatorId }: { creatorId: CreatorId }): JSX.El
 }
 
 function TiersForm({ creatorId, initial }: { creatorId: CreatorId; initial: TierTexts }): JSX.Element {
+  const saveTone = useSaveTone();
   const id = useId();
   const client = useQueryClient();
   const [texts, setTexts] = useState(initial);
@@ -44,10 +46,7 @@ function TiersForm({ creatorId, initial }: { creatorId: CreatorId; initial: Tier
       <h2 id={`${id}-title`} className="nv-h2 ft-title">
         Paliers de ses fans
       </h2>
-      <p className="ft-lead">
-        Le chatteur voit le palier à côté de ce que le fan a dépensé. Sous le premier montant, un fan qui a
-        acheté est « Payeur ».
-      </p>
+      <p className="ft-lead">Sous le premier montant, un fan qui a acheté est « Payeur ».</p>
       <form
         className="ft-fields"
         onSubmit={(event) => {
@@ -84,7 +83,7 @@ function TiersForm({ creatorId, initial }: { creatorId: CreatorId; initial: Tier
         <div className="ft-actions">
           <button
             type="submit"
-            className="nv-btn nv-btn--neon"
+            className={`nv-btn ${saveTone}`}
             disabled={!dirty || saving || !('tiers' in read)}
           >
             {saving ? 'Enregistrement…' : 'Enregistrer'}

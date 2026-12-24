@@ -83,10 +83,6 @@ export const agencySearch = (selection: AgencySelection, creatrice?: string): Da
   ...(creatrice === undefined ? {} : { creatrice }),
 });
 
-/** The agent's blocks know three rolling periods: a month or days chosen read as the last 30 days (ADR 0078 § 3). */
-export const agentPeriodOf = (selection: AgencySelection): Period =>
-  selection.unit === 'day' ? 'day' : selection.unit === 'week' ? 'week' : 'month';
-
 /** « 1 846 € », « 10,50 € »: the cents only when there are some, never rounded away (ADR 0011: exact money). */
 export function eur(value: number): string {
   const cents = Math.round(value * 100);
@@ -218,6 +214,8 @@ export interface Hero {
 export interface HeroContext {
   /** An operator's global switch holds every creator: the hero says why the agent stops (DASH-08). */
   readonly globalStop?: boolean;
+  /** Her fans « sans réponse », as the menu counts them: with an empty list, the hero says them. */
+  readonly unanswered?: number;
 }
 
 /**
@@ -245,7 +243,7 @@ export function heroState(
   agent: AgentState,
   todos: readonly Todo[],
   mode: AgentMode,
-  { globalStop = false }: HeroContext = {},
+  { globalStop = false, unanswered = 0 }: HeroContext = {},
 ): Hero {
   if (mode === 'stop') {
     // On Arrêt the list keeps the grave lines only: said in the lead, the headline stays the stop. Under a global
@@ -275,6 +273,14 @@ export function heroState(
     };
   }
   if (todos.length === 0) {
+    // Nothing to decide, but fans wait for an answer: said, never « Rien ne t'attend » (audit des dashboards, 21/12).
+    if (unanswered > 0)
+      return {
+        tone: 'warn',
+        headline:
+          unanswered === 1 ? '**Un fan** sans réponse' : `**${String(unanswered)} fans** sans réponse`,
+        lead: withBudget(`${modeLead(mode)}.`, agent),
+      };
     return {
       tone: 'ok',
       headline: 'Tout va bien. **Rien ne t’attend.**',

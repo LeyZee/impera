@@ -1,183 +1,198 @@
 /*
- * Aperçu, the first tab of her sheet (« ok maquette fiche », 12/12): what waits on her across the top, then four cards
- * on a grid of twelve (Lyah, her fortnight, who is on shift, her week); with nothing waiting, three across and her week
- * the whole width. Flat plates, no coloured bar: a dot or an ink box says the state.
+ * Aperçu, the one page of a creator (« Ok maquette », 23/12): her month as one lit curve, the one thing to do beside who
+ * answers, two rings of money, then every analysis behind a tile. One lit place, the curve; everything else is flat.
  */
 .ap-page {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-4);
+  gap: var(--nv-card-gap);
 }
-.ap-grid {
+.ap-page > .nv-h3,
+.ap-page h2 {
+  margin: 0;
+}
+.ap-now {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--nv-space-4);
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: var(--nv-card-gap);
 }
-.ap-card--todo {
-  grid-column: 1 / -1;
-}
-.ap-card {
-  grid-column: span 4;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
+
+/* ── Her month */
+.ap-month {
   min-width: 0;
-  padding: var(--nv-space-4) var(--nv-plate-pad);
 }
-.ap-card--week {
-  grid-column: 1 / -1;
+div.ap-month--loading {
+  min-height: 372px;
 }
-.ap-card__lead {
-  margin: 0;
-  font-size: var(--nv-text-body);
-  font-weight: 500;
-  color: var(--nv-ink);
-}
-.ap-card__note,
-.ap-card__quiet {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-/* The way to the tab: the plain small button (nv-btn), pushed to the card's foot. */
-.ap-card__go {
-  align-self: flex-start;
-}
-/* Its words on the card's left edge, not its padding's (Design, 12/12); above .nv-btn's own margin. */
-.ap-card > .ap-card__go {
-  margin: auto 0 0 calc(-1 * var(--nv-space-3));
-}
-
-/* « Lyah pour elle »: what the header does not say, a label and its value a line; a dot only when it is wrong. */
-.ap-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-}
-.ap-rows__row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--nv-space-3);
-}
-.ap-rows dt {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.ap-rows dd {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin: 0;
-  font-size: var(--nv-text-body);
-  font-weight: 500;
-  text-align: right;
-}
-
-.ap-figure {
-  margin: 0;
-  font-size: var(--nv-text-metric);
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--nv-ink);
-}
-
-.ap-shift {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-shift__one {
+.ap-month__words {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--nv-space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--nv-space-4);
 }
-.ap-shift__name {
+.ap-month__words p {
+  margin: 0;
+}
+.ap-month__what {
+  margin: 0;
+  font-size: var(--nv-text-body);
+}
+.ap-month__words .ap-month__what {
+  grid-area: 1 / 1;
+}
+.ap-month__figure {
+  grid-area: 2 / 1;
+  font-size: var(--quay-figure);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: var(--nv-ink);
+}
+.ap-month__figure[data-long] {
+  font-size: var(--quay-figure-long);
+}
+.ap-month__gap {
+  grid-area: 2 / 2;
+  padding-block-start: var(--nv-space-2);
+  font-size: var(--nv-text-body);
+  text-align: end;
+}
+.ap-month__gap b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ap-month__period {
+  grid-area: 1 / 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+}
+/* The thumb goes by equal steps. */
+.ap-month__period .nv-seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.ap-month__open {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.ap-month__word,
+.ap-month__down {
+  display: none;
+}
+.ap-month__down {
+  transform: rotate(90deg);
+}
+.ap-month__none {
+  margin: 0;
+  font-size: var(--nv-text-large-title);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--nv-ink);
+  text-wrap: balance;
+}
+button.ap-month__begin {
+  margin-block-start: var(--nv-space-4);
+}
+/* No room for the sentence beside the figure: it goes under it, and the period behind one button. */
+@container (max-width: 720px) {
+  .ap-month__figure[data-long] {
+    line-height: 1.7;
+  }
+  .ap-month__gap {
+    grid-area: 3 / 1 / auto / -1;
+    padding: 0;
+    text-align: start;
+  }
+  .ap-month__period {
+    grid-row: 1 / span 2;
+  }
+  .ap-month__period > :not(.ap-month__open),
+  .ap-month__dates,
+  .ap-month__when {
+    display: none;
+  }
+  .ap-month__open {
+    width: auto;
+    min-height: 44px;
+    padding: 0 var(--nv-space-3);
+  }
+  .ap-month__word,
+  .ap-month__down {
+    display: inline;
+  }
+}
+@container (max-width: 480px) {
+  /* The figure has its own line: beside the button, its « € » ran under it at 360 px. */
+  .ap-month__figure {
+    grid-column: 1 / -1;
+  }
+  .ap-month__words .ap-month__what {
+    align-self: center;
+  }
+  .ap-month__period {
+    grid-row: 1;
+    margin-block: calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-1));
+  }
+  .ap-month__gap > span {
+    display: block;
+  }
+  .ap-month__comma {
+    display: none;
+  }
+  .ap-month__none {
+    font-size: var(--nv-text-title-1);
+  }
+}
+.ap-period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+
+/* ── Who answers: the name in large, Lyah and her gestures, then who comes next */
+.ap-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
+  padding: var(--nv-plate-pad);
+}
+.ap-who__lead {
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ap-who__lead--cut,
+.ap-who__name {
   overflow: hidden;
-  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ap-shift__until {
-  font-size: var(--nv-text-footnote);
+.ap-who__note {
+  margin: 0;
   color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.ap-who > .ap-who__next {
+  margin-block: auto calc(-1 * var(--nv-space-3));
+  border-top: 1px solid var(--nv-hairline);
 }
 
-/* Her week: a box a day, the day's letter above; done = ink and a tick, missed = amber, today ringed. */
-.ap-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 44px));
-  gap: var(--nv-space-2);
-  margin: var(--nv-space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--nv-space-1);
-}
-.ap-day__letter {
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  color: var(--nv-ink-faint);
-}
-.ap-day[data-today] .ap-day__letter {
-  color: var(--nv-ink);
-}
-.ap-day__box {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 44px;
-  border: 1px solid transparent;
-  border-radius: var(--nv-radius-xs);
-  background: var(--nv-fill-soft);
-}
-.ap-day__box {
-  color: var(--nv-void);
-}
-.ap-day[data-state='done'] .ap-day__box {
-  background: var(--nv-ink);
-}
-.ap-day[data-state='missed'] .ap-day__box {
-  border-color: var(--nv-warning);
-  background: color-mix(in srgb, var(--nv-warning) 22%, transparent);
-}
-.ap-day[data-state='ahead'] .ap-day__box,
-.ap-day[data-state='none'] .ap-day__box {
-  border-color: var(--nv-hairline);
-  background: transparent;
-}
-.ap-day[data-today] .ap-day__box {
-  outline: 2px solid var(--nv-ink);
-  outline-offset: 2px;
-}
-
-@media (max-width: 900px) {
-  .ap-card {
-    grid-column: span 6;
-  }
-  .ap-card--week,
-  .ap-card--todo {
-    grid-column: 1 / -1;
+@media (max-width: 1180px) {
+  .ap-now {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 560px) {
-  .ap-card {
-    grid-column: 1 / -1;
+@media (max-width: 720px) {
+  div.ap-month--loading {
+    min-height: 316px;
   }
-}
-/* Today is never missed while it runs: an outline and its ring until it is done. */
-.ap-day[data-today][data-state='missed'] .ap-day__box {
-  border-color: var(--nv-hairline);
-  background: transparent;
 }

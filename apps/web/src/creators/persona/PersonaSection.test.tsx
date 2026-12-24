@@ -75,54 +75,49 @@ const refusal = (faults: unknown) =>
     },
   ] as const;
 
-/** A panel of her sheet, by its title: its header is a button that folds it. */
-const panel = (title: string): HTMLElement => {
-  const toggle = screen.getByText(title, { selector: '.ps-sheet-panel__title' }).closest('button');
-  if (toggle === null) throw new Error(`« ${title} » has a toggle`);
-  return toggle;
-};
+/** The line of a panel in the list of her sheet. */
+const panel = (title: string): HTMLElement =>
+  within(screen.getByRole('navigation', { name: 'Les rubriques de sa fiche' })).getByRole('button', {
+    name: new RegExp(`^${title},`, 'u'),
+  });
 
 describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
   it('shows how complete she is out of 61, and opens the panel of a question still to answer', async () => {
     await serve([500, {}]);
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
-    const gauge = await screen.findByRole('progressbar', { name: 'Complétude de la fiche' });
     // The demo leaves her weight, her number of partners and the two voice-guide questions unanswered: 57 of 61.
-    expect(gauge.getAttribute('aria-valuenow')).toBe('93');
-    expect(gauge.getAttribute('aria-valuetext')).toBe('57 questions sur 61');
-    const missing = screen.getByText(/^À compléter\s:$/u).parentElement;
-    if (missing === null) throw new Error('the panels still to complete have a line');
-    expect(
-      within(missing)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['Identité et informations de base (1)', 'Style de conversation (2)', 'Relations (1)']);
+    const ring = await screen.findByRole('img', { name: 'Sa fiche : 57 questions sur 61 ont une réponse' });
+    expect(ring.textContent).toBe('93\u00a0%');
+    expect(screen.getByText('Encore 4 questions sans réponse sur 61')).toBeDefined();
 
-    expect(panel('Relations').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(within(missing).getByRole('button', { name: 'Relations (1)' }));
-    expect(panel('Relations').getAttribute('aria-expanded')).toBe('true');
+    expect(panel('Relations').getAttribute('aria-current')).toBeNull();
+    fireEvent.click(panel('Relations'));
+    expect(panel('Relations').getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Relations');
 
     fireEvent.change(screen.getByLabelText('Passions'), { target: { value: '' } });
-    expect(gauge.getAttribute('aria-valuetext')).toBe('56 questions sur 61');
+    expect(screen.getByRole('img', { name: 'Sa fiche : 56 questions sur 61 ont une réponse' })).toBeDefined();
   });
 
-  it('opens on her identity, the other panels folded in the order of the audit of 10/12, without the agent’s settings', async () => {
+  it('opens on her identity alone, the panels listed in the order of the audit of 10/12, without the agent’s settings', async () => {
     await serve([500, {}]);
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
     await screen.findByLabelText('Surnom');
     expect(screen.queryByRole('tab')).toBeNull();
-    const toggles = screen.getAllByRole('button', { expanded: false });
-    expect(toggles.map((t) => t.querySelector('.ps-sheet-panel__title')?.textContent)).toEqual([
+    const list = screen.getByRole('navigation', { name: 'Les rubriques de sa fiche' });
+    const lines = within(list).getAllByRole('button');
+    expect(lines.map((line) => line.getAttribute('aria-label')?.split(', ')[0])).toEqual([
+      'Identité et informations de base',
       'Style de conversation',
       'Intimité',
+      'Zones interdites',
       'Relations',
       'Mode de vie',
       'Préférences',
     ]);
-    expect(panel('Identité et informations de base').getAttribute('aria-expanded')).toBe('true');
-    // « Zones interdites » has no title at Desirali: an open plate, its one question in view.
-    expect(screen.getByLabelText('Zones interdites')).toBeDefined();
-    expect(panel('Identité et informations de base').textContent).toContain('14/15');
+    expect(panel('Identité et informations de base').getAttribute('aria-current')).toBe('true');
+    expect(panel('Identité et informations de base').textContent).toContain('14 réponses sur 15');
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
     expect(screen.queryByText('Règles strictes')).toBeNull();
   });
 
@@ -132,7 +127,9 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
       <PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" part="agent" />,
     );
     expect(await screen.findByText('Faire connaissance')).toBeDefined();
-    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    // Her version and its save, on one line: nothing changed, nothing to save (Design, 21/12).
+    expect(screen.getByText('Version 0.2.0')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
     expect(screen.queryByLabelText('Surnom')).toBeNull();
     expect(screen.queryByText('Te prévenir quand')).toBeNull();
     expect(screen.queryByText(/Délai avant de répondre/u)).toBeNull();
@@ -153,7 +150,7 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     const refused = 'Lyah ne les enverrait pas : ligne 2 (un aveu d’IA). Corrige ou retire cette ligne.';
     expect(await screen.findByText(refused)).toBeDefined();
     expect(screen.getByText('1 champ à corriger')).toBeDefined();
-    expect(within(panel('Style de conversation')).getByLabelText('1 à corriger')).toBeDefined();
+    expect(panel('Style de conversation').textContent).toContain('1 à corriger');
     expect(fake.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
 
     // Another edit leaves the refusal where it is; « Réponses typiques » changed lifts it.
@@ -279,7 +276,9 @@ describe('Créatrices › Persona, recette 28/10', () => {
     expect(screen.queryByText('Aucune modification')).toBeNull();
     expect(screen.queryByText(/Tout est décrit/u)).toBeNull();
     fireEvent.change(name, { target: { value: 'Elenaa' } });
-    expect(screen.getByText('1 modification, prête à enregistrer')).toBeDefined();
+    const pending = screen.getByText('1 modification, prête à enregistrer');
+    // Amber until it is saved, as the point beside its section in the list.
+    expect(pending.previousElementSibling?.getAttribute('data-dot')).toBe('warn');
   });
 
   it('says the agent writes with her active version, and nothing without one (recette G4)', async () => {
@@ -327,7 +326,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
     await waitFor(() => {
       expect(fake.mock.calls.filter(([url]) => url === `/v1/creators/${CREATOR}/persona`)).toHaveLength(2);
     });
-    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    expect(screen.getByRole('switch', { name: /Découper ses messages/u })).toBeDefined();
     expect(screen.queryByLabelText('Passions')).toBeNull();
   });
 
@@ -352,7 +351,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
     expect(screen.getByText(/^\d+ champs? à remplir avant d’enregistrer$/u)).toBeDefined();
     expect(screen.queryByText(/à corriger/u)).toBeNull();
     expect(screen.queryByText('À remplir')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Enregistrer une version' })).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
 
     fireEvent.change(name, { target: { value: 'Léana' } });
     expect(screen.getByText(/^\d+ champs? à corriger$/u)).toBeDefined();
@@ -591,7 +590,7 @@ describe('Créatrices › Persona, « Importer un fichier »', () => {
     // The head still says her stored version, and nothing was sent.
     expect(screen.getByText('Version 0.2.0')).toBeDefined();
     // Her nickname, and the file's own number and date: the fields the file changes.
-    expect(screen.getByText(/^\d+ modifications, prête à enregistrer$/u)).toBeDefined();
+    expect(screen.getByText(/^\d+ modifications, prêtes à enregistrer$/u)).toBeDefined();
     expect(fake.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
     // What waits on screen is never replaced by a file: « Tout annuler » first.
     expect(screen.queryByRole('button', { name: 'Importer un fichier' })).toBeNull();

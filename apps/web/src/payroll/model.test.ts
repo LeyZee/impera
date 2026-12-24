@@ -86,6 +86,8 @@ import {
   totalsOf,
   validatable,
   whoName,
+  entriesTotal,
+  moneyStages,
 } from './model';
 
 import { THEO } from '@/test/pay';
@@ -1334,6 +1336,13 @@ describe('Primes et malus', () => {
     expect(rows[1]?.span).toEqual({ from: PERIOD, to: LAST });
   });
 
+  it('adds up what still counts, and only counts them when one is a percentage', () => {
+    const rows = entryRows(entries);
+    expect(entriesTotal(rows)).toBe('3 saisies');
+    expect(plain(entriesTotal(rows.filter((row) => row.kind !== 'percent')) ?? '')).toBe('+17,60 € au total');
+    expect(entriesTotal(rows.filter((row) => row.struck))).toBeNull();
+  });
+
   it('says who made an entry, who cancelled it, and a penalty that still counts here', () => {
     const [, spread, cancelled] = entryRows(entries);
     if (spread === undefined || cancelled === undefined) throw new Error('rows');
@@ -1810,5 +1819,24 @@ describe('entryTargets (recette L02-28)', () => {
       'Manager Deux',
       'Zoé',
     ]);
+  });
+});
+
+describe('from what he sold to his commission', () => {
+  it('goes down step by step, the last one his', () => {
+    expect(
+      moneyStages(statement(), 'Reveal').map((stage) => [plain(stage.label), stage.minor, stage.last]),
+    ).toEqual([
+      ['Vendu', 12_000, false],
+      ['Après la TVA', 10_000, false],
+      ['Après Reveal', 8_500, false],
+      ['Sa commission, 25 %', 2_125, true],
+    ]);
+  });
+
+  it('starts at the net when the platform gives nothing before it, and says nothing without a sale', () => {
+    const net = statement({ lines: [line({ base: 'platform_net' })] });
+    expect(moneyStages(net, null).map((stage) => stage.label)[0]).toBe('Après les plateformes');
+    expect(moneyStages(statement({ lines: [] }), null)).toEqual([]);
   });
 });

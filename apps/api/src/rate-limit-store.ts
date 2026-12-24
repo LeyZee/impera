@@ -4,6 +4,7 @@ import type { FastifyRateLimitStore, FastifyRateLimitStoreCtor } from '@fastify/
 import { sql } from '@impera/db';
 import { z } from 'zod';
 
+import { isDatabaseUnavailable, postgresCode } from './database-errors';
 import type { Logger } from './logger';
 
 const CounterSchema = z.object({ hits: z.number().int(), ttl: z.number().int() });
@@ -30,6 +31,35 @@ export const RATE_LIMIT_POOL_OPTIONS = {
   idleTimeoutMillis: 30_000,
   options: '-c statement_timeout=200',
 };
+
+type CounterPoolOptions = typeof RATE_LIMIT_POOL_OPTIONS & { min: number };
+
+/** Keep at most two connections across quiet periods, within this process's existing allocation. */
+export function rateLimitPoolOptions(max: number, warm: boolean): CounterPoolOptions {
+  return { ...RATE_LIMIT_POOL_OPTIONS, max, min: warm ? Math.min(2, max) : 0 };
+}
+
+/** pg-pool's min prevents eviction but opens nothing. Only the HTTP process primes the pool, without a write. */
+export async function warmRateLimitPool(
+  db: RateLimitDb,
+  min: number,
+  logger: Pick<Logger, 'warn'>,
+): Promise<void> {
+  const probes = await Promise.allSettled(Array.from({ length: min }, async () => db.execute(sql`select 1`)));
+  const failed = probes.find((probe) => probe.status === 'rejected');
+  if (failed !== undefined) {
+    // A cold connection must not make a healthy API unavailable. The next request can still connect.
+    logger.warn({ reason: failureReason(failed.reason) }, 'rate limit pool not fully warm');
+  }
+}
+
+/** A bounded diagnostic even for driver timeouts without a SQLSTATE. Never log SQL or client keys. */
+function failureReason(error: unknown): string {
+  const code = postgresCode(error);
+  if (code === '57014') return 'query_cancelled';
+  if (isDatabaseUnavailable(error)) return 'connection_unavailable';
+  return code === undefined ? 'unknown' : 'database_error';
+}
 
 /** The store could not count: the error handler answers 503 where the limiter fails closed (security.md). */
 class RateLimitStoreUnavailable extends Error {
@@ -111,7 +141,10 @@ export function postgresRateLimitStore({ db, logger }: RateLimitStoreDeps): Fast
           else callback(new RateLimitStoreUnavailable(new Error('rate limit counter not returned')));
         },
         (error: unknown) => {
-          logger.warn({ err: error, limiter: this.#namespace }, 'rate limit store unavailable');
+          logger.warn(
+            { reason: failureReason(error), limiter: this.#namespace },
+            'rate limit store unavailable',
+          );
           callback(new RateLimitStoreUnavailable(error));
         },
       );

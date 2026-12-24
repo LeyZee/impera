@@ -42,6 +42,16 @@ const configSchema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /** Commit SHA of the running image (Sentry release, worker heartbeat); `dev` locally. */
     RELEASE: z.string().min(1).default('dev'),
+    /**
+     * The commit the image was built from, as Coolify gives it (`SOURCE_COMMIT`, « Include Source Commit in Build »,
+     * docs/runbooks/deploy.md): shown by `/health`. A hexadecimal SHA, short or full; anything else counts as unknown
+     * rather than stopping the API and the worker, since it only labels the build.
+     */
+    SOURCE_COMMIT: z
+      .string()
+      .regex(/^[0-9a-f]{7,40}$/u)
+      .optional()
+      .catch(undefined),
     PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
     /**
      * The interface the API listens on. `localhost` (this machine alone, IPv4 and IPv6) unless set: a developer's
@@ -151,6 +161,12 @@ const configSchema = z
      */
     NATURAL_FORM: z.enum(['on', 'off']).default('off'),
     /**
+     * She answers an ordinary turn by herself (essai du 23/12/2026): `on`, the sentence the brain prepared is not given
+     * to the voice on plain small talk, nor her prompt's passages for a sale or a sexual turn; every other turn, and
+     * every guard, as before. `off` (default) until Charles chose blind between the two.
+     */
+    VOICE_LEADS: z.enum(['on', 'off']).default('off'),
+    /**
      * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
      * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
      * nothing is written nor read, so nothing is spent before Charles turns it on.
@@ -182,6 +198,12 @@ const configSchema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).optional(),
     ),
+    /**
+     * The gestures of a connected agent (ADR 0026 § 5, ADR 0105): `on`, an access may hold the brakes, the refusal of a
+     * draft and the tasks. `off` (default), none is served nor given, whatever an access holds. Turned on in production
+     * on Charles's written word only.
+     */
+    MCP_GESTURES: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

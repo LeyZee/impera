@@ -67,6 +67,7 @@ export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
 export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
 export { wishFansForTeam } from './infra/db/wish-fans';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
+export { offersForReview, reviewExcerpts } from './infra/db/review-reads';
 export { ppvSendsForPay } from './infra/db/pay-reads';
 export { unpaidPpvsForRelaunch } from './infra/db/relaunch-reads';
 export type {
@@ -209,6 +210,8 @@ export interface ConversationsDeps {
   readonly typing?: TypingRhythm;
   /** Her hours (P3-14, `persona`); without them she is always open and quiet from 23:00 to 9:00, as before. */
   readonly replyHours?: ReplyHours;
+  /** How her answer job waits: she writes during the usual wait; without it, the engine's answer is written at once. */
+  readonly answerAhead?: (ms: number) => Promise<void>;
   /**
    * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis,
    * `persona`); without it, none is queued.
@@ -312,6 +315,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        ...(deps.answerAhead === undefined ? {} : { wait: deps.answerAhead }),
       }),
       send: createSendJob({
         uow,

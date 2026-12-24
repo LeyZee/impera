@@ -167,7 +167,7 @@ export const PROBE_COST: Readonly<Record<DashboardProvider, string>> = {
   xai: 'Un tout petit appel réel, moins d’un centime, inclus si tu es sur l’abonnement',
   google: 'Un tout petit appel réel, moins d’un centime',
   mistral: 'Un tout petit appel réel, moins d’un centime',
-  elevenlabs: 'Un « ok » prononcé : deux caractères de ton mois',
+  elevenlabs: 'Un «\u00a0ok\u00a0» prononcé : deux caractères de ton mois',
 };
 
 /** The last trouble of the agent's calls, as a reason. */
@@ -272,7 +272,8 @@ export function healthStats(
   if (standsInFor !== undefined && (provider === 'mistral' || activity.asFallback > 0)) {
     stats.push({
       label: `En relais de ${standsInFor}`,
-      value: activity.asFallback === 0 ? 'pas sollicité' : plural(activity.asFallback, 'fois'),
+      value:
+        activity.asFallback === 0 ? 'pas sollicité' : `${activity.asFallback.toLocaleString('fr-FR')} fois`,
       tone: null,
     });
   }

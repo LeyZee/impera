@@ -37,7 +37,7 @@
   gap: var(--nv-space-4);
 }
 .cw-answer__ring {
-  --_c: var(--nv-series-1);
+  --_c: var(--nv-success);
 }
 .cw-answer__ring b {
   font-size: var(--nv-text-headline);
@@ -58,7 +58,7 @@
   font-size: var(--nv-text-title-1);
   line-height: var(--nv-text-title-1-leading);
   letter-spacing: var(--nv-text-title-1-tracking);
-  font-weight: 700;
+  font-weight: 600;
 }
 .cw-answer__line {
   margin: 0;
@@ -108,11 +108,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--nv-space-1);
   min-height: 72px;
   padding: var(--nv-space-2) 0;
   border: 1px solid transparent;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-card);
   background: transparent;
   color: var(--nv-ink-muted);
   font: inherit;
@@ -138,17 +138,17 @@
 }
 .cw-day__name {
   font-size: var(--nv-text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cw-day__number {
   font-size: var(--nv-text-headline);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cw-day__dots {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px;
+  gap: var(--nv-space-1);
   max-width: 36px;
   min-height: 8px;
 }
@@ -174,7 +174,7 @@
 .cw-key > span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
 }
 .cw-key__dot {
   width: 8px;
@@ -211,7 +211,7 @@
 
 /* One post: its hour, its kind in its colour, its words and who read it. */
 .cw-post {
-  border-radius: var(--nv-radius-lg);
+  border-radius: var(--nv-radius-card);
   background: color-mix(in srgb, var(--_c) 7%, transparent);
   border: 1px solid color-mix(in srgb, var(--_c) 22%, transparent);
   animation: nv-enter var(--nv-dur-slow) var(--nv-ease-spring) both;
@@ -258,7 +258,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--nv-space-1);
 }
 .cw-post__when b {
   color: var(--nv-ink);
@@ -300,7 +300,7 @@
 .cw-post__state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--nv-space-2);
   color: var(--nv-ink-faint);
   font-size: var(--nv-text-footnote);
 }
@@ -312,7 +312,7 @@
   align-self: flex-start;
   color: var(--nv-ink);
   background: color-mix(in srgb, var(--nv-ink) 14%, transparent);
-  font-weight: 650;
+  font-weight: 600;
 }
 .cw-post__content {
   display: flex;
@@ -324,7 +324,7 @@
   flex: none;
   width: 48px;
   height: 60px;
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
   object-fit: cover;
   background: color-mix(in srgb, var(--_c) 18%, transparent);
 }
@@ -334,7 +334,7 @@
 .cw-post__chev {
   width: 10px;
   height: 10px;
-  margin-top: 8px;
+  margin-top: var(--nv-space-2);
   border-right: 2px solid var(--nv-ink-faint);
   border-bottom: 2px solid var(--nv-ink-faint);
   transform: rotate(45deg);
@@ -362,7 +362,7 @@
 }
 .cw-open__options li {
   padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-sm);
+  border-radius: var(--nv-radius-control);
   background: color-mix(in srgb, var(--_c) 12%, transparent);
   font-size: var(--nv-text-callout);
 }
@@ -442,6 +442,6 @@
   }
   .cw-legend .nv-breakdown__row {
     min-height: 32px;
-    padding-block: 2px;
+    padding-block: var(--nv-space-1);
   }
 }

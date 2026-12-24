@@ -1,5 +1,6 @@
 import {
   ApiErrorSchema,
+  NextPayoutSchema,
   REAUTHENTICATION_ERROR_CODE,
   SalesFeedCheckReportSchema,
   SalesFeedErrorCodeSchema,
@@ -17,6 +18,7 @@ import {
   TeamImportOverviewSchema,
   refusalOf,
   type ImportSalesFeedModelsBody,
+  type NextPayout,
   type Platform,
   type SalesFeedCheckBody,
   type SalesFeedCheckReport,
@@ -135,6 +137,20 @@ export const salesFeedsQuery = queryOptions({
   staleTime: 60_000,
   refetchInterval: 3 * 60_000,
 });
+
+/**
+ * The agency's next transfer, estimated (ADR 0204), for the owner's Paie. Read again now and then; a failure shows no
+ * amount rather than an old one.
+ */
+export function useNextPayout(platform: Platform): UseQueryResult<NextPayout> {
+  return useQuery({
+    queryKey: ['sales-feeds', platform, 'next-payout'],
+    queryFn: async () =>
+      parsed(await call(`/${platform}/next-payout`), (body) => NextPayoutSchema.parse(body)),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+}
 
 /** The feeds whose reading stopped: the platform refused the key (401, 403), to connect again (ADR 0050 § 3). */
 export function stoppedFeeds(feeds: readonly SalesFeedStatus[]): SalesFeedStatus[] {
@@ -312,7 +328,7 @@ export function useTeamImportCounts(platform: Platform, enabled = true): UseQuer
 }
 
 /**
- * « Confirmer la sélection » (§ 1): the rows ticked, each with its link. Each row answers on its own (a manager's own
+ * « Relier les N cochés » (§ 1): the rows ticked, each with its link. Each row answers on its own (a manager's own
  * record, a provider's account); the others go through, and the overview comes after.
  */
 export async function linkTeam(

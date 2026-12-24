@@ -45,6 +45,7 @@
     "card:first-pass-cost": "pnpm --filter @impera/api card:first-pass-cost",
     "ops:release-ai-account": "pnpm --filter @impera/api ops:release-ai-account",
     "ops:requeue-jobs": "pnpm --filter @impera/api ops:requeue-jobs",
+    "ops:reveal-export-shape": "pnpm --filter @impera/api ops:reveal-export-shape",
     "evals": "pnpm --filter @impera/evals run evals",
     "clean": "turbo run clean && rm -rf node_modules/.cache .turbo",
     "probe": "pnpm --filter @impera/evals run probe",
@@ -52,6 +53,7 @@
     "playground": "pnpm --filter @impera/api run playground",
     "comment-calibration": "pnpm --filter @impera/api run comment-calibration",
     "fan-sim": "pnpm --filter @impera/api run fan-sim",
+    "blind-pairs": "pnpm --filter @impera/api run blind-pairs",
     "judge-items": "pnpm --filter @impera/api run judge-items",
     "sandbox:world": "pnpm --filter @impera/api sandbox:world"
   },

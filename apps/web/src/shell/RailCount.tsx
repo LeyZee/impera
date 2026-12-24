@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
 import type { RailKind, Section } from './nav';
+import { unseenLabel, useUnseenNotifications } from './unseen-notifications';
 
 import { useReports } from '@/reports/api';
 import { awaitsDecision } from '@/reports/model';
@@ -32,6 +33,20 @@ function Count({ count, label }: { count: number; label: string }): JSX.Element 
   );
 }
 
+/**
+ * Something new to look at, without its number (« ok maquette », 23/12): the menu keeps one figure, the fans who wait;
+ * the screen itself says how many. The words stay for a screen reader and under the mouse.
+ */
+function News({ count, label }: { count: number; label: string }): JSX.Element | null {
+  if (count <= 0) return null;
+  return (
+    <>
+      <span className="nv-rail__alarm nv-dot" aria-hidden="true" title={label} />
+      <span className="sr-only">{`, ${label}`}</span>
+    </>
+  );
+}
+
 /** « À répondre » for the agency (écran des fans): its fans « Sans réponse », as its verdict and her tabs count them. */
 function AnswerCount(): JSX.Element | null {
   const waiting = useQuery(waitingQuery);
@@ -45,16 +60,21 @@ function SuiviCount(): JSX.Element | null {
   return <Count count={count} label={plural(count, 'conversation à traiter', 'conversations à traiter')} />;
 }
 
-function TeamCount(): JSX.Element | null {
-  const open = useReports(null);
+/** The reports the reader decides now; `enabled` false for a menu without Équipe. */
+export function useTeamCount(enabled = true): number {
+  const open = useReports(null, enabled);
   const now = useNow();
-  const count = (open.data?.reports ?? []).filter((one) => awaitsDecision(one, now)).length;
-  return <Count count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
+  return enabled ? (open.data?.reports ?? []).filter((one) => awaitsDecision(one, now)).length : 0;
+}
+
+function TeamCount(): JSX.Element | null {
+  const count = useTeamCount();
+  return <News count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
 }
 
 function PayCount(): JSX.Element | null {
   const count = useValidateCount();
-  return <Count count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
+  return <News count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
 }
 
 /**
@@ -77,12 +97,26 @@ function SettingsAlarm(): JSX.Element | null {
   );
 }
 
+/**
+ * Moi on a phone, the way to the notifications there: what came since the last visit (audit du 21/12). A computer has
+ * the bell for it, and shows nothing here (shell.css).
+ */
+function NewsCount(): JSX.Element {
+  const count = useUnseenNotifications();
+  return (
+    <span className="nv-rail__news">
+      <Count count={count} label={unseenLabel(count)} />
+    </span>
+  );
+}
+
 /** The sections that carry a count, each read only when its tab is drawn. */
 const COUNTS: Partial<Record<Section, () => JSX.Element | null>> = {
   '/suivi': SuiviCount,
   '/equipe': TeamCount,
   '/paie': PayCount,
   '/reglages': SettingsAlarm,
+  '/moi': NewsCount,
 };
 
 export function RailCount({

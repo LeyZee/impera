@@ -35,7 +35,13 @@ describe('creator alerts (ADR 0150)', () => {
   });
 
   it('shuts the steering alerts to the chatters, defaults included (ADR 0094 § 3)', () => {
-    expect(CHATTER_CLOSED_CREATOR_ALERTS).toEqual(['uncovered_account', 'shift_not_taken']);
+    expect(CHATTER_CLOSED_CREATOR_ALERTS).toEqual([
+      'uncovered_account',
+      'shift_not_taken',
+      'custom_order_unanswered',
+      'custom_order_held',
+      'custom_order_late',
+    ]);
     expect(CREATOR_ALERT_FAMILY.uncovered_account).toBe('steering');
     expect(CREATOR_ALERT_FAMILY.shift_not_taken).toBe('steering');
     for (const code of CHATTER_CLOSED_CREATOR_ALERTS) {
@@ -46,7 +52,16 @@ describe('creator alerts (ADR 0150)', () => {
       }
       expect(acceptsRouting(code, { owner: 'muted', manager: 'off', chatter_on_shift: 'off' })).toBe(true);
     }
-    expect(CREATOR_ALERT_CODES.filter(isClosedToChatters)).toEqual(['uncovered_account', 'shift_not_taken']);
+    expect(CREATOR_ALERT_CODES.filter(isClosedToChatters)).toEqual(
+      expect.arrayContaining([
+        'uncovered_account',
+        'shift_not_taken',
+        'custom_order_unanswered',
+        'custom_order_held',
+        'custom_order_late',
+      ]),
+    );
+    expect(CREATOR_ALERT_CODES.filter(isClosedToChatters)).toHaveLength(5);
   });
 
   it('lets any other alert be muted or switched off for any role', () => {

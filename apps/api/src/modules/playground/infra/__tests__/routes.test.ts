@@ -585,10 +585,12 @@ describe('/v1/playground', () => {
     const writing = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     expect(writing.reading).toMatchObject({ intent: BRIEF.intent, action: BRIEF.action });
     expect(writing.pending).toBeNull();
+    expect(writing.isWriting).toBe(true);
     release();
     expect((await first).statusCode).toBe(200);
     const answered = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     expect(answered.reading).toBeUndefined();
+    expect(answered.isWriting).toBeUndefined();
   });
 
   it('answers « Payer (fictif) » and « Refuser » only while a paid step of a trial script waits (ADR 0103 § 16)', async () => {
@@ -643,7 +645,7 @@ describe('POST /v1/alerts/test (P4-01)', () => {
     expect(response.statusCode).toBe(200);
     const result = AlertTestResultSchema.parse(response.json());
     expect(result).toMatchObject({ keywords: ['vidéo perso'], phraseMatched: null });
-    expect(result.reason).toContain('Modèles IA');
+    expect(result.reason).toContain('Modèles et budget');
   });
 
   it('refuses an alert with neither phrase nor word', async () => {

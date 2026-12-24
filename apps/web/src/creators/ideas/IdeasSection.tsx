@@ -33,6 +33,7 @@ import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { ReelBrief } from '@/screens/agenda/ReelBrief';
 import { CATEGORY_EMOJIS } from '@/screens/content/model';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
@@ -43,7 +44,7 @@ import { Failure } from '@/shell/states';
  * (Charles, 11/11; recette L08-B02). Back to the promise when the job runs.
  */
 export const IDEAS_NOT_MADE_YET =
-  'La production automatique des idées n’est pas encore en service : aucune idée n’arrive ici pour l’instant. Les posts et reels Instagram ajoutés par « Coller un lien » sont gardés comme tendances, pour les idées à venir.';
+  'Les idées automatiques ne sont pas encore en service. Les liens que tu colles sont gardés pour elles.';
 
 /**
  * Créatrices › Idées du jour (VEI-02, ADR 0060 § 5), the owner's and an active manager's: the morning's ideas for her,
@@ -110,8 +111,8 @@ export function IdeasSection({
           <div className="ps-head__who">
             <p className="ps-title">Ses idées du jour</p>
             <p className="ps-muted">
-              Les idées de contenu pour {creatorName}, tirées de ses tendances. Rien ne part chez elle sans ta
-              validation : validée, une idée devient une suggestion de tournage dans son agenda.
+              Rien ne part chez {creatorName} sans ta validation : validée, une idée devient une suggestion
+              dans son agenda.
             </p>
           </div>
           <button
@@ -134,7 +135,7 @@ export function IdeasSection({
               setDay(addDays(day, -1));
             }}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <span className="aa-week__label iv-day nv-num" aria-live="polite">
             {day === today ? 'Aujourd’hui · ' : ''}
@@ -149,7 +150,7 @@ export function IdeasSection({
               setDay(addDays(day, 1));
             }}
           >
-            ›
+            <Icon name="next" />
           </button>
           {day === today ? null : (
             <button
@@ -614,8 +615,7 @@ function PasteLink({
           Coller un lien
         </p>
         <p className="ps-muted">
-          Un post ou un reel vu sur Instagram, pour les tendances de {creatorName}. Impera garde son adresse
-          et ta ligne, jamais le média, et n’ouvre jamais le lien.
+          Impera garde l’adresse et ta ligne, jamais le média, et n’ouvre jamais le lien.
         </p>
       </div>
       <Field id={`${id}-u`} label="Lien du post" problem={shown('url')}>

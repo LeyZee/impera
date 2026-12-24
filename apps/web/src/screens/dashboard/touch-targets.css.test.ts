@@ -43,12 +43,6 @@ const AREAS = [
     seen: 36,
     what: 'a channel slot’s ×',
   },
-  {
-    file: '../../creators/overview/list.css',
-    selector: '.cl-card__step',
-    seen: 24,
-    what: 'a step to set up',
-  },
 ] as const;
 
 describe('touch targets of the Dashboard and the creators (ADM-22)', () => {

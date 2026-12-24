@@ -78,27 +78,27 @@ describe('the Dashboard and Suivi before any creator, as each role opens them', 
   it('asks the owner for his first creator, on the Dashboard and in Suivi', async () => {
     renderApp(owner, '/');
     expect(await screen.findByText(/première créatrice/u)).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Aller à Créatrices' }).getAttribute('href')).toBe('/creatrices');
+    expect(screen.getByRole('link', { name: 'Ajouter une créatrice' }).getAttribute('href')).toBe(
+      '/creatrices',
+    );
     cleanup();
     renderApp(owner, '/suivi');
-    expect(await screen.findByText('Aucune créatrice pour l’instant')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Aller à Créatrices' })).toBeDefined();
+    expect(await screen.findByText('Aucune créatrice pour l’instant.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Ajouter une créatrice' })).toBeDefined();
   });
 
   it('never asks a manager to add one: none is entrusted to him yet', async () => {
     for (const user of [manager]) {
       renderApp(user, '/');
       expect(await screen.findByText(/ne t’est confiée/u), user.team?.role ?? user.role).toBeDefined();
-      expect(
-        screen.getByText('C’est le propriétaire de l’agence qui te les confie. Elles apparaîtront ici.'),
-      ).toBeDefined();
+      expect(screen.getByText('Le propriétaire de l’agence te les confie.')).toBeDefined();
       expect(screen.queryByText(/première créatrice/u)).toBeNull();
-      expect(screen.queryByRole('link', { name: 'Aller à Créatrices' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Ajouter une créatrice' })).toBeNull();
       cleanup();
       renderApp(user, '/suivi');
-      expect(await screen.findByText('Rien pour toi pour l’instant')).toBeDefined();
+      expect(await screen.findByText('Rien pour toi pour l’instant.')).toBeDefined();
       expect(screen.queryByText(/première créatrice/u)).toBeNull();
-      expect(screen.queryByRole('link', { name: 'Aller à Créatrices' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Ajouter une créatrice' })).toBeNull();
       cleanup();
     }
   });

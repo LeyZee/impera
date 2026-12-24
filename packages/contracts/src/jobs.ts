@@ -84,9 +84,11 @@ export const JOB_NAMES = [
   'notifications.creator_notices',
   'creator_tasks.remind',
   'custom_orders.deposit',
+  'custom_orders.unanswered',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'weekly_review.compute',
+  'morning_brief.announce',
   'scheduling.make_shifts',
   'scheduling.lapse_swaps',
   'scheduling.check_agency_shares',
@@ -188,9 +190,11 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
   'creator_tasks.remind': 'Rappels de l’agenda',
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
+  'custom_orders.unanswered': 'Commandes de fans sans réponse de la créatrice',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'weekly_review.compute': 'Bilan de la semaine du propriétaire',
+  'morning_brief.announce': 'Point du matin du propriétaire',
   'scheduling.make_shifts': 'Création des shifts réguliers',
   'scheduling.lapse_swaps': 'Échanges de shift expirés',
   'scheduling.check_agency_shares': 'Contrôle des pourcentages de l’agence',
@@ -471,6 +475,11 @@ export const JOB_PAYLOADS = {
    * said yes to asks moves it to « Acompte reçu »; a refund of a tip taken so is told to the agency. Amounts stay in
    * the job, never in a log nor the audit.
    */
+  /**
+   * Every five minutes (audit des workflows du 06/12, point 1): each fan's order still waiting for her answer past her
+   * « Temps pour répondre » is told to the agency once (`custom_order_unanswered`). Nothing while no delay is typed.
+   */
+  'custom_orders.unanswered': z.object({}),
   'custom_orders.deposit': z.object({
     creatorId: CreatorIdSchema,
     platformAccountId: PlatformAccountIdSchema,
@@ -506,6 +515,11 @@ export const JOB_PAYLOADS = {
    * and frozen. Replayable: one snapshot per week, a snapshot already there is kept.
    */
   'weekly_review.compute': z.object({}),
+  /**
+   * « Ton point du matin est prêt » (ADR 0202 § 1): each hour, to each owner who turned it on and whose hour has come.
+   * Replayable: once per account and morning.
+   */
+  'morning_brief.announce': z.object({}),
   'scheduling.make_shifts': z.object({}),
   'scheduling.lapse_swaps': z.object({}),
   /**
@@ -887,12 +901,16 @@ export const JOB_MAX_ATTEMPTS = {
   'creator_tasks.remind': 3,
   // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.
   'custom_orders.deposit': 5,
+  // Each five minutes: the next run is the retry, and an order is told once (unique index on its event).
+  'custom_orders.unanswered': 1,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
   'creator_week.plan': 1,
   // Each hour: the next run is the retry, and a week is frozen once.
   'weekly_review.compute': 1,
+  // Each hour: the next run is the retry, and an account is told once a morning.
+  'morning_brief.announce': 1,
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.
@@ -1070,5 +1088,6 @@ export const TenantJobSchema = z.enum([
   'telegram_channel',
   'creator_decisions',
   'ask_scripts',
+  'releases',
 ]);
 export type TenantJob = z.infer<typeof TenantJobSchema>;

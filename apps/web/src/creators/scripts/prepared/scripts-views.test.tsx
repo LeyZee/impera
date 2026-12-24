@@ -97,8 +97,10 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
       }),
     });
     show();
-    expect(await screen.findByText('Pas encore de script')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: '＋ Nouveau script' }));
+    expect(await screen.findByText('Pas encore de script.')).toBeDefined();
+    // One way to begin, never two (avis d'agence, 21/12).
+    expect(screen.queryByRole('button', { name: '＋ Nouveau script' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Écrire le premier' }));
     fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Matin inventé' } });
     // Played the day and the night alike: chosen by hand, never read from its media (Charles, 20/11).
     fireEvent.click(screen.getByRole('radio', { name: 'jour et nuit' }));
@@ -379,7 +381,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(CONTENT.name);
     });
-    expect(await screen.findByRole('button', { name: '✓ Copié' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Copié' })).toBeDefined();
   });
 });
 

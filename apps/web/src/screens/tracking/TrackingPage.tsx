@@ -23,6 +23,7 @@ import {
   LIST_ORDER_LABELS,
   LIST_ORDERS,
   MODE_MEANINGS,
+  NOBODY_ANSWERS,
   mergeConversations,
   onlyConversations,
   orderLines,
@@ -46,17 +47,28 @@ import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queu
 import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
-import { dashboardSearch } from '@/screens/dashboard/logic';
 import { useToTalk } from '@/screens/today/to-talk/api';
-import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
+import { Avatar } from '@/shell/Avatar';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure } from '@/shell/states';
+import { useBesideList } from '@/shell/useBesideList';
 
 const REFRESH_MS = 30_000;
 
 /** The lines of « À traiter » shown before « Voir les N autres ». */
 const QUEUE_SHOWN = 3;
+
+/** The lines of « Toutes » shown before « Voir les N autres ». */
+const LIST_SHOWN = 14;
+
+/** What « À répondre » already says, fan by fan: never said a second time above « Toutes ». */
+const SAID_BY_ANSWER: ReadonlySet<CreatorTodo['kind']> = new Set([
+  'awaiting_approval',
+  'unanswered',
+  'persona_inactive',
+]);
 
 /** Arrow keys of a radio group and the way they move. */
 const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -80,7 +92,14 @@ export function TrackingPage({
   nav,
   section = AGENCY_SUIVI,
   only = null,
+  agency = false,
 }: {
+  /**
+   * « Toutes », for the owner and an active manager (« ok maquette », 23/12): who waits is « À répondre », so the queue
+   * keeps only what that screen does not say, the list is one, in the order chosen, and on a computer its first line is
+   * open already.
+   */
+  agency?: boolean;
   /** The creator the menu's selector is set on, or null for all of them (« Toutes », and every account without it). */
   only?: string | null;
   /** The conversation open in the reader (`/suivi?conversation=<id>`), or null for the list alone. */
@@ -148,6 +167,8 @@ export function TrackingPage({
   const now = useNow();
   const [order, setOrder] = useState<ListOrder>(readListOrder);
   const [search, setSearch] = useState('');
+  const [allLines, setAllLines] = useState(false);
+  const beside = useBesideList();
   const [allTodos, setAllTodos] = useState(false);
   /** The group of « À traiter » the list is narrowed to (recette 27/11, G14, PRO-10), by its key. */
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
@@ -167,7 +188,7 @@ export function TrackingPage({
     })),
   );
   const hasMore = queries.some((q) => q.data?.hasMore === true);
-  // The order only offers itself once a fan has a desire score: before that, « Chauds d'abord » would sort nothing.
+  // The order only offers itself once a fan has a desire score: before that, « Les plus chauds » would sort nothing.
   const canOrder = lines.some((l) => l.conversation.desire !== null);
   const shown = searchLines(orderLines(lines, canOrder ? order : 'recent'), search);
   const isSearching = search.trim() !== '';
@@ -188,7 +209,9 @@ export function TrackingPage({
     if (queue.isError) void queue.refetch();
   };
   // Each line of the queue carries its creator: its conversation opens with her id.
-  const todos = (queue.data?.items ?? []).filter((todo) => !narrowed || todo.creatorId === only);
+  const todos = (queue.data?.items ?? []).filter(
+    (todo) => (!narrowed || todo.creatorId === only) && !(agency && SAID_BY_ANSWER.has(todo.kind)),
+  );
   // « Nothing for you » only once the queue answered: a queue in error or on its way may hide an urgency (relecture #538).
   const isQueueEmpty = queue.isSuccess && todos.length === 0;
   // The gravest first (the server's order): three lines keep the search and the list above the fold; the one open stays.
@@ -219,13 +242,23 @@ export function TrackingPage({
         );
   // No model answers (recette 27/11, A9): said once above everything, at her clock when her creators share one.
   const aiOutage = queue.data?.aiOutage ?? null;
+  // Beside the list, its first line is open already: never an empty pane to fill by hand.
+  const shownId = selected ?? (agency && beside ? (narrowedLines[0]?.conversation.id ?? null) : null);
   const open =
-    selected === null
+    shownId === null
       ? null
-      : (lines.find((l) => l.conversation.id === selected)?.creatorId ??
+      : (lines.find((l) => l.conversation.id === shownId)?.creatorId ??
         creators.find((c) => c.id === selectedCreator)?.id ??
-        todos.find((t) => t.conversationId === selected)?.creatorId ??
+        todos.find((t) => t.conversationId === shownId)?.creatorId ??
         null);
+  // Folded, the one open stays in sight; one more is shown rather than hidden alone.
+  const foldsLines =
+    agency &&
+    !allLines &&
+    !isSearching &&
+    narrowedLines.length > LIST_SHOWN + 1 &&
+    narrowedLines.findIndex((l) => l.conversation.id === shownId) < LIST_SHOWN;
+  const flatLines = foldsLines ? narrowedLines.slice(0, LIST_SHOWN) : narrowedLines;
 
   const oneName = creators.length === 1 ? creators[0]?.displayName : undefined;
   return (
@@ -238,7 +271,11 @@ export function TrackingPage({
         // Only what the mode means: the panels say the rest themselves (D-03).
         // Off shift or away, he decides nothing: what the mode asks of him is not his to read (EQ-13).
         // During an outage no draft comes: the mode's promise would be false, and the banner below says it (A9).
-        lead={offShift !== undefined || aiOutage !== null || mode === null ? undefined : MODE_MEANINGS[mode]}
+        lead={
+          agency || offShift !== undefined || aiOutage !== null || mode === null
+            ? undefined
+            : MODE_MEANINGS[mode]
+        }
         tabs={nav}
       />
       {offShift?.(lines.length > 0)}
@@ -281,13 +318,9 @@ export function TrackingPage({
           </div>
         </Panel>
       ) : creators.length === 0 && canAddCreator ? (
-        <Notice
-          art={<CrownArt />}
-          title="Aucune créatrice pour l’instant"
-          text="Ajoute ta première créatrice : ses conversations arriveront ici dès que sa session Reveal sera reliée."
-        >
+        <Notice icon={<Icon name="fans" size={20} />} title="Aucune créatrice pour l’instant.">
           <Link to="/creatrices" className="nv-btn nv-btn--soft nv-btn--sm">
-            Aller à Créatrices
+            Ajouter une créatrice
           </Link>
         </Notice>
       ) : // Off shift with nothing listed: the banner above says it all, never « no conversation yet ».
@@ -301,8 +334,8 @@ export function TrackingPage({
         </>
       ) : creators.length === 0 && isQueueEmpty ? (
         <Notice
-          art={<ChatArt />}
-          title="Rien pour toi pour l’instant"
+          icon={<Icon name="message" size={20} />}
+          title="Rien pour toi pour l’instant."
           text="Les conversations des créatrices qui te sont confiées arrivent ici."
         />
       ) : (
@@ -311,14 +344,14 @@ export function TrackingPage({
             {noticeOf(notice)}
             {/* An unread queue is never silent: an urgency may be missing from it. */}
             {queue.isError ? (
-              <Panel className="tr-panel" eyebrow="À traiter">
+              <Panel className="tr-panel" title="À traiter">
                 <Failure inline className="tr-queue-error" onRetry={retry}>
                   Une urgence peut manquer ici : réessaie dans un instant.
                 </Failure>
               </Panel>
             ) : null}
             {todos.length === 0 ? null : (
-              <Panel className="tr-panel" eyebrow="À traiter">
+              <Panel className="tr-panel" title="À traiter">
                 <ul className="nv-list tr-list" aria-label="À traiter">
                   {shownTodos.map((entry) =>
                     entry.kind === 'one' ? (
@@ -365,23 +398,11 @@ export function TrackingPage({
             )}
             {lines.length === 0 ? (
               <Notice
-                title="Aucune conversation pour l’instant"
-                text="Elles apparaissent ici dès que le premier fan écrit sur Reveal."
+                title="Aucune conversation pour l’instant."
+                text="La première apparaît ici dès qu’un fan écrit sur Reveal."
               />
             ) : (
-              <Panel
-                className="tr-panel"
-                eyebrow={todos.length === 0 ? undefined : 'Toutes les conversations'}
-              >
-                {canOrder ? (
-                  <OrderControl
-                    order={order}
-                    onChange={(next) => {
-                      setOrder(next);
-                      storeListOrder(next);
-                    }}
-                  />
-                ) : null}
+              <Panel className="tr-panel" title={todos.length === 0 ? undefined : 'Toutes les conversations'}>
                 <label className="tr-search">
                   <span className="sr-only">Chercher un fan par son pseudo</span>
                   <input
@@ -394,58 +415,99 @@ export function TrackingPage({
                     }}
                   />
                 </label>
+                {canOrder ? (
+                  <OrderControl
+                    order={order}
+                    onChange={(next) => {
+                      setOrder(next);
+                      storeListOrder(next);
+                    }}
+                  />
+                ) : null}
                 <div className="nv-scroll">
                   {isSearching && narrowedLines.length === 0 ? (
                     <p className="tr-more">Aucun fan ne porte ce pseudo dans la liste.</p>
                   ) : null}
-                  {/* Grouped by who acts (CHAT-22): the state is said by the group, not on every line. */}
-                  <div role="group" aria-label="Conversations" className="tr-groups">
-                    {groupByHand(narrowedLines, selfScope, canDecide).map((group) => {
-                      // In « À toi », a state all its lines share is said once, by the title (PIL-10).
-                      const shared =
-                        group.hand === 'yours'
-                          ? sharedLabel(
-                              group.lines.map(
-                                (line) =>
-                                  rowSituation(line.conversation, selfScope, isStopped(line.creatorId)).label,
-                              ),
-                            )
-                          : null;
-                      return (
-                        <section key={group.hand} className="tr-group" aria-label={HAND_TITLES[group.hand]}>
-                          <h3 className="nv-eyebrow tr-group__title">
-                            {HAND_TITLES[group.hand]}
-                            {group.hand === 'yours' ? (
-                              <span className="tr-group__count">{group.lines.length}</span>
-                            ) : null}
-                            {shared === null ? null : <span>{lowerFirst(shared)}</span>}
-                          </h3>
-                          <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
-                            {nowFirst(group.lines, nowConversation).map(
-                              ({ conversation, creatorId, creatorName }) => (
-                                <Row
-                                  key={conversation.id}
-                                  conversation={conversation}
-                                  hand={group.hand}
-                                  saidByGroup={shared !== null}
-                                  selfScope={selfScope}
-                                  creatorName={showsCreator ? creatorName : undefined}
-                                  isNow={conversation.id === nowConversation}
-                                  stopped={isStopped(creatorId)}
-                                  now={now}
-                                  isOpen={conversation.id === selected}
-                                  onOpen={() => {
-                                    setNotice(null);
-                                    onSelect(conversation.id);
-                                  }}
-                                />
-                              ),
-                            )}
-                          </ul>
-                        </section>
-                      );
-                    })}
-                  </div>
+                  {agency ? (
+                    <ul className="nv-list tr-list" aria-label="Conversations">
+                      {flatLines.map(({ conversation, creatorId, creatorName }) => (
+                        <AgencyRow
+                          key={conversation.id}
+                          conversation={conversation}
+                          creatorName={creatorName}
+                          tint={creators.find((creator) => creator.id === creatorId)?.tint ?? null}
+                          stopped={isStopped(creatorId)}
+                          now={now}
+                          isOpen={conversation.id === shownId}
+                          onOpen={() => {
+                            onSelect(conversation.id);
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    // Grouped by who acts (CHAT-22): the state is said by the group, not on every line.
+                    <div role="group" aria-label="Conversations" className="tr-groups">
+                      {groupByHand(narrowedLines, selfScope, canDecide).map((group) => {
+                        // In « À toi », a state all its lines share is said once, by the title (PIL-10).
+                        const shared =
+                          group.hand === 'yours'
+                            ? sharedLabel(
+                                group.lines.map(
+                                  (line) =>
+                                    rowSituation(line.conversation, selfScope, isStopped(line.creatorId))
+                                      .label,
+                                ),
+                              )
+                            : null;
+                        return (
+                          <section key={group.hand} className="tr-group" aria-label={HAND_TITLES[group.hand]}>
+                            <h3 className="nv-eyebrow tr-group__title">
+                              {HAND_TITLES[group.hand]}
+                              {group.hand === 'yours' ? (
+                                <span className="tr-group__count">{group.lines.length}</span>
+                              ) : null}
+                              {shared === null ? null : <span>{lowerFirst(shared)}</span>}
+                            </h3>
+                            <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
+                              {nowFirst(group.lines, nowConversation).map(
+                                ({ conversation, creatorId, creatorName }) => (
+                                  <Row
+                                    key={conversation.id}
+                                    conversation={conversation}
+                                    hand={group.hand}
+                                    saidByGroup={shared !== null}
+                                    selfScope={selfScope}
+                                    creatorName={showsCreator ? creatorName : undefined}
+                                    isNow={conversation.id === nowConversation}
+                                    stopped={isStopped(creatorId)}
+                                    now={now}
+                                    isOpen={conversation.id === selected}
+                                    onOpen={() => {
+                                      setNotice(null);
+                                      onSelect(conversation.id);
+                                    }}
+                                  />
+                                ),
+                              )}
+                            </ul>
+                          </section>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {foldsLines ? (
+                    <button
+                      type="button"
+                      className="tr-fold"
+                      onClick={() => {
+                        setAllLines(true);
+                      }}
+                    >
+                      {`Voir les ${String(narrowedLines.length - flatLines.length)} autres`}
+                      <Icon name="expand" />
+                    </button>
+                  ) : null}
                   {hasMore ? (
                     <p className="tr-more">
                       {isSearching
@@ -459,11 +521,9 @@ export function TrackingPage({
               </Panel>
             )}
           </div>
-          {selected === null ? (
+          {shownId === null ? (
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
-              <Empty art={<ChatArt />} title="Choisis une conversation à gauche.">
-                Elle s’ouvre ici, avec son brouillon s’il y en a un.
-              </Empty>
+              <Empty icon={<Icon name="message" size={20} />} title="Choisis une conversation à gauche." />
             </section>
           ) : open === null ? (
             <section className="nv-plate tr-reader" aria-label="Conversation">
@@ -471,9 +531,9 @@ export function TrackingPage({
             </section>
           ) : (
             <Reader
-              key={selected}
+              key={shownId}
               creatorId={open}
-              conversationId={selected}
+              conversationId={shownId}
               alertAt={open === selectedCreator ? alertAt : null}
               canDecide={canDecide}
               selfScope={selfScope}
@@ -510,7 +570,7 @@ export function TrackingPage({
 }
 
 /**
- * « Récents · Chauds d'abord » above the list (P3-12): a choice of the reader, remembered on the device, never the
+ * « Récents · Les plus chauds » above the list (P3-12): a choice of the reader, remembered on the device, never the
  * default. « À traiter » stays above it whatever the order.
  */
 function OrderControl({
@@ -751,7 +811,7 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
  * when he wrote under it. The state shows only where it tells something: in « À toi », why a person must act; elsewhere
  * the group's title says it, but for a pause and another person's hand (CHAT-22, EQ-13).
  */
-/** Where a line stands: a draft held by her emergency stop never says « À valider » (CHAT-07). */
+/** Where a line stands: a draft held by her emergency stop never says « Réponse prête » (CHAT-07). */
 function rowSituation(conversation: ConversationSummary, selfScope: boolean, stopped: boolean): Situation {
   return stopped && conversation.state === 'awaiting_approval'
     ? STOP_SITUATION
@@ -794,7 +854,7 @@ function Row({
   selfScope: boolean;
   /** Shown beside his pseudo when the account sees several creators, never cut. */
   creatorName: string | undefined;
-  /** Her emergency stop is on: a draft waits for it to be lifted, so the line never says « À valider » (CHAT-07). */
+  /** Her emergency stop is on: a draft waits for it to be lifted, so the line never says « Réponse prête » (CHAT-07). */
   stopped: boolean;
   now: Date;
   isOpen: boolean;
@@ -868,6 +928,61 @@ function Row({
   );
 }
 
+/** A line of « Toutes »: his pseudo, whose fan he is and his desire, since when he waits and who has to act. */
+function AgencyRow({
+  conversation,
+  creatorName,
+  tint,
+  stopped,
+  now,
+  isOpen,
+  onOpen,
+}: {
+  conversation: ConversationSummary;
+  creatorName: string;
+  tint: number | null;
+  stopped: boolean;
+  now: Date;
+  isOpen: boolean;
+  onOpen: () => void;
+}): JSX.Element {
+  const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
+  const { band } = subline(conversation, now);
+  const situation = rowSituation(conversation, false, stopped);
+  const nobody = situation.label === NOBODY_ANSWERS || situation.label === 'Sans réponse';
+  return (
+    <li>
+      <button
+        type="button"
+        className="nv-convo tr-row tr-row--open"
+        aria-current={isOpen ? 'true' : undefined}
+        onClick={onOpen}
+      >
+        <Avatar kind="creator" name={creatorName} tint={tint} size={32} />
+        <span className="nv-convo__main">
+          <span className="nv-convo__name tr-line__name">{name}</span>
+          <span className="nv-convo__preview">
+            {`chez ${creatorName}`}
+            {band === null ? null : `, ${band}`}
+          </span>
+        </span>
+        <span className="nv-convo__side tr-line__side">
+          <b className={nobody ? 'nv-num tr-line__when tr-line__when--bad' : 'nv-num tr-line__when'}>
+            {conversation.lastInboundAt === null
+              ? 'Pas encore écrit'
+              : duration(
+                  Math.max(0, Math.floor((now.getTime() - Date.parse(conversation.lastInboundAt)) / 60_000)),
+                )}
+          </b>
+          {situation.hand === 'quiet' ? null : (
+            <span className="tr-line__says">{nobody ? 'sans réponse' : lowerFirst(situation.label)}</span>
+          )}
+        </span>
+      </button>
+    </li>
+  );
+}
+
 /**
  * What a chatter is told once above his list: the hand he gave back went through (CHAT-08), or the conversation he read
  * closed to him (EQ-13). A non-breaking space keeps « : » on its word's line.
@@ -884,19 +999,23 @@ function noticeOf(text: string | null): JSX.Element | null {
 function Notice({
   title,
   text,
-  art,
+  icon,
   children,
 }: {
   title: string;
-  text: string;
-  /** The picture of the subject, when the whole screen is empty. */
-  art?: JSX.Element;
+  /** What brings it; left out when there is a gesture. */
+  text?: string;
+  /** The icon of the subject, from the dictionary (Nuit pro: no picture). */
+  icon?: JSX.Element;
   children?: JSX.Element;
 }): JSX.Element {
   return (
-    <Empty plate title={title} action={children} {...(art === undefined ? {} : { art })}>
-      {text}
-    </Empty>
+    <Empty
+      plate
+      title={title}
+      {...(icon === undefined ? {} : { icon })}
+      {...(children === undefined ? { children: text } : { action: children })}
+    />
   );
 }
 
@@ -931,7 +1050,7 @@ function StopBanner({
   stoppedNames: readonly string[];
   names: readonly string[];
   liftsStop: boolean;
-  /** The one creator stopped: the link opens her Dashboard, where her stop is lifted. */
+  /** The one creator stopped: the link opens her page, where her stop is lifted. */
   creatorId: string | undefined;
 }): JSX.Element {
   const whom = names.length === 0 ? '' : ` pour ${names.join(', ')}`;
@@ -949,12 +1068,21 @@ function StopBanner({
           </strong>{' '}
           {liftsStop ? (
             <>
-              {general
-                ? 'Rien ne part tant qu’il n’est pas levé sur le'
-                : 'Rien ne part tant qu’elle n’est pas rallumée sur le'}{' '}
-              <Link to="/" search={dashboardSearch('day', creatorId)} className="tr-stop__link">
-                Dashboard
-              </Link>
+              {general || creatorId === undefined ? (
+                <>
+                  Rien ne part tant qu’{general ? 'il n’est pas levé' : 'elle n’est pas rallumée'} sur le{' '}
+                  <Link to="/" className="tr-stop__link">
+                    Dashboard
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Rien ne part tant qu’elle n’est pas rallumée depuis{' '}
+                  <Link to="/" search={{ creatrice: creatorId }} className="tr-stop__link">
+                    sa page
+                  </Link>
+                </>
+              )}
               .
             </>
           ) : (

@@ -200,13 +200,15 @@ const GUIDES: ReadonlySet<string> = new Set([
 
 /**
  * The tab lit for an address of no section: Moi for those pages, when the rail holds it; Réglages for a guide on a rail
- * without Moi that holds Réglages (the owner's); none otherwise. Lit only: the route guard and the stage keep
+ * without Moi that holds Réglages (the owner's); the tab a page is entered from; none otherwise. Lit only: the route guard and the stage keep
  * `sectionOf`.
  */
 export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   const path = pathname.replace(/\/+$/u, '');
   if (OFF_RAIL_OF_MOI.has(path) && canOpen(rail, '/moi')) return '/moi';
   if (GUIDES.has(path) && !canOpen(rail, '/moi') && canOpen(rail, '/reglages')) return '/reglages';
+  // Her fans' orders are entered from Semaine, and say so above their title: Semaine stays lit (recette du 23/12).
+  if (path === '/agenda/commandes' && canOpen(rail, '/semaine')) return '/semaine';
   // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
   if (path === WEEKLY_REVIEW_PATH) return '/';
   return null;
@@ -215,6 +217,11 @@ export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
 /** What a section is called, in the rail and in the tab's title. */
 export function sectionLabel(section: Section): string {
   return CRM_SECTION_LABELS[section];
+}
+
+/** « au Dashboard », « à Aujourd’hui »: where a way back leads, in a sentence. */
+export function toSection(section: Section): string {
+  return section === '/' ? `au ${sectionLabel(section)}` : `à ${sectionLabel(section)}`;
 }
 
 /** What a section is called on this rail: its own label (Suivi is « À répondre » for the agency), else its name. */

@@ -1,9 +1,7 @@
 import type {
   AgencyPeriod,
-  FanHolder,
   FanListFilter,
   FanListItem,
-  FanListPage,
   FanListSort,
   FanListState,
   FanPaid,
@@ -23,17 +21,6 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
   };
   return labels[filter];
 }
-
-/** « Sans réponse » and « Sans Lyah » first, after « Tous »: the two counts the verdict reads (écran des fans, 27/11). */
-export const FILTERS: readonly FanListFilter[] = [
-  'all',
-  'unanswered',
-  'no_ai',
-  'big_payers',
-  'payers',
-  'never_paid',
-  'lapsed',
-];
 
 /** One sentence when a filter keeps nobody, said as a fact. */
 export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
@@ -59,13 +46,13 @@ export const PERIOD_LABELS: Readonly<Partial<Record<AgencyPeriod, string>>> = {
   quarter: '90\u00a0jours',
 };
 
-/** His states with Suivi's words, the urgent in red, the warnings in amber (ADR 0124 § 1). */
+/** His states with Suivi's words, the urgent in red, the warnings in amber (ADR 0124 § 1); care in the blue it has there. */
 export const STATE_WORDS: Readonly<
-  Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' }>
+  Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
-  care: { label: 'Mode soin', tone: 'warn' },
+  care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
 
@@ -75,19 +62,9 @@ export function shownStates(states: readonly FanListState[]): {
   more: number;
 } {
   const ordered = [...states].sort(
-    (a, b) => Number(STATE_WORDS[a].tone === 'warn') - Number(STATE_WORDS[b].tone === 'warn'),
+    (a, b) => Number(STATE_WORDS[a].tone !== 'bad') - Number(STATE_WORDS[b].tone !== 'bad'),
   );
   return { shown: ordered.slice(0, 2), more: Math.max(0, ordered.length - 2) };
-}
-
-export function holderLine(item: Pick<FanListItem, 'holder' | 'holderName'>): string {
-  const words: Readonly<Record<FanHolder, string>> = {
-    agent: 'Lyah',
-    copilot: 'Copilote',
-    human: item.holderName ?? 'Un humain',
-    none: '—',
-  };
-  return words[item.holder];
 }
 
 const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -180,14 +157,20 @@ const AMOUNT: Readonly<Record<FanPurchase['currency'], Intl.NumberFormat>> = {
 };
 
 /** « 25 € · il y a 2 j », « — » when he never bought. */
-export function purchaseLine(purchase: FanPurchase | null, now: Date): string {
+function purchaseLine(purchase: FanPurchase | null, now: Date): string {
   if (purchase === null) return '—';
   return `${AMOUNT[purchase.currency].format(purchase.amountMinor / 100)} · ${shortWhen(purchase.at, now)}`;
 }
 
-/** « 1 sur 2 » (bought on played), « — » when none was played. */
-export function scriptsLine(scripts: FanListItem['scripts']): string {
-  return scripts.played === 0 ? '—' : `${String(scripts.bought)} sur ${String(scripts.played)}`;
+/** Under his name: his last purchase and how many of the scripts played he bought. */
+export function boughtWords(item: Pick<FanListItem, 'lastPurchase' | 'scripts'>, now: Date): string {
+  const { played, bought } = item.scripts;
+  const last =
+    item.lastPurchase === null
+      ? 'N’a encore rien acheté'
+      : `Dernier achat : ${purchaseLine(item.lastPurchase, now)}`;
+  if (played === 0) return last;
+  return `${last}, ${String(bought)} ${bought > 1 ? 'scripts achetés' : 'script acheté'} sur ${String(played)}`;
 }
 
 /**
@@ -212,38 +195,47 @@ export function lockWhy(item: Pick<FanListItem, 'states'>): string {
 }
 
 /**
- * The verdict, one sentence above the list (écran des fans, 27/11): red when someone waits and nobody will answer him,
- * amber when someone waits, green otherwise. The counts are the server's, for all her fans.
+ * « À répondre » in the order one acts (audit des dashboards, 21/12): those who wait and whom nobody answers, then
+ * those Lyah or a human is on, then the others; inside each, the server's order, who waits longest first.
  */
-/** The sentence above a list of fans: its colour, then what it says. */
-export interface Verdict {
-  readonly tone: 'bad' | 'warn' | 'good';
-  readonly text: string;
-  readonly sub: string | null;
+export function byUrgency<T extends FanListItem>(items: readonly T[], now: Date): T[] {
+  const rank = (item: T): number =>
+    item.waitingSince === null ? 2 : waitOf(item, now).tone === 'bad' ? 0 : 1;
+  return items
+    .map((item) => ({ item, rank: rank(item) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ item }) => item);
 }
 
-export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date): Verdict {
-  const { unanswered, noAi } = page.counts;
-  const noAiLine =
-    noAi === 0 ? null : noAi === 1 ? '1 fan est sans Lyah.' : `${String(noAi)} fans sont sans Lyah.`;
-  if (unanswered === 0) return { tone: 'good', text: 'Personne n’attend de réponse.', sub: noAiLine };
-  const waiting = page.items.filter((item) => item.waitingSince !== null);
-  const forgotten = waiting.filter((item) => waitOf(item, now).tone === 'bad');
-  const first = forgotten[0] ?? waiting[0];
-  const text =
-    unanswered === 1 && first !== undefined && first.waitingSince !== null
-      ? `${first.displayName} attend depuis ${since(first.waitingSince, now)}.`
-      : // « sans réponse », never « attendent »: the Dashboard's « N fans t'attendent » counts those a person must
-        // answer, a word for each count (recette L02-20).
-        `${String(unanswered)} fans sans réponse.`;
-  const alone = forgotten[0];
-  const sub =
-    alone === undefined
-      ? noAiLine
-      : forgotten.length > 1
-        ? `${String(forgotten.length)} d’entre eux n’ont personne pour leur répondre.`
-        : unanswered === 1
-          ? 'Personne ne lui répond : ouvre-le, ou rends-le à Lyah.'
-          : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à Lyah.`;
-  return { tone: forgotten.length > 0 ? 'bad' : 'warn', text, sub };
+/** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */
+export type AnswerGroup = 'nobody' | 'ready' | 'lyah' | 'human' | 'calm';
+
+/** Lyah at work, beside her answers that are ready: her violet, quieter. */
+const LYAH_ON_IT = 'color-mix(in oklab, var(--nv-mean-lyah) 50%, var(--nv-surface-raised))';
+
+export const ANSWER_GROUPS: readonly {
+  readonly key: AnswerGroup;
+  /** The group's title. */
+  readonly title: string;
+  /** What each of its lines says under the wait. */
+  readonly says: string;
+  readonly colour: string;
+}[] = [
+  { key: 'nobody', title: 'Personne ne répond', says: 'sans réponse', colour: 'var(--nv-danger)' },
+  { key: 'ready', title: 'Une réponse est prête', says: 'réponse prête', colour: 'var(--nv-mean-lyah)' },
+  { key: 'lyah', title: 'Lyah s’en occupe', says: 'avec Lyah', colour: LYAH_ON_IT },
+  { key: 'human', title: 'Quelqu’un a la main', says: 'pris en main', colour: 'var(--nv-mean-team)' },
+  { key: 'calm', title: 'Répondus, mais sans Lyah', says: 'répondu', colour: 'var(--nv-mean-other)' },
+];
+
+export function answerGroupOf(
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  now: Date,
+  /** The conversations where Lyah's answer waits for a yes. */
+  ready: ReadonlySet<string> = new Set(),
+): AnswerGroup {
+  if (item.waitingSince === null) return 'calm';
+  if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
+  if (waitOf(item, now).tone === 'bad') return 'nobody';
+  return item.holder === 'human' ? 'human' : 'lyah';
 }

@@ -58,7 +58,7 @@ afterEach(() => {
 describe('« Écrire à l’agence » (trous béants n° 13)', () => {
   it('shows her last messages, each with the agency’s answer or « En attente »', async () => {
     show([message(1, 'Oui, samedi'), message(2, null)]);
-    expect(await screen.findByRole('heading', { name: 'Écrire à l’agence' })).toBeTruthy();
+    expect(await screen.findByText('Écrire à l’agence')).toBeTruthy();
     expect(screen.getByText('Une question')).toBeTruthy();
     expect(screen.getByText('Un souci')).toBeTruthy();
     expect(screen.getByText('Oui, samedi')).toBeTruthy();
@@ -72,7 +72,8 @@ describe('« Écrire à l’agence » (trous béants n° 13)', () => {
     at.hash = 'agence';
     show([message(1, 'Oui, samedi')]);
     expect(await screen.findByText('Oui, samedi')).toBeTruthy();
-    expect(document.getElementById('agence')?.tagName).toBe('SECTION');
+    expect(document.getElementById('agence')?.tagName).toBe('DETAILS');
+    expect(document.querySelector<HTMLDetailsElement>('#agence')?.open).toBe(true);
     // « Réduire les animations » on: it jumps, it does not glide.
     expect(seen).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'auto' });
   });
@@ -87,7 +88,7 @@ describe('« Écrire à l’agence » (trous béants n° 13)', () => {
 
   it('sends her kind and her words once, with an id chosen once', async () => {
     const posted = show([]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Écrire à l’agence' }));
+    fireEvent.click(await screen.findByText('Écrire à l’agence'));
     const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Envoyer' });
     expect(send.disabled).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Une idée' }));

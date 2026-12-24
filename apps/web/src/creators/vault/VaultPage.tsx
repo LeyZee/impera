@@ -72,7 +72,6 @@ import {
   SelectIcon,
   Sharp,
   SparkIcon,
-  VaultArt,
   VoiceFace,
 } from './parts';
 import { appliedLine, draftChanges, draftSummary, pickKey, type PickDraft } from './picker';
@@ -81,6 +80,7 @@ import './vault-page.css';
 
 import { useNow } from '@/scheduling/useNow';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { useMediaBlur } from '@/shell/media-blur';
 import { Empty, Failure } from '@/shell/states';
 
@@ -261,28 +261,25 @@ export function VaultPage({
     if (choices.data !== undefined && inImpera.length === 0)
       return (
         <Empty
-          className="vp-empty-start"
-          icon={<VaultArt />}
-          title="Aucun dossier de son coffre Reveal choisi"
-          action={
-            isOwner ? (
-              // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                onClick={() => {
-                  choose(null);
-                }}
-              >
-                Choisir dans Reveal
-              </button>
-            ) : undefined
-          }
-        >
-          {isOwner
-            ? 'Choisis dans son coffre Reveal les dossiers qui servent à construire ses scripts. Rien n’y change.'
-            : `Le propriétaire choisit dans le coffre Reveal de ${creatorName} ce qui entre dans Impera.`}
-        </Empty>
+          icon={<Icon name="photo" size={20} />}
+          title="Aucun dossier de son coffre Reveal choisi."
+          {...(isOwner
+            ? {
+                // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.
+                action: (
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--neon"
+                    onClick={() => {
+                      choose(null);
+                    }}
+                  >
+                    Choisir dans Reveal
+                  </button>
+                ),
+              }
+            : { children: 'Le propriétaire les choisit.' })}
+        />
       );
     if (shown === null) return <div className="ps-skeleton vx-skeleton vp-skeleton" aria-busy="true" />;
     const figures = choiceFigures(vault.data, index);
@@ -369,7 +366,8 @@ export function VaultPage({
           </button>
         ) : null}
       </div>
-      {!isOwner ? (
+      {/* The empty card already says who chooses. */}
+      {!isOwner && !(choices.data !== undefined && inImpera.length === 0) ? (
         <p className="ps-muted vx-note">
           Seul le propriétaire choisit ce qui entre dans Impera et fait décrire.
         </p>
@@ -1140,7 +1138,7 @@ function DescribeDialog({
   return (
     <Dialog
       title="Décrire par IA"
-      lead="Lyah regarde chaque média et écrit ce qu’il montre : elle le sait ensuite sans le voir."
+      lead="Lyah écrit ce que montre chaque média, pour le savoir ensuite sans le voir."
       busy={busy}
       className="vp-dialog"
       onClose={onClose}

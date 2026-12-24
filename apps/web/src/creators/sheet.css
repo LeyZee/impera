@@ -13,105 +13,41 @@
   max-width: 100%;
 }
 
-/* Compte: its four subjects one under the other, each set apart from the next by more room than its own cards
-   keep between them. A card reached by its address clears the page's header. */
-.cr-account {
-  align-self: stretch;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-10);
-}
+/* Compte: one subject at a time (sections/), the others kept mounted and hidden. */
 .cr-account__card {
   min-width: 0;
-  scroll-margin-top: var(--nv-space-6);
 }
-/* Its archive last, apart from what one fills in (audit des onglets, 10/12): a hairline and more room above. */
-.cr-account__card--apart {
-  border-top: 1px solid var(--nv-hairline);
-  padding-top: var(--nv-space-8);
+.cr-account__card[hidden] {
+  display: none;
 }
 /* A paragraph of a card reads at a line's length, never across the 1100 px of the page (Refonte, 10/12). */
 .cr-account__card p {
   max-width: 75ch;
 }
-/* Each section was a page of its own: on this one it leaves the foot's room to the last card alone. */
+/* Each section was a page of its own: the foot's room is the page's, not the card's. */
 .cr-account__card > .ps-page {
   padding-bottom: 0;
 }
 
 @media (max-width: 640px) {
-  /* On a phone the views scroll sideways, as the bar of tabs above does: every name stays whole (Design, 04/12). */
-  .cr-views {
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-  }
-  .cr-views::-webkit-scrollbar {
-    display: none;
-  }
-  .cr-views > .nv-seg {
-    flex: none;
-    max-width: none;
-  }
-  .cr-views .nv-seg__opt {
-    flex: none;
-    white-space: nowrap;
-  }
-}
-
-/* Contenu: the filter of a view sits under the views, lighter than them so that it reads as theirs (Design, 12/12):
-   no plate nor ring around it, its thumb a soft fill. */
-.cr-views--filter {
-  margin-top: calc(-1 * var(--nv-space-2));
-}
-.cr-views--filter > .nv-seg {
-  display: inline-flex;
-  gap: var(--nv-space-1);
-  background: transparent;
-  box-shadow: none;
-}
-/* No sliding thumb: each filter as wide as its words, the chosen one a soft fill. */
-.cr-views--filter .nv-seg__thumb {
-  display: none;
-}
-.cr-views--filter .nv-seg__opt {
-  flex: none;
-  border-radius: var(--nv-radius-control);
-  color: var(--nv-ink-muted);
-}
-.cr-views--filter .nv-seg__opt[aria-checked='true'] {
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink);
-}
-
-@media (max-width: 640px) {
   /* Her four views of Contenu hold in a phone's width, whole, without scrolling (Design, 12/12). */
-  .cr-views:not(.cr-views--filter) {
-    overflow-x: visible;
-  }
-  .cr-views:not(.cr-views--filter) > .nv-seg {
+  .cr-views > .nv-seg {
     flex: 1 1 auto;
     width: 100%;
   }
-  .cr-views:not(.cr-views--filter) .nv-seg__opt {
+  .cr-views .nv-seg__opt {
     flex: 1 1 0;
-    padding: 0 var(--nv-space-1);
-  }
-  /* The filter may scroll; its cut at the edge shows there is more. */
-  .cr-views--filter {
-    mask-image: linear-gradient(to right, currentColor calc(100% - 32px), transparent);
+    padding: 0;
+    font-size: var(--nv-text-caption);
   }
 }
 
-/* Semaine on one page (navigation du 06/12): her week, then the parts folded, each a plate. */
-.cr-week {
-  align-self: stretch;
-  min-width: 0;
+/* Her name on her sheet, her avatar in her tint before it (maquette du 21/12). */
+.cr-sheet-name {
   display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-4);
+  align-items: center;
+  gap: var(--nv-space-3);
 }
-.cr-week__body {
-  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-4);
+.cr-sheet-name > svg {
+  flex: none;
 }

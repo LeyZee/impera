@@ -1,7 +1,7 @@
-import { CreatorTodoSchema, type CreatorOverview, type CreatorSummary } from '@impera/contracts';
+import type { CreatorOverview, CreatorSummary } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { creatorLinesOf, lyahSummaryOf, type CreatorLine } from './creator-lines';
+import { creatorLinesOf, lastDaysOf, lyahSummaryOf, type CreatorLine } from './creator-lines';
 import { AGENCY_WEEK } from './fixture';
 
 const card = (
@@ -16,6 +16,7 @@ const card = (
   resumesAs: 'copilot',
   hasActivePersona: true,
   expiredSessions: [],
+  revealSession: 'valid',
   agentStatus: 'auto',
   sales: null,
   onShift: null,
@@ -25,7 +26,6 @@ const card = (
 
 describe('the creators’ table of the owner’s Dashboard', () => {
   const ids = AGENCY_WEEK.byCreator.map((one) => one.creatorId);
-  const first = ids[0] ?? '';
   const summaries: CreatorSummary[] = AGENCY_WEEK.creators.map((one) => ({
     id: one.creatorId,
     displayName: one.name,
@@ -33,31 +33,21 @@ describe('the creators’ table of the owner’s Dashboard', () => {
   }));
 
   it('gives each creator her revenue, Lyah’s word and what waits on her side', () => {
-    const todo = (n: number) =>
-      CreatorTodoSchema.parse({
-        id: `todo-demo-${String(n)}`,
-        kind: 'minor',
-        tone: 'warn',
-        title: `fan_demo_${String(n)}`,
-        why: 'Un fan attend.',
-        at: '2026-11-06T11:00:00.000Z',
-        waitingMinutes: 10,
-        conversationId: `00000000-0000-4000-8000-00000000c00${String(n)}`,
-        fanId: `00000000-0000-4000-8000-00000000d00${String(n)}`,
-        creatorId: first,
-        creatorName: 'Créatrice démo',
-      });
-    const todos = [todo(1), todo(2)];
     const lines = creatorLinesOf({
       insights: AGENCY_WEEK,
       overview: ids.map((id) => card(id)),
       creators: summaries,
-      todos,
+      unanswered: () => 20,
       now: new Date('2026-11-06T12:00:00Z'),
     });
     expect(lines.map((line) => line.creatorId)).toEqual(ids);
-    expect(lines[0]?.lyah).toEqual({ text: 'Active · Automatique', tone: 'ok' });
-    expect(lines[0]?.waiting).toBe(2);
+    expect(lines[0]?.lyah).toEqual({
+      text: 'Active · Automatique',
+      tone: 'ok',
+      kind: 'on',
+      does: 'répond seule',
+    });
+    expect(lines.map((line) => line.waiting)).toEqual(ids.map(() => 20));
     expect(lines[0]?.objective).toBeNull();
   });
 
@@ -66,7 +56,7 @@ describe('the creators’ table of the owner’s Dashboard', () => {
       insights: AGENCY_WEEK,
       overview: undefined,
       creators: summaries,
-      todos: undefined,
+      unanswered: undefined,
       now: new Date(),
     });
     expect(lines.every((line) => line.lyah === null && line.waiting === null)).toBe(true);
@@ -81,7 +71,7 @@ describe('Lyah’s word in the header', () => {
     revenueMinor: 0,
     previousRevenueMinor: 0,
     objective: null,
-    lyah: { text, tone },
+    lyah: { text, tone, kind: tone === 'ok' ? 'on' : 'idle', does: text },
     waiting: null,
   });
 
@@ -104,5 +94,17 @@ describe('Lyah’s word in the header', () => {
       tone: 'warn',
     });
     expect(lyahSummaryOf([])).toBeNull();
+  });
+});
+
+describe('her last days, drawn on her line', () => {
+  it('keeps the last fourteen of the period, a day without a sale at zero', () => {
+    const [first] = AGENCY_WEEK.days;
+    if (first === undefined) throw new Error('fixture');
+    const days = Array.from({ length: 20 }, (_, i) => ({ ...first, day: `2026-10-${String(i + 1)}` }));
+    const her = AGENCY_WEEK.creators[0]?.creatorId ?? '';
+    expect(lastDaysOf(days, her)).toHaveLength(14);
+    expect(lastDaysOf(days, her)[0]?.day).toBe('2026-10-7');
+    expect(lastDaysOf(days, 'nobody').every((one) => one.cents === 0)).toBe(true);
   });
 });

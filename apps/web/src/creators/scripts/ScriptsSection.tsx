@@ -51,8 +51,7 @@ export function ScriptsSection({
         <div className="nv-plate aa-empty">
           <p className="aa-empty__title">Aucun script envoyé</p>
           <p className="ps-muted">
-            Quand {creatorName} envoie un script depuis son téléphone, il arrive ici avec son numéro, prêt à
-            être recopié dans Reveal.
+            Ceux que {creatorName} envoie depuis son téléphone arrivent ici, prêts à recopier dans Reveal.
           </p>
         </div>
       );
@@ -97,8 +96,7 @@ export function ScriptsSection({
           <div className="ps-head__who">
             <p className="ps-title">Scripts envoyés par {creatorName}</p>
             <p className="ps-muted">
-              Le plus récent d’abord. Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis
-              confirme la copie.
+              Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.
             </p>
           </div>
         </div>
@@ -122,6 +120,8 @@ function stateOf(row: SentScriptRow): {
   readonly label: string;
   readonly tone: 'ok' | 'warn' | 'wait' | 'todo';
 } {
+  // Copied already or not, a medium asked again is what it waits for: replaced, the script is to copy again.
+  if (row.blocker === 'redo_pending') return { label: 'À refaire', tone: 'warn' };
   if (row.exportedAt !== null) return { label: 'Copié dans Reveal', tone: 'ok' };
   if (row.blocker === 'not_ready') return { label: 'En vérification', tone: 'wait' };
   if (row.blocker !== null) return { label: 'Archive impossible', tone: 'warn' };
@@ -173,7 +173,7 @@ function ScriptCard({
           Envoyé le {dayLabel(row.sentAt, timezone)} · {mediaLine(row)}
         </p>
       </div>
-      {row.exportedAt !== null && row.originalsUntil !== null ? (
+      {row.exportedAt !== null && row.originalsUntil !== null && row.blocker !== 'redo_pending' ? (
         <p className="sx-note nv-num">
           Copié le {dayLabel(row.exportedAt, timezone)}. Ses originaux partent au plus tard le{' '}
           {dayLabel(row.originalsUntil, timezone)}.

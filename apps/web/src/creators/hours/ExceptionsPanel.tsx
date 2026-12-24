@@ -25,6 +25,7 @@ import {
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { ReauthRequired } from '@/settings/services/api';
+import { Icon } from '@/shell/Icon';
 
 /** A day the editor opens on: 9 h to midnight, the usual day of her AI. */
 const NEW_DAY: readonly DayRange[] = [{ startMinute: 9 * 60, endMinute: 1440 }];
@@ -132,8 +133,7 @@ function Days({
           Jours modifiés
         </p>
         <p className="ps-hint">
-          Un jour peut sortir de la semaine type : ce jour-là, ses plages remplacent celles de la semaine. La
-          pause et l’arrêt l’emportent toujours.
+          Ce jour-là, ses plages remplacent celles de la semaine. La pause et l’arrêt l’emportent toujours.
         </p>
         {ahead.length === 0 ? (
           <p className="ps-muted">Aucun jour modifié : Lyah suit sa semaine type.</p>
@@ -172,9 +172,7 @@ function Days({
                       )
                     }
                   >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
-                    </svg>
+                    <Icon name="retry" />
                   </button>
                 </li>
               );
@@ -255,9 +253,7 @@ function Days({
                           setEditing({ ...editing, ranges: editing.ranges.filter((_, at) => at !== index) });
                         }}
                       >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="m7 7 10 10M17 7 7 17" />
-                        </svg>
+                        <Icon name="close" />
                       </button>
                     ) : (
                       <span className="hr-days__icon-gap" aria-hidden="true" />
@@ -377,9 +373,7 @@ function DayGrid({
               setPage(page - 1);
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m14 6-6 6 6 6" />
-            </svg>
+            <Icon name="back" />
           </button>
           <button
             type="button"
@@ -390,9 +384,7 @@ function DayGrid({
               setPage(page + 1);
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m10 6 6 6-6 6" />
-            </svg>
+            <Icon name="next" />
           </button>
         </span>
       </div>
