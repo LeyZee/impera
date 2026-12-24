@@ -48,10 +48,7 @@ beforeEach(() => {
   // The router restores the scroll on each navigation; jsdom has no layout to scroll.
   vi.stubGlobal('scrollTo', vi.fn());
   // jsdom has no matchMedia: a reduced motion, so the lens and the icons do not play. A screen listens to it (CODE-09).
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(computer),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   // The screens stay on their loading state: only the shell is under test.
   vi.stubGlobal(
     'fetch',
@@ -1186,10 +1183,7 @@ describe('the width of each section without tabs', () => {
         disconnect = vi.fn();
       },
     );
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(computer),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
   });
 
   const creator: Me = { ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] };
@@ -1228,10 +1222,7 @@ describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
         disconnect = vi.fn();
       },
     );
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(computer),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
   });
 
   it.each([
@@ -1370,10 +1361,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     'titles %s by its section « %s », its tab « %s » lit on a row of its own, %s',
     async (path, section, tab, width, user) => {
       // The Playground listens to the phone's width.
-      vi.stubGlobal(
-        'matchMedia',
-        vi.fn(computer),
-      );
+      vi.stubGlobal('matchMedia', vi.fn(computer));
       renderApp(user, path);
       const tabs0 = await screen.findByRole('navigation', { name: section });
       const head = tabs0.closest<HTMLElement>('.nv-page__head');
@@ -1403,10 +1391,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/reglages/sauvegardes', 'Sauvegardes'],
     ['/reglages/securite', 'Sécurité'],
   ] as const)('opens %s on « %s », lit in the one list beside it, wide', async (path, name) => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(computer),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
     renderApp(owner, path);
     const title = await screen.findByRole('heading', { level: 1, name: 'Réglages' });
     const page = title.closest<HTMLElement>('.nv-page');

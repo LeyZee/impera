@@ -179,10 +179,7 @@ const lineOf = (name: string): Promise<HTMLElement> =>
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(computer),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   Element.prototype.scrollIntoView = vi.fn();
   // The shell of a member measures its rail; jsdom has no layout.
   vi.stubGlobal(
