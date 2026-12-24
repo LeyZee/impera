@@ -16,6 +16,7 @@ import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
+import type { AskActions, AskPart } from './ask-view';
 import {
   lengthWords,
   moneyWords,
@@ -54,6 +55,22 @@ function card(entries: Partial<Record<FanCardEntry['field'], Omit<FanCardEntry, 
   };
 }
 
+const askActions = (): AskActions => ({
+  open: vi.fn(),
+  close: vi.fn(),
+  home: vi.fn(),
+  search: vi.fn(),
+  copyAnswer: vi.fn(),
+  copyPhrase: vi.fn(),
+  told: vi.fn(),
+  write: vi.fn(),
+  typed: vi.fn(),
+  send: vi.fn(),
+  show: vi.fn(),
+  withdraw: vi.fn(),
+  retry: vi.fn(),
+});
+
 function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions } {
   const actions: PanelActions = {
     openCrm: vi.fn(),
@@ -74,6 +91,7 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     toggleNext: vi.fn(),
     openFan: vi.fn(),
     ageDoubt: vi.fn(),
+    ask: askActions(),
   };
   const root = document.createElement('main');
   render(root, screen, actions);
@@ -1594,5 +1612,26 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     const standing = { ...standingOf({}, null), ageDisputed: true };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     expect(root.querySelector('[data-doubt]')).toBeNull();
+  });
+});
+
+describe('« Demander » (Charles 24/12)', () => {
+  const ask: AskPart = {
+    creator: { id: '10000000-0000-4000-8000-000000000001', name: 'Lina', tint: 3 },
+    answer: null,
+    copied: null,
+    busy: false,
+    failed: null,
+  };
+
+  it('stands in the header that never scrolls, even before his name is read, with one neon at most', () => {
+    const screen = onCard(card({}), []);
+    if (screen.kind !== 'conversation') throw new Error('not a conversation');
+    const { root, actions } = draw({ ...screen, ask });
+    const button = root.querySelector<HTMLButtonElement>('.cp-band .cp-ask__open');
+    expect(button?.getAttribute('aria-label')).toBe('Demander à Lina');
+    expect(button?.className).not.toContain('neon');
+    button?.click();
+    expect(actions.ask.open).toHaveBeenCalledOnce();
   });
 });

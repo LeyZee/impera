@@ -16,6 +16,7 @@ import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } f
 import { newestOf } from '../../lib/copilot/card';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
 import { conversationUrlOf, openConversationOf } from '../../lib/copilot/open-conversation';
+import { QuestionSentSchema, type QuestionSent } from '../../lib/copilot/questions';
 import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
 import { standingOf, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
@@ -25,6 +26,8 @@ import { readCrmSession } from '../../lib/session';
 import { readMyShifts, shiftEndOf, type ShiftEnd } from '../../lib/shift';
 import { kindOf } from '../../lib/who';
 
+import { createAsk } from './ask';
+import { markAnswer } from './ask-view';
 import { drawnKey, keepsDone } from './redraw';
 import {
   panelTabs,
@@ -121,6 +124,27 @@ let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
 let turn = 0;
+
+/** « Demander » (ADR 0210): its drawer takes the panel's place while it is open. */
+const ask = createAsk({
+  root,
+  origin: () => origin,
+  send: async (message): Promise<QuestionSent> => {
+    const answer: unknown = await browser.runtime.sendMessage(message).catch(() => null);
+    const sent = QuestionSentSchema.safeParse(answer);
+    return sent.success ? sent.data : { kind: 'unreachable' };
+  },
+  redraw: () => {
+    redraw();
+  },
+});
+root.addEventListener(
+  'scroll',
+  () => {
+    markAnswer(root);
+  },
+  { capture: true, passive: true },
+);
 
 function setGesture(next: Gesture): void {
   gesture = next;
@@ -219,6 +243,7 @@ async function openFan(platformConversationId: string): Promise<void> {
 }
 
 const actions = {
+  ask: ask.actions,
   openCrm: (path = '/') => void browser.tabs.create({ url: `${origin}${path}` }),
   toggleNext: (open: boolean) => {
     nextOpen = open;
@@ -321,6 +346,14 @@ function typedInARow(event: KeyboardEvent): boolean {
 
 /** The shortcuts work once the panel has the focus; it never takes Reveal's focus by itself (§ 10). */
 document.addEventListener('keydown', (event) => {
+  if (ask.isOpen()) {
+    // The panel's gestures sleep behind the drawer.
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      ask.back();
+    }
+    return;
+  }
   const typing = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
   if (event.key === 'Escape' && gesture !== null && gesture.mode !== 'idle') {
     actions.cancel();
@@ -352,6 +385,14 @@ document.addEventListener('keydown', (event) => {
     if (id === null) return;
     event.preventDefault();
     actions.openFan(id);
+    return;
+  }
+  // D: « Demander », whatever the draft is doing but a retouch or a refusal (Charles 24/12).
+  if (event.key.toLowerCase() === 'd' && (gesture === null || gesture.mode === 'idle')) {
+    if (screen.kind !== 'conversation') return;
+    event.preventDefault();
+    clearTimeout(waiting);
+    waiting = setTimeout(ask.actions.open, GESTURE_WAIT_MS);
     return;
   }
   if (gesture?.mode !== 'idle') return;
@@ -423,6 +464,12 @@ function draftPart(): DraftPart {
 /** Draws only what changed: an answer equal to the last one leaves the panel as it is, under his eyes (§ 10). */
 function show(next: PanelScreen): void {
   screen = next;
+  if (ask.isOpen()) {
+    // Behind the drawer the panel keeps up without drawing; a CRM that misses one answer never takes his words away.
+    drawn = '';
+    if (next.kind === 'conversation' || next.kind === 'down') return;
+    ask.leave();
+  }
   const key = drawnKey(next);
   if (key === drawn || root === null) return;
   drawn = key;
@@ -437,6 +484,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     // His Instagram pseudo lives in this answer only: never stored, never sent on (Sécurité 03/12).
     cams: view?.conversation.cams ?? [],
     camsOpen,
+    ask: ask.part(),
     standing,
     cardOn,
     opensCreators: opensCreators === true,
@@ -484,6 +532,8 @@ async function refresh(): Promise<void> {
     moneySeen = null;
     sold = null;
     ageDoubt = 'idle';
+    ask.leave();
+    drawn = '';
     // « Ensuite » leaves out the fan just opened: read again with him, or N would open him again (recette du 23/12).
     nextFan = null;
     nextReadAt = 0;
@@ -524,6 +574,8 @@ async function refresh(): Promise<void> {
     fanName = null;
     newSince = null;
   }
+  await ask.follow(creatorId, read.view.conversation.conversationId);
+  if (mine !== turn) return;
   if (Date.now() - nextReadAt >= NEXT_EVERY_MS) {
     nextReadAt = Date.now();
     const answer = await readToTalk(origin, creatorId);

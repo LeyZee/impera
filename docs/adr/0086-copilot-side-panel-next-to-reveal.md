@@ -113,6 +113,15 @@ Le panneau reprend le langage des autres écrans du CRM : tout à plat, des mots
 - **Un signe faible sur son âge** (le serveur coupe la vente) se dit « Reste neutre avec lui » : le brouillon reste au chatteur, la vente et l'intime sont coupés. Un vrai doute ne laisse que le refus.
 - **Aucun texte à copier dès que le serveur ou le panneau l'interdit** : les boutons ne contredisent plus la phrase au-dessus d'eux.
 
+## Amendement du 24/12/2026 : « Demander », toujours dans l'en-tête (accepté, « ok maquette accès, code-la » de Charles sur carte, 24/12/2026 à 20 h 21)
+
+Le chatteur demande à la modèle depuis le panneau, sans quitter Reveal (ADR 0210).
+
+- **Le bouton est au bout de la ligne de son nom** : il ne défile jamais, ne change pas de mots et reste neutre, « Copier pour Reveal » garde le seul néon. Touche D. Dans un panneau étroit, c'est l'indication de la touche qui part, pas le visage de la modèle.
+- **Le volet prend la place du panneau** et s'ouvre sur la recherche, la même que dans le CRM. Échap revient en arrière, puis ferme. Une autre conversation le ferme ; un CRM qui ne répond pas une fois ne lui prend pas ce qu'il écrit.
+- **Sa réponse se pose au-dessus du brouillon**, avec qui avait demandé et ce qu'on avait dit au fan. Quand elle a défilé, un point vert sur le bouton y ramène. Une réponse « pour l'équipe » ne se copie jamais.
+- **Lire passe par la session du CRM, agir par le lien de l'extension**, envoyé par le service worker : deux portes, une pour demander, une pour les autres gestes, avec les droits et les refus du CRM, relus à chaque geste.
+
 ## Alternatives rejetées
 
 - **Un bouton qui envoie par le membre « bot »** : il faut ouvrir l'écriture sur un vrai compte, le message ne porte plus le nom du chatteur, et la paie doit alors trancher qui a vendu. Possible plus tard, par une ADR, quand l'agent écrira seul.
