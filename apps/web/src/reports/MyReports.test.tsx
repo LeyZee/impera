@@ -10,7 +10,7 @@ import {
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MyReportsCard, useMyReports } from './MyReports';
+import { MyReportsFold, useMyReports } from './MyReports';
 
 import { settingsOf } from '@/test/settings';
 
@@ -64,8 +64,7 @@ const VALIDATED = {
   createdAt: '2026-11-02T14:10:00Z',
 };
 
-/** `rate`: what the server's estimate gives back of an amount; without it, it cannot say. */
-function serve(reports: readonly object[] = [VALIDATED], rate: number | null = null): void {
+function serve(reports: readonly object[] = [VALIDATED]): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
@@ -91,12 +90,7 @@ function serve(reports: readonly object[] = [VALIDATED], rate: number | null = n
                   members: [{ id: THEO, displayName: 'Théo', color: null }],
                 }
               : { reports: [], shifts: [], accounts: [], members: [] }
-            : url.pathname.endsWith('/estimate')
-              ? {
-                  commissionMinor:
-                    rate === null ? null : Math.round(Number(url.searchParams.get('amountMinor')) * rate),
-                }
-              : null;
+            : null;
       return Promise.resolve(new Response(JSON.stringify(body), { status: body === null ? 404 : 200 }));
     }),
   );
@@ -104,7 +98,7 @@ function serve(reports: readonly object[] = [VALIDATED], rate: number | null = n
 
 function Card(): React.JSX.Element | null {
   const reports = useMyReports(new Date('2026-11-05T12:00:00Z'));
-  return <MyReportsCard reports={reports} heroShiftId={null} onOpen={() => undefined} />;
+  return <MyReportsFold reports={reports} onOpen={() => undefined} />;
 }
 
 function renderCard(): void {
@@ -132,19 +126,18 @@ afterEach(() => {
 });
 
 describe('Aujourd’hui › Mes rapports (recette 05/11)', () => {
-  it('names the figure for what it is, the gross of his sales, and sends to Commissions for his due (CHAT-20)', async () => {
+  it('names the figure for what it is, the gross of his sales, never as his due (CHAT-20)', async () => {
     renderCard();
     const label = await screen.findByText('Brut validé');
     expect(label.nextElementSibling?.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toBe('1 234,56 €');
     expect([...document.querySelectorAll('.rp-figures__label')].map((one) => one.textContent)).toEqual([
       'Brut validé',
     ]);
-    expect(
-      screen.getByRole('link', { name: 'Ta commission est dans Commissions' }).getAttribute('href'),
-    ).toBe('/commissions');
+    expect(screen.getByText('1 validé')).toBeTruthy();
+    expect(screen.getByText(/avant paliers, objectifs, primes et malus/u)).toBeDefined();
   });
 
-  it('says his estimated commission first, asked once on the account’s total, what was sent back aside (audit du 21/12)', async () => {
+  it('says what waits and what was sent back aside, his commission left to the page’s first figure', async () => {
     const waiting = {
       ...VALIDATED,
       id: id(602),
@@ -152,28 +145,16 @@ describe('Aujourd’hui › Mes rapports (recette 05/11)', () => {
       amount: { amountMinor: 10_000, currency: 'EUR' },
       status: 'submitted',
     };
-    const sentBack = {
-      ...waiting,
-      id: id(603),
-      amount: { amountMinor: 7_000, currency: 'EUR' },
-      status: 'rejected',
-    };
-    serve([VALIDATED, waiting, sentBack], 0.1);
+    serve([VALIDATED, waiting, { ...waiting, id: id(603), status: 'rejected' }]);
     renderCard();
-    const label = await screen.findByText('Ta commission estimée');
-    expect(label.nextElementSibling?.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toBe('133,46 €');
+    await screen.findByText('Brut validé');
     expect([...document.querySelectorAll('.rp-figures__label')].map((one) => one.textContent)).toEqual([
-      'Ta commission estimée',
       'Brut validé',
       'Brut en attente',
       'Renvoyé',
     ]);
-    const asked = vi
-      .mocked(fetch)
-      .mock.calls.map(([url]) => (typeof url === 'string' ? url : ''))
-      .filter((url) => url.includes('/estimate'));
-    expect(asked).toEqual([`/v1/payroll/shifts/${id(101)}/estimate?amountMinor=133456`]);
-    expect(screen.getByText(/avant paliers, objectifs, primes et malus/u)).toBeDefined();
+    expect(screen.queryByText('Ta commission estimée')).toBeNull();
+    expect(screen.getByText('1 validé · 1 en attente · 1 renvoyé')).toBeTruthy();
   });
 
   it('says his reports of a fortnight switched to the sales read without effect on pay, with nothing to do (ADR 0084 § 3)', async () => {
@@ -202,8 +183,5 @@ describe('Aujourd’hui › Mes rapports (recette 05/11)', () => {
       ['Sans effet sur la paie', 'rp-chip rp-chip--neutral'],
       ['Sans effet sur la paie', 'rp-chip rp-chip--neutral'],
     ]);
-    const toPay = screen.getByRole('link', { name: 'Ta commission est dans Commissions' });
-    // A thumb's target around a line of small text (recette CHT-22).
-    expect(toPay.classList.contains('nv-hit')).toBe(true);
   });
 });

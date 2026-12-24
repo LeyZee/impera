@@ -328,7 +328,9 @@
   align-items: center;
   gap: var(--nv-space-2);
   padding: var(--nv-space-2) 0;
-  border-bottom: 1px solid var(--nv-hairline);
+}
+.ct-out + .ct-out {
+  border-top: 1px solid var(--nv-hairline);
 }
 .ct-list--quiet {
   gap: 0;
