@@ -3,7 +3,7 @@
  * lit place, the month's curve; everything else flat, on the page's grid.
  */
 /* Every card a gap apart: the page reads as one board. The guides fold to their mark at the end of the title's row. */
-.ovw {
+.db.ovw {
   gap: var(--nv-card-gap);
 }
 @media (min-width: 1025px) {
@@ -98,16 +98,6 @@
   white-space: nowrap;
   color: var(--nv-ink);
 }
-.cnl-hero__versus {
-  font-size: var(--nv-text-callout);
-  color: var(--nv-ink);
-}
-.cnl-hero__versus b {
-  font-weight: 600;
-}
-.cnl-hero__versus b[data-up='true'] {
-  color: var(--nv-trend-up-text);
-}
 .cnl-hero__facts {
   display: flex;
   flex-direction: column;
@@ -120,27 +110,6 @@
   color: var(--nv-ink);
   white-space: nowrap;
 }
-.cnl-hero__unread {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin-top: var(--nv-space-1);
-  font-size: var(--nv-text-footnote);
-  color: inherit;
-  text-decoration: none;
-}
-.cnl-hero__unread:hover {
-  color: var(--nv-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.cnl-hero__note {
-  margin: 0;
-  padding: var(--nv-space-2) var(--nv-space-8) var(--nv-space-4);
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-
 /* ── A row that opens somewhere: its ground and its arrow answer the hand. */
 .cnl-rows {
   margin: 0 calc(-1 * var(--nv-space-3));
@@ -162,11 +131,12 @@
   min-width: 0;
 }
 .cnl-row > .nv-icon,
-.cnl-crew__row > .nv-icon {
+.cnl-crew__row > .nv-icon,
+.cnl-row14 > .nv-icon {
   flex: none;
   color: var(--nv-ink-faint);
 }
-:is(.cnl-row, .cnl-crew__row, .cnl-tile, .cnl-now__door):focus-visible {
+:is(.cnl-row, .cnl-crew__row, .cnl-row14, .cnl-tile, .cnl-now__door):focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
@@ -426,8 +396,15 @@
 /* ── Pour creuser, the Dashboard's: an answer per tile, the one opened under them all. */
 .cnl-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--_columns, 4), minmax(0, 1fr));
   margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+}
+.cnl-tiles[data-columns='3'] {
+  --_columns: 3;
+}
+/* Seven tiles: the last one takes the row it would leave empty. */
+.cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
 }
 .cnl-tile {
   display: flex;
@@ -547,7 +524,7 @@
     align-content: start;
     gap: var(--nv-space-4) 0;
   }
-  .cnl-tiles {
+  .cnl-tiles:not([data-columns='3']) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -659,10 +636,10 @@
 
 /* ── What answers the hand: a ground, an arrow that moves on. Nothing under a finger, which has no hover. */
 @media (hover: hover) {
-  :is(.cnl-row, .cnl-crew__row, .cnl-tile, a.cnl-now__door, button.cnl-now__door):hover {
+  :is(.cnl-row, .cnl-crew__row, .cnl-row14, .cnl-tile, a.cnl-now__door, button.cnl-now__door):hover {
     background: var(--nv-select);
   }
-  :is(.cnl-row, .cnl-crew__row):hover > .nv-icon {
+  :is(.cnl-row, .cnl-crew__row, .cnl-row14):hover > .nv-icon {
     color: var(--nv-ink);
     transform: translateX(4px);
   }
@@ -683,6 +660,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .cnl-row,
   .cnl-crew__row,
+  .cnl-row14,
   .cnl-tile,
   .cnl-now__door {
     transition:
@@ -691,13 +669,14 @@
   }
   .cnl-row > .nv-icon,
   .cnl-crew__row > .nv-icon,
+  .cnl-row14 > .nv-icon,
   .cnl-tile .nv-icon,
   .cnl-lyah__hole {
     transition:
       transform var(--nv-dur-base) var(--nv-ease-out),
       background-color var(--nv-dur-base) var(--nv-ease-out);
   }
-  .cnl-crew__day {
+  :is(.cnl-crew__day, .cnl-row14__bar) {
     animation: cnl-grow var(--nv-dur-data) var(--nv-ease-out) backwards;
     animation-delay: calc(var(--_i) * 22ms);
   }

@@ -8,10 +8,12 @@ import '../dashboard.css';
 
 import { AgencyInsightsPanel, Comparable, Settled } from './AgencyInsights';
 import { AgencyNow } from './AgencyNow';
-import { CreatorsTable } from './CreatorsTable';
+import { CreatorRows } from './CreatorRows';
 import { DigTiles } from './Dig';
+import { FigureCards } from './FigureCards';
 import { LyahBand } from './LyahBand';
-import { MoneyFrom, MoneyGoes } from './MoneyParts';
+import { fromParts } from './MoneyParts';
+import { MoneyRing } from './MoneyRing';
 import { MonthHero } from './MonthHero';
 import { ObjectivesCard, wholeEuros } from './Objectives';
 import { Card, PeriodControls } from './Overview';
@@ -21,11 +23,13 @@ import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahT
 import { creatorLinesOf } from './creator-lines';
 import { digItems } from './dig-items';
 import { lyahBandOf } from './lyah-band';
-import { paceOf, todayAndYesterday } from './owner';
+import { goesParts, paceOf } from './owner';
 import { comparable, conclusionWait, readName, type AgencySelection } from './period';
+import { measuresOf, periodNames, standingOf, type MeasureKey } from './trend';
 import { unreadOf } from './unread';
 import './owner.css';
 import './canal.css';
+import './chart.css';
 
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
@@ -38,6 +42,7 @@ import { unansweredOf, useWaiting } from '@/screens/fans/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
 import { AgencySetupBlock } from '@/setup/SetupBlocks';
+import { Icon } from '@/shell/Icon';
 import { useFloatingTip } from '@/shell/figures/tip';
 import { useHandLight } from '@/shell/hand-light';
 import { PageHeader } from '@/shell/layout';
@@ -46,9 +51,9 @@ import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';
 
 /**
  * The Dashboard of the owner and of an active manager while the menu's selector is on « Toutes » (ADR 0078, ADR 0134
- * § 3), as « Le canal » draws it (maquette validée par Charles le 22/12): the period on the title's row; the month's
- * light across; the one thing to do beside Lyah; where the money comes from and goes; the creators; every analysis on
- * the tile that answers it; then what the agency runs. A fact is said in one place only (« ok maquette », 23/12). A creator chosen in the selector opens her
+ * § 3), on one grid, two thirds and one (maquette « façon Reveal », Charles 24/12): the period's chart beside where the
+ * money comes from; the one thing to do beside Lyah; four figures with their curves; the creators beside where the money
+ * goes; every analysis on the tile that answers it; then what the agency runs. A fact is said in one place only (« ok maquette », 23/12). A creator chosen in the selector opens her
  * Dashboard, which keeps its own layout.
  */
 export function AgencyPage({
@@ -90,6 +95,9 @@ export function AgencyPage({
   const burned = useBurnedFans(selection);
   const lyahToday = useLyahToday(forOwner);
   const [opened, setOpened] = useState<string | null>(null);
+  // The figure the large chart draws: the revenue, or the card the hand picked.
+  const [shown, setShown] = useState<MeasureKey>('revenue');
+  const [detailed, setDetailed] = useState(false);
   // The objectives' editor, under the creators' table: opened by the card's button (Design 22/12).
   const [editing, setEditing] = useState(false);
   const overview = useCreatorsOverview();
@@ -116,9 +124,7 @@ export function AgencyPage({
       ? null
       : data;
   const pace = data === undefined ? null : paceOf(data.objectives);
-  // The morning brief says yesterday and today under it: the hero does not say them again (ADR 0202).
   const gesture = brief === null ? null : gestureOf(brief, fans, now);
-  const today = brief === null ? todayAndYesterday(steering.data) : null;
   const several = (data?.creators.length ?? 0) >= 2;
   const lines =
     data === undefined
@@ -136,8 +142,23 @@ export function AgencyPage({
     ready === null
       ? null
       : digItems({ insights: ready, steering: steering.data, burned: burned.data, opensTracking, tip });
+  // One day's sales are too few to say how each kind moved.
+  const moved = ready !== null && standingOf(ready, measuresOf(ready)[0]).kind === 'moved';
+  const from = ready === null ? [] : fromParts(ready, moved);
+  const revenue = ready?.totals.current.revenueMinor ?? 0;
+  const detail = digs?.find((item) => item.key === 'detail');
+  // Back to the chart from a card under it, when it has left the screen.
+  const show = (key: MeasureKey): void => {
+    setShown(key);
+    const chart = document.getElementById('grand-graphique');
+    if (chart !== null && chart.getBoundingClientRect().top < 0)
+      chart.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+  };
   return (
-    <div className="db own ovw" ref={page}>
+    <div className="db own ovw ovw--grid" ref={page}>
       {/* A fan presented as a minor heads the page, above its title (maquette du 10/12): one red line, stuck to the top
           while the page scrolls, that opens the cases (ADR 0178). */}
       <MinorCases creators={creators.data ?? []} enabled part="banner" />
@@ -195,8 +216,30 @@ export function AgencyPage({
           tip={tip}
         />
       ) : (
-        <div aria-busy={insights.isPlaceholderData}>
-          <MonthHero insights={ready} pace={pace} today={today} unread={unread} />
+        <div className="ovw-row" aria-busy={insights.isPlaceholderData}>
+          <div className="ovw-row__chart" id="grand-graphique">
+            {/* The morning's point says yesterday and today under it: the chart does not say them again (ADR 0202). */}
+            <MonthHero
+              insights={ready}
+              // The hours carry the revenue alone.
+              shown={ready.trend.unit === 'hour' ? 'revenue' : shown}
+              onShow={show}
+              daySaid={brief !== null}
+              unread={unread}
+            />
+          </div>
+          {from.length === 0 ? null : (
+            <div className="ovw-row__from">
+              <Card title="D’où vient l’argent">
+                <MoneyRing
+                  title="D’où vient l’argent"
+                  parts={from}
+                  layout="tall"
+                  note={moved ? `Évolution ${standingOf(ready, measuresOf(ready)[0]).text}.` : ''}
+                />
+              </Card>
+            </div>
+          )}
         </div>
       )}
 
@@ -231,60 +274,103 @@ export function AgencyPage({
       {ready === null || digs === null ? null : (
         <Comparable.Provider value={comparable(ready)}>
           <Settled.Provider value={conclusionWait(ready) === null}>
-            {ready.totals.current.revenueMinor > 0 ? (
-              <div className="cnl-pair">
-                {ready.kinds.length === 0 ? null : (
-                  <Card title="D’où vient l’argent">
-                    <MoneyFrom insights={ready} />
-                  </Card>
-                )}
-                <Card title={`Où vont les ${wholeEuros(ready.totals.current.revenueMinor)}`}>
-                  <MoneyGoes insights={ready} several={several} />
+            <div className="ovw-row__figures">
+              <FigureCards
+                insights={ready}
+                shown={ready.trend.unit === 'hour' ? 'revenue' : shown}
+                onShow={show}
+                tip={tip}
+              />
+            </div>
+
+            <div className="ovw-row">
+              <div className="ovw-row__creators">
+                <Card
+                  title={several ? 'Créatrices' : 'La créatrice'}
+                  sub="Leurs ventes, 14 derniers jours"
+                  link={
+                    ready.objectives === null || !forOwner ? undefined : (
+                      <button
+                        type="button"
+                        className="nv-btn nv-btn--plain nv-btn--sm"
+                        aria-expanded={editing}
+                        onClick={() => {
+                          if (editing) setEditing(false);
+                          else openObjectives();
+                        }}
+                      >
+                        {editing
+                          ? 'Fermer les objectifs'
+                          : pace !== null
+                            ? 'Modifier les objectifs'
+                            : several
+                              ? 'Fixer les objectifs'
+                              : 'Fixer l’objectif'}
+                      </button>
+                    )
+                  }
+                >
+                  <CreatorRows
+                    lines={lines}
+                    days={ready.trend.lastDays}
+                    today={ready.span.today}
+                    period={periodNames(ready).now}
+                    tip={tip}
+                    onCreator={onCreator}
+                  />
+                  {editing && ready.objectives !== null ? (
+                    <div className="own-dig__stack" id="creuser-creators">
+                      <ObjectivesCard insights={ready} objectives={ready.objectives} canEdit={forOwner} />
+                    </div>
+                  ) : null}
                 </Card>
               </div>
-            ) : null}
-
-            <Card
-              title={several ? 'Créatrices' : 'La créatrice'}
-              link={
-                ready.objectives === null || !forOwner ? undefined : (
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--plain nv-btn--sm"
-                    aria-expanded={editing}
-                    onClick={() => {
-                      if (editing) setEditing(false);
-                      else openObjectives();
-                    }}
+              {revenue <= 0 ? null : (
+                <div className="ovw-row__goes">
+                  <Card
+                    title={
+                      <button
+                        type="button"
+                        className="cnl-open"
+                        aria-expanded={detailed}
+                        onClick={() => {
+                          setDetailed(!detailed);
+                        }}
+                      >
+                        Où vont les {wholeEuros(revenue)}
+                        <Icon name="next" />
+                      </button>
+                    }
                   >
-                    {editing
-                      ? 'Fermer les objectifs'
-                      : pace !== null
-                        ? 'Modifier les objectifs'
-                        : several
-                          ? 'Fixer les objectifs'
-                          : 'Fixer l’objectif'}
-                  </button>
-                )
-              }
-            >
-              <CreatorsTable
-                lines={lines}
-                days={ready.days}
-                monthly={ready.objectives !== null}
-                tip={tip}
-                onCreator={onCreator}
-              />
-              {editing && ready.objectives !== null ? (
-                <div className="own-dig__stack" id="creuser-creators">
-                  <ObjectivesCard insights={ready} objectives={ready.objectives} canEdit={forOwner} />
+                    <MoneyRing
+                      title="Où va l’argent"
+                      parts={goesParts(ready, several, false)}
+                      home="agency"
+                      layout="wide"
+                      note={forOwner ? 'Au milieu, ce qui te revient.' : 'Au milieu, la part de l’agence.'}
+                    />
+                  </Card>
+                </div>
+              )}
+              {detailed && detail !== undefined && revenue > 0 ? (
+                <div className="ovw-row__detail" id="detail-argent">
+                  <Card title={detail.title}>
+                    <div className="cnl-dig__body">{detail.body()}</div>
+                  </Card>
                 </div>
               ) : null}
-            </Card>
+            </div>
 
-            <Card title="Pour creuser">
-              <DigTiles items={digs} opened={opened} onOpen={setOpened} />
-            </Card>
+            <div className="ovw-row__dig">
+              <Card title="Pour creuser">
+                <DigTiles
+                  items={digs.filter((item) => item.key !== 'detail')}
+                  opened={opened}
+                  onOpen={setOpened}
+                  columns={3}
+                />
+              </Card>
+            </div>
           </Settled.Provider>
         </Comparable.Provider>
       )}

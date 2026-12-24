@@ -64,17 +64,20 @@ export function DigTiles({
   items,
   opened,
   onOpen,
+  columns = 4,
 }: {
   items: readonly DigItem[];
   opened: string | null;
   onOpen: (key: string | null) => void;
+  /** On a computer. */
+  columns?: 3 | 4;
 }): JSX.Element | null {
   const speaking = items.filter((item) => item.answer !== null);
   if (speaking.length === 0) return null;
   const open = speaking.find((item) => item.key === opened);
   return (
     <>
-      <div className="cnl-tiles">
+      <div className="cnl-tiles" data-columns={columns}>
         {speaking.map((item) => (
           <button
             key={item.key}

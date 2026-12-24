@@ -102,6 +102,19 @@ describe('agencyReadFrom', () => {
 });
 
 describe('agencyTrend (maquette « façon Reveal », 24/12/2026)', () => {
+  it('draws the first day of a month over its month, its objective kept', () => {
+    const at = new Date('2026-11-01T14:00:00Z');
+    const asked = agencySpan({ kind: 'calendar', unit: 'month' }, at, ZONE);
+    if (asked === null) throw new Error('no span');
+    const creators = [creator(LINA, [sale('2026-11-01', 1_500)], { objectiveMinor: 90_000 })];
+    const shared = { ...asked, creators, rate: null, timeZone: ZONE, now: at };
+    const insights = agencyInsights({ ...shared, period: null, names: new Map() });
+    const first = AgencyTrendSchema.parse(agencyTrend({ ...shared, insights }));
+    expect([first.unit, first.slots, first.revenue.steps]).toEqual(['day', 30, [1_500]]);
+    expect(first.aim.goalMinor).toBe(90_000);
+    expect(first.revenue.projected).toBeNull();
+  });
+
   /** 10 € a day in October, 20 € a day in November up to today. */
   const steady = [
     ...daysBetween('2026-09-20', '2026-10-31').map((day) => sale(day, 1_000)),

@@ -138,10 +138,10 @@ export function aimOf(input: {
 
 /** The objective the whole revenue is held to: none when a creator who sold has no objective of her own. */
 function goalOf(objectives: AgencyInsights['objectives']): number | null {
-  if (objectives === null || objectives.objectiveMinor === null || objectives.objectiveMinor <= 0)
-    return null;
+  const goalMinor = objectives?.objectiveMinor ?? 0;
+  if (objectives === null || goalMinor <= 0) return null;
   const outside = objectives.creators.some((one) => one.objectiveMinor === null && one.revenueMinor !== 0);
-  return outside ? null : objectives.objectiveMinor;
+  return outside ? null : goalMinor;
 }
 
 /** The 24 hours of a day, refunds taken off their sale's hour, in euro cents. */
@@ -209,7 +209,8 @@ export function agencyTrend(input: {
     total: revenueMinor,
     projected: projectionOf(revenueMinor, days.current.length, days.slots),
   };
-  const oneDay = range.from === range.to;
+  // The period itself, never the days gone: the 1st of a month is a month of one day, drawn over its thirty.
+  const oneDay = days.slots === 1;
   const slots = oneDay ? 24 : days.slots;
   /** A count or a mean on one day has no curve: the register's hours carry the revenue alone. */
   const drawn = (one: AgencyMeasure): AgencyMeasure =>

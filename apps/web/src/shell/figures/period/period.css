@@ -1,0 +1,338 @@
+/*
+ * The period's chart and the cards' small curves (maquette « façon Reveal », Charles 24/12). The lit curve's colours are
+ * the canal's own (`quay.css`): only the revenue wears them, any other figure is flat and in ink.
+ */
+/* The card's own ground, opaque: what a name or a point keeps around it. */
+:where(.period-chart, .small-curve) {
+  --_ground: color-mix(in srgb, white 3%, var(--nv-void));
+}
+[data-theme='light'] :where(.period-chart, .small-curve) {
+  --_ground: color-mix(in srgb, white 60%, var(--nv-void));
+}
+.period-chart {
+  --_bar: var(--nv-neon);
+  --_bar-low: color-mix(in srgb, var(--nv-neon) 72%, black);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 318px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.period-chart[data-tone='ink'] {
+  --_glow: var(--nv-ink);
+  --_tube: var(--nv-ink);
+  --_under: 0.1;
+  --_goal: var(--nv-ink-muted);
+  --_lamp: var(--nv-ink);
+  --_lamp-glow: transparent;
+  --_bar: var(--nv-ink);
+  --_bar-low: var(--nv-ink-muted);
+}
+.period-chart:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -4px;
+  border-radius: var(--nv-radius-card);
+}
+.period-chart > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.period-chart text {
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  fill: var(--nv-ink-faint);
+}
+.period-chart .period-chart__here {
+  font-weight: 600;
+  fill: var(--nv-ink);
+}
+/* A name keeps the card's ground around it: a line that passes near never touches a letter. */
+.period-chart .period-chart__name {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--nv-ink);
+  paint-order: stroke;
+  stroke: var(--_ground);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.period-chart__word {
+  font-weight: 400;
+  fill: var(--nv-ink-muted);
+}
+.period-chart__grid {
+  stroke: var(--nv-hairline);
+}
+.period-chart path {
+  stroke-linejoin: round;
+}
+.period-chart__was {
+  fill: none;
+  stroke: var(--nv-ink-faint);
+  stroke-width: 2;
+  opacity: 0.88;
+}
+.period-chart__was-end {
+  fill: var(--nv-ink-faint);
+}
+.period-chart__ahead {
+  fill: none;
+  stroke: var(--_goal);
+  stroke-width: 2.25;
+  stroke-dasharray: 1 6.5;
+  stroke-linecap: round;
+}
+.period-chart__goal {
+  stroke: var(--nv-ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  opacity: 0.5;
+}
+.period-chart__crossing {
+  fill: var(--_ground);
+  stroke: var(--nv-ink);
+  stroke-width: 2;
+}
+.period-chart :is(.period-chart__halo, .period-chart__tube, .period-chart__core, .period-chart__out) {
+  fill: none;
+  stroke-linecap: round;
+}
+.period-chart__halo {
+  stroke: var(--_glow);
+  opacity: 0.42;
+}
+.period-chart__halo--near {
+  opacity: 0.75;
+}
+.period-chart__tube {
+  stroke: var(--_tube);
+  stroke-width: 3.5;
+}
+.period-chart__core {
+  stroke: var(--_core);
+  stroke-width: 1.25;
+}
+.period-chart__out {
+  stroke: var(--nv-ink-faint);
+  stroke-width: 3;
+}
+.period-chart__now,
+.period-chart__dot {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: var(--nv-radius-full);
+  pointer-events: none;
+}
+.period-chart__now {
+  width: 11px;
+  height: 11px;
+  background: var(--_lamp);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--_tube) 45%, transparent),
+    0 0 20px 7px var(--_lamp-glow);
+}
+.period-chart__dot {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--_ground);
+  background: var(--nv-ink-faint);
+}
+.period-chart__dot[data-coming] {
+  background: var(--_goal);
+}
+.period-chart__hair {
+  position: absolute;
+  width: 1px;
+  background: var(--nv-fill-track);
+  pointer-events: none;
+}
+.period-chart__band {
+  fill: var(--nv-select);
+  opacity: 0;
+}
+.period-chart__step[data-on] .period-chart__band {
+  opacity: 1;
+}
+.period-chart__was-bar {
+  fill: var(--nv-fill-track);
+}
+.period-chart__bar-top {
+  stop-color: var(--_bar);
+}
+.period-chart__bar-low {
+  stop-color: var(--_bar-low);
+}
+.period-chart__keys {
+  position: absolute;
+  top: 2px;
+  right: 28px;
+  display: flex;
+  gap: var(--nv-space-5);
+  font-size: 14px;
+  color: var(--nv-ink-muted);
+  pointer-events: none;
+}
+.period-chart__keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.period-chart__keys > span::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--_bar);
+}
+.period-chart__keys > span[data-before]::before {
+  background: color-mix(in srgb, var(--nv-ink) 26%, transparent);
+}
+
+/* ── A card's small curve: its trend's colour, the period compared in grey, the last whole day as a point. */
+.small-curve {
+  --_c: var(--nv-trend-up);
+  position: absolute;
+  inset: auto 0 0;
+  height: 72px;
+  pointer-events: none;
+}
+.small-curve[data-tone='down'] {
+  --_c: var(--nv-trend-down);
+}
+.small-curve > svg {
+  display: block;
+  overflow: visible;
+}
+.small-curve path[class] {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.small-curve__top {
+  stop-color: var(--_c);
+  stop-opacity: 0.26;
+}
+.small-curve__low {
+  stop-color: var(--_c);
+  stop-opacity: 0;
+}
+.small-curve__was {
+  stroke: var(--nv-ink-faint);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.small-curve__halo {
+  stroke: var(--_c);
+  stroke-width: 3;
+  opacity: 0.24;
+}
+.small-curve__line {
+  stroke: var(--_c);
+  stroke-width: 2;
+}
+.small-curve__hair {
+  stroke: var(--nv-ink-muted);
+  stroke-dasharray: 3 4;
+  opacity: 0;
+}
+.small-curve[data-reading='true'] .small-curve__hair {
+  opacity: 0.7;
+}
+.small-curve__dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink);
+  box-shadow: 0 0 0 3px var(--_ground);
+}
+
+[data-theme='light'] .period-chart__core,
+[data-theme='light'] .small-curve__halo {
+  display: none;
+}
+[data-theme='light'] .period-chart__halo {
+  opacity: 0.13;
+}
+[data-theme='light'] .period-chart__halo--near {
+  opacity: 0.2;
+}
+[data-theme='light'] .period-chart {
+  --_bar-low: color-mix(in srgb, var(--nv-neon) 70%, white);
+}
+[data-theme='light'] .period-chart[data-tone='ink'] {
+  --_bar-low: var(--nv-ink-muted);
+}
+[data-theme='light'] .period-chart__now {
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 0 0 6px color-mix(in srgb, var(--_tube) 22%, transparent);
+}
+
+@media (max-width: 720px) {
+  .period-chart {
+    --_ground: var(--nv-void);
+    min-height: 212px;
+  }
+  .period-chart .period-chart__name {
+    font-size: var(--nv-text-footnote);
+  }
+  .period-chart__keys {
+    right: var(--nv-space-4);
+  }
+  .small-curve {
+    height: 64px;
+  }
+}
+@media (max-width: 720px) and (max-height: 760px) {
+  .period-chart {
+    min-height: 200px;
+  }
+}
+
+/* The light runs along the curve once, the names come after it; still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .period-chart__run {
+    animation: period-run 1.5s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  }
+  .period-chart__late {
+    animation: period-late var(--nv-dur-slow) var(--nv-ease-out) 1.15s backwards;
+  }
+  .period-chart :is(.period-chart__bar, .period-chart__was-bar) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: period-grow 0.6s var(--nv-ease-out) backwards;
+    animation-delay: calc(var(--_i) * 16ms);
+  }
+  .period-chart__band {
+    transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+  }
+  .small-curve__dot {
+    transition:
+      left var(--nv-dur-fast) var(--nv-ease-out),
+      top var(--nv-dur-fast) var(--nv-ease-out);
+  }
+  @keyframes period-run {
+    from {
+      clip-path: inset(-60px 100% -60px 0);
+    }
+    to {
+      clip-path: inset(-60px 0);
+    }
+  }
+  @keyframes period-late {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes period-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
