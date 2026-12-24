@@ -7,6 +7,8 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import type { CreatedScript } from '../../domain/assembled-scripts';
+import type { KnownPlatformScript, PlatformScriptsPlan } from '../../domain/platform-scripts';
 import type { ImportTotals, PlatformScriptImportStore, PreparedRecognitionStore } from '../../domain/ports';
 import { importPlatformScripts } from '../import-platform-scripts';
 
@@ -17,10 +19,15 @@ const NOW = new Date('2026-11-20T23:30:00.000Z');
 /** What `apply` was given as totals, in order. */
 const kept: (ImportTotals | null)[] = [];
 
+/** What the base knows before the import, and what `apply` was asked. */
+let known: KnownPlatformScript[] = [];
+const plans: PlatformScriptsPlan[] = [];
+
 const store: PlatformScriptImportStore = {
   account: () => Promise.resolve({ id: platformAccountId, creatorId, platform: 'reveal' }),
-  known: () => Promise.resolve([]),
-  apply: (_account, _plan, _now, totals) => {
+  known: () => Promise.resolve(known),
+  apply: (_account, plan, _now, totals) => {
+    plans.push(plan);
     kept.push(totals);
     return Promise.resolve([]);
   },
@@ -54,6 +61,7 @@ const run = (
     readonly onRecognitionFailed?: (error: unknown) => void;
     readonly listed?: readonly PlatformScript[];
     readonly zone?: string | null;
+    readonly ours?: readonly CreatedScript[];
   } = {},
 ) =>
   importPlatformScripts(
@@ -61,6 +69,7 @@ const run = (
       store,
       source: () => Promise.resolve(options.listed ?? []),
       recognition,
+      createdScripts: () => Promise.resolve(options.ours ?? []),
       dayZone: () => (options.zone === undefined ? 'Europe/Paris' : options.zone),
       ...(options.onRecognitionFailed === undefined
         ? {}
@@ -121,5 +130,31 @@ describe('importPlatformScripts', () => {
       zone: null,
     });
     expect(kept).toEqual([null]);
+  });
+
+  it('puts our created scripts back together, and judges none it did not know of when it asked (ADR 0161 § 13)', async () => {
+    plans.length = 0;
+    known = ['impera:here', 'impera:meanwhile', 'impera:lost'].map((ref) => ({
+      id: `row ${ref}`,
+      ref,
+      fingerprint: 'other',
+      active: true,
+    }));
+    const alone = (ref: string): PlatformScript => script(ref, [step(ref)]);
+    const ours = (scriptRef: string, id: string): CreatedScript => ({
+      scriptRef,
+      name: 'Essai',
+      moment: null,
+      steps: [[id]],
+    });
+    await run(none, {
+      listed: [alone('a'), alone('other')],
+      ours: [ours('impera:here', 'a'), ours('impera:lost', 'deleted')],
+    });
+    known = [];
+    const [plan] = plans;
+    expect(plan?.changed.map((one) => one.id)).toEqual(['row impera:here']);
+    expect(plan?.added.map((one) => one.ref.id)).toEqual(['other']);
+    expect(plan?.gone).toEqual(['row impera:lost']);
   });
 });

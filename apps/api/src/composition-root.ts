@@ -579,6 +579,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
     textsVoice: options.scriptTextsVoice ?? llm.gateway,
+    creationOpen: config.REVEAL_SCRIPT_CREATION === 'on',
   });
   const contractors = wireContractors(shared, {
     scheduling: scheduling.module,

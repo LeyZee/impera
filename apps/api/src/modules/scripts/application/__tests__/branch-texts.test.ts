@@ -61,6 +61,7 @@ function stored(id: typeof SCRIPT, state: PreparedScriptState): StoredPreparedSc
     createdAt: at,
     updatedAt: at,
     vault: new Map(),
+    creations: [],
     natives: null,
     matchedAt: null,
     lastImportAt: null,
