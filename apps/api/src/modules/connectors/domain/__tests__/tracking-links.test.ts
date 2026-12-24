@@ -15,6 +15,7 @@ const link = (id: string, model: string): PlatformTrackingLink => ({
   newSubscribers: 3,
   paidSubscribers: 1,
   revenueInclVat: 123,
+  revenueNet: 74,
 });
 
 const day = (id: string, model: string, date: string): PlatformTrackingLinkDay => ({
@@ -24,6 +25,7 @@ const day = (id: string, model: string, date: string): PlatformTrackingLinkDay =
   clicks: 2,
   newSubscribers: 1,
   revenueInclVat: 45,
+  revenueNet: null,
 });
 
 describe('tracking links (ADR 0177 § 6)', () => {
@@ -41,6 +43,7 @@ describe('tracking links (ADR 0177 § 6)', () => {
         newSubscribers: 3,
         paidSubscribers: 1,
         revenueInclVat: 123,
+        revenueNet: 74,
       },
     ]);
   });
@@ -66,6 +69,7 @@ describe('tracking links (ADR 0177 § 6)', () => {
         clicks: 2,
         newSubscribers: 1,
         revenueInclVat: 45,
+        revenueNet: null,
       },
     ]);
   });

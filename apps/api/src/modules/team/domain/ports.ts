@@ -5,6 +5,7 @@ import type {
   FaultCode,
   MessageId,
   MissedSource,
+  PendingExcerptLine,
   ReviewExcerptLine,
   RuleRef,
   ShiftId,
@@ -28,6 +29,9 @@ import type {
   UpdateTeamMemberBody,
   UserId,
 } from '@impera/contracts';
+
+import type { SenderMessage } from './message-sender';
+import type { ReviewedMessage } from './seen-remarks';
 
 /** Who writes, for the policies (`withMember`) and the audit line. */
 export interface Actor {
@@ -218,19 +222,33 @@ export interface ShiftRemark {
   readonly author: 'member' | 'deduced';
 }
 
-/** The agent's remarks, read under the creator (the `agent` module's, injected by the composition root). */
+/**
+ * The remarks of a review, read under the creator and as its reader: what the policies give him, his own and sent (ADR
+ * 0170 § 46).
+ */
 export interface ShiftRemarkSource {
   remarksFor(input: {
+    readonly userId: UserId;
     readonly creatorId: CreatorId;
     readonly shiftId: ShiftId;
   }): Promise<readonly ShiftRemark[]>;
   /** Every remark of a chatter for a creator since `since`: the count of § 29. */
   remarksOfChatter(input: {
+    readonly userId: UserId;
     readonly creatorId: CreatorId;
     readonly chatterId: TeamMemberId;
     readonly since: Date;
   }): Promise<readonly ShiftRemark[]>;
-  remark(input: { readonly creatorId: CreatorId; readonly remarkId: string }): Promise<ShiftRemark | null>;
+  remark(input: {
+    readonly userId: UserId;
+    readonly creatorId: CreatorId;
+    readonly remarkId: string;
+  }): Promise<ShiftRemark | null>;
+}
+
+/** A message of the creator's side with a price or a media, as the `conversations` module reads it for the review. */
+export interface ReviewOffer extends Omit<ReviewedMessage, 'sender'>, SenderMessage {
+  readonly platform: Platform;
 }
 
 /**
@@ -241,3 +259,9 @@ export type RemarkExcerpts = (
   creatorId: CreatorId,
   messageIds: readonly MessageId[],
 ) => Promise<readonly ReviewExcerptLine[]>;
+
+/** The same messages for the owner's queue, with what each asked for and whether it was bought. */
+export type PendingExcerpts = (
+  creatorId: CreatorId,
+  messageIds: readonly MessageId[],
+) => Promise<readonly PendingExcerptLine[]>;
