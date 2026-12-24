@@ -60,9 +60,17 @@
   margin-bottom: var(--nv-space-2);
 }
 
-/* Over the curve, nothing shows through it. */
-.quay__beside > .inb {
-  background: var(--nv-surface-raised);
+/* Alone on its row, before her first night: the figures stay near their names. */
+.lyo-alone > * {
+  max-width: 640px;
+}
+/* Beside her name it is the same card: no card in the card. */
+@media (min-width: 721px) {
+  .quay__beside > .inb {
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
 }
 
 /* Who answers: the ring, then the fans nobody answers and the way to them. */

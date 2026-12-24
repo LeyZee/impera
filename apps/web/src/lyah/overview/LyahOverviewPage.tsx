@@ -94,7 +94,9 @@ export function LyahOverviewPage(): JSX.Element {
         <QuaySign name="Lyah">
           <ForHer lines={lines} stopped={stopped} cuts={cuts} />
         </QuaySign>
-        <Who data={data} />
+        <div className="cnl-pair lyo-alone">
+          <Who data={data} />
+        </div>
         <p className="lyo-quiet">Ses ventes, son coût et ses notes s’affichent dès sa première nuit.</p>
       </div>
     );
