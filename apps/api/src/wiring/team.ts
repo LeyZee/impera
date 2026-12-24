@@ -3,6 +3,7 @@ import { JOB_PAYLOADS } from '@impera/contracts';
 import { liveInvitationLinksUnscoped } from '../invitation-links';
 import { defineTask } from '../jobs';
 import type { ConnectorsModule } from '../modules/connectors';
+import { offersForReview, reviewExcerpts } from '../modules/conversations';
 import { enqueuePayRecalculation } from '../modules/payroll';
 import type { PersonaModule } from '../modules/persona';
 import { createTeamModule, type TeamModule } from '../modules/team';
@@ -40,6 +41,8 @@ export function wireTeam(
     // The links' table is read through `withAdmin` only (EQ-10): the module gets this function, never the table.
     invitationLinks: { live: (memberIds) => liveInvitationLinksUnscoped(adminDb, memberIds) },
     enqueuePayRecalculation,
+    reviewOffers: offersForReview,
+    remarkExcerpts: (creatorId, messageIds) => reviewExcerpts(db, creatorId, messageIds),
     platformRemovals: (userId) => deps.connectors.teamRemovals(userId),
     ...(deps.now !== undefined && { now: deps.now }),
   });
