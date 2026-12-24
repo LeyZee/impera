@@ -165,7 +165,7 @@ describe('Réglages, its groups in tabs and their sections beside the open one (
   const phone = settings.slice(settings.indexOf('@media (max-width: 820px) {'));
 
   it('stands the list on the page’s left as the sections of a creator’s sheet do', () => {
-    const columns = /grid-template-columns: minmax\(0, 3fr\) minmax\(0, 9fr\);/u;
+    const columns = /grid-template-columns: 300px minmax\(0, 1fr\);/u;
     expect(rule(settings, '.rgl-body')).toMatch(columns);
     expect(rule(sections, '.sx-tab')).toMatch(columns);
     expect(rule(settings, ".rgl-list__item[aria-current='page']")).toMatch(

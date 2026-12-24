@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
 import { Field, Segment } from '../persona/fields';
+import { useSaveTone } from '../save-tone';
 
 import { meetingTiersKey, saveMeetingTiers, useMeetingTiers } from './api';
 import {
@@ -38,6 +39,7 @@ function MeetingTiersForm({
   creatorId: CreatorId;
   stored: MeetingTierSettings | null;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const id = useId();
   const client = useQueryClient();
   const initial: MeetingTierTexts = textsOf(stored);
@@ -115,7 +117,7 @@ function MeetingTiersForm({
         <div className="ft-actions">
           <button
             type="submit"
-            className="nv-btn nv-btn--neon"
+            className={`nv-btn ${saveTone}`}
             disabled={!dirty || saving || !('settings' in read)}
           >
             {saving ? 'Enregistrement…' : 'Enregistrer'}

@@ -138,6 +138,7 @@ Hors du Dashboard, chaque onglet d'un même menu suit le même ordre (« ok maqu
 - **De quoi elle est faite** (`Shares`) : une barre coupée en parts et sa légende chiffrée, chaque part dans la couleur de son sens.
 - **La liste, et ce qu'elle ouvre à côté** au PC (`useBesideList`) : la première ligne est déjà ouverte, jamais un panneau vide. Au téléphone, la ligne ouvre sa page ou son panneau.
 - **Le reste plié** (`Fold`) : une ligne par sujet, sa réponse à droite, son détail une fois ouverte. Une urgence n'est jamais pliée.
+- **Un état est un mot** (`StateWord`) : gris s'il ne demande rien, ambre s'il y a à faire, rouge s'il y a urgence. Jamais une pastille de fond dans une liste.
 - **L'équipe est à l'encre et aux gris** partout, Lyah en violet ; seul le planning donne une teinte à chaque personne.
 
 ### Survol

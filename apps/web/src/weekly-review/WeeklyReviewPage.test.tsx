@@ -109,15 +109,27 @@ function Door(): JSX.Element | null {
 }
 
 describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () => {
-  it('opens on the latest frozen week, its figure against the objective first', async () => {
+  it('opens on what the latest frozen week sold, against the week before and the objective', async () => {
     renderPage();
-    const verdict = await screen.findByRole('region', { name: /6\s180\s€/u });
-    expect(plain(verdict.textContent)).toContain('sur 7 030 € visés');
-    expect(plain(verdict.textContent)).toContain('88 % de l’objectif · il manque 850 €');
+    const label = await screen.findByText('Vendu dans la semaine');
+    const answer = plain(label.closest('section')?.textContent ?? null);
+    expect(answer).toContain('6 180 €');
+    expect(answer).toContain('+7 % sur la semaine d’avant');
+    expect(answer).toContain('88 % de l’objectif, il manque 850 €');
     expect(plain(screen.getByRole('group', { name: 'Semaine lue' }).textContent)).toContain(
       '7 au 13 décembre',
     );
     expect(screen.getByRole('button', { name: 'Semaine d’après' })).toHaveProperty('disabled', true);
+  });
+
+  it('leads each line of the week to come where one acts on it', async () => {
+    renderPage();
+    const ahead = await screen.findByRole('region', { name: 'La semaine qui vient' });
+    const links = within(ahead).getAllByRole('link');
+    expect(links.map((one) => one.getAttribute('href'))).toEqual([
+      expect.stringContaining('/equipe/planning?semaine=2026-12-14'),
+      expect.stringContaining('vue=scripts'),
+    ]);
   });
 
   it('draws one column per frozen week, a creator per colour', async () => {
@@ -135,7 +147,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
   it('paints each creator in the creators’ own tints, never a source of money’s (graphiques 11/12)', async () => {
     renderPage();
     const chart = await screen.findByRole('group', { name: /Chiffre de 2 semaines par créatrice/u });
-    const card = chart.closest('section');
+    const card = chart.closest('.lsw-chart');
     const keys = [...(card?.querySelectorAll<HTMLElement>('.lsw-legend .nv-key') ?? [])].map((one) =>
       one.style.getPropertyValue('--_c'),
     );
@@ -145,7 +157,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
 
   it('draws the basket band he aims at in full, the others muted', async () => {
     renderPage();
-    const sales = await screen.findByRole('region', { name: /Ventes/u });
+    const sales = await screen.findByRole('region', { name: 'Ce que dépense un fan' });
     const bands = [...sales.querySelectorAll('.lsw-bar')].map((one) => one.getAttribute('data-aimed'));
     expect(bands).toEqual(['yes', 'no', 'no']);
   });
@@ -154,7 +166,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     renderPage();
     const chatters = await screen.findByRole('region', { name: 'Chatteurs' });
     expect(plain(within(chatters).getByRole('row', { name: /Théo/u }).textContent)).toContain('26,94 €/h');
-    const creators = screen.getByRole('region', { name: 'Créatrices' });
+    const creators = screen.getByRole('region', { name: 'Contenu des créatrices' });
     expect(plain(within(creators).getByRole('row', { name: /Nora/u }).textContent)).toContain(
       'Livré en retard25 % sur 4 sem.',
     );
@@ -163,7 +175,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
   it('says « pas encore mesuré » for a part the server could not read, never 0', async () => {
     partial = true;
     renderPage();
-    const earned = await screen.findByRole('region', { name: 'Ce que l’agence gagne' });
+    const earned = await screen.findByRole('region', { name: 'Ce que l’agence garde' });
     expect(within(earned).getByText('Pas encore mesuré pour cette semaine.')).toBeTruthy();
     expect(
       within(screen.getByRole('region', { name: 'Chatteurs' })).getByText(/Pas encore mesuré/u),
@@ -227,8 +239,9 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     settings = null;
     renderPage();
     expect(await screen.findByText('Choisis l’heure du lundi où ta semaine se calcule.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Choisir l’heure' })).toBeTruthy();
-    expect(plain(screen.getByText(/aucune heure choisie/u).textContent)).toContain('rien ne se calcule');
+    expect(screen.queryByText('Tes priorités')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir l’heure' }));
+    expect(await screen.findByRole('dialog', { name: 'Régler ta semaine' })).toBeTruthy();
   });
 
   it('never asks for an hour it could not read: the settings failing is a failure, not an empty choice', async () => {
@@ -243,10 +256,11 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     weeks = [];
     settings = null;
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir l’heure' }));
     fireEvent.change(await screen.findByLabelText(/Heure du lundi/u), { target: { value: '7' } });
-    fireEvent.change(screen.getByLabelText(/Bornes des tranches/u), { target: { value: '7 ; 23' } });
+    fireEvent.change(screen.getByLabelText(/Tranches de dépense/u), { target: { value: '7 ; 23' } });
     fireEvent.change(screen.getByLabelText(/Tranche visée/u), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => {
       expect(
         asked.find((one) => one.method === 'PUT' && one.url === '/v1/weekly-review/settings')?.body,
@@ -257,6 +271,9 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
         reviewHour: 7,
         actionLinesMax: null,
       });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 });

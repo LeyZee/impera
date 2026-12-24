@@ -107,7 +107,8 @@ export function PreparedScriptsView({
                   setCreating(true);
                 }}
               >
-                ＋ Nouveau script
+                <Icon name="add" />
+                Nouveau script
               </button>
             )}
           </div>
