@@ -46,6 +46,7 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
+import { touchedOnlySql } from '../../../fans';
 import type {
   Clock,
   ConversationReader,
@@ -145,6 +146,11 @@ async function summaries(
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
       fanFlags: schema.fans.flags,
+      touched: sql<boolean>`${touchedOnlySql({
+        conversationId: sql`${schema.conversations.id}`,
+        state: sql`${schema.conversations.state}`,
+        flags: sql`${schema.fans.flags}`,
+      })}`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -170,6 +176,7 @@ async function summaries(
       careSince: row.careSince?.toISOString() ?? null,
       ageMuted: ageMutedOf(row.fanFlags),
       ageState: ageStateOf(row.fanFlags),
+      touched: row.touched,
     },
   }));
 }
@@ -347,6 +354,7 @@ export function createDrizzleConversationReader(
       isPaid: row.isPaid,
       draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
       platformCreatedAt: row.platformCreatedAt.toISOString(),
+      touched: row.direction === 'inbound' && row.origin === 'hook',
     }));
   };
 

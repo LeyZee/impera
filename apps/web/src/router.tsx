@@ -488,7 +488,7 @@ const tracking = createRoute({
     }
   },
   component: function Tracking() {
-    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -507,7 +507,13 @@ const tracking = createRoute({
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
-    if (agencyTracking(user))
+    if (agencyTracking(user)) {
+      const only = CreatorIdSchema.safeParse(chez);
+      // Kept with the line open: its reload and « Précédent » find the same list again.
+      const narrowed = {
+        ...(chez === undefined ? {} : { chez }),
+        ...(filtre === undefined ? {} : { filtre }),
+      };
       return (
         <AnswerPage
           nav={<SuiviNav agency />}
@@ -515,11 +521,24 @@ const tracking = createRoute({
           opened={openedFan(fan, creatrice)}
           onOpen={(open) =>
             void navigate({
-              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+              search:
+                open === null
+                  ? narrowed
+                  : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
+            })
+          }
+          view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
+          onView={(view) =>
+            void navigate({
+              search: {
+                ...(view.creatorId === null ? {} : { chez: view.creatorId }),
+                ...(view.touched ? { filtre: 'phrase' } : {}),
+              },
             })
           }
         />
       );
+    }
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />

@@ -133,6 +133,10 @@ export const waitingQuery = queryOptions({
 export const unansweredOf = (page: FanWaitingPage | undefined, creatorId: string | undefined): number =>
   page?.perCreator.find((one) => one.creatorId === creatorId)?.unanswered ?? 0;
 
+/** Those of hers who only touched a ready-made phrase and whom nobody answers; `null` while nothing is read. */
+export const touchedOf = (page: FanWaitingPage | undefined, creatorId: string): number | null =>
+  page === undefined ? null : (page.perCreator.find((one) => one.creatorId === creatorId)?.touched ?? 0);
+
 export function useWaiting(enabled = true): UseQueryResult<FanWaitingPage> {
   return useQuery({ ...waitingQuery, enabled });
 }

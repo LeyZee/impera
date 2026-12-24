@@ -100,6 +100,7 @@ describe('« À toi » (ADR 0188)', () => {
       hold: null,
       scripts: { played: 0, bought: 0 },
       states: [],
+      touched: false,
     });
     const unanswered = FanWaitingPageSchema.parse({
       items: [
@@ -107,8 +108,8 @@ describe('« À toi » (ADR 0188)', () => {
         waiting('4', '2031-03-04T07:00:00.000Z'),
         waiting('2', '2031-03-04T08:55:00.000Z'),
       ],
-      counts: { unanswered: 3, noAi: 0 },
-      perCreator: [{ creatorId: DEMO, unanswered: 3, noAi: 0 }],
+      counts: { unanswered: 3, noAi: 0, touched: 0 },
+      perCreator: [{ creatorId: DEMO, unanswered: 3, noAi: 0, touched: 0 }],
     });
     const queue = {
       ...NONE,
