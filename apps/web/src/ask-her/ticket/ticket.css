@@ -353,8 +353,8 @@ svg.at-tint.at-tint {
   grid-column: 1 / -1;
 }
 .at-pick {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--nv-space-2);
 }
 @media (pointer: coarse) {

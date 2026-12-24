@@ -458,6 +458,13 @@ function OtherDay({
   const [day, setDay] = useState('');
   const [minute, setMinute] = useState<number | null>(null);
   const { unreadable, onUnreadable } = useUnreadableTimes();
+  // Opened under the last hours, half behind her answer: brought up, ready to write in.
+  useEffect(() => {
+    if (!asked) return;
+    const field = document.getElementById(`${id}-day`);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center' });
+  }, [asked, id]);
   const tell = (nextDay: string, nextMinute: number | null): void => {
     const at = nextDay === '' || nextMinute === null ? null : zonedInstant(nextDay, nextMinute, zone);
     onChange(at === null || at <= now ? null : at.toISOString());
@@ -482,7 +489,6 @@ function OtherDay({
           id={`${id}-day`}
           value={day}
           today={dayOf(now, zone)}
-          autofocus
           onChange={(next) => {
             setDay(next);
             tell(next, minute);
