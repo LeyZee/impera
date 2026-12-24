@@ -13,3 +13,4 @@ passe à sa droite ; anneaux et barre de shift en encre ; « Ensuite » avant le
 d'un bord à l'autre au téléphone ; « Sans vendeur » a une seule couleur sur l'anneau et sa pastille ; six tuiles sur trois
 colonnes. Lyah : quand elle ne travaille pour aucune créatrice, l'anneau « Qui répond maintenant » compte ses conversations
 avec « Personne » (il disait « Lyah seule » à côté de « ne répond à personne ») ; « gagnés » retiré.
+- **Vue Semaine de la créatrice et Contenu (Design, 24/12)** : aujourd’hui en pastille d’encre comme dans les autres vues, anneau de progression en encre et sans phrase qui le répète, carte alignée au bord droit, même espace sous la barre que partout ; plus de filet sous la dernière ligne de « Publié ».
