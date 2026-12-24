@@ -61,10 +61,13 @@
 .fa-list[aria-busy='true'] {
   opacity: 0.6;
 }
-.fa-who {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* No avatar in her list: two columns, or the brick gives his name the avatar's and the wait is written over it. */
+.fa-list .ans-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* Who answers him, whole: in the narrow list beside a conversation it takes a second line rather than being cut. */
+.fa-list .fa-who {
+  white-space: normal;
 }
 .fa-spent {
   font-weight: 600;
