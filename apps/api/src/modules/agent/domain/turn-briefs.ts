@@ -192,7 +192,7 @@ export function aftercareBrief(aftercare: AftercareTurn): CodeBrief {
       risks: [],
       action: 'reply',
       replyBrief:
-        'Il a pris l’étape de son script et ne dit plus rien depuis. Elle lui offre le petit teaser de l’étape du bloc, en cadeau, joueuse et complice, pour le ramener dans le moment, sans reproche sur son silence, sans rien proposer de payant, sans parler de prix ni d’argent.',
+        'Il a pris l’étape de son script et ne dit plus rien depuis. Elle lui offre le petit teaser de l’étape du bloc, en cadeau, tendre, joueuse et complice, pour le ramener dans le moment, sans reproche sur son silence, sans rien proposer de payant, sans parler de prix ni d’argent.',
       toneHints: [NO_OPENING_HINT, 'court, une seule bulle', 'dans la séduction, jamais commerciale'],
     };
   }

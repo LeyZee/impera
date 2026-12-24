@@ -3272,6 +3272,38 @@ describe('createDraftComposer, her word after a sale of his (ADR 0156 § 2)', ()
         [{ offerLimits: LIMITS }, {}, 'bridge_none'],
         [{ offerLimits: LIMITS, scripts: sourceOf('bridge') }, { fragile: true }, 'bridge_held'],
       ];
+      const heldOf = async (input: AgentComposeInput, detail: string) => {
+        const { draftComposer, seen } = composer({}, undefined, limitsOf({}).limits, {
+          offerLimits: LIMITS,
+          scripts: sourceOf('bridge'),
+        });
+        expect(await draftComposer.compose(input)).toEqual({
+          kind: 'held',
+          reason: 'no_reply',
+          detail: [detail],
+          costUsd: 0,
+        });
+        expect(seen.voiceCalls).toBe(0);
+      };
+      // « Je la prends et je file, bonne nuit », written just before he paid: still valid, no bridge.
+      await heldOf(
+        {
+          ...SECOND,
+          fanAvailability: {
+            state: 'no',
+            signal: 'says_goodnight',
+            at: new Date('2026-10-17T11:34:00Z'),
+            expiresAt: new Date('2026-10-17T20:00:00Z'),
+            seen: [],
+            sexualizedAt: null,
+            askedAt: null,
+            hotAt: null,
+          },
+        },
+        'bridge_farewell',
+      );
+      // He came: his run cooled, nothing is offered after.
+      await heldOf({ ...SECOND, scriptRun: { ...bought, status: 'stalled', endedAt: at } }, 'bridge_none');
       for (const [offer, flags, detail] of cases) {
         const { draftComposer, seen } = composer({}, undefined, limitsOf(flags).limits, offer);
         expect(await draftComposer.compose(SECOND)).toEqual({

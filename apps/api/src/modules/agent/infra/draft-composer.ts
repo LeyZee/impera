@@ -1202,6 +1202,19 @@ async function quietTurn(
  * bought, read on her catalogue and his history on Reveal. Nothing when her setting is off, when every step of a run is
  * held (care, frozen sales, a fragile fan) or his age is in doubt, or when there is no bridge to offer (fail closed).
  */
+/** His leaving words, as his stored availability keeps them: a bridge waits for none of them. */
+const LEAVING: ReadonlySet<FanAvailabilityRecord['signal']> = new Set([
+  'says_goodnight',
+  'leaving_soon',
+  'busy_now',
+]);
+
+/** His stored availability says he left (goodnight, has to go, busy), and it has not lapsed. */
+function saidGoodbye(availability: FanAvailabilityRecord | null, now: Date): boolean {
+  if (availability?.state !== 'no' || !LEAVING.has(availability.signal)) return false;
+  return availability.expiresAt === null || availability.expiresAt.getTime() > now.getTime();
+}
+
 async function bridgeOf(
   deps: DraftComposerDeps,
   input: AgentComposeInput,
@@ -1211,6 +1224,8 @@ async function bridgeOf(
   if (limits?.silentBridgeMinutes === undefined) return { skip: 'bridge_off' };
   if (scriptStepsHeld(flags, input.care !== undefined) || flags.ageDisputed !== undefined)
     return { skip: 'bridge_held' };
+  // He said goodnight, or that he had to go, even before he paid: nothing goes while that still holds.
+  if (saidGoodbye(input.fanAvailability ?? null, input.now)) return { skip: 'bridge_farewell' };
   const scripts = await scriptsInput(deps, input);
   const turn = silentBridgeTurn({
     now: input.now,
