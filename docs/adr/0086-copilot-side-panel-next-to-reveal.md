@@ -93,6 +93,14 @@ Constat de l'audit : éteint par défaut, l'interrupteur « Brouillons de l'agen
 17. **Le § 6 garde un seul interrupteur, « Fiche du fan dans l'extension ».** En Copilote, le brouillon de l'agent est toujours dans le panneau du chatteur en poste ; le mode de l'agent (Automatique, Copilote, Arrêt, ADR 0019) reste le seul bouton qui décide si l'agent écrit. L'ancienne valeur rangée dans ses réglages est ignorée à la lecture et disparaît à la prochaine écriture de l'interrupteur ; aucune migration. L'état `off` du panneau et le statut `drafts_off` du Dashboard disparaissent.
 18. **Un brouillon, un endroit par rôle** (à venir, maquette d'abord) : le chatteur décide le brouillon dans l'extension, le propriétaire et le manager dans Suivi.
 
+## Amendement du 23/12/2026 : après un refus, Lyah repropose dès que le chatteur a répondu (accepté, choix « Dès que le chatteur lui a répondu » de Charles sur carte, 23/12/2026)
+
+La recette de bout en bout a montré qu'un brouillon refusé laissait la conversation aux humains jusqu'à « Rendre la main » : le chatteur répondait lui-même, le fan écrivait de nouveau, et le panneau ne proposait plus rien.
+
+- En Copilote, quand le chatteur refuse un brouillon puis répond au fan dans Reveal, la conversation revient à Lyah : le prochain message du fan reçoit un brouillon. Rien ne part pour autant, le chatteur décide toujours.
+- Restent aux humains jusqu'à « Rendre la main » : une prise en main, une passation, une conversation confiée à quelqu'un, le mode soin et le mode Automatique.
+- Un brouillon collé puis retouché en autant de bulles ou plus attend un court silence avant d'être jugé, pour que toute la réponse du chatteur soit gardée comme correction, pas seulement ses premières bulles.
+
 ## Alternatives rejetées
 
 - **Un bouton qui envoie par le membre « bot »** : il faut ouvrir l'écriture sur un vrai compte, le message ne porte plus le nom du chatteur, et la paie doit alors trancher qui a vendu. Possible plus tard, par une ADR, quand l'agent écrira seul.

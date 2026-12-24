@@ -238,8 +238,8 @@ export function RegimePanel({
 
   return (
     <Panel
+      id="dossier-regime"
       className="nv-enter"
-      eyebrow="Régime"
       title="Régime de facturation"
       actions={
         checks && regimes.data !== undefined ? (

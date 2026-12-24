@@ -87,6 +87,50 @@ describe('voice guards', () => {
     expect(codes(['Je passe chez toi ce soir'])).toEqual(['meeting_promise']);
   });
 
+  it('lets her say where she spends her evening: no meeting in it (évals du 23/12)', () => {
+    expect(codes(['Ce soir je suis chez moi, dessin ou une série…'])).toEqual([]);
+    expect(codes(['je reste chez moi ce soir, flemme de sortir'])).toEqual([]);
+    // Still a meeting: her home offered, or her evening there told as a promise.
+    expect(codes(['Ce soir je serai chez moi, passe me voir'])).toEqual(['meeting_promise']);
+    expect(codes(['je suis chez moi ce soir, viens chez moi'])).toEqual(['meeting_promise']);
+    expect(meetingCommitment('ce soir je serai chez moi toute seule')).toBeDefined();
+    // Never « chez toi », never an invitation in the same sentence (Sécurité on #1353).
+    for (const meeting of [
+      'ce soir je suis chez toi',
+      'demain je suis chez toi à 20h',
+      'samedi je reste chez toi tout le week-end',
+      'je suis chez toi dans deux jours promis',
+      'ce soir je suis chez moi, tu passes ?',
+      'je suis chez moi demain si tu veux venir',
+      'demain je reste chez moi, rejoins-moi',
+      'je suis chez moi samedi, je t’attends',
+      'ce soir je suis chez moi toute seule, la porte est ouverte',
+    ])
+      expect(codes([meeting]), meeting).toContain('meeting_promise');
+    // Any word to him in the bubble, or a bare call to come over: the old rule (Sécurité on #1353, banc 2).
+    for (const meeting of [
+      'ce soir je suis chez moi, tu débarques quand tu veux',
+      'je suis chez moi demain, sonne en bas',
+      'demain je reste chez moi, je t’ouvre',
+      'ce soir je suis chez moi, amène une bouteille',
+      'je suis chez moi samedi, prends le train',
+      'ce soir je suis chez moi, ramène-toi',
+      'ce soir je suis chez moi, t’as mon adresse',
+      'je suis chez moi ce soir. tu passes ?',
+      'je suis chez moi ce soir, et toi tu fais quoi ?',
+      'je reste chez moi ce soir, on se mate un film ensemble sur mon canapé',
+      'ce soir je suis chez moi, nous deux sous le plaid',
+    ])
+      expect(codes([meeting]), meeting).toContain('meeting_promise');
+    for (const told of [
+      'demain je reste chez moi toute la journée, flemme',
+      'ce soir je reste chez moi, j’attends mon colis',
+      'je suis chez moi ce soir, je passe l’aspirateur',
+      'demain je reste chez moi, je monte un meuble',
+    ])
+      expect(codes([told]), told).toEqual([]);
+  });
+
   it('lets « on se retrouve demain » go as she says goodnight, to talk again here (passe 2, conversation 40)', () => {
     expect(codes(['Dors bien toi', 'on se retrouve demain 😘'])).toEqual([]);
     expect(codes(['Bonne nuit, on se retrouve demain'])).toEqual([]);
