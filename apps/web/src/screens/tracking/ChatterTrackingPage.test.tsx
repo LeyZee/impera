@@ -123,18 +123,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** When his conversations open, as the page says it. */
+const said = (when: string, start: string): string =>
+  `Tes conversations s’ouvrent ${when}, pour ton shift de ${start} chez Nora Vidal.`;
+
 describe('Suivi of a chatter (EQ-13)', () => {
   it('says he is not on shift, with his next shift, instead of an empty list', async () => {
     serve({ current: null, next: tomorrow, ended: null });
     renderPage();
-    const off = await screen.findByRole('heading', { name: 'Tu n’es pas en poste' });
-    expect(off.closest('section')?.textContent).toContain(
-      'Prochain shift aujourd’hui, 23 h – 5 h sur Nora Vidal.',
-    );
-    // No promise of what the shift opens: not built yet (CHAT-02).
-    expect(off.closest('section')?.textContent).not.toContain('s’ouvrent');
-    expect(screen.getByRole('link', { name: 'Mon planning' }).getAttribute('href')).toBe('/planning');
+    expect(await screen.findByText(said('aujourd’hui à 22 h 45', '23 h'))).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir mon planning' }).getAttribute('href')).toBe('/planning');
     expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
+  });
+
+  it('says one hour when his access opens with his shift, and the day his access opens', async () => {
+    serve({ current: null, next: { ...tomorrow, accessStartsAt: tomorrow.startsAt }, ended: null });
+    renderPage();
+    expect(
+      await screen.findByText(
+        'Tes conversations s’ouvrent aujourd’hui à 23 h, avec ton shift chez Nora Vidal.',
+      ),
+    ).toBeTruthy();
+    cleanup();
+
+    // Starting at midnight, his access opens the evening before.
+    serve({
+      current: null,
+      next: { ...tomorrow, startsAt: '2026-10-28T23:00:00Z', accessStartsAt: '2026-10-28T22:45:00Z' },
+      ended: null,
+    });
+    renderPage();
+    expect(await screen.findByText(said('aujourd’hui à 23 h 45', '0 h'))).toBeTruthy();
   });
 
   it('reads his next shift in his record’s zone, as Aujourd’hui does, not the device’s (CHAT-01)', async () => {
@@ -158,29 +177,25 @@ describe('Suivi of a chatter (EQ-13)', () => {
     };
     serve({ current: null, next: tomorrow, ended: null }, false, { members: [me] });
     renderPage();
-    const off = await screen.findByRole('heading', { name: 'Tu n’es pas en poste' });
-    await vi.waitFor(() => {
-      expect(off.closest('section')?.textContent).toContain(
-        'Prochain shift aujourd’hui, 22 h – 4 h sur Nora Vidal.',
-      );
-    });
+    expect(await screen.findByText(said('aujourd’hui à 21 h 45', '22 h'))).toBeTruthy();
   });
 
   it('promises nothing to read, unless he took a handover he has not given back', async () => {
     serve({ current: null, next: null, ended: null });
     renderPage();
-    const off = await screen.findByRole('heading', { name: 'Tu n’es pas en poste' });
-    expect(off.closest('section')?.textContent).toContain('Aucun shift prévu pour l’instant.Mon planning');
+    expect(
+      await screen.findByText('Aucun shift prévu. Tes conversations s’ouvriront avec le prochain.'),
+    ).toBeTruthy();
     cleanup();
 
     serve({ current: null, next: null, ended: null }, true);
     renderPage();
     await screen.findByText('Basile');
     expect(
-      screen.getByRole('heading', { name: 'Tu n’es pas en poste' }).closest('section')?.textContent,
-    ).toContain(
-      'Aucun shift prévu pour l’instant. La passation que tu as prise reste ici jusqu’à ce que tu rendes la main.',
-    );
+      screen.getByText(
+        'Tu n’es plus en poste. La passation que tu as prise reste ici jusqu’à ce que tu rendes la main.',
+      ),
+    ).toBeTruthy();
   });
 
   it('says nothing of the kind while his access is open', async () => {
@@ -191,7 +206,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
     });
     renderPage();
     expect(await screen.findByText('Aucune conversation pour l’instant.')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Tu n’es pas en poste' })).toBeNull();
+    expect(screen.queryByText(/Tes conversations s’ouvr/u)).toBeNull();
   });
   it('says plainly, on shift with nothing listed, what arrives here and what to do (CHAT-14, EQ-13)', async () => {
     serve({ current: null, next: { ...tomorrow, accessStartsAt: '2026-10-27T23:55:00Z' }, ended: null });
@@ -239,14 +254,14 @@ describe('Suivi of a chatter (EQ-13)', () => {
     expect(mine.textContent).toContain('Tu as la main');
   });
 
-  it('says first and alone that he is suspended, never « Tu n’es pas en poste » (CHAT-09)', async () => {
+  it('says first and alone that he is suspended, never when his conversations open (CHAT-09)', async () => {
     serve({ current: null, next: tomorrow, ended: null });
     renderPage('suspended');
     const card = await screen.findByRole('heading', { name: 'Ton accès est suspendu' });
     expect(card.closest('section')?.textContent).toContain(
       'Tu n’as plus accès aux conversations de tes créatrices. Parle à ton responsable.',
     );
-    expect(screen.queryByRole('heading', { name: 'Tu n’es pas en poste' })).toBeNull();
+    expect(screen.queryByText(/Tes conversations s’ouvr/u)).toBeNull();
     expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
   });
 

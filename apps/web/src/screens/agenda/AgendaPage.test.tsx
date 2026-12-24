@@ -326,22 +326,23 @@ describe('Agenda, the creator’s (CR-05)', () => {
     expect(await screen.findAllByRole('gridcell')).toHaveLength(42);
   });
 
-  it('says who answers her fans under the Programme, a layer she hides on this device (c3)', async () => {
+  it('says who answers her fans in a card of its own, which she hides on this device (c3)', async () => {
     const calls = serve(() => true);
     show();
-    const line = await screen.findByText(/Qui répond à tes fans dans Reveal/u);
-    expect(line.textContent).toMatch(
-      /^👥 Qui répond à tes fans dans Reveal : Kofi 14\sh – 18\sh, Awa 22\sh – 2\sh$/u,
-    );
+    const card = await screen.findByRole('region', { name: 'Qui répond à tes fans' });
+    expect([...card.querySelectorAll('li')].map((one) => one.textContent)).toEqual([
+      expect.stringMatching(/^KKofi14\sh – 18\sh$/u),
+      expect.stringMatching(/^AAwa22\sh – 2\sh$/u),
+    ]);
     // Her days' bounds in her zone: Monday 0 h to the Monday after, in Paris.
     expect(calls.find((call) => call.url.startsWith('/v1/creator-space/shifts'))?.url).toBe(
       '/v1/creator-space/shifts?from=2026-11-01T23%3A00%3A00.000Z&to=2026-11-08T23%3A00%3A00.000Z',
     );
     fireEvent.click(screen.getByRole('button', { name: /Masquer qui répond à tes fans/u }));
-    expect(screen.queryByText(/Qui répond à tes fans dans/u)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Qui répond à tes fans' })).toBeNull();
     expect(localStorage.getItem('impera.agenda.replies')).toBe('hidden');
     fireEvent.click(screen.getByRole('button', { name: /Voir qui répond à tes fans/u }));
-    expect(await screen.findByText(/Qui répond à tes fans dans Reveal/u)).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Qui répond à tes fans' })).toBeDefined();
   });
 
   it('shows no switch when nobody is planned on her accounts', async () => {
