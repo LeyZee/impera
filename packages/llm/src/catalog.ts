@@ -175,6 +175,8 @@ export const TRANSCRIPTION_MODEL = {
 
 /** xAI counts the money of a request in ticks of a ten-billionth of a dollar. */
 const XAI_TICKS_PER_USD = 10_000_000_000;
+/** Under this share of the catalog's price, what xAI declares is not believed. */
+const MIN_BELIEVED_SHARE = 0.5;
 
 /** What xAI says it billed for this request, discounts and server tools included, or undefined when it said nothing. */
 const XaiBilledSchema = z.object({ xai: z.object({ costInUsdTicks: z.number().positive() }) });
@@ -189,18 +191,22 @@ export function costUsd(
   usage: LanguageModelUsage,
   billing: { readonly at: Date; readonly providerMetadata?: unknown },
 ): number | undefined {
-  if (ref.provider === 'xai') {
-    const billed = XaiBilledSchema.safeParse(billing.providerMetadata);
-    if (billed.success) return billed.data.xai.costInUsdTicks / XAI_TICKS_PER_USD;
-  }
+  const estimate = tokenPriceUsd(ref, usage, billing.at);
+  if (ref.provider !== 'xai') return estimate;
+  const billed = XaiBilledSchema.safeParse(billing.providerMetadata);
+  if (!billed.success) return estimate;
+  const declared = billed.data.xai.costInUsdTicks / XAI_TICKS_PER_USD;
+  // The daily cap relies on this amount: one far under the price of the tokens is taken for a mistake, never believed.
+  return estimate !== undefined && declared < estimate * MIN_BELIEVED_SHARE ? estimate : declared;
+}
+
+function tokenPriceUsd(ref: ModelRef, usage: LanguageModelUsage, at: Date): number | undefined {
   const pricing = findModel(ref)?.pricing;
   if (pricing === undefined) return undefined;
   if (usage.inputTokens === undefined && usage.outputTokens === undefined) return undefined;
   const input = usage.inputTokens ?? 0;
   const current =
-    pricing.next !== undefined && billing.at.getTime() >= Date.parse(pricing.next.from)
-      ? pricing.next
-      : pricing;
+    pricing.next !== undefined && at.getTime() >= Date.parse(pricing.next.from) ? pricing.next : pricing;
   const long = pricing.longContext;
   const rates = long !== undefined && input >= long.fromInputTokens ? long : current;
   const cached = usage.inputTokenDetails.cacheReadTokens ?? 0;

@@ -41,8 +41,8 @@ describe('prices of the catalog', () => {
 
   it('takes what xAI says it billed over the price of its tokens', () => {
     const grok = { provider: 'xai', model: 'grok-4.7' } as const;
-    const providerMetadata = { xai: { costInUsdTicks: 37_756_000 } };
-    expect(costUsd(grok, usage(1_000, 1_000), { at, providerMetadata })).toBeCloseTo(0.0037756, 10);
+    const providerMetadata = { xai: { costInUsdTicks: 60_000_000 } };
+    expect(costUsd(grok, usage(1_000, 1_000), { at, providerMetadata })).toBeCloseTo(0.006, 10);
   });
 
   it('keeps the price of the tokens when xAI gives no amount, or another provider gives one', () => {
@@ -59,5 +59,11 @@ describe('prices of the catalog', () => {
     const tokens = usage(1_000_000, 1_000_000);
     expect(costUsd(gemini, tokens, { at: new Date('2026-12-31T23:59:59Z') })).toBeCloseTo(4.5, 6);
     expect(costUsd(gemini, tokens, { at: new Date('2027-01-01T00:00:00Z') })).toBeCloseTo(9, 6);
+  });
+
+  it('does not believe an amount far under the price of the tokens: the daily cap would count too little', () => {
+    const grok = { provider: 'xai', model: 'grok-4.7' } as const;
+    const providerMetadata = { xai: { costInUsdTicks: 1_000 } };
+    expect(costUsd(grok, usage(1_000, 1_000), { at, providerMetadata })).toBeCloseTo(0.008, 8);
   });
 });
