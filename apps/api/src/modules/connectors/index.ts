@@ -103,7 +103,8 @@ export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
 export type { SalesFeedFetch } from './infra/reveal-crm/client';
 /** @public Creating our scripts at Reveal with the agency key (ADR 0161 § 9); nothing calls it yet, its screen will. */
 export { createRevealScripts } from './infra/reveal-crm/scripts';
-export { findCreatedScripts } from './domain/platform-scripts-writer';
+/** @public With it: the search after a lost answer, and the number a created script bears. */
+export { findCreatedScripts, ourScriptRef } from './domain/platform-scripts-writer';
 /** @public A creator's own sales, read from her view inside `withCreatorAccount` (CRM-04 lot d): her Ventes screen's. */
 export { creatorSalesReads } from './infra/db/creator-sales-reads';
 /** @public What pay reads of the sales feed, in its transaction (ADR 0050 §§ 5, 7, 8; CRM-03): Équipe's recalculation. */

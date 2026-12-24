@@ -58,6 +58,7 @@ La documentation de la clé d'agence, relue le 24/12/2026, permet de lire, crée
    - Le numéro donné par Reveal à la création est gardé contre la branche. Un script créé ainsi n'a donc pas à être reconnu à son texte (§ 6).
 10. **Une réponse perdue n'est jamais suivie d'une seconde création à l'aveugle.** Impera relit d'abord la liste de Reveal autour de l'heure de l'appel. Tous retrouvés : leurs numéros sont pris. Aucun script de cette heure-là : la création peut être redemandée. Dans tout autre cas, un humain regarde.
 11. **La recopie à la main reste en secours** (ADR 0112 § 22), et la reconnaissance avec elle, tant que la création n'a pas fait ses preuves dans le vrai Reveal.
+12. **Un script créé par la clé se lit et se vend comme les autres.** Reveal garde ses branches une par une, hors de toute séquence. L'import les remet ensemble sous un numéro à nous, stable, dans notre ordre, avant toute autre lecture : la suite (§ 5, l'escalier, l'envoi) ne voit qu'un script. À l'envoi, une branche garde tous les contrôles de l'envoi d'une étape : déjà envoyée, prix changé, tarif réduit, média retiré. Si une branche a disparu de Reveal ou a été mise à la main dans une séquence, le script entier est lu comme parti et n'est plus proposé.
 
 ## Conséquences
 
