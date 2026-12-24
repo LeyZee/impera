@@ -111,10 +111,10 @@ export interface TextsAsked {
 
 /** A Mass DM speaks to one person: said to a group, it reads as the mailing it is. */
 const TO_A_GROUP =
-  /\b(?:vous|votre|vos|a tous|a toutes|vous tous|tout le monde|les gars|mes (?:abonnes|fans|cheris|amours|coquins))\b/u;
+  /(?<!\brendez )\bvous\b|\b(?:votre|vos|a tous|a toutes|vous tous|tout le monde|les gars|mes (?:abonnes|fans|cheris|amours|coquins))\b/u;
 /** Everybody receives it: said to be for him alone, it would be a lie. */
 const FOR_HIM_ALONE =
-  /\b(?:que pour toi|juste pour toi|seulement pour toi|uniquement pour toi|pour toi seul|en exclusivite|tu es le seul|personne d autre)\b/u;
+  /\b(?:que pour toi|juste pour toi|seulement pour toi|uniquement pour toi|pour toi seul|en exclusivite|tu es le seul|personne d autre que toi)\b/u;
 
 /** Why the texts may not be read as they are, by the names of the rules, each once; empty when they may. */
 export function textRefusals(texts: ReleaseTexts, asked: TextsAsked): string[] {

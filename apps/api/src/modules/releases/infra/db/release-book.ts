@@ -159,7 +159,6 @@ export function createReleaseBook(db: Database): ReleaseBook {
         const rows = await tx
           .select({
             releaseId: r.id,
-            title: r.title,
             creatorName: schema.creators.displayName,
             kind: p.kind,
             at: p.at,

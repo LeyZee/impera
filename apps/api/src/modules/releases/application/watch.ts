@@ -40,7 +40,7 @@ export async function watchReleases(deps: WatchDeps, creatorId: CreatorId, now: 
         objectKey: `release_removal:${removal.releaseId}:${removal.kind}:${removal.since.toISOString()}`,
         message: {
           title: `À supprimer dans Reveal : ${PART_NAMES[removal.kind]}`,
-          body: `« ${removal.title} », chez ${removal.creatorName}. Personne ne l’a encore fait`,
+          body: `Chez ${removal.creatorName}. Personne ne l’a encore fait`,
           url: `/sorties/${removal.releaseId}`,
         },
         // Its hour may be tonight: heard through the quiet hours.

@@ -102,7 +102,6 @@ export interface PreparingStanding {
 interface WaitingRemoval extends DueRemoval {
   readonly releaseId: ReleaseId;
   readonly kind: ReleasePartKind;
-  readonly title: string;
   readonly creatorName: string;
 }
 

@@ -111,6 +111,12 @@ describe('the texts the agency may read', () => {
     for (const text of ['Coucou vous, robe ou jean ?', 'Mes abonnés, robe ou jean ?'])
       expect(refused({ massDm: text })).toEqual(['mass_dm_to_a_group']);
     expect(refused({ massDm: 'Rien que pour toi, robe ou jean ?' })).toEqual(['mass_dm_for_him_alone']);
+    // Words that look like it, and say neither.
+    for (const text of [
+      'Un petit rendez-vous avec la robe rouge, tu viens ?',
+      'Personne d’autre ne m’a donné son avis, et toi ?',
+    ])
+      expect(refused({ massDm: text })).toEqual([]);
   });
 
   it('pass her voice’s own guards, the title and what Lyah may say too', () => {

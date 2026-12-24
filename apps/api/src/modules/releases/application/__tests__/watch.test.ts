@@ -41,7 +41,6 @@ describe('the releases watched (ADR 0205 § 4)', () => {
             {
               releaseId: RELEASE,
               kind: 'post',
-              title: 'la robe rouge',
               creatorName: 'Lina',
               at: at(12),
               since: at(8),
@@ -62,7 +61,7 @@ describe('the releases watched (ADR 0205 § 4)', () => {
       urgent: true,
       message: {
         title: 'À supprimer dans Reveal : le post',
-        body: '« la robe rouge », chez Lina. Personne ne l’a encore fait',
+        body: 'Chez Lina. Personne ne l’a encore fait',
         url: `/sorties/${RELEASE}`,
       },
     });
