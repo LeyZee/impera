@@ -210,6 +210,12 @@ export const HER_CATEGORIES: ReadonlySet<DropCategory> = new Set([
   'script',
 ]);
 
+/** Her rings: only what she has, or what is expected of her. One at zero nobody asks for says nothing. */
+export const herRings = (stock: ContentStock): readonly StockCategory[] =>
+  stock.categories.filter(
+    (one) => HER_CATEGORIES.has(one.category) && (one.stockUnits > 0 || (one.target ?? 0) > 0),
+  );
+
 export interface PlatformStock {
   readonly platform: StockCategory['platform'];
   readonly categories: readonly StockCategory[];
