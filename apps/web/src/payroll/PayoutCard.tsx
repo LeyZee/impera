@@ -609,12 +609,7 @@ function PayoutForm({
 function Answer({ destination, zone }: { destination: PayoutDestination; zone: string }): JSX.Element {
   const details = destination.details;
   if (details === null) {
-    return (
-      <div className="nv-note nv-note--warn">
-        <p className="nv-note__title">À remplir</p>
-        <span>Sans ça, l’agence ne peut pas t’envoyer ta commission.</span>
-      </div>
-    );
+    return <p className="tm-hint">Sans ça, l’agence ne peut pas t’envoyer ta commission.</p>;
   }
   const method = RECEIVE_METHODS[details.method];
   return (
@@ -645,7 +640,7 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
   const home = homeOf(members.data?.find((member) => member.id === memberId)?.country);
   if (read.isError) {
     return (
-      <Panel className="po-card nv-enter" eyebrow="Où te verser">
+      <Panel className="po-card nv-enter" title="Où te verser">
         <div className="po-sec">
           <Failure
             inline
@@ -660,7 +655,7 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
   const destination = read.data;
   if (destination === undefined) {
     return (
-      <Panel className="po-card nv-enter" eyebrow="Où te verser">
+      <Panel className="po-card nv-enter" title="Où te verser">
         <Loading rows={2} />
       </Panel>
     );
@@ -668,7 +663,7 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
   const details = destination.details;
   if (firstForm && members.isPending) {
     return (
-      <Panel className="po-card nv-enter" eyebrow="Où te verser">
+      <Panel className="po-card nv-enter" title="Où te verser">
         <Loading rows={2} />
       </Panel>
     );
@@ -676,7 +671,7 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
   return (
     <Panel
       className="po-card nv-enter"
-      eyebrow="Où te verser"
+      title="Où te verser"
       actions={
         details === null || editing ? null : (
           <button

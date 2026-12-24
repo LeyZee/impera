@@ -194,6 +194,10 @@ describe('Notifications, this device', () => {
 
 describe('Notifications, when it rings', () => {
   const save = () => screen.getByRole('button', { name: 'Enregistrer' });
+  /** Nothing to save: no button at all, rather than a dead one. */
+  const noSave = () => {
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  };
 
   it('shows the defaults, saves new quiet hours and cap, and keeps them', async () => {
     const calls = serve();
@@ -203,10 +207,10 @@ describe('Notifications, when it rings', () => {
     // Written as the line under them writes them, « 22 h », not « 22:00 » (CHA-26).
     expect(start).toHaveProperty('value', '22\u00a0h');
     expect(screen.getByLabelText('Fin des heures calmes')).toHaveProperty('value', '8\u00a0h');
-    expect(save()).toHaveProperty('disabled', true);
+    noSave();
 
     fireEvent.change(start, { target: { value: '23:30' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Une de moins' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications au plus par jour : moins' }));
     fireEvent.click(save());
     await screen.findByText('Enregistré.');
     const sent = calls.find((call) => call.method === 'PUT');
@@ -214,9 +218,8 @@ describe('Notifications, when it rings', () => {
       quietHours: { startMinute: 1410, endMinute: 480 },
       dailyCap: 5,
     });
-    await waitFor(() => {
-      expect(save()).toHaveProperty('disabled', true);
-    });
+    await waitFor(noSave);
+    expect(screen.getByText('Enregistré.')).toBeTruthy();
   });
 
   it('lets the creator turn a sort off for herself, saved at once (ADR 0150 § 16 ter)', async () => {
@@ -317,7 +320,7 @@ describe('Notifications, when it rings', () => {
     deviceIs('off');
     renderPage();
     fireEvent.change(await screen.findByLabelText('Fin des heures calmes'), { target: { value: '7h7h' } });
-    expect(save()).toHaveProperty('disabled', true);
+    noSave();
     // Said, never only a grey « Enregistrer » (MOD-07).
     expect(screen.getByRole('alert').textContent).toBe('Écris une heure, comme 23 h ou 23:30.');
   });
@@ -368,7 +371,7 @@ describe('Notifications, the ones of the last days', () => {
     at: at(when),
   });
 
-  it('says first how many never rang, then each line under its family’s colour, a touch from its page', async () => {
+  it('says each line, what never rang, and in red what is about safety', async () => {
     serve(200, {
       items: [
         line(1, 'sale', 'Nouvelle vente', false, '2026-11-21T09:00:00Z'),
@@ -378,16 +381,10 @@ describe('Notifications, the ones of the last days', () => {
     });
     deviceIs('on');
     renderPage();
-    expect(await screen.findByText('2 arrivées sans sonner')).toBeTruthy();
-    expect(screen.getByText('sur 3 cette semaine')).toBeTruthy();
-    expect(screen.getByText('Story du jour').closest('a')?.getAttribute('data-family')).toBe('day');
-    expect(screen.getByText('Un fan à regarder').closest('a')?.getAttribute('data-family')).toBe('safety');
+    const urgent = await screen.findByText('Un fan à regarder');
+    expect(urgent.closest('a')?.getAttribute('data-urgent')).toBe('');
+    expect(screen.getByText('Story du jour').closest('a')?.getAttribute('data-urgent')).toBeNull();
     expect(screen.getAllByText('Sans sonner')).toHaveLength(2);
-    // A family of the legend lit by the keyboard: the others step back (the lines follow, in CSS).
-    const safety = screen.getByRole('button', { name: /Sécurité/u });
-    fireEvent.focus(safety);
-    expect(safety.getAttribute('aria-pressed')).toBe('true');
-    expect(safety.closest('.nv-inbox__body')?.getAttribute('data-lit')).toBe('safety');
   });
 
   it('says so when the week was quiet', async () => {

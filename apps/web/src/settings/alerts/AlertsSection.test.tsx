@@ -109,7 +109,7 @@ function renderSection(): void {
 
 /** An alert's line, opened: one line by alert, the rest shown on a tap (REG-16). */
 const line = async (name: string): Promise<HTMLElement> => {
-  const title = await screen.findByText(name, { selector: '.al-line__name' });
+  const title = await screen.findByText(name, { selector: '.al-line__name, .set-line__name' });
   const item = title.closest('li');
   if (item === null) throw new Error(`no line for ${name}`);
   const open = item.querySelector('.al-line__open');
@@ -189,7 +189,7 @@ describe('her own alerts', () => {
   it('invites her to write one when she has none', async () => {
     serve({ ...BASE, 'GET /v1/alerts': ok({ custom: [], system: SYSTEM }) });
     renderSection();
-    expect(await screen.findByText('Aucune alerte à toi pour l’instant')).toBeTruthy();
+    expect(await screen.findByText('Écris ce que tu veux repérer, comme à un chatteur.')).toBeTruthy();
   });
 
   it('creates one under an id made once, so that a retry writes it once', async () => {
@@ -428,14 +428,10 @@ describe('the system’s alerts', () => {
   it('leads to each creator’s persona for her words, and names the bot question plainly', async () => {
     serve(BASE);
     renderSection();
-    const lede = await screen.findByText(
-      'Le code les lève lui-même. Sauf les mots-clés, chacune se coupe créatrice par créatrice.',
-    );
-    expect(lede).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Mots surveillés de Léa' }).getAttribute('href')).toBe(
+    expect((await screen.findByRole('link', { name: 'Mots surveillés de Léa' })).getAttribute('href')).toBe(
       `/creatrices?onglet=persona&creatrice=${LEA}`,
     );
-    expect(screen.getByText('Le fan demande si c’est un bot', { selector: '.al-line__name' })).toBeTruthy();
+    expect(screen.getByText('Le fan demande si c’est un bot', { selector: '.set-line__name' })).toBeTruthy();
   });
 
   it('says a creator without a persona has no words yet (recette navigation 27/11, G20)', async () => {
@@ -458,7 +454,6 @@ describe('the system’s alerts', () => {
     renderSection();
     const item = await line('Mots-clés de la persona');
     expect(within(item).getByText('Toujours active')).toBeTruthy();
-    expect(within(item).getByText('Ne se coupe pas ici : un mot se retire dans sa persona.')).toBeTruthy();
     expect(within(item).queryByRole('switch')).toBeNull();
   });
 
@@ -477,6 +472,7 @@ describe('the system’s alerts', () => {
     renderSection();
     const item = await line('Demande de service');
     expect(within(item).getByText('Active pour Nora Vidal')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Demande de service, par créatrice' }));
     fireEvent.click(within(item).getByRole('switch', { name: 'Nora Vidal' }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'PUT')).toBe(true);
@@ -593,12 +589,7 @@ describe('the system’s alerts', () => {
 });
 
 describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
-  const delayLine = async (): Promise<HTMLElement> => {
-    const title = await screen.findByText('Chatteur pas là', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Chatteur pas là');
-    return item;
-  };
+  const delayLine = (): Promise<HTMLElement> => line('Un chatteur ne prend pas son poste');
 
   it('says in amber that nothing is sent until the agency sets a delay, then saves the one typed', async () => {
     let stored: unknown = { minutes: null };
@@ -612,10 +603,8 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     });
     renderSection();
     const item = await delayLine();
-    expect(
-      await within(item).findByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.'),
-    ).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    expect(await within(item).findByText('Pas de délai choisi : rien ne part')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: below the contract's bounds.
     fireEvent.change(within(item).getByLabelText('Délai après le début du shift'), {
       target: { value: '2' },
@@ -627,9 +616,9 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       target: { value: '90' },
     });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(item).findByText('1 h 30 après le début du shift, pour toute l’agence')).toBeTruthy();
+    expect(await within(item).findByText('1 h 30 après le début du shift')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 90 }]);
-    expect(within(item).queryByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.')).toBeNull();
+    expect(within(item).queryByText('Pas de délai choisi : rien ne part')).toBeNull();
   });
 
   it('says Lyah resumes nothing alone until the agency sets a delay, then saves the one typed (ADR 0195 § 2)', async () => {
@@ -643,13 +632,10 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       },
     });
     renderSection();
-    const title = await screen.findByText('Lyah reprend seule', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Lyah reprend seule');
-    const todo =
-      'À régler : tant qu’aucun délai n’est choisi, seule l’alerte part et Lyah ne reprend rien seule.';
+    const item = await line('Lyah reprend seule');
+    const todo = 'Pas de délai choisi : seule l’alerte part';
     expect(await within(item).findByText(todo)).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: above the contract's bounds.
     fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '800' } });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
@@ -658,7 +644,7 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     // An invented delay.
     fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '25' } });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(item).findByText('25 min après son arrêt, pour toute l’agence')).toBeTruthy();
+    expect(await within(item).findByText('25 min après son arrêt')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 25 }]);
     expect(within(item).queryByText(todo)).toBeNull();
   });
@@ -674,13 +660,9 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       },
     });
     renderSection();
-    const title = await screen.findByText('TVA sur peu de ventes', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for TVA sur peu de ventes');
-    expect(
-      await within(item).findByText('À régler : tant qu’aucun nombre n’est choisi, rien n’est dit.'),
-    ).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    const item = await line('TVA lue sur peu de ventes');
+    expect(await within(item).findByText('Pas de nombre choisi : rien n’est dit')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: 0 is no sample.
     fireEvent.change(within(item).getByLabelText('Ventes lues sous lesquelles prévenir'), {
       target: { value: '0' },
@@ -693,9 +675,7 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       target: { value: '7' },
     });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(
-      await within(item).findByText('Moins de 7 ventes lues sur la quinzaine, pour toute l’agence'),
-    ).toBeTruthy();
+    expect(await within(item).findByText('Moins de 7 ventes sur la quinzaine')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minSales: 7 }]);
   });
 
@@ -708,8 +688,8 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     });
     renderSection();
     const item = await delayLine();
-    expect(await within(item).findByText('15 min après le début du shift, pour toute l’agence')).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Changer' }));
+    expect(await within(item).findByText('15 min après le début du shift')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: changer$/u }));
     fireEvent.click(within(item).getByRole('button', { name: 'Ne plus prévenir' }));
     expect((await within(item).findByRole('alert')).textContent).toBe(
       'Le serveur ne répond pas. Réessaie dans un instant.',
@@ -726,12 +706,7 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
 });
 
 describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
-  const reminderLine = async (): Promise<HTMLElement> => {
-    const title = await screen.findByText('Reconnexion Reveal', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Reconnexion Reveal');
-    return item;
-  };
+  const reminderLine = (): Promise<HTMLElement> => line('Reconnecter Reveal');
 
   it('says the hour of the agency, 18 h by default, and saves the one typed', async () => {
     let stored: unknown = { minute: 1080 };
@@ -746,7 +721,7 @@ describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
     renderSection();
     const item = await reminderLine();
     expect(await within(item).findByText('Chaque jour à 18 h, heure de l’agence')).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Changer' }));
+    fireEvent.click(within(item).getByRole('button', { name: /: changer$/u }));
     expect(within(item).getByLabelText<HTMLInputElement>('Heure du rappel').value).toBe('18 h');
     // Never off: no button to stop it, and nothing to go back to at 18 h.
     expect(within(item).queryByRole('button', { name: 'Revenir à 18 h' })).toBeNull();
@@ -771,7 +746,7 @@ describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
     });
     renderSection();
     const item = await reminderLine();
-    fireEvent.click(await within(item).findByRole('button', { name: 'Changer' }));
+    fireEvent.click(await within(item).findByRole('button', { name: /: changer$/u }));
     fireEvent.click(within(item).getByRole('button', { name: 'Revenir à 18 h' }));
     expect((await within(item).findByRole('alert')).textContent).toBe(
       'Le serveur ne répond pas. Réessaie dans un instant.',
