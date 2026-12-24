@@ -19,6 +19,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { AgentResumeDelay } from './AgentResumeDelay';
+import { ChatterWorkSample } from './ChatterWorkSample';
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
 import { VatSample } from './VatSample';
@@ -228,6 +229,7 @@ export function AlertsSection(): JSX.Element {
           <AgentResumeDelay index={1} />
           <SessionReminder index={2} />
           <VatSample index={3} />
+          <ChatterWorkSample index={4} />
         </ul>
       </section>
     </section>

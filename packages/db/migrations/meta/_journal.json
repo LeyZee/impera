@@ -1905,6 +1905,13 @@
       "when": 1798113629726,
       "tag": "0348_prepared_script_creations",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798118707202,
+      "tag": "0349_chatter_periods",
+      "breakpoints": true
     }
   ]
 }

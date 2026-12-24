@@ -90,6 +90,7 @@ const BASE = {
   'GET /v1/scheduling/agent-resume-delay': ok({ minutes: null }),
   'GET /v1/scheduling/session-reminder': ok({ minute: 1080 }),
   'GET /v1/scheduling/vat-sample': ok({ minSales: null }),
+  'GET /v1/scheduling/chatter-work-sample': ok({ minCount: null }),
 };
 
 function renderSection(): void {
@@ -697,6 +698,33 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       await within(item).findByText('Moins de 7 ventes lues sur la quinzaine, pour toute l’agence'),
     ).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minSales: 7 }]);
+  });
+
+  it('compares no chatter’s work until the owner sets a minimum, then saves the one typed (ADR 0092)', async () => {
+    let stored: unknown = { minCount: null };
+    const calls = serve({
+      ...BASE,
+      'GET /v1/scheduling/chatter-work-sample': () => ({ status: 200, body: stored }),
+      'PUT /v1/scheduling/chatter-work-sample': (body) => {
+        stored = body;
+        return { status: 200, body };
+      },
+    });
+    renderSection();
+    const title = await screen.findByText('Comparer le travail d’un chatteur', {
+      selector: '.al-line__name',
+    });
+    const item = title.closest('li');
+    if (item === null) throw new Error('no line for the minimum');
+    expect(
+      await within(item).findByText('À régler : tant qu’aucun nombre n’est choisi, rien n’est comparé.'),
+    ).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    // An invented minimum.
+    fireEvent.change(within(item).getByLabelText('Minimum pour comparer'), { target: { value: '9' } });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(item).findByText('À partir de 9, pour toute l’agence')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minCount: 9 }]);
   });
 
   it('stops the signal on «\u00a0Ne plus prévenir\u00a0», and says when the server does not answer', async () => {

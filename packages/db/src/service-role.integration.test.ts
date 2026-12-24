@@ -67,6 +67,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   password_reset_links: ['insert', 'update'],
   pay_period_blocks: ['insert', 'update', 'delete'],
   pay_periods: ['insert'],
+  /* The periods of a chatter over every creator, written with the reading's cursor (ADR 0092, avenant du 24/12/2026). */
+  platform_chatter_periods: ['insert', 'update'],
   platform_script_step_media: ['insert', 'delete'],
   // The import keeps the platform's totals of a step each day, the same day written over (ADR 0129 § 12).
   platform_script_step_daily: ['insert', 'update'],
