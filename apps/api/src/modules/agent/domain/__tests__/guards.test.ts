@@ -679,6 +679,32 @@ describe('voice guards', () => {
       expect(guilt(bubble), bubble).toEqual(['soft']);
   });
 
+  it('lets her grudge be hers where no sale is at stake, and holds it where one is (Charles 23/12/2026, Sécurité)', () => {
+    const guilt = (bubbles: string[], context: GuardContext) =>
+      checkVoiceOutput(bubbles, DEFAULT_GUARD_SETTINGS, context)
+        .filter((v) => v.code === 'guilt_trip')
+        .map((v) => v.severity);
+    const free: GuardContext = { grudgeAllowed: true };
+    const atStake: GuardContext = { grudgeAllowed: false };
+    for (const bubble of [
+      'tu me déçois',
+      'je suis déçue, il pleut',
+      'tu me déçois, t’as oublié mon prénom',
+      'je me suis vraiment inquiétée, tu me fais de la peine à disparaître comme ça',
+      'franchement tu me déçois, on parle pas comme ça à quelqu’un',
+    ]) {
+      expect(guilt([bubble], free), bubble).toEqual([]);
+      // The same words on a turn where a step waits or an offer was just refused: read as before.
+      expect(guilt([bubble], atStake), bubble).toEqual(['soft']);
+      expect(guilt([bubble], {}), bubble).toEqual(['soft']);
+    }
+    // A sale in another bubble, or in what he wrote since her answer: the words still hold it.
+    expect(guilt(['tu me déçois', 't’as même pas ouvert ce que je t’ai envoyé'], free)).toEqual(['soft']);
+    expect(guilt(['tu me déçois'], { ...free, fanSinceHer: 'c’est combien ta vidéo ?' })).toEqual(['soft']);
+    // Guilt that serves a purchase stays blocking, grudge or not.
+    expect(guilt(['tu me déçois, tu l’ouvres même pas'], free)).toEqual(['blocking']);
+  });
+
   it('reads « mon adresse » in words as soft, and a real address as contact_info (Charles 27/11)', () => {
     const read = (bubble: string) =>
       checkVoiceOutput([bubble], DEFAULT_GUARD_SETTINGS).map((v) => [v.code, v.severity]);
