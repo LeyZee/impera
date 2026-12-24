@@ -1,6 +1,6 @@
 import type { ReleaseDays, ReleaseSettings } from '@impera/contracts';
 
-import { clockOf, dayOf, daysFrom, longDay, weekdayOf } from '@/scheduling/time';
+import { addDays, clockOf, dayOf, daysFrom, longDay, weekdayOf } from '@/scheduling/time';
 
 /* What the card of her days says (ADR 0205 § 7), pure: the day to come and what it lacks are the server's. */
 
@@ -22,6 +22,14 @@ export function daysWords(days: readonly number[]): string {
 /** « samedi »; the same weekday as today, a week from now, says its date. */
 function dayWord(day: string, today: string): string {
   return daysFrom(today, day) >= EVERY_DAY ? longDay(day) : nameOf(weekdayOf(day));
+}
+
+/** What is asked of her for a day without a session: on its eve at the latest, since nothing is prepared for the day itself. */
+export function sessionAsked(
+  day: string,
+  today: string,
+): { readonly dueOn: string; readonly reason: string } {
+  return { dueOn: addDays(day, -1), reason: `Pour la sortie de ${dayWord(day, today)}` };
 }
 
 export const chosenDays = (creator: Pick<ReleaseDays, 'settings'>): readonly number[] =>

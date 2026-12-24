@@ -1,7 +1,7 @@
 import { CreatorIdSchema, type ReleaseDays } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { daysWords, draftOf, lineOf, rowsOf, verdictOf, type SettingsDraft } from './days';
+import { daysWords, draftOf, lineOf, rowsOf, sessionAsked, verdictOf, type SettingsDraft } from './days';
 import { daysOf, NOW } from './fixture';
 
 const DETAIL = 'Mardi et samedi. Story 12 h 30, post 20 h, Mass DM 20 h 30';
@@ -103,5 +103,15 @@ describe('the days and hours typed', () => {
     expect(verdict({ days: [6] }, { prepared: true }).text).toContain(
       'Ce qui est déjà préparé garde son heure',
     );
+  });
+});
+
+describe('a session asked for a release', () => {
+  it('is due on its eve, and says which release', () => {
+    expect(sessionAsked('2027-03-13', '2027-03-10')).toEqual({
+      dueOn: '2027-03-12',
+      reason: 'Pour la sortie de samedi',
+    });
+    expect(sessionAsked('2027-03-11', '2027-03-10').dueOn).toBe('2027-03-10');
   });
 });

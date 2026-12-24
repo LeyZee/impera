@@ -2,8 +2,14 @@
 import type { ReleaseDays } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, search }: { children: ReactNode; to: string; search: Record<string, string> }) => (
+    <a href={`${to}?${new URLSearchParams(search).toString()}`}>{children}</a>
+  ),
+}));
 
 import { DaysLine, DaysSection } from './DaysSection';
 import { useReleaseDays } from './api';
@@ -82,6 +88,21 @@ describe('the days of her releases', () => {
     expect(await screen.findByText('Aucune séance prête pour samedi')).toBeTruthy();
     fireEvent.click(await button('Demander une séance'));
     expect((await screen.findByRole('dialog')).textContent).toContain('Demander un contenu');
+    expect(screen.getByRole('radio', { name: /Séance boudoir/u }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByLabelText('Pourquoi')).toHaveProperty('value', 'Pour la sortie de samedi');
+  });
+
+  it('opens her persona when that is what is missing, for the owner alone', async () => {
+    const without = daysOf({ next: { day: '2027-03-13', lacks: 'persona' } });
+    serve([without]);
+    show(<Section />);
+    const link = await screen.findByRole('link', { name: 'Ouvrir sa fiche' });
+    expect(link.getAttribute('href')).toBe(`/creatrices?onglet=persona&creatrice=${without.creatorId}`);
+    cleanup();
+    serve([without]);
+    show(<DaysLine creatorId={without.creatorId} />);
+    expect(await screen.findByText('La fiche de Lina n’est pas active')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('is one line without a gesture for a manager, and nothing while no day is chosen', async () => {

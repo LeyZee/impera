@@ -118,6 +118,7 @@ function NetworksToday({ quiet }: { quiet: boolean }): JSX.Element {
       {toReview.length === 0 ? (
         <Empty
           plate
+          className="pb-nothing"
           icon={<Icon name="calendar" size={20} />}
           title={nothingToReadLine(view)}
           action={week}

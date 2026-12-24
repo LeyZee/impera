@@ -1,13 +1,15 @@
 import type { CreatorId, ReleaseDays } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { DaysDialog } from './DaysDialog';
 import { useReleaseDays } from './api';
-import { chosenDays, lineOf, rowsOf } from './days';
+import { chosenDays, lineOf, rowsOf, sessionAsked } from './days';
 import './releases.css';
 
 import { useCreators } from '@/creators/api';
 import { AskDialog } from '@/creators/requests/RequestsSection';
+import { creatorsSearch } from '@/creators/search';
 import { dayOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Avatar } from '@/shell/Avatar';
@@ -123,12 +125,12 @@ export function DaysSection({
           }}
         />
       )}
-      {asked === undefined ? null : (
+      {asked === undefined || asked.next === null ? null : (
         <AskDialog
           creatorId={asked.creatorId}
           creatorName={asked.creatorName}
           today={dayOf(now, asked.timeZone)}
-          category="feed_shoot"
+          known={{ category: 'feed_shoot', ...sessionAsked(asked.next.day, dayOf(now, asked.timeZone)) }}
           onClose={() => {
             setAsking(null);
           }}
@@ -206,7 +208,7 @@ function DaysRow({
   const now = useNow();
   const { title, detail, missing } = lineOf(creator, now, alone);
   const chosen = chosenDays(creator).length > 0;
-  const asks = creator.next?.lacks === 'session';
+  const lacks = creator.next?.lacks ?? null;
   return (
     <div className="rl-day" data-listed={alone ? undefined : ''}>
       <Avatar kind="creator" name={creator.creatorName} size={36} tint={useTint(creator.creatorId)} />
@@ -214,15 +216,24 @@ function DaysRow({
         <strong data-tone={missing ? 'warn' : undefined}>{title}</strong>
         <p>{detail}</p>
       </div>
-      {!asks || onAsk === undefined ? null : (
+      {lacks !== 'session' || onAsk === undefined ? null : (
         <button type="button" className="nv-btn nv-btn--soft rl-day__ask" onClick={onAsk}>
           Demander une séance
         </button>
       )}
+      {lacks !== 'persona' || onChange === undefined ? null : (
+        <Link
+          to="/creatrices"
+          search={creatorsSearch('persona', creator.creatorId)}
+          className="nv-btn nv-btn--soft rl-day__ask"
+        >
+          Ouvrir sa fiche
+        </Link>
+      )}
       {onChange === undefined ? null : (
         <button
           type="button"
-          className={`nv-btn ${asks ? 'nv-btn--plain' : 'nv-btn--soft'} rl-day__change`}
+          className={`nv-btn ${lacks !== null ? 'nv-btn--plain' : 'nv-btn--soft'} rl-day__change`}
           aria-label={`${chosen ? 'Changer' : 'Choisir'} les jours de ${creator.creatorName}`}
           onClick={onChange}
         >
