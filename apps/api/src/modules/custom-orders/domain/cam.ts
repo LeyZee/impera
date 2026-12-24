@@ -1,4 +1,11 @@
-import { isPerMinute, type CustomFormat, type CustomOrderDelays } from '@impera/contracts';
+import {
+  ageMutedOf,
+  FanFlagsSchema,
+  isPerMinute,
+  type CamTimeRefusal,
+  type CustomFormat,
+  type CustomOrderDelays,
+} from '@impera/contracts';
 
 /**
  * Where a fan's cam falls (ADR 0159 § 5, Charles 26/11): only in a dispo cam she opened, over nothing of hers, never
@@ -49,6 +56,31 @@ export function bookedAsBusy(booked: readonly CamInterval[], marginMinutes: numb
     startsAt: new Date(cam.startsAt.getTime() - margin),
     endsAt: new Date(cam.endsAt.getTime() + margin),
   }));
+}
+
+/**
+ * A fan she is no longer pushed towards: his age in real doubt or a « Bloquer et signaler » decided (a weak signal
+ * alone keeps the cam, Charles 10/12/2026), or « Ne plus lui écrire ». Unreadable flags count (fail closed).
+ */
+export function unreachable(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
+}
+
+/** The cam an agreed hour makes, or why it is not kept: a person agreed it, so neither her dispos nor her delays count. */
+export async function agreedCamAt(
+  ports: Pick<CamSlotPorts, 'absence' | 'booked'>,
+  startsAt: Date,
+  minutes: number | null,
+  now: Date,
+): Promise<{ readonly cam: CamInterval } | { readonly refused: CamTimeRefusal }> {
+  if (minutes === null) return { refused: 'minutes_unknown' };
+  if (startsAt <= now) return { refused: 'past' };
+  const endsAt = new Date(startsAt.getTime() + minutes * MINUTE_MS);
+  const taken = (await ports.booked()).some((cam) => cam.startsAt < endsAt && cam.endsAt > startsAt);
+  if (taken) return { refused: 'taken' };
+  const away = (await ports.absence(startsAt)) ?? (await ports.absence(new Date(endsAt.getTime() - 1)));
+  return away === null ? { cam: { startsAt, endsAt } } : { refused: 'away' };
 }
 
 export interface CamSlotPorts {

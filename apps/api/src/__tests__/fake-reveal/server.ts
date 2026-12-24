@@ -182,6 +182,8 @@ export const ScenarioEventSchema = z.discriminatedUnion('type', [
     atMs: AtSchema,
     scriptId: z.string(),
     priceCents: z.number().int().min(0),
+    /** The media the step sells from now on (empty: all taken out); absent, they stay as they are. */
+    mediaIds: z.array(z.string()).optional(),
     /** A « Tarif réduit » put on the step (`null` takes it off); absent, the discount stays as it is. */
     discount: z
       .object({ priceCents: z.number().int().min(0), minutes: z.number().int().min(0) })
@@ -367,6 +369,7 @@ class FakeRevealWorld {
         const script = this.state.scripts.find((s) => s.id === event.scriptId);
         if (script !== undefined) {
           script.priceCents = event.priceCents;
+          if (event.mediaIds !== undefined) script.mediaIds = event.mediaIds;
           if (event.discount !== undefined) script.discount = event.discount;
         }
         return;

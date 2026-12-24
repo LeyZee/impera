@@ -103,11 +103,19 @@ describe('a shift, played on the screens', () => {
       await page.getByRole('button', { name: /^Faire mon rapport/u }).click();
       await page.getByLabel('Ce que tu as généré').fill('120');
       await page.getByRole('button', { name: 'Envoyer mon rapport' }).click();
-      // At night in Paris, the whole shift was yesterday: its report sent, « Plus tôt cette semaine » folds it.
+      // At night in Paris, the whole shift was yesterday: its report sent, « Plus tôt cette semaine » folds it, a moment
+      // after its line changed. Only a closed fold is clicked, and it is looked at again until the line shows.
       const sent = page.getByText('Rapport envoyé').first();
-      await sent.waitFor({ state: 'attached', timeout: SOON });
-      if (!(await sent.isVisible())) await page.getByText('Plus tôt cette semaine').click();
-      await shows(sent);
+      const closed = page.locator('details:not([open]) > summary', { hasText: 'Plus tôt cette semaine' });
+      await expect
+        .poll(
+          async () => {
+            if (await closed.isVisible()) await closed.click();
+            return sent.isVisible();
+          },
+          { timeout: SOON },
+        )
+        .toBe(true);
     });
     await as('manager', '/equipe/rapports', async (page) => {
       await shows(page.getByText('120,00 €'));
