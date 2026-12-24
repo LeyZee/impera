@@ -1912,6 +1912,13 @@
       "when": 1798117138266,
       "tag": "0348_prepared_script_creations",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798123789817,
+      "tag": "0349_fan_sources",
+      "breakpoints": true
     }
   ]
 }

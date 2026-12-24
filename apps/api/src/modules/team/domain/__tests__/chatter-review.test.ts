@@ -30,11 +30,13 @@ describe('chatter review', () => {
   });
 
   it('takes its tone from the level and the explanation, never from the model', () => {
-    expect(faultTone('advice', null)).toBe('advice');
-    expect(faultTone('standard', null)).toBe('explain');
-    expect(faultTone('standard', day(1))).toBe('firm');
-    expect(faultTone('firm', null)).toBe('grave');
-    expect(faultTone('owner_alert', null)).toBe('grave');
+    expect(faultTone('advice', day(2), null)).toBe('advice');
+    expect(faultTone('standard', day(2), null)).toBe('explain');
+    expect(faultTone('standard', day(2), day(1))).toBe('firm');
+    // Reopened after its own explanation, it is still the one he was explained.
+    expect(faultTone('standard', day(2), day(3))).toBe('explain');
+    expect(faultTone('firm', day(2), null)).toBe('grave');
+    expect(faultTone('owner_alert', day(2), null)).toBe('grave');
   });
 
   it('opens a case for an owner alert at once, even while mentoring', () => {
