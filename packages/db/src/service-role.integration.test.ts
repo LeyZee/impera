@@ -54,6 +54,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   invoice_events: ['insert'],
   invoice_lines: ['insert'],
   invoice_pdf_copies: ['insert'],
+  // Her Instagram account read only (ADR 0120 § 1): the Meta application, the sealed tokens, one consent at a time.
+  instagram_accounts: ['insert', 'update', 'delete'],
+  instagram_apps: ['insert', 'update'],
+  instagram_connect_states: ['insert', 'delete'],
   invoice_pdfs: ['insert'],
   invoices: ['insert'],
   // The owner's gesture keeps, replaces or removes the agency's key of the redirect service (ADR 0120 § 3).
@@ -67,6 +71,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   password_reset_links: ['insert', 'update'],
   pay_period_blocks: ['insert', 'update', 'delete'],
   pay_periods: ['insert'],
+  /* The periods of a chatter over every creator, written with the reading's cursor (ADR 0092, avenant du 24/12/2026). */
+  platform_chatter_periods: ['insert', 'update'],
   platform_script_step_media: ['insert', 'delete'],
   // The import keeps the platform's totals of a step each day, the same day written over (ADR 0129 § 12).
   platform_script_step_daily: ['insert', 'update'],

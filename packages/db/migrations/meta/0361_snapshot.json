@@ -1,6 +1,6 @@
 {
-  "id": "c5c948b0-0485-4daf-978a-aa9385562d84",
-  "prevId": "c24e1571-d27f-49c7-be27-ddb1bc94bb53",
+  "id": "1be56ad4-3c02-459c-8f31-115291cf5c4e",
+  "prevId": "c276911f-423f-4c73-a08e-32677351ba22",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7609,6 +7609,322 @@
       },
       "isRLSEnabled": false
     },
+    "public.instagram_accounts": {
+      "name": "instagram_accounts",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_ref": {
+          "name": "account_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_ciphertext": {
+          "name": "token_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refreshed_at": {
+          "name": "refreshed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_read_at": {
+          "name": "last_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_window_start": {
+          "name": "calls_window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_in_window": {
+          "name": "calls_in_window",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_accounts_creator_id_creators_id_fk": {
+          "name": "instagram_accounts_creator_id_creators_id_fk",
+          "tableFrom": "instagram_accounts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "instagram_accounts_account_ref_unique": {
+          "name": "instagram_accounts_account_ref_unique",
+          "nullsNotDistinct": false,
+          "columns": ["account_ref"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.instagram_apps": {
+      "name": "instagram_apps",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_ciphertext": {
+          "name": "secret_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "instagram_apps_singleton_check": {
+          "name": "instagram_apps_singleton_check",
+          "value": "\"instagram_apps\".\"singleton\""
+        },
+        "instagram_apps_app_id_check": {
+          "name": "instagram_apps_app_id_check",
+          "value": "\"instagram_apps\".\"app_id\" ~ '^[0-9]{5,32}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.instagram_connect_states": {
+      "name": "instagram_connect_states",
+      "schema": "",
+      "columns": {
+        "state_hash": {
+          "name": "state_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_connect_states_creator_id_creators_id_fk": {
+          "name": "instagram_connect_states_creator_id_creators_id_fk",
+          "tableFrom": "instagram_connect_states",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.instagram_stories": {
+      "name": "instagram_stories",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "story_ref": {
+          "name": "story_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "views": {
+          "name": "views",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reach": {
+          "name": "reach",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_stories_creator_id_creators_id_fk": {
+          "name": "instagram_stories_creator_id_creators_id_fk",
+          "tableFrom": "instagram_stories",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "instagram_stories_pk": {
+          "name": "instagram_stories_pk",
+          "columns": ["creator_id", "story_ref"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "insights_read": {
+          "name": "insights_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"instagram_stories\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'",
+          "withCheck": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "instagram_stories_counts_check": {
+          "name": "instagram_stories_counts_check",
+          "value": "\"instagram_stories\".\"views\" >= 0 and \"instagram_stories\".\"reach\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.media_insight_snapshots": {
       "name": "media_insight_snapshots",
       "schema": "",
@@ -10561,7 +10877,7 @@
         },
         "llm_calls_purpose_check": {
           "name": "llm_calls_purpose_check",
-          "value": "\"llm_calls\".\"purpose\" in ('chatting', 'trend_watch', 'probe', 'instagram_comment', 'media', 'telegram', 'instagram_caption', 'script_writer', 'release_texts')"
+          "value": "\"llm_calls\".\"purpose\" in ('chatting', 'trend_watch', 'probe', 'instagram_comment', 'media', 'telegram', 'instagram_caption', 'script_writer')"
         },
         "llm_calls_status_check": {
           "name": "llm_calls_status_check",
@@ -25280,90 +25596,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.release_attempts": {
-      "name": "release_attempts",
-      "schema": "",
-      "columns": {
-        "drop_id": {
-          "name": "drop_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tries": {
-          "name": "tries",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tried_at": {
-          "name": "tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "release_attempts_creator_id_creators_id_fk": {
-          "name": "release_attempts_creator_id_creators_id_fk",
-          "tableFrom": "release_attempts",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "release_attempts_drop_fk": {
-          "name": "release_attempts_drop_fk",
-          "tableFrom": "release_attempts",
-          "tableTo": "content_drops",
-          "columnsFrom": ["drop_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "preparing_read": {
-          "name": "preparing_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_insert": {
-          "name": "preparing_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_update": {
-          "name": "preparing_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'",
-          "withCheck": "\"release_attempts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        }
-      },
-      "checkConstraints": {
-        "release_attempts_tries_check": {
-          "name": "release_attempts_tries_check",
-          "value": "\"release_attempts\".\"tries\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.release_parts": {
       "name": "release_parts",
       "schema": "",
@@ -25575,14 +25807,6 @@
           "for": "INSERT",
           "to": ["public"],
           "withCheck": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        },
-        "preparing_take_back": {
-          "name": "preparing_take_back",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'",
-          "withCheck": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases' and \"release_parts\".\"state\" in ('removal_due', 'removed') and \"release_parts\".\"removal_reason\" in ('withdrawn', 'media_gone')"
         }
       },
       "checkConstraints": {
@@ -25596,7 +25820,7 @@
         },
         "release_parts_removal_reason_check": {
           "name": "release_parts_removal_reason_check",
-          "value": "\"release_parts\".\"removal_reason\" in ('withdrawn', 'post_not_online', 'media_gone')"
+          "value": "\"release_parts\".\"removal_reason\" in ('withdrawn', 'post_not_online')"
         },
         "release_parts_text_check": {
           "name": "release_parts_text_check",
@@ -25609,136 +25833,6 @@
         "release_parts_said_check": {
           "name": "release_parts_said_check",
           "value": "(\"release_parts\".\"said_by\" is null) = (\"release_parts\".\"said_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.release_settings": {
-      "name": "release_settings",
-      "schema": "",
-      "columns": {
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "days": {
-          "name": "days",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "story_minute": {
-          "name": "story_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "post_minute": {
-          "name": "post_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mass_dm_minute": {
-          "name": "mass_dm_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "review_days": {
-          "name": "review_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quiet_days": {
-          "name": "quiet_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "release_settings_creator_id_creators_id_fk": {
-          "name": "release_settings_creator_id_creators_id_fk",
-          "tableFrom": "release_settings",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "release_settings_updated_by_user_id_fk": {
-          "name": "release_settings_updated_by_user_id_fk",
-          "tableFrom": "release_settings",
-          "tableTo": "user",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_settings\".\"creator_id\" = any(u.creator_ids))))"
-        },
-        "owner_insert": {
-          "name": "owner_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "owner_update": {
-          "name": "owner_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "preparing_read": {
-          "name": "preparing_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"release_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
-        }
-      },
-      "checkConstraints": {
-        "release_settings_days_check": {
-          "name": "release_settings_days_check",
-          "value": "\"release_settings\".\"days\" <@ array[1, 2, 3, 4, 5, 6, 7]"
-        },
-        "release_settings_minutes_check": {
-          "name": "release_settings_minutes_check",
-          "value": "\"release_settings\".\"story_minute\" between 0 and 1439 and \"release_settings\".\"post_minute\" between 0 and 1439 and \"release_settings\".\"mass_dm_minute\" between 0 and 1439 and \"release_settings\".\"mass_dm_minute\" > \"release_settings\".\"post_minute\""
-        },
-        "release_settings_review_check": {
-          "name": "release_settings_review_check",
-          "value": "\"release_settings\".\"review_days\" between 1 and 14 and \"release_settings\".\"quiet_days\" between 1 and 365"
         }
       },
       "isRLSEnabled": false
@@ -32372,6 +32466,18 @@
         },
         "profile_bio_read_at": {
           "name": "profile_bio_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arrival_seen": {
+          "name": "arrival_seen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arrival_seen_at": {
+          "name": "arrival_seen_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

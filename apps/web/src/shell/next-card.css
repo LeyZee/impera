@@ -1,0 +1,49 @@
+/* Beside « À toi »: one answer in large, then what follows it. */
+.next-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
+  padding: var(--nv-plate-pad);
+}
+.next-card p,
+.next-card h2 {
+  margin: 0;
+}
+.next-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.next-card__lead {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--nv-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.next-card__lead::first-letter {
+  text-transform: uppercase;
+}
+.next-card__note {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.next-card > .wl-list {
+  margin-block: auto calc(-1 * var(--nv-space-3));
+}
+
+/* A first screen's two cards: the thing to do, and what stands beside it. */
+.first-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: var(--nv-card-gap);
+}
+@media (max-width: 1180px) {
+  .first-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

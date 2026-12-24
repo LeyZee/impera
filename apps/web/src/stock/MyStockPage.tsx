@@ -2,18 +2,17 @@ import type { ContentStock, DropCategory, HerDay, StockCategory } from '@impera/
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { HerRing } from './HerRing';
 import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
-import { HER_CATEGORIES, STOCK_NAMES, fillOf, herFocusOf, ringSub, unitsOf } from './model';
+import { herFocusOf, herRings, unitsOf } from './model';
 
 import { useNow } from '@/scheduling/useNow';
 import { useCreatorDay } from '@/screens/agenda/day-api';
-import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { ContentNav } from '@/screens/content/ContentNav';
 import { useContent } from '@/screens/content/api';
 import { Icon } from '@/shell/Icon';
 import { Answer } from '@/shell/answer/Answer';
-import { Ring } from '@/shell/figures/figures';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
 
@@ -89,10 +88,7 @@ function Mine({
   onOpen: (opened: StockOpened) => void;
 }): JSX.Element {
   const focus = herFocusOf(stock, day, scriptsAsked);
-  // A ring at zero says nothing unless the agency asks for that kind: only what she has, or what is expected of her.
-  const hers = stock.categories.filter(
-    (one) => HER_CATEGORIES.has(one.category) && (one.stockUnits > 0 || (one.target ?? 0) > 0),
-  );
+  const hers = herRings(stock);
   const wanted = focus.category;
   if (hers.length === 0 && wanted === null)
     return (
@@ -142,19 +138,7 @@ function Mine({
                   onOpen({ kind: 'category', category: one.category });
                 }}
               >
-                <Ring
-                  className="st-use__draw"
-                  share={fillOf(one) / 100}
-                  label={herRingSub(one, scriptsAsked)}
-                  colour={fillOf(one) >= 100 ? 'var(--nv-success)' : 'var(--nv-ink)'}
-                >
-                  {ringValue(one)}
-                </Ring>
-                <span className="st-use__name">
-                  <CategoryIcon category={one.category} size="bare" />
-                  {STOCK_NAMES[one.category]}
-                </span>
-                <span className="st-use__sub nv-num">{herRingSub(one, scriptsAsked)}</span>
+                <HerRing category={one} scriptsAsked={scriptsAsked} />
               </button>
             </li>
           ))}
@@ -170,20 +154,6 @@ function Mine({
 }
 
 const EYEBROWS = { today: 'Aujourd’hui', week: 'Pour ta semaine', stock: 'Pour ton coffre' } as const;
-
-/** Under her ring: her scripts, none asked and none ready, wait on the agency, never on her (recette MOD-02). */
-function herRingSub(category: StockCategory, scriptsAsked: number): string {
-  if (category.category === 'script' && scriptsAsked === 0 && category.stockUnits === 0)
-    return 'L’agence t’enverra tes scripts';
-  return ringSub(category);
-}
-
-/** A ring's middle: its days of advance (« 14+ » past two weeks), or how many are ready. */
-function ringValue(category: StockCategory): string {
-  if (category.mode !== 'days') return String(category.stockUnits);
-  const days = Math.floor(category.daysAhead ?? 0);
-  return days >= 14 ? '14+' : `${String(days)} j`;
-}
 
 /** A bonus in the sentence under her rings: « 2 stories d’avance pour la semaine », « encore 1 cadeau ». */
 function bonusLine(category: StockCategory): string {

@@ -145,6 +145,40 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     expect(screen.getByRole('button', { name: /Prêt pour Reveal/u }).hasAttribute('disabled')).toBe(true);
   });
 
+  it('opened by its address, keeps what is typed and the step open while its own save comes back', async () => {
+    serve({
+      ...vaultRoutes,
+      [`GET ${BASE}`]: () => ({ status: 200, body: [viewOf()] }),
+      [`PUT ${BASE}/${SCRIPT}`]: (body) => ({
+        status: 200,
+        body: viewOf({ revision: 2, content: SavePreparedScriptBodySchema.parse(body).content }),
+      }),
+    });
+    show(
+      <PreparedScriptsView
+        creatorId={CREATOR}
+        creatorName="Lina"
+        scriptId={SCRIPT}
+        onScript={() => undefined}
+        onCopy={() => undefined}
+      />,
+    );
+    const step = await screen.findByRole('button', { name: /Étape 2/u });
+    fireEvent.click(step);
+    expect(step.getAttribute('aria-expanded')).toBe('true');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const name = screen.getByRole('textbox', { name: 'Nom du script' });
+    fireEvent.change(name, { target: { value: 'Nom inventé' } });
+    await act(async () => {
+      // The save leaves on this tick; what follows is typed before its answer.
+      vi.advanceTimersByTime(SAVE_AFTER_MS + 1);
+      fireEvent.change(name, { target: { value: 'Nom inventé, suite' } });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(screen.getByDisplayValue('Nom inventé, suite')).toBe(name);
+    expect(step.isConnected && step.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('says when someone else saved it since, and reads it again', async () => {
     serve({
       ...vaultRoutes,

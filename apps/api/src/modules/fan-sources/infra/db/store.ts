@@ -19,6 +19,7 @@ import type { DayRange } from '../../domain/read';
 import type {
   NotedBoost,
   RedirectDay,
+  RedirectHour,
   RedirectTrail,
   SourceLink,
   SourceLinkDay,
@@ -41,6 +42,7 @@ export interface FanSourceReads {
   place(tx: Transaction, link: TrackingLinkKey, placement: TrackingLinkPlacement | null): Promise<boolean>;
   trails(tx: Transaction): Promise<readonly RedirectTrail[]>;
   redirectDays(tx: Transaction, range: DayRange): Promise<readonly RedirectDay[]>;
+  redirectHours(tx: Transaction, range: DayRange): Promise<readonly RedirectHour[]>;
 }
 
 /** Enough for years of boosts: past it, a new one is refused rather than an old one hidden. */
@@ -55,6 +57,7 @@ export interface OwnerSession {
     subscriberDays(range: DayRange): Promise<readonly SubscriberDay[]>;
     trails(): Promise<readonly RedirectTrail[]>;
     redirectDays(range: DayRange): Promise<readonly RedirectDay[]>;
+    redirectHours(range: DayRange): Promise<readonly RedirectHour[]>;
   };
   minutes(): Promise<SourceMinutes>;
   /** The latest day first. */
@@ -83,6 +86,7 @@ function sessionOf(tx: Transaction, creatorId: CreatorId, reads: FanSourceReads)
       subscriberDays: (range) => reads.subscriberDays(tx, range),
       trails: () => reads.trails(tx),
       redirectDays: (range) => reads.redirectDays(tx, range),
+      redirectHours: (range) => reads.redirectHours(tx, range),
     },
     minutes: async () => {
       const rows = await tx.select().from(fanSourceHours).where(eq(fanSourceHours.creatorId, creatorId));

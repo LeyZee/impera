@@ -57,7 +57,7 @@ function setup(sessionState: ConnectorAccount['sessionState'] = 'valid') {
     sessionOf: unused,
     recordPoll: () => Promise.resolve(),
     recordFirstRead: () => Promise.resolve(),
-    recordProfileBio: () => Promise.resolve(),
+    recordProfile: () => Promise.resolve(),
     profileBioOf: unused,
     recordFailure: (_c, _i, state) => {
       failures.push(state);

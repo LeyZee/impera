@@ -6,6 +6,7 @@ import type {
   Platform,
   PlatformChatter,
   PlatformChatterDailyStat,
+  PlatformChatterPeriod,
   PlatformDailyStat,
   PlatformModel,
   PlatformSale,
@@ -77,6 +78,8 @@ export interface PlatformSalesFeed {
   listChatters(): Promise<SalesFeedResult<readonly PlatformChatter[]>>;
   dailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformDailyStat[]>>;
   chatterDailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformChatterDailyStat[]>>;
+  /** A whole period by member of the platform's team, each fan counted once, 31 days at most; no amount. */
+  chatterPeriod(range: DateRange): Promise<SalesFeedResult<PlatformChatterPeriod>>;
   /** The tracking links of the key's models with their totals (ADR 0177 § 6); amounts in euros, minor units. */
   trackingLinks(): Promise<SalesFeedResult<readonly PlatformTrackingLink[]>>;
   /** The days of those links with activity, in the platform's zone (ADR 0177 § 6). */

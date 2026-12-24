@@ -3,6 +3,7 @@ import {
   ContentDropIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
+  TrackingLinkPlacementSchema,
   type CreatorId,
   type CustomOrderId,
   type DropCategory,
@@ -10,6 +11,7 @@ import {
   ReleaseIdSchema,
   ReleasePartKindSchema,
   type ReleasePartKind,
+  type TrackingLinkPlacement,
 } from '@impera/contracts';
 import {
   createRootRouteWithContext,
@@ -104,6 +106,7 @@ import {
   SettingsNotFound,
   TelegramPage,
 } from './screens/settings/SettingsLayout';
+import { SourcesPage } from './screens/sources/SourcesPage';
 import { AnnouncementsPage } from './screens/team/AnnouncementsPage';
 import { MemberFilePage } from './screens/team/MemberFilePage';
 import { MembersPage } from './screens/team/MembersPage';
@@ -118,13 +121,13 @@ import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
 import { AlertHistoryPage } from './screens/tracking/history/AlertHistoryPage';
 import { parseTrackingSearch } from './screens/tracking/view';
-import { TrafficPage } from './screens/traffic/TrafficPage';
 import { ChannelPostPage } from './screens/train/ChannelPostPage';
 import { CorrectionsPage } from './screens/train/CorrectionsPage';
 import { PlaygroundPage } from './screens/train/PlaygroundPage';
 import { TrainLayout } from './screens/train/TrainLayout';
 import { StructuresPage } from './scripts/StructuresPage';
 import { AccountSecurityPage } from './security/AccountSecurityPage';
+import { InstagramReturnPage } from './settings/instagram/InstagramReturnPage';
 import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
@@ -185,6 +188,14 @@ function useScopedCreator(enabled: boolean): string | null {
 const parseNamedCreator = (search: Record<string, unknown>): { readonly creatrice?: CreatorId } => {
   const creator = CreatorIdSchema.safeParse(search['creatrice']);
   return creator.success ? { creatrice: creator.data } : {};
+};
+
+/** Diffusion › Sources: her, and the source opened, so that « back » closes it. */
+const parseSources = (
+  search: Record<string, unknown>,
+): { readonly creatrice?: CreatorId; readonly source?: TrackingLinkPlacement } => {
+  const source = TrackingLinkPlacementSchema.safeParse(search['source']);
+  return { ...parseNamedCreator(search), ...(source.success && { source: source.data }) };
 };
 
 /**
@@ -288,7 +299,7 @@ const creators = createRoute({
   // the server would refuse.
   beforeLoad: ({ context, search, location }) => {
     // An address of the tabs before the seven (ADR 0149 § 5) leads to where its screen lives now, the creator kept:
-    // her links to Diffusion › Liens, the others to their tab, their view or their card of Compte.
+    // her links to Diffusion › Sources, the others to their tab, their view or their card of Compte.
     const raw: Record<string, unknown> = location.search;
     if (raw['onglet'] === 'liens') {
       const creatrice = search.creatrice;
@@ -377,24 +388,36 @@ const scriptStructures = createRoute({
   component: StructuresPage,
 });
 /**
- * Diffusion › Liens (ex Trafic, navigation validée le 06/12; ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator,
- * her redirect links first. The owner's, as Diffusion is; the root's guard sends anyone else to their first screen.
+ * Diffusion › Sources (ex Liens, ex Trafic; ADR 0134 § 5, ADR 0149 § 2, ADR 0206): what brings fans to a creator and what
+ * they bring. The owner's, as Diffusion is; the root's guard sends anyone else to their first screen.
  */
 const traffic = createRoute({
   getParentRoute: () => publications,
   path: '/liens',
-  validateSearch: parseNamedCreator,
+  validateSearch: parseSources,
   component: function Traffic() {
     const { user } = rootRoute.useRouteContext();
-    const { creatrice } = traffic.useSearch();
+    const { creatrice, source } = traffic.useSearch();
     const navigate = traffic.useNavigate();
     const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
       void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
     });
-    return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
+    return (
+      <SourcesPage
+        scoped={shown}
+        canEdit={user.role === 'owner'}
+        picksInMenu={scopesCreators(user)}
+        source={source ?? null}
+        onSource={(next) => {
+          void navigate({
+            search: { ...(creatrice !== undefined && { creatrice }), ...(next !== null && { source: next }) },
+          });
+        }}
+      />
+    );
   },
 });
-/** Trafic's old address (and every link to it) opens Diffusion › Liens, the creator it names kept. */
+/** Trafic's old address (and every link to it) opens Diffusion › Sources, the creator it names kept. */
 const trafficMoved = createRoute({
   getParentRoute: () => rootRoute,
   path: '/trafic',
@@ -1723,7 +1746,24 @@ const vitrine = createRoute({
   component: Vitrine,
 });
 
+/** The fixed address Instagram sends back to (ADR 0120): the owner's or the creator's, whoever started. */
+const instagramReturn = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/retour-instagram',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner' && context.user.role !== 'creator') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: railOf(context.user).home, replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: function InstagramReturn() {
+    const { user } = rootRoute.useRouteContext();
+    return <InstagramReturnPage user={user} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
+  instagramReturn,
   herOrders,
   vitrine,
   weeklyReview,

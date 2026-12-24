@@ -329,6 +329,23 @@ describe('her releases (ADR 0205)', () => {
     expect(ReleaseSchema.parse(told.json()).context).toBe('Autre contexte.');
   });
 
+  it('she reads what goes out soonest first, by the hours its parts moved to', async () => {
+    const early = await prepared('au plus tôt', { creatorId: ines });
+    const late = await prepared('un autre jour', { creatorId: ines, day: '2099-01-01' });
+    const day = 24 * 3_600_000;
+    for (const part of late.parts)
+      expect(
+        (
+          await call('PATCH', urlOf(late, `/parts/${part.kind}`), 'owner', {
+            at: new Date(Date.parse(part.at) + day).toISOString(),
+          })
+        ).statusCode,
+      ).toBe(200);
+    const order = [early.id, late.id];
+    expect((await hers('ines')).map((one) => one.id)).toEqual(order);
+    expect((await list('elsewhere')).map((one) => one.id)).toEqual(order);
+  });
+
   it('what a stranger sees stays soft, and a drop she took back goes nowhere', async () => {
     const forFans = await prepared('osée', {}, 'explicit');
     expect((await approve(forFans, ['story', 'post'])).body).toContain('plus que suggestif');
@@ -356,7 +373,8 @@ describe('her releases (ADR 0205)', () => {
     };
     const read = async (who: Who) =>
       ReleaseDaysListSchema.parse((await call('GET', '/release-days', who)).json()).creators;
-    const none = { settings: null, next: null, prepared: false };
+    // The releases of the test before already wait for a yes.
+    const none = { settings: null, next: null, prepared: true };
     // By name, each with the creators in their reach alone.
     expect(await read('owner')).toMatchObject([{ creatorId: ines, ...none }, { creatorId: nora }]);
     expect((await read('manager')).map((one) => one.creatorId)).toEqual([nora]);
@@ -399,7 +417,8 @@ describe('her releases (ADR 0205)', () => {
     expect(await jobs.prepare(ines)).toBe('nothing');
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatchObject({ mediaDescriptions: ['Elle sourit.'], massDm: true });
-    const release = (await list('elsewhere'))[0];
+    const inList = async () => (await list('elsewhere')).find((one) => one.title === texts.title);
+    const release = await inList();
     if (release === undefined) throw new Error('nothing was prepared');
     // Saturday is over at the clock of this world: Sunday is the next day entered.
     expect(release).toMatchObject({ title: texts.title, day: '2026-11-22', audience: 'fans' });
@@ -416,7 +435,7 @@ describe('her releases (ADR 0205)', () => {
     expect(withdrawn.statusCode, withdrawn.body).toBeLessThan(300);
     expect((await jobs.watch(ines)).takenBack).toBe(3);
     expect((await jobs.watch(ines)).takenBack).toBe(0);
-    const [after] = await list('elsewhere');
+    const after = await inList();
     expect(after?.parts.map((part) => [part.kind, part.state, part.removalReason])).toEqual([
       ['story', 'removed', 'withdrawn'],
       ['post', 'removal_due', 'withdrawn'],

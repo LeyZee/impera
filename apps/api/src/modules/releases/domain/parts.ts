@@ -256,6 +256,24 @@ export function urgencyOf(parts: readonly PartStanding[], now: Date): 0 | 1 | 2 
   return 3;
 }
 
+/**
+ * The order releases are read in: what goes out soonest first, by the hours their parts still hold (a part moves, the
+ * release's day does not), then what already left, the latest first.
+ */
+export function bySoonestOut(now: Date): (a: readonly PartStanding[], b: readonly PartStanding[]) => number {
+  const hoursOf = (parts: readonly PartStanding[]): number[] => {
+    const held = parts.filter((part) => part.state !== 'set_aside' && part.state !== 'removed');
+    return (held.length === 0 ? parts : held).map((part) => part.at.getTime());
+  };
+  const nextOf = (parts: readonly PartStanding[]): number =>
+    Math.min(...hoursOf(parts).filter((hour) => hour > now.getTime()));
+  return (a, b) => {
+    const [nextA, nextB] = [nextOf(a), nextOf(b)];
+    if (nextA !== nextB) return nextA < nextB ? -1 : 1;
+    return nextA === Infinity ? Math.max(...hoursOf(b)) - Math.max(...hoursOf(a)) : 0;
+  };
+}
+
 /** The order the parts go out in. */
 export const byPartOrder = (a: { kind: ReleasePartKind }, b: { kind: ReleasePartKind }): number =>
   RELEASE_PARTS.indexOf(a.kind) - RELEASE_PARTS.indexOf(b.kind);
