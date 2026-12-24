@@ -1403,6 +1403,16 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
     expect(opened.querySelector<HTMLDetailsElement>('.cp-cam__others')?.open).toBe(true);
     expect(opened.querySelector('.cp-cam__others summary')?.textContent).toBe('1 autre cam');
   });
+
+  it('keeps the keyboard on « autres cams » when the panel is drawn again', () => {
+    const cams = { draft: ready(), cams: [cam(), cam()] };
+    const { root, actions } = draw(onCard(card({}), [], cams));
+    document.body.append(root);
+    root.querySelector<HTMLElement>('.cp-cam__others > summary')?.focus();
+    render(root, onCard(card({}), [], { ...cams, camsOpen: true }), actions);
+    expect(document.activeElement).toBe(root.querySelector('.cp-cam__others > summary'));
+    root.remove();
+  });
 });
 
 describe('the end of his shift (maquette du 06/12)', () => {
