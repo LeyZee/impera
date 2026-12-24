@@ -96,6 +96,13 @@ const NO_OFFER_BRIEF =
   'Réponds à ce qu’il vient de dire et garde la complicité, sans rien proposer de payant, sans parler de prix ni de contenu à acheter.';
 
 /**
+ * A media he names (her with a pet, a video of her playing) may not exist: she takes the idea, never says she has it nor
+ * that it will come (Charles 23/12). Said on every answer to a request for her content that nothing goes with.
+ */
+export const NAMED_MEDIA_HINT =
+  's’il parle d’une photo ou d’une vidéo précise (un lieu, une activité, une tenue), elle accueille l’idée avec plaisir, mais ne dit ni qu’elle l’a, ni qu’elle la fera, ni qu’elle arrive';
+
+/**
  * He asks for her content and no offer may go now (audit du 16/11, M4): she says yes with desire, keeps the mystery, and
  * promises no date, no price, nothing sent now. Never when a risk forbids any sale: then nothing of her content.
  */
