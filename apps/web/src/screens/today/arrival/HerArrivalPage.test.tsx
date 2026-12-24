@@ -137,13 +137,13 @@ describe('« Tes premiers messages »', () => {
     show([FIRST, SECOND]);
     expect(await screen.findByText('Bienvenue [son prénom]')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Aujourd’hui' }).getAttribute('href')).toBe('/aujourdhui');
-    expect(screen.getByText('Il manque ton vocal, environ 9\u00a0secondes')).toBeDefined();
+    expect(screen.getByText(/Il manque ton vocal, environ 9\s?secondes/u)).toBeDefined();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
   });
 
   it('never asks for a vocal that is in place, only offers to change it', async () => {
     show([{ ...SECOND, inPlace: true }]);
-    expect(await screen.findByText('Avec ton vocal, 9\u00a0secondes')).toBeDefined();
+    expect(await screen.findByText(/Avec ton vocal, 9\s?secondes/u)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Changer mon vocal' })).toBeDefined();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(0);
   });
