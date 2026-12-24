@@ -36,6 +36,7 @@ export * from './weekly-sample';
 export * from './sender-labels';
 export * from './scheduling';
 export * from './redirect-links';
+export * from './releases';
 export * from './custom-orders';
 export * from './custom-prices';
 export * from './scripts';

@@ -1088,5 +1088,6 @@ export const TenantJobSchema = z.enum([
   'telegram_channel',
   'creator_decisions',
   'ask_scripts',
+  'releases',
 ]);
 export type TenantJob = z.infer<typeof TenantJobSchema>;
