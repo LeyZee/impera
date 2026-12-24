@@ -1326,8 +1326,8 @@ function doneLines(
       warnLine(
         'alert',
         total > 1
-          ? `La bulle ${String(done.copied)} n’a pas pu être copiée : sélectionne-la ci-dessus, colle-la dans Reveal et envoie.`
-          : 'Le texte n’a pas pu être copié : sélectionne-le ci-dessus, colle-le dans Reveal et envoie.',
+          ? `La bulle ${String(done.copied)} n’a pas pu être copiée : sélectionne-la plus haut, colle-la dans Reveal et envoie.`
+          : 'Le texte n’a pas pu être copié : sélectionne-le plus haut, colle-le dans Reveal et envoie.',
       ),
     );
     if (mayCopy) lines.push(mainButton('copy-again', 'Réessayer', 'A'));

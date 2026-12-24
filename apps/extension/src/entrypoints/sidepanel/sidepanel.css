@@ -460,7 +460,7 @@ body {
   align-items: center;
   gap: var(--nv-space-3);
   min-height: var(--nv-target-min);
-  padding: 0 var(--cp-gutter);
+  padding: var(--nv-space-3) var(--cp-gutter);
   border: 0;
   border-top: 1px solid var(--nv-hairline);
   background: none;
@@ -799,6 +799,15 @@ button.cp-queue__row {
   display: grid;
   gap: var(--nv-space-3);
   padding: var(--cp-gutter);
+}
+/* The panel is flat: the loading shapes are too, one hairline between them. */
+.cp-loading > .nv-skeleton__card {
+  border: 0;
+  border-bottom: 1px solid var(--nv-hairline);
+  border-radius: 0;
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
 }
 
 /* ───────────── The keyboard, the pointer, less motion ───────────── */

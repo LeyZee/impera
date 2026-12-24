@@ -377,7 +377,6 @@
   display: flex;
   gap: var(--nv-space-1);
   height: 6px;
-  margin-top: auto;
 }
 .cal-day__bar > i {
   flex: 0 1 0;

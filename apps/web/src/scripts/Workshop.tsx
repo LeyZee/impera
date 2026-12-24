@@ -490,17 +490,17 @@ export function Workshop({
                     }}
                   />
                 ))}
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--plain nv-btn--sm"
-                  aria-pressed={customColor}
-                  onClick={() => {
-                    setCustomColor(!customColor);
-                  }}
-                >
-                  Couleur libre
-                </button>
               </div>
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain nv-btn--sm"
+                aria-pressed={customColor}
+                onClick={() => {
+                  setCustomColor(!customColor);
+                }}
+              >
+                Couleur libre
+              </button>
               {customColor ? (
                 <div className="stw-free">
                   {(['primary', 'secondary', 'accent'] as const).map((tone, at) => (

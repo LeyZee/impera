@@ -320,7 +320,7 @@ const CAM_START = 21 * 60;
 const CAM_END = 23 * 60;
 
 const KINDS: readonly (readonly [AddKind, IconName, string, string])[] = [
-  ['task', 'done', 'Une tâche', 'Ce que tu fais : un tournage, un live, un post…'],
+  ['task', 'done', 'Une tâche', 'Un tournage, un live, un post'],
   ['dispo', 'waiting', 'Une dispo', 'Le temps que tu ouvres à l’agence'],
   ['cam', 'video', 'Une dispo cam', 'Quand tu acceptes une cam avec un fan'],
 ];

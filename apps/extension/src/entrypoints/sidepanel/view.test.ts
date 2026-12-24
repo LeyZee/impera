@@ -762,7 +762,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       }),
     );
     expect(text(root, '.cp-draft__warn')).toBe(
-      'La bulle 1 n’a pas pu être copiée : sélectionne-la ci-dessus, colle-la dans Reveal et envoie.',
+      'La bulle 1 n’a pas pu être copiée : sélectionne-la plus haut, colle-la dans Reveal et envoie.',
     );
     expect(root.querySelector('[data-copied]')).toBeNull();
     const again = root.querySelector<HTMLButtonElement>('[data-gesture="copy-again"]');

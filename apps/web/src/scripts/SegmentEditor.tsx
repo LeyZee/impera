@@ -134,7 +134,7 @@ export function SegmentEditor({
         }}
       />
       <div className="stw-folds">
-        <Fold title="Ambiance, tenue, lieu" sum={scene.length === 0 ? 'à préciser' : scene.join(', ')}>
+        <Fold title="Ambiance, tenue, lieu" long sum={scene.length === 0 ? 'à préciser' : scene.join(', ')}>
           <div className="stw-scene">
             <Field label="Ambiance" id={`${id}-mood`}>
               <TextInput
@@ -448,6 +448,7 @@ function Series({
   return (
     <Fold
       title="Séries"
+      long
       sum={stage.variants.length === 0 ? 'aucune' : stage.variants.map((one) => one.letter).join(', ')}
       open={open}
     >

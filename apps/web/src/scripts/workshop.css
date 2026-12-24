@@ -146,7 +146,10 @@
 
 /* ── The whole script: its moment, its colour, folded with their answer ── */
 .stw-script {
-  padding: 0 var(--nv-space-4);
+  padding: 0 var(--nv-plate-pad);
+}
+.stw-script .nv-disclosure__body {
+  padding-top: var(--nv-space-3);
 }
 .stw-script__chip {
   display: inline-block;
@@ -174,6 +177,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-1);
+  /* Two even rows of twelve. */
+  max-width: calc(12 * 32px + 11 * var(--nv-space-1));
   margin-left: calc(-1 * var(--nv-space-1));
 }
 .stw-swatch {
@@ -460,7 +465,7 @@
   width: 48px;
   min-height: 32px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--nv-hairline);
   border-radius: var(--nv-radius-control);
   background: var(--nv-glass-fill);
   font: inherit;
@@ -724,6 +729,9 @@
   .stw-seconds {
     width: 56px;
     min-height: var(--nv-target-min);
+  }
+  .stw-swatches {
+    max-width: calc(6 * 44px + 5 * var(--nv-space-1));
   }
   .stw-swatch {
     width: 44px;
