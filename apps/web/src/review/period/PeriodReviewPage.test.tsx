@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PeriodReviewPage } from './PeriodReviewPage';
 
 import { FOLLOW_UP, MIDWAY, PARTIAL, PENDING, QUESTION_IDS, READY } from '@/test/period-review';
+import { choose } from '@/test/select';
 
 /* Invented reviews only (ADR 0010): every sentence on screen comes from the fixtures, never from this screen. */
 
@@ -107,12 +108,12 @@ describe('« Mon bilan » of a period', () => {
     const seen = () => fetcher.mock.calls.flatMap(([url, init]) => (init?.method === 'POST' ? [url] : []));
     show();
     expect(await screen.findByText('Le dernier shift.')).toBeTruthy();
-    expect(screen.getByText('Shift du jeudi 10 décembre · Nora')).toBeTruthy();
+    expect(screen.getByText(/^Shift du jeudi 10 décembre, \d{1,2} h 00 · Nora$/u)).toBeTruthy();
     expect(screen.queryByText('Pas encore de bilan.')).toBeNull();
     await waitFor(() => {
       expect(seen()).toEqual([`/v1/team/review/shifts/${LATEST}/seen`]);
     });
-    fireEvent.click(screen.getByRole('button', { name: /mar\. 8 déc\./u }));
+    choose(screen.getByRole('combobox', { name: 'Shift' }), /^mardi 8 décembre/u);
     expect(await screen.findByText('Le shift d’avant.')).toBeTruthy();
     expect(screen.queryByText('Le dernier shift.')).toBeNull();
     await waitFor(() => {
