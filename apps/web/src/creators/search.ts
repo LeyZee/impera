@@ -32,7 +32,8 @@ export interface CreatorsSearch {
     | 'envies'
     | 'tournage'
     | 'idees'
-    | 'demandes';
+    | 'demandes'
+    | 'arrivee';
   readonly creatrice?: CreatorId;
   /**
    * The vault folder opened in Médias (`dossier`, its platform id, `racine` for the vault's root): one the last sync no
@@ -71,6 +72,7 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
  */
 export type CreatorSheet =
   | 'overview'
+  | 'arrival'
   | 'fans'
   | 'shoot'
   | 'persona'
@@ -94,6 +96,7 @@ export type CreatorSheet =
 
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
   overview: 'overview',
+  arrival: 'overview',
   fans: 'fans',
   shoot: 'week',
   persona: 'persona',
@@ -131,6 +134,7 @@ const TAB_SLUGS = {
 
 /** The view a sheet is inside its tab, in the address; a tab's first view, and a tab of one page, have none. */
 const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSearch['vue']>>>> = {
+  arrival: 'arrivee',
   vault: 'coffre',
   stock: 'impera',
   scripts: 'scripts',
@@ -158,6 +162,7 @@ export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUN
 /** Every sheet, in the order of the tabs: the first of a tab is the one its link opens. */
 const ALL_SHEETS: readonly CreatorSheet[] = [
   'overview',
+  'arrival',
   'fans',
   'hours',
   'content',
@@ -195,6 +200,7 @@ export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly Creato
   return user.teamScope === 'agency'
     ? [
         'overview',
+        'arrival',
         'fans',
         'content',
         'vault',
@@ -223,6 +229,7 @@ const isTabSlug = (value: unknown): value is NonNullable<CreatorsSearch['onglet'
 const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
+  apercu: ['arrivee'],
   contenu: ['coffre', 'impera', 'scripts', 'a-copier', 'structures', 'commandes', 'envies'],
   semaine: ['tournage', 'idees', 'demandes'],
 };
@@ -257,6 +264,7 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
 
 /** The sheet each view of the address opens. */
 const SHEET_OF_VIEW: Readonly<Record<NonNullable<CreatorsSearch['vue']>, CreatorSheet>> = {
+  arrivee: 'arrival',
   coffre: 'vault',
   impera: 'stock',
   scripts: 'scripts',
@@ -272,7 +280,8 @@ const SHEET_OF_VIEW: Readonly<Record<NonNullable<CreatorsSearch['vue']>, Creator
 /** The sheet an address opens; no tab is Aperçu; Compte (`compte`) is one page, named by its last card. */
 export function sheetOf(search: CreatorsSearch): CreatorSheet {
   const { onglet: tab, vue: view } = search;
-  if (tab === undefined || tab === 'apercu') return 'overview';
+  if (tab === undefined) return 'overview';
+  if (tab === 'apercu') return view === undefined ? 'overview' : SHEET_OF_VIEW[view];
   if (tab === 'fans') return 'fans';
   if (tab === 'persona') return 'persona';
   if (tab === 'lyah') return 'hours';
@@ -293,7 +302,7 @@ export function creatorsSearch(
   const tab = TAB_OF[sheet];
   const view = VIEW_SLUGS[sheet];
   return {
-    ...(tab === 'overview' ? {} : { onglet: TAB_SLUGS[tab] }),
+    ...(sheet === 'overview' ? {} : { onglet: TAB_SLUGS[tab] }),
     ...(view === undefined ? {} : { vue: view }),
     ...(creatorId === null ? {} : { creatrice: creatorId }),
     ...(sheet === 'vault' && folderId !== null ? { dossier: folderId } : {}),
