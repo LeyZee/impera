@@ -229,7 +229,9 @@ export function describeBrief(
     `Intention du fan : ${brief.intent} (humeur : ${brief.sentiment}).`,
     speaksFreely ? SPEAKS_FREELY_LINE : `À dire : ${brief.replyBrief}`,
     brief.toneHints.length > 0 ? `Ton : ${brief.toneHints.join(', ')}.` : '',
-    brief.callback !== undefined ? `Si ça vient naturellement, rappelle : ${brief.callback}` : '',
+    brief.callback !== undefined
+      ? `Si ça vient naturellement, ressors ce détail d'avant et détourne-le (clin d'œil, blague, petite pique) : ${brief.callback}`
+      : '',
     brief.selfDisclosure !== undefined ? `Tu peux confier : ${brief.selfDisclosure}` : '',
   ]
     .filter((line) => line !== '')
