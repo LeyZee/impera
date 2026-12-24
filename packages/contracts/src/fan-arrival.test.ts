@@ -32,4 +32,10 @@ describe('a text of a new subscriber’s way in', () => {
     expect(ok({ media: 'photo' })).toBe(false);
     expect(ok({ media: 'photo', mediaSeconds: null })).toBe(true);
   });
+
+  it('refuses a text with no word beside his name: it would read any short message as her welcome', () => {
+    expect(ok({ texts: ['%NAME%'] })).toBe(false);
+    expect(ok({ texts: ['%NAME% … ❤️'] })).toBe(false);
+    expect(ok({ texts: ['Coucou %NAME%'] })).toBe(true);
+  });
 });

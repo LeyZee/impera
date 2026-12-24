@@ -22,6 +22,12 @@ export const ARRIVAL_MEDIA_SECONDS_MAX = 600;
 /** The platform sends a welcome message within a day of the subscription. */
 export const ARRIVAL_DELAY_SECONDS_MAX = 86_400;
 
+/**
+ * Words of hers beside `%NAME%`, which stands for any short name: a text without them would read any short message
+ * written by hand as her welcome (Sécurité, #1371).
+ */
+const saysSomething = (text: string): boolean => /[\p{L}\p{N}]/u.test(text.replaceAll('%NAME%', ''));
+
 const content = {
   slot: ArrivalSlotSchema,
   /** Her words: one text, several for the openers; none, a second or third message taken out. */
@@ -40,6 +46,10 @@ export const NewArrivalTextBodySchema = z
     ...content,
     /** « C'est collé »: the platform sends it from now on. */
     pasted: z.boolean(),
+  })
+  .refine((b) => b.texts.every(saysSomething), {
+    message: 'Écris des mots, pas seulement son prénom',
+    path: ['texts'],
   })
   .refine((b) => b.slot === 'openers' || b.texts.length <= 1, {
     message: 'Un seul texte par message',
