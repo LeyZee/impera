@@ -112,7 +112,15 @@ const FAILURE_WORDS: Readonly<Record<Exclude<TurnOnOutcome, 'on'>, string>> = {
   unsupported: STATE_WORDS.unsupported,
 };
 
-function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
+function ThisDevice({
+  quiet = false,
+  saving,
+}: {
+  quiet?: boolean;
+  /** « Enregistrer » is on the page: it is the one thing to do, and this gesture steps back. */
+  saving: boolean;
+}): JSX.Element {
+  const main = saving ? 'nv-btn--soft' : 'nv-btn--neon';
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -173,7 +181,7 @@ function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
       {state === 'off' ? (
         <button
           type="button"
-          className="nv-btn nv-btn--neon nv-btn--sm"
+          className={`nv-btn ${main} nv-btn--sm`}
           disabled={busy || key === undefined}
           onClick={() => {
             if (key === undefined) return;
@@ -214,7 +222,7 @@ function ThisDevice({ quiet = false }: { quiet?: boolean }): JSX.Element {
         </>
       ) : null}
       {state === 'needs_install' ? (
-        <Link to="/aide/installer" className="nv-btn nv-btn--neon nv-btn--sm">
+        <Link to="/aide/installer" className={`nv-btn ${main} nv-btn--sm`}>
           Installer Impera
         </Link>
       ) : null}
@@ -232,7 +240,16 @@ const CAP_WORDS = {
   creator: 'Rappels et routine. Tes ventes ne comptent pas.',
 } as const;
 
-function QuietHours({ saved, creator }: { saved: NotificationPreferences; creator: boolean }): JSX.Element {
+function QuietHours({
+  saved,
+  creator,
+  onChanged,
+}: {
+  saved: NotificationPreferences;
+  creator: boolean;
+  /** Whether something waits for « Enregistrer ». */
+  onChanged: (changed: boolean) => void;
+}): JSX.Element {
   const words = creator ? 'creator' : 'team';
   const client = useQueryClient();
   const [draft, setDraft] = useState(saved);
@@ -245,6 +262,9 @@ function QuietHours({ saved, creator }: { saved: NotificationPreferences; creato
   const emptyRange = quietOn && draft.quietHours.startMinute === draft.quietHours.endMinute;
   const toSave: NotificationPreferences = quietOn ? draft : { ...draft, quietHours: QUIET_OFF };
   const changed = JSON.stringify(toSave) !== JSON.stringify(saved);
+  useEffect(() => {
+    onChanged(changed);
+  }, [changed, onChanged]);
 
   const save = async (): Promise<void> => {
     setBusy(true);
@@ -450,6 +470,7 @@ export function NotificationsPage({
   owner?: boolean;
 }): JSX.Element {
   const preferences = useQuery(preferencesQuery);
+  const [saving, setSaving] = useState(false);
   return (
     <Page>
       <PageHeader eyebrow={<OffRailBack />} title="Notifications" />
@@ -459,7 +480,7 @@ export function NotificationsPage({
           title="Ce qui sonne"
           lead={creator ? 'Toi seule vois ces choix ; l’agence ne les voit pas.' : undefined}
         >
-          <ThisDevice quiet={preferences.isError && preferences.data === undefined} />
+          <ThisDevice quiet={preferences.isError && preferences.data === undefined} saving={saving} />
           {creator ? <Kinds /> : null}
           {preferences.data === undefined ? (
             <SettingLine
@@ -471,7 +492,7 @@ export function NotificationsPage({
               }}
             />
           ) : (
-            <QuietHours saved={preferences.data} creator={creator} />
+            <QuietHours saved={preferences.data} creator={creator} onChanged={setSaving} />
           )}
           {owner ? <MorningBriefSettings /> : null}
         </SettingCard>

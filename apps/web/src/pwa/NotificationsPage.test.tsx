@@ -183,6 +183,19 @@ describe('Notifications, this device', () => {
     expect(turnOffPush).toHaveBeenCalledOnce();
   });
 
+  it('steps back once « Enregistrer » is there: one neon button at a time', async () => {
+    serve();
+    deviceIs('off');
+    renderPage();
+    const turnOn = await screen.findByRole('button', { name: 'Activer les notifications' });
+    expect(turnOn.className).toContain('nv-btn--neon');
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications au plus par jour : moins' }));
+    expect(screen.getByRole('button', { name: 'Enregistrer' }).className).toContain('nv-btn--neon');
+    expect(turnOn.className).toContain('nv-btn--soft');
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications au plus par jour : plus' }));
+    expect(turnOn.className).toContain('nv-btn--neon');
+  });
+
   it('sends an iPhone in Safari to the install guide first', async () => {
     serve();
     deviceIs('needs_install');
