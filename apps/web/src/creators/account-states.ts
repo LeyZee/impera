@@ -73,7 +73,7 @@ export function accountStates({
       timeWaster === undefined
         ? {}
         : timeWaster === null
-          ? { state: 'Personne ne l’est' }
+          ? { state: 'Pas réglé' }
           : timeWaster.stoppedAt === undefined
             ? { state: 'Règle en place' }
             : { state: 'Arrêtée seule', warn: true },

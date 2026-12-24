@@ -1145,3 +1145,13 @@
 .tm-leave__at > .tm-hint {
   grid-column: 1 / -1;
 }
+.nv-btn.tm-leave__undo {
+  margin-top: var(--nv-space-3);
+}
+.tm-leave__plan > p {
+  margin: 0;
+}
+.tm-leave__plan {
+  display: grid;
+  gap: var(--nv-space-2);
+}

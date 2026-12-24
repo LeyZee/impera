@@ -220,10 +220,30 @@
   display: flex;
   align-items: baseline;
   gap: var(--nv-space-2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .cso-arrived svg {
   flex: none;
   align-self: center;
   color: var(--nv-success);
+}
+/* What is left to ask him leads, in ink; the whole price says itself under it. */
+.cso-price > b {
+  display: block;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.cso-price > small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+}
+/* The gestures that are not the next one: a column of words on the edge of the card's text. */
+.cso-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
 }

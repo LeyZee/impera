@@ -26,7 +26,7 @@ export const STATE_LABELS: Readonly<Record<CustomOrderState, string>> = {
   creator_yes: 'Elle a dit oui',
   creator_no: 'Elle a refusé',
   deposit_paid: 'Acompte reçu',
-  delivered: 'Livrée',
+  delivered: 'Envoyée',
   expired: 'Expirée',
   cancelled: 'Annulée',
 };
@@ -77,8 +77,11 @@ function paidInFull(order: Pick<CustomOrderView, 'format' | 'depositMinor' | 'pr
   return customDepositMinor(order.format, 10_000) === 10_000;
 }
 
+/** Its last step: a cam is held, anything else is sent. */
+const sentWord = (order: Pick<CustomOrderView, 'format'>): string => (isCam(order) ? 'Faite' : 'Envoyée');
+
 /**
- * The steps up to delivery, each done or not: Demande, Son oui, Acompte (when her price asks one), Livrée. A closed
+ * The steps up to delivery, each done or not: Demande, Son oui, Acompte (when her price asks one), Envoyée. A closed
  * order (refused, cancelled, expired) shows its steps as they stood.
  */
 export function stepsOf(order: CustomOrderView): OrderStep[] {
@@ -98,7 +101,7 @@ export function stepsOf(order: CustomOrderView): OrderStep[] {
     { label: 'Son oui', at: 2 },
     // Paid in full before (a call, a video call): the step says « Payé », not a deposit.
     ...(takesDeposit(order) ? [{ label: paidInFull(order) ? 'Payé' : 'Acompte', at: 3 }] : []),
-    { label: 'Livrée', at: 4 },
+    { label: sentWord(order), at: 4 },
   ];
   return steps.map((step) => ({ label: step.label, done: reached >= step.at }));
 }
@@ -109,11 +112,16 @@ export function headlineOf(order: Pick<CustomOrderView, 'format' | 'minutes'>): 
   return order.minutes === null ? format : `${format} · ${String(order.minutes)} min`;
 }
 
-/** The details he gave, in the order of the contract, labelled. */
-export function detailLines(order: Pick<CustomOrderView, 'details'>): { label: string; value: string }[] {
+/** The details he gave, in the order of the contract, labelled; `toHer`, as she reads them in her own space. */
+export function detailLines(
+  order: Pick<CustomOrderView, 'details'>,
+  toHer = false,
+): { label: string; value: string }[] {
   return CUSTOM_DETAIL_KEYS.flatMap((key) => {
     const value = order.details[key];
-    return value === undefined ? [] : [{ label: DETAIL_LABELS[key], value }];
+    return value === undefined
+      ? []
+      : [{ label: toHer && key === 'words' ? 'Ce que tu dis' : DETAIL_LABELS[key], value }];
   });
 }
 
@@ -156,7 +164,7 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
   const deliver = {
     kind: 'advance',
     to: 'delivered',
-    label: order.drop?.ready === true ? 'Marquer envoyée' : 'Livrée',
+    label: isCam(order) ? 'Marquer faite' : 'Marquer envoyée',
   } as const;
   switch (order.state) {
     case 'gathering':
@@ -188,11 +196,31 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
   }
 }
 
-/** « Sa vidéo est arrivée aujourd'hui à 14 h 10 »: what she dropped for this order. */
-export function arrivedLine(drop: CustomOrderDrop, zone: string, today: string): string {
-  if (!drop.ready) return 'Elle la dépose en ce moment.';
-  return `Arrivée ${dayWordOf(drop.at, zone, today).toLowerCase()} à ${clockOf(minuteOf(drop.at, zone))}. Envoie-la au fan dans Reveal.`;
+/** « Vidéo arrivée aujourd'hui à 14 h 10 »: what she dropped for this order. */
+export function arrivedLine(
+  order: Pick<CustomOrderView, 'format'>,
+  drop: CustomOrderDrop,
+  zone: string,
+  today: string,
+): string {
+  const what = pieceOf(order);
+  return drop.ready
+    ? `${what} arrivée ${dayWordOf(drop.at, zone, today).toLowerCase()} à ${clockOf(minuteOf(drop.at, zone))}`
+    : `${what} en route`;
 }
+
+/** What the fan still has to pay before it is sent; null once all is paid, or while nothing is. */
+export function leftToAskMinor(
+  order: Pick<CustomOrderView, 'state' | 'priceMinor' | 'depositMinor'>,
+): number | null {
+  if (order.state !== 'deposit_paid' || order.priceMinor === null || order.depositMinor === null) return null;
+  const left = order.priceMinor - order.depositMinor;
+  return left > 0 ? left : null;
+}
+
+/** « La vidéo », « La photo »: what she makes for him. */
+export const pieceOf = (order: Pick<CustomOrderView, 'format'>): 'Photo' | 'Vidéo' =>
+  order.format === 'photo' ? 'Photo' : 'Vidéo';
 
 /** A call or a video call: it takes her live, in one of her dispos cam (ADR 0159 § 5). */
 export const isCam = (order: Pick<CustomOrderView, 'format'>): boolean =>
@@ -235,8 +263,11 @@ export const isCamPaused = (order: Pick<CustomOrderView, 'format' | 'state' | 'c
   isCam(order) && order.state === 'deposit_paid' && order.cam === null && order.paused;
 
 /** Her state in words: « Payé » once a call or a video call is paid in full, never « Acompte reçu ». */
-export function stateLabelOf(order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'priceMinor'>): string {
+export function stateLabelOf(
+  order: Pick<CustomOrderView, 'format' | 'state' | 'depositMinor' | 'priceMinor'>,
+): string {
   if (order.state === 'deposit_paid' && order.priceMinor !== null && order.depositMinor === order.priceMinor)
     return 'Payé';
+  if (order.state === 'delivered') return sentWord(order);
   return STATE_LABELS[order.state];
 }

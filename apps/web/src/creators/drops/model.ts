@@ -170,3 +170,6 @@ export function duplicatesLine(
     ? 'Un de ses fichiers est déjà dans sa médiathèque, reçu dans un dépôt précédent.'
     : `${String(row.duplicates)} de ses fichiers sont déjà dans sa médiathèque, reçus dans un dépôt précédent.`;
 }
+
+/** Where a drop's card stands on the page, for a link that opens it. */
+export const dropAnchor = (dropId: string): string => `depot-${dropId}`;

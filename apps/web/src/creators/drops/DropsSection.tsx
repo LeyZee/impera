@@ -7,6 +7,7 @@ import { confirmOut, dropArchiveHref, redoDrop } from './api';
 import {
   OUT_LABELS,
   OUT_PLACES,
+  dropAnchor,
   duplicatesLine,
   herDrops,
   holdsLine,
@@ -167,6 +168,7 @@ function DropCard({
   const holds = row.photos + row.videos + row.vocals > 0;
   return (
     <li
+      id={dropAnchor(row.dropId)}
       className="nv-plate sx-card nv-enter"
       style={{ '--nv-i': index + 1 }}
       data-exported={row.exportedAt !== null}

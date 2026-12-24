@@ -19,7 +19,8 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
-import { awaitsCamTime } from '@/creators/custom-orders/model';
+import { awaitsCamTime, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
+import { euros } from '@/creators/custom-prices/model';
 import { sharesOffRate } from '@/creators/rate/model';
 import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
@@ -428,7 +429,7 @@ export function camTimeItems(
 
 /**
  * What she dropped for a paid order and that its fan has not had yet (audit des workflows, 24/12): one line per creator,
- * to her Commandes where « Envoyée au fan » closes it.
+ * to her Commandes where « Marquer envoyée » closes it.
  */
 export function orderDropItems(
   lists: readonly {
@@ -443,19 +444,21 @@ export function orderDropItems(
     );
     const [first] = arrived;
     if (first === undefined) return [];
+    const left = leftToAskMinor(first);
     return [
       {
         key: `order-drop-${creatorId}`,
-        tone: 'neutral',
+        // He has paid and waits: before the agency's own accounts.
+        tone: 'warn',
         title:
           arrived.length === 1
-            ? `Envoie à ${first.fanName} ce que ${name} a tourné pour lui`
+            ? `La ${pieceOf(first).toLowerCase()} de ${first.fanName} est prête à envoyer`
             : `${String(arrived.length)} commandes de ${name} à envoyer`,
         detail: [
           arrived.length === 1
-            ? first.depositMinor === first.priceMinor
-              ? 'Il a déjà payé.'
-              : 'Il a payé son acompte, le reste vient à la livraison.'
+            ? left === null
+              ? 'Tout est payé'
+              : `Reste ${euros(left)} à demander`
             : arrived.map((order) => order.fanName).join(', '),
         ],
         to: '/creatrices',

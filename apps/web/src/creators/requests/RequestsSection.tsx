@@ -11,7 +11,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
-import { ScriptStock } from './ScriptStock';
 import { askContent, cadenceKey, cancelRequest, setCadence, useCadence } from './api';
 import {
   ASKABLE_CATEGORIES,
@@ -267,7 +266,6 @@ function CadencePlate({
           {note.text}
         </p>
       )}
-      <ScriptStock creatorId={creatorId} cadence={cadence.data} isOwner={isOwner} />
     </div>
   );
 }

@@ -195,7 +195,7 @@ function OrderDetail({
   const typed = minorOfEuros(price);
   const priceMinor = typeof typed === 'number' && typed >= 100 ? typed : null;
   const cam = isCam(order.format);
-  const lines = detailLines(order);
+  const lines = detailLines(order, true);
 
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
@@ -274,23 +274,27 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
-          {order.step === 'decide'
-            ? order.answerBy === null
-              ? 'Le fan attend ta réponse.'
-              : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
-            : rowLine(order, zone, now)}
-        </p>
+        {madeToDo && order.drop !== null ? null : (
+          <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
+            {order.step === 'decide'
+              ? order.answerBy === null
+                ? 'Le fan attend ta réponse.'
+                : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
+              : rowLine(order, zone, now)}
+          </p>
+        )}
       </header>
 
       <div className="ho-block">
         <dl className="ho-facts">
-          <div>
-            <dt>Sa demande</dt>
-            <dd className="ho-cap">
-              {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
-            </dd>
-          </div>
+          {order.step === 'decide' ? (
+            <div>
+              <dt>Sa demande</dt>
+              <dd className="ho-cap">
+                {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
+              </dd>
+            </div>
+          ) : null}
           {lines.map((line) => (
             <div key={line.label}>
               <dt>{line.label}</dt>
@@ -427,11 +431,16 @@ function OrderDetail({
           )}
         </>
       ) : madeToDo && order.drop !== null ? (
-        <p className="nv-note" role="status">
-          {order.drop.ready
-            ? `Déposée ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)} : c’est fait pour toi, l’agence la lui envoie.`
-            : 'Elle part de ton téléphone : garde l’appli ouverte jusqu’au bout.'}
-        </p>
+        <>
+          <p className="nv-note" role="status">
+            {order.drop.ready
+              ? `Reçue ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)}. Tu n’as rien d’autre à faire.`
+              : 'En route : garde l’appli ouverte jusqu’au bout.'}
+          </p>
+          {order.drop.ready ? (
+            <p className="ho-muted">Une erreur ? Dis-le à l’agence, elle te la redemandera.</p>
+          ) : null}
+        </>
       ) : madeToDo ? (
         <>
           {late ? (

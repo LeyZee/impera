@@ -9,7 +9,9 @@ import { saveTimeWaster, timeWasterKey, useTimeWaster } from './api';
 import {
   MEASURE_KEYS,
   RULE_KEYS,
+  daysText,
   paceLine,
+  provenText,
   ruleOf,
   ruleTextsOf,
   type RuleKey,
@@ -89,7 +91,7 @@ function RuleForm({
       </p>
       {stopped ? (
         <p className="nv-note nv-note--warn" role="status">
-          <strong>La règle s’est arrêtée seule :</strong> trop de fans ralentis sont partis. Tout le monde a
+          <strong>La règle s’est arrêtée seule</strong> Trop de fans ralentis sont partis. Tout le monde a
           retrouvé son rythme normal. Ajuste-la puis enregistre pour la relancer.
         </p>
       ) : null}
@@ -102,24 +104,29 @@ function RuleForm({
         }}
       >
         <fieldset className="tw-group">
-          <legend className="nv-h3">Quand un fan le devient</legend>
-          {line('Scripts envoyés qu’il a laissés passer', 'scripts', 'scripts')}
-          {line('Avéré s’il n’a toujours rien payé après', 'heures', 'hours')}
-        </fieldset>
-        <fieldset className="tw-group">
-          <legend className="nv-h3">Hésitant</legend>
+          <legend className="nv-h3">Premier signe</legend>
+          <p className="ft-lead">Il laisse passer les scripts qu’elle lui envoie, sans jamais rien payer.</p>
+          {line('À partir de', 'scripts', 'scripts')}
           {line('Elle attend avant de répondre', 'min', 'slowedMin', 'slowedMax')}
           {line('Réponses au plus', 'par jour', 'slowedDay')}
-          {pace('slowed') === null ? null : <p className="ft-lead nv-num">{pace('slowed')}</p>}
+          {pace('slowed') === null ? null : <p className="tw-answer nv-num">{pace('slowed')}</p>}
         </fieldset>
         <fieldset className="tw-group">
-          <legend className="nv-h3">Vraiment pénible</legend>
+          <legend className="nv-h3">Avéré</legend>
           <p className="ft-lead">
-            Il laisse tout passer, et il marchande, met la pression ou réclame du gratuit.
+            {provenText(texts.scripts)}, et il marchande, met la pression ou réclame du gratuit. S’il
+            s’excuse, il revient au premier signe.
           </p>
           {line('Elle attend avant de répondre', 'min', 'dormantMin', 'dormantMax')}
           {line('Réponses au plus', 'par jour', 'dormantDay')}
-          {pace('dormant') === null ? null : <p className="ft-lead nv-num">{pace('dormant')}</p>}
+          {pace('dormant') === null ? null : <p className="tw-answer nv-num">{pace('dormant')}</p>}
+        </fieldset>
+        <fieldset className="tw-group">
+          <legend className="nv-h3">S’il réclame une preuve que c’est bien elle</legend>
+          {line('Elle refuse s’il ne paie rien depuis', 'heures', 'hours')}
+          {daysText(texts.hours) === null ? null : (
+            <p className="tw-answer nv-num">{daysText(texts.hours)}</p>
+          )}
         </fieldset>
         <div className="folds tw-measure">
           <Fold

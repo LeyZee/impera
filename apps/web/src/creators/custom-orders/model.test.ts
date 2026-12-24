@@ -7,6 +7,7 @@ import {
   stateLabelOf,
   detailLines,
   headlineOf,
+  leftToAskMinor,
   priceLine,
   proposedMinor,
   stepsOf,
@@ -53,7 +54,7 @@ describe('a custom order as the screens say it', () => {
       { label: 'Demande', done: true },
       { label: 'Son oui', done: false },
       { label: 'Acompte', done: false },
-      { label: 'Livrée', done: false },
+      { label: 'Envoyée', done: false },
     ]);
     expect(actionsOf(order())).toEqual([{ kind: 'decide' }]);
     expect(proposedMinor(order())).toBe(5000);
@@ -61,7 +62,7 @@ describe('a custom order as the screens say it', () => {
 
   it('a photo takes no deposit: three steps, delivered next', () => {
     const yes = order({ state: 'creator_yes', format: 'photo', minutes: null, priceMinor: 2000 });
-    expect(stepsOf(yes).map((step) => step.label)).toEqual(['Demande', 'Son oui', 'Livrée']);
+    expect(stepsOf(yes).map((step) => step.label)).toEqual(['Demande', 'Son oui', 'Envoyée']);
     expect(priceLine(yes)).toBe('20 € à la livraison');
     expect(actionsOf(yes).map((action) => (action.kind === 'advance' ? action.to : action.kind))).toEqual([
       'delivered',
@@ -75,7 +76,7 @@ describe('a custom order as the screens say it', () => {
     );
     const call = order({ state: 'creator_yes', format: 'call', priceMinor: 3000, depositMinor: 3000 });
     expect(priceLine(call)).toBe('30 € payés d’avance');
-    expect(stepsOf(call).map((step) => step.label)).toEqual(['Demande', 'Son oui', 'Payé', 'Livrée']);
+    expect(stepsOf(call).map((step) => step.label)).toEqual(['Demande', 'Son oui', 'Payé', 'Faite']);
     expect(actionsOf(call)[0]).toMatchObject({ to: 'deposit_paid', label: 'Paiement reçu' });
   });
 
@@ -120,9 +121,18 @@ describe('a custom order as the screens say it', () => {
   });
 
   it('says « Payé » for a cam paid in full, « Acompte reçu » for half a video', () => {
-    expect(stateLabelOf({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 5000 })).toBe('Payé');
-    expect(stateLabelOf({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 })).toBe(
-      'Acompte reçu',
-    );
+    expect(
+      stateLabelOf({ format: 'video', state: 'deposit_paid', priceMinor: 5000, depositMinor: 5000 }),
+    ).toBe('Payé');
+    expect(
+      stateLabelOf({ format: 'video', state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 }),
+    ).toBe('Acompte reçu');
+  });
+
+  it('says what is left to ask before it is sent, and nothing once all is paid', () => {
+    const paid = { state: 'deposit_paid', priceMinor: 5000 } as const;
+    expect(leftToAskMinor({ ...paid, depositMinor: 2500 })).toBe(2500);
+    expect(leftToAskMinor({ ...paid, depositMinor: 5000 })).toBeNull();
+    expect(leftToAskMinor({ ...paid, state: 'creator_yes', depositMinor: 2500 })).toBeNull();
   });
 });

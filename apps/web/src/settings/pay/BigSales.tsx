@@ -4,13 +4,14 @@ import { useId, useState, type JSX } from 'react';
 import { setPayrollSettings, usePayrollSettings, useRefreshPayroll, type PayRefusal } from '@/payroll/api';
 import { payRefusalText } from '@/payroll/model';
 import '@/payroll/pay.css';
-import { amountInput, amountText, parseAmount } from '@/reports/model';
+import { amountInput, parseAmount } from '@/reports/model';
+import { objectiveEuros } from '@/screens/dashboard/agency/Objectives';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
 import { SettingLine } from '@/shell/setting/SettingLine';
 
 /**
- * « Grosses ventes » in Réglages › Règles de paie (owner): the net over which a sale to decide is the owner's alone
+ * « Vente sans vendeur sûr » in Réglages › Règles de paie (owner): the net over which a sale to decide is the owner's alone
  * (Charles, 27/11/2026: a manager settles the gaps, the big ones come back to the owner). Empty, a manager settles all.
  */
 export function BigSales(): JSX.Element {
@@ -21,15 +22,15 @@ export function BigSales(): JSX.Element {
 
   return (
     <SettingLine
-      name="Ventes à décider"
+      name="Vente sans vendeur sûr"
       value={
         above === undefined
           ? undefined
           : above === null
             ? 'Un manager tranche toutes les ventes'
-            : `Au-dessus de ${amountText(above, 'EUR')} net, toi seul tranches`
+            : `Toi seul au-dessus de ${objectiveEuros(above)}\u00a0net`
       }
-      hint={above === null ? undefined : 'En dessous, un manager peut trancher.'}
+      hint={above === null ? undefined : 'En dessous, un manager peut trancher'}
       failed={settings.isError}
       onRetry={() => {
         void settings.refetch();
@@ -39,7 +40,7 @@ export function BigSales(): JSX.Element {
         <button
           type="button"
           className="nv-btn nv-btn--soft nv-btn--sm"
-          aria-label="Ventes à décider : changer"
+          aria-label="Vente sans vendeur sûr : changer"
           onClick={() => {
             setOpen(true);
           }}
@@ -102,8 +103,8 @@ function BigSalesDialog({
 
   return (
     <Dialog
-      title="Ventes à décider"
-      lead="Qui tranche une vente sans vendeur sûr"
+      title="Vente sans vendeur sûr"
+      lead="Au-dessus d’un montant, toi seul tranches"
       busy={busy}
       onClose={onClose}
     >
@@ -123,7 +124,7 @@ function BigSalesDialog({
         >
           <div className="nv-field" data-invalid={wrong ? 'true' : undefined}>
             <label className="nv-field__label" htmlFor={`${id}-above`}>
-              Toi seul au-dessus de (net, en €)
+              Montant net, en €
             </label>
             <input
               id={`${id}-above`}
@@ -140,7 +141,7 @@ function BigSalesDialog({
             <p className={wrong ? 'tm-hint tm-hint--error' : 'tm-hint'}>
               {wrong
                 ? 'Un montant en euros, avec deux décimales au plus.'
-                : 'Une vente plus grosse n’attend que toi. Vide : un manager peut toutes les trancher.'}
+                : 'Au-dessus, la vente n’attend que toi. Vide : un manager peut toutes les trancher.'}
             </p>
           </div>
           {refusal === null ? null : (

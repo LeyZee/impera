@@ -745,7 +745,12 @@ const content = createRoute({
           asked={demande ?? null}
           tile={depot ?? null}
           orderId={commande ?? null}
-          onAsked={() => void navigate({ to: '/contenu', replace: true })}
+          onAsked={() =>
+            // From a fan's order, back to it: it says at once what became of it.
+            void (commande === undefined
+              ? navigate({ to: '/contenu', replace: true })
+              : navigate({ to: '/agenda/commandes', search: { commande }, replace: true }))
+          }
         />
         <CreatorRewardRevealGate user={user} />
       </>

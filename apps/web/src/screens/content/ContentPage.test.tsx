@@ -646,7 +646,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Réessayer' }, { timeout: 4000 }));
     expect(await within(dialog).findByRole('radio', { name: 'Type A' })).toBeDefined();
-    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toBeDefined();
+    expect(within(dialog).getByRole('button', { name: 'Choisir dans ma galerie' })).toBeDefined();
   });
 
   it('asks no type for any other drop', async () => {

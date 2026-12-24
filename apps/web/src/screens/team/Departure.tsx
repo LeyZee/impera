@@ -77,7 +77,7 @@ export function DepartureFields({
           </div>
           <div className="nv-field">
             <span className="nv-field__label" aria-hidden="true">
-              À
+              Heure
             </span>
             <TimeField
               label="Heure du départ"
@@ -180,7 +180,7 @@ function Planned({ departure, name }: { departure: MemberDeparture; name: string
       {prompt ?? (
         <button
           type="button"
-          className="nv-btn nv-btn--soft nv-btn--sm tm-reveal-gone__tick"
+          className="nv-btn nv-btn--soft nv-btn--sm tm-reveal-gone__tick tm-leave__undo"
           disabled={busy}
           aria-busy={busy}
           onClick={() => {

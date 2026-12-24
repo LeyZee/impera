@@ -241,9 +241,9 @@ export function DropSheet({
       onClose={onClose}
     >
       <div className="ct-form">
-        {order === null || detailLines(order).length === 0 ? null : (
+        {order === null || detailLines(order, true).length === 0 ? null : (
           <dl className="ct-order-facts">
-            {detailLines(order).map((line) => (
+            {detailLines(order, true).map((line) => (
               <div key={line.label}>
                 <dt>{line.label}</dt>
                 <dd>{line.value}</dd>
@@ -488,9 +488,17 @@ export function DropSheet({
               <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={onClose}>
                 Annuler
               </button>
-              <button type="button" className="nv-btn nv-btn--neon" disabled={!ready || busy} onClick={send}>
-                {busy ? 'Un instant…' : 'Déposer'}
-              </button>
+              {/* One neon at a time: her gallery's until a file is chosen, then this one's. */}
+              {chosen.length === 0 ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={!ready || busy}
+                  onClick={send}
+                >
+                  {busy ? 'Un instant…' : 'Déposer'}
+                </button>
+              )}
             </>
           )}
         </div>

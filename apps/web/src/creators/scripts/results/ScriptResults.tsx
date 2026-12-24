@@ -9,10 +9,11 @@ import { useId, useState, type JSX } from 'react';
 import { MOMENT_LABELS } from '../model';
 
 import { useScriptResults } from './api';
-import { bestOf, perFanText, percentText, stepName, totalText, weakestStep } from './model';
+import { bestOf, perFanText, percentText, startOf, stepName, totalText, weakestStep } from './model';
 import './results.css';
 
 import { Segment } from '@/creators/persona/fields';
+import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Failure, SkeletonCard } from '@/shell/states';
 
 const PERIODS: readonly { readonly value: `${ScriptPerformanceDays}`; readonly label: string }[] = [
@@ -40,16 +41,26 @@ export function ScriptResults({
   const [period, setPeriod] = useState<`${ScriptPerformanceDays}`>('30');
   const read = useScriptResults(creatorId, DAYS[period]);
   const best = read.data === undefined ? null : bestOf(read.data);
+  // One script compares with nothing: it says what it brings, never that it leads.
+  const alone = read.data?.scripts.length === 1;
+  const tip = useFloatingTip();
   return (
     <section className="ps-page rs-page" aria-label={`Résultats des scripts de ${creatorName}`}>
       <div className="rs-head">
         <div>
-          <h2 className="nv-h2">Ce que rapportent ses scripts</h2>
+          <p className="ps-muted">Ce que rapportent ses scripts</p>
+          <h2 className="rs-answer">
+            {best === null
+              ? 'Pas encore de quoi comparer'
+              : alone
+                ? `${best.name} rapporte ${perFanText(best) ?? ''} par fan`
+                : `${best.name} rapporte le plus`}
+          </h2>
           {read.data === undefined || read.data.scripts.length === 0 ? null : (
-            <p className="ps-muted">
+            <p className="ps-muted nv-num">
               {best === null
-                ? `Pas encore de quoi comparer : il faut ${String(read.data.minFans)} fans par script.`
-                : `${best.name} est en tête, ${perFanText(best) ?? ''} par fan.`}
+                ? `Il faut ${String(read.data.minFans)} fans par script.`
+                : `${alone ? 'Sur' : `${perFanText(best) ?? ''} par fan sur`} ${period} jours. Ce que les fans ont payé, avant la part de Reveal.`}
             </p>
           )}
         </div>
@@ -69,15 +80,24 @@ export function ScriptResults({
       ) : (
         <ul className="rs-list" aria-busy={read.isPlaceholderData}>
           {read.data.scripts.map((script) => (
-            <ScriptCard key={script.id} script={script} minFans={read.data.minFans} />
+            <ScriptCard key={script.id} script={script} minFans={read.data.minFans} tip={tip} />
           ))}
         </ul>
       )}
+      {tip.element}
     </section>
   );
 }
 
-function ScriptCard({ script, minFans }: { script: ScriptPerformanceDto; minFans: number }): JSX.Element {
+function ScriptCard({
+  script,
+  minFans,
+  tip,
+}: {
+  script: ScriptPerformanceDto;
+  minFans: number;
+  tip: FloatingTip;
+}): JSX.Element {
   const id = useId();
   const perFan = perFanText(script);
   const paid = script.steps.filter((step) => step.paid);
@@ -109,7 +129,7 @@ function ScriptCard({ script, minFans }: { script: ScriptPerformanceDto; minFans
       ) : paid.length === 0 ? null : (
         <ol className="rs-steps">
           {paid.map((step) => (
-            <StepLine key={step.rank} step={step} weak={step === weak} />
+            <StepLine key={step.rank} step={step} start={startOf(paid)} weak={step === weak} tip={tip} />
           ))}
         </ol>
       )}
@@ -117,22 +137,53 @@ function ScriptCard({ script, minFans }: { script: ScriptPerformanceDto; minFans
   );
 }
 
-function StepLine({ step, weak }: { step: ScriptStepPerformance; weak: boolean }): JSX.Element {
+/** One paid step on the scale of the fans it all starts from: pale, those who received it; in ink, those who bought. */
+function StepLine({
+  step,
+  start,
+  weak,
+  tip,
+}: {
+  step: ScriptStepPerformance;
+  start: number;
+  weak: boolean;
+  tip: FloatingTip;
+}): JSX.Element {
+  const rate = step.purchaseRate === null ? null : percentText(step.purchaseRate);
   return (
-    <li className="rs-step">
-      <span className="rs-step__name">{stepName(step)}</span>
-      {step.purchaseRate === null ? (
-        <span className="rs-step__few">Pas assez de données</span>
-      ) : (
-        <span className="rs-step__bar" aria-hidden="true">
-          <i style={{ '--rs-w': step.purchaseRate }} />
-        </span>
+    <li
+      className="rs-step"
+      tabIndex={0}
+      {...tip.bind(
+        {
+          title: stepName(step),
+          rows: [
+            ['L’ont reçue', String(step.sent)],
+            ['Ont acheté', String(step.bought)],
+            ['Convaincus', rate ?? 'trop peu pour un taux'],
+          ],
+        },
+        { inside: true, still: true },
       )}
-      <span className="rs-step__rate nv-num">
-        {step.purchaseRate === null ? null : <b>{percentText(step.purchaseRate)}</b>}{' '}
-        {`${String(step.bought)} sur ${String(step.sent)}`} ont acheté
+    >
+      <span className="rs-step__name">{stepName(step)}</span>
+      <span
+        className="rs-step__bar"
+        aria-hidden="true"
+        style={{ '--rs-sent': step.sent / start, '--rs-bought': step.bought / start }}
+      >
+        <i />
+        <b />
       </span>
-      {weak ? <span className="rs-step__weak">C’est là qu’ils s’arrêtent le plus.</span> : null}
+      <span className="rs-step__rate nv-num">
+        {`${String(step.bought)} sur ${String(step.sent)}`}
+        {rate === null ? null : <b>{rate}</b>}
+      </span>
+      {weak ? (
+        <span className="rs-step__weak">L’étape qui convainc le moins</span>
+      ) : rate === null ? (
+        <span className="rs-step__weak">Trop peu pour un taux</span>
+      ) : null}
     </li>
   );
 }

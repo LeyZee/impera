@@ -1,4 +1,5 @@
 import {
+  TIME_WASTER_PROVEN_FACTOR,
   TimeWasterInputBodySchema,
   type TimeWasterInputBody,
   type TimeWasterSetting,
@@ -141,3 +142,19 @@ export const paceLine = (range: { readonly min: number; readonly max: number }, 
   `Elle répond entre ${waitText(range.min)} et ${waitText(range.max)} plus tard, ${
     perDay === 1 ? 'une fois' : `${String(perDay)} fois`
   } par jour au plus.`;
+
+/** From how many scripts let go he is a proven one, read from the first box: the count the server applies. */
+export function provenText(scripts: string): string {
+  const count = whole(scripts);
+  return Number.isNaN(count)
+    ? 'Il en laisse passer bien plus'
+    : `Il en laisse passer au moins ${String(count * TIME_WASTER_PROVEN_FACTOR)}`;
+}
+
+/** « Soit 5 jours », under hours too many to be read; null under two days, or while nothing is typed. */
+export function daysText(hours: string): string | null {
+  const count = whole(hours);
+  if (Number.isNaN(count) || count < 48) return null;
+  const rest = count % 24;
+  return `Soit ${String(Math.floor(count / 24))} jours${rest === 0 ? '' : ` et ${String(rest)}\u00a0h`}.`;
+}

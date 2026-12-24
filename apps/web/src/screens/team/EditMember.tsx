@@ -443,8 +443,13 @@ export function RatePanel({
  * What « Parti » does, said before it is done: it cannot be undone from Impera. The fortnight that holds the day the
  * member leaves gives the final statement, paid at the normal cycle (ADR 0072 § 1).
  */
-const LEAVING = (name: string, later: boolean): string =>
-  `${later ? 'Jusque-là rien ne change, et tu peux annuler. Ensuite, ' : ''}${name} n’aura plus accès à Impera : ses créatrices lui sont retirées et ses sessions fermées. Sa fiche, ses rapports et ses relevés restent. Son relevé final, celui de la quinzaine de son départ, lui verse tout ce qui lui reste dû, même sous le minimum de versement.${later ? '' : ' Ce changement est définitif.'}`;
+const LEAVING = (name: string): string =>
+  `${name} n’aura plus accès à Impera : ses créatrices lui sont retirées et ses sessions fermées. Sa fiche, ses rapports et ses relevés restent. Son relevé final, celui de la quinzaine de son départ, lui verse tout ce qui lui reste dû, même sous le minimum de versement. Ce changement est définitif.`;
+
+/** Left to a hand, whenever he leaves. */
+const BY_HAND = 'À faire à la main : retirer son compte dans Reveal. Impera te le rappellera.';
+/** No notice tells him he leaves: it is the owner's to say (ADR 0166). */
+const NOT_TOLD = (name: string): string => `Impera ne prévient pas ${name} : à toi de le lui dire.`;
 
 /** Away or suspended, the same effect: a narrow access, no new shift, the creators kept for the return. */
 const AWAY = (name: string): string =>
@@ -581,12 +586,12 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
   const [sure, setSure] = useState(false);
   const leaving = status === 'left';
   const [when, setWhen] = useState<DepartureWhen>(LEAVES_NOW);
-  const ready = status !== member.status && (!leaving || (sure && when.endsAt !== undefined));
+  const ready = status !== member.status && (!leaving || ((when.later || sure) && when.endsAt !== undefined));
 
   return (
     <Dialog
       title={`Statut de ${member.displayName}`}
-      lead={STATUS_LEAD(member.displayName)}
+      lead={leaving ? undefined : STATUS_LEAD(member.displayName)}
       busy={busy}
       onClose={onClose}
     >
@@ -628,13 +633,23 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
           ) : null}
           {status !== 'active' && !leaving ? <ShiftsLeft member={member} /> : null}
           {leaving ? <DepartureFields when={when} onChange={setWhen} /> : null}
-          {leaving ? (
+          {leaving && when.later ? (
+            <div className="nv-note tm-leave__plan nv-swap">
+              <p>Jusque-là, rien ne change et tu peux annuler.</p>
+              <p>Ensuite, son accès est fermé et son relevé final lui verse tout ce qui lui reste dû.</p>
+              <p>{BY_HAND}</p>
+              <p>{NOT_TOLD(member.displayName)}</p>
+            </div>
+          ) : null}
+          {leaving && when.later ? <ShiftsLeft member={member} from={when.endsAt ?? null} /> : null}
+          {leaving && !when.later ? (
             <div className="nv-confirm nv-swap" role="group" aria-label="Confirmer le départ">
               <div id={`${id}-leaving`} className="sc-confirm__text">
-                <p>{LEAVING(member.displayName, when.later)}</p>
-                <p>À faire à la main : retirer son compte membre dans Reveal. Impera te le rappellera.</p>
+                <p>{LEAVING(member.displayName)}</p>
+                <p>{BY_HAND}</p>
+                <p>{NOT_TOLD(member.displayName)}</p>
               </div>
-              <ShiftsLeft member={member} from={when.endsAt ?? null} />
+              <ShiftsLeft member={member} />
               <label className="tm-sure">
                 <input
                   type="checkbox"
@@ -654,7 +669,7 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
             problem={problem}
             ready={ready}
             label={!leaving ? 'Enregistrer' : when.later ? 'Prévoir le départ' : 'Confirmer le départ'}
-            destructive={leaving}
+            destructive={leaving && !when.later}
             onClose={onClose}
           />
         </form>

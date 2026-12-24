@@ -274,44 +274,52 @@
   }
 }
 
-/* Her stock under her cadence (ADR 0128 § C): one line, its three numbers once opened. */
-.rq-stock__line {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-1) var(--nv-space-3);
-  font-size: var(--nv-text-footnote);
-}
+/* Her stock of scripts (ADR 0128 § C): the answer first, then the rule as one sentence, a box at each number. */
+.rq-stock,
 .rq-stock__form {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
+}
+.rq-stock__form {
+  gap: var(--nv-space-2);
+}
+.rq-stock__form p,
+.rq-stock__answer p {
+  margin: 0;
+}
+.rq-stock__answer {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.rq-stock__ring {
+  flex: none;
 }
 .rq-stock__lead {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
 }
-.rq-stock__boxes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
+.rq-stock__rule {
+  line-height: 52px;
 }
+/* A box never leaves its unit at the end of a line. */
 .rq-stock__box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-1) var(--nv-space-4);
-  font-size: var(--nv-text-callout);
+  white-space: nowrap;
 }
-.rq-stock__amount {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
+.rq-stock__box .rq-cadence__input.nv-field__control {
+  display: inline-block;
+  width: 56px;
+  height: 36px;
+  line-height: 1.2;
+  min-height: 0;
+  padding: 0 var(--nv-space-2);
 }
-.rq-stock__amount > .rq-cadence__unit {
-  min-width: 7.5em;
+@media (max-width: 639px) {
+  .rq-stock__box .rq-cadence__input.nv-field__control {
+    height: 44px;
+  }
 }
 .rq-stock__save {
   align-self: flex-start;

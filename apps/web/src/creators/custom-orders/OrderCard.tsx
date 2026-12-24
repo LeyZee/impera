@@ -4,6 +4,9 @@ import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { euros, eurosOfMinor, minorOfEuros } from '../custom-prices/model';
+import { OFF_BRIEF, RedoDialog } from '../drops/RedoDialog';
+import { redoDrop } from '../drops/api';
+import { dropAnchor } from '../drops/model';
 import { creatorsSearch } from '../search';
 
 import { CamTime } from './CamTime';
@@ -22,6 +25,8 @@ import {
   headlineOf,
   isCam,
   isCamPaused,
+  leftToAskMinor,
+  pieceOf,
   priceLine,
   proposedMinor,
   quoteLine,
@@ -72,6 +77,7 @@ export function OrderCard({
   const steps = stepsOf(order);
   const done = steps.filter((step) => step.done).length;
   const price = priceLine(order);
+  const left = leftToAskMinor(order);
   const cam = camLine(order, zone, dayOf(new Date(), zone));
   const details = detailLines(order);
   const named = order.supplements.map(supplementName);
@@ -80,6 +86,25 @@ export function OrderCard({
     ...named.filter((name): name is string => name !== null),
     ...(unnamed === 0 ? [] : [unnamed === 1 ? '1 supplément' : `${String(unnamed)} suppléments`]),
   ];
+
+  const arrived = order.drop?.ready === true && order.state === 'deposit_paid';
+  const money =
+    price === null ? (
+      <p className="cso-quote">{quoteLine(order)}</p>
+    ) : (
+      <p className="cso-price nv-num">
+        {left === null ? (
+          price
+        ) : (
+          <>
+            <b>Reste {euros(left)} à demander</b>
+            <small>
+              {euros(order.priceMinor ?? 0)} en tout, acompte de {euros(order.depositMinor ?? 0)} reçu
+            </small>
+          </>
+        )}
+      </p>
+    );
 
   return (
     <article
@@ -111,9 +136,11 @@ export function OrderCard({
       {order.drop === null || order.state !== 'deposit_paid' ? null : (
         <p className="cso-arrived">
           <Icon name="done" />
-          <span>{arrivedLine(order.drop, zone, dayOf(new Date(), zone))}</span>
+          <span>{arrivedLine(order, order.drop, zone, dayOf(new Date(), zone))}</span>
         </p>
       )}
+      {/* To send: what is left to ask him comes before what he asked. */}
+      {arrived ? money : null}
 
       {canAnswer && isCamPaused(order) ? (
         <p className="cso-time__hint">
@@ -146,11 +173,7 @@ export function OrderCard({
         </dl>
       )}
 
-      {price === null ? (
-        <p className="cso-quote">{quoteLine(order)}</p>
-      ) : (
-        <p className="cso-price nv-num">{price}</p>
-      )}
+      {arrived ? null : money}
 
       {canAnswer ? <Actions creatorId={creatorId} order={order} /> : null}
     </article>
@@ -164,6 +187,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
   const proposed = proposedMinor(order);
   const [text, setText] = useState(proposed === null ? '' : eurosOfMinor(proposed));
   const [busy, setBusy] = useState(false);
+  const [redoing, setRedoing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const actions = actionsOf(order);
   const arrived = order.drop?.ready === true && order.state === 'deposit_paid';
@@ -185,19 +209,25 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
   const price = minorOfEuros(text);
   const priceOk = typeof price === 'number' && price >= 100;
 
+  // Something to send: the paid order is never cancelled beside the gesture that sends it, but last, under it.
+  const cancel = arrived
+    ? actions.find((action) => action.kind === 'advance' && action.to === 'cancelled')
+    : undefined;
+
   return (
     <div className="cso-actions">
       {arrived ? (
         <Link
           to="/creatrices"
           search={creatorsSearch('content', creatorId)}
+          hash={dropAnchor(order.drop?.id ?? '')}
           className="nv-btn nv-btn--soft nv-btn--sm"
         >
           La voir
         </Link>
       ) : null}
       {actions.map((action) =>
-        action.kind === 'decide' ? (
+        action === cancel ? null : action.kind === 'decide' ? (
           <div key="decide" className="cso-decide">
             <label className="cso-decide__label" htmlFor={fieldId}>
               Son prix
@@ -272,6 +302,62 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           </button>
         ),
       )}
+      {arrived ? (
+        <div className="cso-more">
+          {order.conversationId === null ? null : (
+            <Link
+              to="/suivi"
+              search={{ conversation: order.conversationId, creatrice: creatorId }}
+              className="nv-btn nv-btn--plain nv-btn--sm"
+            >
+              Ouvrir la conversation
+            </Link>
+          )}
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm"
+            disabled={busy}
+            onClick={() => {
+              setRedoing(true);
+            }}
+          >
+            Ce n’est pas la bonne {pieceOf(order).toLowerCase()}
+          </button>
+          {cancel === undefined ? null : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm"
+              disabled={busy}
+              onClick={() => {
+                void run(() => advanceCustomOrder(creatorId, order.id, { to: 'cancelled' }));
+              }}
+            >
+              Annuler la commande
+            </button>
+          )}
+        </div>
+      ) : null}
+      {redoing && order.drop !== null ? (
+        <RedoDialog
+          title={`Ce n’est pas la bonne ${pieceOf(order).toLowerCase()} ?`}
+          starts={[OFF_BRIEF]}
+          lead={`Pour ${order.fanName}`}
+          text="Elle lit ta phrase et la commande repasse « À faire » chez elle."
+          warning={null}
+          creatorId={creatorId}
+          onSend={async (sentence) => {
+            const outcome =
+              order.drop === null
+                ? ({ kind: 'ok' } as const)
+                : await redoDrop(creatorId, order.drop.id, sentence);
+            await queryClient.invalidateQueries({ queryKey: customOrdersQueryKey(creatorId) });
+            return outcome;
+          }}
+          onClose={() => {
+            setRedoing(false);
+          }}
+        />
+      ) : null}
       {actions.some((action) => action.kind === 'undo') ? (
         <p className="cso-time__hint" id={`${fieldId}-tip`}>
           Son pourboire a été pris pour ce paiement. Si ce n’était pas ça, la commande attend de nouveau le

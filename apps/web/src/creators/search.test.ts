@@ -35,6 +35,7 @@ describe('the sheets of a creator a member opens', () => {
       'stock',
       'scripts',
       'copy',
+      'results',
       'custom',
       'wishes',
       'agenda',

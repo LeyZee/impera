@@ -58,6 +58,9 @@ export type TimeWasterMeasureSetting = z.infer<typeof TimeWasterMeasureSettingSc
  * A time-waster and his scarce attention (ADR 0135), per creator: no value in the repository, the agency enters them.
  * The waits are drawn in a range, capped at 8 h for « slowed » (§ 6) and a day for « dormant ».
  */
+/** A proven time-waster let go of this many times the scripts of a first sign (ADR 0135 § B). */
+export const TIME_WASTER_PROVEN_FACTOR = 3;
+
 export const TimeWasterSettingSchema = z.object({
   /** Her scripts sent to him that he never entered, before he counts as a time-waster. */
   minUnenteredScripts: z.number().int().min(1).max(50),

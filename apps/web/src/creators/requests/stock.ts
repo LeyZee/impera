@@ -51,19 +51,25 @@ export function stockRuleOf(texts: StockTexts): { readonly rule: StockRule } | {
 const plural = (count: number, one: string, many: string): string =>
   `${String(count)} ${count > 1 ? many : one}`;
 
-/** Where her stock stands, as the hourly count last read it. */
-export function stockLine(
-  cadence: Pick<ScriptCadence, 'stock'> & StockRule,
-): { readonly text: string; readonly warn: boolean } | null {
+/** « 5 acheteurs sur 12 ont presque tout vu »: where her stock stands, as the hourly count last read it. */
+export function stockLine(cadence: Pick<ScriptCadence, 'stock'> & StockRule): {
+  readonly text: string;
+  readonly warn: boolean;
+  readonly long?: boolean;
+} {
   const { stock } = cadence;
-  if (stock === null) return null;
+  if (stock === null) return { text: 'Pas encore compté', warn: false };
   if (stock.playable === 0) return { text: 'Aucun script à proposer', warn: true };
-  const playable = plural(stock.playable, 'script à proposer', 'scripts à proposer');
-  if (cadence.stockFloor === null || stock.active === 0) return { text: playable, warn: false };
+  if (cadence.stockFloor === null || stock.active === 0)
+    return { text: playableText(stock.playable), warn: false };
   return stock.short === 0
-    ? { text: `${playable}, assez pour chaque acheteur`, warn: false }
+    ? { text: 'Assez pour chaque acheteur', warn: false }
     : {
-        text: `${playable}, ${String(stock.short)} ${stock.short > 1 ? 'acheteurs' : 'acheteur'} sur ${String(stock.active)} ${stock.short > 1 ? 'en ont' : 'en a'} presque fait le tour`,
+        text: `${plural(stock.short, 'acheteur', 'acheteurs')} sur ${String(stock.active)} ${stock.short > 1 ? 'ont' : 'a'} presque tout vu`,
         warn: true,
+        long: true,
       };
 }
+
+export const playableText = (count: number): string =>
+  plural(count, 'script à proposer', 'scripts à proposer');
