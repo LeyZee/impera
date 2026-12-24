@@ -7,7 +7,7 @@ import type { TotalsRange } from '../../domain/sales-totals';
 import { creatorSalesReads } from './creator-sales-reads';
 
 /** What a creator's own account reads of her sales over days, both included: counts and her part, never a line. */
-export interface CreatorSalesRange {
+interface CreatorSalesRange {
   /** The day of her oldest sale, in the platform's zone; null without one. */
   readonly since: string | null;
   readonly rows: readonly Pick<CreatorSalesRow, 'day' | 'currency' | 'saleType' | 'sales' | 'creatorMinor'>[];

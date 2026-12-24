@@ -191,10 +191,7 @@ describe('Notifications, the creator’s: what rings', () => {
   it('keeps which of her sales ring, and the amount only with the first of the day', async () => {
     const writes = serve();
     await show();
-    expect(await screen.findByRole('radio', { name: /^La première du jour/u })).toHaveProperty(
-      'checked',
-      true,
-    );
+    expect(await screen.findByRole('radio', { name: /^La première du jour/u, checked: true })).toBeTruthy();
     const amount = screen.getByLabelText('Une grosse vente, dès, en euros');
     fireEvent.change(amount, { target: { value: 'beaucoup' } });
     fireEvent.blur(amount);

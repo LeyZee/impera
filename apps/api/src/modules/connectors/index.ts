@@ -135,11 +135,7 @@ export type { ShiftSales, ShiftSalesQuery } from './infra/db/report-reads';
 /** @public The sales totals of CRM-04, in the caller's transaction: the Dashboard's and the evening digest's one sum. */
 export { salesFeedTotals } from './infra/db/totals-reads';
 export { salesFeedTimeZone } from './domain/sale-days';
-export {
-  createCreatorSalesRange,
-  type CreatorSalesRange,
-  type ReadCreatorSalesRange,
-} from './infra/db/creator-sales-range';
+export { createCreatorSalesRange } from './infra/db/creator-sales-range';
 /**
  * The daily photo of a creator's statistics (ADR 0081 § 4, § 5), read in the caller's `withTenantMember`: the owner,
  * or an active manager when she is on his list. Counters only, never an amount.

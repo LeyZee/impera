@@ -55,7 +55,7 @@ export interface PreferencesStore {
 }
 
 /** What she chose of her notifications, and her pause while it runs. */
-export interface AccountChoices extends NotificationChoices {
+interface AccountChoices extends NotificationChoices {
   readonly pausedUntil: Date | null;
 }
 
@@ -94,7 +94,7 @@ interface DeliveryFacts {
 }
 
 /** What a notification becomes, with the very words sent: the registry keeps those, never others. */
-export interface Resolved {
+interface Resolved {
   readonly decision: NotificationDecision;
   readonly message: PushMessage;
 }

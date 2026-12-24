@@ -54,10 +54,12 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .hmo__total {
-  white-space: nowrap;
-  font-size: 52px;
-  line-height: 58px;
-  letter-spacing: -0.04em;
+  /* Over its columns when it is long: they stand lower. */
+  width: max-content;
+  max-width: calc(100% + 128px);
+  font-size: var(--nv-text-hero);
+  line-height: var(--nv-text-hero-leading);
+  letter-spacing: var(--nv-text-hero-tracking);
   font-weight: 600;
 }
 .hmo__total small {
@@ -158,7 +160,7 @@
   height: 16px;
   color: var(--nv-ink-muted);
 }
-.hrd-column > .hmo-month:last-child {
+.hmo-month.nv-plate:last-child {
   flex: none;
 }
 
@@ -168,9 +170,9 @@
     gap: var(--nv-space-3);
   }
   .hmo__calm {
-    font-size: 26px;
-    line-height: 34px;
-    letter-spacing: -0.02em;
+    font-size: var(--nv-text-title-1);
+    line-height: var(--nv-text-title-1-leading);
+    letter-spacing: var(--nv-text-title-1-tracking);
     white-space: nowrap;
   }
   .hmo__days .nv-cols {
@@ -186,30 +188,22 @@
   }
   .hmo__rest[data-long]::after {
     content: '.';
-    font-size: 17px;
+    font-size: var(--nv-text-headline);
   }
 }
 @media (max-width: 380px) {
   .hmo__body {
     grid-template-columns: minmax(0, 1fr) 100px;
   }
-  .hmo .hmo__day {
-    font-size: 15px;
-    letter-spacing: -0.01em;
-  }
   .hmo__rest {
     font-size: 0;
   }
   .hmo .hmo__rest::after {
     content: '.';
-    font-size: 15px;
+    font-size: var(--nv-text-headline);
   }
   .hmo__seen {
     padding-inline: 12px;
-  }
-  .hmo__total {
-    font-size: 44px;
-    line-height: 50px;
   }
   .hmo__total small {
     font-size: var(--nv-text-callout);

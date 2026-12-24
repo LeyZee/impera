@@ -6,7 +6,7 @@ interface Words {
 }
 
 /** What a locked screen says of anything, once she asked for « Notifications discrètes ». */
-export const DISCREET: Words = { title: 'Du nouveau pour toi', body: 'À voir dans Impera' };
+const DISCREET: Words = { title: 'Du nouveau pour toi', body: 'À voir dans Impera' };
 
 const DISCREET_BY_REASON: Partial<Record<NotificationReason, Words>> = {
   // Useless if it does not say what starts; « rendez-vous » says nothing of the trade (avis Sécurité, 24/12).

@@ -254,7 +254,3 @@
     transition: none;
   }
 }
-/* Neither of its two parts could be read: no empty card. */
-.hrd-team:empty {
-  display: none;
-}

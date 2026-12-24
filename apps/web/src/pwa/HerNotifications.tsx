@@ -252,27 +252,26 @@ function Sales(): JSX.Element {
   return (
     <SettingCard title="Tes ventes">
       <li>
-        <ul className="hnt-choice" role="radiogroup" aria-label="Quelles ventes sonnent">
+        <div className="hnt-choice" role="radiogroup" aria-label="Quelles ventes sonnent">
           {SALE_WORDS.map(({ ring, name, hint }) => (
-            <li key={ring} role="presentation">
-              <label className="hnt-choice__line">
-                <input
-                  type="radio"
-                  className="nv-radio"
-                  name="her-sales"
-                  checked={data.sales === ring}
-                  onChange={() => {
-                    change({ sales: ring });
-                  }}
-                />
-                <span>
-                  <strong>{name}</strong>
-                  <small>{hint}</small>
-                </span>
-              </label>
-            </li>
+            <button
+              key={ring}
+              type="button"
+              role="radio"
+              className="hnt-choice__line"
+              aria-checked={data.sales === ring}
+              onClick={() => {
+                if (data.sales !== ring) change({ sales: ring });
+              }}
+            >
+              <i className="hnt-choice__ring" aria-hidden="true" />
+              <span>
+                <strong>{name}</strong>
+                <small>{hint}</small>
+              </span>
+            </button>
           ))}
-        </ul>
+        </div>
         <Refused error={save.error} />
       </li>
       {data.sales === 'first' ? (
@@ -361,23 +360,25 @@ function Morning(): JSX.Element {
           value={data.enabled ? 'Hier, en un coup d’œil' : 'Éteint, tu le retrouves dans Aujourd’hui'}
           below={<Refused error={save.error} />}
         >
-          <Select
-            className="hnt__hour"
-            ariaLabel="Heure de ton bilan"
-            value={String(data.hour)}
-            options={HOURS}
-            search="never"
-            onChange={(hour) => {
-              save.mutate({ enabled: data.enabled, hour: Number(hour) });
-            }}
-          />
-          <Switch
-            checked={data.enabled}
-            label="Ton bilan d’hier"
-            onChange={(enabled) => {
-              save.mutate({ enabled, hour: data.hour });
-            }}
-          />
+          <div className="hnt__both">
+            <Select
+              className="hnt__hour"
+              ariaLabel="Heure de ton bilan"
+              value={String(data.hour)}
+              options={HOURS}
+              search="never"
+              onChange={(hour) => {
+                save.mutate({ enabled: data.enabled, hour: Number(hour) });
+              }}
+            />
+            <Switch
+              checked={data.enabled}
+              label="Ton bilan d’hier"
+              onChange={(enabled) => {
+                save.mutate({ enabled, hour: data.hour });
+              }}
+            />
+          </div>
         </SettingLine>
       )}
     </SettingCard>
@@ -474,22 +475,24 @@ function Discretion({ device }: { device: ThisDevice }): JSX.Element {
             )
           }
         >
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            disabled={device.busy}
-            onClick={device.test}
-          >
-            Tester
-          </button>
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            disabled={device.busy}
-            onClick={device.turnOff}
-          >
-            Couper
-          </button>
+          <div className="hnt__both" data-under="">
+            <button
+              type="button"
+              className="nv-btn nv-btn--soft nv-btn--sm"
+              disabled={device.busy}
+              onClick={device.test}
+            >
+              Tester
+            </button>
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm"
+              disabled={device.busy}
+              onClick={device.turnOff}
+            >
+              Couper
+            </button>
+          </div>
         </SettingLine>
       ) : null}
     </SettingCard>
