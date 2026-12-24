@@ -123,6 +123,13 @@ export interface GuardContext {
   /** He asked a price since her last answer (Sécurité, #1043): a sum she writes now is a price of hers. */
   readonly fanAskedPrice?: boolean;
   /**
+   * Nothing of a sale on this turn, by its facts (Charles 23/12/2026, Sécurité): no step going or waiting, no offer
+   * refused, no objection, no sale trouble or complaint, no custom order, no price asked, his sales not frozen, no care.
+   * Her grudge then is hers (« tu me déçois » to a rude fan, a reproach to one back after weeks away): the soft
+   * `guilt_trip` is not read, unless the turn still talks of a sale. Absent, it is read as before.
+   */
+  readonly grudgeAllowed?: boolean;
+  /**
    * His desire map holds a fantasy of humiliation (Charles 27/11): « petit garçon », « vilain garçon » said to him are
    * then his game, not a `belittling_name`.
    */

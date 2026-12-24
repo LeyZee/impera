@@ -6,6 +6,7 @@ import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
+  ScriptStepMediaMissing,
   ScriptStepPriceChanged,
 } from '../../../domain/platform-connector';
 import type { ConnectorSend, SendJournal } from '../../../domain/ports';
@@ -495,6 +496,27 @@ describe('RevealApiConnector: script steps (spec §§ 5, 6; ADR 0018 § 5)', () 
     ]);
     await connector.sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_1'), eur(500), 'step-3');
     expect(thread(fake, 'conv_01')[0]?.bundle?.priceCents).toBe(500);
+  });
+
+  it('never sends a priced step Reveal lists without a media: its text would go for free', async () => {
+    const fake = world();
+    const spied = spy(fake);
+    const sends = new MemorySendJournal();
+    const connector = connect(fake, { fetch: spied.fetch, sends });
+    await scenario(fake, [
+      { type: 'script_changed', scriptId: 'script_2_1', priceCents: 500, mediaIds: [] },
+      { type: 'script_changed', scriptId: 'script_2_2', priceCents: 0, mediaIds: [] },
+    ]);
+    const refused = await connector
+      .sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_1'), eur(500), 'step-1')
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ScriptStepMediaMissing);
+    expect(posts(spied)).toHaveLength(0);
+    expect(thread(fake, 'conv_01')).toHaveLength(0);
+    expect(sends.rows.has('step-1')).toBe(false);
+    // A bridge is text alone by nature: it goes.
+    await connector.sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_2'), eur(0), 'step-2');
+    expect(thread(fake, 'conv_01')).toMatchObject([{ scriptId: 'script_2_2', bundle: null }]);
   });
 
   it('sends nothing when the history cannot be read, nor for a step that does not exist', async () => {

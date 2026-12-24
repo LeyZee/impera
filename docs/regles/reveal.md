@@ -9,6 +9,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - [`docs/architecture/connectors.md`](../architecture/connectors.md)
 - [`docs/reference/reveal-connector-spec.md`](../reference/reveal-connector-spec.md)
 - [`docs/reference/reveal-api-observed.md`](../reference/reveal-api-observed.md)
+- [`docs/reference/reveal-platform-guide.md`](../reference/reveal-platform-guide.md)
 
 ## Décisions, de la plus ancienne à la plus récente
 

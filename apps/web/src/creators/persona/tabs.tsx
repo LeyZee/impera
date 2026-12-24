@@ -114,7 +114,8 @@ export function Block({
 }
 
 /**
- * How she writes, as the code applies it when sending: split messages, jealousy, stage directions, her pet names.
+ * How she writes, as the code applies it when sending: split messages, jealousy, stage directions, her short silence,
+ * her pet names.
  * « Délai avant de répondre » is no longer shown (audit des onglets, 10/12): no code reads it, the rhythm of her
  * answers is the code's; its value stays in her versions untouched.
  */
@@ -141,7 +142,7 @@ export function AgentBehaviorTab({
       <SwitchRow
         label="Elle peut jouer la jalouse"
         path="behavior.plays_jealous"
-        detail="Quand il parle d’une autre femme. Désactivé : elle n’est pas jalouse."
+        detail="Pour rire, quand il parle d’une autre femme ou n’a pas eu le temps pour elle. Jamais avec un fan attaché à elle ou fragile."
         checked={b.plays_jealous ?? false}
         onChange={(v) => {
           set('plays_jealous', v);
@@ -156,6 +157,40 @@ export function AgentBehaviorTab({
           set('stage_directions', v);
         }}
       />
+      <Field
+        label="Silence court"
+        id={`${id}-ss`}
+        hint="Quand il la rabaisse ou se moque d’elle, elle dit une fois que ça l’a vexée, puis ne répond plus pendant ce temps. Une excuse, un achat ou un signe de détresse y met fin."
+        path="behavior.short_silence_hours"
+      >
+        <NumberInput
+          id={`${id}-ss`}
+          unit="h"
+          nullable
+          bounds={PERSONA_BOUNDS.shortSilenceHours}
+          value={b.short_silence_hours ?? null}
+          onChange={(v) => {
+            set('short_silence_hours', v ?? undefined);
+          }}
+        />
+      </Field>
+      <Field
+        label="Au plus un silence court tous les"
+        id={`${id}-ssg`}
+        hint="Temps minimum entre deux silences pour un même fan. Il faut remplir les deux : si l’un est vide, elle ne se tait jamais."
+        path="behavior.short_silence_gap_hours"
+      >
+        <NumberInput
+          id={`${id}-ssg`}
+          unit="h"
+          nullable
+          bounds={PERSONA_BOUNDS.shortSilenceGapHours}
+          value={b.short_silence_gap_hours ?? null}
+          onChange={(v) => {
+            set('short_silence_gap_hours', v ?? undefined);
+          }}
+        />
+      </Field>
       <Field
         label="Surnoms"
         id={`${id}-pet`}

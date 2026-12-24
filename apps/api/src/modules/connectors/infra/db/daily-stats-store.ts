@@ -172,6 +172,7 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
               newSubscribers: link.newSubscribers,
               paidSubscribers: link.paidSubscribers,
               revenueInclVat: link.revenueInclVat,
+              revenueNet: link.revenueNet,
               readAt,
             };
             await tx
@@ -195,6 +196,7 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
               clicks: day.clicks,
               newSubscribers: day.newSubscribers,
               revenueInclVat: day.revenueInclVat,
+              revenueNet: day.revenueNet,
               readAt,
             };
             await tx

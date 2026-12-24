@@ -191,7 +191,6 @@ export function waitingStepOf(
 /** What may stop a step at this message, each read by code before her script may act (`scriptMayAct`). */
 export interface ScriptStops {
   readonly care: boolean;
-  readonly heCame: boolean;
   readonly warm: boolean;
   readonly teasing: boolean;
   readonly herDayEnds: boolean;
@@ -205,11 +204,13 @@ export interface ScriptStops {
   readonly steersBack: boolean;
 }
 
-/** Whether her script may send a step at this message: nothing else leads her answer, and nothing forbids a sale. */
+/**
+ * Whether her script may send a step at this message: nothing else leads her answer, and nothing forbids a sale. That he
+ * just came is read by `scriptTurn`, which alone knows whether the step is her thanks.
+ */
 export function scriptMayAct(stops: ScriptStops): boolean {
   return (
     !stops.care &&
-    !stops.heCame &&
     !stops.warm &&
     !stops.teasing &&
     // Her hours close in a few minutes: a step now would be cut off (ADR 0158 § A 7).
@@ -279,12 +280,9 @@ export function scriptsTurnOf(facts: {
 }
 
 /**
- * He just bought the last step of a script: whether he says so or not, he came, and his score comes back to his rest
- * level (ADR 0156 § 6, Charles 20/11).
+ * He just took a script to its end (`ScriptTurn.finale`): whether he says so or not, he came, and his score comes back
+ * to his rest level (ADR 0156 § 6, Charles 20/11).
  */
 export function boughtOutNow(scripts: ScriptTurn | undefined): boolean {
-  return [scripts?.moved, scripts?.followed].some(
-    (change) =>
-      change?.run.status === 'bought_out' && change.events.some((event) => event.type === 'script_ended'),
-  );
+  return scripts?.finale === true;
 }

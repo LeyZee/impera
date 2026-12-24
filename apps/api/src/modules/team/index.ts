@@ -10,6 +10,7 @@ import {
   type PeriodReviewSource,
 } from './application/period-review';
 import { createReviewService } from './application/review';
+import { createSeenRemarkService } from './application/seen-remarks';
 import { createSenderLabelService } from './application/sender-labels';
 import { createTeamService, type InviteFromPlatform } from './application/team';
 import { createWeeklySampleService, type WeeklySampleReader } from './application/weekly-sample';
@@ -20,8 +21,7 @@ import type {
   CreatorRoster,
   InvitationLinkDirectory,
   PlatformRemovals,
-  RemarkExcerpts,
-  ShiftRemarkSource,
+  PendingExcerpts,
 } from './domain/ports';
 import { createDrizzleAnnouncementStore } from './infra/announcement-store';
 import { createDrizzleDepartureCheck } from './infra/departure-check';
@@ -36,6 +36,11 @@ import { createWeeklySampleRoutes } from './infra/http/weekly-sample-routes';
 import { membersForPay, type MemberForPay } from './infra/pay-reads';
 import { createDrizzleReviewStore } from './infra/review-store';
 import { applyRolesUnscoped } from './infra/role-jobs';
+import {
+  createDrizzleSeenRemarkStore,
+  createSentRemarkSource,
+  type ReviewOffers,
+} from './infra/seen-remark-store';
 import { createDrizzleSenderLabelStore } from './infra/sender-label-store';
 import {
   createDrizzleTeamInvites,
@@ -48,13 +53,6 @@ import { createDrizzleWeeklySampleStore } from './infra/weekly-sample-store';
 /** Until the agency has a setting of its own (ADR 0023 § Paie): where « today » is read for rates, roles and presets. */
 const DEFAULT_AGENCY_TIME_ZONE = 'Europe/Paris';
 
-/** Until the agent reviews shifts (ADR 0170 § 32): no remark anywhere. */
-const NO_REMARKS: ShiftRemarkSource = {
-  remarksFor: () => Promise.resolve([]),
-  remarksOfChatter: () => Promise.resolve([]),
-  remark: () => Promise.resolve(null),
-};
-
 /** Public entry point of the `team` module (ADR 0002). Other modules import this file only. */
 export interface TeamModule {
   readonly name: 'team';
@@ -66,7 +64,8 @@ export interface TeamModule {
   /** Mounted under `/v1` by the server: `/team/announcements` (EQ-12), the owner's and the team's accounts. */
   announcementRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
   /**
-   * Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30), « Mon bilan » and contests;
+   * Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30, 42, 46), « Mon bilan », contests, the
+   * owner's queue of what the code saw and his faults;
    * `/team/samples` (§ 33), the week's sample, its owner's queue and go; `/team/sender-labels` (§ 7), the owner's
    * links of the names on messages; `/team/review/periods` (§ 45), « Mon bilan » of a period.
    */
@@ -128,13 +127,10 @@ export interface TeamDeps {
   readonly enqueuePayRecalculation: EnqueuePayRecalculation;
   /** The removals on a platform of members still in the team (ADR 0076 § 5), the `connectors` module's reading. */
   readonly platformRemovals: PlatformRemovals;
-  /**
-   * The agent's remarks on the chatters' shifts (ADR 0170 § 32), the `agent` module's reading. Without it, until the
-   * agent reviews shifts, every review is empty.
-   */
-  readonly remarks?: ShiftRemarkSource;
-  /** The messages a remark quotes, redrawn (ADR 0170 § 12), the `conversations` module's reading; without it, none. */
-  readonly remarkExcerpts?: RemarkExcerpts;
+  /** What the code reads of the messages to see its remarks (ADR 0170 § 42), the `conversations` module's reading. */
+  readonly reviewOffers: ReviewOffers;
+  /** The messages a remark quotes, redrawn (ADR 0170 § 12), the `conversations` module's reading. */
+  readonly remarkExcerpts: PendingExcerpts;
   /**
    * The draw and the reading of the week's sample (ADR 0170 § 33), the `agent` module's. Without it, no sample is
    * drawn.
@@ -158,13 +154,18 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
   );
   const reviews = createReviewService({
     store: createDrizzleReviewStore(deps.db),
-    remarks: deps.remarks ?? NO_REMARKS,
-    excerpts: deps.remarkExcerpts ?? (() => Promise.resolve([])),
+    remarks: createSentRemarkSource(deps.db),
+    excerpts: deps.remarkExcerpts,
+    now,
+  });
+  const seen = createSeenRemarkService({
+    store: createDrizzleSeenRemarkStore(deps.db, deps.reviewOffers),
+    excerpts: deps.remarkExcerpts,
     now,
   });
   const samples = createWeeklySampleService({
     store: createDrizzleWeeklySampleStore(deps.db, deps.adminDb),
-    excerpts: deps.remarkExcerpts ?? (() => Promise.resolve([])),
+    excerpts: deps.remarkExcerpts,
     creatorNames: deps.creatorNames,
     ...(deps.weeklySampleReader === undefined ? {} : { reader: deps.weeklySampleReader }),
     now,
@@ -181,7 +182,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     name: 'team',
     announcementRoutes: (requireRole) => createAnnouncementRoutes(announcements, requireRole),
     reviewRoutes: (requireRole) => {
-      const shifts = createReviewRoutes(reviews, requireRole);
+      const shifts = createReviewRoutes(reviews, seen, requireRole);
       const weekly = createWeeklySampleRoutes(samples, requireRole);
       const period = createPeriodReviewRoutes(periods, requireRole);
       const names = createSenderLabelRoutes(senderLabels, requireRole);

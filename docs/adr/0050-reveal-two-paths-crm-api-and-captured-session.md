@@ -94,3 +94,15 @@ Négatives, à surveiller :
 - **Tout passer par l'API** : impossible, elle ne lit pas les conversations et n'envoie rien.
 - **Ignorer l'API et tout capturer** : un risque inutile pour des données officielles.
 - **Greffer l'API sur `PlatformConnector`** : des méthodes obligatoires impossibles à fournir, et une lecture par date qui perd des ventes.
+
+## Avenant du 24/12/2026 : ce que la clé sait faire maintenant (constat, et la règle de paie du Mass DM)
+
+Demandé par Charles le 24/12/2026 à 0 h 13 (« mets à jour le CRM avec tout ce que […] l'API permet de faire aujourd'hui »). La documentation de la clé a été relue en entier avec son accord. La phrase du contexte « la clé ne peut ni lire les conversations ni rien modifier d'autre que ses webhooks » ne vaut plus :
+
+- **Conversations** : un accès à part les donne avec leurs messages datés, leur auteur et l'état d'achat d'un contenu payant, « à jour en direct ». Ni fichier de média, ni envoi.
+- **Scripts et séquences** : un accès les lit ; un autre crée et supprime des scripts avec les médias du coffre. Aucune route ne crée une séquence.
+- **Chatteurs** : fans contactés et acheteurs, PPV débloqués, délai de réponse, sur une période.
+- **Ventes** : une vente de Mass DM porte maintenant le membre qui a créé la campagne ; elle ne portait personne. Le § 6 (« Mass DM […] n'appartiennent à aucun shift ») a été écrit sur l'ancien comportement. **Règle de paie décidée par Charles le 24/12/2026** (« Non, à personne ») : une vente de Mass DM ne compte pour aucun chatteur, relié ou non, en poste ou non, et ne part pas « à décider ». Le valideur peut encore la compter ou la donner à la main, depuis « Donner une vente » (ADR 0101). Les quinzaines clôturées ne bougent pas.
+- **Liens de suivi** : leur revenu net est lu et gardé (ADR 0177 § 6, avenant du même jour).
+
+Le § 1 reste en vigueur : conversations et envois passent par la session. Lire les conversations ou créer un script par la clé demande une nouvelle décision ; pour les scripts, l'ADR 0161 § 1 le prévoit déjà.

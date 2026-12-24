@@ -348,7 +348,8 @@ async function facts(
   // The net under every other line (P3-11): his last message unanswered for 30 minutes, with no draft waiting, while
   // the conversation rests or a respond job that should have ended long ago has not. A respond put off after
   // « attends, je reviens » runs within 25 minutes, so it never shows here; nothing does while a kill switch stops
-  // her or Reveal is not read, the Dashboard already says so.
+  // her or Reveal is not read, the Dashboard already says so. Nor while her short silence holds after his latest
+  // message (Charles 23/12/2026): she keeps quiet on purpose, and a person answering him would break it.
   const unanswered = await rows(
     tx,
     z.object(waitRow),
@@ -359,7 +360,12 @@ async function facts(
         where c.state in ('idle', 'pending', 'drafting')
           and c.last_inbound_at < ${now}::timestamptz - interval '30 minutes'
           and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
-          and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')`,
+          and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
+          and not exists (select 1 from conversation_events ss
+                   where ss.conversation_id = c.id and ss.type = 'reply_deferred'
+                     and ss.payload ->> 'reason' = 'short_silence'
+                     and (ss.payload ->> 'until')::timestamptz > ${now}::timestamptz
+                     and ss.created_at >= c.last_inbound_at)`,
   );
   // What she sold him over the period: her paid messages he unlocked, by currency (EUR and USD, the ones Reveal pays
   // in). The domain converts his dollars and ranks (`rankFans`); then the details of the best ones only. No `limit`
