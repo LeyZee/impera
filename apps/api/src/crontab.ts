@@ -207,6 +207,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '25 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scripts.ask_scripts'] },
   },
+  // The creations at Reveal left without an answer, and the scripts taken back (ADR 0161 § 13). No backfill: the next
+  // run finds them all anyway.
+  {
+    task: 'scripts.settle_creations',
+    match: '*/2 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scripts.settle_creations'] },
+  },
   // No hourly identity of her native scripts any more (ADR 0161 § 5): the agent offers only the recognised copy of a
   // script of ours, with our description, and reads no identity. The identity job and its tasks are gone (21/11/2026).
   // Her facts about a fan last seen a year ago go (security.md, P3-02).

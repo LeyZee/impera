@@ -1,6 +1,7 @@
 import {
   CreatorIdSchema,
   FanIdSchema,
+  isOurScriptRef,
   LanguageSchema,
   PlatformAccountIdSchema,
   type Language,
@@ -76,6 +77,10 @@ function versionOf(ours: NonNullable<HerScript['ours']>): { language: Language; 
   const source = read.success ? (read.data.versionOf ?? null) : null;
   return { language, family: source ?? ours.preparedScriptId };
 }
+
+/** The family of a script of hers that is ours, active or not; `null` for a native one of no script of ours. */
+export const familyOfScript = (script: HerScript): string | null =>
+  script.ours === null ? null : versionOf(script.ours).family;
 
 /**
  * Active and with no gap of P6-01 but its identity: a recognised copy has no identity to validate, ours stands for it
@@ -189,6 +194,7 @@ export function agentScriptViewOf(
     scriptRef: script.ref,
     language,
     family,
+    ...(!ours.offered && { closedToNewFans: true }),
     // Day and night (ADR 0112 § 27): no moment imposed, offered at either.
     moment: ours.moment === 'both' ? null : ours.moment,
     description: ours.description,
@@ -209,6 +215,7 @@ export function agentScriptViewOf(
 export function scriptHistoryOf(
   scripts: readonly HerScript[],
   sent: readonly SentScriptStep[],
+  ranWithUs: ReadonlyMap<string, readonly number[]> = new Map(),
 ): ScriptHistoryView {
   const sentRefs = new Set(sent.map((step) => step.stepRef.id));
   const boughtRefs = new Set(sent.filter((step) => step.purchased).map((step) => step.stepRef.id));
@@ -223,8 +230,18 @@ export function scriptHistoryOf(
           sentStepIndexes: indexesIn(ranks, sentRefs),
           boughtStepIndexes: indexesIn(ranks, boughtRefs),
           sentStepRefs: script.steps.flatMap((step) => (sentRefs.has(step.ref) ? [step.ref] : [])),
+          // A version replaced since leaves her catalogue: its family is what rules out the one after it.
+          ...(script.ours !== null &&
+            isOurScriptRef(script.ref) && { family: versionOf(script.ours).family }),
         };
       })
+      // One created with the key is deleted at the platform once taken back, and its history may go with it: a run of
+      // ours says as well that he had it.
+      .map((entry) =>
+        entry.sentStepIndexes.length === 0 && isOurScriptRef(entry.scriptRef)
+          ? { ...entry, sentStepIndexes: [...(ranWithUs.get(entry.scriptRef) ?? [])] }
+          : entry,
+      )
       .filter((entry) => entry.sentStepIndexes.length > 0),
   };
 }
@@ -233,6 +250,8 @@ interface AgentScriptsDeps {
   readonly scripts: Pick<ScriptsModule['forJobs'], 'accountScripts'>;
   readonly reads: Pick<ConnectorsModule['platformReads'], 'scriptHistory' | 'lastOfferAt'>;
   readonly fans: Pick<FansModule, 'getFan'>;
+  /** The steps her runs with him sent, by script (`conversations`); absent, the platform's history alone counts. */
+  readonly stepsRun?: (creatorId: string, fanId: string) => Promise<ReadonlyMap<string, readonly number[]>>;
   /**
    * Whether she plays the agency's texts around a step's media (`scriptTexts.enabled`, ADR 0112 § 9 bis). Absent, or
    * unreadable: off, her scripts are played as before them.
@@ -281,11 +300,12 @@ export function createAgentScriptSource(deps: AgentScriptsDeps): ScriptSource {
       const fan = await platformFanOf(deps, creatorId, fanId);
       if (fan.platformAccountId !== platformAccountId) throw new Error('fan of another account');
       const accountId = PlatformAccountIdSchema.parse(platformAccountId);
-      const [scripts, sent] = await Promise.all([
+      const [scripts, sent, ranWithUs] = await Promise.all([
         deps.scripts.accountScripts(CreatorIdSchema.parse(creatorId), accountId),
         deps.reads.scriptHistory(accountId, fan.platformFanId),
+        deps.stepsRun?.(creatorId, fanId),
       ]);
-      return scriptHistoryOf(scripts, sent);
+      return scriptHistoryOf(scripts, sent, ranWithUs);
     },
   };
 }

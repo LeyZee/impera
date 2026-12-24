@@ -1248,16 +1248,7 @@ body {
   }
 }
 
-.se-sh {
-  display: none;
-}
 @media (max-width: 720px) {
-  .se-lg {
-    display: none;
-  }
-  .se-sh {
-    display: inline;
-  }
   .se-filters > .nv-seg {
     width: 100%;
   }
@@ -1685,9 +1676,6 @@ body {
   align-items: center;
   flex-wrap: wrap;
 }
-.se-copy__edit {
-  justify-self: start;
-}
 .se-copy__done {
   display: grid;
   gap: var(--nv-space-3);
@@ -1710,6 +1698,91 @@ body {
 }
 .se-skel {
   min-height: 120px;
+}
+
+/* « Vers Reveal » : un script en route, ses étapes telles que Reveal les gardera, et le geste suivant. */
+.se-reveal {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.se-reveal > p,
+.se-reveal__ask > p {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+}
+.se-reveal p.se-note,
+.se-reveal > p.se-warn,
+.se-reveal > p.se-error,
+.se-reveal__ask > p.se-note {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+}
+.se-reveal__state {
+  display: flex;
+  gap: var(--nv-space-2);
+  align-items: center;
+}
+.se-reveal__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.se-reveal__step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--nv-space-3);
+  align-items: center;
+  padding: var(--nv-space-3) 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.se-reveal__step:first-child {
+  border-top: 0;
+}
+.se-reveal__step p {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  overflow-wrap: anywhere;
+}
+.se-reveal__step p.se-warn {
+  font-size: var(--nv-text-footnote);
+}
+.se-reveal__step small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.se-reveal__price {
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: var(--nv-text-callout);
+}
+.se-reveal__foot {
+  display: flex;
+  gap: var(--nv-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+/* A button without a plate, first in its row, starts on the content's edge. */
+.se-reveal__foot > .nv-btn--plain:first-child {
+  margin-inline-start: calc(-1 * var(--nv-space-3));
+}
+/* On a phone its buttons wrap: each without a plate then starts on the edge as well. */
+@media (max-width: 640px) {
+  .se-reveal__foot > .nv-btn--plain {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}
+.se-reveal__todo {
+  list-style: decimal;
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: var(--nv-space-1);
+  font-size: var(--nv-text-callout);
+}
+.se-reveal__hand {
+  display: grid;
+  gap: var(--nv-space-4);
 }
 
 /* A button without a plate starts on the content's edge, its padding outside it. */
