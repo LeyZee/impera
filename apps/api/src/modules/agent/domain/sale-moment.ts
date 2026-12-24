@@ -39,6 +39,12 @@ export interface SaleMomentFacts {
   /** He asks for paid content himself: once nothing says no, the moment is his. */
   readonly fanAsksForPaid: boolean;
   readonly settings: ActiveSellingSettings;
+  /**
+   * His first sale, he never bought (avenant du 23/12/2026 : la première vente aux points) : how far their relation has
+   * gone toward her `first_sale_after_hours`, 0 to 1. It counts with his card in what she knows of him, never a gate;
+   * alone and available said, and hot unless he asks himself, stay strict. Absent, he already bought.
+   */
+  readonly firstSale?: { readonly relationShare: number };
 }
 
 export interface SaleMoment {
@@ -57,7 +63,10 @@ export function saleMoment(facts: SaleMomentFacts): SaleMoment {
   const availability =
     record.state === 'confirmed' ? 1 : record.state === 'no' ? 0 : record.seen.length > 0 ? unknown : 0;
   const sexting = record.sexualizedAt === null ? 0 : 1;
-  const card = facts.cardShare === null ? unknown : unit(facts.cardShare);
+  const cardKnown = facts.cardShare === null ? unknown : unit(facts.cardShare);
+  // Before his first sale, what she knows of him is his card and the time they have talked, half each.
+  const card =
+    facts.firstSale === undefined ? cardKnown : (cardKnown + unit(facts.firstSale.relationShare)) / 2;
   const { weights } = settings;
   const total = weights.desire + weights.sexting + weights.availability + weights.card;
   const weighted =
@@ -68,6 +77,15 @@ export function saleMoment(facts: SaleMomentFacts): SaleMoment {
   const score = total <= 0 ? 0 : Math.round((100 * weighted) / total);
   // He said he is not there: she waits, whatever the score.
   if (record.state === 'no') return { score, start: { open: false, missing: ['availability_unconfirmed'] } };
+  // His first sale (avenant du 23/12/2026): alone and available said, and hot unless he asks himself, whatever the
+  // score; unknown, she checks it by talking before she starts.
+  if (facts.firstSale !== undefined) {
+    const strict: ScriptStartBlock[] = [];
+    if (!facts.fanAsksForPaid && desire < 1) strict.push('desire_below_threshold');
+    if (record.state !== 'confirmed') strict.push('availability_unconfirmed');
+    const [first, ...rest] = strict;
+    if (first !== undefined) return { score, start: { open: false, missing: [first, ...rest] } };
+  }
   // He asks for it himself, and nothing says no: she does not wait for his availability said (bug du 10/12).
   if (facts.fanAsksForPaid || score >= settings.threshold) return { score, start: { open: true } };
   const missing: ScriptStartBlock[] = [];
@@ -90,4 +108,13 @@ export function cardShareOf(lines: readonly string[], kycMissing: readonly strin
   const named = new Set(kycMissing.map(normalise));
   const known = lines.filter((line) => !named.has(normalise(line))).length;
   return known / lines.length;
+}
+
+/**
+ * How far their relation has gone toward her hours before a first sale (persona `first_sale_after_hours`), 0 to 1: all
+ * of it when she sets none.
+ */
+export function relationShareOf(relationshipHours: number, firstSaleAfterHours: number | undefined): number {
+  if (firstSaleAfterHours === undefined || firstSaleAfterHours <= 0) return 1;
+  return unit(relationshipHours / firstSaleAfterHours);
 }
