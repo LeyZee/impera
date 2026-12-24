@@ -182,7 +182,7 @@
   color: var(--nv-ink);
 }
 .pb-card[data-soon] .pb-card__when {
-  color: var(--nv-danger);
+  color: var(--nv-warning);
 }
 .pb-card__picture {
   width: 100%;

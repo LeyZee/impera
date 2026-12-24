@@ -108,7 +108,7 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     // Neither is counted yet: by name. The place is not said twice when the link already bears its name.
-    expect(rows.map((row) => row.querySelector('.lk-row')?.textContent)).toEqual([
+    expect(rows.map((row) => row.querySelector('.lk-row__words')?.textContent)).toEqual([
       'Ancien lienEndroit à renseigner',
       'Story du jour',
     ]);
@@ -143,7 +143,7 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
   it('switches a link off from its own dialog, with the rest of it unchanged', async () => {
     const writes = serve([STORY], () => new Response(JSON.stringify({ ...STORY, enabled: false })));
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Ouvrir .*Story du jour/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Allumé' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
@@ -229,7 +229,7 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
         ),
     );
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Ouvrir .*Story du jour/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await within(dialog).findByText('Un autre lien porte déjà ce nom.')).toBeDefined();
@@ -256,7 +256,7 @@ describe('Créatrices › Liens (INS-03, ADR 0121 § 1)', () => {
         ),
     );
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: /^Story du jour/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Ouvrir .*Story du jour/u }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await within(dialog).findByText('Pour changer un de ses liens, confirme ton mot de passe et ton code.');

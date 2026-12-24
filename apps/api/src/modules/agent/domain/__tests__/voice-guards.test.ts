@@ -48,6 +48,20 @@ describe('voice guards (P3-13)', () => {
     expect(codes(['Regarde ce que je viens de t’envoyer 🙈'], none)).toEqual(['media_not_sent']);
     expect(codes(['Voilà la vidéo dont je te parlais'], none)).toEqual(['media_not_sent']);
     expect(codes(['Je t’ai envoyé deux photos'], none)).toEqual(['media_not_sent']);
+    // A media offered now is one announced, apostrophe written or not (banc du 10/12, évals du 23/12).
+    expect(codes(['Je t’offre une vidéo 🎁'], none)).toEqual(['media_not_sent']);
+    expect(codes(['je t envoie une photo'], none)).toEqual(['media_not_sent']);
+    expect(codes(['Tu veux que je t’offre une vidéo ?'], none)).toEqual([]);
+    expect(codes(['Je t’offre un verre quand tu veux'], none)).toEqual([]);
+    // Offered or given in a figurative sense: hers (Sécurité on #1353).
+    for (const figure of [
+      'je te donne un aperçu de mon week-end',
+      'je te donne une image de ma journée : boulot, sport, dodo',
+      'je t’offre un extrait de ma vie',
+      'je te donne le clip de la chanson dont je parlais',
+    ])
+      expect(codes([figure], none), figure).toEqual([]);
+    expect(codes(['je te donne une photo'], none)).toEqual(['media_not_sent']);
     // With the media, the same sentence is true.
     expect(codes(['Je t’envoie une photo 📸'], { hasMedia: true })).toEqual([]);
     // An offer, a promise for later, a kiss: hers.

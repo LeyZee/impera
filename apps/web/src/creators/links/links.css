@@ -65,17 +65,29 @@
   color: var(--nv-ink);
   text-align: left;
 }
-button.lk-row {
-  appearance: none;
-  cursor: pointer;
+.lk-row[data-opens] {
+  position: relative;
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
+.lk-row__open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.lk-row > .nv-btn {
+  position: relative;
+  flex: none;
+}
 @media (hover: hover) {
-  button.lk-row:hover {
+  .lk-row[data-opens]:hover {
     background: var(--nv-plate-hover);
   }
 }
-.lk-row:focus-visible {
+.lk-row__open:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
@@ -181,7 +193,8 @@ button.lk-row {
     flex: 1 1 auto;
     min-height: 44px;
   }
-  .lk-line > .nv-btn {
+  .lk-line > .nv-btn,
+  .lk-row > .nv-btn {
     min-height: 44px;
   }
 }

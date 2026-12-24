@@ -275,7 +275,8 @@ export function healthStats(
   if (standsInFor !== undefined && (provider === 'mistral' || activity.asFallback > 0)) {
     stats.push({
       label: `En relais de ${standsInFor}`,
-      value: activity.asFallback === 0 ? 'pas sollicité' : plural(activity.asFallback, 'fois'),
+      value:
+        activity.asFallback === 0 ? 'pas sollicité' : `${activity.asFallback.toLocaleString('fr-FR')} fois`,
       tone: null,
     });
   }

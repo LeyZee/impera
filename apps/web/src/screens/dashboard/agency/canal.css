@@ -118,6 +118,7 @@
 .cnl-hero__facts b {
   font-weight: 600;
   color: var(--nv-ink);
+  white-space: nowrap;
 }
 .cnl-hero__unread {
   display: inline-flex;

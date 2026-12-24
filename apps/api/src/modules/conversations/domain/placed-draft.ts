@@ -10,6 +10,13 @@ const CLOCK_SKEW_MS = 60_000;
 /** The settling job runs after the window, plus what the connector takes to read what left. */
 export const PLACED_SETTLE_DELAY_MS = PLACED_WINDOW_MS + 2 * 60_000;
 
+/**
+ * A corrected draft waits this long after its last bubble before what left decides it: a chatter who retouches one
+ * bubble into two sends the second a moment later, and a correction cut at the first would teach half of his answer
+ * (recette du 23/12). A draft sent as it was is decided at once.
+ */
+export const CORRECTED_QUIET_MS = 2 * 60_000;
+
 interface PlacedCandidate {
   readonly status: string;
   readonly placedAt: Date | null;

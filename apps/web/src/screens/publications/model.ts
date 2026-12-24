@@ -63,29 +63,43 @@ export function whenOf(at: string, zone: string, now: Date): string {
 export const toReadLine = (n: number): string =>
   n === 1 ? 'Une publication part d’ici demain soir' : `${String(n)} publications partent d’ici demain soir`;
 
-/** What did not leave today, said above what is to read (decided by the server, ADR 0181); null when all went out. */
+/**
+ * What did not leave today, said above what is to read; null when all went out. Read in today's own list, never in the
+ * verdict alone: the verdict names one thing, and a publication to read soon there hides one the network refused.
+ */
 export function troubleOf(
   view: PublicationsToday,
   zone: string,
 ): { readonly tone: 'danger' | 'warn'; readonly text: string; readonly reason: string | null } | null {
-  const { reason, focusId } = view.verdict;
-  if (reason !== 'failed' && reason !== 'skipped') return null;
-  const focus = view.today.find((one) => one.id === focusId);
-  const tone = reason === 'failed' ? 'danger' : 'warn';
-  if (focus === undefined)
+  const of = (state: 'failed' | 'skipped') => view.today.filter((one) => one.state === state);
+  const failed = of('failed');
+  const skipped = of('skipped');
+  const { reason } = view.verdict;
+  const refused = failed.length > 0 || (reason === 'failed' && skipped.length === 0);
+  if (!refused && skipped.length === 0 && reason !== 'skipped') return null;
+  const held = refused ? failed : skipped;
+  const tone = refused ? 'danger' : 'warn';
+  const [first] = held;
+  if (first === undefined)
     return {
       tone,
-      text:
-        reason === 'failed'
-          ? 'Une publication n’a pas pu partir aujourd’hui.'
-          : 'Une publication n’est pas partie aujourd’hui.',
+      text: refused
+        ? 'Une publication n’a pas pu partir aujourd’hui.'
+        : 'Une publication n’est pas partie aujourd’hui.',
       reason: null,
     };
-  const which = `${nounOf(focus)} de ${focus.creatorName} de ${clockAt(focus.at, zone)}`;
+  // Several: how many, and their reason when it is the same for all.
+  if (held.length > 1)
+    return {
+      tone,
+      text: `${String(held.length)} publications ${refused ? 'n’ont pas pu partir' : 'ne sont pas parties'} aujourd’hui.`,
+      reason: held.every((one) => one.reason === first.reason) ? first.reason : null,
+    };
+  const which = `${nounOf(first)} de ${first.creatorName} de ${clockAt(first.at, zone)}`;
   return {
     tone,
-    text: reason === 'failed' ? `${capital(which)} n’a pas pu partir.` : `Rien n’est parti pour ${which}.`,
-    reason: focus.reason,
+    text: refused ? `${capital(which)} n’a pas pu partir.` : `Rien n’est parti pour ${which}.`,
+    reason: first.reason,
   };
 }
 

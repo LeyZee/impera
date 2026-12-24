@@ -17,9 +17,9 @@ const now = new Date(2026, 11, 3, 18, 0);
 
 describe('a cam paid, as the panel says it (« ok maquette » du 03/12)', () => {
   it('names its kind in the words of Sur mesure, a call without video an « Appel »', () => {
-    expect(camKindWord(cam())).toBe('Visio sexuelle');
-    expect(camKindWord(cam({ camKind: 'dressed' }))).toBe('Visio habillée');
-    expect(camKindWord(cam({ camKind: 'talk' }))).toBe('Visio pour parler');
+    expect(camKindWord(cam())).toBe('Cam sexuelle');
+    expect(camKindWord(cam({ camKind: 'dressed' }))).toBe('Cam habillée');
+    expect(camKindWord(cam({ camKind: 'talk' }))).toBe('Cam pour parler');
     expect(camKindWord(cam({ camKind: null }))).toBe('Appel');
   });
 

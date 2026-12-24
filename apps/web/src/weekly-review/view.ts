@@ -258,6 +258,16 @@ export function aheadLines(ahead: OwnerWeekAhead, nameOf: (creatorId: string) =>
   return lines;
 }
 
+/** « Planning rempli, scripts disponibles »: only what was read is said to hold; null when nothing was. */
+export function aheadHolds(ahead: OwnerWeekAhead): string | null {
+  const held = [
+    ...(ahead.toFill.state === 'read' ? ['planning rempli'] : []),
+    ...(ahead.stock.state === 'read' ? ['coffres au niveau'] : []),
+    ...(ahead.scriptsExhausted.state === 'read' ? ['scripts disponibles'] : []),
+  ].join(', ');
+  return held === '' ? null : `${held.charAt(0).toLocaleUpperCase('fr')}${held.slice(1)}.`;
+}
+
 /** « 1 000 € », « 7,50 € »: what he types for a band's bound, back in cents; `null` when it is not an amount. */
 export function centsOf(text: string): number | null {
   const clean = text.replace(/\s|€/gu, '').replace(',', '.');

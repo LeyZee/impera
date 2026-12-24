@@ -200,7 +200,7 @@ const GUIDES: ReadonlySet<string> = new Set([
 
 /**
  * The tab lit for an address of no section: Moi for those pages, when the rail holds it; Réglages for a guide on a rail
- * without Moi that holds Réglages (the owner's); none otherwise. Lit only: the route guard and the stage keep
+ * without Moi that holds Réglages (the owner's); the tab a page is entered from; none otherwise. Lit only: the route guard and the stage keep
  * `sectionOf`.
  */
 export function offRailSectionOf(pathname: string, rail: Rail): Section | null {

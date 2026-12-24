@@ -45,10 +45,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(onDirty = vi.fn()) {
+function show(onDirty = vi.fn(), headCalls = false) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <LyahTab
+        headCalls={headCalls}
         head={null}
         creatorId={CREATOR}
         creatorName="Anna"
@@ -65,6 +66,18 @@ const pick = (name: string): void => {
 };
 
 describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
+  it.each([
+    [true, 'nv-btn--soft'],
+    [false, 'nv-btn--neon'],
+  ])('saves in soft while her head already holds the one neon (%s)', async (headCalls, tone) => {
+    show(vi.fn(), headCalls);
+    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    pick('Comment elle écrit');
+    fireEvent.click(screen.getByRole('switch', { name: /Découper ses messages/u }));
+    const save = screen.getByRole('button', { name: 'Enregistrer une version' });
+    expect(save.className).toContain(tone);
+  });
+
   it('names the group first, and shows the version only where it saves something', async () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Quand elle répond' })).toBeDefined();

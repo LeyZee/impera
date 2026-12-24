@@ -219,6 +219,8 @@ export interface PlaygroundDeps {
   readonly gateway: LlmGateway;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers; never on a follow-up. */
   readonly naturalForm?: true;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: true;
   /**
    * The age doubt in two levels, as her real drafts read it (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps
    * her writing neutral. Absent, a weak signal cuts everything, as a real doubt.
@@ -847,6 +849,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         media,
         fanNotes: moment.fanNotes,
         ...(deps.naturalForm === true && { naturalForm: true }),
+        ...(deps.voiceLeads === true && { voiceLeads: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble: false }),
