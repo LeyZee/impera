@@ -337,7 +337,6 @@ export function decideTurn(
           hisMessagesAt: run.hisMessagesAt,
           mayAct: scriptMayAct({
             care,
-            heCame,
             warm,
             teasing: tease !== null,
             herDayEnds: input.herDayEnds === true,
