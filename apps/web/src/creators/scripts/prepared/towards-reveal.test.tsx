@@ -249,9 +249,13 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
     const plate = await card();
     expect(within(plate).getByText(/^La création dans Reveal n’est pas encore ouverte/u)).toBeDefined();
     expect(within(plate).queryByRole('button', { name: 'Créer dans Reveal' })).toBeNull();
+    // Copied by hand it is one script: how the key would split it would have the person make three.
+    expect(plate.textContent).toContain('crée un seul script au même nom : 2 étapes, dont une à 2 branches');
+    expect(plate.textContent).not.toContain('3 scripts');
     cleanup();
     show([ready(CREATED, { creationOpen: false })]);
     expect(await screen.findByText(/^La création dans Reveal est fermée/u)).toBeDefined();
+    expect(screen.getByText(/Lyah ne le propose pas encore\.$/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Activer pour Lyah' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Retirer de Reveal' })).toBeNull();
   });

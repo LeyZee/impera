@@ -21,12 +21,10 @@ const count = (n: number, one: string, many: string): string => `${String(n)} ${
 export const revealCount = (content: PreparedScriptContent): number =>
   content.steps.reduce((sum, step) => sum + step.branches.length, 0);
 
-/** « 4 étapes, dont une à 2 branches : Reveal les range en 5 scripts. » */
-export function shapeLine(content: PreparedScriptContent): string {
+/** « 4 étapes, dont une à 2 branches »: all there is to say to whoever copies it, in one script of that many steps. */
+export function stepsLine(content: PreparedScriptContent): string {
   const steps = content.steps.length;
   const branched = content.steps.filter((step) => step.branches.length > 1);
-  const total = revealCount(content);
-  if (total === 1) return '1 étape : un seul script dans Reveal.';
   const [only] = branched;
   const detail =
     only === undefined
@@ -36,7 +34,15 @@ export function shapeLine(content: PreparedScriptContent): string {
         : branched.length === 1
           ? `, dont une à ${String(only.branches.length)} branches`
           : `, dont ${String(branched.length)} à plusieurs branches`;
-  return `${count(steps, 'étape', 'étapes')}${detail} : Reveal les range en ${String(total)} scripts.`;
+  return `${count(steps, 'étape', 'étapes')}${detail}`;
+}
+
+/** « 4 étapes, dont une à 2 branches : Reveal les range en 5 scripts. », once created with the key. */
+export function shapeLine(content: PreparedScriptContent): string {
+  const total = revealCount(content);
+  return total === 1
+    ? '1 étape : un seul script dans Reveal.'
+    : `${stepsLine(content)} : Reveal les range en ${String(total)} scripts.`;
 }
 
 /** « 1 photo », « 1 vidéo de 0:48 », « 2 photos, 1 vocal »: what a branch sells, from her vault. */

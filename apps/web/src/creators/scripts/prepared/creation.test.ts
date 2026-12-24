@@ -14,6 +14,7 @@ import {
   revealState,
   shapeLine,
   sinceDayLine,
+  stepsLine,
   whenLine,
 } from './creation';
 import { branchOf, CHOICES, CONTENT, VAULT, viewOf } from './fixtures';
@@ -114,6 +115,7 @@ describe('« Vers Reveal », where a script stands (ADR 0161 § 13)', () => {
     const [first, second] = CONTENT.steps;
     if (first === undefined || second === undefined) throw new Error('steps');
     expect(shapeLine(CONTENT)).toBe('2 étapes, dont une à 2 branches : Reveal les range en 3 scripts.');
+    expect(stepsLine(CONTENT)).toBe('2 étapes, dont une à 2 branches');
     expect(shapeLine({ ...CONTENT, steps: [first] })).toBe('1 étape : un seul script dans Reveal.');
     expect(shapeLine({ ...CONTENT, steps: [second] })).toBe(
       '1 étape à 2 branches : Reveal les range en 2 scripts.',

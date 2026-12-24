@@ -15,6 +15,7 @@ import {
   refusedLine,
   revealCount,
   shapeLine,
+  stepsLine,
   whenLine,
 } from './creation';
 import type { EditorMedia } from './media';
@@ -312,7 +313,7 @@ function State(props: StateProps): JSX.Element {
           <p className="se-reveal__state">
             <Icon name="done" />
             {creation.activatedAt === null
-              ? `Créé ${whenLine(creation.createdAt, now)}. Lyah peut le proposer dès que tu l’actives.`
+              ? `Créé ${whenLine(creation.createdAt, now)}. ${view.creationOpen ? 'Lyah peut le proposer dès que tu l’actives.' : 'Lyah ne le propose pas encore.'}`
               : `Lyah le propose. Activé ${whenLine(creation.activatedAt, now)}.`}
           </p>
           {steps}
@@ -394,11 +395,15 @@ function Closed({
     );
   return (
     <>
-      <Head view={view} eyebrow={state === 'stopped' ? 'Recopié à la main' : 'À recopier dans Reveal'} />
+      <Head
+        view={view}
+        eyebrow={state === 'stopped' ? 'Recopié à la main' : 'À recopier dans Reveal'}
+        byHand
+      />
       <p>
         {state === 'checking'
           ? 'La création dans Reveal est fermée pour l’instant. Regarde d’abord si ce script y est déjà, puis recopie-le si besoin.'
-          : 'La création dans Reveal n’est pas encore ouverte. Recopie-le à la main, l’import suivant le reconnaît.'}
+          : 'La création dans Reveal n’est pas encore ouverte : recopie-le à la main en attendant.'}
       </p>
       {hand}
       <div className="se-reveal__foot">{children}</div>
@@ -492,12 +497,21 @@ function Checking({
 /** « 14 h 10 » the same day, « hier à 14 h 10 », « le 12 décembre à 14 h 10 ». */
 const sinceLine = (iso: string, now: Date): string => whenLine(iso, now).replace(/^aujourd’hui à /u, '');
 
-function Head({ view, eyebrow }: { view: PreparedScriptView; eyebrow: string }): JSX.Element {
+function Head({
+  view,
+  eyebrow,
+  byHand = false,
+}: {
+  view: PreparedScriptView;
+  eyebrow: string;
+  /** Copied by hand, it is one script there: how the key would split it says nothing of use. */
+  byHand?: boolean;
+}): JSX.Element {
   return (
     <div>
       <p className="nv-eyebrow">{eyebrow}</p>
       <h2 className="nv-h2">{view.content.name}</h2>
-      <p className="se-note">{shapeLine(view.content)}</p>
+      <p className="se-note">{byHand ? `${stepsLine(view.content)}.` : shapeLine(view.content)}</p>
     </div>
   );
 }

@@ -182,10 +182,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'ecrire-un-script',
         icon: 'clapper',
         title: 'Écrire un script',
-        summary: 'Dans Impera, puis créé dans Reveal en un clic',
+        summary: 'Dans Impera, puis recopié à la main dans Reveal',
         minutes: '20 min',
         essential: true,
-        why: 'Tu l’écris une fois : Impera le crée dans Reveal et garde l’ordre des étapes.',
+        why: 'Impera prépare tout, l’équipe recopie, et l’import reconnaît le script.',
         steps: [
           {
             do: 'Sa fiche, onglet Scripts, « ＋ Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
@@ -200,18 +200,17 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'le script, étape par étape.',
           },
           {
-            do: '« Créer dans Reveal », puis confirme. Aucun fan ne reçoit rien.',
-            see: '« Dans Reveal ».',
+            do: 'Copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
+            see: 'tout recopié dans Reveal.',
           },
           {
-            do: '« Activer pour Lyah ».',
-            see: '« Lyah le propose ».',
+            do: 'Rien à confirmer : à l’import suivant…',
+            see: '« Reconnu dans Reveal ».',
           },
         ],
         rule: [
           'En « Jour et nuit », Impera alterne seul.',
-          'Un script changé n’est plus proposé tant que tu n’as pas cliqué « Remplacer dans Reveal ».',
-          'Si la clé Reveal ne marche pas, « Le recopier à la main » reste sous chaque script.',
+          'Un média remplacé dans un script déjà recopié le fait repasser « à recopier ».',
         ],
         never: ['Créer un script dans Reveal pour l’importer : toujours dans Impera d’abord.'],
       },

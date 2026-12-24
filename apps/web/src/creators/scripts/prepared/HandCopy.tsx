@@ -1,6 +1,7 @@
 import type { CreatorId, PreparedScriptView } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
+import { stepsLine } from './creation';
 import { placeLine, type EditorMedia } from './media';
 import { conditionLabel, copyVerdict, copyVerdictOf, priceLabel, priceText } from './model';
 import { MediaTile } from './parts';
@@ -59,8 +60,8 @@ export function HandCopy({
           <i style={{ width: `${String((100 * copied.size) / total)}%` }} />
         </div>
         <p className="se-note">
-          Dans Reveal, crée un script au même nom, puis chaque étape dans cet ordre, avec ses médias et son
-          prix. Les branches d’une étape vont au même rang. L’import suivant le reconnaît.
+          Dans Reveal, crée un seul script au même nom : {stepsLine(view.content)}, dans cet ordre, avec leurs
+          médias et leurs prix. Les branches d’une étape vont au même rang.
         </p>
         <div className="se-copy__row">
           <span className="se-copy__k">Nom</span>
