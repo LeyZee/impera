@@ -1,5 +1,12 @@
 import { normaliseWords } from '@impera/contracts';
-import type { BrainInput, LlmGateway } from '@impera/llm';
+import {
+  DEFAULT_LLM_CONFIG,
+  MODELS,
+  type BrainInput,
+  type LlmCallRecord,
+  type LlmConfig,
+  type LlmGateway,
+} from '@impera/llm';
 import { z } from 'zod';
 
 /** Two ways of answering the same message, shown to Charles without saying which is which (`pnpm blind-pairs`). */
@@ -23,6 +30,58 @@ export type BlindSituation = z.infer<typeof BlindSituationsSchema>[number];
 export function withOneReading(gateway: LlmGateway): LlmGateway {
   let read: ReturnType<LlmGateway['brain']> | undefined;
   return { ...gateway, brain: (input: BrainInput) => (read ??= gateway.brain(input)) };
+}
+
+/**
+ * Production's configuration with one model as brain and voice, alone: no fallback nor second request, so an answer is
+ * that model's or missing. Undefined for a model the catalog does not know. Mistral counts its thinking in its output:
+ * it gets the room and the patience of the production fallback.
+ */
+export function configOfModel(model: string): LlmConfig | undefined {
+  const info = MODELS.find((known) => known.model === model);
+  if (info === undefined) return undefined;
+  const { roles } = DEFAULT_LLM_CONFIG;
+  const alone = (role: LlmConfig['roles']['voice']): LlmConfig['roles']['voice'] => ({
+    ...role,
+    provider: info.provider,
+    model: info.model,
+    fallback: undefined,
+    hedgeAfterMs: undefined,
+    ...(info.provider === 'mistral' && { maxOutputTokens: 8_000, timeoutMs: 120_000 }),
+  });
+  return { ...DEFAULT_LLM_CONFIG, roles: { ...roles, brain: alone(roles.brain), voice: alone(roles.voice) } };
+}
+
+const status = (message: string | undefined): string => {
+  const found = /^HTTP \d{3}/.exec(message ?? '');
+  return found === null ? '' : ` (${found[0]})`;
+};
+
+/** What each model's calls gave, one line per model and role: answers, failures, median time and cost. No text, and of an error
+ * its HTTP status alone: the log of a run is public. */
+export function callsByModel(records: readonly LlmCallRecord[]): string[] {
+  const groups = new Map<string, LlmCallRecord[]>();
+  for (const record of records) {
+    const name = `${record.model} ${record.role}`;
+    groups.set(name, [...(groups.get(name) ?? []), record]);
+  }
+  return [...groups].map(([name, calls]) => {
+    const good = calls.filter(({ outcome }) => outcome === 'ok');
+    const times = good.map(({ latencyMs }) => latencyMs).sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)];
+    const sum = (of: (call: LlmCallRecord) => number | undefined) =>
+      calls.reduce((total, call) => total + (of(call) ?? 0), 0);
+    const failures = calls.flatMap(({ outcome, errorMessage }) =>
+      outcome === 'ok' ? [] : [`${outcome}${status(errorMessage)}`],
+    );
+    return [
+      `${name} : ${String(good.length)} réponses sur ${String(calls.length)}`,
+      median === undefined ? 'aucun temps' : `${(median / 1_000).toFixed(1)} s au milieu`,
+      `${String(sum((call) => call.inputTokens))} jetons lus, ${String(sum((call) => call.outputTokens))} écrits`,
+      `${sum((call) => call.costUsd).toFixed(4)} $`,
+      ...new Set(failures),
+    ].join(' ; ');
+  });
 }
 
 export interface BlindPair {

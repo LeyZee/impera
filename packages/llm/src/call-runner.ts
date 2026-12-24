@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 
 import type { CallOutcome, HedgeRole, LlmCallLog } from './call-log';
-import { costUsd } from './catalog';
+import { costUsd, findModel } from './catalog';
 import type { LlmConfig, LlmRole, LlmRoleConfig, ModelRef, ProviderId } from './config';
 import type { CallTrace, LlmFailure, LlmSuccess } from './gateway-types';
 import type { PromptTemplate } from './prompts';
@@ -373,10 +373,13 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
             system,
             messages,
             output: Output.object({ schema }),
-            temperature: roleConfig.temperature,
+            // Mistral 5 answers 400 to any temperature but its own (code 3051, 12/2026).
+            ...(findModel(ref)?.ownTemperature !== true && { temperature: roleConfig.temperature }),
             // Mistral refuses greedy sampling (temperature 0) unless top_p is 1, and its SDK never sends it (400 «
             // invalid_request_greedy_sampling », the evals' judge, 20/11): every call of that role would fail.
-            ...(ref.provider === 'mistral' && roleConfig.temperature === 0 && { topP: 1 }),
+            ...(ref.provider === 'mistral' &&
+              findModel(ref)?.ownTemperature !== true &&
+              roleConfig.temperature === 0 && { topP: 1 }),
             maxOutputTokens,
             maxRetries: 0,
             abortSignal: AbortSignal.timeout(timeoutMs),
