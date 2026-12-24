@@ -220,6 +220,7 @@ describe('the moves after a sale', () => {
     scripts: WAIT_TURN,
     heat: 90,
     saleTrouble: undefined,
+    paymentBlock: null,
   };
 
   it('shows the voice the step waiting, at its price, when he asks how to pay', () => {
@@ -242,6 +243,24 @@ describe('the moves after a sale', () => {
     );
     expect(moves.saleTrouble).toEqual({ kind: 'handoff', trouble: 'payment_help' });
     expect(moves.waitingStep).toBeUndefined();
+  });
+
+  it('helps a fan who never bought once when he says his payment fails, even asked how it works just before', () => {
+    const moves = saleMovesOf(
+      {
+        ...facts,
+        brief: { ...READ, intent: 'payment_help' },
+        saleTrouble: { seen: { paymentHelpAt: minutesAgo(5), complaintAt: null }, hasBought: false },
+        paymentBlock: 'first',
+      },
+      NO_LEADS,
+    );
+    expect(moves).toMatchObject({
+      saleTrouble: { kind: 'answer', trouble: 'payment_help' },
+      paymentBlocked: true,
+      paymentExcuse: false,
+    });
+    expect(moves.waitingStep).toBeDefined();
   });
 
   it('helps nobody pay in care, nor on a trap', () => {

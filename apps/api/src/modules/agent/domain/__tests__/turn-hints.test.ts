@@ -111,6 +111,8 @@ const PLAIN: TurnHintFacts = {
   paced: [],
   reminds: false,
   checksOpening: false,
+  paymentBlocked: false,
+  paymentExcuse: false,
   meeting: undefined,
   insulted: false,
   afterInsult: false,

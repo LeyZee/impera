@@ -25,7 +25,12 @@ import { helpBubble } from '../../domain/care';
 import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
 import type { Protection } from '../../domain/hold';
 import type { ScriptRun } from '../../domain/script-run';
-import { AFTERGLOW_HINTS, AFTERGLOW_HIS_GOODNIGHT_HINT, NOT_SHOWN_YET_HINT } from '../../domain/turn-texts';
+import {
+  AFTERGLOW_HINTS,
+  AFTERGLOW_HIS_GOODNIGHT_HINT,
+  NOT_SHOWN_YET_HINT,
+  PAYMENT_EXCUSE_HINT,
+} from '../../domain/turn-texts';
 import { FRENCH_ONLY, NO_EMOJI_HINT } from '../compose';
 import {
   createDraftComposer,
@@ -5071,6 +5076,40 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
     });
     // The voice wrote nothing the second time.
     expect(seen.voiceInputs).toHaveLength(1);
+  });
+
+  it('takes the same blocked payment, said again by a fan who never bought, as a no: no human, no price (Charles 24/12)', async () => {
+    const asks: Brief = { ...BRIEF, intent: 'payment_help', scriptReply: 'answers_step' };
+    const text = 'Ma carte passe toujours pas';
+    const { draftComposer, seen } = composer(
+      { brief: asks, voice: { bubbles: ['Pas grave, raconte-moi ta soirée'] } },
+      undefined,
+      limitsOf(ADULT).limits,
+      deps(sent),
+    );
+    const at = (minutes: number) => new Date(INPUT.now.getTime() - minutes * 60_000);
+    const history: AgentComposeInput['history'] = [
+      { direction: 'inbound', text: 'Ma carte passe pas', at: at(21) },
+      { direction: 'outbound', text: 'Appuie sur le bouton juste dessous', at: at(20) },
+      { direction: 'inbound', text, at: at(1) },
+    ];
+    const saleTrouble = { paymentHelpAt: at(20), complaintAt: null };
+    const again = await draftComposer.compose({ ...INPUT, history, scriptRun: waiting, saleTrouble });
+    expect(again).toMatchObject({ kind: 'draft' });
+    expect(again.kind === 'draft' ? again.saleTrouble : 'held').toBeUndefined();
+    expect(again.scriptRun?.moved?.run.status).toBe('refused');
+    const heard = seen.voiceInputs?.[0];
+    expect(heard?.waitingStep).toBeUndefined();
+    expect(heard?.brief.toneHints).toContain(PAYMENT_EXCUSE_HINT);
+    // Short of money, he is never held to it: his step does not close as a no.
+    const broke = composer(
+      { brief: { ...asks, risks: ['no_budget'] }, voice: { bubbles: ['T’inquiète pas'] } },
+      undefined,
+      limitsOf(ADULT).limits,
+      deps(sent),
+    );
+    const kept = await broke.draftComposer.compose({ ...INPUT, history, scriptRun: waiting, saleTrouble });
+    expect(kept.scriptRun?.moved?.run.status).not.toBe('refused');
   });
 
   it('answers his complaint about a purchase herself once, a human the second time (ADR 0156 § 7, 0158 § 48)', async () => {

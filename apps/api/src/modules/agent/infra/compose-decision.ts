@@ -26,6 +26,7 @@ import {
   warmAnswerOf,
   type OpeningTurn,
 } from '../domain/opening';
+import { paymentBlockOf } from '../domain/payment-block';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
 import { cardShareOf } from '../domain/sale-moment';
@@ -346,6 +347,20 @@ export function decideTurn(
     history: input.history,
   });
   const { heCame, tease, warm } = run;
+  // « Ma carte ne passe pas » again from a fan who never bought closes the step as a no; never when he may not be sold
+  // to (no money, a risk, care): nothing is held against him there.
+  const paymentBlock =
+    care ||
+    trapped ||
+    offer === undefined ||
+    !maySuggestCustom({ risks: brief?.risks ?? [], flags: offer.flags })
+      ? null
+      : paymentBlockOf({
+          intent: brief?.intent,
+          fanText: input.fanText,
+          history: input.history,
+          saleTrouble: input.saleTrouble,
+        });
   const scripts =
     input.scripts === undefined || offer === undefined
       ? undefined
@@ -363,6 +378,7 @@ export function decideTurn(
           gateRecord,
           heCame,
           hisMessagesAt: run.hisMessagesAt,
+          paymentExcuse: paymentBlock === 'excuse',
           mayAct: scriptMayAct({
             care,
             warm,
@@ -433,6 +449,7 @@ export function decideTurn(
       scripts,
       heat,
       saleTrouble: input.saleTrouble,
+      paymentBlock,
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
@@ -541,6 +558,8 @@ export function decideTurn(
       dayAnswered: hisDayAnswered(input.history.map((turn) => ({ ...datedOf(turn), text: turn.text }))),
       reminds: sale.reminds,
       checksOpening: sale.checksOpening,
+      paymentBlocked: sale.paymentBlocked,
+      paymentExcuse: sale.paymentExcuse,
       meeting,
       insulted,
       afterInsult: !insulted && brief?.returnsAfterInsult === true,
