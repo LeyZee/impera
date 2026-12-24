@@ -66,6 +66,7 @@ describe('Équipe › Paie : la décision du valideur sur une vente en attente (
     readonly chatter: string | null;
     readonly net: number;
     readonly status?: 'paid' | 'other';
+    readonly type?: 'ppv' | 'mass_dm';
   }) => ({
     id: newId(SalesLineIdSchema),
     creatorId: team.anna,
@@ -73,7 +74,7 @@ describe('Équipe › Paie : la décision du valideur sur une vente en attente (
     platform: 'reveal',
     platformSaleId: values.id,
     event: 'sale',
-    saleType: 'ppv',
+    saleType: values.type ?? 'ppv',
     status: values.status ?? 'paid',
     occurredAt: new Date(values.at),
     platformModelId: 'model_test_01',
@@ -292,6 +293,33 @@ describe('Équipe › Paie : la décision du valideur sur une vente en attente (
       ['sale_odd', 'status_unknown', null, ['count', 'exclude']],
       ['sale_off', 'off_shift', 'count', ['exclude', 'withdraw']],
     ]);
+  });
+
+  it('leaves a Mass DM to nobody until the validator counts it by its day (ADR 0101 §§ 29, 30)', async () => {
+    const dm = sale({
+      id: 'sale_dm',
+      at: '2025-05-05T09:00:00Z',
+      chatter: 'chatter_theo',
+      net: 4_000,
+      type: 'mass_dm',
+    });
+    await team.test.admin.db.insert(schema.platformSales).values(dm);
+    await team.recalculate(P1);
+    // On shift, linked: neither paid nor held.
+    expect((await salesOf(theo, P1)).map(([id]) => id)).not.toContain('sale_dm');
+    expect((await held(P1)).map(([id]) => id)).not.toContain('sale_dm');
+    const day = await team.call('GET', `/payroll/periods/${P1}/sales-to-give?day=2025-05-05`, team.owner);
+    expect(
+      HeldListSchema.parse(day.json()).sales.map((one) => [one.platformSaleId, one.outcomes]),
+    ).toContainEqual(['sale_dm', ['count']]);
+
+    const counted = await decide({ period: P1, sale: 'sale_dm', outcome: 'count', note: 'Son annonce' });
+    expect(counted.statusCode, counted.body).toBe(201);
+    await team.recalculate(P1);
+    expect((await salesOf(theo, P1)).map(([id]) => id)).toContain('sale_dm');
+    expect((await decide({ period: P1, sale: 'sale_dm', outcome: 'withdraw' })).statusCode).toBe(201);
+    await team.recalculate(P1);
+    expect((await salesOf(theo, P1)).map(([id]) => id)).not.toContain('sale_dm');
   });
 
   it('takes back any decision until a closing counts the sale: a paid sale excluded by mistake is paid again', async () => {

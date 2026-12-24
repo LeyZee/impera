@@ -181,6 +181,8 @@ export function agentScriptViewOf(
   if (ranks.some((rank) => rank.some((step) => step.branches !== rank.length))) return null;
   if (ranks.some((rank) => rank.length > 1) && (!options.texts || !branchesPlayable(ranks))) return null;
   if (!stillOurs(ranks, ours)) return null;
+  // A priced step left without a media on the platform sells nothing: her connector would refuse it at the last moment.
+  if (script.steps.some((step) => step.priceMinor > 0 && step.media.length === 0)) return null;
   const media = script.steps.flatMap((step) => [...step.media, ...step.previewMedia]);
   const { language, family } = versionOf(ours);
   return {
