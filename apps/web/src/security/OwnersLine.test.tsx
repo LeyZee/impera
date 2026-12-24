@@ -7,7 +7,7 @@ vi.mock('@/settings/services/api', () => ({
   confirmIdentity: (password: string, code: string) => confirmIdentity(password, code),
 }));
 
-import { OwnersPanel } from './OwnersPanel';
+import { OwnersLine } from './OwnersLine';
 import { effectiveText, remainingText } from './owners';
 
 /** Invented accounts. */
@@ -74,7 +74,7 @@ describe('Propriétaires in Sécurité (ADR 0096)', () => {
       'GET /settings/security/owners': () => [200, alone],
       'POST /settings/security/owners': () => [200, two],
     });
-    render(<OwnersPanel />);
+    render(<OwnersLine />);
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un second propriétaire' }));
     const members = screen.getByRole('list', { name: 'Membres de l’équipe' });
     expect(
@@ -110,7 +110,7 @@ describe('Propriétaires in Sécurité (ADR 0096)', () => {
       confirmed = true;
       return Promise.resolve('ok');
     });
-    render(<OwnersPanel />);
+    render(<OwnersLine />);
     fireEvent.click(await screen.findByRole('button', { name: 'Demander le retrait de Marc' }));
     const confirm = screen.getByRole('group', { name: 'Confirmer la demande de retrait' });
     expect(confirm.textContent).toContain('dans 72 h');
@@ -140,7 +140,7 @@ describe('Propriétaires in Sécurité (ADR 0096)', () => {
       'GET /settings/security/owners': () => [200, { ...two, removal: removalOf('u-lina', 'u-marc') }],
       'DELETE /settings/security/owners/removal': () => [200, two],
     });
-    render(<OwnersPanel />);
+    render(<OwnersLine />);
     const waiting = await screen.findByRole('group', { name: 'Retrait en attente' });
     expect(waiting.textContent).toContain('Marc a demandé ton retrait');
     fireEvent.click(within(waiting).getByRole('button', { name: 'Annuler le retrait' }));
@@ -157,7 +157,7 @@ describe('Propriétaires in Sécurité (ADR 0096)', () => {
         apiError('owner_conflict', 'Il y a déjà 2 propriétaires : il n’y en a jamais plus'),
       ],
     });
-    render(<OwnersPanel />);
+    render(<OwnersLine />);
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un second propriétaire' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rendre Marc propriétaire' }));
     const confirm = screen.getByRole('group', { name: 'Confirmer le second propriétaire' });

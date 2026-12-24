@@ -10,7 +10,7 @@ import {
   useSessionReminder,
 } from './api';
 
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 /** « 18 h » or « 18 h 30 »: a minute of the day as the card says it. */
 export function clockText(minute: number): string {
@@ -33,7 +33,7 @@ export function parseClock(input: string): number | null {
  * Pilotage: the hour of the agency's day when every owner is told to reconnect the bot on Reveal. 18 h by default,
  * never off: the token dies 24 h after the login.
  */
-export function SessionReminder({ index }: { index: number }): JSX.Element {
+export function SessionReminder(): JSX.Element {
   const reminder = useSessionReminder();
   const queryClient = useQueryClient();
   const id = useId();
@@ -60,114 +60,118 @@ export function SessionReminder({ index }: { index: number }): JSX.Element {
   };
 
   return (
-    <li
-      className="nv-plate al-line al-system nv-enter"
-      style={{ '--nv-i': index + 1 }}
-      aria-labelledby={`${id}-title`}
+    <SettingLine
+      name="Reconnecter Reveal"
+      value={
+        reminder.data === undefined
+          ? undefined
+          : minute === null
+            ? ''
+            : `Chaque jour à ${clockText(minute)}, heure de l’agence`
+      }
+
+      hint="Le jeton de Lyah dure 24 h : chaque propriétaire est prévenu à cette heure."
+      failed={reminder.isError}
+      onRetry={() => {
+        void reminder.refetch();
+      }}
+      below={
+        editing || error !== null ? (
+          <>
+            {editing ? (
+              <form
+                className="al-delay"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setTouched(true);
+                  if (parsed !== null) void save({ minute: parsed });
+                }}
+              >
+                <p className="al-line__does">
+                  Encore une heure après si rien n’a bougé, et 2 h avant la fin d’un jeton.
+                </p>
+                <div className="nv-field" data-invalid={touched && parsed === null ? 'true' : undefined}>
+                  <label className="nv-field__label" htmlFor={`${id}-clock`}>
+                    Heure du rappel
+                  </label>
+                  <div className="al-delay__row">
+                    <input
+                      id={`${id}-clock`}
+                      className="nv-field__control nv-glass nv-num al-delay__input"
+                      inputMode="text"
+                      autoComplete="off"
+                      data-autofocus
+                      value={input}
+                      aria-invalid={touched && parsed === null}
+                      aria-describedby={`${id}-hint`}
+                      onChange={(event) => {
+                        setInput(event.target.value);
+                      }}
+                    />
+                  </div>
+                  <p id={`${id}-hint`} className={touched && parsed === null ? 'ps-error' : 'ps-muted'}>
+                    {touched && parsed === null
+                      ? 'Une heure de la journée, par exemple 18 h ou 18 h 30.'
+                      : 'Avant le pic du soir : le jeton tient jusqu’à la même heure le lendemain. Pendant tes heures calmes, le rappel attend le matin.'}
+                  </p>
+                </div>
+                <div className="al-line__actions">
+                  <button
+                    type="submit"
+                    className="nv-btn nv-btn--neon nv-btn--sm"
+                    disabled={busy}
+                    aria-busy={busy}
+                  >
+                    {busy ? 'Enregistrement…' : 'Enregistrer'}
+                  </button>
+                  {minute === SESSION_REMINDER_MINUTE_DEFAULT ? null : (
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm"
+                      disabled={busy}
+                      onClick={() => void save({ minute: SESSION_REMINDER_MINUTE_DEFAULT })}
+                    >
+                      Revenir à 18 h
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--plain nv-btn--sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setEditing(false);
+                    }}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            {error === null ? null : (
+              <p className="ps-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        ) : null
+      }
     >
-      <div className="al-line__top">
-        <div className="al-line__text">
-          <p id={`${id}-title`} className="al-line__name">
-            Reconnexion Reveal
-          </p>
-          {minute === null ? null : (
-            <p className="al-line__meta">{`Chaque jour à ${clockText(minute)}, heure de l’agence`}</p>
-          )}
-        </div>
-        {reminder.data === undefined || editing ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setInput(minute === null ? '' : clockText(minute));
-              setTouched(false);
-              setError(null);
-              setEditing(true);
-            }}
-          >
-            Changer
-          </button>
-        )}
-      </div>
-      <p className="al-line__does">
-        Le jeton Reveal de Lyah ne dure que 24 h. À cette heure, chaque propriétaire est prévenu de
-        reconnecter son compte, encore une heure après si rien n’a bougé, et 2 h avant la fin d’un jeton.
-      </p>
-      {reminder.data === undefined && reminder.isError ? (
-        <Failure
-          inline
-          onRetry={() => {
-            void reminder.refetch();
-          }}
-        />
-      ) : null}
-      {editing ? (
-        <form
-          className="al-delay"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            setTouched(true);
-            if (parsed !== null) void save({ minute: parsed });
+      {reminder.data === undefined || editing ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label={'Reconnecter Reveal : changer'}
+          onClick={() => {
+            setInput(minute === null ? '' : clockText(minute));
+            setTouched(false);
+            setError(null);
+            setEditing(true);
           }}
         >
-          <div className="nv-field" data-invalid={touched && parsed === null ? 'true' : undefined}>
-            <label className="nv-field__label" htmlFor={`${id}-clock`}>
-              Heure du rappel
-            </label>
-            <div className="al-delay__row">
-              <input
-                id={`${id}-clock`}
-                className="nv-field__control nv-glass nv-num al-delay__input"
-                inputMode="text"
-                autoComplete="off"
-                data-autofocus
-                value={input}
-                aria-invalid={touched && parsed === null}
-                aria-describedby={`${id}-hint`}
-                onChange={(event) => {
-                  setInput(event.target.value);
-                }}
-              />
-            </div>
-            <p id={`${id}-hint`} className={touched && parsed === null ? 'ps-error' : 'ps-muted'}>
-              {touched && parsed === null
-                ? 'Une heure de la journée, par exemple 18 h ou 18 h 30.'
-                : 'Avant le pic du soir : le jeton tient jusqu’à la même heure le lendemain. Pendant tes heures calmes, le rappel attend le matin.'}
-            </p>
-          </div>
-          <div className="al-line__actions">
-            <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={busy} aria-busy={busy}>
-              {busy ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-            {minute === SESSION_REMINDER_MINUTE_DEFAULT ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                disabled={busy}
-                onClick={() => void save({ minute: SESSION_REMINDER_MINUTE_DEFAULT })}
-              >
-                Revenir à 18 h
-              </button>
-            )}
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm"
-              disabled={busy}
-              onClick={() => {
-                setEditing(false);
-              }}
-            >
-              Annuler
-            </button>
-          </div>
-        </form>
-      ) : null}
-      {error === null ? null : (
-        <p className="ps-error" role="alert">
-          {error}
-        </p>
+          {'Changer'}
+        </button>
       )}
-    </li>
+    </SettingLine>
   );
 }
