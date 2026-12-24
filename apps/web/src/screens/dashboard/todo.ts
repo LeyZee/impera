@@ -9,6 +9,7 @@ import {
   type MemberDeparture,
   type OnDuty,
   type PreparedScriptView,
+  type ReleaseId,
   type SalesFeedStatus,
   type ShiftReport,
 } from '@impera/contracts';
@@ -47,7 +48,8 @@ export type TodoTarget =
   | '/reglages/ventes'
   | '/reglages/regles-de-paie'
   | '/aide/reveal'
-  | '/creatrices';
+  | '/creatrices'
+  | '/sorties/$releaseId';
 
 export interface TodoItem {
   readonly key: string;
@@ -65,6 +67,8 @@ export interface TodoItem {
   readonly creatorId?: CreatorId;
   /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
   readonly sheet?: CreatorSheet;
+  /** With `/sorties/$releaseId`: which one. */
+  readonly releaseId?: ReleaseId;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -505,6 +509,7 @@ export function todoItems(
   salesFeeds: readonly TodoItem[] = [],
   copies: readonly TodoItem[] = [],
   cams: readonly TodoItem[] = [],
+  releases: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     ...salesFeeds,
@@ -512,6 +517,8 @@ export function todoItems(
     ...late,
     // A fan who has paid and waits for his hour: before the agency's own accounts.
     ...cams,
+    // What goes out under her name has an hour, and may have to be stopped before it.
+    ...releases,
     ...money,
     // A script that waits in Impera sells nothing at Reveal: after the money, before the paperwork.
     ...copies,
