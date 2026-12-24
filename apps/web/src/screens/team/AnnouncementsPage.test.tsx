@@ -105,7 +105,7 @@ describe('Équipe › Annonces (EQ-12)', () => {
       },
     });
     show();
-    fireEvent.click(await screen.findByRole('radio', { name: 'Nora' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Chez Nora' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Annonce' }), {
       target: { value: '  Nouveau script inventé  ' },
     });

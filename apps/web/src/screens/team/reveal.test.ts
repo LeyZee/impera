@@ -23,7 +23,7 @@ import {
   removedLine,
   sectionsOf,
   tickedCount,
-  toConfirmLine,
+  removedToConfirmLine,
 } from './reveal';
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -323,10 +323,12 @@ describe('an account removed from the platform', () => {
 
   it('is counted beside the newcomers, so the count says every row to confirm (recette L02-27)', () => {
     const removed = row({}, { removedAt: '2026-11-05T12:00:00.000Z' });
-    expect(toConfirmLine(3, [row(), row(), row(), removed], 'Reveal')).toBe(
-      '3 nouveaux chatteurs sur Reveal · 1 retiré de Reveal',
+    expect(removedToConfirmLine(3, [row(), row(), row(), removed], 'Reveal')).toBe(
+      'Et 1 retiré de Reveal, à relier ou à écarter.',
     );
-    expect(toConfirmLine(0, [removed, removed], 'Reveal')).toBe('2 retirés de Reveal');
-    expect(toConfirmLine(0, [], 'Reveal')).toBeNull();
+    expect(removedToConfirmLine(0, [removed, removed], 'Reveal')).toBe(
+      'Retirés de Reveal : à relier ou à écarter.',
+    );
+    expect(removedToConfirmLine(3, [row(), row(), row()], 'Reveal')).toBeNull();
   });
 });

@@ -37,7 +37,8 @@ const WORDS: Readonly<Record<Exclude<Language, 'arabic'>, readonly string[]>> = 
     'beaucoup aujourd demain soir quand parce qu au aux un une que de la le en il me te se qui on y ' +
     'faut plus rien tout vais va vas sais dis dit ici sont ont avez etes peut veut chez apres avant ' +
     'deja vraiment envie ou lui leur sa son ses nos vos ces cet pourquoi alors donc tellement ' +
-    'deux trois quatre cinq six sept huit neuf dix compte reste faut si a'
+    'deux trois quatre cinq six sept huit neuf dix compte reste faut si a par ah ne voila revoila etais etait allais ' +
+    'avais avait ete'
   ).split(' '),
   english: (
     'i you he she we they the and is are was not but with for this that my your me yes yeah what how ' +
@@ -127,14 +128,39 @@ export function isMostlyLatin(text: string): boolean {
   return latinCount(text) * 2 >= letterCount(text);
 }
 
-/** His words, lower case, accents off, apostrophes joined (« j'ai » reads « jai »), raw script kept. */
+/** A French elision before a word: `l'` and `d'` stay out, Italian writes them too. */
+const ELISION = /^(qu|[jtmscn])['’`]\p{L}/u;
+const ELIDED: Readonly<Record<string, string>> = {
+  qu: 'que',
+  j: 'je',
+  t: 'te',
+  m: 'me',
+  s: 'se',
+  c: 'ce',
+  n: 'ne',
+};
+
+/**
+ * One word with an apostrophe: joined when a language writes it so (« j'ai » reads « jai », « t'es » « tes »),
+ * otherwise a French elision reads as its little word (« j'allais » reads « je », « t'oublier » « te »). Joined, the
+ * commonest French words vanished into unknown ones, and a plain French answer read as `'unknown'` (évals du 23/12);
+ * one word stays one word, so no message grows longer for it.
+ */
+function apostropheWord(word: string): string {
+  const joined = word.replace(/['’`]/gu, '');
+  if (LANGUAGES_OF.has(joined)) return joined;
+  const elided = ELISION.exec(word)?.[1];
+  return elided === undefined ? joined : (ELIDED[elided] ?? joined);
+}
+
+/** His words, lower case, accents off, apostrophes read by `apostropheWord`, raw script kept. */
 function wordsOf(text: string): string[] {
   return text
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{Mn}/gu, '')
-    .replace(/['’`]/gu, '')
-    .split(/[^\p{L}]+/u)
+    .split(/[^\p{L}'’`]+/u)
+    .map((word) => apostropheWord(word.replace(/^['’`]+|['’`]+$/gu, '')))
     .filter((word) => word !== '');
 }
 

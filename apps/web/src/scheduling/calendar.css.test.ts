@@ -34,20 +34,19 @@ describe('Équipe › Planning (recette visuelle 16/11)', () => {
     expect(grid).not.toMatch(/\[data-carried='true'\]::after/u);
   });
 
-  it('lists a phone’s day without the empty box of a créneau gone by, nor a « suite » (GES-05)', () => {
+  it('lists a phone’s day without a « suite » (GES-05)', () => {
     const phone =
       /@media \(max-width: 820px\) \{\s*\/\*[^]*?\*\/\s*([^{]*)\{\s*display: none;/u.exec(grid)?.[1] ?? '';
-    expect(phone).toContain('.sc-slot:has(> .sc-slot__gone)');
     expect(phone).toContain(".sc-slot > .sc-chip[data-carried='true']");
   });
 
-  it('breaks a member’s name on two lines rather than cut it, and gives the handles 160 px (GES-22)', () => {
+  it('breaks a member’s name on two lines rather than cut it, and gives the handles their width (GES-22)', () => {
     const name = rule('.sc-chip__name');
     expect(name).toContain('-webkit-line-clamp: 2');
     expect(name).not.toMatch(/ellipsis|nowrap/u);
     expect(rule('.sc-chip__who')).not.toMatch(/ellipsis|nowrap/u);
     expect(grid).toMatch(
-      /@media \(min-width: 1280px\) \{\s*\.sc-grid \{\s*grid-template-columns: calc\(160px \+/u,
+      /@media \(min-width: 1280px\) \{\s*\.sc-grid \{\s*grid-template-columns: calc\(192px \+/u,
     );
   });
 
