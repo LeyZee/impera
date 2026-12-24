@@ -1,6 +1,6 @@
 {
-  "id": "57e62172-e656-46e3-aa6f-24fcbbf3decf",
-  "prevId": "07146a24-98d9-4c66-b561-5c82df2b3098",
+  "id": "7a3e2a58-47c1-4f44-a5d8-0decef71dbe1",
+  "prevId": "c276911f-423f-4c73-a08e-32677351ba22",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -32150,6 +32150,18 @@
         },
         "profile_bio_read_at": {
           "name": "profile_bio_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arrival_seen": {
+          "name": "arrival_seen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arrival_seen_at": {
+          "name": "arrival_seen_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

@@ -44,6 +44,8 @@ const POLLABLE: readonly SessionState[] = ['valid', 'warning'];
 export const PROFILE_BIO_EVERY_MINUTES = 15;
 /** What is kept of a bio: a profile text, never a page (the agent reads less still). */
 const PROFILE_BIO_KEPT_MAX = 4_000;
+/** How many of her openers are kept: a bound on what is stored, well above what the platform offers. */
+const OPENERS_KEPT_MAX = 20;
 
 /**
  * Her bio, read again when the last read is older than `PROFILE_BIO_EVERY_MINUTES` (ADR 0154 § 1-2). Read only. A read
@@ -61,10 +63,16 @@ async function refreshProfileBio(
   if (last !== null && now.getTime() - last.getTime() < PROFILE_BIO_EVERY_MINUTES * 60_000) return;
   try {
     const profile = await connector.getCreatorProfile();
-    await deps.accounts.recordProfileBio(
+    const kept = (text: string): string => text.slice(0, PROFILE_BIO_KEPT_MAX);
+    const arrival = profile.arrival && {
+      ...profile.arrival,
+      welcome: kept(profile.arrival.welcome),
+      openers: profile.arrival.openers.slice(0, OPENERS_KEPT_MAX).map(kept),
+    };
+    await deps.accounts.recordProfile(
       account.creatorId,
       account.id,
-      profile.bio.trim().slice(0, PROFILE_BIO_KEPT_MAX),
+      { bio: kept(profile.bio.trim()), ...(arrival === undefined ? {} : { arrival }) },
       now,
     );
   } catch (error) {
