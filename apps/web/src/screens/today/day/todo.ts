@@ -6,7 +6,7 @@ import { camTitleOf, ownTimed, type DayPlan } from '@/screens/agenda/model';
 import { dueOf, type ToShoot } from '@/screens/content/model';
 
 /*
- * « À faire » on her Aujourd'hui (maquette validée par Charles le 22/12): one list for all that waits on her today,
+ * « Pour toi » on her Aujourd'hui (maquettes validées par Charles les 22 et 23/12): one list for all that waits on her today,
  * wherever it lives. What is late first, then what has an hour, what she owes, her tasks, the agency's proposals. Pure.
  */
 
@@ -25,10 +25,7 @@ export interface TodoLine {
   readonly task: CreatorTask | null;
 }
 
-/** Lines shown at most: the rest is counted, her week lists it. */
-export const TODO_SHOWN = 5;
-
-export function goOf(item: ToShoot): TodoGo {
+function goOf(item: ToShoot): TodoGo {
   if (item.kind === 'script') return { to: 'script', drop: item.drop.id };
   const { request } = item;
   // A script asked with its structure is begun from Contenu, card by card.

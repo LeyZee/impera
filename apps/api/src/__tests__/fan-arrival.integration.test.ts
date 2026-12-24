@@ -241,6 +241,23 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
     });
   });
 
+  it('says what the platform itself sends, once read there, the account read last', async () => {
+    expect((await read()).slots.map((one) => one.seen)).toEqual([null, null, null, null, null]);
+    const at = noon(1);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({
+        arrivalSeen: { welcome: 'Bienvenue toi', welcomeDelaySeconds: 90, openers: ['Coucou', ''] },
+        arrivalSeenAt: at,
+      })
+      .where(eq(schema.platformAccounts.id, account));
+    const { slots } = await read();
+    const seen = (slot: string) => slots.find((one) => one.slot === slot)?.seen;
+    expect(seen('openers')).toEqual({ texts: ['Coucou'], delaySeconds: null, at: at.toISOString() });
+    expect(seen('welcome_1')).toEqual({ texts: ['Bienvenue toi'], delaySeconds: 90, at: at.toISOString() });
+    expect(seen('welcome_2')).toBeNull();
+  });
+
   it('keeps each version of a text, says what waits to be pasted, and opens a trial on a change', async () => {
     const first = text({ media: 'video', mediaSeconds: 12 });
     expect((await call('POST', 'owner', first)).statusCode).toBe(201);
@@ -268,7 +285,8 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
       changed: 'welcome_2',
       mediaBefore: ['video'],
       mediaAfter: ['video', 'voice'],
-      before: { from: addDays(today, -14), to: addDays(today, -1) },
+      // Up to the last complete day, as the rate: the fans of the last two days still have time to write.
+      before: { from: addDays(today, -14), to: addDays(today, -3) },
       after: null,
       lastDay: addDays(today, 14),
       answerOn: addDays(today, 17),

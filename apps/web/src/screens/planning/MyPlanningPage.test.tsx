@@ -137,6 +137,8 @@ interface Data {
   night: boolean;
   /** A second shift over the hours of Thursday's. */
   beside: boolean;
+  /** Two short shifts one right after the other, inside the same half-hour. */
+  chained: boolean;
   /** Two shifts the week before, on Tuesday 20 and Wednesday 21. */
   lastWeek: boolean;
   /** The report reads that fail before one answers. */
@@ -238,6 +240,7 @@ function serve(
     earlier: data.earlier ?? false,
     night: data.night ?? false,
     beside: data.beside ?? false,
+    chained: data.chained ?? false,
     lastWeek: data.lastWeek ?? false,
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
@@ -283,6 +286,12 @@ function serve(
                   shift(102, '2026-10-29T16:00:00Z', '2026-10-29T22:00:00Z'),
                   ...(state.night ? [shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z')] : []),
                   ...(state.beside ? [shift(109, '2026-10-29T18:00:00Z', '2026-10-29T23:00:00Z')] : []),
+                  ...(state.chained
+                    ? [
+                        shift(110, '2026-10-30T18:10:00Z', '2026-10-30T18:39:00Z'),
+                        shift(111, '2026-10-30T18:40:00Z', '2026-10-30T22:00:00Z'),
+                      ]
+                    : []),
                   ...(state.offered
                     ? [shift(201, '2026-10-30T16:00:00Z', '2026-10-30T22:00:00Z', BASILE)]
                     : []),
@@ -430,6 +439,17 @@ describe('the chatter’s Planning', () => {
     ).toBeGreaterThan(0);
     const today = screen.getByRole('region', { name: 'Aujourd’hui' });
     expect(within(today).getByRole('listitem').dataset['beside']).toBeUndefined();
+  });
+
+  it('marks two shifts that follow each other inside the same half-hour, which share the column too', async () => {
+    serve({ chained: true });
+    renderPage();
+    const friday = await screen.findByRole('region', { name: 'Vendredi 30 octobre' });
+    expect(
+      within(friday)
+        .getAllByRole('listitem')
+        .map((one) => one.dataset['beside']),
+    ).toEqual(['true', 'true']);
   });
 
   it('puts his shifts in his phone from here, not from a tab of Moi (ADR 0134, lot 1)', async () => {

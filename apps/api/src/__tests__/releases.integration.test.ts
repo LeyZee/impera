@@ -321,6 +321,23 @@ describe('her releases (ADR 0205)', () => {
     expect(ReleaseSchema.parse(told.json()).context).toBe('Autre contexte.');
   });
 
+  it('she reads what goes out soonest first, by the hours its parts moved to', async () => {
+    const early = await prepared('au plus tôt', { creatorId: ines });
+    const late = await prepared('un autre jour', { creatorId: ines, day: '2099-01-01' });
+    const day = 24 * 3_600_000;
+    for (const part of late.parts)
+      expect(
+        (
+          await call('PATCH', urlOf(late, `/parts/${part.kind}`), 'owner', {
+            at: new Date(Date.parse(part.at) + day).toISOString(),
+          })
+        ).statusCode,
+      ).toBe(200);
+    const order = [early.id, late.id];
+    expect((await hers('ines')).map((one) => one.id)).toEqual(order);
+    expect((await list('elsewhere')).map((one) => one.id)).toEqual(order);
+  });
+
   it('what a stranger sees stays soft, and a drop she took back goes nowhere', async () => {
     const forFans = await prepared('osée', {}, 'explicit');
     expect((await approve(forFans, ['story', 'post'])).body).toContain('plus que suggestif');

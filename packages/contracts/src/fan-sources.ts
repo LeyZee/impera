@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { PlatformSchema } from './enums';
 import { FanBoostIdSchema } from './ids';
+import { LinkPlacementSchema } from './link-stats';
 import { TrackingLinkPlacementSchema } from './sales-feed';
 import { RedirectLinkIdSchema } from './telegram-channel';
 
@@ -38,15 +39,61 @@ export const FanSourceSchema = z.strictObject({
   netPerHourMinor: cents.nullable(),
   /** Since its links were made, never over the span (ADR 0206 § 3). */
   life: z.strictObject({ fans: count, netMinor: cents.nullable(), netPerFanMinor: cents.nullable() }),
-  /** The days with activity of the span, in order; a day that is absent was quiet. */
-  days: z.array(z.strictObject({ day: z.iso.date(), fans: count, clicks: count })),
-  /**
-   * The step before the tracking links (ADR 0206 § 7): the clicks of the redirect links that lead to them, robots left
-   * out, beside the platform's own over the same days, from `from`. Null unless every link of the source has one, read.
-   */
-  redirect: z.strictObject({ from: z.iso.date(), clicks: count, platformClicks: count }).nullable(),
+  /** The clicks of its redirect links by hour of the day, midnight first; null while none was read. */
+  clicksByHour: z.array(count).length(24).nullable(),
 });
 export type FanSource = z.infer<typeof FanSourceSchema>;
+
+/**
+ * One lane of the way from a post to the money (ADR 0206 § 8): the places its visitors come from, and where it ends.
+ * `platform`: her tracking links, with their fans and their money. `telegram`: the channel, past which the network is
+ * lost. `several` and `unknown`: the trace is lost before the platform.
+ */
+export const FAN_LANE_ENDS = ['platform', 'telegram', 'several', 'unknown'] as const;
+export const FanLaneSchema = z.strictObject({
+  end: z.enum(FAN_LANE_ENDS),
+  /** Where her links that open it are placed, once each; empty when none leads there. */
+  places: z.array(LinkPlacementSchema),
+  /** The source of its tracking links; null for a lane that ends elsewhere. */
+  source: TrackingLinkPlacementSchema.nullable(),
+  /** The first day of the span its redirect links were all read; null while one is not. */
+  readFrom: z.iso.date().nullable(),
+  /** From `readFrom`, robots left out: who arrived, and who went on. Null with it. */
+  visits: count.nullable(),
+  clicks: count.nullable(),
+  /** The platform's own count, over the span; null for a lane that ends elsewhere. */
+  arrived: count.nullable(),
+  /** `arrived` from `readFrom`, to set beside `clicks`: the same days on both sides. */
+  arrivedSinceRead: count.nullable(),
+  fans: count.nullable(),
+  /** `fans` from `readFrom`. */
+  fansSinceRead: count.nullable(),
+  netMinor: cents.nullable(),
+  netPerFanMinor: cents.nullable(),
+});
+export type FanLane = z.infer<typeof FanLaneSchema>;
+
+/** One day of the span, a quiet one included. */
+export const FanDaySchema = z.strictObject({
+  day: z.iso.date(),
+  /** Every new subscriber; null when the platform did not give that day. */
+  fans: count.nullable(),
+  sources: z.array(
+    z.strictObject({ source: TrackingLinkPlacementSchema, fans: count, netMinor: cents.nullable() }),
+  ),
+  visits: z.array(z.strictObject({ place: LinkPlacementSchema, visits: count })),
+});
+export type FanDay = z.infer<typeof FanDaySchema>;
+
+/** In percent, on the whole days of the span against as many before them; null where the days before were not read. */
+const change = z.number().int().nullable();
+export const FanChangesSchema = z.strictObject({
+  visits: change,
+  arrived: change,
+  fans: change,
+  net: change,
+});
+export type FanChanges = z.infer<typeof FanChangesSchema>;
 
 /**
  * Whether a source can be named the best (ADR 0206 § 2), and if not, the first thing missing:
@@ -131,10 +178,11 @@ export const FanSourceRedirectSchema = z.strictObject({
   id: RedirectLinkIdSchema,
   name: z.string(),
   enabled: z.boolean(),
+  placement: LinkPlacementSchema.nullable(),
   /** Null until the service was read. */
   leadsTo: RedirectTrailEndSchema.nullable(),
-  /** Its clicks over the span, robots left out, from the first day read; null while its hours are not read. */
-  read: z.strictObject({ from: z.iso.date(), clicks: count }).nullable(),
+  /** Over the span, robots left out, from the first day read; null while its hours are not read. */
+  read: z.strictObject({ from: z.iso.date(), visits: count, clicks: count }).nullable(),
 });
 export type FanSourceRedirect = z.infer<typeof FanSourceRedirectSchema>;
 
@@ -147,6 +195,11 @@ export const FanSourcesReadSchema = z.strictObject({
   answer: FanSourceAnswerSchema,
   /** The placed sources, most fans first. */
   sources: z.array(FanSourceSchema),
+  /** The whole way, by lane: those that end at the platform first, most fans first, then the most visits. */
+  lanes: z.array(FanLaneSchema),
+  /** Every day of the span, in order. */
+  days: z.array(FanDaySchema),
+  changes: FanChangesSchema,
   /** Every new subscriber of the span; null when the platform's days were not read. */
   totalFans: count.nullable(),
   /** `totalFans` less the placed sources, never below zero: no amount, the platform gives none (ADR 0206 § 4). */

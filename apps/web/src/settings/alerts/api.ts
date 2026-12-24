@@ -7,6 +7,7 @@ import {
   NotTakenDelaySchema,
   AgentResumeDelaySchema,
   VatSampleSchema,
+  ChatterWorkSampleSchema,
   SessionReminderSchema,
   SystemAlertSettingSchema,
   type AlertErrorCode,
@@ -20,6 +21,7 @@ import {
   type NotTakenDelay,
   type AgentResumeDelay,
   type VatSample,
+  type ChatterWorkSample,
   type SessionReminder,
   type SetSystemAlertBody,
   type SystemAlertCode,
@@ -208,6 +210,27 @@ export function useVatSample(enabled = true): UseQueryResult<VatSample> {
 /** Writes the sample, or `null` to say nothing; the same body sent again answers what is stored. */
 export const saveVatSample = (body: VatSample): Promise<VatSample> =>
   call('/v1/scheduling/vat-sample', (answer) => VatSampleSchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });
+
+/** Where « choisis un minimum » leads, at the bottom of the page. */
+export const CHATTER_WORK_ANCHOR = 'comparer-le-travail';
+
+export const CHATTER_WORK_SAMPLE_QUERY_KEY = ['scheduling', 'chatter-work-sample'] as const;
+
+/** The owner's minimum to compare a chatter's figures with his period before (ADR 0092, avenant du 24/12/2026). */
+export function useChatterWorkSample(enabled = true): UseQueryResult<ChatterWorkSample> {
+  return useQuery({
+    queryKey: CHATTER_WORK_SAMPLE_QUERY_KEY,
+    queryFn: () =>
+      call('/v1/scheduling/chatter-work-sample', (body) => ChatterWorkSampleSchema.safeParse(body)),
+    enabled,
+  });
+}
+
+export const saveChatterWorkSample = (body: ChatterWorkSample): Promise<ChatterWorkSample> =>
+  call('/v1/scheduling/chatter-work-sample', (answer) => ChatterWorkSampleSchema.safeParse(answer), {
     method: 'PUT',
     ...json(body),
   });
