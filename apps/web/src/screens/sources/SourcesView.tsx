@@ -1,8 +1,10 @@
 import {
   FAN_SOURCE_SPANS,
+  type CreatorId,
   type FanChanges,
   type FanSourceSpan,
   type FanSourcesRead,
+  type LinkPlacement,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
 import { useMemo, useState, type JSX, type ReactNode } from 'react';
@@ -12,7 +14,15 @@ import { Glyph } from './Glyph';
 import { SourceView } from './SourceView';
 import { VisibilityCard } from './VisibilityCard';
 import { useFanSources } from './api';
-import { FindingDialog, HoursDialog, MinimumDialog, PlaceDialog, TableDialog, TrustDialog } from './dialogs';
+import {
+  DoorDialog,
+  FindingDialog,
+  HoursDialog,
+  MinimumDialog,
+  PlaceDialog,
+  TableDialog,
+  TrustDialog,
+} from './dialogs';
 import {
   agreementOf,
   findingsOf,
@@ -53,6 +63,7 @@ const spanOf = (id: string): FanSourceSpan => FAN_SOURCE_SPANS.find((days) => St
 
 type Window =
   | { readonly kind: 'hours' | 'minimum' | 'place' | 'trust' | 'table' }
+  | { readonly kind: 'door'; readonly place: LinkPlacement }
   | { readonly kind: 'finding'; readonly finding: Exclude<Finding, { kind: 'unplaced' }> };
 
 /** « +8 % »: green when it rises; a fall is a fact, in ink, never an alarm. */
@@ -155,7 +166,7 @@ export function SourcesView({
   onSource,
   now = new Date(),
 }: {
-  creatorId: string;
+  creatorId: CreatorId;
   creatorName: string;
   /** The source opened, kept in the address. */
   source: TrackingLinkPlacement | null;
@@ -201,6 +212,8 @@ export function SourcesView({
   const windows =
     open === null ? null : open.kind === 'finding' ? (
       <FindingDialog creatorId={creatorId} finding={open.finding} read={read} onClose={close} />
+    ) : open.kind === 'door' ? (
+      <DoorDialog creatorId={creatorId} read={read} place={open.place} onClose={close} />
     ) : open.kind === 'hours' ? (
       <HoursDialog creatorId={creatorId} read={read} onClose={close} />
     ) : open.kind === 'minimum' ? (
@@ -221,11 +234,15 @@ export function SourcesView({
     return (
       <>
         <SourceView
+          creatorId={creatorId}
           read={read}
           source={source}
           period={period}
           onHours={() => {
             setOpen({ kind: 'hours' });
+          }}
+          onDoor={(place) => {
+            setOpen({ kind: 'door', place });
           }}
           onBack={() => {
             onSource(null);
