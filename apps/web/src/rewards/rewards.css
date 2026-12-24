@@ -871,6 +871,10 @@
     transform: scale(1.12) rotate(-3deg);
   }
 }
+.rw-quest .nv-panel__head {
+  align-items: center;
+  justify-content: space-between;
+}
 .rw-quest__go {
   flex: none;
   display: inline-flex;
@@ -1131,7 +1135,26 @@
   opacity: 0.7;
 }
 
-/* The goals within reach. */
+/* The nearest trophy: how far it is, in large. */
+.rw-quest__first {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-5);
+  min-width: 0;
+}
+.rw-quest__first p {
+  margin: 0;
+}
+.rw-quest__first-name {
+  font-size: var(--nv-text-title-3);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.rw-quest__first-left {
+  color: var(--nv-ink-muted);
+}
+
+/* The goals after it. */
 .rw-quest__goals {
   display: grid;
   gap: var(--nv-space-2);

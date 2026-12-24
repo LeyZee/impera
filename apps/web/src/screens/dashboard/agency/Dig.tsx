@@ -64,17 +64,24 @@ export function DigTiles({
   items,
   opened,
   onOpen,
+  columns = 4,
+  door = null,
 }: {
   items: readonly DigItem[];
   opened: string | null;
   onOpen: (key: string | null) => void;
+  /** On a computer. */
+  columns?: 3 | 4;
+  /** A first tile that leads to a page of its own, drawn like the others. */
+  door?: ReactNode;
 }): JSX.Element | null {
   const speaking = items.filter((item) => item.answer !== null);
-  if (speaking.length === 0) return null;
+  if (speaking.length === 0 && door === null) return null;
   const open = speaking.find((item) => item.key === opened);
   return (
     <>
-      <div className="cnl-tiles">
+      <div className="cnl-tiles" data-columns={columns}>
+        {door}
         {speaking.map((item) => (
           <button
             key={item.key}

@@ -39,6 +39,7 @@ export function SettingCard({
  */
 export function SettingLine({
   name,
+  anchor,
   value,
   tone = 'quiet',
   hint,
@@ -48,6 +49,8 @@ export function SettingLine({
   children,
 }: {
   name: string;
+  /** Where a link elsewhere leads. */
+  anchor?: string | undefined;
   /** What it is worth now; `undefined` while it loads. */
   value: ReactNode | undefined;
   tone?: StateTone;
@@ -61,7 +64,7 @@ export function SettingLine({
 }): JSX.Element {
   const id = useId();
   return (
-    <li className="set-line" aria-labelledby={id}>
+    <li id={anchor} className="set-line" aria-labelledby={id}>
       <div className="set-line__words">
         <p id={id} className="set-line__name">
           {name}

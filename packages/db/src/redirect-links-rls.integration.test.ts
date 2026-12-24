@@ -185,7 +185,7 @@ describe('her redirect links (INS-03): the server writes, she reads her own plac
         ),
       );
     expect(await insert({ url: 'http://liens.example/x' })).toMatch(/redirect_links_url_check/u);
-    expect(await insert({ placement: 'bio' })).toMatch(/redirect_links_placement_check/u);
+    expect(await insert({ placement: 'nowhere' })).toMatch(/redirect_links_placement_check/u);
     expect(await insert({ name: `Lien ${noraDaily.slice(-8)}` })).toMatch(
       /redirect_links_creator_name_unique/u,
     );

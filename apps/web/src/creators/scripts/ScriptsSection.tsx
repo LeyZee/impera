@@ -34,27 +34,21 @@ export function ScriptsSection({
   creatorId: CreatorId;
   creatorName: string;
   timezone: string;
-}): JSX.Element {
+}): JSX.Element | null {
   const content = useCreatorContent(creatorId);
   const structures = useStructures();
   const [confirming, setConfirming] = useState<SentScriptRow | null>(null);
 
+  const rows = content.data === undefined ? null : sentScripts(content.data, structures.data ?? []);
+  // She sent none: nothing to say.
+  if (rows?.length === 0) return null;
+
   const list = (): JSX.Element => {
-    if (content.data === undefined) {
+    if (rows === null) {
       if (content.isError)
         return <Failure title="Ses scripts ne se chargent pas" onRetry={() => void content.refetch()} />;
       return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
     }
-    const rows = sentScripts(content.data, structures.data ?? []);
-    if (rows.length === 0)
-      return (
-        <div className="nv-plate aa-empty">
-          <p className="aa-empty__title">Aucun script envoyé</p>
-          <p className="ps-muted">
-            Ceux que {creatorName} envoie depuis son téléphone arrivent ici, prêts à recopier dans Reveal.
-          </p>
-        </div>
-      );
     // Only what can be copied now counts: a script being checked or without an archive is not « à recopier ».
     const toCopy = rows.filter((row) => row.exportedAt === null && row.blocker === null);
     const waiting = toCopy.length;
@@ -91,15 +85,11 @@ export function ScriptsSection({
 
   return (
     <section className="ps-page aa-page sx-page" aria-label={`Scripts de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <p className="ps-title">Scripts envoyés par {creatorName}</p>
-            <p className="ps-muted">
-              Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.
-            </p>
-          </div>
-        </div>
+      <div className="sx-head">
+        <h2 className="nv-h2">Scripts envoyés par {creatorName}</h2>
+        <p className="ps-muted">
+          Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.
+        </p>
       </div>
       {list()}
       {confirming === null ? null : (

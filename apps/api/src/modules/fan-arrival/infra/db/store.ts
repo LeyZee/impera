@@ -1,4 +1,4 @@
-import { ArrivalMediaSchema, ArrivalSlotSchema } from '@impera/contracts';
+import { ArrivalMediaSchema, ArrivalSlotSchema, CreatorProfileSchema } from '@impera/contracts';
 import {
   and,
   eq,
@@ -26,6 +26,9 @@ const WELCOME_TEXTS_MAX = 20;
 const instant = z.union([z.string(), z.date()]).transform((v) => (v instanceof Date ? v : new Date(v)));
 const count = z.union([z.number(), z.string()]).transform(Number).pipe(z.number().int().nonnegative());
 const HeadSchema = z.array(z.object({ timezone: z.string(), first_read_at: instant.nullable() }));
+const SeenSchema = z.array(
+  z.object({ arrival: CreatorProfileSchema.shape.arrival.unwrap(), read_at: instant }),
+);
 const ArrivalRowsSchema = z.array(
   z.object({
     day: z.iso.date(),
@@ -122,6 +125,16 @@ export function createDrizzleArrivalStore(db: Database): ArrivalStore {
           .from(texts)
           .where(eq(texts.creatorId, creatorId))
           .orderBy(texts.createdAt, texts.id);
+        // Two accounts of hers: the one read last speaks.
+        const [seen] = SeenSchema.parse(
+          (
+            await tx.execute(sql`
+              select a.arrival_seen as arrival, a.arrival_seen_at as read_at from platform_accounts a
+               where a.creator_id = ${creatorId}::uuid and a.arrival_seen_at is not null
+                 and a.arrival_seen is not null
+               order by a.arrival_seen_at desc limit 1`)
+          ).rows,
+        );
         // Two accounts of hers on one day add up.
         const official = OfficialSchema.parse(
           (
@@ -136,6 +149,7 @@ export function createDrizzleArrivalStore(db: Database): ArrivalStore {
           timeZone: head.timezone,
           firstReadAt: head.first_read_at,
           versions: versions.map(versionOf),
+          seen: seen === undefined ? null : { ...seen.arrival, at: seen.read_at },
           arrivals: await arrivalsOf(tx, creatorId, readFrom, head.timezone),
           officialByDay: new Map(official.map((row) => [row.day, row.subscribers])),
         };

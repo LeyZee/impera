@@ -16,7 +16,7 @@ const formatCount = (value: number): string => Math.round(value).toLocaleString(
 const MANY_ROBOTS = 30;
 
 /**
- * Diffusion › Liens, its answer (INS-02 lot e3): her clicks over the last 24 hours against the day before, and the
+ * Diffusion › Sources, its answer (INS-02 lot e3): her clicks over the last 24 hours against the day before, and the
  * hours beside it. Where they came from is in each hour's tip and in her links right under. Robots are never clicks.
  */
 export function LinkHours({ view }: { view: HoursView }): JSX.Element {

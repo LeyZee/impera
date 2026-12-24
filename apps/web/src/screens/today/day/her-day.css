@@ -1,28 +1,14 @@
 /*
- * Her Aujourd'hui as « Le canal » draws it (maquette validée par Charles le 22/12): what today leaves her, « Déposer »,
- * what waits on her, her team. On a phone one column under the thumb; on a computer « Déposer » ends the title's row.
+ * Her Aujourd'hui (maquette validée par Charles le 23/12): her part of the month, the one thing to do beside who answers
+ * her fans, her week and her advance in rings, her team. On a phone, one column in that order.
  */
 .hrd {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  align-items: start;
-  align-content: start;
-  gap: var(--nv-card-gap);
-}
-.hrd > * {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-.hrd > .hrd-main {
-  grid-column: 1;
-}
-.hrd > .hrd-side {
-  grid-column: 2;
-}
-.hrd-main {
   display: flex;
   flex-direction: column;
   gap: var(--nv-card-gap);
+}
+.hrd > * {
+  min-width: 0;
 }
 .hrd-value {
   text-decoration: none;
@@ -32,160 +18,109 @@
   outline-offset: 2px;
   border-radius: var(--nv-radius-sm);
 }
-.hrd > .hrd-drop {
-  display: none;
-}
-
-/* « À faire »: a mark, the words, a chevron; the words and the chevron are the way, the mark ticks. */
-.hrd-todo__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-}
-.hrd-todo__streak,
-.hrd-todo__more {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-  text-decoration: none;
-}
-.hrd-todo__streak:hover,
-.hrd-todo__more:hover {
-  color: var(--nv-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.hrd-todo__more {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--nv-target-min);
-}
-.hrd-todo__none {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-4);
-  margin-top: var(--nv-space-3);
-}
-.hrd-todo__none p {
-  margin: 0;
-  color: var(--nv-ink-muted);
-}
-.hrd-todo__list {
-  margin: var(--nv-space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.hrd-line {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  min-height: 60px;
-}
-.hrd-line + .hrd-line {
-  border-top: 1px solid var(--nv-hairline);
-}
-.hrd-line__mark,
-.hrd-line__tick {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1.5px solid var(--nv-ink-faint);
-  border-radius: 50%;
-  background: none;
-}
-/* Done by sending it, never ticked: a dot, so nobody taps it. */
-.hrd-line__mark {
-  border-color: transparent;
-}
-.hrd-line__mark::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--nv-ink-faint);
-}
-.hrd-line__tick {
-  cursor: pointer;
-  transition:
-    border-color var(--nv-dur-fast) var(--nv-ease-out),
-    background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.hrd-line__tick::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-.hrd-line__tick svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--nv-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-}
-.hrd-line__tick:hover {
-  border-color: var(--nv-ink);
-}
-.hrd-line__tick:hover svg,
-.hrd-line__tick:active svg {
-  opacity: 1;
-}
-.hrd-line__tick:active {
-  background: var(--nv-fill-soft);
-}
-.hrd-line__tick:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
-}
-.hrd-line__way {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-  min-width: 0;
-  align-self: stretch;
-  color: var(--nv-ink);
-  text-decoration: none;
-}
-.hrd-line__way:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-  border-radius: var(--nv-radius-sm);
-}
-.hrd-line__words {
+.hrd-column {
   display: flex;
   flex-direction: column;
+  gap: var(--nv-card-gap);
   min-width: 0;
 }
-.hrd-line__words b {
-  font-weight: 500;
+.hrd-column > :last-child {
+  flex: 1;
 }
-.hrd-line__detail {
+/* Nothing to say of her day (the page says why, on top): what stands beside takes the row. */
+.hrd-column:empty {
+  display: none;
+}
+.hrd-now > :only-child,
+.hrd-column:empty + * {
+  grid-column: 1 / -1;
+}
+.hrd-streak {
+  margin-inline-start: auto;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
+  text-decoration: none;
 }
-.hrd-line__detail[data-late] {
-  color: var(--nv-warning);
+
+/* Her day when she has one, her week, her advance: two by two, a lone one across. */
+.hrd-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-card-gap);
 }
-.hrd-line__chevron {
+.hrd-pair > * {
+  margin: 0;
+}
+.hrd-pair:empty {
+  display: none;
+}
+.hrd-pair:not(:has(> article)) > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* Her day is the tall one: her week and her advance stand beside it. */
+.hrd-pair:has(> :nth-child(3)) > article {
+  grid-row: span 2;
+}
+.hrd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.hrd-card h2 {
+  margin: 0;
+}
+.hrd-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.hrd-week {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-5);
+  color: inherit;
+  text-decoration: none;
+}
+.hrd-week > .hrd-week__ring {
   flex: none;
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--nv-ink-faint);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 116px;
+  height: 116px;
+}
+.hrd-week__ring b {
+  font-size: var(--nv-text-title-1);
+  font-weight: 600;
+}
+.hrd-week__left {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.hrd-week:focus-visible,
+.hrd-streak:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 4px;
+  border-radius: var(--nv-radius-sm);
+}
+.hrd-card > .wl-list {
+  margin-block: auto calc(-1 * var(--nv-space-3));
+}
+.hrd-ahead {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+@media (hover: hover) {
+  .hrd-week:hover strong,
+  .hrd-streak:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .hrd-streak:hover {
+    color: var(--nv-ink);
+  }
 }
 
 /* « Ton équipe »: three lines, each opened on demand. The words start on the card's edge. */
@@ -206,25 +141,25 @@
 }
 
 @media (max-width: 1024px) {
-  .hrd {
+  .hrd-pair {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hrd > .hrd-main,
-  .hrd > .hrd-side {
-    grid-column: 1;
+  .hrd-pair:has(> :nth-child(3)) > article {
+    grid-row: auto;
   }
 }
-/* The thumb's place: « Déposer » right under her money, the whole width. */
 @media (max-width: 720px) {
-  .hrd > .hrd-drop {
-    display: inline-flex;
-    width: 100%;
-    min-height: 52px;
+  .hrd-week {
+    gap: var(--nv-space-4);
   }
-  .hrd-page .nv-page__actions {
-    display: none;
+  .hrd-week > .hrd-week__ring {
+    width: 96px;
+    height: 96px;
   }
-  /* Her money heads the page and says « Aujourd'hui » itself: the title stays for who listens. */
+  .hrd-ahead {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Her money heads the page and greets her: the title stays for who listens. */
   .hrd-page:has(.cnl-hero) > .nv-page__head {
     position: absolute;
     width: 1px;
