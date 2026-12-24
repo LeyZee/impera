@@ -56,7 +56,7 @@
 .cwk-ring__figure .nv-ring__value {
   filter: none;
 }
-.cwk-ring__figure--big {
+.cwk-ring .cwk-ring__figure--big {
   width: 104px;
   height: 104px;
 }

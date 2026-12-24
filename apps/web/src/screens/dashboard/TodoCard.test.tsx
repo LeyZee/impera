@@ -8,11 +8,13 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TodoCard } from './TodoCard';
 
 import { CREATOR, viewOf } from '@/creators/scripts/prepared/fixtures';
+import { usePendingLeaves } from '@/scheduling/api';
 import { documentOf } from '@/test/contractors';
 import { invoiceOf, LOU, MEMBERS, OCT1, OCT2, THEO } from '@/test/pay';
 import { PAST, sent, WITHIN } from '@/test/reports';
@@ -37,7 +39,15 @@ function serve(answers: Record<string, unknown>): void {
   );
 }
 
-function renderCard(forOwner: boolean, reviewsReports = false): void {
+/** A manager's own list, which reads the leaves beside this card. */
+function OwnLines(): JSX.Element | null {
+  const leaves = usePendingLeaves(true);
+  return leaves === undefined ? null : (
+    <p>{`${String(leaves.leaveRequests.length)} congé lu dans sa liste`}</p>
+  );
+}
+
+function renderCard(forOwner: boolean, reviewsReports = false, beside: ReactNode = null): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -45,6 +55,7 @@ function renderCard(forOwner: boolean, reviewsReports = false): void {
     component: () => (
       <div>
         <p>Dashboard</p>
+        {beside}
         <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
       </div>
     ),
@@ -446,5 +457,32 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     if (read === null) throw new Error('No card');
     expect(within(read).queryByRole('button', { name: 'Répondre' })).toBeNull();
     expect(within(read).getByText('Le propriétaire répond.')).toBeTruthy();
+  });
+
+  it('never tells a manager a leave his own list already says', async () => {
+    const leave = {
+      id: '0199f2a0-0000-7000-8000-000000000061',
+      memberId: THEO.id,
+      firstDay: '2026-11-26',
+      lastDay: '2026-11-26',
+      timeZone: 'Europe/Paris',
+      startsAt: '2026-11-25T23:00:00.000Z',
+      endsAt: '2026-11-26T23:00:00.000Z',
+      note: null,
+      status: 'pending',
+      decidedAt: null,
+      cancelledAt: null,
+      decisionNote: null,
+      createdAt: '2026-11-04T09:00:00.000Z',
+    };
+    const leaves = { leaveRequests: [leave], members: MEMBERS };
+    serve({ ...NOTHING, '/v1/scheduling/leave-requests': leaves });
+    renderCard(true);
+    expect(await screen.findByText(/^Congé demandé par/u)).toBeTruthy();
+    cleanup();
+    // The read is shared: his own lines keep it warm, and this card must still leave it to them.
+    renderCard(false, true, <OwnLines />);
+    await screen.findByText('1 congé lu dans sa liste');
+    expect(screen.queryByText(/^Congé demandé par/u)).toBeNull();
   });
 });
