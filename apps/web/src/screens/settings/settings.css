@@ -5,7 +5,7 @@
  */
 .rgl-body {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: var(--nv-space-6);
   align-items: start;
 }

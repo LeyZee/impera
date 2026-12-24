@@ -2,7 +2,6 @@ import type {
   AgencyPeriod,
   FanListFilter,
   FanListItem,
-  FanListPage,
   FanListSort,
   FanListState,
   FanPaid,
@@ -22,17 +21,6 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
   };
   return labels[filter];
 }
-
-/** « Sans réponse » and « Sans Lyah » first, after « Tous »: the two counts the verdict reads (écran des fans, 27/11). */
-export const FILTERS: readonly FanListFilter[] = [
-  'all',
-  'unanswered',
-  'no_ai',
-  'big_payers',
-  'payers',
-  'never_paid',
-  'lapsed',
-];
 
 /** One sentence when a filter keeps nobody, said as a fact. */
 export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
@@ -169,14 +157,20 @@ const AMOUNT: Readonly<Record<FanPurchase['currency'], Intl.NumberFormat>> = {
 };
 
 /** « 25 € · il y a 2 j », « — » when he never bought. */
-export function purchaseLine(purchase: FanPurchase | null, now: Date): string {
+function purchaseLine(purchase: FanPurchase | null, now: Date): string {
   if (purchase === null) return '—';
   return `${AMOUNT[purchase.currency].format(purchase.amountMinor / 100)} · ${shortWhen(purchase.at, now)}`;
 }
 
-/** « 1 sur 2 » (bought on played), « — » when none was played. */
-export function scriptsLine(scripts: FanListItem['scripts']): string {
-  return scripts.played === 0 ? '—' : `${String(scripts.bought)} sur ${String(scripts.played)}`;
+/** Under his name: his last purchase and how many of the scripts played he bought. */
+export function boughtWords(item: Pick<FanListItem, 'lastPurchase' | 'scripts'>, now: Date): string {
+  const { played, bought } = item.scripts;
+  const last =
+    item.lastPurchase === null
+      ? 'N’a encore rien acheté'
+      : `Dernier achat : ${purchaseLine(item.lastPurchase, now)}`;
+  if (played === 0) return last;
+  return `${last}, ${String(bought)} ${bought > 1 ? 'scripts achetés' : 'script acheté'} sur ${String(played)}`;
 }
 
 /**
@@ -201,17 +195,6 @@ export function lockWhy(item: Pick<FanListItem, 'states'>): string {
 }
 
 /**
- * The verdict, one sentence above the list (écran des fans, 27/11): red when someone waits and nobody will answer him,
- * amber when someone waits, green otherwise. The counts are the server's, for all her fans.
- */
-/** The sentence above a list of fans: its colour, then what it says. */
-export interface Verdict {
-  readonly tone: 'bad' | 'warn' | 'good';
-  readonly text: string;
-  readonly sub: string | null;
-}
-
-/**
  * « À répondre » in the order one acts (audit des dashboards, 21/12): those who wait and whom nobody answers, then
  * those Lyah or a human is on, then the others; inside each, the server's order, who waits longest first.
  */
@@ -222,32 +205,6 @@ export function byUrgency<T extends FanListItem>(items: readonly T[], now: Date)
     .map((item) => ({ item, rank: rank(item) }))
     .sort((a, b) => a.rank - b.rank)
     .map(({ item }) => item);
-}
-
-export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date): Verdict {
-  const { unanswered, noAi } = page.counts;
-  const noAiLine =
-    noAi === 0 ? null : noAi === 1 ? '1 fan est sans Lyah.' : `${String(noAi)} fans sont sans Lyah.`;
-  if (unanswered === 0) return { tone: 'good', text: 'Personne n’attend de réponse.', sub: noAiLine };
-  const waiting = page.items.filter((item) => item.waitingSince !== null);
-  const forgotten = waiting.filter((item) => waitOf(item, now).tone === 'bad');
-  const first = forgotten[0] ?? waiting[0];
-  const text =
-    unanswered === 1 && first !== undefined && first.waitingSince !== null
-      ? `${first.displayName} attend depuis ${since(first.waitingSince, now)}.`
-      : // « sans réponse », never « attendent »: the Dashboard's « N fans t'attendent » counts those a person must
-        // answer, a word for each count (recette L02-20).
-        `${String(unanswered)} fans sans réponse.`;
-  const alone = forgotten[0];
-  const sub =
-    alone === undefined
-      ? noAiLine
-      : forgotten.length > 1
-        ? `${String(forgotten.length)} d’entre eux n’ont personne pour leur répondre.`
-        : unanswered === 1
-          ? 'Personne ne lui répond : ouvre-le, ou rends-le à Lyah.'
-          : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à Lyah.`;
-  return { tone: forgotten.length > 0 ? 'bad' : 'warn', text, sub };
 }
 
 /** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */

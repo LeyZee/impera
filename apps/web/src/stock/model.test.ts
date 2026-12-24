@@ -99,7 +99,7 @@ describe('Coffre Impera model', () => {
       ],
       media: [],
     };
-    const headline = headlineOf(stock, NOW);
+    const headline = headlineOf(stock, NOW, false);
     expect(headline.tone).toBe('warn');
     expect(headline.title).toContain('Reveal');
     expect(headline.lead).toContain('3 vidéos');
@@ -131,10 +131,14 @@ describe('a coffre without a rhythm (recette L02-11)', () => {
       media: [],
     };
     expect(paceSet(stock)).toBe(false);
-    const headline = headlineOf(stock, NOW);
+    const headline = headlineOf(stock, NOW, false);
     expect(headline.tone).toBe('warn');
     expect(headline.title).toBe('Aucun rythme réglé');
-    expect(headline.lead).toContain('onglet Semaine');
+    expect(headline.lead).toContain('dans Semaine');
+    // The owner has the button beside the words: he is not told of himself.
+    expect(headlineOf(stock, NOW, true).lead).toBe(
+      'Sans rythme, rien ne dit ce qui manque. Rien en stock pour l’instant.',
+    );
     expect(headline.lead).toContain('Rien en stock');
     expect(paceOf(category({ category: 'feed_video', mode: 'bonus' }), false)).toBe('Rythme à régler');
   });
@@ -154,7 +158,7 @@ describe('a coffre without a rhythm (recette L02-11)', () => {
       ],
       media: [],
     };
-    expect(headlineOf(stock, NOW)).toMatchObject({ title: 'Il manque des médias', tone: 'warn' });
+    expect(headlineOf(stock, NOW, false)).toMatchObject({ title: 'Il manque des médias', tone: 'warn' });
   });
 });
 

@@ -13,8 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TodayPage } from './TodayPage';
 
-import { clockAt, readerZone } from '@/scheduling/time';
-
 /* Invented creators and posts (ADR 0010). */
 const LEA = '0199f2a0-0000-7000-8000-000000000001';
 const POST = '0199f2a0-0000-7000-8000-00000000aa01';
@@ -106,8 +104,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Publications › À faire', () => {
-  it('says in red what leaves soon without a read, and validates it in one gesture through its network', async () => {
+describe('Diffusion › À publier', () => {
+  it('shows what leaves soon without a read, its hour in amber, and validates it in one gesture through its network', async () => {
     const soon = publication(new Date(Date.now() + HOUR));
     const urgent: PublicationsToday = {
       verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 1 },
@@ -126,24 +124,16 @@ describe('Publications › À faire', () => {
     const calls = serve([urgent, calm]);
     renderPage();
 
-    expect(
-      await screen.findByText(
-        // The screen's no-break spaces read as spaces once normalised.
-        `Personne n’a encore relu le post Telegram de Léa, qui part à ${clockAt(soon.at, readerZone())}.`.replace(
-          /\u00a0/gu,
-          ' ',
-        ),
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Relire et valider' }).getAttribute('href')).toContain(
-      '/creatrices',
-    );
+    expect(await screen.findByText('Une publication part d’ici demain soir')).toBeTruthy();
+    expect(document.querySelector('.pb-card')?.getAttribute('data-soon')).toBe('true');
+    expect(screen.getByText('Ce soir je teste une nouvelle tenue, tu me dis ?')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retoucher' }).getAttribute('href')).toContain('/creatrices');
     expect(screen.getByText('Telegram · canal')).toBeTruthy();
     expect(
       screen.getByText('Reveal, Instagram et X arrivent ici dès que leur publication est branchée.'),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Valider tel quel' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Valider/u }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'POST')).toBe(true);
     });
@@ -154,8 +144,55 @@ describe('Publications › À faire', () => {
       body: { gesture: 'validate' },
     });
     // Whatever the network answered, the screen reads again what it now holds.
-    expect(await screen.findByText('Tout est prêt jusqu’à demain soir.')).toBeTruthy();
-    expect(screen.getByText('Rien à valider.')).toBeTruthy();
+    expect(
+      await screen.findByText('Tout est relu jusqu’à demain soir, une publication part seule'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Valider/u })).toBeNull();
+  });
+
+  it('says a failure of the day above what leaves within the hour: both are seen', async () => {
+    const soon = publication(new Date(Date.now() + HOUR));
+    const failed = {
+      ...publication(new Date(Date.now() - HOUR)),
+      id: 'telegram:failed',
+      state: 'failed' as const,
+      reason: 'Telegram a refusé le message',
+    };
+    serve([
+      {
+        verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 1 },
+        toReview: [soon],
+        upcoming: [],
+        today: [failed],
+        networks: NETWORKS,
+      },
+    ]);
+    renderPage();
+    await screen.findByText('Telegram a refusé le message', { exact: false });
+    const trouble = screen.getByRole('status');
+    expect(trouble.className).toContain('nv-note--danger');
+    expect(trouble.textContent).toMatch(/n’a pas pu partir\.Telegram a refusé le message$/u);
+    expect(document.querySelector('.pb-card')?.getAttribute('data-soon')).toBe('true');
+  });
+
+  it('validates them all in one gesture, and stops at the first refusal, said on the screen', async () => {
+    const two = [
+      publication(new Date(Date.now() + 5 * HOUR)),
+      publication(new Date(Date.now() + 6 * HOUR), { id: 'telegram:other' }),
+    ];
+    const calls = serve([
+      {
+        verdict: { tone: 'warning', reason: 'unread_ahead', focusId: null, toReview: 2 },
+        toReview: two,
+        upcoming: [],
+        today: [],
+        networks: NETWORKS,
+      },
+    ]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider les deux' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
   });
 
   it('says calmly when there is nothing to read', async () => {
@@ -169,14 +206,12 @@ describe('Publications › À faire', () => {
       },
     ]);
     renderPage();
-    // Nothing planned: grey, never a green « Tout est prêt » over an empty day (recette finale 12/12, RF-11).
-    expect(await screen.findByText('Rien de prévu d’ici demain soir.')).toBeTruthy();
-    expect(screen.queryByText('Tout est prêt jusqu’à demain soir.')).toBeNull();
-    expect(document.querySelector('.pb-verdict')?.getAttribute('data-tone')).toBe('calm');
-    expect(screen.queryByRole('button', { name: 'Valider tel quel' })).toBeNull();
+    // Nothing planned is never said as all read (recette finale 12/12, RF-11).
+    expect(await screen.findByText('Rien ne part d’ici demain soir')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Valider/u })).toBeNull();
   });
 
-  it('says that no publication is wired yet, in grey', async () => {
+  it('says that no publication is wired yet', async () => {
     serve([
       {
         verdict: { tone: 'calm', reason: 'all_read', focusId: null, toReview: 0 },
@@ -187,6 +222,6 @@ describe('Publications › À faire', () => {
       },
     ]);
     renderPage();
-    expect(await screen.findByText('Aucune publication n’est encore branchée.')).toBeTruthy();
+    expect(await screen.findByText('Aucune publication n’est encore branchée')).toBeTruthy();
   });
 });

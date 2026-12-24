@@ -18,11 +18,10 @@ export function PublicationsPage({ children }: { children: ReactNode }): JSX.Ele
       <PageHeader
         title="Diffusion"
         actions={
-          <Link to="/publications/essayer" className="nv-btn nv-btn--soft nv-btn--sm">
+          <Link to="/publications/essayer" className="nv-btn nv-btn--soft">
             {screenLabel('/publications/essayer')}
           </Link>
         }
-        lead="Ce qui part en public, sous leur nom."
         tabs={
           <SubNav
             label="Diffusion"

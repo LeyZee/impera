@@ -1,6 +1,5 @@
 import {
   SCRIPT_QUEUE_MAX,
-  type CreatorId,
   type CreatorSummary,
   type ScriptMoment,
   type ScriptQueue,
@@ -17,7 +16,7 @@ import { scriptGradient } from './model';
 import { useDragSort } from './useDragSort';
 import { useFlip } from './useFlip';
 
-import { initialOf } from '@/lib/utils';
+import { Fold } from '@/shell/Fold';
 import { Failure } from '@/shell/states';
 
 const MOMENT_LABELS: Record<ScriptMoment, string> = { day: 'Jour', night: 'Nuit', both: 'Jour et nuit' };
@@ -53,37 +52,45 @@ export function Queues({
   creators: readonly CreatorSummary[];
   structures: readonly ScriptStructure[];
 }): JSX.Element {
-  const [who, setWho] = useState<CreatorId | null>(creators[0]?.id ?? null);
-  const creator = creators.find((one) => one.id === who) ?? null;
-  if (creators.length === 0 || creator === null) {
-    return (
-      <div className="nv-plate ps-panel">
-        <p className="ps-muted">Aucune créatrice encore : la file se range dès qu’il y en a une.</p>
-      </div>
-    );
-  }
+  if (creators.length === 0)
+    return <p className="ps-muted">Aucune créatrice encore : la file se range dès qu’il y en a une.</p>;
   return (
-    <div className="st-queues">
-      <nav className="nv-plate st-queues__who" aria-label="Créatrices">
-        {creators.map((one) => (
-          <button
-            key={one.id}
-            type="button"
-            className="st-who"
-            aria-current={one.id === creator.id ? 'true' : undefined}
-            onClick={() => {
-              setWho(one.id);
-            }}
-          >
-            <span className="st-who__initial" aria-hidden="true">
-              {initialOf(one.displayName)}
-            </span>
-            <span className="st-who__name">{one.displayName}</span>
-          </button>
-        ))}
-      </nav>
-      <Queue key={creator.id} creator={creator} structures={structures} />
+    <div>
+      {creators.map((creator) => (
+        <HerFold key={creator.id} creator={creator} structures={structures} only={creators.length === 1} />
+      ))}
     </div>
+  );
+}
+
+/** Her line: how many wait for her, and what to change in her queue once opened. */
+function HerFold({
+  creator,
+  structures,
+  only,
+}: {
+  creator: CreatorSummary;
+  structures: readonly ScriptStructure[];
+  /** One creator alone: nothing to choose, her queue shows. */
+  only: boolean;
+}): JSX.Element {
+  const entries = useQueue(creator.id).data?.entries;
+  return (
+    <Fold
+      title={creator.displayName}
+      open={only}
+      sum={
+        entries === undefined ? undefined : entries.some((entry) => entry.blocks.length > 0) ? (
+          <span className="sg-queues__stop">touche une de ses limites</span>
+        ) : entries.length === 0 ? (
+          'rien'
+        ) : (
+          `${String(entries.length)} à tourner`
+        )
+      }
+    >
+      <Queue creator={creator} structures={structures} />
+    </Fold>
   );
 }
 
@@ -191,16 +198,12 @@ function Queue({
     return <Failure onRetry={() => void stored.refetch()} />;
   }
   if (stored.data === undefined) {
-    return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall st-queue" aria-busy="true" />;
+    return <div className="ps-skeleton st-queue" aria-busy="true" />;
   }
 
   return (
-    <div className="nv-plate ps-panel st-queue">
+    <div className="st-queue">
       <header className="st-queue__head">
-        <div>
-          <p className="nv-eyebrow">File de {creator.displayName}</p>
-          <h2 className="nv-h2 st-queue__title">Ce qu’on lui demandera, dans l’ordre</h2>
-        </div>
         <span className="st-queue__state" aria-live="polite">
           {saving ? (
             <>
@@ -234,7 +237,7 @@ function Queue({
         <p className="ps-muted st-queue__empty">
           {/* An empty library has nothing to add: never « ajoute » then « déjà tout » (recette L05-095). */}
           {structures.length === 0
-            ? 'Rien dans sa file, et la bibliothèque est encore vide : crée d’abord une structure dans l’onglet Bibliothèque.'
+            ? 'Rien dans sa file, et la bibliothèque est encore vide : crée d’abord une structure.'
             : 'Rien dans sa file. Ajoute une structure de la bibliothèque.'}
         </p>
       ) : (

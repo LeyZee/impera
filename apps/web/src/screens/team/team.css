@@ -199,14 +199,6 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tm-color) 70%, transparent);
 }
 
-/* A member's status, in words. Red stays for urgencies. */
-.tm-state {
-  color: var(--nv-ink-muted);
-}
-.tm-state[data-tone='warn'] {
-  color: var(--nv-warning);
-}
-
 .tm-skeleton {
   display: flex;
   flex-direction: column;
