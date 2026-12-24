@@ -62,13 +62,7 @@ jobs:
           ESSAI: ${{ inputs.essai }}
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
           LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
-      - name: Chiffrer la page et sa clé
-        run: tar -c -C .scratch/blind-pairs . | age -r "$RECIPIENT" -o paires-a-l-aveugle.tar.age
+      # In the log, not as a file of the run: a cloud session reads the first and cannot reach where GitHub keeps the other.
+      - name: La page et sa clé, chiffrées
+        run: tar -cz -C .scratch/blind-pairs . | age -a -r "$RECIPIENT"
         env: { RECIPIENT: '${{ inputs.cle_publique }}' }
-      - name: Déposer le fichier chiffré
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: paires-a-l-aveugle
-          path: paires-a-l-aveugle.tar.age
-          if-no-files-found: error
-          retention-days: 14
