@@ -42,6 +42,7 @@ import {
   createDrizzleCreatorDescriptionReview,
   createDrizzleDescriptionReview,
 } from './infra/db/description-review-store';
+import { releasableSessions, withdrawnAmong, type ReleasableSession } from './infra/db/releasable';
 import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/reserved-media';
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
@@ -122,6 +123,17 @@ export interface ContentDropsModule {
    * when the drop is not hers, no longer live, or holds no described medium.
    */
   describedDrop(creatorId: string, dropId: string): Promise<DescribedDrop | null>;
+  /**
+   * Her sessions that may go out on Reveal, the oldest first, and which of these drops left her content (ADR 0205 § 4
+   * and § 7), for the releases through the composition root.
+   */
+  readonly releasable: {
+    sessions(creatorId: string): Promise<readonly ReleasableSession[]>;
+    withdrawnAmong(
+      creatorId: string,
+      dropIds: readonly string[],
+    ): Promise<readonly { readonly dropId: string; readonly byHer: boolean }[]>;
+  };
   /** That picture removed when no media came to carry it (ADR 0113 § 1); nothing when no storage is set. */
   unpicture(key: string): Promise<void>;
   /**
@@ -338,6 +350,10 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
         { storage: storage === NO_STORAGE ? null : storage, thumbnailer: createThumbnailer(), scratchDir },
         ask,
       ),
+    releasable: {
+      sessions: (creatorId) => releasableSessions(deps.db, creatorId),
+      withdrawnAmong: (creatorId, dropIds) => withdrawnAmong(deps.db, creatorId, dropIds),
+    },
     describedDrops: async (creatorId, mediaAssetId) => {
       const description = (await deps.describer?.detailed([mediaAssetId]))?.get(mediaAssetId);
       if (description === undefined) return [];

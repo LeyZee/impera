@@ -103,7 +103,7 @@ export type ReleaseAsk =
 export function askOf(release: Pick<Release, 'parts'>, now: Date): ReleaseAsk {
   const { parts } = release;
   const due = parts.filter((part) => part.state === 'removal_due');
-  const taken = due.filter((part) => part.removalReason === 'withdrawn');
+  const taken = due.filter((part) => part.removalReason !== 'post_not_online');
   if (due.length > 0)
     return { kind: 'delete', parts: (taken.length > 0 ? taken : due).map((part) => part.kind) };
   const late = parts.find((part) => part.unconfirmed);
@@ -158,12 +158,23 @@ export function wordsOf(release: Release, zone: string, now: Date): ReleaseWords
     case 'delete': {
       const due = parts.filter((part) => ask.parts.includes(part.kind));
       const names = theParts(ask.parts);
-      const withdrawn = due.some((part) => part.removalReason === 'withdrawn');
+      const reasons = new Set(due.map((part) => part.removalReason));
+      // One part taken out by the agency, and none of it is said to be her doing.
+      if (reasons.has('media_gone'))
+        return {
+          title: `Supprime ${names} dans Reveal`,
+          detail: `La séance n’est plus dans les dépôts de ${creatorName}. ${removalDetail(due, zone, now)}`,
+          tone: 'urgent',
+        };
+      if (reasons.has('withdrawn'))
+        return {
+          title: `${creatorName} a retiré ${names}`,
+          detail: removalDetail(due, zone, now),
+          tone: 'urgent',
+        };
       return {
-        title: withdrawn ? `${creatorName} a retiré ${names}` : `Supprime ${names} dans Reveal`,
-        detail: withdrawn
-          ? removalDetail(due, zone, now)
-          : 'Le post n’est pas sorti, et il l’annonce. Choisis ensuite un autre soir pour les deux',
+        title: `Supprime ${names} dans Reveal`,
+        detail: 'Le post n’est pas sorti, et il l’annonce. Choisis ensuite un autre soir pour les deux',
         tone: 'urgent',
       };
     }
@@ -227,8 +238,12 @@ function removalDetail(due: readonly ReleasePart[], zone: string, now: Date): st
 /** Nothing more is asked: scheduled, online, or nothing goes out at all. */
 function settledWords(release: Release, title: string): ReleaseWords {
   const kept = release.parts.filter(isKept);
-  const taken = release.parts.filter((part) => part.state === 'removed').map((part) => part.kind);
-  const back = taken.length === 0 ? null : `${release.creatorName} a retiré ${theParts(taken)}`;
+  const removed = release.parts.filter((part) => part.state === 'removed');
+  const taken = removed.filter((part) => part.removalReason === 'withdrawn').map((part) => part.kind);
+  // The agency took the session out of one part at least: the session speaks, never said to be her doing.
+  const gone = removed.some((part) => part.removalReason === 'media_gone');
+  const hers = taken.length === 0 ? null : `${release.creatorName} a retiré ${theParts(taken)}`;
+  const back = gone ? `La séance n’est plus dans les dépôts de ${release.creatorName}` : hers;
   if (kept.length === 0)
     return { title: capital(release.title), detail: back ?? 'Tout est écarté, rien ne sort', tone: null };
   const planned = kept.filter((part) => part.state === 'scheduled');
@@ -490,7 +505,9 @@ export function herLineOf(part: HerReleasePart, zone: string, now: Date): HerLin
           : isPast(part, now)
             ? `${pronoun} a pu sortir ${whenAt(part.at, zone, now)}.`
             : `Tant que ce n’est pas fait, ${it(kind)} peut sortir à l’heure prévue.`,
-        `Retrait demandé, l’agence doit encore ${her ? 'la' : 'le'} supprimer dans Reveal`,
+        part.removalReason === 'media_gone'
+          ? `L’agence ${her ? 'la' : 'le'} retire, il reste à ${her ? 'la' : 'le'} supprimer dans Reveal`
+          : `Retrait demandé, l’agence doit encore ${her ? 'la' : 'le'} supprimer dans Reveal`,
       );
     case 'removed':
       return gone(

@@ -319,6 +319,20 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '*/5 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.remind_reports'] },
   },
+  // Her releases (ADR 0205 § 7): her next session, described and validated, becomes one to read. No backfill: the next
+  // run finds the same session.
+  {
+    task: 'releases.prepare',
+    match: '*/15 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.prepare'] },
+  },
+  // A session taken out of her drops takes its release back within the minute, and the owners hear of a part still in
+  // Reveal before its hour (ADR 0205 § 4). No backfill: the next minute reads everything again.
+  {
+    task: 'releases.watch',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.watch'] },
+  },
   // The owners (ADR 0096): a removal whose 72 hours ended is applied within the minute, and each change among the
   // owners is told to them in the app. No backfill: the next minute reads everything again.
   {
