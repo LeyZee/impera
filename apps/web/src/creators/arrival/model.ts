@@ -209,19 +209,36 @@ export const nextWelcome = (arrival: FanArrival): ArrivalSlot | null => {
 
 export const trialRuns = ({ trial }: FanArrival): boolean => trial !== null && trial.verdict === null;
 
-/** The one thing to do before a trial runs: the second message, for those who say nothing. */
+/**
+ * The one thing to do: check a text Reveal sends otherwise than told, or the trial compares nothing true; then, before a
+ * trial runs, the second message, for those who say nothing.
+ */
 export function firstThing(arrival: FanArrival): {
+  readonly slot: ArrivalSlot;
   readonly title: string;
   readonly detail: string;
   readonly gesture: string;
 } | null {
+  const wrong = arrival.slots.find((one) => one.toPaste === null && receivedOf(one)?.differs === true);
+  if (wrong !== undefined)
+    return {
+      slot: wrong.slot,
+      title: wrong.slot === 'openers' ? 'Vérifie ses phrases au choix' : 'Vérifie le premier message',
+      detail: 'Reveal n’envoie pas le texte noté ici',
+      gesture: 'Vérifier',
+    };
   if (arrival.trial !== null || arrival.rate === null || arrival.rate.arrived === 0) return null;
   const second = arrival.slots.find((one) => one.slot === 'welcome_2');
   if (second === undefined || (receivedOf(second)?.texts.length ?? 0) > 0) return null;
   const detail = 'Une fois collé dans Reveal, l’essai de deux semaines démarre';
   return second.toPaste === null
-    ? { title: 'Ajoute un message pour ceux qui ne disent rien', detail, gesture: 'Le préparer' }
-    : { title: 'Colle le deuxième message dans Reveal', detail, gesture: 'Le coller' };
+    ? {
+        slot: 'welcome_2',
+        title: 'Ajoute un message pour ceux qui ne disent rien',
+        detail,
+        gesture: 'Le préparer',
+      }
+    : { slot: 'welcome_2', title: 'Colle le deuxième message dans Reveal', detail, gesture: 'Le coller' };
 }
 
 /* The trial. */
@@ -327,9 +344,18 @@ export interface TextDraft {
   readonly delayUnit: DelayUnit;
 }
 
-/** What the form opens on: what waits to be pasted, else what he receives today. */
+/**
+ * What the form opens on: what waits to be pasted, else what he receives today. Reveal gives the words only: over a
+ * text to check, the media stays the one told.
+ */
 export function draftOf(view: ArrivalSlotView): TextDraft {
-  const from = view.toPaste ?? receivedOf(view);
+  const received = receivedOf(view);
+  const told = received?.differs === true ? view.inPlace : null;
+  const from =
+    view.toPaste ??
+    (received === null || told === null
+      ? received
+      : { ...told, texts: received.texts, delaySeconds: received.delaySeconds ?? told.delaySeconds });
   const delay = from?.delaySeconds ?? null;
   const parts = delay === null ? null : delayParts(delay);
   return {
@@ -347,6 +373,10 @@ const whole = (text: string): number | null | undefined =>
 export type DraftRead =
   | { readonly kind: 'ok'; readonly content: Omit<NewArrivalTextBody, 'id' | 'pasted'> }
   | { readonly kind: 'wrong'; readonly field: 'texts' | 'mediaSeconds' | 'delay'; readonly message: string };
+
+/** Whether there is a text to say pasted, and for a message of her welcome when it leaves. */
+export const isFilled = (slot: ArrivalSlot, draft: TextDraft): boolean =>
+  draft.texts.some((text) => text.trim() !== '') && (!isWelcome(slot) || draft.delay.trim() !== '');
 
 /** The form as the server takes it, or the field to fix. An empty second or third message takes it out. */
 export function readDraft(slot: ArrivalSlot, draft: TextDraft): DraftRead {
@@ -393,7 +423,7 @@ export function readDraft(slot: ArrivalSlot, draft: TextDraft): DraftRead {
  */
 export function restartsTrial(view: ArrivalSlotView, draft: TextDraft): boolean {
   const { inPlace, seen, slot } = view;
-  if (inPlace !== null) return !sameDraft(draft, draftOf({ ...view, toPaste: null }));
+  if (inPlace !== null) return !sameDraft(draft, draftOf({ ...view, toPaste: null, seen: null }));
   if (slot === 'welcome_2' || slot === 'welcome_3') return true;
   return seen !== null && seen.texts.length > 0 && !sameTexts(seen.texts, draft.texts);
 }

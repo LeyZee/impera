@@ -163,9 +163,13 @@ describe('the form of one text', () => {
     expect(restartsTrial(first, { ...draftOf(first), media: 'video' })).toBe(false);
     expect(restartsTrial(first, { ...draftOf(first), texts: ['Autre'] })).toBe(true);
     expect(restartsTrial(second, draft)).toBe(true);
-    const told = { ...first, inPlace: textOf('welcome_1') };
+    const told = { ...first, seen: null, inPlace: textOf('welcome_1') };
     expect(restartsTrial(told, draftOf(told))).toBe(false);
     expect(restartsTrial(told, { ...draftOf(told), delay: '2' })).toBe(true);
+    // Reveal sends other words than told: keeping them is a change, pasting the told ones again is none.
+    const other = { ...told, seen: seen(['Lu'], '2026-12-31T10:00:00.000Z') };
+    expect(restartsTrial(other, draftOf(other))).toBe(true);
+    expect(restartsTrial(other, draftOf(told))).toBe(false);
   });
 
   it('tells the text Reveal already sent before the first change of it, so the trial starts', () => {

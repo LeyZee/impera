@@ -65,12 +65,17 @@ describe('« L’arrivée d’un fan »', () => {
       ),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Le préparer' }));
-    // Nothing written: nothing leaves.
-    fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
-    expect(screen.getByRole('alert').textContent).toBe('Écris un texte.');
+    // Nothing to say pasted, nor to keep, until there are words and a delay.
+    const off = (): boolean[] =>
+      ['Coller plus tard', 'C’est collé'].map(
+        (name) => screen.getByRole<HTMLButtonElement>('button', { name }).disabled,
+      );
+    expect(off()).toEqual([true, true]);
     fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Encore là ?' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Vocal' }));
+    expect(off()).toEqual([true, true]);
     fireEvent.change(screen.getByLabelText('Part après'), { target: { value: '4' } });
+    expect(off()).toEqual([false, false]);
     fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
     expect(await screen.findByText('Trop tôt pour le dire')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -91,6 +96,31 @@ describe('« L’arrivée d’un fan »', () => {
       expect(screen.getByRole('alert').textContent).toContain('Rien n’est enregistré');
     });
     expect(sent).toMatchObject([{ texts: ['Autre chose'], pasted: false }]);
+  });
+
+  it('asks to check a text Reveal sends otherwise before anything else, and takes Reveal’s word', async () => {
+    const inPlace = textOf('welcome_1', {
+      texts: ['Coucou'],
+      media: 'video',
+      mediaSeconds: 12,
+      at: '2026-12-01T10:00:00.000Z',
+    });
+    const sent = show(arrivalOf({ welcome_1: { inPlace, seen } }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Vérifier' }));
+    expect(screen.queryByRole('button', { name: 'Le préparer' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        {
+          slot: 'welcome_1',
+          texts: ['Bienvenue toi'],
+          media: 'video',
+          mediaSeconds: 12,
+          delaySeconds: 90,
+          pasted: true,
+        },
+      ]);
+    });
   });
 
   it('says plainly when there is no figure yet', async () => {

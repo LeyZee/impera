@@ -14,6 +14,7 @@ import {
   ANSWER_HIM,
   dateWords,
   draftOf,
+  isFilled,
   isWelcome,
   openersTitle,
   pasteBodies,
@@ -101,6 +102,7 @@ export function TextDialog({
   const filled = draft.texts.some((text) => text.trim() !== '');
   // A second or third message he receives today, emptied: the gesture takes it out.
   const takesOut = !filled && welcome && slot !== 'welcome_1' && received !== null;
+  const ready = takesOut || isFilled(slot, draft);
   const changed = !sameDraft(draft, draftOf({ ...view, toPaste: null }));
 
   const save = async (pasted: boolean): Promise<void> => {
@@ -108,10 +110,6 @@ export function TextDialog({
     const read = readDraft(slot, draft);
     if (read.kind === 'wrong') {
       setWrong(read);
-      return;
-    }
-    if (read.content.texts.length === 0 && !takesOut) {
-      setWrong({ field: 'texts', message: 'Écris un texte.' });
       return;
     }
     setBusy(true);
@@ -212,7 +210,7 @@ export function TextDialog({
             S’il en touche une, il ne reçoit pas la suite{'\u00a0'}: {ANSWER_HIM}.
           </p>
         ) : null}
-        {inTrial && changed && restartsTrial(view, draft) ? (
+        {inTrial && ready && restartsTrial(view, draft) ? (
           <p className="arr-warn" role="status">
             Si tu colles ce changement, l’essai repart de zéro.
           </p>
@@ -228,7 +226,7 @@ export function TextDialog({
             <button
               type="button"
               className="nv-btn nv-btn--plain"
-              disabled={busy || !changed}
+              disabled={busy || !ready || !changed}
               onClick={() => {
                 void save(false);
               }}
@@ -239,7 +237,9 @@ export function TextDialog({
           <button
             type="submit"
             className="nv-btn nv-btn--neon"
-            disabled={busy || (!changed && view.toPaste === null && received !== null)}
+            disabled={
+              busy || !ready || (!changed && view.toPaste === null && received !== null && !received.differs)
+            }
             aria-busy={busy}
           >
             {busy ? 'Enregistrement…' : takesOut ? 'C’est retiré de Reveal' : 'C’est collé'}

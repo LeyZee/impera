@@ -60,7 +60,7 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
             type="button"
             className="nv-btn nv-btn--neon"
             onClick={() => {
-              setSlot('welcome_2');
+              setSlot(thing.slot);
             }}
           >
             {thing.gesture}
@@ -156,7 +156,8 @@ function Trial({
       {words.sides.length === 0 ? null : (
         <ul className="arr-duel">
           {words.sides.map((side, index) => (
-            <li key={side.days}>
+            // On a phone the tip sits over the whole line, never on the figure it explains.
+            <li key={side.days} data-readout="">
               <span className="arr-duel__who">
                 {side.label}
                 <small className="nv-num">{side.days}</small>
