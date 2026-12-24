@@ -13,6 +13,7 @@ import {
   TimeWasterInputBodySchema,
   ScriptTextsBodySchema,
   FanMediaSightBodySchema,
+  OutreachSettingSchema,
   CreatorIdSchema,
   CreatorListSchema,
   CreatorSummarySchema,
@@ -458,6 +459,39 @@ export function createCreatorRoutes(
         const { user } = request;
         if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
         const setting = await directory.setFanMediaSight(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    // Her round of the fans still waiting and the nudges Lyah judges (ADR 0208). The owner's alone; both off by default.
+    app.get(
+      '/creators/:id/outreach',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: OutreachSettingSchema } },
+      },
+      async (request) => {
+        const setting = await directory.outreach(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/outreach',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: OutreachSettingSchema,
+          response: { 200: OutreachSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setOutreach(request.params.id, request.body, user.id);
         if (setting === null) throw new CreatorNotFound();
         return setting;
       },

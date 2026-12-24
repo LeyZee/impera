@@ -45,6 +45,14 @@ const READ: TurnReading = {
 describe('the briefs code writes', () => {
   it('follows up on his silence in whole hours, at least one, in the spirit she wrote', () => {
     expect(followUpBrief({ silentHours: 0.2, spirit: null }).replyBrief).toContain('depuis 1 h.');
+    const nudge = followUpBrief({
+      silentHours: 26.6,
+      spirit: null,
+      angle: 'Lui demander comment va son chien.',
+    });
+    expect(nudge.replyBrief).toContain('sur ceci : Lui demander comment va son chien.');
+    expect(nudge.replyBrief).toContain('sans rien proposer de payant');
+    expect(nudge.replyBrief).not.toContain('Il ne lui a rien répondu');
     const brief = followUpBrief({ silentHours: 26.6, spirit: 'légère' });
     expect(brief.replyBrief).toContain('depuis 27 h.');
     expect(brief.replyBrief).toContain('Dans l’esprit de ses relances : légère');

@@ -141,6 +141,15 @@ function world(
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
     audit: { record: unused },
+    round: {
+      setting: unused,
+      waiting: unused,
+      massAfterHim: unused,
+      nudgeable: unused,
+      nudgeLoad: unused,
+      nudgesSaidSince: unused,
+      openNudges: unused,
+    },
     scriptRuns: { latest: unused, open: unused, save: unused, stalled: unused, unbought: unused },
   };
   const uow: UnitOfWork = { inTenant: (_creatorId, work) => work(tx) };

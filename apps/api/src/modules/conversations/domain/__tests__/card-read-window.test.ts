@@ -99,7 +99,7 @@ describe('which messages one read of his card gets (ADR 0085 § 7, amendement du
   });
 });
 
-describe('the weekly re-read of a conversation (amendement du 21/11)', () => {
+describe('the monthly re-read of a conversation (amendement du 21/11)', () => {
   it('reads the whole conversation again from its start, every message of his new, a batch at a time', () => {
     const rows = conversation('cf'.repeat(12));
     const read: string[] = [];
@@ -140,9 +140,9 @@ describe('the full reading switch (FAN_CARD_FULL_READ)', () => {
       window: 'latest',
       chain: false,
       readsCaughtUp: false,
-      weekly: false,
+      monthly: false,
     });
-    expect(cardReadPlan(true)).toEqual({ window: 'oldest', chain: true, readsCaughtUp: true, weekly: true });
+    expect(cardReadPlan(true)).toEqual({ window: 'oldest', chain: true, readsCaughtUp: true, monthly: true });
   });
 
   it('off: the last messages only, his not read yet new, nothing left to chain', () => {

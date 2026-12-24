@@ -4,6 +4,7 @@ import { BurnedFansSettingSchema } from './burned-fans';
 import { LlmRoleSchema } from './enums';
 import { FanWishesSettingSchema } from './fan-wishes';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
+import { OutreachSettingSchema } from './outreach';
 import { ScriptTextsSettingSchema } from './script-texts';
 import { StaircaseSettingSchema } from './step-price';
 import { FanTiersSettingSchema } from './to-talk';
@@ -130,5 +131,7 @@ export const CreatorSettingsSchema = z.object({
   scriptTexts: ScriptTextsSettingSchema.prefault({}),
   /** Lyah looks at his photos and videos (ADR 0199), set by the owner; off by default. */
   fanMediaSight: FanMediaSightSettingSchema.prefault({}),
+  /** Her round of the waiting conversations and the nudges Lyah judges, set by the owner; both off by default. */
+  outreach: OutreachSettingSchema.prefault({}),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;

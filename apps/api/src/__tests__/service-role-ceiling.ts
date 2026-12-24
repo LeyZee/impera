@@ -22,8 +22,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/contractors': 6,
   // +1 for `conversation.release_age_cleared` (recette L02-21): the job hands back, each minute and for no creator, a
   // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
-  // +1 for the week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
-  // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
+  // +1 for the month's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
+  // the conversations where the fan wrote this month and her card switch, identifiers only, read only.
   // +1 for `conversation.resume_stopped` (ADR 0195 § 2): each minute and for no creator, the agency's delay and the
   // conversations the system stopped that nobody took, identifiers only, in one read; each release in her tenant.
   'modules/conversations': 4,

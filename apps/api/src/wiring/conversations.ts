@@ -49,7 +49,7 @@ export function wireConversations(
     readonly customOrders: CustomOrdersModule;
     /** The copilot panel's doors (ADR 0086): the person an extension link names, every creator for the owner. */
     readonly copilot: NonNullable<ConversationsDeps['copilot']>;
-    /** The day's room for the weekly re-read of the fan cards (ADR 0085 § 7, amendement du 21/11). */
+    /** The day's room for the monthly re-read of the fan cards (ADR 0085 § 7, amendement du 21/11). */
     readonly cardRereadRoom: NonNullable<ConversationsDeps['cardRereadRoom']>;
   },
 ): WiredConversations {
@@ -69,6 +69,7 @@ export function wireConversations(
     cardRereadRoom: deps.cardRereadRoom,
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
     memoryWriter: agent.memoryWriter,
+    nudgeJudge: agent.nudgeJudge,
     fanMemory: shared.config.FAN_MEMORY === 'on',
     budgetDayStart: (now) => startOfLocalDay(now, DEFAULT_LLM_CONFIG.dailyBudget.timeZone),
     keywordWatch: agent.keywordWatch,
@@ -211,6 +212,18 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.resume_stopped'],
         logger,
         (_payload, context) => module.jobs.resumeStopped(context.logger),
+      ),
+      'conversation.round': defineTask(
+        'conversation.round',
+        JOB_PAYLOADS['conversation.round'],
+        logger,
+        (_payload, context) => module.jobs.round(context.logger),
+      ),
+      'conversation.nudge': defineTask(
+        'conversation.nudge',
+        JOB_PAYLOADS['conversation.nudge'],
+        logger,
+        (payload, context) => module.jobs.nudge(payload, context.logger),
       ),
     },
     routes: [module.routes],

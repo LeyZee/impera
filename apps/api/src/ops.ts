@@ -343,6 +343,8 @@ const NEVER_REQUEUED_JOBS = [
   'conversation.after_sale',
   'conversation.script_after_media',
   'conversation.resume_stopped',
+  'conversation.round',
+  'conversation.nudge',
   'conversation.release_age_cleared',
   'conversation.reopen',
   'telegram.channel_send',

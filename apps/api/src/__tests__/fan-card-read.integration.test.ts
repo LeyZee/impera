@@ -318,7 +318,7 @@ describe('fans.read_card', () => {
     expect(seen).toEqual(texts);
   });
 
-  it('reads the week’s conversations again from their start, within the day’s room, batch after batch', async () => {
+  it('reads the month’s conversations again from their start, within the day’s room, batch after batch', async () => {
     const texts = Array.from({ length: 50 }, (_, n) => `Semaine ${String(n)}`);
     let id: ConversationId | undefined;
     for (const text of texts) id = await fanWrites('c-week', text, true);
@@ -419,7 +419,7 @@ describe('fans.read_card', () => {
     expect(newTexts(reader.inputs.at(-1))).toEqual(['Bonsoir']);
   });
 
-  it('with the full reading off: the last messages only, nothing chained, no caught-up read, no Monday re-read', async () => {
+  it('with the full reading off: the last messages only, nothing chained, no caught-up read, no monthly re-read', async () => {
     let caught: ConversationId | undefined;
     for (let n = 0; n < 5; n += 1) caught = await fanWrites('c-off-caught', `Ancien ${String(n)}`, true, off);
     if (caught === undefined) throw new Error('no conversation');

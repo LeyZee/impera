@@ -582,9 +582,15 @@ export function createRespondJob({
         return null;
       }
       const scriptRun = await tx.scriptRuns.latest(conversation.id);
+      const messages = await tx.messages.history(conversation.id, HISTORY_LIMIT);
+      // A mass message after his answers nothing (ADR 0208 § 2): left out, his own words are what she answers.
+      const mass =
+        messages.at(-1)?.direction === 'outbound'
+          ? await tx.round.massAfterHim(conversation.id)
+          : new Set<string>();
       return {
         conversation,
-        history: await tx.messages.history(conversation.id, HISTORY_LIMIT),
+        history: mass.size === 0 ? messages : messages.filter((message) => !mass.has(message.id)),
         herRecent: await tx.messages.herRecent(HER_RECENT_LIMIT),
         stats: await tx.messages.fanStats(conversation.fanId, clock.now()),
         sales: await tx.events.salesState(conversation.id),

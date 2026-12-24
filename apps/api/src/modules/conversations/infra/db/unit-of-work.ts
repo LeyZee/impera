@@ -45,6 +45,7 @@ import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } fr
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
+import { bindRound } from './round-reads';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -955,6 +956,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
     },
 
     scriptRuns: bindScriptRuns(tx, creatorId),
+    round: bindRound(tx, CreatorIdSchema.parse(creatorId)),
   };
 }
 

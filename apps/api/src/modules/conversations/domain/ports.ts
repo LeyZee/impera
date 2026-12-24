@@ -63,9 +63,12 @@ import type {
   MessageOrigin,
   MessageView,
   Money,
+  NudgeKind,
+  NudgeVerdict,
   OpenCustomOrder,
   PaidCamTime,
   OutboundMedia,
+  OutreachSetting,
   PlatformAccountId,
   SafetyEvent,
   SaleTroubleKind,
@@ -245,7 +248,7 @@ export interface AwayHolds {
 }
 
 /**
- * The conversations of the week's re-read of the fan card (ADR 0085 § 7, amendement du 21/11), across creators: where he
+ * The conversations of the month's re-read of the fan card (ADR 0085 § 7, amendement du 21/11), across creators: where he
  * wrote since `since`, for creators not archived whose fan card is on (`settings.copilot.fanCard`). Read only.
  */
 export interface CardRereadScan {
@@ -254,7 +257,7 @@ export interface CardRereadScan {
   ): Promise<readonly { readonly creatorId: CreatorId; readonly conversationId: ConversationId }[]>;
 }
 
-/** Whether the day's AI spend leaves room for the weekly re-read (`FAN_CARD_REREAD.maxShareOfCap`). */
+/** Whether the day's AI spend leaves room for the monthly re-read (`FAN_CARD_REREAD.maxShareOfCap`). */
 export type CardRereadRoom = () => boolean;
 
 /** When a stop of Lyah comes back to her (ADR 0195 § 2): the agency's delay, the budget's day, the clock. */
@@ -561,7 +564,7 @@ interface CardReads {
     readonly left: number;
   } | null>;
   /**
-   * A batch of the weekly re-read (`cardRereadWindow`): from the start, or after the message `after`, every message of
+   * A batch of the monthly re-read (`cardRereadWindow`): from the start, or after the message `after`, every message of
    * his marked new. `next` is where the following batch starts after, null at the end. Null when nothing of his is left.
    */
   reread(
@@ -581,13 +584,66 @@ interface CardReads {
     window: number,
   ): Promise<readonly Omit<CardReadMessage, 'isNew'>[] | null>;
   /**
-   * Whether the full reading and the weekly re-read leave this conversation out: a doubt on his age, « Bloquer et
+   * Whether the full reading and the monthly re-read leave this conversation out: a doubt on his age, « Bloquer et
    * signaler », nothing to be written to him, or a handoff for his age still holding it (revue Sécurité du 06/12).
    */
   barred(conversationId: ConversationId): Promise<boolean>;
 }
 
+/** A fan still waiting for her, as the round finds him (ADR 0208 § 2). */
+export interface WaitingFan {
+  readonly conversationId: ConversationId;
+  /** The conversation is at rest: only a mass message came after his. Else it is `pending`. */
+  readonly atRest: boolean;
+  /** When he wrote, on the platform. */
+  readonly waitingSince: Date;
+  readonly tier: FanTier | null;
+}
+
+/** A conversation at rest she might write to first: what `nudgeChance` reads, and what bars her. */
+export interface NudgeableFan {
+  readonly conversationId: ConversationId;
+  readonly fanId: FanId;
+  /** `null` when his limits cannot be read: she does not write first. */
+  readonly flags: FanFlags | null;
+  readonly careOpen: boolean;
+  readonly tier: FanTier | null;
+  readonly lastInboundAt: Date;
+  /** The same message as the conversation counts it (when it reached us): what her follow-ups count from. */
+  readonly storedInboundAt: Date;
+  readonly lastOutboundAt: Date | null;
+  readonly lastMassAt: Date | null;
+  readonly nudgedAt: readonly Date[];
+  readonly judged: { readonly at: Date; readonly until: Date } | null;
+  /** What her last one took up. */
+  readonly lastKind: NudgeKind | null;
+  /** Words of his his card was not read from yet. */
+  readonly cardUnread: boolean;
+}
+
+/** What her round reads (ADR 0208): the database alone, no call to the AI. */
+export interface RoundReads {
+  /** Her two rules; both off when her settings no longer read. */
+  setting(): Promise<OutreachSetting>;
+  /** Every fan still waiting whose message is not older than `since`, those her usual path still holds left out. */
+  waiting(now: Date, since: Date): Promise<readonly WaitingFan[]>;
+  /**
+   * Her side's messages after his last one when all of them are mass messages (an automation, a Mass DM): they answer
+   * nothing. Empty when a person or Lyah wrote one.
+   */
+  massAfterHim(conversationId: ConversationId): Promise<ReadonlySet<MessageId>>;
+  /** The conversations at rest where he once wrote, or that one alone. */
+  nudgeable(now: Date, dayStart: Date, only?: ConversationId): Promise<readonly NudgeableFan[]>;
+  /** The nudges written since `dayStart` (refused and expired left out), and all the drafts that wait for a person. */
+  nudgeLoad(dayStart: Date): Promise<{ readonly today: number; readonly awaiting: number }>;
+  /** The nudges written to all her fans since `since`, one text each. */
+  nudgesSaidSince(since: Date): Promise<readonly string[]>;
+  /** The conversations whose nudge written before `createdBefore` nobody decided nor placed. */
+  openNudges(createdBefore: Date): Promise<readonly ConversationId[]>;
+}
+
 export interface Transaction {
+  readonly round: RoundReads;
   readonly conversations: ConversationRepository;
   readonly messages: MessageRepository;
   readonly cardReads: CardReads;
@@ -847,7 +903,7 @@ interface HistoryMedia {
 }
 
 /** One message as the engine reads it. */
-interface HistoryMessage {
+export interface HistoryMessage {
   readonly id: MessageId;
   readonly direction: MessageDirection;
   readonly author: MessageAuthor;
@@ -866,7 +922,7 @@ interface HistoryMessage {
   readonly origin: MessageOrigin | null;
 }
 
-interface FanStats {
+export interface FanStats {
   /** Paid messages (PPV bought), in minor units. */
   readonly spentMinor: number;
   readonly firstMessageAt: Date | null;
@@ -1093,6 +1149,36 @@ export interface ScriptTextsPlan {
   of(creatorId: CreatorId): Promise<ScriptTextsSetting | null>;
 }
 
+/**
+ * Whether she writes first to him, judged on the gateway's `brain` by the agent's adapter (ADR 0208 § 4): the moment in
+ * the code's words, his card, her memories and the end of their conversation. `budget` from the day's alert on, `failed`
+ * when no model answered or what it proposed was not usable.
+ */
+export interface NudgeJudge {
+  judge(input: {
+    readonly creatorId: CreatorId;
+    readonly conversationId: ConversationId;
+    readonly now: Date;
+    readonly timeZone: string;
+    readonly lastInboundAt: Date;
+    readonly lastExchangeAt: Date;
+    /** Her messages he left unanswered in a row. */
+    readonly unanswered: number;
+    readonly isNew: boolean;
+    readonly lastKind: NudgeKind | null;
+    readonly card: readonly string[];
+    readonly memories: readonly string[];
+    readonly messages: readonly {
+      readonly from: 'fan' | 'creator';
+      readonly text: string;
+      readonly at: Date;
+    }[];
+  }): Promise<
+    | { readonly ok: true; readonly verdict: NudgeVerdict }
+    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
+  >;
+}
+
 export interface FollowUpContext {
   /** The index of the delay in `persona.follow_ups.delays_hours`, from 0. */
   readonly step: number;
@@ -1100,6 +1186,8 @@ export interface FollowUpContext {
   readonly steps: number;
   /** His last message: the silence the delays count from. */
   readonly silentSince: Date;
+  /** What a nudge takes up (ADR 0208 § 4); absent, one of her persona's follow-ups. */
+  readonly angle?: string;
 }
 
 /** Why the engine wrote no draft. The first three hand the conversation to the chatters. */

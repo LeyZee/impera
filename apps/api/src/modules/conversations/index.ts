@@ -9,6 +9,7 @@ import { createAfterSaleJob } from './application/jobs/after-sale';
 import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
 import { createMeasureTimeWasterJob } from './application/jobs/measure-time-waster';
+import { createNudgeJob } from './application/jobs/nudge';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
 import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
@@ -17,6 +18,7 @@ import { createReopenJob } from './application/jobs/reopen';
 import { createRereadCardJob, createRereadCardsJob } from './application/jobs/reread-card';
 import { createRespondJob } from './application/jobs/respond';
 import { createResumeStoppedJob } from './application/jobs/resume-stopped';
+import { createRoundJob } from './application/jobs/round';
 import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
@@ -38,6 +40,7 @@ import type {
   KeywordWatch,
   MediaDescriptions,
   MemoryWriter,
+  NudgeJudge,
   OutboundSender,
   ReplyHours,
   ScriptTextsPlan,
@@ -86,6 +89,7 @@ export type {
   GuardReadContext,
   KeywordWatch,
   MemoryWriter,
+  NudgeJudge,
   OutboundSender,
 } from './domain/ports';
 
@@ -130,9 +134,9 @@ export interface ConversationsModule extends ConversationCommands {
     recordFacts(payload: JobPayload<'conversation.record_facts'>, logger: JobLogger): Promise<void>;
     /** `fans.read_card` (ADR 0085 § 7): his new messages read for his card, whoever answers him. */
     readCard(payload: JobPayload<'fans.read_card'>, logger: JobLogger): Promise<void>;
-    /** `fans.reread_cards`, each week (amendement du 21/11): the active conversations' re-read enqueued. */
+    /** `fans.reread_cards`, each month (avenant du 24/12): the active conversations' re-read enqueued. */
     rereadCards(payload: JobPayload<'fans.reread_cards'>, logger: JobLogger): Promise<void>;
-    /** `fans.reread_card`: a batch of one conversation's weekly re-read, within the day's room. */
+    /** `fans.reread_card`: a batch of one conversation's monthly re-read, within the day's room. */
     rereadCard(payload: JobPayload<'fans.reread_card'>, logger: JobLogger): Promise<void>;
     /** `fans.refresh_summary` (ADR 0198 § 2): her memory of an evening with him, once the conversation is quiet. */
     writeMemory(payload: JobPayload<'fans.refresh_summary'>, logger: JobLogger): Promise<void>;
@@ -161,6 +165,10 @@ export interface ConversationsModule extends ConversationCommands {
     releaseAgeCleared(logger: JobLogger): Promise<void>;
     /** Each minute: a stop of Lyah nobody took goes back to her after the agency's delay (ADR 0195 § 2). */
     resumeStopped(logger: JobLogger): Promise<void>;
+    /** Each hour (ADR 0208): the fans still waiting answered, payers first; none left, whom she may write to first. */
+    round(logger: JobLogger): Promise<void>;
+    /** `conversation.nudge` (ADR 0208 § 4): one fan judged by Lyah, then written to as a draft, or put off. */
+    nudge(payload: JobPayload<'conversation.nudge'>, logger: JobLogger): Promise<void>;
   };
 }
 
@@ -184,17 +192,19 @@ export interface ConversationsDeps {
   /** His card read in his messages (ADR 0085 § 7, agent module's adapter); without it, the card waits for a chatter. */
   readonly cardReader?: CardReader;
   /**
-   * Whether the day's AI spend leaves room for the weekly re-read of the cards (amendement du 21/11); without it,
+   * Whether the day's AI spend leaves room for the monthly re-read of the cards (amendement du 21/11); without it,
    * the re-read never spends.
    */
   readonly cardRereadRoom?: CardRereadRoom;
   /**
    * The full reading of the fan cards (`FAN_CARD_FULL_READ`, ADR 0085 § 7, amendement du 21/11): whole history, chained
-   * reads, caught-up history, Monday re-read. Absent or false, the reading runs as before and spends nothing more.
+   * reads, caught-up history, monthly re-read. Absent or false, the reading runs as before and spends nothing more.
    */
   readonly fanCardFullRead?: boolean;
   /** Her memory of an evening with him (ADR 0198 § 2, agent module's adapter); without it, nothing is remembered. */
   readonly memoryWriter?: MemoryWriter;
+  /** Whether she writes to a fan first (ADR 0208 § 4, agent module's adapter); without it, she never does. */
+  readonly nudgeJudge?: NudgeJudge;
   /**
    * Her memory of each fan (`FAN_MEMORY`, ADR 0198 § 8): his evenings remembered, and what she remembers read before
    * she answers. Absent or false, nothing is written and nothing is read.
@@ -342,7 +352,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         scan: createDrizzleCardRereadScan(deps.adminDb),
-        weekly: cardRead.weekly,
+        monthly: cardRead.monthly,
       }),
       rereadCard:
         deps.cardReader === undefined
@@ -356,7 +366,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               fans: deps.fans,
               reader: deps.cardReader,
               room: deps.cardRereadRoom ?? (() => false),
-              weekly: cardRead.weekly,
+              monthly: cardRead.monthly,
             }),
       writeMemory:
         deps.memoryWriter === undefined
@@ -436,6 +446,32 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         holds: createDrizzleAgentStopHolds(deps.adminDb),
         budgetDayStart: deps.budgetDayStart ?? (() => new Date(0)),
       }),
+      round: createRoundJob({
+        uow,
+        clock,
+        everyCreator: deps.everyCreator ?? (() => Promise.resolve([])),
+        judges: deps.nudgeJudge !== undefined && deps.composer !== undefined,
+        ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
+        ...(deps.cardRereadRoom === undefined ? {} : { room: deps.cardRereadRoom }),
+      }),
+      nudge:
+        deps.nudgeJudge === undefined || deps.composer === undefined
+          ? (_payload, logger) => {
+              logger.info({}, 'nudge: no judge, she never writes first');
+              return Promise.resolve();
+            }
+          : createNudgeJob({
+              uow,
+              clock,
+              fans: deps.fans,
+              fanMemory: deps.fanMemory === true,
+              judge: deps.nudgeJudge,
+              composer: deps.composer,
+              room: deps.cardRereadRoom ?? (() => false),
+              ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+              ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
+            }),
     },
   };
 }

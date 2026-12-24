@@ -14,23 +14,23 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 /**
- * `fans.reread_cards` (ADR 0085 § 7, amendement du 21/11), each week: one re-read per conversation where he wrote in the
+ * `fans.reread_cards` (ADR 0085 § 7, avenant du 24/12), each month: one re-read per conversation where he wrote in the
  * last `FAN_CARD_REREAD.activeDays`, spaced so they never come at once. The scan leaves out creators whose card is off.
  */
 export function createRereadCardsJob({
   uow,
   clock,
   scan,
-  weekly,
+  monthly,
 }: {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   readonly scan: CardRereadScan;
-  /** Off (`FAN_CARD_FULL_READ`), the Monday re-read enqueues nothing. */
-  readonly weekly: boolean;
+  /** Off (`FAN_CARD_FULL_READ`), the monthly re-read enqueues nothing. */
+  readonly monthly: boolean;
 }) {
   return async (_payload: JobPayload<'fans.reread_cards'>, logger: JobLogger): Promise<void> => {
-    if (!weekly) {
+    if (!monthly) {
       logger.info(
         {},
         'reread_cards: the full reading of the fan cards is off (FAN_CARD_FULL_READ), nothing enqueued',
@@ -56,7 +56,7 @@ export function createRereadCardsJob({
           },
         ),
       );
-    logger.info({ conversations: active.length }, 'reread_cards: the week’s re-read enqueued');
+    logger.info({ conversations: active.length }, 'reread_cards: the month’s re-read enqueued');
   };
 }
 
@@ -73,7 +73,7 @@ export function createRereadCardJob({
   fans,
   reader,
   room,
-  weekly,
+  monthly,
 }: {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
@@ -81,10 +81,10 @@ export function createRereadCardJob({
   readonly reader: CardReader;
   readonly room: CardRereadRoom;
   /** Off, a batch left in the queue from before reads nothing. */
-  readonly weekly: boolean;
+  readonly monthly: boolean;
 }) {
   return async (payload: JobPayload<'fans.reread_card'>, logger: JobLogger): Promise<void> => {
-    if (!weekly) {
+    if (!monthly) {
       logger.info({}, 'reread_card: the full reading of the fan cards is off (FAN_CARD_FULL_READ)');
       return;
     }
@@ -98,7 +98,7 @@ export function createRereadCardJob({
         }),
       );
     if (now.getTime() - new Date(startedAt).getTime() > FAN_CARD_REREAD.giveUpDays * DAY_MS) {
-      logger.info({}, 'reread_card: the week’s pass is over, the next one starts again');
+      logger.info({}, 'reread_card: the month’s pass is over, the next one starts again');
       return;
     }
     const putOff = new Date(now.getTime() + FAN_CARD_REREAD.retryMinutes * MINUTE_MS);

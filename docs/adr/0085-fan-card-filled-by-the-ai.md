@@ -95,6 +95,14 @@ Constat sur main : une lecture prenait les 40 derniers messages et marquait lu t
 5. **Interrupteur.** `FAN_CARD_FULL_READ` (`on` ou `off`, `off` par défaut, `.env.example`). Éteint, la lecture tourne comme avant : les 40 derniers messages, rien d'enchaîné, aucune lecture mise en file par l'historique rapatrié, et la relecture du lundi ne met rien en file (elle le dit dans le journal). Une instance qui garde une clé d'IA, comme le CRM du PC, ne dépense donc rien de plus tant que Charles ne l'a pas allumé.
 6. **Ce qui n'est jamais lu** (revue Sécurité du 06/12). Aucune lecture de la fiche, complète ou non, ni la relecture du lundi, ne prend la conversation d'un fan dont l'âge est mis en doute, pour qui « Bloquer et signaler » est décidé, à qui plus rien ne doit être écrit, ou qu'une main passée pour son âge tient encore. Rien n'est marqué lu : le doute levé, son message suivant fait lire ce qu'il avait écrit. Cela vaut aussi interrupteur éteint : rien d'un possible mineur n'entre dans une fiche.
 
+## Avenant du 24/12/2026 : la relecture complète passe au mois
+
+Le § 3 de l'amendement du 21/11 relisait chaque semaine. Décision de Charles (plan de lancement de Lyah, « go » du 24/12) : une fois par mois. Chaque message neuf est déjà lu par `fans.read_card` ; la relecture complète ne sert qu'à rattraper ce qu'une lecture par paquets a manqué, elle n'a pas besoin de revenir toutes les semaines, et c'est elle qui coûte.
+
+- `fans.reread_cards` tourne le 1er du mois à 4 h, sur les conversations où le fan a écrit dans les 31 derniers jours. Une passe abandonne avant la suivante (`FAN_CARD_REREAD`).
+- Le reste ne bouge pas : par paquets, sous la part du plafond du jour, jamais les conversations écartées au § 6, et rien tant que `FAN_CARD_FULL_READ` est éteint. L'allumer coûte : c'est une décision de Charles, chiffrée avant.
+- Là où ce document dit « relecture de la semaine » ou « du lundi », lire « du mois ».
+
 ## Lots
 
 - (a) Contrats (`FanCardFieldSchema`, vue de la fiche), migration, règles du domaine `fans` (force des sources, retrait, filtre du § 8), routes de lecture et de correction (`GET /v1/fans/:id/card?creatorId=` rend `FanCardViewSchema`, `strict` ; `PUT /v1/fans/:id/card/:field` corrige, ajoute ou efface une case avec `SetFanCardFieldBodySchema` ; mêmes rôles et même 404 que `GET /v1/fans/:id/flags`, déclarées au harnais d'isolation). Tests unitaires et d'intégration.

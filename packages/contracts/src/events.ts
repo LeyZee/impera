@@ -46,6 +46,7 @@ import {
 import { MeetingReasonSchema } from './meeting-tiers';
 import { CurrencySchema } from './money';
 import { BankedObjectionKindSchema, ObjectionReplyIdSchema } from './objections';
+import { NudgeKindSchema } from './outreach';
 import { PayPeriodSchema } from './pay-periods';
 import { SaleSellerSchema, SaleTypeSchema, SalesFeedSignalSchema } from './sales-feed';
 import { SecurityAlertPayloadSchema } from './security';
@@ -299,6 +300,8 @@ export const EVENT_TYPES = [
   'objection_reply_used',
   'reply_skipped',
   'reply_deferred',
+  'waiting_fan_found',
+  'nudge_judged',
   'fan_signs_seen',
   'fan_time_waster_changed',
   'desire_scored',
@@ -517,6 +520,22 @@ export const EVENT_PAYLOADS = {
     reason: z.enum(['outside_hours', 'time_waster', 'short_silence']),
     until: z.iso.datetime(),
     since: z.iso.datetime().optional(),
+  }),
+  /**
+   * Her round found him still waiting while the conversation was at rest (ADR 0208 § 2): only an automatic message or a
+   * Mass DM had come after his. The conversation is pending again, once per message of his.
+   */
+  waiting_fan_found: z.object({ reason: z.enum(['mass_message']) }),
+  /**
+   * What Lyah decided of writing first to him (ADR 0208 § 4), and until when she does not look at him again unless he
+   * writes. `refused`: code kept what she wanted to write (`code`). `reason` is hers, one line for the team.
+   */
+  nudge_judged: z.object({
+    decision: z.enum(['write', 'wait', 'refused']),
+    until: z.iso.datetime(),
+    reason: z.string().max(300).exactOptional(),
+    kind: NudgeKindSchema.exactOptional(),
+    code: z.string().max(100).exactOptional(),
   }),
   /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
   fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
@@ -1019,6 +1038,8 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('objection_reply_used'),
   typedEvent('reply_skipped'),
   typedEvent('reply_deferred'),
+  typedEvent('waiting_fan_found'),
+  typedEvent('nudge_judged'),
   typedEvent('fan_signs_seen'),
   typedEvent('fan_time_waster_changed'),
   typedEvent('desire_scored'),

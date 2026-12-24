@@ -260,6 +260,8 @@ export interface AgentComposeInput {
     readonly steps: number;
     /** His last message: the silence it follows up on. */
     readonly silentSince: Date;
+    /** What a nudge takes up, judged by the brain (ADR 0208 § 4). */
+    readonly angle?: string;
   };
   /**
    * Her word after a sale of his (ADR 0156 § 2): a step he bought or a tip, not an answer to a message of his. Written
@@ -1015,7 +1017,13 @@ const NOT_FOLLOWED_UP = (detail: string, costUsd = 0): Held => ({
 
 /** A turn of hers that answers nothing of his: a follow-up, her word after a sale, or a message after the media. */
 type QuietTurn =
-  | { readonly kind: 'follow_up'; readonly step: number; readonly steps: number; readonly silentSince: Date }
+  | {
+      readonly kind: 'follow_up';
+      readonly step: number;
+      readonly steps: number;
+      readonly silentSince: Date;
+      readonly angle?: string;
+    }
   | { readonly kind: 'aftercare'; readonly saleType: AfterSaleType }
   | {
       readonly kind: 'after_media';
@@ -1137,6 +1145,7 @@ async function quietTurn(
           followUp: {
             silentHours: (input.now.getTime() - turn.silentSince.getTime()) / 3_600_000,
             spirit: her.deps.followUpSpirit ?? null,
+            ...(turn.angle !== undefined && { angle: turn.angle }),
           },
         }
       : turn.kind === 'after_media'

@@ -8,6 +8,7 @@ import {
   startBubbleGuard,
   startCardReader,
   startMemoryWriter,
+  startNudgeJudge,
   startDraftComposer,
   startAgeWatch,
   startFollowUpPlan,
@@ -26,6 +27,7 @@ import type {
   DraftComposer,
   KeywordWatch,
   MemoryWriter,
+  NudgeJudge,
 } from '../modules/conversations';
 import { scriptStepsRunWith } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
@@ -53,6 +55,7 @@ export interface WiredAgent {
   readonly cardReader: CardReader;
   /** Her memory of an evening with him (ADR 0198 § 2), on the app's gateway. */
   readonly memoryWriter: MemoryWriter;
+  readonly nudgeJudge: NudgeJudge;
   /** The canvas lines her active persona collects, for « À apprendre » in the Suivi (P5-01); every line without one. */
   readonly kycSlotsOf: ReturnType<typeof startKycSlots>;
   /** The languages her active persona speaks, for his language on his card (ADR 0168); none without one. */
@@ -205,6 +208,12 @@ export function wireAgent(
       gateway: deps.llm.gateway,
       onDroppedNotes: (event) => {
         logger.warn(event, 'memory lines shaped like an order kept out of the memory');
+      },
+    }),
+    nudgeJudge: startNudgeJudge({
+      gateway: deps.llm.gateway,
+      onDroppedNotes: (event) => {
+        logger.warn(event, 'lines shaped like an order kept out of the judgment of a nudge');
       },
     }),
     kycSlotsOf: startKycSlots({ activePersona }),
