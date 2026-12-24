@@ -1230,6 +1230,42 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
     );
   });
 
+  /* ------------------------------------------------ Lists of fans ----------------------------------------------- */
+
+  app.get('/fan-lists', (request) => {
+    world.checkModel(z.object({ modelId: z.string() }).parse(request.query).modelId);
+    return out(
+      'fanLists.list',
+      (world.state.fanLists ?? []).map((list) => ({
+        id: list.id,
+        name: list.name,
+        type: list.type,
+        modelId: world.state.model.id,
+        conditions: [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      })),
+    );
+  });
+
+  app.get('/fan-lists/:id/members', (request) => {
+    const listId = IdParams.parse(request.params).id;
+    const query = z
+      .object({ take: Take(20), skip: z.coerce.number().int().min(0).default(0) })
+      .parse(request.query);
+    const list = (world.state.fanLists ?? []).find((l) => l.id === listId);
+    if (list === undefined) throw new HttpFault(404, 'Not Found');
+    return out('fanLists.members', {
+      // PROVISIONAL: the most a page gives is not known; a small one makes a reader that trusts `take` fail.
+      data: list.fanIds.slice(query.skip, query.skip + Math.min(query.take, 5)).map((fanId) => ({
+        id: fanId,
+        userName: world.fan(fanId).userName,
+        avatarUrl: `${PUBLIC_URL}/avatar`,
+      })),
+      total: list.fanIds.length,
+    });
+  });
+
   /* ------------------------------------------------ Vault and media --------------------------------------------- */
 
   app.get('/models/:id/vault-folders', (request) => {

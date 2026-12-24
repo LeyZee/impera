@@ -26,6 +26,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { insideLyahNight } from './support/lyah-night';
+import { entrustEveryone } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -160,6 +161,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     await test.admin.db
       .insert(schema.platformAccounts)
       .values({ id: accountId, creatorId, platform: 'reveal', handle: 'creatrice_test' });
+    await entrustEveryone(app, creatorId);
     await createOwner(app.auth, app.db.db, {
       email: 'owner@example.test',
       name: 'Owner',

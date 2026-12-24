@@ -262,6 +262,21 @@ async function seedCreator(admin: Database, label: string) {
       date: '2099-01-01',
       ranges: [{ startMinute: 0, endMinute: 240 }],
     });
+    const listId = newId(MessageIdSchema);
+    await tx.insert(s.fanListReads).values({ platformAccountId: accountId, creatorId, readAt: at });
+    await tx.insert(s.fanLists).values({
+      id: listId,
+      creatorId,
+      platformAccountId: accountId,
+      platformListId: 'list-1',
+      name: 'Liste inventée',
+      kind: 'manual',
+    });
+    const listed = { creatorId, platformAccountId: accountId, platformFanId: 'fan-1' };
+    await tx.insert(s.fanListMembers).values({ listId, ...listed });
+    await tx.insert(s.agentAudiences).values({ creatorId });
+    await tx.insert(s.agentAudienceStarters).values(listed);
+    await tx.insert(s.agentAudienceExclusions).values({ fanId, creatorId });
   });
   return { creatorId, accountId, conversationId };
 }
@@ -291,6 +306,12 @@ const TENANT_TABLES = {
   creator_alert_routes: s.creatorAlertRoutes,
   kill_switches: s.killSwitches,
   agent_hour_exceptions: s.agentHourExceptions,
+  fan_list_reads: s.fanListReads,
+  fan_lists: s.fanLists,
+  fan_list_members: s.fanListMembers,
+  agent_audiences: s.agentAudiences,
+  agent_audience_starters: s.agentAudienceStarters,
+  agent_audience_exclusions: s.agentAudienceExclusions,
 };
 
 describe('database (RLS, constraints, migrations)', () => {

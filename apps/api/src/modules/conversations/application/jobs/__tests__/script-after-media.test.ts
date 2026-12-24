@@ -115,6 +115,7 @@ function world(
       list: unused,
       last: unused,
       alertsSince: unused,
+      someoneElseToday: unused,
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,

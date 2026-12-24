@@ -35,6 +35,7 @@ import {
 import { createDbVoiceExampleBank, createPlaygroundSession } from '../modules/playground';
 
 import { testConfig } from './support/config';
+import { entrustEveryone } from './support/persona';
 
 /** The fictional demo persona of the repository (ADR 0010: never a real one in a test). */
 const DEMO: Persona = PersonaSchema.parse(
@@ -159,6 +160,8 @@ describe('the agent writes with her active persona version (recette G4, M13; ADR
     app = await createApp(config, createLogger(config));
     anna = (await app.modules.persona.creators.create({ displayName: 'Anna' })).id;
     bea = (await app.modules.persona.creators.create({ displayName: 'Bea' })).id;
+    await entrustEveryone(app, anna);
+    await entrustEveryone(app, bea);
     const { versions } = app.modules.persona;
     // Anna: a first version activated, then a second one activated over it.
     await versions.load(anna, version('0.1.0', 'Ancienne'), { sourcePath: 'test', activate: true });

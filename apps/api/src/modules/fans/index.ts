@@ -1,17 +1,20 @@
 import { KycSlotSchema, type CreatorId, type KycSlot, type Language } from '@impera/contracts';
 import type { Database } from '@impera/db';
+import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createFansService, type FansService } from './application/fans';
 import { createFanMemoryService, type FanMemoryService } from './application/memories';
 import { factRetentionCutoff } from './domain/facts';
 import { createAgeCasesReader } from './infra/age-cases-reader';
+import { createDrizzleAudienceStore, type AudienceStore } from './infra/audience-store';
 import { createDrizzleFactPurge } from './infra/fact-purge';
 import { createDrizzleFactStore } from './infra/fact-store';
 import { createFanListReader, type UsdRateMicrosOf } from './infra/fan-list-reader';
 import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
 import { createAgeRoutes } from './infra/http/age-routes';
+import { createAudienceRoutes } from './infra/http/audience-routes';
 import { createCardRoutes } from './infra/http/card-routes';
 import { createExtensionAgeRoutes, type LinkUser } from './infra/http/extension-age-routes';
 import {
@@ -34,6 +37,10 @@ export { FIGURE_KEYS, fanFigures, type FigureKey } from './domain/figures';
 /** Public entry point of the `fans` module (ADR 0002). Other modules import this file only. */
 export interface FansModule extends FansService, FanMemoryService {
   readonly name: 'fans';
+  /** Her platform's lists and who the agency entrusts to the agent (ADR 0209): the poll writes, `conversations` asks. */
+  readonly audience: AudienceStore;
+  /** « Avec qui elle parle », the owner's (ADR 0209). */
+  audienceRoutes(requireRole: RequireRole, recentLogin: preValidationAsyncHookHandler): FastifyPluginAsyncZod;
   readonly jobs: {
     /**
      * `fans.purge_facts`, daily: facts of fans not seen for a year are dropped (security.md), with her memories of them
@@ -89,8 +96,11 @@ export function createFansModule(deps: FansDeps): FansModule {
     createAgeCasesReader(deps.db),
   );
   const memories = createFanMemoryService(createDrizzleMemoryStore(deps.db), flags);
+  const audience = createDrizzleAudienceStore(deps.db);
   return {
     name: 'fans',
+    audience,
+    audienceRoutes: (requireRole, recentLogin) => createAudienceRoutes(audience, requireRole, recentLogin),
     ...service,
     ...memories,
     routes:

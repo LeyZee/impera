@@ -16,6 +16,7 @@ import type {
   Clock,
   ConnectorAccount,
   EventMeta,
+  FanListStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
@@ -125,6 +126,35 @@ async function readSeniority(
   await store.recordSeniority(key, seniorityReading({ startedAt, subscribedAt, firstReadAt }));
 }
 
+/** Her lists are read again at most this often (ADR 0209): who the agent answers follows them. */
+export const FAN_LISTS_EVERY_MINUTES = 60;
+
+/**
+ * Her lists of fans, read again when old or asked for (ADR 0209), after his messages: a long list never delays an
+ * answer. Read only. A read that fails keeps the last lists and never stops the poll; an expired session stops it.
+ */
+async function refreshFanLists(
+  connector: PlatformConnector,
+  store: FanListStore,
+  account: ConnectorAccount,
+  now: Date,
+  logger: JobLogger,
+): Promise<void> {
+  if (!connector.capabilities.fanLists || connector.listFanLists === undefined) return;
+  if (!(await store.fanListsDue(account, new Date(now.getTime() - FAN_LISTS_EVERY_MINUTES * 60_000)))) return;
+  try {
+    const lists = await connector.listFanLists();
+    if (!(await store.recordFanLists(account, lists, now)))
+      logger.warn(
+        { platformAccountId: account.id },
+        'poll: no list of fans any more, the last ones are kept',
+      );
+  } catch (error) {
+    if (error instanceof ConnectorError && error.code === 'session_expired') throw error;
+    logger.warn({ platformAccountId: account.id }, 'poll: lists of fans not read, the last ones are kept');
+  }
+}
+
 /**
  * Each conversation that no longer reads, with its fan, handed to a human (L09-07): never answered by the agent while
  * it stays so. One without its fan is only counted, the owners told.
@@ -202,6 +232,8 @@ export interface AccountJobDeps {
   readonly readHealth?: ReadHealth;
   /** Each fan's seniority, read once (« fan repris »); absent, never read. */
   readonly seniority?: FanSeniorityStore;
+  /** Her lists of fans, read once an hour (ADR 0209); absent, never read. */
+  readonly fanLists?: FanListStore;
   /** A conversation the platform no longer lets read, held for a human (L09-07); absent, only told. */
   readonly handOffUnreadable?: HandOffUnreadable;
 }
@@ -303,6 +335,7 @@ export function createPollJob(deps: AccountJobDeps) {
       await handOver(deps, account, allUnreadable, payload.correlationId);
       const places = [...issues.unknownFields, ...(allUnreadable.length > 0 ? [UNREADABLE_PLACE] : [])];
       await tellDrift(deps, account, places, toldDrift, meta, logger);
+      if (deps.fanLists !== undefined) await refreshFanLists(connector, deps.fanLists, account, now, logger);
       await deps.accounts.recordPoll(account.creatorId, account.id, now);
       logger.info({ platformAccountId: account.id, conversations: snapshots.length, created }, 'poll: done');
     } catch (error) {

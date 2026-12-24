@@ -347,6 +347,13 @@ describe('RevealApiConnector: reading (spec §§ 4, 6)', () => {
     expect(await connector.getCreatorNotes()).toEqual([{ text: 'Note du modèle de test' }]);
     // Her bio, read only (ADR 0154): the profile's own text.
     expect(await connector.getCreatorProfile()).toEqual({ bio: 'Description de test' });
+    // Her lists, every page of each read however few a page gives (ADR 0209).
+    const lists = await connector.listFanLists();
+    expect(lists.map((list) => [list.name, list.kind, list.fanIds.length])).toEqual([
+      ['Habitués inventés', 'automatic', 7],
+      ['Choisis à la main', 'manual', 2],
+      ['Liste vide', 'manual', 0],
+    ]);
     const ppv = await connector.getFanPpvStats(fan('fan_02'));
     expect(ppv).toMatchObject({ purchased: 2, offered: 3, highestPriceMinor: 3_000, lowestPriceMinor: 500 });
     // Sequence 1's last step, sent to fan 02 at minute 2 240 of the world, never bought.

@@ -210,6 +210,7 @@ export function AnswerPage({
                 creatorId={shown.creatorId}
                 conversationId={shown.conversationId}
                 canDecide
+                isOwner={canAddCreator}
                 backLabel={screenLabel('/suivi')}
                 creatorLink={
                   <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', shown.creatorId)}>
@@ -279,8 +280,7 @@ function Group({
       <h2 className="nv-eyebrow ans-group__title">
         <b>{title}</b>
         <span className="ans-group__count nv-num">
-          {items.length}
-          {only === null ? '' : ` chez ${only}`}
+          {items.length} {only === null ? null : <span>chez {only}</span>}
         </span>
       </h2>
       <ul className="nv-list ans-rows">
@@ -303,7 +303,11 @@ function Group({
                 <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
                   {item.waitingSince === null ? 'Répondu' : wait.text}
                 </b>
-                {item.waitingSince === null ? null : <span className="ans-row__says">{says}</span>}
+                {item.waitingSince === null ? null : (
+                  <span className="ans-row__says">
+                    {item.holder === 'chatters' && urgent ? 'pas confié à Lyah' : says}
+                  </span>
+                )}
               </span>
             </>
           );

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 
 
 import { Icon } from '../../shell/Icon';
 
+import { AwaitsYou } from './AwaitsYou';
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
@@ -72,6 +73,7 @@ export function Reader({
   alertAt = null,
   canDecide,
   selfScope = false,
+  isOwner = false,
   stopAhead = false,
   onClose,
   onReleased,
@@ -88,6 +90,8 @@ export function Reader({
   canDecide: boolean;
   /** A team member whose scope is `self` (a chatter): see `TrackingPage`. */
   selfScope?: boolean;
+  /** The owner reads and changes whether Lyah has this fan, on his sheet (ADR 0209). */
+  isOwner?: boolean;
   /** The stop already holds her messages (recette CHAT-07): Valider waits, the banner above the list says why. */
   stopAhead?: boolean;
   onClose: () => void;
@@ -197,6 +201,7 @@ export function Reader({
           alertAt={alertAt}
           canDecide={canDecide}
           selfScope={selfScope}
+          isOwner={isOwner}
           stopAhead={stopAhead}
           settle={settle}
           released={released}
@@ -222,6 +227,7 @@ export function Reader({
           canDecide={canDecide}
           canSetLimits={canDecide && !selfScope}
           care={canDecide && detail.careSince !== null}
+          isOwner={isOwner}
           layout="aside"
         />
       </aside>
@@ -238,6 +244,7 @@ function Loaded({
   alertAt,
   canDecide,
   selfScope,
+  isOwner,
   stopAhead,
   settle,
   released,
@@ -256,6 +263,7 @@ function Loaded({
   alertAt: string | null;
   canDecide: boolean;
   selfScope: boolean;
+  isOwner: boolean;
   stopAhead: boolean;
   settle: () => Promise<void>;
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
@@ -330,6 +338,7 @@ function Loaded({
     // His limits unreadable: taken as muted, as the buttons stay cut (Sécurité, 04/12).
     ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
+    entrusted: detail.entrusted,
   });
   const client = useQueryClient();
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
@@ -415,7 +424,7 @@ function Loaded({
       ref={handRef}
       type="button"
       // Taking over is a rare gesture beside the state, quiet so that it is not touched by chance (D-03).
-      className={`nv-btn nv-btn--sm ${isHuman ? 'nv-btn--soft' : 'nv-btn--plain'}`}
+      className={`nv-btn nv-btn--sm ${isHuman || fanWaits ? 'nv-btn--soft' : 'nv-btn--plain'}`}
       disabled={hand.pending}
       onClick={() => void toggleHand()}
     >
@@ -454,9 +463,10 @@ function Loaded({
                 </span>
               </span>
               {/* Who answers him now, one word read as Lyah › Aperçu reads it (audit des workflows, point 8). */}
-              {situation.label === 'Personne ne répond' &&
-              responder === 'nobody' &&
-              ageBadge === null ? null : (
+              {(fanWaits && !detail.entrusted && !muted) ||
+              (situation.label === 'Personne ne répond' &&
+                responder === 'nobody' &&
+                ageBadge === null) ? null : (
                 <span
                   className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
                   data-who={responder}
@@ -478,6 +488,7 @@ function Loaded({
             canDecide={canDecide}
             canSetLimits={canDecide && !selfScope}
             care={canDecide && detail.careSince !== null}
+            isOwner={isOwner}
           />
         )}
         {/* His gesture on the fan's age, with the fan's name, out of the thread (recette 04/12, L03-24). */}
@@ -531,13 +542,18 @@ function Loaded({
         />
       )}
       {fanWaits && !muted ? (
-        <div className="tr-hand tr-hand--alert">
-          <p>
-            Personne n’a répondu à son dernier message, et Lyah n’écrira qu’à son prochain.
-            {canDecide ? ' Reprends la main pour lui répondre dans Reveal.' : ''}
-          </p>
-          {canDecide ? <div className="tr-hand__give">{handButton}</div> : null}
-        </div>
+        detail.entrusted ? (
+          <div className="tr-hand tr-hand--alert">
+            <p>
+              Personne n’a répondu à son dernier message, et Lyah n’écrira qu’à son prochain.
+              {canDecide ? ' Reprends la main pour lui répondre dans Reveal.' : ''}
+            </p>
+            {canDecide ? <div className="tr-hand__give">{handButton}</div> : null}
+          </div>
+        ) : (
+          // Nothing to take back from her: he is a person's already (ADR 0209).
+          <AwaitsYou canAnswer={canDecide}>Il n’est pas confié à Lyah.</AwaitsYou>
+        )
       ) : null}
       {isHuman && !muted ? (
         <div className={handoff ? 'tr-hand tr-hand--alert' : 'tr-hand'}>

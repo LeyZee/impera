@@ -93,6 +93,8 @@ export const ConversationSummarySchema = z.object({
    * and reported); `null` when his age stops nobody. Null from an older server.
    */
   ageState: AgeStateSchema.nullable().default(null),
+  /** The agency entrusts him to the agent (ADR 0209); his messages are the chatters' otherwise. True from an older server. */
+  entrusted: z.boolean().default(true),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 

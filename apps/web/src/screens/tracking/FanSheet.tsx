@@ -13,6 +13,7 @@ import { alertsOf, sheetSummary, type SheetFacts } from './flags-model';
 import { DESIRE_BAND_EMOJIS } from './view';
 
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
+import { FanEntrustment } from '@/creators/audience/FanEntrustment';
 
 /**
  * The fan's sheet in the reader. What a person must know before writing to him stands above it, unfolded: what forbids
@@ -28,6 +29,7 @@ export function FanSheet({
   canDecide,
   canSetLimits = canDecide,
   care = false,
+  isOwner = false,
   layout = 'band',
 }: {
   creatorId: string;
@@ -40,6 +42,8 @@ export function FanSheet({
   canSetLimits?: boolean;
   /** He is in the care mode: the folded line says it first (ADR 0088). */
   care?: boolean;
+  /** Whether the agent has him is the owner's to read and to change (ADR 0209). */
+  isOwner?: boolean;
   /**
    * `band`: one folded band above the thread. `aside`: its own column beside the conversation on a wide screen, always
    * in view (Charles, 08/11): what forbids, what he is like at a glance, then the rest folded.
@@ -112,6 +116,7 @@ export function FanSheet({
         {alertList}
         {/* Only what is below the alerts scrolls: his name, the summary and what forbids stay in view. */}
         <div className="tr-aside__body">
+          {isOwner ? <FanEntrustment creatorId={creatorId} fanId={fanId} /> : null}
           {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}
           <div className="tr-aside__more">
             <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
@@ -139,6 +144,7 @@ export function FanSheet({
               ))}
             </ul>
           )}
+          {isOwner ? <FanEntrustment creatorId={creatorId} fanId={fanId} /> : null}
           <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
           {/* What is not known yet is said on each field of his card, once: no second list (recette 04/12, L03-14). */}
           {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}

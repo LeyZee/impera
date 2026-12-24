@@ -14,6 +14,7 @@ import type {
   UnitOfWork,
 } from '../../domain/ports';
 import { afterMediaIdempotencyKey } from '../../domain/rules';
+import { isEntrusted } from '../entrusted';
 import { appendEvent } from '../journal';
 
 import { fanNotesOf, HISTORY_LIMIT } from './respond';
@@ -33,6 +34,7 @@ type Skip =
   | 'fan_wrote'
   | 'already_written'
   | 'care'
+  | 'not_entrusted'
   | 'creator_archived'
   | 'kill_switch'
   | 'session_expired';
@@ -54,6 +56,7 @@ async function skipReason(
   if (conversation.careSince !== null) return 'care';
   if (conversation.lastInboundAt !== null && conversation.lastInboundAt > stepSentAt) return 'fan_wrote';
   if (await tx.drafts.existsWithKey(idempotencyKey)) return 'already_written';
+  if (!(await isEntrusted(tx, conversation))) return 'not_entrusted';
   return tx.gate.blockedReason(conversation);
 }
 

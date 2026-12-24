@@ -130,6 +130,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       list: unused,
       last: unused,
       alertsSince: unused,
+      someoneElseToday: unused,
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,

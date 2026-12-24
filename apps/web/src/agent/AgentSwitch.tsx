@@ -191,7 +191,8 @@ function PauseDialog({
   );
 }
 
-function CutDialog({
+/** « Couper Lyah ? »: what stops and what stays, before it is done. */
+export function CutDialog({
   creatorName,
   onCancel,
   onConfirm,

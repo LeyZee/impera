@@ -1119,3 +1119,18 @@
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
+
+/* « Il attend ta réponse. »: what is left to do, then its one gesture (« ok maquette », 24/12). */
+.tr-hand__lead {
+  display: block;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.tr-hand > .nv-btn {
+  align-self: start;
+}
+@media (max-width: 899px) {
+  .tr-hand > .nv-btn {
+    align-self: stretch;
+  }
+}

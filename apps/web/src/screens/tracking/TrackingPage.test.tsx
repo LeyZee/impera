@@ -1890,6 +1890,25 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(screen.getAllByRole('button', { name: 'Reprendre la main' })).toHaveLength(1);
   });
 
+  it('never promises Lyah to a fan who is not entrusted to her (ADR 0209)', async () => {
+    serve({
+      ...fanWaiting,
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'idle', ...waitsAt, openDrafts: [], entrusted: false }),
+      }),
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText(/Il n’est pas confié à Lyah\./u)).toBeDefined();
+    expect(screen.getByText('Il attend ta réponse.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Répondre dans Reveal' }).getAttribute('href')).toBe(
+      'https://reveal.me/',
+    );
+    expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
+    expect(screen.queryByText(/Lyah n’écrira/u)).toBeNull();
+    expect(screen.queryByText(/^Répond :/u)).toBeNull();
+  });
+
   it('closes the reader of a chatter off shift once he gave the hand back, and says it went through (CHAT-08)', async () => {
     let released = false;
     serve({

@@ -1,0 +1,239 @@
+/*
+ * Créatrices › sa fiche › Lyah › « Avec qui elle parle » (ADR 0209, « ok maquette » du 24/12): the answer in large, her
+ * lists with a switch each, when she stops, and who she never gets. Prefixed `au-`.
+ */
+.au-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.au-quiet,
+.au-say,
+.au-title,
+.au-answer__big {
+  margin: 0;
+}
+.au-quiet {
+  max-width: 64ch;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.au-answer {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.au-answer__big {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.au-answer > .au-here {
+  padding-top: var(--nv-space-2);
+}
+.au-part {
+  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.au-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3);
+  color: var(--nv-warning);
+}
+.au-warn > p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.au-seg > * {
+  width: 100%;
+}
+.au-listhead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  margin: 0 0 var(--nv-space-1);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+/* Over its figures, not over the switches at the end of the rows: a switch and the row's gap. */
+.au-listhead > span + span {
+  flex: none;
+  margin-inline-end: calc(52px + var(--nv-space-4));
+}
+.au-groups .au-listhead > span + span {
+  margin-inline-end: 0;
+}
+.au-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.au-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+  min-height: 60px;
+  padding-block: var(--nv-space-2);
+}
+.au-row + .au-row {
+  border-top: 1px solid var(--nv-hairline);
+}
+.au-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.au-row__name,
+.au-row__detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.au-row__name {
+  font-weight: 600;
+}
+.au-row__detail {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.au-row__sold {
+  flex: none;
+  font-weight: 600;
+  cursor: default;
+}
+.au-row > .nv-btn,
+.au-row > .nv-switch {
+  flex: none;
+}
+.au-groups > summary {
+  color: var(--nv-ink-muted);
+}
+.au-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+}
+.au-foot > .nv-btn {
+  flex: none;
+  margin-inline-start: auto;
+}
+.au-notice {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.au-notice[data-bad] {
+  color: var(--nv-warning);
+}
+.au-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.au-head > .nv-btn {
+  flex: none;
+}
+/* No native control (design rule): the browser's own cross is hidden, the CRM's clears the field. */
+.au-search {
+  position: relative;
+}
+.au-search > input {
+  width: 100%;
+  padding-inline-end: 48px;
+}
+.au-search > input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.au-search > .nv-iconbtn {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--nv-space-1);
+  margin-block: auto;
+  background: transparent;
+  color: var(--nv-ink-muted);
+}
+.au-search > .nv-iconbtn:hover:not(:disabled) {
+  color: var(--nv-ink);
+}
+.au-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nv-space-3);
+}
+.au-stop > .au-notice {
+  flex: 1;
+}
+/* On a computer the head of the tab, with its « Couper » and « Rallumer », stays above the section. */
+.au-here {
+  display: none;
+}
+.au-some {
+  max-width: 160px;
+}
+.au-some-act {
+  align-self: flex-start;
+}
+@media (max-width: 1023px) {
+  .au-here {
+    display: grid;
+    gap: var(--nv-space-2);
+    justify-items: start;
+  }
+}
+@media (max-width: 639px) {
+  .au-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .au-foot > .nv-btn,
+  .au-stop > .nv-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .au-stop > .au-notice {
+    flex-basis: 100%;
+  }
+  /* Nothing to save: its button waits for a change, and what it leaves empty goes with it. */
+  .au-card [data-idle],
+  .au-stop > [data-idle],
+  .au-foot:has(> [data-idle]:only-child),
+  .au-stop:has(> [data-idle]:only-child) {
+    display: none;
+  }
+  /* The card's own padding is enough under its last button. */
+  .au-stop {
+    margin-bottom: calc(-1 * var(--nv-space-4));
+  }
+  .au-stop > .au-here {
+    flex-basis: 100%;
+  }
+  .au-here > .nv-btn {
+    justify-self: stretch;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .au-listhead__what {
+    display: none;
+  }
+  .au-listhead > span:first-child::first-letter {
+    text-transform: uppercase;
+  }
+}
+/* On the fan's sheet: in line with its other rows. */
+.au-fan {
+  padding-inline: var(--nv-space-3);
+}

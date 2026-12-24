@@ -18,7 +18,7 @@ import {
   type FanPurchase,
   type UserId,
 } from '@impera/contracts';
-import { sql, withTenantMember, type Database } from '@impera/db';
+import { agentHas, sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
 /**
@@ -86,6 +86,8 @@ const RowSchema = z.object({
   last_outbound_at: instant,
   mode: z.string().nullable(),
   state: z.string().nullable(),
+  /** « Avec qui elle parle » (ADR 0209): whether the agent answers him. */
+  entrusted: z.boolean(),
   care_since: instant,
   holder_name: z.string().nullable(),
   last_purchase_minor: z.coerce.number().int().nullable(),
@@ -118,6 +120,7 @@ const FOLD_TO = FAN_FOLD_TO + FAN_FOLD_TO;
 function holderOf(row: Row): FanHolder {
   if (row.conversation_id === null) return 'none';
   if (row.state === 'human') return 'human';
+  if (!row.entrusted) return 'chatters';
   return row.mode === 'auto' ? 'agent' : 'copilot';
 }
 
@@ -240,7 +243,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
                    (array_agg(currency order by occurred_at desc) filter (where gross > 0))[1] as last_purchase_currency
               from net group by account, fan),
           r as (
-            select f.id, f.display_name, f.first_seen_at, f.flags,
+            select f.id, f.display_name, f.first_seen_at, f.flags, ${agentHas(sql`f`)} as entrusted,
                    coalesce(p.eur_ever, 0) as eur_ever, coalesce(p.usd_ever, 0) as usd_ever,
                    coalesce(p.eur_period, 0) as eur_period, coalesce(p.usd_period, 0) as usd_period,
                    p.last_paid_at, p.last_purchase_minor, p.last_purchase_currency,

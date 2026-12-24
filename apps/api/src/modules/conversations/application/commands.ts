@@ -69,6 +69,7 @@ import { senderLabelOf } from '../domain/sender-label';
 import { MAX_SEND_ATTEMPTS, nextState } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
+import { answersHim } from './entrusted';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
 import { endTakeover } from './release';
 
@@ -355,7 +356,8 @@ async function watchKeywords(
 ): Promise<void> {
   const blocked = await tx.gate.blockedReason(conversation);
   if (blocked === 'creator_archived') return;
-  const agentAnswers = conversation.state === 'pending' && blocked === null;
+  const agentAnswers =
+    conversation.state === 'pending' && blocked === null && (await answersHim(tx, conversation));
   await tx.jobs.enqueue(
     'conversation.watch_keywords',
     { creatorId: conversation.creatorId, conversationId: conversation.id, correlationId },

@@ -408,6 +408,11 @@ interface EventWriter {
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
    */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /**
+   * Her fans who told the agent « c'est plus toi » today on her clock (`identity_doubt`, read in code), since her agent
+   * was last switched: what « Tout couper après » counts (ADR 0209).
+   */
+  someoneElseToday(now: Date): Promise<number>;
   /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
   fanSignsSince(
     conversationId: ConversationId,
@@ -601,6 +606,21 @@ export interface Transaction {
   readonly scriptRuns: ScriptRunRepository;
   /** His custom order (ADR 0159), kept by the custom-orders module; absent, no store is wired. */
   readonly customOrders?: CustomOrderJournal;
+  /** Which fans the agency entrusts to the agent (ADR 0209); absent, all of them. */
+  readonly audience?: AgentAudience;
+}
+
+/** The agency's choice, read under her tenant in the turn's transactions (ADR 0209). */
+interface AgentAudience {
+  of(fanId: FanId): Promise<Entrusted>;
+  /** Fans who feel someone else writes, the same day, before the agent stops for all of hers; `null`: never. */
+  stopAfter(): Promise<number | null>;
+}
+
+interface Entrusted {
+  readonly entrusted: boolean;
+  /** Taken away by hand (« Jamais avec eux »): she does not even finish what she was saying. */
+  readonly excluded: boolean;
 }
 
 /** A turn that says something about his custom order. */

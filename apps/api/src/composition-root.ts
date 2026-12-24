@@ -415,6 +415,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
+    // Her lists of fans, which say who the agent answers (ADR 0209).
+    fanLists: fans.module.audience,
     // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
     welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
@@ -1001,6 +1003,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         agent.personaLanguagesOf,
         persona.allCreatorIds,
       ),
+      fans.module.audienceRoutes(requireRole, shared.recentLogin),
       // « Doute sur son âge » from the copilot panel (Charles 06/12): the same right, by the extension's link.
       fans.module.extensionRoutes(extensionLinkUser, fanAccess),
       ...team.routes,

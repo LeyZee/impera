@@ -53,7 +53,11 @@ import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
 import { createDrizzleConversationReader } from './infra/db/reader';
 import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
-import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
+import {
+  createDrizzleUnitOfWork,
+  type AgentAudiencePort,
+  type CustomOrderStorePort,
+} from './infra/db/unit-of-work';
 import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
@@ -236,6 +240,8 @@ export interface ConversationsDeps {
    * agent answers a custom request as before (ADR 0090 § A).
    */
   readonly customOrders?: CustomOrderStorePort;
+  /** `fans`' audience (ADR 0209): who the agent answers; absent, every fan. */
+  readonly audience?: AgentAudiencePort;
   readonly clock?: Clock;
   /**
    * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
@@ -253,6 +259,7 @@ const systemClock: Clock = { now: () => new Date() };
 export function createConversationsModule(deps: ConversationsDeps): ConversationsModule {
   const uow = createDrizzleUnitOfWork(deps.db, {
     ...(deps.customOrders !== undefined && { customOrders: deps.customOrders }),
+    ...(deps.audience !== undefined && { audience: deps.audience }),
   });
   const clock = deps.clock ?? systemClock;
   const cardRead = cardReadPlan(deps.fanCardFullRead === true);

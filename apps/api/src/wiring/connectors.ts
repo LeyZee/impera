@@ -39,6 +39,8 @@ export function wireConnectors(
     readonly ingest: ConnectorsDeps['ingest'];
     /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
     readonly seniority?: ConnectorsDeps['seniority'];
+    /** `fans`' keeping of her lists of fans, read once an hour by the poll (ADR 0209). */
+    readonly fanLists?: ConnectorsDeps['fanLists'];
     /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07), late bound. */
     readonly handOffUnreadable?: ConnectorsDeps['handOffUnreadable'];
     /** `team`'s invitation from a link proposal (ADR 0076 § 3), late bound: `team` is wired after this module. */
@@ -83,6 +85,7 @@ export function wireConnectors(
     adminDb,
     ingest: deps.ingest,
     ...(deps.seniority !== undefined && { seniority: deps.seniority }),
+    ...(deps.fanLists !== undefined && { fanLists: deps.fanLists }),
     ...(deps.handOffUnreadable !== undefined && { handOffUnreadable: deps.handOffUnreadable }),
     ...(deps.welcomeTexts !== undefined && { welcomeTexts: deps.welcomeTexts }),
     registry: deps.registry ?? {

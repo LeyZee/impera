@@ -1,0 +1,22 @@
+{
+  "endpoint": "fanLists.list",
+  "capturedOn": "2026-12-24",
+  "request": {
+    "method": "GET",
+    "path": "/fan-lists?modelId=:uuid_1"
+  },
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "uuid_2",
+        "name": "texte_1",
+        "type": "dynamic",
+        "modelId": "uuid_1",
+        "conditions": [],
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+}

@@ -19,9 +19,14 @@
 .ans-group__title > b {
   flex: none;
 }
+/* The number alone where « chez Léa » does not fit whole: it wraps under the one line shown. */
 .ans-group__count {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+  height: 1lh;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--nv-ink-muted);
   font-weight: 400;

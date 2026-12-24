@@ -2,9 +2,11 @@ import { ConversationIdSchema, type FanListItem, type FanListState } from '@impe
 import { describe, expect, it } from 'vitest';
 
 import {
+  answerGroupOf,
+  boughtWords,
   capsuleOf,
   countLine,
-  boughtWords,
+  lockWhy,
   paidLines,
   shortWhen,
   shownStates,
@@ -127,5 +129,15 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     );
     expect(capsuleOf({ ...base, holder: 'human', states: ['age_disputed'] })).toBe('locked');
     expect(capsuleOf({ ...base, holder: 'none', conversationId: null })).toBe('none');
+  });
+
+  it('says a fan not entrusted to Lyah is the chatters’, his switch locked with where it is set', () => {
+    const chatters = { ...base, holder: 'chatters', waitingSince: ago(5) } as const;
+    expect(whoLine(chatters, NOW).text).toBe('Pas confié à Lyah');
+    expect(capsuleOf(chatters)).toBe('locked');
+    expect(lockWhy(chatters)).toContain('Avec qui elle parle');
+    expect(waitOf(chatters, NOW).tone).toBe('bad');
+    expect(answerGroupOf(chatters, NOW)).toBe('nobody');
+    expect(answerGroupOf(chatters, NOW, new Set([chatters.conversationId!]))).toBe('ready');
   });
 });

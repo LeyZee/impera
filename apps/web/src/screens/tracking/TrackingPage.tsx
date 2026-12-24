@@ -537,6 +537,7 @@ export function TrackingPage({
               alertAt={open === selectedCreator ? alertAt : null}
               canDecide={canDecide}
               selfScope={selfScope}
+              isOwner={liftsStop}
               stopAhead={isStopped(open)}
               // Off shift, only the conversations he holds are listed: the way back says so.
               backLabel={offShift === undefined ? undefined : 'Tes conversations'}

@@ -49,9 +49,11 @@ const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers'
 export function FansSheet({
   creatorId,
   creatorName,
+  isOwner = false,
 }: {
   creatorId: string;
   creatorName: string;
+  isOwner?: boolean;
 }): JSX.Element {
   const id = useId();
   const [filter, setFilter] = useState<FanListFilter>('all');
@@ -218,6 +220,7 @@ export function FansSheet({
             creatorId={creatorId}
             conversationId={shown}
             canDecide
+            isOwner={isOwner}
             backLabel={`Tous les fans de ${creatorName}`}
             creatorLink={fan === undefined ? undefined : boughtWords(fan, now)}
             aiSwitch={

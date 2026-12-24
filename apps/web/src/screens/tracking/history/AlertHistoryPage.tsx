@@ -214,6 +214,7 @@ export function AlertHistoryPage({
                 creatorId={open}
                 conversationId={selected}
                 canDecide={canDecide}
+                isOwner={isOwner}
                 onClose={() => {
                   onSelect(null);
                 }}

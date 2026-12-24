@@ -184,6 +184,8 @@ export const FakeFixtureSchema = z.object({
   sequences: z.array(FakeSequenceSchema),
   transactions: z.array(FakeTransactionSchema),
   notifications: z.array(FakeNotificationSchema),
+  /** Her lists of fans (ADR 0209); none when left out. */
+  fanLists: z.array(z.object({ id, name: z.string(), type: z.string(), fanIds: z.array(id) })).optional(),
 });
 export type FakeFixture = z.infer<typeof FakeFixtureSchema>;
 
@@ -224,6 +226,8 @@ export const OBSERVED_ON: Record<EndpointName, string> = {
   'scriptSequences.list': '2026-11-10',
   'vault.folders': '2026-11-10',
   'vault.medias': '2026-11-10',
+  'fanLists.list': '2026-12-24',
+  'fanLists.members': '2026-12-24',
   'transactions.list': '2026-11-10',
   'notifications.list': '2026-11-10',
   'media.uploadUrl': '2026-11-10',
@@ -245,6 +249,7 @@ export const REVEAL_EXPECTED_CAPABILITIES = {
   fanNoteWrite: true,
   creatorNotes: true,
   creatorProfile: true,
+  fanLists: true,
   ppvStats: true,
   scripts: true,
   scriptHistory: true,

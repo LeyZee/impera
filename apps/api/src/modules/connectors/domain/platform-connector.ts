@@ -16,6 +16,7 @@ import type {
   Money,
   OutboundMedia,
   Platform,
+  PlatformFanList,
   PlatformScript,
   SendResult,
   SentScriptStep,
@@ -73,6 +74,8 @@ export interface PlatformConnector {
   getCreatorNotes?(conversationRef: ExternalRef): Promise<CreatorNote[]>;
   /** `creatorProfile`: her bio as every subscriber reads it, empty when she has none; never written (ADR 0154). */
   getCreatorProfile?(): Promise<CreatorProfile>;
+  /** `fanLists`: the lists she sorts her fans in, with every fan of each; never written (ADR 0209). */
+  listFanLists?(): Promise<PlatformFanList[]>;
   /** `ppvStats`. */
   getFanPpvStats?(fanRef: ExternalRef): Promise<FanPpvStats>;
   /** `scripts`. */
