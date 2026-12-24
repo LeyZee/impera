@@ -203,7 +203,9 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     // The menu's word titles the page; the answer is the figure, in ink, and its change beside it (22/12).
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Dashboard');
     expect(within(screen.getByRole('region', { name: HERO })).getByText('en hausse de')).toBeTruthy();
-    expect(screen.getByText(/^sur la semaine passée/u)).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: HERO })).getByText(/^sur la semaine passée/u),
+    ).toBeTruthy();
     // No chips of its own any more: one selector, in the menu.
     expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Ce que montre le Dashboard' })).toBeNull();

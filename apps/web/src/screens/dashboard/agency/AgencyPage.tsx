@@ -29,7 +29,6 @@ import { measuresOf, periodNames, standingOf, type MeasureKey } from './trend';
 import { unreadOf } from './unread';
 import './owner.css';
 import './canal.css';
-import './chart.css';
 
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
@@ -244,19 +243,21 @@ export function AgencyPage({
       )}
 
       {/* The morning's point stands where « À toi » leads until « C'est vu »; what it does not say stays under it. */}
-      {forOwner ? (
-        <MorningBriefCard
-          brief={brief}
-          fans={fans}
-          creators={creators.data ?? []}
-          now={now}
-          tip={tip}
-          onYesterday={(day) => {
-            onSelection({ unit: 'day', at: day });
-          }}
-          onCreator={onCreator}
-        />
-      ) : null}
+      <div className="ovw-row__brief">
+        {forOwner ? (
+          <MorningBriefCard
+            brief={brief}
+            fans={fans}
+            creators={creators.data ?? []}
+            now={now}
+            tip={tip}
+            onYesterday={(day) => {
+              onSelection({ unit: 'day', at: day });
+            }}
+            onCreator={onCreator}
+          />
+        ) : null}
+      </div>
 
       {/* What to do now, beside what Lyah does: one thing in large, the rest folded (« ok maquette », 23/12). */}
       <div className="cnl-day">

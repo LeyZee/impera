@@ -146,7 +146,7 @@ export function PeriodChart(props: PeriodChartProps): JSX.Element {
   const end = drawing.now.at(-1);
   return (
     <div
-      className="period-chart"
+      className="period-chart quay__colours"
       data-tone={tone}
       data-mode={mode}
       data-readout

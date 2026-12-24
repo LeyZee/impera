@@ -3,7 +3,7 @@
  * lit place, the month's curve; everything else flat, on the page's grid.
  */
 /* Every card a gap apart: the page reads as one board. The guides fold to their mark at the end of the title's row. */
-.db.ovw {
+.ovw {
   gap: var(--nv-card-gap);
 }
 @media (min-width: 1025px) {
@@ -693,5 +693,631 @@
       opacity: 0;
       transform: scale(0.94);
     }
+  }
+}
+
+/*
+ * The Dashboard on one grid, two thirds and one on every row (maquette « façon Reveal », validée par Charles le 24/12):
+ * the period's chart, the figures and their small curves, the rings, the creators. On a phone, one column in the order a
+ * hand needs: the chart, what to do, the figures, the rings, the creators.
+ */
+.ovw.ovw--grid {
+  gap: var(--nv-card-gap);
+}
+.ovw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--nv-card-gap);
+}
+.ovw-row > :only-child {
+  grid-column: 1 / -1;
+}
+.ovw-row > * {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ovw-row > * > .nv-plate {
+  flex: 1;
+}
+.ovw-row > .ovw-row__detail {
+  grid-column: 1 / -1;
+}
+.ovw--grid > .cnl-day {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.ovw--grid > .cnl-day > :only-child {
+  grid-column: 1 / -1;
+}
+.ovw--grid > .cnl-day:empty {
+  display: none;
+}
+/* Closed, the morning's point still says so to a screen reader, and takes no room. */
+.ovw-row__brief:not(:has(.nv-plate)) {
+  position: absolute;
+}
+/* A button keeps the title on the same line as its neighbour's, its word against the card's edge. */
+.ovw-row__creators header > .nv-btn {
+  margin: -8px calc(-1 * var(--nv-space-3)) -8px 0;
+}
+.ovw-card__sub {
+  margin-right: auto;
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink-muted);
+}
+
+/* ── How far a figure moved. */
+.cnl-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  padding: 0 var(--nv-space-2);
+  border-radius: var(--nv-radius-control);
+  background: color-mix(in srgb, currentcolor 13%, transparent);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--nv-trend-down-text);
+}
+.cnl-change[data-up='true'] {
+  color: var(--nv-trend-up-text);
+}
+.cnl-change[data-bare] {
+  padding: 0;
+  background: none;
+}
+.cnl-change > .nv-icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── The large chart: its figure in ink, its reading and its facts at its right. */
+.cnl-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--nv-space-2);
+}
+.cnl-chart__head {
+  display: grid;
+  grid-template: 'figure mode' auto 'figure facts' 1fr / minmax(0, 1fr) auto;
+  gap: var(--nv-space-3) var(--nv-space-6);
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) 0;
+}
+.cnl-chart__figure {
+  grid-area: figure;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.cnl-chart__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--nv-space-3);
+  min-height: 30px;
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
+}
+.cnl-chart__value {
+  font-size: var(--nv-text-hero);
+  line-height: 60px;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cnl-chart__versus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 22px;
+  margin-top: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+}
+.cnl-chart__mode {
+  grid-area: mode;
+  justify-self: end;
+}
+.cnl-chart__facts {
+  grid-area: facts;
+  display: flex;
+  justify-content: flex-end;
+  align-self: start;
+  gap: var(--nv-space-4);
+  margin: 0;
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-chart__facts b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cnl-chart__unread {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+}
+.cnl-chart__unread:hover {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cnl-chart__note {
+  margin: 0;
+  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+
+/* ── The four figures. */
+.cnl-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-card-gap);
+}
+.cnl-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 196px;
+  padding: 16px var(--nv-plate-pad) 0;
+  border: 0;
+  overflow: hidden;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.cnl-figure:disabled {
+  cursor: default;
+}
+/* No card has a curve to draw: none keeps its room. */
+.cnl-figures[data-height='plain'] > .cnl-figure {
+  height: 132px;
+}
+.cnl-figures[data-height='bare'] > .cnl-figure {
+  height: 158px;
+}
+.cnl-figure[aria-pressed='true'] {
+  --nv-plate-edge: var(--nv-ink);
+}
+.cnl-figure:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.cnl-figure__title {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-figure__title > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.cnl-figure__title > .nv-icon:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.cnl-figure__value {
+  margin-top: var(--nv-space-2);
+  font-size: var(--nv-text-large-title);
+  line-height: 42px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.cnl-figure__words {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 20px;
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+
+/* ── The rings: a share in the middle, each part's amount and how it moved. */
+.cnl-ring {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  --nv-donut-size: 184px;
+}
+.cnl-ring > .nv-donut {
+  margin: auto;
+}
+.cnl-ring .nv-donut__value {
+  font-size: var(--nv-text-large-title);
+  line-height: 38px;
+  letter-spacing: -0.03em;
+}
+.cnl-ring .nv-donut__sub {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-ring > .cnl-ring__list {
+  flex: none;
+  margin-inline: -8px;
+  --nv-breakdown-cols: auto minmax(0, 1fr) auto minmax(56px, auto);
+}
+.cnl-ring__list .nv-breakdown__row {
+  font-size: var(--nv-text-body);
+}
+.cnl-ring__label {
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cnl-ring small {
+  margin-left: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  color: var(--nv-ink-faint);
+}
+.cnl-ring__list .nv-breakdown__value {
+  text-align: end;
+}
+.cnl-ring__list[data-lit] .nv-breakdown__row:not(.is-on) {
+  opacity: 0.55;
+}
+.cnl-ring__note {
+  min-height: var(--nv-text-footnote-leading);
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cnl-ring[data-layout='wide'] {
+  display: grid;
+  grid-template: 'ring list' 1fr 'note note' auto / 144px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--nv-space-3) var(--nv-space-4);
+  --nv-donut-size: 144px;
+}
+.cnl-ring[data-layout='wide'] .nv-donut__value {
+  font-size: var(--nv-text-title-1);
+  line-height: 32px;
+}
+.cnl-ring[data-layout='wide'] > .cnl-ring__list {
+  --nv-breakdown-cols: auto minmax(0, 1fr);
+  margin-left: 0;
+}
+.cnl-ring[data-layout='wide'] .cnl-ring__label {
+  white-space: normal;
+}
+.cnl-ring[data-layout='wide'] .nv-breakdown__value {
+  grid-column: 2;
+  text-align: start;
+}
+.cnl-ring[data-layout='wide'] > .cnl-ring__note {
+  grid-area: note;
+}
+/* A title that opens what it names. */
+.cnl-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+h2:has(> .cnl-open) {
+  flex: 1;
+}
+.cnl-open > .nv-icon {
+  color: var(--nv-ink-faint);
+}
+.cnl-open[aria-expanded='true'] > .nv-icon {
+  transform: rotate(90deg);
+}
+.cnl-open:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 4px;
+  border-radius: var(--nv-radius-xs);
+}
+
+/* ── The creators: fourteen days of columns, her revenue, her objective. */
+.cnl-rows14 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.cnl-row14 {
+  display: grid;
+  grid-template: 'face who days money go' auto / 36px minmax(0, 0.9fr) minmax(0, 2fr) 132px 16px;
+  align-items: center;
+  gap: var(--nv-space-4);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.cnl-row14 > .nv-icon {
+  grid-area: go;
+}
+.cnl-row14__days {
+  grid-area: days;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.cnl-row14__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--nv-space-1);
+  height: 54px;
+}
+.cnl-row14__bar {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(var(--_day, color-mix(in srgb, var(--nv-ink) 24%, transparent)) 0 0) bottom /
+    100% calc(var(--_h) * 100%) no-repeat;
+  border-radius: calc(var(--nv-radius-control) / 2);
+  transform-origin: bottom;
+}
+.cnl-row14__ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--nv-text-footnote);
+  line-height: 16px;
+  color: var(--nv-ink-faint);
+}
+.cnl-row14__money {
+  grid-area: money;
+  display: flex;
+  flex-direction: column;
+  text-align: end;
+  font-size: var(--nv-text-footnote);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-row14__money > b {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cnl-row14__money > .nv-meter {
+  height: 5px;
+  margin-top: var(--nv-space-2);
+}
+
+@media (hover: hover) {
+  .cnl-figure:not(:disabled):hover .cnl-figure__title > .nv-icon:last-child,
+  .cnl-figure[aria-pressed='true'] .cnl-figure__title > .nv-icon:last-child,
+  .cnl-open:hover > .nv-icon {
+    color: var(--nv-ink);
+  }
+  .cnl-row14:hover .cnl-row14__bar {
+    --_day: var(--nv-ink-faint);
+  }
+  .cnl-row14 .cnl-row14__bar:hover {
+    --_day: var(--nv-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cnl-open > .nv-icon {
+    transition: transform var(--nv-dur-base) var(--nv-ease-out);
+  }
+  .cnl-ring__list .nv-breakdown__row {
+    transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1360px) {
+  .cnl-ring[data-layout='tall'] small {
+    display: none;
+  }
+  .cnl-ring[data-layout='wide'] {
+    grid-template-columns: 120px minmax(0, 1fr);
+    --nv-donut-size: 120px;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1240px) {
+  .cnl-figure__title > .nv-icon:first-child:not(:last-child) {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .ovw-row,
+  .ovw--grid > .cnl-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cnl-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 721px) and (max-width: 1120px) {
+  .cnl-ring[data-layout='tall'] {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-items: center;
+  }
+  .cnl-ring[data-layout='tall'] > .cnl-ring__note {
+    grid-column: 2;
+  }
+}
+@media (max-width: 720px) {
+  .ovw--grid > .ovw-row,
+  .ovw--grid > .ovw-row:has(> *) {
+    display: contents;
+  }
+  .ovw--grid > * {
+    order: 0;
+  }
+  .ovw-row__chart {
+    order: 1;
+  }
+  .ovw--grid > .ovw-row__brief {
+    order: 2;
+  }
+  .ovw--grid > .cnl-day {
+    order: 3;
+  }
+  .ovw--grid > .ovw-row__figures {
+    order: 4;
+  }
+  .ovw-row__from {
+    order: 5;
+  }
+  .ovw-row__goes {
+    order: 6;
+  }
+  .ovw-row > .ovw-row__detail {
+    order: 7;
+  }
+  .ovw-row__creators {
+    order: 8;
+  }
+  .ovw--grid > .ovw-row__dig {
+    order: 9;
+  }
+  .ovw--grid > .cnl-now {
+    order: 10;
+  }
+  /* The chart goes from edge to edge, without a card. */
+  .ovw-row__chart {
+    margin-inline: calc(-1 * var(--nv-space-4));
+  }
+  .ovw .cnl-chart {
+    padding-bottom: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .cnl-chart__head {
+    grid-template:
+      'label label' auto 'value mode' auto 'versus versus' auto 'unread unread' auto 'facts facts' auto / minmax(
+        0,
+        1fr
+      )
+      auto;
+    align-items: center;
+    gap: 0 var(--nv-space-2);
+    padding: 0 var(--nv-space-4);
+  }
+  .cnl-chart__figure {
+    display: contents;
+  }
+  .cnl-chart__label {
+    grid-area: label;
+  }
+  .cnl-chart__value {
+    grid-area: value;
+    font-size: calc(var(--nv-text-hero) * 0.82);
+    line-height: 54px;
+  }
+  .cnl-chart__versus {
+    grid-area: versus;
+    margin: 0;
+  }
+  .cnl-chart__unread {
+    grid-area: unread;
+  }
+  .cnl-chart__facts {
+    margin-top: var(--nv-space-1);
+    justify-content: flex-start;
+    font-size: var(--nv-text-callout);
+  }
+  .cnl-chart__facts:empty {
+    display: none;
+  }
+  .cnl-chart__mode .nv-seg__opt {
+    height: 40px;
+  }
+  .cnl-chart__note {
+    padding-inline: var(--nv-space-4);
+  }
+  .cnl-figure {
+    height: 178px;
+    padding-top: 12px;
+  }
+  .cnl-figure__title {
+    gap: var(--nv-space-1);
+    font-size: var(--nv-text-callout);
+  }
+  .cnl-figure__title > .nv-icon:first-child:not(:last-child) {
+    display: none;
+  }
+  .cnl-figure__value {
+    margin-top: var(--nv-space-1);
+    font-size: var(--nv-text-title-1);
+    line-height: 36px;
+  }
+  .cnl-figure__words {
+    gap: var(--nv-space-1);
+  }
+  .cnl-ring[data-layout='tall'] {
+    --nv-donut-size: 196px;
+  }
+  .cnl-ring[data-layout='wide'] .nv-breakdown__row {
+    min-height: 0;
+  }
+  .cnl-row14 {
+    grid-template: 'face who money' auto 'days days days' auto / 36px minmax(0, 1fr) 124px;
+    gap: var(--nv-space-3);
+  }
+  .cnl-row14__bars {
+    height: 48px;
+  }
+  .cnl-row14 > .nv-icon {
+    display: none;
+  }
+  .ovw-row__creators header {
+    flex-wrap: wrap;
+    gap: 0 var(--nv-space-4);
+  }
+  .ovw-row__creators header > .nv-btn {
+    margin: 0 0 0 calc(-1 * var(--nv-space-3));
+  }
+  .cnl-tiles[data-columns='3'] {
+    --_columns: 2;
+  }
+  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 1) {
+    grid-column: auto;
+  }
+  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 380px) {
+  .cnl-chart__value {
+    font-size: calc(var(--nv-text-hero) * 0.73);
+  }
+  .cnl-figure__title {
+    font-size: var(--nv-text-footnote);
+  }
+  .cnl-ring[data-layout='wide'] {
+    grid-template-columns: 122px minmax(0, 1fr);
+    --nv-donut-size: 122px;
   }
 }

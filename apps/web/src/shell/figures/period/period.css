@@ -51,7 +51,7 @@
 }
 /* A name keeps the card's ground around it: a line that passes near never touches a letter. */
 .period-chart .period-chart__name {
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   font-weight: 600;
   fill: var(--nv-ink);
   paint-order: stroke;
@@ -172,7 +172,7 @@
   right: 28px;
   display: flex;
   gap: var(--nv-space-5);
-  font-size: 14px;
+  font-size: var(--nv-text-callout);
   color: var(--nv-ink-muted);
   pointer-events: none;
 }
@@ -185,7 +185,7 @@
   content: '';
   width: 11px;
   height: 11px;
-  border-radius: 3px;
+  border-radius: calc(var(--nv-radius-control) / 2);
   background: var(--_bar);
 }
 .period-chart__keys > span[data-before]::before {
@@ -249,7 +249,7 @@
   translate: -50% -50%;
   border-radius: var(--nv-radius-full);
   background: var(--nv-ink);
-  box-shadow: 0 0 0 3px var(--_ground);
+  outline: 3px solid var(--_ground);
 }
 
 [data-theme='light'] .period-chart__core,
