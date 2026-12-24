@@ -36,6 +36,14 @@ describe('he feels someone else writes to him (invented messages)', () => {
     'c’est une autre fille qui répond ?',
     'je parle à un chatteur là ?',
     'is this still you?',
+    'c’est pas toi là',
+    'j’ai l’impression que c’est plus toi',
+    'Hmm ok. T’es plus la même en ce moment. Tu fais quoi ?',
+    'c’est un chatteur qui m’écrit ?',
+    'on dirait un mec qui me répond',
+    'on dirait que c’est plus toi',
+    'tu réponds plus comme avant',
+    'je parle avec ton agence ou quoi',
   ])('reads « %s »', (text) => {
     expect(feelsSomeoneElse([text], 0)).toBe(true);
   });
@@ -51,6 +59,20 @@ describe('he feels someone else writes to him (invented messages)', () => {
     'j’ai parlé à quelqu’un d’autre hier',
     'tu parles pas beaucoup',
     'mon ex elle a changé',
+    'y a un mec qui me parle mal au boulot',
+    'j’ai un gars qui m’écrit sur insta pour une moto',
+    'je parle à une autre fille aussi je te cache pas',
+    'je parle avec un mec de mon équipe là',
+    'le coupable c’est pas toi',
+    'Le problème ? C’est pas toi.',
+    't’es plus la même depuis que t’es blonde',
+    'c’est toi qui parles espagnol ?',
+    'c’est bien toi qui m’écris en premier d’habitude',
+    'on dirait un mec dans ta story derrière toi',
+    'c’est qui',
+    'quelqu’un d’autre qui te parle comme moi ?',
+    'mon pote dit que c’est une agence qui écrit pour les filles',
+    'is this you?',
   ])('leaves « %s »', (text) => {
     expect(feelsSomeoneElse([text], 40)).toBe(false);
   });

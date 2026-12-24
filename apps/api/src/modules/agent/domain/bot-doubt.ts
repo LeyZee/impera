@@ -23,24 +23,35 @@ const KNOWN_FROM_TURNS = 10;
 const WRITES = '(?:ecris|ecrit|reponds|repond|parles|parle)';
 const OTHER =
   '(?:quelqu un d autre|une autre (?:fille|personne|meuf)|un mec|un gars|un chatteur|une agence|ton agence)';
-/** He feels someone else writes now, said on her or on how she writes; never « c'est plus toi que moi ». */
-const SOMEONE_ELSE: readonly RegExp[] = [
-  // « c'est plus toi », « c'est pas toi là », « c'est plus toi qui écris »; not « c'est pas toi sur la photo ».
-  String.raw`(?:c est|c etait) (?:plus|pas) (?:vraiment )?toi(?: (?:la|hein|non|en fait|ca|du tout|qui (?:m |me )?${WRITES}.*))?$`,
-  String.raw`c est (?:vraiment |bien |toujours )?toi qui (?:m |me )?${WRITES}\b`,
-  String.raw`(?:t es|tu es) (?:plus|pas) (?:vraiment )?la meme(?: (?:fille|personne|qu avant|que d habitude|en ce moment|depuis .*))?$`,
-  String.raw`(?:t as|tu as) (?:vraiment |trop |grave |tellement |bien )?change(?: (?:en ce moment|ces derniers temps|avec moi|je trouve|non|nan|ou quoi|toi))*$`,
-  String.raw`(?:tu|t) (?:n )?${WRITES} (?:plus|pas) (?:vraiment )?(?:pareil|comme (?:avant|d habitude))\b`,
-  String.raw`(?:tu|t) (?:me |m )?${WRITES} (?:differemment|bizarrement|autrement)\b`,
-  String.raw`on dirait (?:que )?(?:c est )?(?:plus toi|pas toi|${OTHER})\b`,
-  String.raw`${OTHER} qui (?:m |me |te )?${WRITES}\b`,
-  String.raw`je parle (?:a|avec) ${OTHER}\b`,
-  String.raw`\bis (?:this|it) (?:really |still )?you$`,
-  String.raw`\byou re not the same\b`,
-  String.raw`\bsomeone else (?:is )?(?:writing|answering|typing)\b`,
-].map((pattern) => new RegExp(String.raw`(?:^| )${pattern}`, 'u'));
-const WHO_ARE_YOU =
-  /^(?:(?:mais|attends|euh|non) )*(?:t es qui|tu es qui|qui es tu|c est qui|je parle a qui)(?: (?:toi|la|en fait|au juste))*$/u;
+/** What may come before and after his doubt; anything else and the sentence is about something else. */
+const OPENERS =
+  '(?:(?:mais|non|nan|attends|euh|bon|hey|mdr|lol|ptdr|ah|la|en vrai|franchement|je sais pas|je trouve(?: que)?|j ai l impression(?: que)?) ){0,4}';
+const ENDINGS =
+  '(?: (?:la|hein|non|nan|en fait|ou quoi|vraiment|du tout|avec moi|je trouve|en ce moment|ces derniers temps)){0,3}';
+const whole = (forms: readonly string[]): RegExp =>
+  new RegExp(`^${OPENERS}(?:${forms.join('|')})${ENDINGS}$`, 'u');
+
+/**
+ * He feels someone else writes now, as a whole sentence about this conversation: never « j'ai un gars qui m'écrit »
+ * nor « on dirait un mec dans ta story ».
+ */
+const SOMEONE_ELSE = whole([
+  `c est plus (?:vraiment )?toi(?: qui (?:m |me )?${WRITES})?`,
+  `c est (?:vraiment |bien |toujours )?toi qui (?:m|me) ${WRITES}`,
+  '(?:t es|tu es) (?:plus|pas) (?:vraiment )?la meme(?: (?:fille|personne))?(?: (?:qu avant|que d habitude))?',
+  '(?:t as|tu as) (?:vraiment |trop |grave |tellement |bien )?change',
+  `tu (?:me |m )?${WRITES} (?:plus|pas) (?:vraiment )?(?:pareil|comme (?:avant|d habitude))`,
+  `tu (?:me |m )?${WRITES} (?:differemment|bizarrement|autrement)`,
+  `on dirait (?:que )?(?:c est )?(?:plus toi|pas toi|${OTHER}(?: qui (?:m |me )?${WRITES})?)`,
+  `(?:c est|c etait) ${OTHER} qui (?:m |me )?${WRITES}`,
+  'je parle (?:a|avec) (?:un chatteur|une agence|ton agence|quelqu un d autre)',
+  'is (?:this|it) (?:really|still) you',
+  'you re not the same',
+  '(?:is (?:this|it|there)|it s|this is) someone else (?:writing|answering|typing)',
+]);
+/** Said of many other things (« le coupable ? c'est pas toi »): his whole message, not one of its sentences. */
+const NOT_YOU = whole([`(?:c est|c etait) pas (?:vraiment )?toi(?: qui (?:m|me) ${WRITES})?`]);
+const WHO_ARE_YOU = whole(['(?:t es qui|tu es qui|qui es tu|je parle a qui)(?: toi)?(?: au juste)?']);
 
 /**
  * He says he is no longer talking to the same person (« c'est plus toi », « t'as changé »; ADR 0021, avenant du
@@ -50,10 +61,12 @@ const WHO_ARE_YOU =
  */
 export function feelsSomeoneElse(texts: readonly string[], turnsBefore: number): boolean {
   return texts.some((text) => {
-    const words = normaliseWords(text);
+    const message = normaliseWords(text);
+    const sentences = text.split(/[.!?…\n]+/u).map(normaliseWords);
     return (
-      SOMEONE_ELSE.some((pattern) => pattern.test(words)) ||
-      (turnsBefore >= KNOWN_FROM_TURNS && WHO_ARE_YOU.test(words))
+      NOT_YOU.test(message) ||
+      [message, ...sentences].some((words) => SOMEONE_ELSE.test(words)) ||
+      (turnsBefore >= KNOWN_FROM_TURNS && WHO_ARE_YOU.test(message))
     );
   });
 }
