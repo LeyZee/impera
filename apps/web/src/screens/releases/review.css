@@ -1,0 +1,208 @@
+/*
+ * What followed a release (ADR 0205 § 8): the figure and her last releases on the left, who wrote and who bought on the
+ * right; ink and greys only, amber when Impera reads her messages no more.
+ */
+
+.rr-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-space-12);
+  align-items: start;
+}
+.rr-card__answer,
+.rr-lines > li > div {
+  min-width: 0;
+}
+.rr-card p,
+.rr-card h2 {
+  margin: 0;
+}
+.rr-who {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin-bottom: var(--nv-space-4);
+}
+.rr-who__pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: calc(-1 * var(--nv-space-1));
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink-muted);
+}
+.rr-who__words {
+  min-width: 0;
+}
+.rr-who__words h2:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-xs);
+}
+.rr-help {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--nv-target-min);
+  height: var(--nv-target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  cursor: help;
+}
+.rr-help:focus-visible,
+.rr-folded__open:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.rr-figure {
+  margin: 0;
+  font-size: var(--nv-text-hero);
+  line-height: var(--nv-text-hero-leading);
+  letter-spacing: var(--nv-text-hero-tracking);
+  font-weight: 600;
+}
+.rr-said {
+  margin: var(--nv-space-1) 0 0;
+  max-width: 48ch;
+  color: var(--nv-ink-muted);
+}
+.rr-said strong {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.rr-hers {
+  margin: 0;
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}
+
+/* ── Who wrote, who bought ── */
+.rr-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rr-lines > li {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-3) 0;
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.rr-lines > li:first-child {
+  padding-top: var(--nv-space-1);
+}
+.rr-lines > li:last-child {
+  padding-bottom: 0;
+  border: 0;
+}
+.rr-lines__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  color: var(--nv-ink-muted);
+}
+.rr-lines > li > div {
+  flex: 1;
+}
+.rr-lines > li > div > p:first-child {
+  font-weight: 500;
+}
+.rr-lines > li[data-quiet] > div > p:first-child {
+  color: var(--nv-ink-muted);
+}
+.rr-lines strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Her last releases ── */
+.rr-before {
+  --rr-before: color-mix(in srgb, var(--nv-ink-faint) 45%, transparent);
+  --nv-cols-height: 148px;
+  margin-top: var(--nv-space-5);
+}
+.rr-card .rr-before__usual {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+  margin-bottom: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.rr-before__usual::before {
+  content: '';
+  width: 20px;
+  border-top: 1px dashed var(--nv-ink-faint);
+}
+.rr-before .nv-cols {
+  padding-left: 0;
+}
+.rr-before .nv-cols__grid {
+  left: 0;
+  z-index: 1;
+}
+
+.rr-before .nv-col:nth-child(n) .nv-col__label {
+  width: 100%;
+  display: block;
+  text-align: center;
+}
+.rr-before .nv-col:last-child .nv-col__label {
+  color: var(--nv-ink);
+}
+
+/* ── Another creator's, in one line ── */
+.rr-folded__open {
+  appearance: none;
+  width: 100%;
+  padding: var(--nv-space-4) var(--nv-space-6);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.rr-folded__open > span > span {
+  display: block;
+}
+.rr-folded__open > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+@media (hover: hover) {
+  .rr-folded__open:hover,
+  .rr-help:hover {
+    background: var(--nv-select);
+    color: var(--nv-ink);
+  }
+}
+
+@media (max-width: 720px) {
+  .rr-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-5);
+  }
+  .rr-who .rr-help {
+    margin-inline-start: auto;
+  }
+  .rr-folded__open {
+    flex-wrap: nowrap;
+    padding-inline: var(--nv-space-4);
+  }
+}

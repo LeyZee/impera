@@ -98,6 +98,16 @@ describe('the days and hours typed', () => {
     expect(verdict({}, {}, true)).toMatchObject({ wrong: true, saves: false });
   });
 
+  it('takes a review without its days, and refuses a number of days it cannot count', () => {
+    expect(verdict({ reviewDays: null, quietDays: null }).saves).toBe(true);
+    expect(verdict({ reviewDays: 15 })).toEqual({
+      text: 'Le bilan arrive après 1 à 14 jours',
+      wrong: true,
+      saves: false,
+    });
+    expect(verdict({ quietDays: 0 })).toMatchObject({ wrong: true, saves: false });
+  });
+
   it('says that a release already prepared keeps its hours, only when something changes', () => {
     expect(verdict({}, { prepared: true }).text).not.toContain('déjà préparé');
     expect(verdict({ days: [6] }, { prepared: true }).text).toContain(

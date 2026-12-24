@@ -158,7 +158,7 @@ export function DaysLine({ creatorId }: { creatorId: CreatorId }): JSX.Element |
   );
 }
 
-const useTint = (creatorId: CreatorId): number | null =>
+export const useTint = (creatorId: CreatorId): number | null =>
   useCreators().data?.find((one) => one.id === creatorId)?.tint ?? null;
 
 function NeverSet({

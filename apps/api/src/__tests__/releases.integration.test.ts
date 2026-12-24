@@ -1,14 +1,21 @@
 import {
+  ConversationIdSchema,
   CreatorIdSchema,
+  FanIdSchema,
+  HerReleaseReviewAnswerSchema,
   HerReleaseSchema,
   HerReleasesSchema,
   mechanicAsks,
+  MessageIdSchema,
   newId,
   ok,
+  PlatformAccountIdSchema,
   ReleaseSchema,
   ReleaseDaysListSchema,
+  ReleaseReviewsSchema,
   ReleaseSettingsSchema,
   ReleasesSchema,
+  SalesLineIdSchema,
   TeamMemberIdSchema,
   type NewRelease,
   type Release,
@@ -339,7 +346,14 @@ describe('her releases (ADR 0205)', () => {
 
   it('the owner enters the days and hours, her manager reads them, nobody else', async () => {
     const url = `/creators/${ines}/release-settings`;
-    const settings = { days: [7, 1], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
+    const settings = {
+      days: [7, 1],
+      storyMinute: 601,
+      postMinute: 1111,
+      massDmMinute: 1222,
+      reviewDays: 3,
+      quietDays: null,
+    };
     const read = async (who: Who) =>
       ReleaseDaysListSchema.parse((await call('GET', '/release-days', who)).json()).creators;
     const none = { settings: null, next: null, prepared: false };
@@ -411,6 +425,162 @@ describe('her releases (ADR 0205)', () => {
     // Its hour passed and nobody deleted it: the owners hear of it.
     now = new Date('2026-11-22T17:32:00Z');
     expect((await jobs.watch(ines)).waiting).toBe(1);
+    now = new Date(at(8));
+  });
+
+  it('what followed a release: who wrote and what they bought, each reader with his own part of it', async () => {
+    const db = test.admin.db;
+    const account = newId(PlatformAccountIdSchema);
+    const on = (day: number, hour: number) => new Date(Date.UTC(2026, 10, day, hour));
+    await db.insert(schema.platformAccounts).values({
+      id: account,
+      creatorId: nora,
+      platform: 'reveal',
+      handle: 'nora_test',
+      sessionState: 'valid',
+      lastPollAt: on(22, 9),
+      firstPollAt: on(1, 9),
+    });
+    const fan = async (
+      name: string,
+      messages: readonly (readonly [Date, 'story_reply' | 'hook' | null])[],
+    ) => {
+      const fanId = newId(FanIdSchema);
+      const conversationId = newId(ConversationIdSchema);
+      const shared = { creatorId: nora, platformAccountId: account };
+      await db
+        .insert(schema.fans)
+        .values({ id: fanId, ...shared, platformFanId: name, displayName: 'Fan inventé' });
+      await db
+        .insert(schema.conversations)
+        .values({ id: conversationId, ...shared, fanId, platformConversationId: `conv_${name}` });
+      await db.insert(schema.messages).values(
+        messages.map(([platformCreatedAt, origin], index) => ({
+          id: newId(MessageIdSchema),
+          ...shared,
+          conversationId,
+          platformMessageId: `${name}_${String(index)}`,
+          direction: 'inbound' as const,
+          author: 'fan' as const,
+          text: 'coucou',
+          origin,
+          platformCreatedAt,
+        })),
+      );
+    };
+    const sale = (id: string, name: string, at: Date, net: number, more = {}) =>
+      db.insert(schema.platformSales).values({
+        id: newId(SalesLineIdSchema),
+        creatorId: nora,
+        platformAccountId: account,
+        platform: 'reveal',
+        platformSaleId: id,
+        event: 'sale',
+        saleType: 'ppv',
+        status: 'paid',
+        occurredAt: at,
+        platformModelId: 'model_test_nora',
+        platformFanId: name,
+        currency: 'EUR',
+        grossInclVatMinor: net * 2,
+        grossExclVatMinor: net * 2,
+        netMinor: net,
+        agencyMinor: net,
+        creatorMinor: 0,
+        position: `${id}:${JSON.stringify(more)}`,
+        inputsHash: 'hash_test',
+        ...more,
+      });
+    // The story goes at 10 h, the Mass DM at 14 h, on the 21st.
+    await fan('fan_story', [
+      [on(20, 12), null],
+      [on(21, 11), 'story_reply'],
+    ]);
+    await fan('fan_both', [
+      [on(2, 12), null],
+      [on(21, 11), 'story_reply'],
+      [on(21, 15), null],
+    ]);
+    await fan('fan_buyer', [[on(22, 11), null]]);
+    // Before the message, an opener of the platform, and after the days are over.
+    await fan('fan_before', [[on(21, 12), null]]);
+    await fan('fan_hook', [[on(21, 16), 'hook']]);
+    await fan('fan_after', [[on(23, 11), null]]);
+    await sale('sale_early', 'fan_buyer', on(22, 10), 9900);
+    await sale('sale_one', 'fan_buyer', on(22, 12), 1500);
+    await sale('sale_two', 'fan_both', on(21, 16), 800);
+    await sale('sale_two', 'fan_both', on(24, 16), 800, { event: 'refund', status: 'refunded' });
+    await sale('sale_renewal', 'fan_story', on(21, 18), 700, { saleType: 'renewal' });
+
+    const review = async (who: Who) => {
+      const response = await call('GET', '/release-reviews', who);
+      expect(response.statusCode, response.body).toBe(200);
+      return ReleaseReviewsSchema.parse(response.json()).reviews;
+    };
+    const herReview = async (who: 'nora' | 'ines') =>
+      HerReleaseReviewAnswerSchema.parse((await call('GET', '/creator-space/release-review', who)).json())
+        .review;
+
+    const release = await prepared('bilan');
+    statesOf(await approve(release, ['story', 'post', 'mass_dm']));
+    for (const part of ['story', 'post', 'mass_dm']) statesOf(await say(release, part, 'scheduled'));
+    now = on(22, 9);
+    const settings = { days: [], storyMinute: 601, postMinute: 1111, massDmMinute: 1222, quietDays: 10 };
+    const enter = (reviewDays: number | null) =>
+      call('PUT', `/creators/${nora}/release-settings`, 'owner', { ...settings, reviewDays });
+    expect((await enter(2)).statusCode).toBe(200);
+    // Nobody said it online: nothing is counted from an hour that merely passed.
+    expect(await review('owner')).toEqual([]);
+    for (const part of ['story', 'mass_dm']) statesOf(await say(release, part, 'online'));
+
+    // Its days run: who wrote so far, no amount yet, and nothing for her.
+    expect(await review('owner')).toMatchObject([
+      { releaseId: release.id, creatorName: 'Nora', state: 'running', wrote: 3, money: null },
+    ]);
+    expect(await herReview('nora')).toBeNull();
+
+    // Over, read to the end, her sales not linked: the fans without an amount.
+    now = on(24, 9);
+    await db.update(schema.platformAccounts).set({ lastPollAt: on(24, 8) });
+    expect(await review('manager')).toMatchObject([{ state: 'done', wrote: 3, both: 1, money: null }]);
+
+    await db.insert(schema.salesFeedModels).values({
+      platform: 'reveal',
+      platformModelId: 'model_test_nora',
+      platformAccountId: account,
+      creatorId: nora,
+    });
+    await db.insert(schema.salesFeedCursors).values({ platform: 'reveal', caughtUpAt: on(24, 8) });
+    const [read] = await review('manager');
+    expect(read).toMatchObject({
+      title: 'bilan',
+      days: 2,
+      state: 'done',
+      wrote: 3,
+      both: 1,
+      parts: [
+        { kind: 'story', state: 'counted', wrote: 2, quiet: 1, bought: 0 },
+        { kind: 'mass_dm', state: 'counted', wrote: 2, quiet: 1, bought: 2 },
+      ],
+      money: { buyers: 2, netMinor: 1500, refundedMinor: 800 },
+      unsubscribed: null,
+      history: null,
+    });
+    // Never a fan, whoever reads.
+    expect(JSON.stringify(read)).not.toMatch(/fan_/u);
+    expect(await herReview('nora')).toEqual({ title: 'bilan', days: 2, wrote: 3, quiet: 1 });
+    expect(await herReview('ines')).toBeNull();
+    expect(await review('elsewhere')).toEqual([]);
+    for (const who of ['chatter', 'nora'] as const)
+      expect((await call('GET', '/release-reviews', who)).statusCode).toBe(403);
+    for (const who of ['owner', 'manager', 'chatter'] as const)
+      expect((await call('GET', '/creator-space/release-review', who)).statusCode).toBe(403);
+
+    // Impera stopped reading her before the end: it says so rather than count half of it.
+    await db.update(schema.platformAccounts).set({ lastPollAt: on(22, 20), sessionState: 'expired' });
+    expect(await review('owner')).toMatchObject([{ state: 'stopped', money: null }]);
+    expect((await enter(null)).statusCode).toBe(200);
+    expect(await review('owner')).toEqual([]);
     now = new Date(at(8));
   });
 });

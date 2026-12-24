@@ -13,6 +13,7 @@ import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { DaysSection, neverSet } from '@/screens/releases/DaysSection';
 import { ReleaseSection } from '@/screens/releases/ReleaseSection';
+import { ReviewSection } from '@/screens/releases/ReviewSection';
 import { useReleaseDays, useReleases } from '@/screens/releases/api';
 import { askOf, isCurrent } from '@/screens/releases/model';
 import { Icon } from '@/shell/Icon';
@@ -48,6 +49,7 @@ export function TodayPage(): JSX.Element {
   return (
     <div className="pb-today">
       <ReleaseSection releases={releases} />
+      <ReviewSection />
       {early ? herDays : null}
       <NetworksToday quiet={asked || neverSet(days.data)} />
       {early ? null : herDays}
