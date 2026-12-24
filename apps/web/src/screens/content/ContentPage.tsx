@@ -62,6 +62,7 @@ import { useGrowingArea } from '@/lib/growing-area';
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { HerReleases } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -255,6 +256,9 @@ export function ContentPage({
               </ul>
             </section>
           )}
+
+          {/* What the agency makes of her session, before what she may send next (ADR 0205). */}
+          <HerReleases />
 
           {/* While a file of it is still to go up, « En route » comes before « Déposer » (recette CRE-09). */}
           {routeFirst(moving) ? onTheWay : null}

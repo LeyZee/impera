@@ -11,6 +11,9 @@ import { notWiredLine, nothingToReadLine, placeOf, toReadLine, troubleOf } from 
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { ReleaseSection } from '@/screens/releases/ReleaseSection';
+import { useReleases } from '@/screens/releases/api';
+import { askOf } from '@/screens/releases/model';
 import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -32,6 +35,20 @@ async function validateAll(publications: readonly Publication[]): Promise<void> 
  * will see it, validated one by one or together; what went wrong today above; what is already gone in one line.
  */
 export function TodayPage(): JSX.Element {
+  const releases = useReleases();
+  const now = useNow();
+  // Her releases first: they ask a hand in Reveal, where the networks' posts leave by themselves.
+  const asked = releases.data?.some((release) => askOf(release, now).kind !== 'none') ?? false;
+  return (
+    <div className="pb-today">
+      <ReleaseSection releases={releases} />
+      <NetworksToday quiet={asked} />
+    </div>
+  );
+}
+
+/** What the networks send by themselves; `quiet` when a release above already holds the screen's one neon. */
+function NetworksToday({ quiet }: { quiet: boolean }): JSX.Element {
   const query = usePublicationsToday();
   const now = useNow();
   const zone = readerZone();
@@ -78,7 +95,7 @@ export function TodayPage(): JSX.Element {
     </Link>
   );
   return (
-    <div className="pb-today">
+    <>
       {trouble === null ? null : (
         <div className={`nv-note nv-note--${trouble.tone}`} role="status">
           <p className="nv-note__title">{trouble.text}</p>
@@ -109,7 +126,7 @@ export function TodayPage(): JSX.Element {
             {toReview.length === 1 ? null : (
               <button
                 type="button"
-                className="nv-btn nv-btn--neon"
+                className={`nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'}`}
                 disabled={validate.isPending}
                 aria-busy={validate.isPending}
                 onClick={() => {
@@ -128,7 +145,7 @@ export function TodayPage(): JSX.Element {
                 zone={zone}
                 now={now}
                 soon={Date.parse(publication.at) < now.getTime() + PUBLICATIONS_SOON_HOURS * HOUR_MS}
-                alone={toReview.length === 1}
+                alone={toReview.length === 1 && !quiet}
                 busy={validate.isPending}
                 onValidate={() => {
                   validate.mutate([publication]);
@@ -139,7 +156,7 @@ export function TodayPage(): JSX.Element {
         </section>
       )}
       <Quiet view={view} />
-    </div>
+    </>
   );
 }
 
