@@ -254,7 +254,8 @@ export const messages = pgTable(
     /**
      * The name the platform shows for who wrote an outbound message (Reveal's team member, ADR 0170 §§ 7 and 40), as
      * read; null for a fan's message, or when the platform gave none. Written by ingestion only, once (a trigger keeps
-     * it); read by the owner's `/v1/team/sender-labels` only: no view of a message, prompt, event or log carries it.
+     * it); read by the owner's `/v1/team/sender-labels`, and by his review queue to say which chatter wrote what (ADR
+     * 0170 § 49), which never shows it: no view of a message, prompt, event or log carries it.
      */
     senderLabel: text('sender_label'),
     priceMinor: integer('price_minor'),

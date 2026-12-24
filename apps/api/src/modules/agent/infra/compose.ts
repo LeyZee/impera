@@ -273,6 +273,8 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
     sexting.sexualTurn ||
     sexting.inAction ||
     sexting.inPlay,
+  // Her short silence starts (Charles 23/12/2026): code decides she stays quiet, the voice does not answer alone.
+  silenceUntil: ({ silenceUntil }) => silenceUntil !== null,
   // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
   ageDeclared: neutral,
   ageConfirmed: neutral,
@@ -426,6 +428,8 @@ function answeredTurn(
     ...(decided.saleTrouble !== undefined && { saleTrouble: decided.saleTrouble }),
     // Teased only if the voice wrote it: a tease never written is still due.
     ...(teases !== null && voice.ok && { abandonTeased: teases }),
+    // Her silence starts only if the voice wrote what hurt her: without that line he would not understand it.
+    ...(decided.silenceUntil !== null && voice.ok && { shortSilenceUntil: decided.silenceUntil }),
     ...(meeting !== undefined && voice.ok && { meetingAnswer: meeting }),
     voiceBrief: decided.voiceBrief,
     voiceInput: written.voiceInput,

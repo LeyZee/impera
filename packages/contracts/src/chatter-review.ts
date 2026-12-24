@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { CreatorIdSchema, MessageIdSchema, ShiftIdSchema } from './ids';
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  MessageIdSchema,
+  ShiftIdSchema,
+  TeamMemberIdSchema,
+} from './ids';
 import { CurrencySchema } from './money';
 
 /**
@@ -107,15 +113,90 @@ export const RuleRemarkBodySchema = z.object({ creatorId: CreatorIdSchema, rulin
 export type ContestRemarkBody = z.infer<typeof ContestRemarkBodySchema>;
 export type RuleRemarkBody = z.infer<typeof RuleRemarkBodySchema>;
 
+/** What a fan feels, and « comment tu aurais pu la mener », as the owner writes them for a fault (§ 26). */
+export const FAULT_FEELING_MAX = 600;
+export const FAULT_ALTERNATIVE_MAX = 3;
+export const FAULT_ALTERNATIVE_LINE_MAX = 600;
+
+/**
+ * The faults the code recognises by itself, with no call to a model (ADR 0170 § 42): neutral codes, whose level, label
+ * and words the owner enters. Until he has, what the code sees waits in his queue and reaches no one.
+ */
+export const SEEN_FAULT_CODES = ['fault.offer_after_unopened', 'fault.media_already_received'] as const;
+export const SeenFaultCodeSchema = z.enum(SEEN_FAULT_CODES);
+export type SeenFaultCode = z.infer<typeof SeenFaultCodeSchema>;
+
+/** `PUT /v1/team/review/faults/:faultCode` (owner): the level and the words of a fault. */
+export const SaveFaultBodySchema = z.strictObject({
+  level: FaultLevelSchema,
+  label: z.string().trim().min(1).max(FAULT_LABEL_MAX),
+  fanFeeling: z.string().trim().max(FAULT_FEELING_MAX),
+  alternative: z.array(z.string().trim().min(1).max(FAULT_ALTERNATIVE_LINE_MAX)).max(FAULT_ALTERNATIVE_MAX),
+});
+export type SaveFaultBody = z.infer<typeof SaveFaultBodySchema>;
+export const FaultParamsSchema = z.object({ faultCode: SeenFaultCodeSchema });
+
+/** `GET /v1/team/review/faults` (owner): each fault the code sees, `null` until he has entered it. */
+export const FaultSettingsSchema = z.object({
+  faults: z.array(z.object({ faultCode: SeenFaultCodeSchema, saved: SaveFaultBodySchema.nullable() })),
+});
+export type FaultSettings = z.infer<typeof FaultSettingsSchema>;
+
+/** A quoted message as the owner judges it: what it asked for, null when it was free, and whether it was bought. */
+export const PendingExcerptLineSchema = ReviewExcerptLineSchema.extend({
+  price: AmountSchema.nullable(),
+  paid: z.boolean(),
+});
+export type PendingExcerptLine = z.infer<typeof PendingExcerptLineSchema>;
+
+/**
+ * A remark the code saw, waiting for the owner's OK (§ 46): nothing reaches the chatter before. Computed at each
+ * reading from the messages as they stand, kept only once decided.
+ */
+export const PendingRemarkSchema = z.object({
+  remarkId: z.uuid(),
+  memberId: TeamMemberIdSchema,
+  memberName: z.string(),
+  shiftId: ShiftIdSchema,
+  /** The conversation to open, and the fan as the inbox names him: the owner's queue only, never a chatter's review. */
+  conversationId: ConversationIdSchema,
+  fanName: z.string(),
+  kind: z.enum(['fault', 'well_done']),
+  faultCode: SeenFaultCodeSchema.nullable(),
+  /** What the owner entered for the fault; `null` until he has, and the remark cannot be sent. */
+  fault: SaveFaultBodySchema.nullable(),
+  occurredAt: z.iso.datetime({ offset: true }),
+  earned: AmountSchema.nullable(),
+  excerpt: z.array(PendingExcerptLineSchema),
+});
+export type PendingRemark = z.infer<typeof PendingRemarkSchema>;
+/** `GET /v1/team/review/pending?creatorId=` (owner), the latest first. */
+export const PendingRemarksSchema = z.object({ remarks: z.array(PendingRemarkSchema) });
+export type PendingRemarks = z.infer<typeof PendingRemarksSchema>;
+
+export const RemarkDecisionSchema = z.enum(['sent', 'withdrawn']);
+export type RemarkDecision = z.infer<typeof RemarkDecisionSchema>;
+export const REMARK_DECISIONS = RemarkDecisionSchema.options;
+/** `POST /v1/team/review/pending/:remarkId/decision` (owner): once, never changed; replayed, it answers. */
+export const DecideRemarkBodySchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  decision: RemarkDecisionSchema,
+});
+export type DecideRemarkBody = z.infer<typeof DecideRemarkBodySchema>;
+
 /**
  * Error codes of the chatter review: `review_member_forbidden` 403, « Mon bilan » asked by an account that is no
  * member ; `review_remark_not_found` 404, a remark that is not his, or a contest that does not exist ;
  * `review_ruling_forbidden` 403, a ruling by someone who does not manage the creator, or on his own contest ;
- * `review_shift_not_found` 404, the review of a shift that is not his or does not exist.
+ * `review_shift_not_found` 404, the review of a shift that is not his or does not exist ; `review_queue_forbidden` 403,
+ * the owner's queue or his faults asked by anyone else ; `review_fault_unsaved_conflict` 409, a fault sent before the
+ * owner entered its level and its words.
  */
 export const CHATTER_REVIEW_ERROR_CODES = [
   'review_member_forbidden',
   'review_remark_not_found',
   'review_ruling_forbidden',
   'review_shift_not_found',
+  'review_queue_forbidden',
+  'review_fault_unsaved_conflict',
 ] as const;

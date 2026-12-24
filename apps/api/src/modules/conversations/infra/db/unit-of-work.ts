@@ -677,6 +677,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           ? { level: body.payload.to, group: body.payload.group }
           : null;
       },
+      async shortSilence(conversationId) {
+        const [last] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'reply_deferred'),
+              sql`${schema.conversationEvents.payload} ->> 'reason' = 'short_silence'`,
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (last === undefined) return null;
+        const { body } = toStoredEvent(last);
+        if (body.type !== 'reply_deferred' || body.payload.since === undefined) return null;
+        return { since: new Date(body.payload.since), until: new Date(body.payload.until) };
+      },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx
           .select({ type: schema.conversationEvents.type })
