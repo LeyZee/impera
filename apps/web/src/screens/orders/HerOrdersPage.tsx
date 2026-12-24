@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { TicketDecision } from './TicketDecision';
 import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, useHerOrders } from './api';
 import {
   beforeWords,
@@ -53,8 +54,31 @@ export function HerOrdersPage({
   const groups = groupsOf(orders);
   const open = selected === null ? null : (orders.find((order) => order.id === selected) ?? null);
   // Nothing opened: the first that waits on her leads, answered where it stands.
-  const lead = open === null ? groups.decide[0] : undefined;
+  // A ticket is read whole, on a page of its own: it leads as a line to open.
+  const first = open === null ? groups.decide[0] : undefined;
+  const lead = first?.ticket === null ? first : undefined;
   const late = lateLeadOf(groups, at);
+  // The ticket she has just answered keeps its page until she leaves it.
+  const [answered, setAnswered] = useState<CustomOrderId | null>(null);
+  if (open !== null && open.ticket !== null && (open.step === 'decide' || answered === open.id))
+    return (
+      <Page width="narrow">
+        <TicketDecision
+          key={open.id}
+          order={open}
+          ticket={open.ticket}
+          zone={zone}
+          now={at}
+          onAnswered={() => {
+            setAnswered(open.id);
+          }}
+          onClose={() => {
+            setAnswered(null);
+            onSelect(null);
+          }}
+        />
+      </Page>
+    );
 
   return (
     <Page className="ho-page">

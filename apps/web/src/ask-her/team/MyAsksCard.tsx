@@ -1,8 +1,11 @@
-import { CreatorIdSchema, type MyQuestion, type MyQuestions } from '@impera/contracts';
+import { CreatorIdSchema, type MyQuestion, type MyQuestions, type MyTicket } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import { useMyQuestions } from '../api';
+import { MyTicketRow } from '../ticket/MyTicketRow';
+import { useMyTickets } from '../ticket/api';
+import { stageOf } from '../ticket/model';
 import { agoWords, whenRead } from '../words';
 
 import { AskHerDrawer } from './AskHerDrawer';
@@ -49,6 +52,10 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
   const { creatorName, reads, questions } = asked;
   const creatorId = CreatorIdSchema.parse(asked.creatorId);
   const title = useId();
+  const read = useMyTickets(creatorId, true).data;
+  // What she has just said of a photo, a video or a cam comes before what waits.
+  const waits = (one: MyTicket): number => (stageOf(one) === 'waits' ? 1 : 0);
+  const tickets = (read?.tickets ?? []).toSorted((a, b) => waits(a) - waits(b));
   // The window: closed, on the search, or on one question asked for no fan.
   const [open, setOpen] = useState<{ readonly question: string | null } | null>(null);
   const arrived = questions.filter((one) => one.state !== 'waiting').length;
@@ -84,12 +91,24 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
         ) : null}
       </header>
       {reads ? null : <p className="ah-muted">La réponse ira à qui a le fan.</p>}
-      {questions.length === 0 ? (
+      {questions.length + tickets.length === 0 ? (
         <p className="ah-muted">
           Un fan te pose une question sur elle ? Cherche d’abord ici, la réponse est peut-être déjà connue.
         </p>
       ) : (
-        <ul className="ah-mine__list">{questions.slice(0, first).map(line)}</ul>
+        <ul className="ah-mine__list">
+          {tickets.map((one) => (
+            <MyTicketRow
+              key={one.id}
+              creatorId={creatorId}
+              creatorName={creatorName}
+              one={one}
+              zone={read?.timeZone ?? readerZone()}
+              reads={reads}
+            />
+          ))}
+          {questions.slice(0, first).map(line)}
+        </ul>
       )}
       {rest.length === 0 ? null : (
         <details className="nv-disclosure nv-disclosure--flush ah-mine__rest">

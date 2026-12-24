@@ -102,6 +102,7 @@ describe('the draft of the grid', () => {
       supplements: [...draft.supplements, { ...newSupplement(), percent: '20' }],
       readyVideos: draft.readyVideos,
       delays: draft.delays,
+      askHim: draft.askHim,
     };
     const read = readDraft(typed);
     expect(read.grid).toBeNull();

@@ -1,4 +1,4 @@
-import { responderOf, type Responder } from '@impera/contracts';
+import { responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -345,6 +345,7 @@ function Loaded({
     conversationId: detail.id,
     enabled: canDecide,
     lastFanLine: lastFanLineOf(read),
+    fanLines: fanLinesOf(read),
   });
   const closeAsk = her.close;
   const asksHer = her.open;
@@ -883,6 +884,14 @@ function lastFanLineOf({ messages }: ConversationRead): string | null {
   );
   return last?.direction !== 'inbound' || last.text.trim() === '' ? null : last.text;
 }
+
+/** His last messages, the last at the end: what a ticket for him alone joins. */
+const fanLinesOf = ({ messages }: ConversationRead): { readonly id: string; readonly text: string }[] =>
+  messages
+    .filter((message) => message.direction === 'inbound' && message.text.trim() !== '')
+    .toSorted((a, b) => Date.parse(a.platformCreatedAt) - Date.parse(b.platformCreatedAt))
+    .slice(-TICKET_SAID_MAX)
+    .map(({ id, text }) => ({ id, text }));
 
 /** What to do now, in one shape: what it is, a sentence when it adds something, the gestures. */
 function Foot({

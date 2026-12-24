@@ -1,0 +1,508 @@
+import {
+  customDepositMinor,
+  infoWanted,
+  TICKET_INFO_MAX,
+  TICKET_INFOS_MAX,
+  ticketFormat,
+  ticketStart,
+  type CreatorCustomOrder,
+  type CustomTicket,
+} from '@impera/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
+
+import { AnswerRefused, askInfo, decideHerOrder, HER_ORDERS_KEY, useHerSlots } from './api';
+
+import { SlotDays } from '@/ask-her/ticket/SlotDays';
+import { TicketBrief } from '@/ask-her/ticket/TicketBrief';
+import {
+  briefLines,
+  minutesWords,
+  slotSaid,
+  ticketTitle,
+  TONE_WORDS,
+  WHEN_WORDS,
+} from '@/ask-her/ticket/model';
+import '@/ask-her/ask-her.css';
+import '@/ask-her/ticket/ticket.css';
+import { quoted } from '@/ask-her/words';
+import { euros, eurosOfMinor, minorOfEuros } from '@/creators/custom-prices/model';
+import { DayField } from '@/scheduling/DayField';
+import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
+import { clockAt, dayOf, zonedInstant } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
+import { UrgentTag } from '@/shell/WaitLine';
+
+/** One press of « + » or « − » on her price. */
+const STEP_MINOR = 500;
+const LEAST_MINOR = 100;
+
+type Said =
+  { readonly kind: 'yes' } | { readonly kind: 'no' } | { readonly kind: 'asked'; readonly question: string };
+
+/**
+ * « Pour lui seul », hers (ADR 0208; maquette validée par Charles le 24/12): what a fan wants, whole and on a page of
+ * its own, her price and her answer always in sight. She says yes, no, proposes another hour, or asks for what she
+ * misses. She never reads who wrote it.
+ */
+export function TicketDecision({
+  order,
+  ticket,
+  zone,
+  now,
+  onAnswered,
+  onClose,
+}: {
+  order: CreatorCustomOrder;
+  ticket: CustomTicket;
+  zone: string;
+  now: Date;
+  onAnswered: () => void;
+  onClose: () => void;
+}): JSX.Element {
+  const client = useQueryClient();
+  const id = useId();
+  const { content } = ticket;
+  const cam = content.kind === 'cam';
+  const suggested = order.suggestedMinor ?? ticket.quoteMinor;
+  const [price, setPrice] = useState(eurosOfMinor(suggested));
+  const [view, setView] = useState<'ticket' | 'hour'>('ticket');
+  const [hour, setHour] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [said, setSaid] = useState<Said | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const slots = useHerSlots(cam ? content.minutes : null);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [view, said]);
+
+  const typed = minorOfEuros(price);
+  const priceMinor = typeof typed === 'number' && typed >= LEAST_MINOR ? typed : null;
+  const start = ticketStart(ticket);
+  const room = slots.data?.days.find((day) => start !== null && day.starts.includes(start));
+  const taken = start !== null && slots.data?.set === true && room === undefined;
+  const wanted = infoWanted(ticket);
+
+  const go = async (gesture: () => Promise<unknown>, done: Said): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(null);
+    try {
+      await gesture();
+      onAnswered();
+      setSaid(done);
+    } catch (error) {
+      setFailed(
+        error instanceof AnswerRefused && error.kind === 'already'
+          ? view === 'hour'
+            ? 'Tu as déjà quelque chose à cette heure-là. Choisis-en une autre.'
+            : 'Cette demande a déjà eu sa réponse.'
+          : 'Ta réponse n’est pas partie. Réessaie dans un instant.',
+      );
+    } finally {
+      setBusy(false);
+      await client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
+    }
+  };
+  const yes = (startsAt?: string): void => {
+    if (priceMinor === null) return;
+    void go(
+      () =>
+        decideHerOrder(order.id, {
+          decision: 'yes',
+          priceMinor,
+          ...(startsAt === undefined ? {} : { startsAt }),
+        }),
+      { kind: 'yes' },
+    );
+  };
+  const step = (by: number): void => {
+    setPrice(eurosOfMinor(Math.max(STEP_MINOR, (priceMinor ?? 0) + by)));
+  };
+  const error =
+    failed === null ? null : (
+      <p className="ah-failed" role="alert">
+        {failed}
+      </p>
+    );
+  const heading = (words: ReactNode, why?: ReactNode): JSX.Element => (
+    <div>
+      <h1 ref={title} tabIndex={-1}>
+        {words}
+      </h1>
+      {why === undefined ? null : <p className="ah-flow__why">{why}</p>}
+    </div>
+  );
+
+  if (said !== null)
+    return (
+      <div className="ah-flow at-hers">
+        <div className="ah-flow__ask">
+          {said.kind === 'yes'
+            ? heading(
+                'C’est noté',
+                cam
+                  ? 'Dès qu’il a payé, la cam arrive dans ta semaine.'
+                  : 'Dès que c’est à toi de la faire, elle arrive dans ce que tu as à faire.',
+              )
+            : said.kind === 'no'
+              ? heading('C’est non', 'Ton équipe le lui dit avec tact. Tu n’as rien d’autre à faire.')
+              : heading(
+                  'On lui demande',
+                  `${quoted(said.question)} Tu réponds oui ou non une fois que tu sais.`,
+                )}
+        </div>
+        <div className="ah-flow__foot">
+          <button type="button" className="nv-btn nv-btn--soft ah-wide" onClick={onClose}>
+            Terminé
+          </button>
+        </div>
+      </div>
+    );
+
+  if (view === 'hour' && cam)
+    return (
+      <div className="ah-flow at-hers">
+        <div className="ah-flow__top">
+          <button
+            type="button"
+            className="nv-iconbtn ah-quiet"
+            aria-label="Revenir"
+            onClick={() => {
+              setView('ticket');
+              setFailed(null);
+            }}
+          >
+            <Icon name="back" />
+          </button>
+        </div>
+        <div className="ah-flow__ask">
+          {heading(
+            'Quelle heure t’arrange ?',
+            `Une cam de ${minutesWords(content.minutes)}. On te montre où elle tient dans tes créneaux.`,
+          )}
+          {slots.data === undefined ? (
+            <p className="ah-muted" role="status">
+              {slots.isError ? 'Tes créneaux ne s’ouvrent pas. Écris l’heure ci-dessous.' : 'On regarde…'}
+            </p>
+          ) : (
+            <SlotDays
+              days={slots.data.days}
+              value={hour ?? undefined}
+              zone={zone}
+              now={now}
+              without={start}
+              onChange={(startsAt) => {
+                setHour(startsAt);
+                setFailed(null);
+              }}
+            />
+          )}
+          <OtherDay
+            zone={zone}
+            now={now}
+            open={slots.isError || slots.data?.days.length === 0}
+            onChange={(startsAt) => {
+              setHour(startsAt);
+              setFailed(null);
+            }}
+          />
+        </div>
+        <div className="ah-flow__foot at-foot">
+          {error}
+          <button
+            type="button"
+            className="nv-btn nv-btn--neon ah-wide"
+            disabled={busy || hour === null || priceMinor === null}
+            aria-busy={busy}
+            onClick={() => {
+              if (hour !== null) yes(hour);
+            }}
+          >
+            {hour === null ? 'Proposer' : `Proposer ${slotSaid(hour, zone, now)}`}
+          </button>
+          {priceMinor === null ? (
+            <p className="ah-muted">Donne d’abord ton prix, sur la page d’avant.</p>
+          ) : (
+            <p className="ah-muted">À {euros(priceMinor)}, comme tu l’as dit</p>
+          )}
+        </div>
+      </div>
+    );
+
+  const deposit = priceMinor === null ? null : customDepositMinor(ticketFormat(content), priceMinor);
+  const pays =
+    deposit === null
+      ? 'Il paie quand elle est livrée'
+      : deposit === priceMinor
+        ? 'Il paie tout avant que ce soit calé'
+        : `Il paie ${euros(deposit)} avant que tu commences`;
+  return (
+    <div className="ah-flow at-hers">
+      <div className="ah-flow__top at-top">
+        <button type="button" className="nv-iconbtn ah-quiet" aria-label="Fermer" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+        {ticket.urgent ? <UrgentTag /> : null}
+      </div>
+      <div className="ah-flow__ask">
+        {heading(`${ticketTitle(ticket, zone, now)} ?`)}
+        <dl className="at-facts">
+          <div>
+            <dt>Le fan</dt>
+            <dd className="nv-num">
+              {order.fanSpentMinor === 0 ? 'Rien dépensé encore' : `${euros(order.fanSpentMinor)} dépensés`}
+            </dd>
+          </div>
+          {content.kind !== 'cam' ? (
+            <div>
+              <dt>Pour quand</dt>
+              <dd>{WHEN_WORDS[content.when]}</dd>
+            </div>
+          ) : room !== undefined ? (
+            <div>
+              <dt>Ton planning</dt>
+              <dd>Libre jusqu’à {clockAt(room.to, zone)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Le genre</dt>
+            <dd>{TONE_WORDS[content.tone]}</dd>
+          </div>
+        </dl>
+        {taken ? (
+          <p className="ah-keep">
+            <Icon name="warning" />
+            Cette heure n’est plus libre dans ton planning. Propose-lui-en une autre.
+          </p>
+        ) : null}
+        <section>
+          <h2 className="nv-h2">Ce qu’il veut</h2>
+          <TicketBrief lines={briefLines(ticket, zone, now, 'texts')} />
+          {ticket.hits.map((hit) => (
+            <p key={`${hit.box}:${hit.word}`} className="ah-keep">
+              <Icon name="warning" />« {hit.word} » ressemble à une de tes limites. Ton équipe dit que ce
+              n’est pas ça, à toi de voir.
+            </p>
+          ))}
+          {wanted !== null ? (
+            <p className="ah-muted">On lui demande : {quoted(wanted)}</p>
+          ) : ticket.infos.length >= TICKET_INFOS_MAX ? null : asking ? (
+            <form
+              className="nv-field"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const words = question.trim();
+                if (words !== '') void go(() => askInfo(order.id, words), { kind: 'asked', question: words });
+              }}
+            >
+              <label className="ah-label" htmlFor={`${id}-info`}>
+                Ce qu’il te manque
+              </label>
+              <input
+                id={`${id}-info`}
+                className="nv-field__control"
+                autoComplete="off"
+                autoFocus
+                maxLength={TICKET_INFO_MAX}
+                value={question}
+                onChange={(event) => {
+                  setQuestion(event.target.value);
+                }}
+              />
+              <button
+                type="submit"
+                className="nv-btn nv-btn--soft ah-wide ah-under"
+                disabled={busy || question.trim() === ''}
+              >
+                Le lui faire demander
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain"
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              Il me manque une info
+            </button>
+          )}
+        </section>
+        {ticket.said.length === 0 ? null : (
+          <details className="nv-disclosure nv-disclosure--flush">
+            <summary>
+              <span className="nv-disclosure__title">Lire ses mots</span>
+            </summary>
+            <div className="nv-disclosure__body">
+              {ticket.said.map((words, index) => (
+                <blockquote key={index} className="at-said">
+                  {quoted(words)}
+                </blockquote>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+      <div className="ah-flow__foot at-foot">
+        {error}
+        <div className="at-price">
+          <label htmlFor={`${id}-price`}>
+            Ton prix
+            <small>
+              {suggested === null
+                ? 'Pas dans ta grille, à toi de le fixer'
+                : content.kind === 'photo'
+                  ? 'D’après ta grille'
+                  : `D’après ta grille, pour ${minutesWords(content.minutes)}`}
+            </small>
+          </label>
+          <span className="at-price__box">
+            <button
+              type="button"
+              className="nv-iconbtn ah-quiet"
+              aria-label="Baisser le prix"
+              disabled={(priceMinor ?? 0) <= STEP_MINOR}
+              onClick={() => {
+                step(-STEP_MINOR);
+              }}
+            >
+              <span aria-hidden="true">−</span>
+            </button>
+            <span className="nv-field__control at-number">
+              <input
+                id={`${id}-price`}
+                inputMode="decimal"
+                autoComplete="off"
+                value={price}
+                onChange={(event) => {
+                  setPrice(event.target.value);
+                }}
+              />
+              <span aria-hidden="true">€</span>
+            </span>
+            <button
+              type="button"
+              className="nv-iconbtn ah-quiet"
+              aria-label="Monter le prix"
+              onClick={() => {
+                step(STEP_MINOR);
+              }}
+            >
+              <Icon name="add" />
+            </button>
+          </span>
+        </div>
+        <button
+          type="button"
+          className="nv-btn nv-btn--neon ah-wide"
+          disabled={busy || priceMinor === null || taken}
+          aria-busy={busy}
+          onClick={() => {
+            yes();
+          }}
+        >
+          {priceMinor === null ? 'Oui' : `Oui, à ${euros(priceMinor)}`}
+        </button>
+        <p className="ah-muted">{pays}</p>
+        <div className="at-two">
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft ah-wide"
+            disabled={busy}
+            onClick={() => void go(() => decideHerOrder(order.id, { decision: 'no' }), { kind: 'no' })}
+          >
+            Non
+          </button>
+          {cam ? (
+            <button
+              type="button"
+              className="nv-btn nv-btn--soft ah-wide"
+              disabled={busy}
+              onClick={() => {
+                setView('hour');
+              }}
+            >
+              Une autre heure
+            </button>
+          ) : (
+            <button type="button" className="nv-btn nv-btn--soft ah-wide" disabled={busy} onClick={onClose}>
+              Plus tard
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** « Un autre jour »: an hour outside what she declared, that she gives herself. */
+function OtherDay({
+  zone,
+  now,
+  open: first,
+  onChange,
+}: {
+  zone: string;
+  now: Date;
+  open: boolean;
+  onChange: (startsAt: string | null) => void;
+}): JSX.Element {
+  const id = useId();
+  const [asked, setAsked] = useState(false);
+  const [day, setDay] = useState('');
+  const [minute, setMinute] = useState<number | null>(null);
+  const { unreadable, onUnreadable } = useUnreadableTimes();
+  const tell = (nextDay: string, nextMinute: number | null): void => {
+    const at = nextDay === '' || nextMinute === null ? null : zonedInstant(nextDay, nextMinute, zone);
+    onChange(at === null || at <= now ? null : at.toISOString());
+  };
+  if (!asked && !first)
+    return (
+      <button
+        type="button"
+        className="nv-btn nv-btn--plain"
+        onClick={() => {
+          setAsked(true);
+        }}
+      >
+        Un autre jour
+      </button>
+    );
+  return (
+    <div className="at-day">
+      <p className="at-day__title">Un autre jour</p>
+      <div className="at-pick">
+        <DayField
+          id={`${id}-day`}
+          value={day}
+          today={dayOf(now, zone)}
+          autofocus
+          onChange={(next) => {
+            setDay(next);
+            tell(next, minute);
+          }}
+          onUnreadable={(is) => {
+            if (is) onChange(null);
+          }}
+        />
+        <TimeField
+          value={minute}
+          label="Heure"
+          spoken
+          onChange={(next) => {
+            setMinute(next);
+            tell(day, next);
+          }}
+          onUnreadable={onUnreadable}
+        />
+      </div>
+      {unreadable ? <p className="ah-muted">Écris l’heure comme 21 h 30.</p> : null}
+    </div>
+  );
+}

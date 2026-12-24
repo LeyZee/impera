@@ -1,6 +1,7 @@
 import {
   asQuestion,
   findHer,
+  herLimitLines,
   herSaidFacts,
   herSheetGroups,
   ofName,
@@ -16,6 +17,10 @@ import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { KeepIt } from '../KeepIt';
 import { askHer, readTeamAgain, tellSaid, useTeamQuestions, withdrawQuestion } from '../api';
+import { TicketForm, type FanLine } from '../ticket/TicketForm';
+import { TicketRows } from '../ticket/TicketRows';
+import { ticketHeading, TicketView } from '../ticket/TicketView';
+import { useTickets } from '../ticket/api';
 import { agoWords, failureWords, momentWords, quoted, whenRead } from '../words';
 
 import { CopyHerAnswer } from './CopyHerAnswer';
@@ -34,9 +39,13 @@ import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 type View =
   | { readonly at: 'home' }
   | { readonly at: 'ask'; readonly text: string; readonly sheetSays: string | null }
-  | { readonly at: 'question'; readonly id: string };
+  | { readonly at: 'question'; readonly id: string }
+  /** « Pour lui seul »: the ticket being filled, then one that is sent. */
+  | { readonly at: 'ticket' }
+  | { readonly at: 'order'; readonly id: string };
 
 const HOME: View = { at: 'home' };
+const NONE: readonly FanLine[] = [];
 
 /**
  * « Demander à la modèle » (ADR 0207; maquette validée par Charles le 24/12), beside the conversation, in the place of
@@ -47,7 +56,9 @@ export function AskHerDrawer({
   creatorName,
   conversationId,
   lastFanLine = null,
+  fanLines = NONE,
   opened = null,
+  openedTicket = null,
   takesFocus = false,
   onClose,
 }: {
@@ -57,17 +68,28 @@ export function AskHerDrawer({
   conversationId: ConversationId | null;
   /** What the fan wrote last, when he asks something: searched in one touch. */
   lastFanLine?: string | null;
+  /** His last messages, joined to a ticket. */
+  fanLines?: readonly FanLine[];
   /** The question it opens on. */
   opened?: string | null;
+  /** The ticket it opens on. */
+  openedTicket?: string | null;
   /** Opened in the page rather than in a dialog: it takes the focus itself. */
   takesFocus?: boolean;
   onClose: () => void;
 }): JSX.Element {
-  const [view, setView] = useState<View>(opened === null ? HOME : { at: 'question', id: opened });
+  const [view, setView] = useState<View>(
+    openedTicket !== null
+      ? { at: 'order', id: openedTicket }
+      : opened === null
+        ? HOME
+        : { at: 'question', id: opened },
+  );
   const [query, setQuery] = useState('');
   const sheet = useChatterPersona(creatorId);
   const limits = useCreatorLimits(creatorId);
   const read = useTeamQuestions(creatorId, conversationId);
+  const tickets = useTickets(creatorId, conversationId);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const root = useRef<HTMLDivElement>(null);
@@ -146,6 +168,39 @@ export function AskHerDrawer({
       />,
     );
 
+  if (view.at === 'ticket' && conversationId !== null && tickets.data !== undefined)
+    return shell(
+      'Pour lui seul',
+      true,
+      <TicketForm
+        creatorId={creatorId}
+        creatorName={creatorName}
+        conversationId={conversationId}
+        lines={fanLines}
+        limits={herLimitLines(groups)}
+        tickets={tickets.data}
+        onSent={({ id }) => {
+          setView({ at: 'order', id });
+        }}
+      />,
+    );
+
+  const order = view.at === 'order' ? tickets.data?.tickets.find((one) => one.id === view.id) : undefined;
+  if (order !== undefined && tickets.data !== undefined)
+    return shell(
+      ticketHeading(order, creatorName),
+      true,
+      <TicketView
+        creatorId={creatorId}
+        creatorName={creatorName}
+        one={order}
+        zone={tickets.data.timeZone}
+        onWithdrawn={() => {
+          setView(HOME);
+        }}
+      />,
+    );
+
   const chosen = view.at === 'question' ? questions.find((one) => one.id === view.id) : undefined;
   if (chosen !== undefined)
     return shell(
@@ -185,6 +240,32 @@ export function AskHerDrawer({
       alone={conversationId === null}
       phrases={waitingPhrases}
       lastFanLine={lastFanLine}
+      forHim={
+        conversationId === null || tickets.data === undefined || tickets.data.tickets.length === 0 ? null : (
+          <TicketRows
+            part="asked"
+            creatorName={creatorName}
+            conversationId={conversationId}
+            tickets={tickets.data}
+            onOpen={(id) => {
+              setView({ at: 'order', id });
+            }}
+          />
+        )
+      }
+      another={
+        conversationId === null || tickets.data === undefined ? null : (
+          <TicketRows
+            part="new"
+            creatorName={creatorName}
+            conversationId={conversationId}
+            tickets={tickets.data}
+            onOpen={() => {
+              setView({ at: 'ticket' });
+            }}
+          />
+        )
+      }
       onAsk={(text, sheetSays) => {
         setView({ at: 'ask', text, sheetSays });
       }}
@@ -209,6 +290,8 @@ function Home({
   alone,
   phrases,
   lastFanLine,
+  forHim,
+  another,
   onAsk,
   onOpen,
 }: {
@@ -227,6 +310,9 @@ function Home({
   alone: boolean;
   phrases: readonly string[];
   lastFanLine: string | null;
+  /** What was asked for him alone, then the way to ask for more. */
+  forHim: ReactNode;
+  another: ReactNode;
   onAsk: (text: string, sheetSays: string | null) => void;
   onOpen: (id: string) => void;
 }): JSX.Element {
@@ -308,9 +394,10 @@ function Home({
               </button>
             </section>
           )}
-          {asked.length === 0 ? null : (
+          {asked.length === 0 && forHim === null ? null : (
             <section>
               <h3 className="nv-h3">Pour ce fan</h3>
+              {forHim}
               {asked.map((one) => (
                 <button
                   key={one.id}
@@ -338,6 +425,7 @@ function Home({
               ))}
             </section>
           )}
+          {another}
           {said.length + groups.length === 0 && !sheetDown ? (
             <p className="ah-muted">
               Rien n’est encore écrit sur elle. Cherche quand même, puis demande-lui.

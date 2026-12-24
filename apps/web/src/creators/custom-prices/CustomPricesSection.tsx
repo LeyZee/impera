@@ -3,6 +3,8 @@ import {
   isPerMinute,
   READY_VIDEO_LABEL_MAX,
   READY_VIDEOS_MAX,
+  TICKET_ASK_MAX,
+  TICKET_BOXES,
   type CreatorId,
   type CustomFormat,
   type CustomPriceGridView,
@@ -41,6 +43,7 @@ import {
 import { Card, Offered, UnitInput } from './parts';
 import './custom-prices.css';
 
+import { BOX_LABELS } from '@/ask-her/ticket/model';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 
 /**
@@ -117,6 +120,7 @@ function GridSheet({
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
   const queryClient = useQueryClient();
+  const asksId = useId();
   const saved = useMemo(() => draftOf(view.grid), [view.grid]);
   const [draft, setDraft] = useState<GridDraft>(saved);
   const [saving, setSaving] = useState(false);
@@ -381,6 +385,34 @@ function GridSheet({
                 disabled={saving}
                 onChange={(value) => {
                   setDelay(field.key, value);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card
+        title="« Demande-lui »"
+        lead="Ce que le chatteur peut demander au fan quand il lui manque une info pour une photo, une vidéo ou une cam. Vide : rien ne s’affiche."
+      >
+        <ul className="smp-rows smp-asks">
+          {TICKET_BOXES.map((box) => (
+            <li key={box} className="nv-field">
+              <label className="smp-row__label" htmlFor={`${asksId}-${box}`}>
+                {BOX_LABELS[box]}
+              </label>
+              <input
+                id={`${asksId}-${box}`}
+                className="nv-glass nv-field__control ps-input"
+                autoComplete="off"
+                maxLength={TICKET_ASK_MAX}
+                value={draft.askHim[box] ?? ''}
+                disabled={saving}
+                onChange={(event) => {
+                  const words = event.target.value;
+                  setProblem(null);
+                  setDraft((current) => ({ ...current, askHim: { ...current.askHim, [box]: words } }));
                 }}
               />
             </li>

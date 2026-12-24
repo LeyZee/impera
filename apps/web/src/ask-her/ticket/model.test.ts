@@ -1,0 +1,150 @@
+import { CustomOrderIdSchema, type TeamTicket } from '@impera/contracts';
+import { describe, expect, it } from 'vitest';
+
+import {
+  boxHint,
+  contentOf,
+  hitWords,
+  minutesIn,
+  missingOf,
+  openHits,
+  payWords,
+  reusable,
+  slotSaid,
+  slotWords,
+  stageWords,
+  takenUp,
+  ticketTitle,
+  type TicketValues,
+} from './model';
+
+/* Invented words, hours and prices (ADR 0010). */
+const ZONE = 'Europe/Paris';
+const NOW = new Date('2030-03-04T15:00:00.000Z');
+const CAM: TicketValues = {
+  minutes: 60,
+  startsAt: '2030-03-04T20:30:00.000Z',
+  tone: 'talk',
+  story: 'Tu lui racontes ta journée',
+  outfit: null,
+  main: 'Un clin d’œil',
+};
+const content = contentOf('cam', CAM);
+if (content === null) throw new Error('the ticket is whole');
+const ticket = {
+  content,
+  said: [],
+  hits: [],
+  urgent: false,
+  quoteMinor: null,
+  infos: [],
+  herStartsAt: null,
+};
+const one = (over: Partial<TeamTicket>): TeamTicket => ({
+  id: CustomOrderIdSchema.parse('30000000-0000-4000-8000-000000000001'),
+  state: 'awaiting_creator',
+  ticket,
+  priceMinor: null,
+  depositMinor: null,
+  askedBy: 'Chatteur Un',
+  mine: true,
+  askedAt: NOW.toISOString(),
+  readAt: '2030-03-04T18:00:00.000Z',
+  decidedAt: null,
+  cam: null,
+  ...over,
+});
+
+/** The hours carry spaces that never break. */
+const plain = (words: string): string => words.replace(/[\u00a0\u202f]/gu, ' ');
+
+describe('a ticket being filled', () => {
+  it('wants every box, « peu importe » being an answer', () => {
+    expect(missingOf('cam', {})).toHaveLength(6);
+    expect(missingOf('cam', { ...CAM, story: '  ' })).toEqual(['story']);
+    expect(missingOf('cam', CAM)).toEqual([]);
+    expect(contentOf('cam', { ...CAM, main: '' })).toBeNull();
+  });
+
+  it('keeps what belongs to another kind out of what is sent', () => {
+    expect(contentOf('cam', { ...CAM, place: 'Sur le canapé', count: 3 })).toEqual({ kind: 'cam', ...CAM });
+  });
+
+  it('reads a length a fan wrote, and nothing else', () => {
+    expect(minutesIn('1 h ce serait parfait')).toBe(60);
+    expect(minutesIn('plutôt 1h30')).toBe(90);
+    expect(minutesIn('2 heures ?')).toBe(120);
+    expect(minutesIn('une petite de 20 min')).toBe(20);
+    expect(minutesIn('j’ai 3 hamsters')).toBeNull();
+  });
+
+  it('takes his words up after what is written, once', () => {
+    const lines = [
+      'Avec ta guitare pas loin de toi',
+      '1 h ce serait parfait',
+      'Tu en penses quoi, dis-moi ?',
+    ];
+    expect(reusable(lines)).toBe('Avec ta guitare pas loin de toi');
+    expect(takenUp('Tu lui parles', 'Avec ta guitare')).toBe('Tu lui parles. Avec ta guitare');
+    expect(takenUp('Avec ta guitare.', 'Avec ta guitare')).toBe('Avec ta guitare.');
+  });
+
+  it('finds her limits box by box, an exception being for that word there alone', () => {
+    const values = { ...CAM, story: 'Une rencontre', main: 'Parler de la rencontre' };
+    const limits = ['Rencontre'];
+    expect(openHits('cam', { values, cleared: [] }, limits).map((hit) => hit.box)).toEqual(['story', 'main']);
+    const left = openHits('cam', { values, cleared: [{ box: 'main', word: 'rencontre' }] }, limits);
+    expect(left.map((hit) => hit.box)).toEqual(['story']);
+    // What was written for another kind does not hold this one back.
+    expect(openHits('photo', { values, cleared: [] }, limits)).toEqual([]);
+  });
+
+  it('names the limit only when it says more than the word', () => {
+    expect(hitWords({ box: 'main', word: 'rencontre', limit: 'Rencontre' })).toBe(
+      '« rencontre » est dans ses limites',
+    );
+    expect(hitWords({ box: 'main', word: 'appel', limit: 'Appel hors plateforme' })).toBe(
+      '« appel » touche à ses limites : appel hors plateforme',
+    );
+  });
+
+  it('asks to write to her, whoever she is', () => {
+    expect(boxHint('outfit', 'photo', 'Demo')).toContain('Écris-le pour Demo');
+  });
+});
+
+describe('a ticket once sent', () => {
+  it('says the hour on her clock, an evening going on past midnight', () => {
+    expect(plain(slotWords('2030-03-04T20:30:00.000Z', ZONE, NOW))).toBe('Ce soir, 21 h 30');
+    expect(plain(slotSaid('2030-03-05T00:00:00.000Z', ZONE, NOW))).toBe('cette nuit à 1 h');
+    expect(plain(slotSaid('2030-03-05T20:00:00.000Z', ZONE, NOW))).toBe('demain à 21 h');
+  });
+
+  it('names what is asked, her own hour once she moved it', () => {
+    expect(plain(ticketTitle(ticket, ZONE, NOW))).toBe('Une cam de 1 h, ce soir à 21 h 30');
+    expect(plain(ticketTitle({ ...ticket, herStartsAt: '2030-03-05T20:00:00.000Z' }, ZONE, NOW))).toBe(
+      'Une cam de 1 h, demain à 21 h',
+    );
+  });
+
+  it('says where it stands in one line', () => {
+    const words = (over: Partial<TeamTicket>): string =>
+      plain(stageWords(one(over), 'Demo', ZONE, NOW, ZONE));
+    expect(words({})).toBe('Demo la reçoit à 19 h');
+    expect(words({ readAt: null })).toBe('Son téléphone a sonné');
+    expect(words({ ticket: { ...ticket, infos: [{ question: 'Quel morceau ?', answer: null }] } })).toBe(
+      'Demo demande une précision',
+    );
+    expect(words({ state: 'creator_yes', priceMinor: 5000 })).toBe('Demo dit oui, 50 €');
+    expect(
+      words({ state: 'creator_yes', ticket: { ...ticket, herStartsAt: '2030-03-05T20:00:00.000Z' } }),
+    ).toBe('Demo propose demain à 21 h');
+    expect(words({ state: 'creator_no' })).toBe('Demo dit non');
+  });
+
+  it('tells what he pays before anything is made', () => {
+    expect(payWords({ priceMinor: 5000, depositMinor: 5000 })).toContain('payer d’avance');
+    expect(payWords({ priceMinor: 5000, depositMinor: 2500 })).toContain('25 € d’acompte');
+    expect(payWords({ priceMinor: 5000, depositMinor: null })).toContain('à la livraison');
+  });
+});

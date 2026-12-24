@@ -1,5 +1,7 @@
 import {
   CREATOR_ORDER_STEPS,
+  infoWanted,
+  ticketStart,
   type CreatorCustomOrder,
   type CreatorOrderStep,
   type CustomFormat,
@@ -160,12 +162,17 @@ export function lateLeadOf(
 
 /** The second line of a row: what she must keep in mind for it. */
 export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
-  if (order.step === 'decide')
+  const agreed = order.ticket === null ? null : ticketStart(order.ticket);
+  if (order.step === 'decide') {
+    if (order.ticket !== null && infoWanted(order.ticket) !== null)
+      return 'On lui demande ce qu’il te manque';
+    if (agreed !== null) return `Il la voudrait ${camWords(agreed, zone, now)}`;
     return isCam(order.format) ? 'L’heure se fixe quand il paie' : 'Un prix, puis il paie';
+  }
   if (order.step === 'payment')
     return order.priceMinor === null
       ? 'L’heure se fixe quand il paie'
-      : `Tu as dit oui à ${euros(order.priceMinor)} · ${isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
+      : `Tu as dit oui à ${euros(order.priceMinor)} · ${agreed !== null ? camWords(agreed, zone, now) : isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
   if (order.step === 'todo') {
     if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';

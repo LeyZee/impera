@@ -9,10 +9,12 @@ import {
   CustomPriceGridSchema,
   isPerMinute,
   READY_VIDEO_MIN_MINOR,
+  TICKET_BOXES,
   type CustomFormat,
   type CustomOrderDelays,
   type CustomPriceGrid,
   type CustomQuote,
+  type TicketBox,
 } from '@impera/contracts';
 
 /**
@@ -200,6 +202,8 @@ export interface GridDraft {
   readonly supplements: readonly SupplementDraft[];
   readonly readyVideos: readonly ReadyVideoDraft[];
   readonly delays: Readonly<Record<DelayKey, string>>;
+  /** What a chatter asks the fan when he has not said it, box by box of a ticket (ADR 0208). */
+  readonly askHim: Readonly<Partial<Record<TicketBox, string>>>;
 }
 
 const text = (value: number | null): string => (value === null ? '' : String(value));
@@ -236,6 +240,7 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       camReschedules: text(grid.delays.camReschedules),
       camReminderMinutes: text(grid.delays.camReminderMinutes),
     },
+    askHim: grid.askHim,
   };
 }
 
@@ -322,8 +327,14 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
       problems.set(`delays.${field.key}`, `De ${String(field.min)} à ${String(field.max)} ${field.unit}.`);
     delays[field.key] = known(value);
   }
+  const askHim = Object.fromEntries(
+    TICKET_BOXES.flatMap((box) => {
+      const words = draft.askHim[box]?.trim() ?? '';
+      return words === '' ? [] : [[box, words]];
+    }),
+  );
   if (problems.size > 0) return { grid: null, problems };
-  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements, readyVideos, delays });
+  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements, readyVideos, delays, askHim });
   return parsed.success
     ? { grid: parsed.data, problems }
     : { grid: null, problems: new Map([['grid', 'Cette grille ne passe pas : vérifie chaque ligne.']]) };
@@ -370,7 +381,8 @@ export function changesBetween(saved: GridDraft, draft: GridDraft): number {
     formats +
     listChanges(saved.supplements, draft.supplements) +
     listChanges(saved.readyVideos, draft.readyVideos) +
-    DELAY_FIELDS.filter((field) => saved.delays[field.key] !== draft.delays[field.key]).length
+    DELAY_FIELDS.filter((field) => saved.delays[field.key] !== draft.delays[field.key]).length +
+    TICKET_BOXES.filter((box) => (saved.askHim[box] ?? '') !== (draft.askHim[box] ?? '')).length
   );
 }
 

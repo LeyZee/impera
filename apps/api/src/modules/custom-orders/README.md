@@ -45,6 +45,19 @@ Une fois l'heure de début passée, elle dit dans son app comment la cam s'est p
 
 Une commande faite (pas une cam) est à elle de faire une fois payée, ou dès son oui si rien n'est payé d'avance. Elle est due son « Délai de livraison » plus tard (`delays.deliveryDays`) : son app montre le temps qui reste, puis « En retard ». « Déposer la vidéo » ouvre son Contenu ; « Je n'y arriverai pas à temps » publie `custom_order_late` (`by: 'creator'`). Le passage du filet publie le même événement pour une commande dont le délai est passé (`by: 'overdue'`). Une seule fois par commande (index unique), quelle que soit la source. L'alerte « Vidéo en retard » va au propriétaire et aux managers, jamais à un chatteur. Rien ne bouge dans la commande ; sans délai saisi, rien n'est jamais dû ni en retard.
 
+## « Pour lui seul », le ticket d'un chatteur (`domain/ticket.ts`, `infra/db/ticket-store.ts`, ADR 0208)
+
+Un chatteur en shift remplit un ticket pour le fan qu'il tient ; il devient une commande « Attend sa réponse » avec `ticket` non nul, et suit ensuite le circuit d'une commande de Lyah. Au moment d'écrire, le serveur relit tout sous verrou : le fan joignable, aucune autre demande en attente, « Elle le fait » dans la grille, ses limites case par case (`limitHits`, moins les mots écartés par le chatteur), et l'heure toujours libre. Les mots du fan joints sont lus en base par leur identifiant, jamais reçus du navigateur.
+
+Le module demande à `creator-questions`, par le câblage, le prochain moment de la créatrice (`momentAfter`) : `null` veut dire qu'elle n'en a choisi aucun, et son téléphone sonne alors comme pour une commande de Lyah. Les tables de ses moments restent fermées au rôle de service.
+
+- `GET /v1/creators/:creatorId/tickets?conversationId=` : les demandes de ce fan, le fuseau de la créatrice, son prochain moment, les phrases « Demande-lui ».
+- `GET /v1/creators/:creatorId/tickets/mine` : celles du chatteur qui bougent encore, et ses refus du jour.
+- `GET /v1/creators/:creatorId/tickets/slots?minutes=` et `GET …/tickets/quote` : où une cam de cette durée tient, et le prix de sa grille, jamais la grille.
+- `POST /v1/creators/:creatorId/tickets`, `…/:orderId/info` (ce que le fan a répondu), `…/:orderId/withdraw`.
+- `GET /v1/creator-space/custom-orders/slots?minutes=` et `POST /v1/creator-space/custom-orders/:orderId/info` : ses heures libres pour en proposer une autre, et « Il me manque une info ». Sa réponse passe par `…/decision`, avec `startsAt` pour une autre heure.
+- Refus : `TICKET_ERROR_CODES` des contrats ; `ticket_limit_conflict` porte les mots trouvés (`details.hits`).
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/custom-prices` : la grille en vigueur, la grille vide (version 0) avant le premier enregistrement.
