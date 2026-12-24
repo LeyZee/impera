@@ -27,11 +27,13 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
   const hold = useAppHold();
   const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   const [later, setLater] = useState<readonly string[]>([]);
-  const [sentTo, setSentTo] = useState<readonly string[]>([]);
+  /** The points sent, each with whom it went to: by point, so that one taken back leaves the others' names. */
+  const [sentPoints, setSentPoints] = useState<ReadonlyMap<string, string>>(new Map());
   const [writing, setWriting] = useState(false);
 
   const left = leftToRead(queue.remarks, handled, later);
   const [current] = left;
+  const sentTo = [...new Set(sentPoints.values())];
 
   if (current === undefined) {
     if (queue.isError) {
@@ -66,12 +68,14 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
     const { creatorId } = current;
     const title = titleOf(remark);
     const sent = decision === 'sent';
-    const isFirstTo = !sentTo.includes(memberName);
     setHandled((before) => new Set([...before, remarkId]));
-    if (sent && isFirstTo) setSentTo((before) => [...before, memberName]);
+    if (sent) setSentPoints((before) => new Map([...before, [remarkId, memberName]]));
+    const unsend = (): void => {
+      setSentPoints((before) => new Map([...before].filter(([id]) => id !== remarkId)));
+    };
     const back = (): void => {
       setHandled((before) => new Set([...before].filter((id) => id !== remarkId)));
-      if (sent && isFirstTo) setSentTo((before) => before.filter((name) => name !== memberName));
+      unsend();
     };
     hold.hold(
       {
@@ -85,6 +89,8 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
         if (outcome === 'decided')
           return { ok: true, title: sent ? `Envoyé à ${memberName}` : 'Retiré du bilan', text: title };
         if (outcome === 'failed') back();
+        // Nothing left: the point is over, and he has nothing new to read.
+        else unsend();
         return {
           ok: false,
           title: sent ? `Rien n’a été envoyé à ${memberName}` : 'Le point n’a pas été retiré',

@@ -161,6 +161,19 @@ describe('« Avant de l’envoyer » (ADR 0170 §§ 49 to 52)', () => {
     expect(screen.getByRole('heading', { name: 'Faute inventée 1' })).toBeTruthy();
   });
 
+  it('names nobody when the only point sent no longer stands', async () => {
+    queue = [remark(1)];
+    decision = { status: 404 };
+    show();
+    await screen.findByRole('heading', { name: 'Faute inventée 1' });
+    press('Envoyer');
+    expect(await screen.findByText('Théo trouve ses points dans Moi › Mon bilan.')).toBeTruthy();
+    await pass(HOLD_MS);
+    expect(await screen.findByText('Rien n’a été envoyé à Théo')).toBeTruthy();
+    expect(screen.getByText('Tout est lu')).toBeTruthy();
+    expect(screen.queryByText(/trouve ses points/u)).toBeNull();
+  });
+
   it('keeps a point for later without a word to the server', async () => {
     show();
     await screen.findByRole('heading', { name: 'Faute inventée 1' });
