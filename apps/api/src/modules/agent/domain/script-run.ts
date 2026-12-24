@@ -316,6 +316,20 @@ function nextStepIndex(run: ScriptRun, script: PlatformScriptView): number | 'do
   return last.stepIndex + 1 < script.steps.length ? last.stepIndex + 1 : 'done';
 }
 
+/**
+ * He bought every paid step of the script and only offered ones are left: her thanks (ADR 0098, avenant du 23/12/2026). They are the
+ * end of what he paid for, so neither his desire falling nor « j'ai joui » keeps them from him; never a sale.
+ */
+export function onlyThanksLeft(run: ScriptRun, script: PlatformScriptView): boolean {
+  const next = nextStepIndex(run, script);
+  if (typeof next !== 'number' || !boughtAny(run)) return false;
+  return script.steps
+    .slice(next)
+    .every((step) => [step, ...(step.branches ?? [])].every((branch) => branch.kind !== 'paid'));
+}
+
+const boughtAny = (run: ScriptRun): boolean => run.steps.some((step) => step.outcome === 'bought');
+
 const withLast = (run: ScriptRun, change: (step: StepRecord) => StepRecord): ScriptRun => {
   const last = current(run);
   if (last === undefined) return run;
@@ -442,10 +456,43 @@ export function reconcileScriptRun(
     });
   }
   const reconciled = { ...run, steps };
-  if (nextStepIndex(reconciled, script) === 'done' && current(reconciled)?.outcome === 'bought') {
-    return ended(reconciled, 'bought_out', at);
-  }
-  return reconciled;
+  const last = current(reconciled);
+  if (last === undefined || nextStepIndex(reconciled, script) !== 'done') return reconciled;
+  if (last.outcome === 'bought') return ended(reconciled, 'bought_out', at);
+  // It ends on an offered step (her thanks): over since that step went, or it would stay open and bar any other script.
+  return ended(reconciled, boughtAny(reconciled) ? 'bought_out' : 'stalled', last.at);
+}
+
+/**
+ * A run whose script left her catalogue, so that its steps cannot be reconciled one by one: the paid step it waits on
+ * leaves it unless Reveal lists it as sent. A send that failed for good (its price changed, its media gone) never
+ * reached him: he did not leave it, and she never teases him about it.
+ */
+export function withoutUnsentOffer(run: ScriptRun, history: ScriptHistoryView): ScriptRun {
+  const waiting = run.status === 'open' ? paidWaiting(run) : undefined;
+  if (waiting === undefined) return run;
+  const seen = history.scripts.find((entry) => entry.scriptRef === run.scriptRef);
+  return seen?.sentStepIndexes.includes(waiting.stepIndex) === true
+    ? run
+    : { ...run, steps: run.steps.slice(0, -1), ignoredMessages: 0 };
+}
+
+/**
+ * An open run left on an earlier evening ends when that evening did (§ 12): it never resumes another session, and an
+ * open run bars every other script. A paid step waiting for him keeps it open, he may still buy it, unless its script
+ * left her catalogue (`script` undefined): nothing of it can be followed any more.
+ */
+export function endPastEvening(
+  run: ScriptRun,
+  script: PlatformScriptView | undefined,
+  evening: { readonly now: Date; readonly cooldownHours: number; readonly timeZone: string | undefined },
+): ScriptRun {
+  if (run.status !== 'open') return run;
+  if (script !== undefined && paidWaiting(run) !== undefined) return run;
+  const lastAt = current(run)?.at ?? run.startedAt;
+  if (sameEvening(evening.now, lastAt, evening.cooldownHours, evening.timeZone)) return run;
+  const over = script !== undefined && onlyThanksLeft(run, script);
+  return ended(run, over ? 'bought_out' : 'stalled', lastAt);
 }
 
 /** Whether every step of an open run is held (§ 7): sales frozen, a fragile fan, one not to write to, or care mode. */
@@ -759,7 +806,7 @@ function nextInOpenRun(
   if (input.availability === 'no') return { kind: 'wait', reason: 'availability_unconfirmed' };
   const due = script.steps[next];
   if (due === undefined) return { kind: 'none', reason: 'no_script' };
-  if (!input.hotSession) return { kind: 'none', reason: 'cold_session' };
+  if (!input.hotSession && !onlyThanksLeft(run, script)) return { kind: 'none', reason: 'cold_session' };
   if (scriptStepsHeld(input.offer.flags, input.careMode)) return { kind: 'none', reason: 'held' };
   // The branch is chosen only at the turn its step is due (ADR 0112 § 5), on the media he received by now.
   const received =

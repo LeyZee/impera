@@ -327,6 +327,7 @@ describe('one message of his, for scripts (ADR 0098 § 4)', () => {
     const turn = scriptTurn({ ...input, latest: all, history: history([0, 1, 2], [1, 2]) });
 
     expect(turn.decision).toEqual({ kind: 'end', status: 'bought_out' });
+    expect(turn.finale).toBe(true);
     expect(turn.moved?.events).toEqual([{ type: 'script_ended' }]);
   });
 
