@@ -84,7 +84,7 @@ const read = (facts: Partial<FanSourceFacts>) =>
     ...facts,
   });
 
-describe('the span (ADR 0207 § 2)', () => {
+describe('the span (ADR 0206 § 2)', () => {
   it('counts today, and is cut to the first day her links were read', () => {
     expect(spanOf({ days: 7, today: TODAY }, '2030-01-01')).toEqual({
       days: 7,
@@ -182,7 +182,7 @@ describe('the fans no link explains', () => {
   });
 });
 
-describe('the redirect links before the tracking links (ADR 0207 § 7)', () => {
+describe('the redirect links before the tracking links (ADR 0206 § 7)', () => {
   it('counts both sides over the same days, several redirect links leading to one', () => {
     const story = trail('a', '2030-06-20');
     const bio = trail('a', '2030-06-27');

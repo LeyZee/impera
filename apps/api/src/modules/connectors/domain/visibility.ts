@@ -1,7 +1,7 @@
 import type { Platform } from '@impera/contracts';
 
 /**
- * How a platform rewards the fans a creator brings by herself (ADR 0207 § 5). Reveal's own public rule
+ * How a platform rewards the fans a creator brings by herself (ADR 0206 § 5). Reveal's own public rule
  * (docs/reference/reveal-platform-guide.md, F85), written here and nowhere else: each full step of `fans` brought over
  * `days` lifts her in the feeds by `percent`, up to `maxPercent`.
  */

@@ -13,7 +13,7 @@ import type { Routes, Shared } from './shared';
 /** The one platform whose tracking links are read (ADR 0177 § 6). */
 const PLATFORM = 'reveal';
 
-/** « D'où viennent les fans » (ADR 0207): her tracking links and days, read through `connectors`, and her redirect links, under their policies. */
+/** « D'où viennent les fans » (ADR 0206): her tracking links and days, read through `connectors`, and her redirect links, under their policies. */
 export function wireFanSources(shared: Shared): {
   readonly module: FanSourcesModule;
   readonly routes: readonly Routes[];

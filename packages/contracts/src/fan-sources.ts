@@ -6,7 +6,7 @@ import { TrackingLinkPlacementSchema } from './sales-feed';
 import { RedirectLinkIdSchema } from './telegram-channel';
 
 /*
- * « D'où viennent les fans » (ADR 0207): what each network brings a creator, by the platform's tracking links and the
+ * « D'où viennent les fans » (ADR 0206): what each network brings a creator, by the platform's tracking links and the
  * hours the owner notes. Totals only, never a fan. The owner's alone: the money of a source is his steering.
  */
 
@@ -36,12 +36,12 @@ export const FanSourceSchema = z.strictObject({
   minutesPerWeek,
   /** `netMinor` for each hour noted over the days covered; null without one or the other. */
   netPerHourMinor: cents.nullable(),
-  /** Since its links were made, never over the span (ADR 0207 § 3). */
+  /** Since its links were made, never over the span (ADR 0206 § 3). */
   life: z.strictObject({ fans: count, netMinor: cents.nullable(), netPerFanMinor: cents.nullable() }),
   /** The days with activity of the span, in order; a day that is absent was quiet. */
   days: z.array(z.strictObject({ day: z.iso.date(), fans: count, clicks: count })),
   /**
-   * The step before the tracking links (ADR 0207 § 7): the clicks of the redirect links that lead to them, robots left
+   * The step before the tracking links (ADR 0206 § 7): the clicks of the redirect links that lead to them, robots left
    * out, beside the platform's own over the same days, from `from`. Null unless every link of the source has one, read.
    */
   redirect: z.strictObject({ from: z.iso.date(), clicks: count, platformClicks: count }).nullable(),
@@ -49,7 +49,7 @@ export const FanSourceSchema = z.strictObject({
 export type FanSource = z.infer<typeof FanSourceSchema>;
 
 /**
- * Whether a source can be named the best (ADR 0207 § 2), and if not, the first thing missing:
+ * Whether a source can be named the best (ADR 0206 § 2), and if not, the first thing missing:
  * - `no_links`: no tracking link at all; `unplaced`: links, none with a place;
  * - `single`: one source only, nothing to compare; `minimum_missing`: the owner has not set how many fans it takes;
  * - `too_early`: fewer than two sources reach it; `net_missing`: the platform did not give their net;
@@ -82,7 +82,7 @@ export const FanBoostSchema = z.strictObject({
   day: z.iso.date(),
   /** What the owner paid, VAT included, in euro cents. */
   paidMinor: count,
-  /** Null while its day is not over, or without a day read to compare it with. A gap, not a proof (ADR 0207 § 6). */
+  /** Null while its day is not over, or without a day read to compare it with. A gap, not a proof (ADR 0206 § 6). */
   result: z
     .strictObject({
       fans: count,
@@ -116,7 +116,7 @@ export const TrackingLinkKeySchema = z.strictObject({
 export type TrackingLinkKey = z.infer<typeof TrackingLinkKeySchema>;
 
 /**
- * Where a redirect link ends up, followed through the redirect service's own links (ADR 0207 § 7): one tracking link of
+ * Where a redirect link ends up, followed through the redirect service's own links (ADR 0206 § 7): one tracking link of
  * hers; `several`, whose clicks cannot be told apart; `telegram`, past which the network of origin is lost; `unknown`,
  * no tracking link of hers.
  */
@@ -149,14 +149,14 @@ export const FanSourcesReadSchema = z.strictObject({
   sources: z.array(FanSourceSchema),
   /** Every new subscriber of the span; null when the platform's days were not read. */
   totalFans: count.nullable(),
-  /** `totalFans` less the placed sources, never below zero: no amount, the platform gives none (ADR 0207 § 4). */
+  /** `totalFans` less the placed sources, never below zero: no amount, the platform gives none (ADR 0206 § 4). */
   unlinkedFans: count.nullable(),
   links: z.array(FanSourceLinkSchema),
   /** Her redirect links, with where each leads. */
   redirects: z.array(FanSourceRedirectSchema),
   /** What a fan of her placed links brought since they were made, on average; null when it is not known. */
   netPerFanMinor: cents.nullable(),
-  /** Estimated from the fans of her links over 30 days (ADR 0207 § 5); null where the platform has no such rule. */
+  /** Estimated from the fans of her links over 30 days (ADR 0206 § 5); null where the platform has no such rule. */
   visibility: z
     .strictObject({
       fans: count,

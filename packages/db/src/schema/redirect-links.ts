@@ -34,7 +34,7 @@ import { creators } from './tenancy';
  * `service_ref` (INS-02 lot e2) is how the redirect service names the link, kept once the owner attached it: the one
  * column written under the app role, by the owner alone, in the creator at hand (`owner_attach`, and a grant on that
  * column only). It never comes from a browser: the server reads it at the service, by the link's own address. One
- * link of the service belongs to one creator: unique over the whole table. Where it leads (ADR 0207 § 7)
+ * link of the service belongs to one creator: unique over the whole table. Where it leads (ADR 0206 § 7)
  * is written by the hourly job alone (`link_hours`).
  */
 
@@ -70,14 +70,14 @@ export const redirectLinks = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     /** How the redirect service names it; null until the owner attaches it, and again when its address changes. */
     serviceRef: text('service_ref'),
-    /** It opens its destination at once: a visit is its click (ADR 0207 § 7). Null until read. */
+    /** It opens its destination at once: a visit is its click (ADR 0206 § 7). Null until read. */
     direct: boolean('direct'),
-    /** Another link of hers sends it its visitors: they were counted there (ADR 0207 § 7). Null until read. */
+    /** Another link of hers sends it its visitors: they were counted there (ADR 0206 § 7). Null until read. */
     fed: boolean('fed'),
     /** It sends its visitors through another link of hers, whose clicks reach the end. Null until read. */
     relays: boolean('relays'),
     /**
-     * Where it ends up, read by the hourly job at the service (ADR 0207 § 7); null until then, and again when its
+     * Where it ends up, read by the hourly job at the service (ADR 0206 § 7); null until then, and again when its
      * address changes. The tracking link beside it is set for `tracking_link` alone: one, so nothing is ever split.
      */
     leadsTo: enumText('leads_to'),

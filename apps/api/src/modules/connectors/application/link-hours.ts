@@ -70,7 +70,7 @@ export async function readLinkHours(
 }
 
 /**
- * Where each link of hers ends up, kept as just read (ADR 0207 § 7). A link the service no longer lists keeps what was
+ * Where each link of hers ends up, kept as just read (ADR 0206 § 7). A link the service no longer lists keeps what was
  * known: its hours say it is gone.
  */
 async function keepTrails(

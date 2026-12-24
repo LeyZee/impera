@@ -300,7 +300,7 @@ export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
 export const OwnerPriorityIdSchema = uuid.brand<'OwnerPriorityId'>();
 export type OwnerPriorityId = z.infer<typeof OwnerPriorityIdSchema>;
 
-/** A visibility boost the owner noted (`fan_boosts`, ADR 0207). */
+/** A visibility boost the owner noted (`fan_boosts`, ADR 0206). */
 export const FanBoostIdSchema = uuid.brand<'FanBoostId'>();
 export type FanBoostId = z.infer<typeof FanBoostIdSchema>;
 

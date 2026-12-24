@@ -1,4 +1,4 @@
--- « D'où viennent les fans » (ADR 0207): what the owner notes by hand beside a creator's tracking links (his hours by
+-- « D'où viennent les fans » (ADR 0206): what the owner notes by hand beside a creator's tracking links (his hours by
 -- source, his boosts, his minimum, her last public post, her rank in Discover), the place he gives a link, and where
 -- her redirect links lead, read by the hourly job. The owner alone reads and writes his notes, in her creator
 -- (owner_only, forced); the service role reads nothing (named in CLOSED). Number provisional, given by Bilan at the

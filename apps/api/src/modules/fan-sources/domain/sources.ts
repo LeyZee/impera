@@ -15,7 +15,7 @@ import type {
 import { addDays } from './days';
 
 /**
- * « D'où viennent les fans » (ADR 0207), pure: what her tracking links, the platform's days and the owner's notes say
+ * « D'où viennent les fans » (ADR 0206), pure: what her tracking links, the platform's days and the owner's notes say
  * together. Every amount is in euro cents; an amount the platform did not give stays unknown, never 0.
  */
 
@@ -117,7 +117,7 @@ const trackingKeyOf = ({ leadsTo }: RedirectTrail): string | null =>
   leadsTo?.kind === 'tracking_link' ? keyOf(leadsTo.link) : null;
 
 /**
- * The step before the tracking links of a source (ADR 0207 § 7). Both counts over the same days, those every redirect
+ * The step before the tracking links of a source (ADR 0206 § 7). Both counts over the same days, those every redirect
  * link was read on; null as soon as one tracking link has none, or one is not read: a part would pass for the whole.
  * A link that goes through another of hers is left out: the same visitor clicks on both.
  */
@@ -207,7 +207,7 @@ export function fanSources(
 }
 
 /**
- * Which source is worth the next hour, or the first thing missing to say it (ADR 0207 § 2). Every source with enough
+ * Which source is worth the next hour, or the first thing missing to say it (ADR 0206 § 2). Every source with enough
  * fans must have its hours and its net: naming a winner while one of them is unknown would be a guess.
  */
 export function answerOf(
@@ -269,7 +269,7 @@ export function totalFans(
 export const BOOST_WEEKS = 4;
 
 /**
- * Each boost and what its day brought more than usual (ADR 0207 § 6): its fans less the average of the four same days
+ * Each boost and what its day brought more than usual (ADR 0206 § 6): its fans less the average of the four same days
  * of the week before, leaving out those not read and those boosted too. No result before its day is over.
  */
 export function boostResults(

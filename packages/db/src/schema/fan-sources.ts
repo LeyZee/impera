@@ -15,7 +15,7 @@ import { createdAt, enumCheck, enumText, notCreatorAccount, updatedAt } from './
 import { creators } from './tenancy';
 
 /*
- * What the owner notes by hand beside a creator's tracking links (ADR 0207): his hours by source, his visibility
+ * What the owner notes by hand beside a creator's tracking links (ADR 0206): his hours by source, his visibility
  * boosts, his minimum, her last public post and her rank in the platform's Discover. Read and written by the owner
  * alone, in her creator, under the app role; no job reads them, and the service role has no right on them.
  */

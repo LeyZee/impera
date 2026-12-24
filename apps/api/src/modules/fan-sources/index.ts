@@ -1,4 +1,4 @@
-/** Public entry point of the `fan-sources` module (ADR 0207, « D'où viennent les fans »). Other modules import this file only. */
+/** Public entry point of the `fan-sources` module (ADR 0206, « D'où viennent les fans »). Other modules import this file only. */
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 

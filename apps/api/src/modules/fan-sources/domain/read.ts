@@ -19,7 +19,7 @@ import {
   type SubscriberDay,
 } from './sources';
 
-/** What a platform gives for the fans she brings over `days` (ADR 0207 § 5), plugged: the rule is the platform's. */
+/** What a platform gives for the fans she brings over `days` (ADR 0206 § 5), plugged: the rule is the platform's. */
 export interface VisibilityOf {
   readonly days: number;
   readonly bonus: (fans: number) => Omit<NonNullable<FanSourcesRead['visibility']>, 'fans'> | null;
@@ -72,7 +72,7 @@ function visibilityOf(facts: FanSourceFacts): FanSourcesRead['visibility'] {
   return bonus === null ? null : { fans, ...bonus };
 }
 
-/** The whole screen (ADR 0207). */
+/** The whole screen (ADR 0206). */
 export function fanSourcesRead(facts: FanSourceFacts): FanSourcesRead {
   const { span, links, settings } = facts;
   const inSpan = ({ day }: { readonly day: string }): boolean => day >= span.from && day <= span.to;
