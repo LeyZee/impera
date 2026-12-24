@@ -4,8 +4,6 @@
 .hw {
   display: grid;
   gap: var(--nv-space-10);
-  /* Right under the view bar: only the page's own gap between them, never the bar's margin too (Design, 10/12). */
-  margin-top: calc(-1 * var(--nv-space-4));
 }
 .hw[data-wide] {
   grid-template-columns: minmax(0, 640px) minmax(280px, 396px);
