@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateNextPayout, payoutReadsFrom, payoutRuleOf, type PayoutRule } from '../next-payout';
+import {
+  estimateNextPayout,
+  payoutOpensOn,
+  payoutReadsFrom,
+  payoutRuleOf,
+  type PayoutRule,
+} from '../next-payout';
 import type { SaleDayLine } from '../sale-days';
 
 // Everything below is invented (ADR 0010); the rule itself is the platform's public guide.
@@ -142,6 +148,16 @@ describe('next payout (ADR 0204)', () => {
 
   it('says it when the refunds being decided could not be read', () => {
     expect(estimate('2026-12-24', [PAID], null).refundAsked).toBeNull();
+  });
+
+  it('opens where the last transfer that left stopped', () => {
+    const opens = (lines: readonly SaleDayLine[]) =>
+      payoutOpensOn({ today: '2026-12-24', timeZone: 'Europe/Paris', lines }, RULE);
+    expect(opens([PAID])).toBe('2026-11-30');
+    // The 14 December's was under the minimum: its sales still wait.
+    expect(opens([sale('gone', '2026-11-10', 50_000), sale('small', '2026-11-21', 4_000)])).toBe(
+      '2026-11-17',
+    );
   });
 
   it('reads the register from six transfers back', () => {

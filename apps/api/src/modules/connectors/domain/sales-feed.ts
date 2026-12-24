@@ -234,6 +234,11 @@ interface ModelLink extends LinkedAccount {
   readonly linkedBy: string | null;
 }
 
+/** A check's line with where it sits in the register: reading after a line gives every later one again (ADR 0204). */
+export interface RegisterLine extends CheckLine {
+  readonly position: string;
+}
+
 interface FeedAccount extends LinkedAccount {
   readonly handle: string;
   readonly creatorDisplayName: string;
@@ -326,9 +331,7 @@ export interface SalesLedger {
    * For the reliability check (CRM-02): the sales recorded or quarantined between `from` (included) and `to`
    * (excluded), and every refund read since `from`, whatever its sale. No fan data.
    */
-  checkLines(platform: Platform, from: Date, to: Date): Promise<readonly CheckLine[]>;
-  /** Where the latest sale made before `at` sits in the register: reading after it gives every later one again. */
-  positionBefore(platform: Platform, at: Date): Promise<string | null>;
+  checkLines(platform: Platform, from: Date, to: Date): Promise<readonly RegisterLine[]>;
   /** Keeps a check's report, never rewritten (CRM-02); `clean` by `isCleanMatch`, `by` the user who ran it. */
   recordCheck(report: SalesFeedCheckReport, clean: boolean, by: string | null): Promise<void>;
   /** The platform's latest report, by when it was made; `null` before any check. */

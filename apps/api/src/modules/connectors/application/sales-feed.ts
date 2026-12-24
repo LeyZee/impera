@@ -52,7 +52,7 @@ import {
 } from '../domain/errors';
 import { proposeImports } from '../domain/model-import';
 import { sightingChanges } from '../domain/model-sightings';
-import { estimateNextPayout, payoutReadsFrom, payoutRuleOf } from '../domain/next-payout';
+import { estimateNextPayout, payoutOpensOn, payoutReadsFrom, payoutRuleOf } from '../domain/next-payout';
 import type { Clock, JobLogger } from '../domain/ports';
 import {
   buildCheckReport,
@@ -111,7 +111,7 @@ const ASKED_REFUNDS_TTL_MS = 10 * 60 * 1000;
 const ASKED_REFUNDS_RETRY_MS = 60 * 1000;
 /**
  * The register is in the order the platform recorded the sales, not of their dates (a 3-D Secure confirmed late): it is
- * read again from a sale made this long before the first day asked, so that none is skipped.
+ * read again from a sale made this long before the first one the next transfer pays, so that none is skipped.
  */
 const ORDER_MARGIN_MS = 2 * DAY_MS;
 /** Without a reading that went through for a day, the sales behind an estimate are said to be late. */
@@ -285,7 +285,11 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   /** The refunds being decided as last read, ids only (`nextPayout`). */
   const askedRefunds = new Map<
     Platform,
-    { readonly since: number; readonly at: number; readonly answer: Promise<ReadonlySet<string> | null> }
+    {
+      readonly from: string | null;
+      readonly at: number;
+      readonly answer: Promise<ReadonlySet<string> | null>;
+    }
   >();
 
   /**
@@ -514,12 +518,15 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     return factoryOf(platform).create(stored.key);
   }
 
-  /** The sales made since `since` whose refund is being decided, read now; `null` when the platform did not say. */
-  async function readAskedRefunds(platform: Platform, since: Date): Promise<ReadonlySet<string> | null> {
+  /** The sales recorded after `from` whose refund is being decided, read now; `null` when the platform did not say. */
+  async function readAskedRefunds(
+    platform: Platform,
+    from: string | null,
+  ): Promise<ReadonlySet<string> | null> {
     const feed = await liveFeed(platform);
     if (feed === null) return null;
     const asked = new Set<string>();
-    let position = await ledger.positionBefore(platform, new Date(since.getTime() - ORDER_MARGIN_MS));
+    let position = from;
     for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
       const read = await feed.readSales(position);
       if (!read.ok) return null;
@@ -533,15 +540,18 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   }
 
   /** The same, kept for a while; two screens opened together share one reading. */
-  async function askedRefundsOf(platform: Platform, since: Date): Promise<ReadonlySet<string> | null> {
+  async function askedRefundsOf(
+    platform: Platform,
+    from: string | null,
+  ): Promise<ReadonlySet<string> | null> {
     const now = clock.now().getTime();
     const kept = askedRefunds.get(platform);
-    if (kept?.since === since.getTime()) {
+    if (kept?.from === from) {
       const known = await kept.answer;
       if (now - kept.at < (known === null ? ASKED_REFUNDS_RETRY_MS : ASKED_REFUNDS_TTL_MS)) return known;
     }
-    const answer = readAskedRefunds(platform, since);
-    askedRefunds.set(platform, { since: since.getTime(), at: now, answer });
+    const answer = readAskedRefunds(platform, from);
+    askedRefunds.set(platform, { from, at: now, answer });
     return answer.catch((error: unknown) => {
       askedRefunds.delete(platform);
       throw error;
@@ -1078,10 +1088,11 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       const today = calendarDayAt(now, timeZone);
       // A day wider: each line is then placed on its own day, in the platform's zone.
       const from = new Date(Date.parse(payoutReadsFrom(today, rule)) - DAY_MS);
-      const [lines, asked] = await Promise.all([
-        ledger.checkLines(platform, from, new Date(now.getTime() + DAY_MS)),
-        askedRefundsOf(platform, from),
-      ]);
+      const lines = await ledger.checkLines(platform, from, new Date(now.getTime() + DAY_MS));
+      const opens = Date.parse(payoutOpensOn({ today, timeZone, lines }, rule)) - DAY_MS - ORDER_MARGIN_MS;
+      const before = lines.filter((line) => line.event === 'sale' && line.occurredAt.getTime() < opens);
+      const [latest] = before.toSorted((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
+      const asked = await askedRefundsOf(platform, latest?.position ?? null);
       return {
         payout: estimateNextPayout({ today, timeZone, lines, askedRefunds: asked }, rule),
         reading,

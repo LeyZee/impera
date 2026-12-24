@@ -26,7 +26,7 @@ import { and, eq, schema, sql, withAdmin, type Database, type Transaction } from
 import { z } from 'zod';
 
 import { importedNameOf } from '../../domain/model-import';
-import type { CheckLine } from '../../domain/reliability-check';
+import type { RegisterLine } from '../../domain/sales-feed';
 import {
   inputsHashOf,
   type ChatterLink,
@@ -715,12 +715,13 @@ export function createDrizzleSalesLedger(
         const read = async (
           table: typeof sales | typeof quarantine,
           linked: boolean,
-        ): Promise<CheckLine[]> => {
+        ): Promise<RegisterLine[]> => {
           const rows = await tx
             .select({
               platformSaleId: table.platformSaleId,
               event: table.event,
               occurredAt: table.occurredAt,
+              position: table.position,
               platformModelId: table.platformModelId,
               platformChatterId: table.platformChatterId,
               grossInclVat: table.grossInclVatMinor,
@@ -742,25 +743,6 @@ export function createDrizzleSalesLedger(
           return rows.map((row) => ({ ...row, event: SaleEventSchema.parse(row.event), linked }));
         };
         return [...(await read(sales, true)), ...(await read(quarantine, false))];
-      });
-    },
-
-    positionBefore(platform, at) {
-      return withAdmin(adminDb, async (tx) => {
-        const latest = async (table: typeof sales | typeof quarantine) => {
-          const [row] = await tx
-            .select({ position: table.position, at: table.occurredAt })
-            .from(table)
-            .where(
-              and(eq(table.platform, platform), eq(table.event, 'sale'), sql`${table.occurredAt} < ${at}`),
-            )
-            .orderBy(sql`${table.occurredAt} desc`)
-            .limit(1);
-          return row ?? null;
-        };
-        const [linked, waiting] = [await latest(sales), await latest(quarantine)];
-        if (linked === null || waiting === null) return (linked ?? waiting)?.position ?? null;
-        return (linked.at >= waiting.at ? linked : waiting).position;
       });
     },
 

@@ -122,9 +122,9 @@ function contentsOf(
   return { validated, refundedBefore, refundedAfter, until };
 }
 
-/** The next transfer of the platform, from its register. */
-export function estimateNextPayout(sources: PayoutSources, rule: PayoutRule): Payout {
-  const { today, timeZone, askedRefunds } = sources;
+/** The sales with their refunds, and the last transfer that left, replayed from the oldest one. */
+function replay(sources: Omit<PayoutSources, 'askedRefunds'>, rule: PayoutRule) {
+  const { today, timeZone } = sources;
   const dayOf = (at: Date): string => calendarDayAt(at, timeZone);
   const refunds = new Map(
     sources.lines.filter((line) => line.event === 'refund').map((line) => [line.platformSaleId, line]),
@@ -158,7 +158,18 @@ export function estimateNextPayout(sources: PayoutSources, rule: PayoutRule): Pa
     last = on;
     known = true;
   }
+  return { sales, orphans, last, known, next };
+}
 
+/** The first day of sale the next transfer pays: a sale before it is paid already. */
+export function payoutOpensOn(sources: Omit<PayoutSources, 'askedRefunds'>, rule: PayoutRule): string {
+  return addDays(replay(sources, rule).last, 1 - rule.holdDays);
+}
+
+/** The next transfer of the platform, from its register. */
+export function estimateNextPayout(sources: PayoutSources, rule: PayoutRule): Payout {
+  const { today, askedRefunds } = sources;
+  const { sales, orphans, last, known, next } = replay(sources, rule);
   const at = contentsOf(sales, orphans, last, next, rule);
   const isAsked = (sale: DatedSale): boolean =>
     sale.refundedOn === null && askedRefunds?.has(sale.id) === true;
