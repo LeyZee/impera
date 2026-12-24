@@ -44,6 +44,14 @@ Impera relève chaque heure les clics des liens de redirection et chaque jour le
 - Les adresses lues restent en mémoire le temps de la lecture. Elles n'entrent ni en base, ni dans un journal, sauf celle du lien de suivi, publique, qui sert à comparer.
 - Si la liste ne se lit pas, les heures sont lues quand même et le dernier chemin connu reste. Un refus, une limite ou une panne du service arrête la passe, comme pour les heures.
 
+### 8. Le parcours entier, par endroit
+
+- L'écran montre des **voies** : d'où viennent les visiteurs, et où la voie finit (la plateforme, le canal Telegram, ou nulle part quand la trace se perd). Deux endroits qui mènent au même lien de suivi font une seule voie : rien n'est réparti.
+- Un lien de redirection dit son réseau : bio, stories, X, Threads, TikTok, canal Telegram, autre. Un lien de suivi que le propriétaire n'a pas placé prend le réseau des liens de redirection qui y mènent, s'ils s'accordent.
+- Les deux comptes, celui du service et celui de la plateforme, ne se comparent que sur les jours lus des deux côtés.
+- « Par rapport à avant » compare des jours entiers avec autant de jours entiers, aujourd'hui à part. Des jours d'avant non lus : rien n'est dit.
+- Une voie sous le minimum de fans du propriétaire ne désigne ni gagnant ni problème.
+
 ## Conséquences
 
 - Trois tables lues et écrites par le propriétaire seul : `fan_source_hours`, `fan_boosts`, `fan_source_settings`. Le montant d'un lien de suivi reste fermé au manager, au chatteur et à la créatrice.

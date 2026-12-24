@@ -1898,6 +1898,13 @@
       "when": 1798113671081,
       "tag": "0349_fan_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1798116632909,
+      "tag": "0350_link_places",
+      "breakpoints": true
     }
   ]
 }
