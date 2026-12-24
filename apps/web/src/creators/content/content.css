@@ -1,0 +1,67 @@
+/*
+ * The tabs Contenu and Semaine of a creator's sheet (« ok maquette », 23/12): what answers first in a card, then the
+ * rest on one line each, a part that unfolds (`cr-part`) or a door to its own page (`cr-door`), drawn alike.
+ */
+.cr-stack {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+  min-width: 0;
+}
+/* A page of its own before, a part of this one now: the room at its foot is the page's alone. */
+.cr-stack .ps-page {
+  padding-bottom: 0;
+}
+.cr-back {
+  align-self: flex-start;
+}
+
+.cr-part.nv-disclosure > summary {
+  min-height: 52px;
+  padding-inline: var(--nv-plate-pad);
+}
+.cr-part__body {
+  padding: var(--nv-space-3) var(--nv-plate-pad) var(--nv-plate-pad);
+}
+.cr-part__sum {
+  color: var(--nv-ink-muted);
+}
+.cr-part__sum[data-warn='true'] {
+  color: var(--nv-warning);
+}
+
+.cr-door {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 52px;
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink);
+  text-decoration: none;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.cr-door__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.cr-door > svg {
+  flex: none;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-base) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .cr-door:hover {
+    background: var(--nv-plate-hover);
+  }
+  .cr-door:hover > svg {
+    transform: translateX(var(--nv-space-1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-door:hover > svg {
+    transform: none;
+  }
+}

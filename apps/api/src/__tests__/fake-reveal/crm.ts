@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import type { SalesFeedFetch } from '../../modules/connectors';
 
+import { createFakeScripts, type FakeScripts } from './crm-scripts';
 import {
   daysBetween,
   TRACKING_DETAIL_SINCE,
@@ -115,6 +116,11 @@ export interface FakeCrm {
   /** The count of messages per chatter does not finish in time: `null` on every line of the call. */
   setCountTimeout(on: boolean): void;
   /**
+   * How the tracking links carry `netRevenue`: `given` in cents (documented since
+   * 2026-12-24), `absent` as before, or in another shape (`odd`), its real answer not having been seen.
+   */
+  setNetRevenue(as: 'given' | 'absent' | 'odd'): void;
+  /**
    * The statistics are computed from the register from now on, as Reveal does (a sale on its day in Europe/Paris, a
    * refund taken off its sale's day), instead of the fixed day the other tests read.
    */
@@ -127,6 +133,8 @@ export interface FakeCrm {
   rateLimitChatterStats(times: number, retryAfterSeconds: number): void;
   /** The register's position of a sale's line, `null` when none. */
   positionOf(saleId: string): string | null;
+  /** Her scripts at Reveal, and how the next creation misbehaves. */
+  readonly scripts: FakeScripts;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
   /** The webhooks registered, by id: what Reveal would post to. */
   readonly webhooks: ReadonlyMap<
@@ -160,7 +168,7 @@ export interface FakeCrm {
   ): { readonly body: string; readonly headers: Record<string, string> };
 }
 
-type Access = 'stats' | 'sales' | 'webhooks';
+type Access = 'stats' | 'sales' | 'webhooks' | 'scripts:read' | 'scripts:write';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
@@ -470,6 +478,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   let models: readonly FakeModel[] = DEFAULT_MODELS;
   let chatters: readonly FakeChatter[] = DEFAULT_CHATTERS;
   let counter = 1000;
+  let netRevenue: 'given' | 'absent' | 'odd' = 'given';
 
   const inScope = (modelId: string): boolean => scope === null || scope.includes(modelId);
 
@@ -567,7 +576,11 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       ? 'sales'
       : path.startsWith('/v1/webhooks')
         ? 'webhooks'
-        : 'stats';
+        : path.startsWith('/v1/scripts')
+          ? method === 'GET'
+            ? 'scripts:read'
+            : 'scripts:write'
+          : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -910,6 +923,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     return start > end ? [] : daysBetween(start, end).map((date) => trackingDay(link, date));
   };
 
+  const netRevenueOf = (cents: number) =>
+    netRevenue === 'absent' ? {} : { netRevenue: netRevenue === 'given' ? cents : `${String(cents)} EUR` };
+
   app.get('/v1/tracking-links', (request, reply) => {
     const parsed = z.object({ modelId: z.string().optional() }).safeParse(request.query);
     if (!parsed.success) return bad(reply, 'invalid_query');
@@ -938,6 +954,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
           freeSubscribers: newSubscribers - paidSubscribers,
           paidSubscribers,
           revenueTtc: total((day) => day.revenueTtc),
+          ...netRevenueOf(total((day) => day.netRevenue)),
         };
       }),
     };
@@ -978,6 +995,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             clicks: day.clicks,
             newSubscribers: day.newSubscribers,
             revenueTtc: day.revenueTtc,
+            ...netRevenueOf(day.netRevenue),
           })),
       ),
     };
@@ -1095,6 +1113,8 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     delivery.nextAttemptAt = now().toISOString();
     return reply.code(202).send({ ...delivery });
   });
+
+  const scripts = createFakeScripts(app, { inScope, now });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
@@ -1235,6 +1255,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     setNightlyDone(done) {
       state.nightlyDone = done;
     },
+    setNetRevenue(as) {
+      netRevenue = as;
+    },
     setCountTimeout(on) {
       state.countTimeout = on;
     },
@@ -1253,6 +1276,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     },
     positionOf: (saleId) =>
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
+    scripts,
     calls,
     webhooks,
     deliveries,

@@ -191,6 +191,15 @@ describe('her native scripts as the agent decides on them (ADR 0098)', () => {
     expect(agentScriptViewOf(script('seq-9', inDollars, { ours }))).toBeNull();
   });
 
+  it('never offers a copy whose paid step has no media left on Reveal; a bridge of text alone is fine', () => {
+    const priced = [step(0, 's0', 0, ['m0']), step(1, 's1', 500, ['m1'])];
+    expect(agentScriptViewOf(script('seq_a', priced, { ours: oursOf(priced) }))).not.toBeNull();
+    const emptied = [step(0, 's0', 0), step(1, 's1', 500)];
+    expect(agentScriptViewOf(script('seq_a', emptied, { ours: oursOf(priced) }))).toBeNull();
+    const bridge = [step(0, 's0', 0), step(1, 's1', 500, ['m1'])];
+    expect(agentScriptViewOf(script('seq_a', bridge, { ours: oursOf(priced) }))).not.toBeNull();
+  });
+
   it('never offers a copy with a gap, inactive, or with a step of several branches', () => {
     const ours = oursOf(linearSteps);
     expect(

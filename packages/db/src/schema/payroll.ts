@@ -879,7 +879,7 @@ export const paySaleDecisions = pgTable(
     ),
     check(
       'pay_sale_decisions_count_check',
-      sql`${t.outcome} <> 'count' or (${t.authorMemberId} is not null and ${t.linkVersion} is not null and ${t.reason} in ('off_shift', 'status_unknown'))`,
+      sql`${t.outcome} <> 'count' or (${t.authorMemberId} is not null and ${t.linkVersion} is not null and (${t.reason} is null or ${t.reason} in ('off_shift', 'status_unknown', 'late_unlock_contested')))`,
     ),
     check('pay_sale_decisions_link_check', sql`${t.authorMemberId} is null or ${t.linkVersion} is not null`),
     enumCheck('pay_sale_decisions', t.excludeReason, SaleExcludeReasonSchema.options),

@@ -237,3 +237,11 @@ export const noFollowUpEver = (hours: AgentHours, timeZone: string, now: Date): 
   hours.reply.mode === 'slots' &&
   AgentHoursSchema.safeParse(hours).success &&
   nextFollowUpAllowed(hours, timeZone, now) === null;
+
+/** When she answers, in a line of the list of Lyah's settings: « À toute heure », « 5 créneaux par semaine ». */
+export const replyWords = (hours: AgentHours): string =>
+  hours.reply.mode === 'always'
+    ? 'À toute heure'
+    : hours.reply.slots.length === 1
+      ? 'Un créneau par semaine'
+      : `${String(hours.reply.slots.length)} créneaux par semaine`;

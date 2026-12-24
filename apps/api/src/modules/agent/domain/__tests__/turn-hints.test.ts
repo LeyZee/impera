@@ -118,6 +118,7 @@ const PLAIN: TurnHintFacts = {
   echo: null,
   memory: null,
   playsJealous: false,
+  suspectsRival: false,
   workPhase: undefined,
   noSale: false,
   backToSale: false,

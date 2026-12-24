@@ -1,53 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { correctionsHeadline, REASON_COLOURS, wordDiff } from './model';
+import { mostlyLine, wordDiff } from './model';
 
-const items = (n: number): readonly never[] => new Array<never>(n);
-
-describe('Entraîner › Corrections in figures (Design, recette du 21/11)', () => {
-  it('gives each reason one colour for good: the four series to the commonest, the other ink to the rest', () => {
-    expect(REASON_COLOURS).toEqual({
-      edited: 'var(--nv-series-1)',
-      sounds_ai: 'var(--nv-series-2)',
-      too_long: 'var(--nv-series-3)',
-      out_of_character: 'var(--nv-series-4)',
-      too_early_sexual: 'var(--nv-series-other)',
-      missed_sale: 'var(--nv-series-other)',
-      forgot_fact: 'var(--nv-series-other)',
-      other: 'var(--nv-series-other)',
-      written: 'var(--nv-series-other)',
-      none: 'var(--nv-series-other)',
-    });
-    // Each series tint goes to one reason only.
-    const tinted = Object.values(REASON_COLOURS).filter((colour) => colour !== 'var(--nv-series-other)');
-    expect(new Set(tinted).size).toBe(tinted.length);
-  });
-
-  it('says the answer in a sentence: how many, over how long, and what most were', () => {
-    expect(
-      correctionsHeadline({
-        counts: [
-          { reason: 'too_long', count: 2 },
-          { reason: 'edited', count: 3 },
-        ],
-        items: items(5),
-      }),
-    ).toBe('5 corrections en 30 jours, surtout des retouches');
-    expect(
-      correctionsHeadline({
-        counts: [
-          { reason: 'too_long', count: 2 },
-          { reason: 'edited', count: 2 },
-        ],
-        items: items(4),
-      }),
-    ).toBe('4 corrections en 30 jours');
-    expect(correctionsHeadline({ counts: [{ reason: 'sounds_ai', count: 3 }], items: items(3) })).toBe(
-      '3 corrections en 30 jours, toutes « Sonne IA »',
+describe('Lyah › À relire in words', () => {
+  it('says what most were, only when one reason leads', () => {
+    const line = (...counts: Parameters<typeof mostlyLine>[0]['counts']): string | null =>
+      mostlyLine({ counts });
+    expect(line({ reason: 'too_long', count: 2 }, { reason: 'edited', count: 3 })).toBe(
+      'surtout des retouches',
     );
-    expect(correctionsHeadline({ counts: [{ reason: 'none', count: 1 }], items: items(1) })).toBe(
-      '1 correction en 30 jours',
-    );
+    expect(line({ reason: 'too_long', count: 2 }, { reason: 'edited', count: 2 })).toBeNull();
+    expect(line({ reason: 'sounds_ai', count: 3 })).toBe('toutes « Sonne IA »');
+    expect(line({ reason: 'none', count: 1 })).toBeNull();
+    expect(line()).toBeNull();
   });
 
   it('marks the words a retouch took out and those it put in, never a space alone', () => {

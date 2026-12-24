@@ -186,7 +186,7 @@ export const isCam = (order: Pick<CustomOrderView, 'format'>): boolean =>
  * none yet. Null for anything that is not a cam, or before he paid.
  */
 export function camLine(
-  order: Pick<CustomOrderView, 'format' | 'state' | 'cam'>,
+  order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>,
   zone: string,
   today: string,
 ): { readonly booked: boolean; readonly text: string } | null {
@@ -197,11 +197,25 @@ export function camLine(
   if (order.cam === null)
     return order.state === 'delivered'
       ? null
-      : { booked: false, text: 'Aucune dispo cam n’avait de place : l’heure se cale avec elle' };
+      : {
+          booked: false,
+          text: order.paused
+            ? 'Payée, en pause : plus personne ne lui écrit'
+            : 'Payée, pas encore d’heure convenue',
+        };
   const start = clockOf(minuteOf(order.cam.startsAt, zone));
   const end = clockOf(minuteOf(order.cam.endsAt, zone));
   return { booked: true, text: `${dayWordOf(order.cam.startsAt, zone, today)} · ${start} – ${end}` };
 }
+
+/** A paid cam with no hour yet: nobody knows when it happens, so it comes before what runs by itself. A paused one waits for no
+ * hour. */
+export const awaitsCamTime = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>): boolean =>
+  isCam(order) && order.state === 'deposit_paid' && order.cam === null && !order.paused;
+
+/** A paid cam nobody can bring forward: nobody writes to him any more, and the owner decides of it. */
+export const isCamPaused = (order: Pick<CustomOrderView, 'format' | 'state' | 'cam' | 'paused'>): boolean =>
+  isCam(order) && order.state === 'deposit_paid' && order.cam === null && order.paused;
 
 /** Her state in words: « Payé » once a call or a video call is paid in full, never « Acompte reçu ». */
 export function stateLabelOf(order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'priceMinor'>): string {

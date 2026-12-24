@@ -58,6 +58,13 @@ class MemoryOrders implements OrderStore {
     return Promise.resolve(this.open.get(who.fanId) ?? null);
   }
 
+  /** Each fan's paid cams, as the store reads them: with what stays people's. */
+  readonly paid = new Map<string, Awaited<ReturnType<NonNullable<OrderStore['paidCamsFor']>>>>();
+
+  paidCamsFor(_tx: unknown, who: { readonly fanId: string }) {
+    return Promise.resolve(this.paid.get(who.fanId) ?? []);
+  }
+
   record(_tx: unknown, record: OrderRecord): Promise<void> {
     if (this.records.some((one) => one.inboundMessageId === record.inboundMessageId))
       return Promise.resolve();
@@ -920,6 +927,23 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     expect(composer.inputs.at(-1)).toMatchObject({ openCustomOrder: asked });
     // Nothing about his order on that turn: nothing kept.
     expect(orders.records).toHaveLength(1);
+  });
+
+  it('hands her the hour of a cam he paid, never his Instagram pseudo nor its kind (Charles 23/12)', async () => {
+    const id = await fanWrites('c-paid-cam', "C'est quand notre cam ?");
+    const startsAt = new Date('2027-01-07T20:30:00Z');
+    const endsAt = new Date('2027-01-07T20:45:00Z');
+    const [conversation] = await test.admin.db
+      .select({ fanId: schema.conversations.fanId })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, id));
+    orders.paid.set(conversation?.fanId ?? '', [
+      { startsAt, endsAt, camKind: 'dressed', instagram: 'pseudo_invente' },
+    ]);
+    composer.next = { kind: 'held', reason: 'no_reply', detail: [], costUsd: 0 };
+    await ordering.jobs.respond({ creatorId, conversationId: id, correlationId: 'test' }, NO_LOG);
+    expect(composer.inputs.at(-1)?.paidCams).toEqual([{ startsAt, endsAt, voiceOnly: false }]);
+    expect(JSON.stringify(composer.inputs.at(-1))).not.toContain('pseudo_invente');
   });
 
   it('without the store, reads no order and keeps nothing (ADR 0090 as before)', async () => {
