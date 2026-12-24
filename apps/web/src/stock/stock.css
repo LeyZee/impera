@@ -65,10 +65,11 @@
   color: inherit;
   font: inherit;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
-.st-use__draw {
+.st-use > .st-use__draw {
   width: 92px;
   height: 92px;
   margin-bottom: var(--nv-space-2);

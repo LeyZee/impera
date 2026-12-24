@@ -5,37 +5,36 @@ import { useState, type JSX } from 'react';
 import { ANNOUNCEMENTS_KEY, markRead, useAnnouncements } from '@/screens/team/announcements-api';
 import { audienceOf, whenWritten } from '@/screens/team/announcements-view';
 import '@/screens/team/announcements.css';
-import { Panel } from '@/shell/layout';
+
+/** What the agency wrote to him and he has not said « J’ai lu » to, the newest first. */
+export const unreadOf = (announcements: readonly Announcement[]): Announcement[] =>
+  announcements.filter((one) => !one.mine && one.readAt === null);
 
 /**
- * Annonces in Aujourd'hui (EQ-12, ADR 0024): what the owner or a manager wrote to him and he has not said « J’ai lu » to,
- * the newest first. Nothing at all once all are read: the card never stands empty. One said « Lu » stays, ticked,
- * until he leaves the page, so the gesture is seen to land.
+ * Annonces in Aujourd'hui (EQ-12, ADR 0024), opened from « À toi ». One said « Lu » stays, ticked, until he closes it,
+ * so the gesture is seen to land.
  */
-export function AnnouncementsCard({ zone, today }: { zone: string; today: string }): JSX.Element | null {
+export function AnnouncementsList({ zone, today }: { zone: string; today: string }): JSX.Element {
   const announcements = useAnnouncements();
-  // Those said « Lu » on this visit: kept on the card, ticked.
+  // Those said « Lu » on this visit: kept, ticked.
   const [justRead, setJustRead] = useState<ReadonlySet<string>>(new Set());
   const shown = (announcements.data ?? []).filter(
     (one) => !one.mine && (one.readAt === null || justRead.has(one.id)),
   );
-  if (shown.length === 0) return null;
   return (
-    <Panel className="an-card nv-enter" title="Annonces">
-      <ul className="an-list">
-        {shown.map((one) => (
-          <Item
-            key={one.id}
-            announcement={one}
-            zone={zone}
-            today={today}
-            onRead={() => {
-              setJustRead((before) => new Set(before).add(one.id));
-            }}
-          />
-        ))}
-      </ul>
-    </Panel>
+    <ul className="an-list td-announcements">
+      {shown.map((one) => (
+        <Item
+          key={one.id}
+          announcement={one}
+          zone={zone}
+          today={today}
+          onRead={() => {
+            setJustRead((before) => new Set(before).add(one.id));
+          }}
+        />
+      ))}
+    </ul>
   );
 }
 

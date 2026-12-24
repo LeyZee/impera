@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AnnouncementsCard } from './AnnouncementsCard';
+import { AnnouncementsList } from './AnnouncementsList';
 
 /* Invented announcements (ADR 0010). Paris is UTC+1 after 25/10. */
 const announcement = (id: string, patch: Record<string, unknown> = {}) => ({
@@ -34,7 +34,7 @@ function serve(list: unknown[], read: { status: number; body: unknown }) {
 function show(): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AnnouncementsCard zone="Europe/Paris" today="2026-11-03" />
+      <AnnouncementsList zone="Europe/Paris" today="2026-11-03" />
     </QueryClientProvider>,
   );
 }
@@ -93,6 +93,6 @@ describe('Annonces in Aujourd’hui (EQ-12)', () => {
     });
     show();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByText('Annonces')).toBeNull();
+    expect(screen.queryByRole('listitem')).toBeNull();
   });
 });
