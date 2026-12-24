@@ -69,6 +69,24 @@ describe('what he receives', () => {
     expect(receivedOf({ ...welcome, inPlace: null, seen: seen([]) })).toBeNull();
   });
 
+  it('keeps the text told where Reveal sends nothing any more, to paste it again', () => {
+    const at = '2026-12-20T10:00:00.000Z';
+    for (const slot of ['welcome_1', 'openers'] as const) {
+      const inPlace = textOf(slot, { media: slot === 'openers' ? 'none' : 'video' });
+      const arrival = arrivalOf({ [slot]: { inPlace, seen: seen([], at) } });
+      const view = arrival.slots.find((one) => one.slot === slot);
+      if (view === undefined) throw new Error('no slot');
+      expect(receivedOf(view)).toMatchObject({ texts: inPlace.texts, gone: true, differs: true });
+      expect(draftOf(view)).toMatchObject({ texts: inPlace.texts, media: inPlace.media });
+      expect(restartsTrial(view, draftOf(view))).toBe(false);
+      expect(stepsOf(arrival).find((one) => one.slot === slot)?.end).toEqual({ kind: 'check' });
+      expect(firstThing(arrival)).toMatchObject({ slot, detail: 'Reveal n’envoie plus rien ici' });
+      // Pasted again, it is believed until Reveal is read once more.
+      const again = { ...view, inPlace: { ...inPlace, at: '2026-12-21T10:00:00.000Z' } };
+      expect(receivedOf(again)).toMatchObject({ gone: false, differs: false });
+    }
+  });
+
   it('lists the steps in order, leaves out a message nobody wrote, and says what waits', () => {
     const arrival = arrivalOf({
       openers: { seen: seen(['Salut', 'Coucou', 'Hello']) },

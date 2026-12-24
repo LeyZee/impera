@@ -123,6 +123,40 @@ describe('« L’arrivée d’un fan »', () => {
     });
   });
 
+  it('gives back the text told when Reveal sends nothing any more, to say pasted as it is', async () => {
+    const gone = { texts: [], delaySeconds: null, at: '2026-12-20T10:00:00.000Z' };
+    const first = arrivalOf({
+      openers: { inPlace: textOf('openers', { texts: ['Salut toi', 'Hello'] }), seen: gone },
+      welcome_1: { inPlace: textOf('welcome_1', { delaySeconds: 90 }), seen: gone },
+    });
+    const sent = show(first);
+    expect(await screen.findByText('Reveal n’envoie plus rien ici')).toBeDefined();
+    expect(screen.getAllByText('À vérifier')).toHaveLength(2);
+    for (const [name, known, label, value] of [
+      [/phrases au choix/u, /plus rien, voici les phrases notées le 14 décembre/u, 'Phrase 1', 'Salut toi'],
+      [
+        /^90.*Premier message/u,
+        /plus rien, voici le texte noté le 14 décembre/u,
+        'Son texte',
+        'Bienvenue toi',
+      ],
+    ] as const) {
+      fireEvent.click(await screen.findByRole('button', { name }));
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText(known)).toBeDefined();
+      expect(dialog.getByLabelText<HTMLTextAreaElement>(label).value).toBe(value);
+      expect(dialog.getByRole('link', { name: /Ouvrir Reveal/u }).getAttribute('target')).toBe('_blank');
+      fireEvent.click(dialog.getByRole('button', { name: 'C’est collé' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+    }
+    expect(sent).toMatchObject([
+      { slot: 'openers', texts: ['Salut toi', 'Hello'], pasted: true },
+      { slot: 'welcome_1', texts: ['Bienvenue toi'], delaySeconds: 90, pasted: true },
+    ]);
+  });
+
   it('says plainly when there is no figure yet', async () => {
     show(arrivalOf({}, { rate: null }));
     expect(await screen.findByText('Pas encore de chiffre')).toBeDefined();

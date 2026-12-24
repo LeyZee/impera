@@ -151,6 +151,16 @@
   align-items: end;
   gap: var(--nv-space-2);
 }
+.arr-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2) var(--nv-space-3);
+}
+.arr-where p {
+  flex: 1 1 200px;
+}
 .arr-warn {
   margin: 0;
   font-size: var(--nv-text-footnote);
@@ -158,7 +168,8 @@
 
 @media (max-width: 720px) {
   .arr-first .nv-btn,
-  .arr-verdict .nv-btn {
+  .arr-verdict .nv-btn,
+  .arr-where .nv-btn {
     width: 100%;
   }
   .arr-duel li {

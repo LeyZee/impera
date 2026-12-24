@@ -132,8 +132,12 @@ describe('what a person did or saw in Reveal (§ 2)', () => {
 
 describe('she takes a part back (§ 4)', () => {
   it('is out at once when nothing is in Reveal, to delete there otherwise', () => {
-    for (const state of ['to_review', 'set_aside', 'approved', 'not_online'] as const)
+    for (const state of ['to_review', 'set_aside', 'approved'] as const)
       expect(states(withdraw('fans', [part('story', state)], 'story', BEFORE))).toEqual({ story: 'removed' });
+    // It missed its hour: it may still sit in Reveal's list.
+    expect(states(withdraw('fans', [part('story', 'not_online')], 'story', at(11)))).toEqual({
+      story: 'removal_due',
+    });
     expect(withdraw('fans', [part('story', 'online')], 'story', at(11))).toEqual([
       { kind: 'story', from: 'online', state: 'removal_due', removalReason: 'withdrawn', wasOnline: true },
     ]);

@@ -95,6 +95,23 @@ describe('her profile bio read at the poll (ADR 0154)', () => {
     expect(arrivals).toEqual([connector.arrival]);
   });
 
+  it('keeps a bounded part of what the platform gives, texts and openers alike', async () => {
+    const { connector, recorded, arrivals, run } = setup(null);
+    const long = 'a'.repeat(10_000);
+    connector.bio = long;
+    connector.arrival = {
+      welcome: long,
+      welcomeDelaySeconds: 60,
+      openers: Array.from({ length: 50 }, () => long),
+    };
+    await run();
+    const [arrival] = arrivals;
+    expect(recorded[0]).toHaveLength(4_000);
+    expect(arrival?.welcome).toHaveLength(4_000);
+    expect(arrival?.openers).toHaveLength(20);
+    expect(arrival?.openers.every((text) => text.length === 4_000)).toBe(true);
+  });
+
   it('does not read it again before its pace, and does once it has passed', async () => {
     const fresh = setup(new Date(now.getTime() - (PROFILE_BIO_EVERY_MINUTES - 1) * 60_000));
     await fresh.run();

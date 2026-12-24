@@ -32,6 +32,7 @@ import { ViewChoice } from '@/scheduling/ViewChoice';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
+import { OpenReveal } from '@/shell/OpenReveal';
 import { Select } from '@/shell/Select';
 import '@/screens/team/team.css';
 
@@ -62,6 +63,8 @@ function knownWords(view: ArrivalSlotView): string | null {
   if (view.toPaste !== null) return 'Pas encore collé dans Reveal';
   if (received === null) return null;
   const told = received.toldAt === null ? null : dateWords(dayOf(received.toldAt, readerZone()));
+  if (received.gone)
+    return `Reveal n’envoie plus rien, voici ${view.slot === 'openers' ? 'les phrases notées' : 'le texte noté'} le ${told ?? ''}`;
   if (received.differs)
     return `Reveal envoie ce texte, pas celui noté collé${told === null ? '' : ` le ${told}`}`;
   const several = view.slot === 'openers' ? 'es' : '';
@@ -220,7 +223,10 @@ export function TextDialog({
             Rien n’est enregistré : le serveur n’a pas répondu. Réessaie dans un instant.
           </p>
         ) : null}
-        <p className="tm-hint">{WHERE[slot]}</p>
+        <div className="arr-where">
+          <p className="tm-hint">{WHERE[slot]}</p>
+          <OpenReveal />
+        </div>
         <div className="tm-dialog__foot">
           {takesOut ? null : (
             <button

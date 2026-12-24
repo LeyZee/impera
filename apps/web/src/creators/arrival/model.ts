@@ -76,7 +76,8 @@ const sameTexts = (a: readonly string[], b: readonly string[]): boolean =>
 
 /**
  * What a new subscriber receives in a slot, and how it is known: read on Reveal, or said pasted by the agency. Where
- * the two differ, Reveal is right (`differs`): a paste forgotten there, or a text changed without telling Impera.
+ * the two differ, Reveal is right (`differs`): a paste forgotten there, or a text changed without telling Impera. Where
+ * it sends nothing any more (`gone`), the text told stays the one shown: it is the one to paste again.
  */
 export interface Received {
   readonly texts: readonly string[];
@@ -87,13 +88,15 @@ export interface Received {
   /** The instant it was said pasted; `null`, never told. */
   readonly toldAt: string | null;
   readonly differs: boolean;
+  readonly gone: boolean;
 }
 
 export function receivedOf({ inPlace, seen }: ArrivalSlotView): Received | null {
   if (inPlace !== null) {
     const agrees = seen !== null && sameTexts(seen.texts, inPlace.texts);
     // Read before the paste, Reveal's text says nothing of it yet.
-    if (seen === null || agrees || seen.at <= inPlace.at) {
+    const believed = seen === null || agrees || seen.at <= inPlace.at;
+    if (believed || seen.texts.length === 0) {
       return {
         texts: inPlace.texts,
         media: inPlace.media,
@@ -101,7 +104,8 @@ export function receivedOf({ inPlace, seen }: ArrivalSlotView): Received | null 
         delaySeconds: inPlace.delaySeconds,
         known: agrees ? 'seen' : 'told',
         toldAt: inPlace.at,
-        differs: false,
+        differs: !believed,
+        gone: !believed,
       };
     }
   }
@@ -114,6 +118,7 @@ export function receivedOf({ inPlace, seen }: ArrivalSlotView): Received | null 
     known: 'seen',
     toldAt: inPlace?.at ?? null,
     differs: inPlace !== null,
+    gone: false,
   };
 }
 
@@ -224,7 +229,10 @@ export function firstThing(arrival: FanArrival): {
     return {
       slot: wrong.slot,
       title: wrong.slot === 'openers' ? 'Vérifie ses phrases au choix' : 'Vérifie le premier message',
-      detail: 'Reveal n’envoie pas le texte noté ici',
+      detail:
+        receivedOf(wrong)?.gone === true
+          ? 'Reveal n’envoie plus rien ici'
+          : 'Reveal n’envoie pas le texte noté ici',
       gesture: 'Vérifier',
     };
   if (arrival.trial !== null || arrival.rate === null || arrival.rate.arrived === 0) return null;
