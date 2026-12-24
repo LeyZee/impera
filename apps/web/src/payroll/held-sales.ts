@@ -81,10 +81,16 @@ export function giveNoteHint(byAgent: boolean, missing: boolean): string {
 }
 
 /** The example in a gesture's note, fitted to the gesture and, to set a sale aside, to its reason. */
-export function notePlaceholder(outcome: SaleDecisionOutcome, why: SaleExcludeReason | null): string {
+export function notePlaceholder(
+  outcome: SaleDecisionOutcome,
+  why: SaleExcludeReason | null,
+  saleType: HeldSale['saleType'],
+): string {
   switch (outcome) {
     case 'count':
-      return 'Shift prolongé d’une heure, prévenu par message.';
+      return saleType === 'mass_dm'
+        ? 'Il a écrit la campagne lui-même.'
+        : 'Shift prolongé d’une heure, prévenu par message.';
     case 'exclude':
       return why === 'agent_decisive'
         ? 'Le fan a payé juste après le message de Lyah.'
@@ -110,6 +116,10 @@ export function heldInOrder<T extends Pick<HeldSale, 'occurredAt' | 'platformSal
       a.event.localeCompare(b.event),
   );
 }
+
+/** A Mass DM nobody decided on, said on its card: Reveal names who created it, and it still counts for no one. */
+export const massDmText = (sale: Pick<HeldSale, 'saleType' | 'decision'>): string | null =>
+  sale.saleType === 'mass_dm' && sale.decision === null ? 'Mass DM : ne compte pour personne.' : null;
 
 /** The line's net, signed: a refund takes off. */
 export const saleAmount = (sale: HeldSale): string => signedAmountText(sale.netMinor, sale.currency);
@@ -271,7 +281,14 @@ export interface OutcomeWords {
 
 const TAKEN_BACK = 'Tu peux retirer la décision tant qu’aucune clôture n’a compté la vente.';
 
-type DecidedLine = Pick<HeldSale, 'reason' | 'memberId' | 'event' | 'saleOccurredAt'>;
+type DecidedLine = Pick<
+  HeldSale,
+  'reason' | 'memberId' | 'event' | 'saleOccurredAt' | 'saleType' | 'byAgent'
+>;
+
+/** Whether the rules leave the line to nobody once its decision is taken back: a Mass DM, or a sale of the agent. */
+const nobodysByRule = (sale: DecidedLine): boolean =>
+  sale.reason === null && (sale.saleType === 'mass_dm' || sale.byAgent);
 
 /**
  * The confirmation of a gesture on a refund line. The decision is taken on its sale (CRM-03 lot b3), so it moves the
@@ -315,8 +332,9 @@ function refundWords(
     case 'withdraw':
       return {
         title: 'Retirer la décision ?',
-        lead:
-          sale.reason === null
+        lead: nobodysByRule(sale)
+          ? 'Le remboursement suit de nouveau les règles : il ne se déduit des ventes de personne.'
+          : sale.reason === null
             ? `Le remboursement suit de nouveau les règles : il se déduit des ventes de ${member?.name ?? 'son membre'}.`
             : 'Le remboursement suit de nouveau les règles : il attend une décision et ne se déduit des ventes de personne.',
         confirm: 'Retirer la décision',
@@ -356,8 +374,9 @@ export function outcomeWords(
     case 'withdraw':
       return {
         title: 'Retirer la décision ?',
-        lead:
-          sale.reason === null
+        lead: nobodysByRule(sale)
+          ? 'La vente suit de nouveau les règles : elle ne compte pour personne.'
+          : sale.reason === null
             ? `La vente suit de nouveau les règles : elle compte pour ${member?.name ?? 'son membre'}.`
             : 'La vente suit de nouveau les règles : elle attend une décision et ne compte pour personne.',
         confirm: 'Retirer la décision',
