@@ -102,6 +102,11 @@ export const schedulingSettings = pgTable(
      */
     vatMinSales: integer('vat_min_sales'),
     /**
+     * « Son travail dans Reveal » (ADR 0092, avenant du 24/12/2026): under this many fans, PPV or replies, a chatter's
+     * figure is not compared with the period before. The owner's own, never written in the code: `null`, no comparison.
+     */
+    chatterWorkMinCount: integer('chatter_work_min_count'),
+    /**
      * The minute of the agency's day when every owner is told to reconnect the AI's platform sessions (décision de
      * Charles du 27/11/2026): 18 h by default, never off, since Reveal's token dies 24 h after the login.
      */
@@ -129,6 +134,10 @@ export const schedulingSettings = pgTable(
     check(
       'scheduling_settings_vat_min_sales_check',
       sql`${t.vatMinSales} is null or ${t.vatMinSales} between 1 and 10000`,
+    ),
+    check(
+      'scheduling_settings_chatter_work_check',
+      sql`${t.chatterWorkMinCount} is null or ${t.chatterWorkMinCount} between 1 and 10000`,
     ),
     check('scheduling_settings_session_reminder_check', sql`${t.sessionReminderMinute} between 0 and 1439`),
     check(

@@ -1,4 +1,12 @@
-import { snoozeRefusal, type CreatorTodo, type InboxLevel, type InboxSnooze } from '@impera/contracts';
+import {
+  snoozeRefusal,
+  type CreatorId,
+  type CreatorSummary,
+  type CreatorTodo,
+  type FanWaitingPage,
+  type InboxLevel,
+  type InboxSnooze,
+} from '@impera/contracts';
 
 import { lengthOf } from '@/scheduling/time';
 import type { TodoItem, TodoTone } from '@/screens/dashboard/todo';
@@ -18,7 +26,7 @@ export type InboxLine =
       readonly key: 'fans-waiting';
       readonly level: 'urgent';
       readonly count: number;
-      readonly oldest: CreatorTodo;
+      readonly oldest: Pick<CreatorTodo, 'creatorName' | 'waitingMinutes'>;
     }
   /** A grave fan (a possible minor, consent, distress): never summed up, always its own red line. */
   | { readonly kind: 'grave-fan'; readonly key: string; readonly level: 'urgent'; readonly todo: CreatorTodo }
@@ -60,11 +68,51 @@ export interface InboxSources {
   readonly todos: readonly TodoItem[];
   /** « À traiter » of every creator followed, as the server orders it: the gravest, then the longest waiting. */
   readonly fans: readonly CreatorTodo[];
+  /** Every fan without an answer, as Messages and the menu count them; null while it is not read. */
+  readonly unanswered: FanWaitingPage | null;
+  /** The creators on Arrêt; null while their modes are not read. */
+  readonly stopped: ReadonlySet<CreatorId> | null;
+  readonly creators: readonly Pick<CreatorSummary, 'id' | 'displayName'>[];
+  readonly now: Date;
   readonly messages: number;
   readonly decisions: { readonly count: number; readonly endsSoon: boolean };
 }
 
 const ORDER: readonly InboxLevel[] = ['urgent', 'today', 'later'];
+
+/**
+ * The fans' line. « À traiter » leaves out those a person holds: the count is Messages', a grave fan aside for having
+ * his own line, or the Dashboard said 26 beside a menu that said 28 (recette 24/12). On Arrêt only the grave ones stay
+ * (choix de Charles, 28/10), as « À traiter » already does. Until both are read, « À traiter ».
+ */
+function fansLine({ fans, unanswered, stopped, creators, now }: InboxSources): InboxLine | null {
+  const line = { kind: 'fans', key: 'fans-waiting', level: 'urgent' } as const;
+  const grave = new Set<string | null>(
+    fans.filter((one) => one.tone === 'bad').map((one) => one.conversationId),
+  );
+  const page = stopped === null ? null : unanswered;
+  const runs = ({ creatorId }: { readonly creatorId: CreatorId }): boolean =>
+    stopped?.has(creatorId) !== true;
+  const queue = (page?.items ?? []).filter((one) => one.unanswered && runs(one));
+  const count =
+    (page?.perCreator ?? []).filter(runs).reduce((sum, one) => sum + one.unanswered, 0) -
+    queue.filter((one) => grave.has(one.conversationId)).length;
+  const oldest = queue
+    .flatMap((one) => {
+      const creatorName = creators.find((creator) => creator.id === one.creatorId)?.displayName;
+      return grave.has(one.conversationId) || one.waitingSince === null || creatorName === undefined
+        ? []
+        : [{ creatorName, since: Date.parse(one.waitingSince) }];
+    })
+    .toSorted((a, b) => a.since - b.since)[0];
+  if (count > 0 && oldest !== undefined) {
+    const waitingMinutes = Math.max(0, Math.floor((now.getTime() - oldest.since) / 60_000));
+    return { ...line, count, oldest: { creatorName: oldest.creatorName, waitingMinutes } };
+  }
+  const waiting = fans.filter((one) => one.tone !== 'bad');
+  const [longest] = waiting.toSorted((a, b) => b.waitingMinutes - a.waitingMinutes);
+  return longest === undefined ? null : { ...line, count: waiting.length, oldest: longest };
+}
 
 /** Every line, urgent first; inside a level, the order its source gave. */
 export function inboxLines(sources: InboxSources): InboxLine[] {
@@ -76,14 +124,8 @@ export function inboxLines(sources: InboxSources): InboxLine[] {
       level: 'urgent',
       todo,
     });
-  const waiting = sources.fans.filter((one) => one.tone !== 'bad');
-  const oldest = waiting.reduce<CreatorTodo | undefined>(
-    (longest, todo) =>
-      longest === undefined || todo.waitingMinutes > longest.waitingMinutes ? todo : longest,
-    undefined,
-  );
-  if (oldest !== undefined)
-    lines.push({ kind: 'fans', key: 'fans-waiting', level: 'urgent', count: waiting.length, oldest });
+  const fans = fansLine(sources);
+  if (fans !== null) lines.push(fans);
   if (sources.decisions.count > 0)
     lines.push({
       kind: 'decisions',

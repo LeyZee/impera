@@ -666,7 +666,7 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
   return (
-    <>
+    <div className="lyo-card">
       <p className="lyo-quiet">{callsLine(data.health)}</p>
       <Columns
         label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
@@ -693,6 +693,6 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
           };
         })}
       />
-    </>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   COMMENT_REPLY_MAX,
   PERSONA_SHEET,
   PLATFORM_SCRIPT_STEP_TEXT_MAX,
+  RELEASE_TEXT_MAX,
   type ChannelPostViolation,
   type StoredPersona,
 } from '@impera/contracts';
@@ -99,6 +100,14 @@ export function commentWriterPersona(stored: StoredVersion, now: Date): PublicWr
  */
 export function captionWriterPersona(stored: StoredVersion, now: Date): PublicWriterPersona {
   return publicWriterPersona(stored, now, { maxChars: CAPTION_MAX });
+}
+
+/**
+ * Who she is for the texts of a release (ADR 0205 § 7): the story is public, the post and the Mass DM go to all her
+ * subscribers, so her public panels only. The `releases` module's port, wired by the composition root.
+ */
+export function releaseWriterPersona(stored: StoredVersion, now: Date): PublicWriterPersona {
+  return publicWriterPersona(stored, now, { maxChars: RELEASE_TEXT_MAX });
 }
 
 /**

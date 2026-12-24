@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { contestRemark, markReviewSeen, REVIEW_KEY, useMyShiftReview } from './api';
 import './review.css';
 
-import { amountText, signedAmountText } from '@/reports/model';
+import { roundAmountText } from '@/payroll/model';
+import { signedAmountText } from '@/reports/model';
 import { Panel, PanelSection } from '@/shell/layout';
 
 /** What a level says on a card (ADR 0170 § 30): grey, amber, red. */
@@ -181,7 +182,7 @@ function Fault({
             </>
           ) : (
             <>
-              <b className="nv-num">≈ {amountText(card.missed.minor, card.missed.currency)}</b>
+              <b className="nv-num">≈ {roundAmountText(card.missed.minor, card.missed.currency)}</b>
               <span>
                 {card.missed.source === 'script_step'
                   ? 'L’étape suivante du script.'
@@ -220,7 +221,7 @@ function Fault({
 }
 
 const totalText = (totals: readonly { minor: number; currency: Currency }[]): string | null =>
-  totals.length === 0 ? null : totals.map((t) => amountText(t.minor, t.currency)).join(' + ');
+  totals.length === 0 ? null : totals.map((t) => roundAmountText(t.minor, t.currency)).join(' + ');
 
 /**
  * « Mon bilan » of one shift (ADR 0170 §§ 12, 26 to 31 and 54), in Aujourd'hui just after it and in Moi › Mon bilan. The verdict first, the
@@ -309,8 +310,10 @@ export function MyReviewCard({
       )}
       <PanelSection>
         <p className="rv-faint">
-          Tes conversations avec les fans sont relues pour t’aider. Rien d’autre : ni le temps d’inactivité,
-          ni les clics. Tu peux contester chaque point.
+          Tes conversations avec les fans sont relues pour t’aider. L’agence voit aussi tes chiffres de Reveal
+          : fans qui achètent, PPV, délai de première réponse, nombre de messages. Tu retrouves les trois
+          premiers dans Moi. Ni le temps d’inactivité, ni les clics ne sont suivis. Tu peux contester chaque
+          point.
         </p>
       </PanelSection>
     </Panel>
