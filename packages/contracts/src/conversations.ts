@@ -93,6 +93,11 @@ export const ConversationSummarySchema = z.object({
    * and reported); `null` when his age stops nobody. Null from an older server.
    */
   ageState: AgeStateSchema.nullable().default(null),
+  /**
+   * He only touched a ready-made phrase and nobody wrote to him since, an automatic message set aside: he waits for a
+   * person. False from an older server.
+   */
+  touched: z.boolean().default(false),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 
@@ -177,6 +182,8 @@ export const MessageViewSchema = z.object({
   isPaid: z.boolean(),
   draftId: DraftIdSchema.nullable(),
   platformCreatedAt: z.iso.datetime(),
+  /** A ready-made phrase he touched, not words of his own (ADR 0110). False from an older server. */
+  touched: z.boolean().default(false),
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 

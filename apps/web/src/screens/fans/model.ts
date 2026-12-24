@@ -1,5 +1,6 @@
 import type {
   AgencyPeriod,
+  CreatorId,
   FanListFilter,
   FanListItem,
   FanListSort,
@@ -142,12 +143,14 @@ export function whoLine(
  * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
  */
 export function waitOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'touched'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
+  // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
-    item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
+    item.touched ||
+    (item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code'));
   return { text: since(item.waitingSince, now), tone: forgotten ? 'bad' : 'warn' };
 }
 
@@ -229,7 +232,7 @@ export const ANSWER_GROUPS: readonly {
 ];
 
 export function answerGroupOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId' | 'touched'>,
   now: Date,
   /** The conversations where Lyah's answer waits for a yes. */
   ready: ReadonlySet<string> = new Set(),
@@ -238,4 +241,28 @@ export function answerGroupOf(
   if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
   if (waitOf(item, now).tone === 'bad') return 'nobody';
   return item.holder === 'human' ? 'human' : 'lyah';
+}
+
+/** What « À répondre » is narrowed to: one creator, and those who only touched a ready-made phrase. */
+export interface AnswerView {
+  readonly creatorId: CreatorId | null;
+  readonly touched: boolean;
+}
+
+/** The creators a title names one by one; past it, the figure alone. */
+const NAMED_MAX = 3;
+
+/** « 12 chez Lina, 10 chez Maya », the most first; « 12 » when the screen already says whose, or they are too many. */
+export function sharedOut(
+  items: readonly { readonly creatorId: string }[],
+  nameOf: (creatorId: string) => string,
+  said: boolean,
+): string {
+  const by = new Map<string, number>();
+  for (const { creatorId } of items) by.set(creatorId, (by.get(creatorId) ?? 0) + 1);
+  if (said || by.size > NAMED_MAX) return String(items.length);
+  return [...by]
+    .toSorted(([, a], [, b]) => b - a)
+    .map(([creatorId, count]) => `${String(count)} chez ${nameOf(creatorId)}`)
+    .join(', ');
 }

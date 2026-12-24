@@ -117,6 +117,11 @@ export const FanListItemSchema = z.strictObject({
     bought: z.number().int().nonnegative(),
   }),
   states: z.array(FanListStateSchema),
+  /**
+   * He waits, only touched a ready-made phrase, and nobody is on it, the agent included (« 12 fans attendent une
+   * réponse », Charles 24/12/2026): the platform's welcome stopped there.
+   */
+  touched: z.boolean(),
 });
 export type FanListItem = z.infer<typeof FanListItemSchema>;
 
@@ -137,6 +142,8 @@ export const FanListPageSchema = z.strictObject({
   counts: z.strictObject({
     unanswered: z.number().int().nonnegative(),
     noAi: z.number().int().nonnegative(),
+    /** Among `unanswered`, those who only touched a phrase and whom nobody answers. */
+    touched: z.number().int().nonnegative(),
   }),
 });
 export type FanListPage = z.infer<typeof FanListPageSchema>;
@@ -154,7 +161,7 @@ export const FAN_FOLD_FROM = 'àáâãäåāçćčèéêëēėęìíîïīįñń
 export const FAN_FOLD_TO = 'aaaaaaaccceeeeeeeiiiiiinnooooooouuuuuyyzzzssld';
 
 /** The most lines « À répondre » shows for one creator, each of its two lists: past it, her own tab holds the rest. */
-export const FAN_WAITING_PER_CREATOR_MAX = 50;
+export const FAN_WAITING_PER_CREATOR_MAX = 100;
 
 /** A line of « À répondre »: a fan of hers, with her id so that the screen names her and opens her tab. */
 export const FanWaitingItemSchema = FanListItemSchema.extend({ creatorId: CreatorIdSchema });
@@ -170,12 +177,15 @@ export const FanWaitingPageSchema = z.strictObject({
   counts: z.strictObject({
     unanswered: z.number().int().nonnegative(),
     noAi: z.number().int().nonnegative(),
+    /** Among `unanswered`, those who only touched a phrase and whom nobody answers. */
+    touched: z.number().int().nonnegative(),
   }),
   perCreator: z.array(
     z.strictObject({
       creatorId: CreatorIdSchema,
       unanswered: z.number().int().nonnegative(),
       noAi: z.number().int().nonnegative(),
+      touched: z.number().int().nonnegative(),
     }),
   ),
 });
