@@ -698,8 +698,9 @@ export function StrategyFold({
               />
             </Field>
             <Field
-              label="Poids du temps passé ensemble, avant son premier achat"
+              label="Poids du temps passé ensemble"
               id={`${id}-m-weightrelation`}
+              hint="Compte seulement avant son premier achat"
               path="strategies.script_launch.moment_weight_relation"
             >
               <NumberInput
