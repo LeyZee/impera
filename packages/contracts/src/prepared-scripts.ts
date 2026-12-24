@@ -164,6 +164,69 @@ export const CopyDifferenceSchema = z.discriminatedUnion('code', [
 ]);
 export type CopyDifference = z.infer<typeof CopyDifferenceSchema>;
 
+/**
+ * A creation of a script at the platform with the agency's key (ADR 0161 §§ 9-13), as the base keeps it: one live per
+ * script (`asked`, or `created`), the others its history. `retiring`: no new fan gets it, the platform still holds it
+ * for whoever is in the middle of it.
+ */
+export const PREPARED_CREATION_STATUSES = [
+  'asked',
+  'created',
+  'refused',
+  'blocked',
+  'stopped',
+  'retiring',
+  'removed',
+] as const;
+export const PreparedCreationStatusSchema = z.enum(PREPARED_CREATION_STATUSES);
+export type PreparedCreationStatus = z.infer<typeof PreparedCreationStatusSchema>;
+
+/** What holds a creation up: the answer lost, the platform silent, the key refused, or a doubt a person must settle. */
+export const PREPARED_CREATION_PROBLEMS = [
+  'unconfirmed',
+  'unreachable',
+  'missing_access',
+  'unauthorized',
+  /** Some of its scripts only, or others made at that moment: Impera guesses nothing, a person looks. */
+  'unclear',
+] as const;
+export const PreparedCreationProblemSchema = z.enum(PREPARED_CREATION_PROBLEMS);
+export type PreparedCreationProblem = z.infer<typeof PreparedCreationProblemSchema>;
+
+/** Where a script stands at the platform by the key; `null` on the script: nothing asked, or nothing left there. */
+export const PreparedScriptCreationSchema = z.discriminatedUnion('state', [
+  /** Asked, no sure answer yet: Impera goes on by itself, but for `unclear`. */
+  z.object({
+    state: z.literal('checking'),
+    problem: PreparedCreationProblemSchema,
+    since: z.iso.datetime(),
+  }),
+  /** The platform refused it whole: nothing exists. `step`, from 0, when it says which. */
+  z.object({
+    state: z.literal('refused'),
+    step: z.number().int().min(0).nullable(),
+    code: z.string(),
+  }),
+  /** The key may not create scripts, or opens nothing any more: nothing exists. */
+  z.object({ state: z.literal('blocked'), problem: z.enum(['missing_access', 'unauthorized']) }),
+  /** « Je l'ai recopié »: Impera stopped trying, the next import looks for the copy. */
+  z.object({ state: z.literal('stopped') }),
+  z.object({
+    state: z.literal('created'),
+    createdAt: z.iso.datetime(),
+    /** « Activer pour Lyah »; `null` until a person does. */
+    activatedAt: z.iso.datetime().nullable(),
+    /** The script says something else than what was created: not offered until it is replaced. */
+    changed: z.boolean(),
+    /** The steps that differ, from 0. */
+    changedSteps: z.array(z.number().int().min(0)),
+    /** The last import no longer found it whole at the platform. */
+    missing: z.boolean(),
+  }),
+  z.object({ state: z.literal('retiring'), since: z.iso.datetime() }),
+]);
+export type PreparedScriptCreation = z.infer<typeof PreparedScriptCreationSchema>;
+
 /** `GET /v1/creators/:creatorId/prepared-scripts[/:scriptId]`: owner and active managers of her list. */
 export const PreparedScriptViewSchema = z.object({
   id: PreparedScriptIdSchema,
@@ -186,6 +249,8 @@ export const PreparedScriptViewSchema = z.object({
    * are the verdict of an import made since it was ready, or still to come; `null` otherwise, or never imported.
    */
   lastImportAt: z.iso.datetime().nullable(),
+  /** Where it stands at the platform by the agency's key (ADR 0161 § 13). */
+  creation: PreparedScriptCreationSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -256,6 +321,10 @@ export const PREPARED_SCRIPT_ERROR_CODES = [
   'prepared_script_gaps_unprocessable',
   /** The account is not one of hers. */
   'prepared_script_account_invalid',
+  /** « Créer dans Reveal »: her account is tied to no model of the agency's key. */
+  'prepared_script_not_linked_unprocessable',
+  /** « Créer dans Reveal »: not ready, already there or on its way, or still being taken away. */
+  'prepared_script_creation_conflict',
   /** « Écrire les textes »: the branch has no media, or one without a description a human validated. */
   'branch_texts_media_unprocessable',
   /** « Écrire les textes »: no active persona to write in her voice. */

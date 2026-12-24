@@ -107,6 +107,11 @@ export interface PlatformScriptView {
    * with him, whatever its language (ADR 0168 § 8). Absent: its own ref.
    */
   readonly family?: string;
+  /**
+   * No new fan gets it (ADR 0161 § 13): not activated yet, changed since it was created at the platform, or on its way
+   * out. Still in her catalogue, so that a fan in the middle of it goes to its end. Absent: it may open.
+   */
+  readonly closedToNewFans?: boolean;
 }
 
 /** A script's language: French when it says none (ADR 0168 § 8). */
@@ -132,9 +137,10 @@ export function playableFamiliesIn(
   return new Set(catalogue.filter((script) => speaks(script) && isPlayable(script)).map(familyOf)).size;
 }
 
-/** Validated, clear of her limits, and with no fault: a script that may ever be offered. */
+/** Open to new fans, validated, clear of her limits, and with no fault: a script that may ever be offered. */
 export function isPlayable(script: PlatformScriptView): boolean {
   return (
+    script.closedToNewFans !== true &&
     script.mediaValidated &&
     script.descriptionValidated &&
     !script.touchesLimits &&
@@ -200,6 +206,11 @@ export interface ScriptHistoryView {
      * not read, a step's branch is then unknown.
      */
     readonly sentStepRefs?: readonly string[];
+    /**
+     * Its family (`PlatformScriptView.family`), for a script her catalogue no longer holds: a version replaced at the
+     * platform (ADR 0161 § 13) rules out the ones after it. Absent: the catalogue's, or its own ref.
+     */
+    readonly family?: string;
   }[];
 }
 
@@ -527,7 +538,10 @@ export function permittedScripts(
   if (options.language === null) return [];
   const played = playedScriptRefs(options.history);
   const familyByRef = new Map(catalogue.map((script) => [script.scriptRef, familyOf(script)]));
-  const playedFamilies = new Set([...played].map((ref) => familyByRef.get(ref) ?? ref));
+  const familyPlayed = new Map(options.history.scripts.map((entry) => [entry.scriptRef, entry.family]));
+  const playedFamilies = new Set(
+    [...played].map((ref) => familyByRef.get(ref) ?? familyPlayed.get(ref) ?? ref),
+  );
   const received = receivedMediaRefs(catalogue, options.history);
   const language = options.language ?? 'french';
   return catalogue.filter(

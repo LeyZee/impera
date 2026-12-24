@@ -19,6 +19,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { writeBranchTexts, type BranchTextsDeps } from '../../application/branch-texts';
+import { askCreation, moveCreation, undoChange, type CreationDeps } from '../../application/creations';
 import {
   changePreparedState,
   createPreparedScript,
@@ -28,7 +29,6 @@ import {
   type ChangePreparedOutcome,
   type PreparedScriptView,
 } from '../../application/prepared-scripts';
-import type { LightRiseFromOf, LimitsOf, PreparedScriptStore } from '../../domain/ports';
 
 import type { RequireRole } from './routes';
 
@@ -69,6 +69,21 @@ function refusalOf(outcome: Exclude<ChangePreparedOutcome, 'updated'>): DomainEr
   }
 }
 
+/** What « Créer dans Reveal » and its gestures refuse, besides what a change of the script refuses. */
+function creationRefusalOf(outcome: Exclude<Awaited<ReturnType<typeof askCreation>>, 'done'>): DomainError {
+  if (outcome === 'conflict')
+    return refusal(
+      'prepared_script_creation_conflict',
+      'Ce script a changé d’état dans Reveal entre-temps : regarde où il en est',
+    );
+  if (outcome === 'not_linked')
+    return refusal(
+      'prepared_script_not_linked_unprocessable',
+      'Son compte n’est relié à aucune modèle de ta clé Reveal : relie-le dans Réglages',
+    );
+  return refusalOf(outcome);
+}
+
 function userIdOf(user: { readonly id: string } | null): string {
   if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
   return user.id;
@@ -89,6 +104,7 @@ function dtoOf(view: PreparedScriptView): PreparedScriptDto {
     copyDifferences: view.copyDifferences === null ? null : [...view.copyDifferences],
     matchedAt: view.matchedAt?.toISOString() ?? null,
     lastImportAt: view.lastImportAt?.toISOString() ?? null,
+    creation: view.creation,
     createdAt: view.createdAt.toISOString(),
     updatedAt: view.updatedAt.toISOString(),
   };
@@ -97,16 +113,14 @@ function dtoOf(view: PreparedScriptView): PreparedScriptDto {
 /**
  * `/v1/creators/:creatorId/prepared-scripts` (ADR 0112 §§ 20-22): her scripts in preparation, read and written by the
  * owner and the active managers of her list. Anyone else gets the same 404 for a creator or a script that exists and
- * one that does not. Impera writes nothing at Reveal from here.
+ * one that does not. Only `…/creation` writes at Reveal: scripts, never a message (ADR 0161 § 13).
  */
 export function createPreparedScriptRoutes(
-  store: PreparedScriptStore,
-  limitsOf: LimitsOf,
+  deps: CreationDeps,
   requireRole: RequireRole,
-  lightRiseFromOf: LightRiseFromOf,
   texts: Omit<BranchTextsDeps, 'store'>,
 ): FastifyPluginAsyncZod {
-  const deps = { store, limitsOf, lightRiseFromOf };
+  const { store } = deps;
   const one = async (userId: string, creatorId: CreatorId, id: PreparedScriptId) => {
     const view = await preparedScript(deps, userId, creatorId, id);
     if (view === null) throw notFound();
@@ -213,6 +227,44 @@ export function createPreparedScriptRoutes(
             to,
           );
           if (outcome !== 'updated') throw refusalOf(outcome);
+          return one(userId, creatorId, scriptId);
+        },
+      );
+    // « Créer dans Reveal », « Remplacer » and « Annuler ma modification », on the revision the person saw.
+    for (const [path, run] of [
+      ['creation', askCreation],
+      ['creation/undo', undoChange],
+    ] as const)
+      app.post(
+        `/creators/:creatorId/prepared-scripts/:scriptId/${path}`,
+        {
+          preValidation: requireRole('owner', 'operator'),
+          schema: {
+            params: ScriptParamsSchema,
+            body: PreparedScriptStateBodySchema,
+            response: { 200: PreparedScriptViewSchema },
+          },
+        },
+        async (request) => {
+          const userId = userIdOf(request.user);
+          const { creatorId, scriptId } = request.params;
+          const outcome = await run(deps, userId, creatorId, scriptId, request.body.basedOnRevision);
+          if (outcome !== 'done') throw creationRefusalOf(outcome);
+          return one(userId, creatorId, scriptId);
+        },
+      );
+    for (const to of ['activate', 'retire', 'stop', 'retry'] as const)
+      app.post(
+        `/creators/:creatorId/prepared-scripts/:scriptId/creation/${to}`,
+        {
+          preValidation: requireRole('owner', 'operator'),
+          schema: { params: ScriptParamsSchema, response: { 200: PreparedScriptViewSchema } },
+        },
+        async (request) => {
+          const userId = userIdOf(request.user);
+          const { creatorId, scriptId } = request.params;
+          const outcome = await moveCreation(deps, userId, creatorId, scriptId, to);
+          if (outcome !== 'done') throw creationRefusalOf(outcome);
           return one(userId, creatorId, scriptId);
         },
       );

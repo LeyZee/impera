@@ -1,5 +1,6 @@
 import {
   PlatformAccountIdSchema,
+  PlatformSchema,
   type CreatorId,
   type ConnectionService,
   type ConnectionSignal,
@@ -44,6 +45,7 @@ import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { LinkServiceReader } from './domain/link-service';
+import type { PlatformScriptsWriter } from './domain/platform-scripts-writer';
 import type {
   Clock,
   ConnectorRegistry,
@@ -90,6 +92,7 @@ import { createRevealSalesFeed, isPlausibleRevealKey } from './infra/reveal-crm/
 import type { SalesFeedFetch } from './infra/reveal-crm/client';
 import { readRevealDelivery } from './infra/reveal-crm/delivery';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 
 export type { AvatarPorts } from './domain/avatar';
@@ -101,10 +104,9 @@ export type { ConnectorRegistry } from './domain/ports';
 export type { SalesFeedRegistry } from './domain/sales-feed';
 export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
 export type { SalesFeedFetch } from './infra/reveal-crm/client';
-/** @public Creating our scripts at Reveal with the agency key (ADR 0161 § 9); nothing calls it yet, its screen will. */
-export { createRevealScripts } from './infra/reveal-crm/scripts';
-/** @public With it: the search after a lost answer, and the number a created script bears. */
-export { findCreatedScripts, ourScriptRef } from './domain/platform-scripts-writer';
+/** Creating our scripts at a platform with the agency key (ADR 0161 § 9), and the search after a lost answer. */
+export { findCreatedScripts, type PlatformScriptsWriter } from './domain/platform-scripts-writer';
+export type { SalesFeedFailure } from './domain/sales-feed';
 /** @public A creator's own sales, read from her view inside `withCreatorAccount` (CRM-04 lot d): her Ventes screen's. */
 export { creatorSalesReads } from './infra/db/creator-sales-reads';
 /** @public What pay reads of the sales feed, in its transaction (ADR 0050 §§ 5, 7, 8; CRM-03): Équipe's recalculation. */
@@ -195,6 +197,7 @@ export async function checkSalesFeedKeys(
 export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesFeedFactory {
   return {
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -218,6 +221,11 @@ export async function readRevealExportShape(
   return looks;
 }
 
+type AccountScriptsWriter =
+  | { readonly kind: 'ready'; readonly writer: PlatformScriptsWriter; readonly platformModelId: string }
+  | { readonly kind: 'no_key' }
+  | { readonly kind: 'not_linked' };
+
 /** Public entry point of the `connectors` module (ADR 0002). Other modules import this file only. */
 export interface ConnectorsModule {
   readonly name: 'connectors';
@@ -229,6 +237,11 @@ export interface ConnectorsModule {
    */
   readonly writes: ConnectorWrites;
   readonly sessions: ConnectorSessions;
+  /**
+   * Our scripts at the platform of one account, with the agency's key (ADR 0161 § 9): the writer and the model her
+   * account is there. `no_key`: none saved, or none that opens; `not_linked`: the key knows no model for this account.
+   */
+  scriptsWriterOf(platformAccountId: string): Promise<AccountScriptsWriter>;
   /** Mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** Handlers of the module's jobs; the composition root registers them with Graphile Worker. */
@@ -455,8 +468,10 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };
   const teamStore = createDrizzleTeamImportStore(deps.db);
+  const salesFeedKeys =
+    deps.credentialKeys === null ? null : createSalesFeedKeyStore(deps.adminDb, deps.credentialKeys);
   const salesFeeds = createSalesFeeds({
-    keys: deps.credentialKeys === null ? null : createSalesFeedKeyStore(deps.adminDb, deps.credentialKeys),
+    keys: salesFeedKeys,
     ledger,
     team: teamStore,
     registry: deps.salesFeeds,
@@ -506,6 +521,20 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     outboundSender: sender,
     writes: sender,
     sessions,
+    scriptsWriterOf: async (platformAccountId) => {
+      for (const platform of PlatformSchema.options) {
+        const scripts = deps.salesFeeds[platform]?.scripts;
+        if (scripts === undefined) continue;
+        const links = await ledger.modelLinks(platform);
+        const link = [...links].find(([, to]) => to.platformAccountId === platformAccountId);
+        if (link === undefined) continue;
+        const key = (await salesFeedKeys?.find(platform))?.key ?? null;
+        return key === null
+          ? { kind: 'no_key' }
+          : { kind: 'ready', writer: scripts(key), platformModelId: link[0] };
+      }
+      return { kind: 'not_linked' };
+    },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {
       dispatch: createDispatchJob({

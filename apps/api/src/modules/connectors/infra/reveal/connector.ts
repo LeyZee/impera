@@ -20,6 +20,7 @@ import type {
   VaultMedia,
   VerifyResult,
 } from '@impera/contracts';
+import { isOurScriptRef } from '@impera/contracts';
 import type { z } from 'zod';
 
 import {
@@ -33,7 +34,6 @@ import {
   type UnreadableConversation,
   type VaultPreview,
 } from '../../domain/platform-connector';
-import { isOurScriptRef } from '../../domain/platform-scripts-writer';
 import type { ConnectorRegistry, ConnectorSend, SendJournal } from '../../domain/ports';
 import { SESSION_WARNING_BEFORE_MS } from '../../domain/session-life';
 import {
