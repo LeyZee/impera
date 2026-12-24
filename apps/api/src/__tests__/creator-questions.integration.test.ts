@@ -258,6 +258,8 @@ describe('what her team asks her (ADR 0207)', () => {
     });
     tattoo = first.id;
     expect(TeamQuestionSchema.parse((await call('POST', base(), 'first', body)).json())).toEqual(first);
+    // A minute later: who asked first is read by the hour.
+    now = new Date(now.getTime() + MINUTE);
     expect(await asked('second', 'T’as un tatouage ?', fanB)).toMatchObject({ id: tattoo, mine: false });
     expect((await team('second')).questions).toHaveLength(1);
     // Another fan's conversation is not a door on another creator.
