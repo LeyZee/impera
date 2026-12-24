@@ -54,5 +54,5 @@ Décision de Charles du 24/12/2026 (carte « Oui, les cinq », psychologie du fa
 2. Le prix ou le doute sur le contenu, ou rien de dit : l'ordre du § 3 ne change pas.
 3. Le moment : pas d'insistance ni de bouderie ; une seule réponse qui garde la scène ouverte pour plus tard (`keep_open`), puis elle le laisse revenir.
 4. La gêne : pas d'insistance ni de bouderie ; une seule réponse qui normalise avec douceur (`reassure`), puis elle le laisse revenir.
-5. Un paiement qui ne passe pas n'est pas un refus : ni insistance ni bouderie, l'aide au paiement (§ 4) s'en charge.
+5. Un paiement qui ne passe pas n'est pas un refus la première fois : ni insistance ni bouderie, l'aide au paiement (§ 4) s'en charge. S'il ressort l'excuse ou reste vague, même un autre jour, le cerveau ne lit plus de raison et l'ordre habituel reprend : l'excuse répétée compte comme un refus.
 6. Les leviers de drague qui retiennent quelque chose (indice, phrase qui fait attendre, compliment rendu, pique) portent le mystère sur ce qu'il va voir ou apprendre, jamais sur le fait qu'il lui plaise.
