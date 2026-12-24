@@ -102,7 +102,7 @@ export function NewScriptDialog({
       </div>
       <div className="se-dialog__foot">
         <span className="se-note">
-          Créé en brouillon : rien ne part tant qu’il n’est pas recopié dans Reveal.
+          Créé en brouillon : rien n’est dans Reveal tant que tu ne l’y mets pas.
         </span>
         <button
           type="button"
