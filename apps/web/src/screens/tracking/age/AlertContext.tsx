@@ -85,6 +85,12 @@ export function AlertContext({
           );
         })}
       </ol>
+      {/* The whole conversation follows: without this line the excerpt reads as its first messages, said twice. */}
+      <p className="ag-cap">
+        <i />
+        Toute la conversation
+        <i />
+      </p>
     </section>
   );
 }
