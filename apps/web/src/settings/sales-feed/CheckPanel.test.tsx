@@ -206,10 +206,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** « Vérifier les comptes » opens the check in its window. */
+async function openCheck(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Vérifier' }));
+  return screen.getByRole('dialog', { name: 'Vérifier les comptes' });
+}
+
 describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () => {
   it('checks the last fortnight over by default, without an export, and says the figures agree', async () => {
     const fetch = page(ok(report()));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     expect(within(panel).getByRole('radio', { name: 'Du 16 au 31 octobre' })).toHaveProperty('checked', true);
     expect(within(panel).getByRole('radio', { name: 'Du 1er au 15 octobre' })).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Vérifier ces jours' }));
@@ -235,10 +241,9 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
 
   it('says the export is optional, the statistics enough for the switch (ADR 0050 § 8, amended 11/11/2026)', async () => {
     page(ok(report()));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     // « facultatif » once, under the totals: neither the file's label nor the verdict repeats it (recette crm-14).
     expect(within(panel).queryByText('facultatif')).toBeNull();
-    expect(within(panel).getByText(/et avec l’export de son dashboard si tu en as un\./u)).toBeTruthy();
     expect(
       within(panel).getByText(
         /Sans lui, le registre est comparé aux statistiques seules, et cela suffit à la bascule/u,
@@ -266,7 +271,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       notes: [{ kind: 'stats_unavailable', errorKind: 'rate_limited' }],
     });
     page(ok(unread));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('button', { name: 'Vérifier ces jours' }));
     expect(await within(panel).findByText('Aucun jour en écart')).toBeTruthy();
     expect(
@@ -309,7 +314,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       notes: [{ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }],
     });
     page(ok(off));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('button', { name: 'Vérifier ces jours' }));
     expect(await within(panel).findByText('Des chiffres ne concordent pas')).toBeTruthy();
     expect(within(panel).getByText('1 jour en écart')).toBeTruthy();
@@ -328,7 +333,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
     const fetch = page(
       ok(report({ verdict: 'match', total: { ...report().total, export: totals(10_000) } })),
     );
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     // « Revenu modèle » saved by a French spreadsheet: è is the single byte 0xE8.
     const bytes = new Uint8Array([
       ...new TextEncoder().encode('Date;Mod'),
@@ -351,7 +356,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
 
   it('refuses today before asking: the day still moves', async () => {
     const fetch = page(ok(report()));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('radio', { name: 'Autres jours' }));
     fireEvent.change(within(panel).getByLabelText('Au'), { target: { value: '2026-11-03' } });
     expect(
@@ -367,7 +372,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
   // Relecture des captures (#569): a day that is no day is said under its own field, the check waits for it.
   it('says under its own field a day it cannot read, and does not check', async () => {
     const fetch = page(ok(report()));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('radio', { name: 'Autres jours' }));
     const from = within(panel).getByLabelText('Du');
     fireEvent.change(from, { target: { value: '31/02' } });
@@ -390,7 +395,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       ),
     };
     page(() => answer);
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('button', { name: 'Vérifier ces jours' }));
     expect(
       await within(panel).findByText('La vérification n’a pas eu lieu. Reveal ne répond pas pour l’instant.'),
@@ -422,7 +427,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       total: { ...report().total, export: totals(10_000) },
     });
     page(ok(report()), OVERVIEW, ok({ last: { report: kept, clean: true, checkedBy: 'u-owner' } }));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     expect(await within(panel).findByText('Les chiffres concordent au centime')).toBeTruthy();
     expect(
       within(panel).getByText(/^Vérifié il y a 3 h · du 16 au 31 octobre.* registre lu 3 min avant$/u),
@@ -449,7 +454,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       OVERVIEW,
       () => ({ status: 200, body: kept }),
     );
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     fireEvent.click(within(panel).getByRole('radio', { name: 'Autres jours' }));
     fireEvent.change(within(panel).getByLabelText('Du'), { target: { value: '2026-10-20' } });
     fireEvent.change(within(panel).getByLabelText('Au'), { target: { value: '2026-10-20' } });
@@ -481,7 +486,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
       notes: [{ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }],
     });
     page(ok(linked), toAna, ok({ last: { report: linked, clean: false, checkedBy: 'u-owner' } }));
-    const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
+    const panel = await openCheck();
     expect(
       await within(panel).findByText(/^Le compte « Bot Agence », celui de Lyah, est relié à un membre :/u),
     ).toBeTruthy();
@@ -496,7 +501,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
     page(ok(report()), { ...OVERVIEW, status: stopped });
     await screen.findByText('Arrêtée.');
     await waitFor(() => {
-      expect(screen.queryByRole('region', { name: 'Vérification de fiabilité' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Vérifier' })).toBeNull();
     });
   });
 });

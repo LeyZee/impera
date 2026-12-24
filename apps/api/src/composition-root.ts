@@ -60,6 +60,7 @@ import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './mod
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
+import type { FanSourcesModule } from './modules/fan-sources';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -111,6 +112,8 @@ import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireFanArrival } from './wiring/fan-arrival';
+import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -164,6 +167,7 @@ interface Modules {
   /** The owner's weekly review (ADR 0194): his settings and priorities. */
   readonly weeklyReview: WeeklyReviewModule;
   readonly morningBrief: MorningBriefModule;
+  readonly fanSources: FanSourcesModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -407,12 +411,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
 
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
+  const fanArrival = wireFanArrival(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
+    // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
+    welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
     onVaultSyncAsked: (input) => scripts.module.askImport(input),
     // The description of the vault's media still without a file, queued behind each sync that went through (ADR 0113).
@@ -575,6 +582,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
     textsVoice: options.scriptTextsVoice ?? llm.gateway,
+    creationOpen: config.REVEAL_SCRIPT_CREATION === 'on',
   });
   const contractors = wireContractors(shared, {
     scheduling: scheduling.module,
@@ -689,6 +697,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
+  const fanSources = wireFanSources(shared);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
@@ -754,6 +763,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     supervision: supervision.module,
     weeklyReview: weeklyReview.module,
     morningBrief: morningBrief.module,
+    fanSources: fanSources.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -1004,6 +1014,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...trends.routes,
       ...redirectLinks.routes,
       ...creatorLimits.routes,
+      ...fanArrival.routes,
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,
@@ -1012,6 +1023,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...creatorWeek.routes,
       weeklyReview.module.routes,
       ...morningBrief.routes,
+      ...fanSources.routes,
       creatorDecisions.routes,
       releases.routes,
       ...contentDrops.routes,

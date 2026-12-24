@@ -141,9 +141,16 @@ describe('notWiredLine', () => {
     expect(
       notWiredLine([
         { network: 'reveal', wired: false },
+        { network: 'x', wired: false },
         { network: 'telegram', wired: true },
       ]),
-    ).toBe('Reveal arrive ici dès que sa publication est branchée.');
-    expect(notWiredLine([{ network: 'telegram', wired: true }])).toBeNull();
+    ).toBe('X arrive ici dès que sa publication est branchée.');
+    // Reveal comes by hand, as a release above.
+    expect(
+      notWiredLine([
+        { network: 'reveal', wired: false },
+        { network: 'telegram', wired: true },
+      ]),
+    ).toBeNull();
   });
 });

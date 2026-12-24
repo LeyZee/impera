@@ -61,6 +61,8 @@ const MODULE_DEPENDENCIES = {
   'creator-week': ['scheduling', 'creator-tasks'],
   // Charles, 21/11: her absences and what she no longer does, told by her; reads her day with the scheduling helpers.
   'creator-limits': ['scheduling'],
+  // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
+  'fan-arrival': ['scheduling'],
   'creator-messages': [],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
@@ -84,6 +86,8 @@ const MODULE_DEPENDENCIES = {
   'weekly-review': [],
   // ADR 0202: « Ton point du matin »; the figures it reads are plugged by the composition root.
   'morning-brief': [],
+  // ADR 0206: « D'où viennent les fans »; her tracking links and days are plugged by the composition root.
+  'fan-sources': [],
   // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
   inbox: [],
   // ADR 0201: what the owner opens, counted by screen and day; a leaf.

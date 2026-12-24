@@ -1,7 +1,10 @@
 import type { PreparedScriptView } from '@impera/contracts';
 import type { JSX } from 'react';
 
+import { revealState } from './creation';
 import { gapText, momentLabel, priceLabel, scriptPaths, stateLabel } from './model';
+
+import { useNow } from '@/scheduling/useNow';
 
 /** The prices of the default path, step by step, drawn as a stair: an offered step lies flat. */
 function Stairs({ prices }: { prices: readonly number[] }): JSX.Element {
@@ -27,12 +30,17 @@ export function PreparedList({
   scripts: readonly PreparedScriptView[];
   onOpen: (view: PreparedScriptView) => void;
 }): JSX.Element {
+  const now = useNow();
   return (
     <ul className="se-list" aria-label="Ses scripts en préparation">
       {[...scripts]
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map((view) => {
-          const state = stateLabel(view);
+          const reveal = view.gaps.length === 0 || view.state !== 'editing' ? revealState(view, now) : null;
+          const state =
+            reveal === null
+              ? stateLabel(view)
+              : { text: reveal.text, tone: reveal.playing ? 'on' : reveal.todo ? 'warn' : 'plain' };
           const steps = view.content.steps.length;
           const branches = view.content.steps.reduce((most, step) => Math.max(most, step.branches.length), 1);
           const first = scriptPaths(view.content).shown[0];
@@ -45,10 +53,10 @@ export function PreparedList({
           const why =
             view.state === 'matched'
               ? 'Rattaché au script importé'
-              : view.state === 'ready_to_copy'
-                ? 'Prêt : l’équipe le recopie, l’import suivant le reconnaîtra'
+              : reveal !== null
+                ? reveal.why
                 : gap === undefined
-                  ? 'Rien ne manque : il peut passer « Prêt à copier »'
+                  ? 'Rien ne manque : il peut passer « Prêt pour Reveal »'
                   : gapText(view.content, gap);
           return (
             <li key={view.id}>
