@@ -30,7 +30,7 @@ Tout est inventé et évidemment faux (pseudos `fan_test_01`, textes « Message 
 | Envoi de script | le message porte `scriptId` ; l'indicateur « déjà envoyé » se calcule par conversation à partir des messages |
 | Transaction | `ref`, `fanRef`, type (PPV, tip, abonnement), `amountCents`, `messageRef`, `createdAt` |
 
-Fixtures de départ (`fixtures.ts`, `default`, `empty` et `quiet`, deux fans et leurs conversations sans message et un vocal de plus dans le coffre, `media_voice_01`, pour le test de contrat et les écritures) : 1 créatrice, 12 fans dont 3 payeurs et 1 sans aucun message, 1 conversation de 320 messages (pagination), 15 médias en 3 dossiers du coffre, 4 séquences de 3 étapes aux prix 5, 15 et 30 €, dont 1 envoyée en entière à un fan (2 étapes achetées) et 1 envoyée jusqu'à l'étape 2 à un autre.
+Fixtures de départ (`fixtures.ts`, `default`, `empty`, `staircase` (le monde `quiet` avec deux scripts en escalier à étapes offertes, jamais envoyés) et `quiet`, deux fans et leurs conversations sans message et un vocal de plus dans le coffre, `media_voice_01`, pour le test de contrat et les écritures) : 1 créatrice, 12 fans dont 3 payeurs et 1 sans aucun message, 1 conversation de 320 messages (pagination), 15 médias en 3 dossiers du coffre, 4 séquences de 3 étapes aux prix 5, 15 et 30 €, dont 1 envoyée en entière à un fan (2 étapes achetées) et 1 envoyée jusqu'à l'étape 2 à un autre.
 
 ## Comportements
 
@@ -69,7 +69,7 @@ API de contrôle, absente du vrai Reveal, préfixée `/__` :
 | `server_error` (n fois, code) | 500, 502, 503 |
 | `latency` (ms, plage) | Délai sur chaque réponse |
 | `conversation_gone` | La conversation disparaît (fan désabonné, bloqué ou supprimé) |
-| `script_changed` | Un script change d'étapes ou de prix entre deux lectures ; avec `discount`, un « Tarif réduit » est posé (ou retiré par `null`) sur l'étape |
+| `script_changed` | Un script change d'étapes ou de prix entre deux lectures ; avec `discount`, un « Tarif réduit » est posé (ou retiré par `null`) sur l'étape ; avec `mediaIds`, l'étape vend désormais ces médias, aucun si la liste est vide |
 | `sequence_removed` | Une séquence disparaît de `scriptSequences.list` ; ses étapes restent, comme des étapes hors séquence (import des scripts natifs, ADR 0099 § 1 temps 2) |
 | `sequence_branched` | Une étape existante entre dans une séquence au rang (`stepIndex`) d'une autre : une étape à branches, entre lesquelles une personne choisit. Forme provisoire tant qu'aucun enregistrement réel ne la montre ; un tel script n'est jamais proposable avant l'ADR 0112 (SC-04 lot c8) |
 | `shape_changed` | Un champ renommé ou ajouté dans une réponse : un champ ajouté est laissé de côté et signalé une fois par emplacement ; un champ utilisé absent ou changé lève une erreur typée, jamais la donnée avalée (schémas Zod stricts, lus avec tolérance, L09-07) |

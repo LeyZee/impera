@@ -194,6 +194,8 @@ export const PlatformTrackingLinkSchema = z.object({
   newSubscribers: count,
   paidSubscribers: count,
   revenueInclVat: count,
+  /** Without VAT nor the platform's commission: the agency's share plus the creator's; `null` when not given. */
+  revenueNet: count.nullable(),
 });
 export type PlatformTrackingLink = z.infer<typeof PlatformTrackingLinkSchema>;
 
@@ -205,6 +207,8 @@ export const PlatformTrackingLinkDaySchema = z.object({
   clicks: count,
   newSubscribers: count,
   revenueInclVat: count,
+  /** As the link's own `revenueNet`. */
+  revenueNet: count.nullable(),
 });
 export type PlatformTrackingLinkDay = z.infer<typeof PlatformTrackingLinkDaySchema>;
 
