@@ -10,6 +10,7 @@ export * from './creator-messages';
 export * from './creator-tasks';
 export * from './creator-decisions';
 export * from './creator-week';
+export * from './fan-arrival';
 export * from './credentials';
 export * from './engagement';
 export * from './events';

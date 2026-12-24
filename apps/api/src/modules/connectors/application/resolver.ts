@@ -1,4 +1,4 @@
-import { PlatformSchema, type Platform } from '@impera/contracts';
+import { PlatformSchema, type CreatorId, type Platform } from '@impera/contracts';
 
 import { SessionVaultMissing } from '../domain/errors';
 import type { PlatformConnector } from '../domain/platform-connector';
@@ -24,6 +24,8 @@ export function createConnectorResolver(deps: {
   readonly registry: ConnectorRegistry;
   /** The account's `connector_sends`, handed to its adapter (spec § 5). */
   readonly sends: (account: ConnectorAccount) => SendJournal;
+  /** Her welcome's texts told to Impera; absent, only the platform's own first message is known. */
+  readonly welcomeTexts?: (creatorId: CreatorId) => Promise<readonly string[]>;
 }): ConnectorResolver {
   const cache = new Map<string, { readonly stamp: string; readonly connector: PlatformConnector }>();
   return {
@@ -40,7 +42,10 @@ export function createConnectorResolver(deps: {
         if (deps.vault === null) throw new SessionVaultMissing();
         session = deps.vault.open(account.id, sealed);
       }
-      const connector = factory(account, session, { sends: deps.sends(account) });
+      const connector = factory(account, session, {
+        sends: deps.sends(account),
+        welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
+      });
       cache.set(account.id, { stamp, connector });
       return connector;
     },

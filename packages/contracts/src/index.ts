@@ -34,6 +34,7 @@ export * from './creator-decisions';
 export * from './engagement';
 export * from './instagram-captions';
 export * from './creator-week';
+export * from './fan-arrival';
 export * from './creators';
 export * from './agency-insights';
 export * from './agency-steering';
