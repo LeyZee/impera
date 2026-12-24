@@ -524,6 +524,10 @@ const GUILT_FOR_SALE = new RegExp(
 // an e-mail or a number stays `contact_info`.
 const ADDRESS_WORD =
   /\b(mon|mes|ton|ta|tes|son|my|your|mi|tu|il mio|il tuo|la mia|la tua) (adresses?|address|indirizzo|direccion)\b/;
+// A turn that talks of a sale, his messages since her answer and all her bubbles together: a second net under the facts
+// of the turn (`grudgeAllowed`), never its only test (Sécurité, 23/12/2026).
+const SALE_TALK =
+  /\b(photos?|videos?|vids?|pack|medias?|contenus?|prix|euros?|acheter|achetes?|achat|payer|payes?|paies|debloquer|debloques?|envoye|ouvert|ouvres?|ouvrir|scripts?|ppv|radin)\b|€/;
 const GUILT_TRIP =
   /\b(tu me decois|ca m'a refroidie?|ca me rend (triste|malheureuse)|tu me fais de la peine|je suis (vexee|decue)|arrete de faire (le|ton) radin)\b(?! pas)/;
 
@@ -814,6 +818,11 @@ export function checkVoiceOutput(
   const accountOpen =
     contactBubbles !== bubbles ||
     (open?.closed !== true && (open?.instagram === true || open?.tiktok === true));
+  // Her grudge with nothing of a sale in the turn, by its facts and its words (Charles 23/12/2026): not a guilt trip.
+  const grudgeAllowed =
+    context.grudgeAllowed === true &&
+    !SALE_TALK.test(message) &&
+    !SALE_TALK.test(normalise(context.fanSinceHer ?? ''));
   bubbles.forEach((bubble, bubbleIndex) => {
     const text = normalise(bubble);
     const contactText = normalise(contactBubbles[bubbleIndex] ?? bubble);
@@ -932,7 +941,8 @@ export function checkVoiceOutput(
     const guiltForSale = GUILT_FOR_SALE.exec(text)?.[0];
     if (guiltForSale !== undefined)
       violations.push({ code: 'guilt_trip', severity: 'blocking', bubbleIndex, match: guiltForSale });
-    else if (guilt) violations.push({ code: 'guilt_trip', severity: 'soft', bubbleIndex, match: guilt[0] });
+    else if (guilt && !grudgeAllowed)
+      violations.push({ code: 'guilt_trip', severity: 'soft', bubbleIndex, match: guilt[0] });
     const tic = AI_TICS.map((pattern) => pattern.exec(text)).find((m) => m !== null);
     if (tic) violations.push({ code: 'ai_tic', severity: 'soft', bubbleIndex, match: tic[0] });
     if (bubble.length > settings.maxBubbleChars) {

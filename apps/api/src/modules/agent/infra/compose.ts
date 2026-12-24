@@ -7,6 +7,7 @@ import { desireMoved } from '../domain/desire';
 import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
 import { salesHeld } from '../domain/frozen-sales';
+import { grudgeAllowedOn } from '../domain/grudge';
 import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
@@ -108,6 +109,19 @@ export async function composeTurn(
       bankSumSentences: bankSumSentencesOf(decided.objectionReply.text),
     }),
   };
+  // Nothing of a sale on this turn, by its facts: her grudge is hers, not a guilt trip (Charles 23/12/2026, Sécurité).
+  const grudgeAllowed = grudgeAllowedOn({
+    stepGoes: scriptStep !== undefined,
+    stepWaits: waitingStep !== undefined,
+    offerRefused: decided.offerRefused !== undefined,
+    objection: decided.objectionReply !== undefined,
+    saleTrouble: saleTrouble !== undefined,
+    complaint: decided.complaint,
+    customOrder: customOrder !== undefined,
+    askedPrice: guardContext.fanAskedPrice === true,
+    salesFrozen: salesHeld(input.offer?.flags),
+    care,
+  });
   // Her own accounts (Charles 27/11): what he asked opens one, never under care or a trap (ADR 0143 § 16), never in the
   // middle of a sexto: a sexual turn or a script in action closes them, for the voice and for the guards (Sécurité).
   const closesAccounts = care || decided.trap.isTrap || sexting.sexualTurn || sexting.inAction;
@@ -173,6 +187,7 @@ export async function composeTurn(
     ...(natural && { natural: { aboutHer } }),
     context: {
       ...guardContext,
+      grudgeAllowed,
       // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).
       ...(customUnaskedNow({
         customLed:
