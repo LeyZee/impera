@@ -100,6 +100,12 @@ export function creatorToJudge(
   return most?.id ?? null;
 }
 
+/** How many cuts À relire lists still wait for the owner's verdict. */
+export function cutsLeft(cuts: readonly Pick<LyahCut, 'at' | 'verdict'>[], now: Date): number {
+  return cuts.filter((cut) => cut.verdict === null && now.getTime() - Date.parse(cut.at) < JUDGED_OVER_MS)
+    .length;
+}
+
 /**
  * The counts by guard for Lyah › Aperçu: the codes most cut first, the dumb share said where the owner judged some.
  * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again.
