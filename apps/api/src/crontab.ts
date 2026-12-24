@@ -3,6 +3,8 @@ import { sql, type Database } from '@impera/db';
 import { parseCronItems, type CronItem, type ParsedCronItem } from 'graphile-worker';
 import { z } from 'zod';
 
+import { ROUND_MINUTE } from './modules/conversations';
+
 export interface CronJob extends CronItem {
   readonly task: JobName;
 }
@@ -89,7 +91,7 @@ const CRON_JOBS: readonly CronJob[] = [
   // No backfill: the next hour reads everything anyway.
   {
     task: 'conversation.round',
-    match: '10 * * * *',
+    match: `${String(ROUND_MINUTE)} * * * *`,
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.round'] },
   },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the

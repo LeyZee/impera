@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+import { DraftStatusSchema } from './enums';
+import { ConversationIdSchema } from './ids';
+
 /**
  * Her round of the waiting conversations and the nudges Lyah judges herself (« La ronde », « Relances jugées par Lyah »,
  * plan de lancement du 24/12/2026), per creator, set by the owner. Every number is hers to type: none is in the
@@ -126,3 +129,41 @@ export const NudgeVerdictSchema = z
     message: 'Écrire demande une raison de le faire',
   });
 export type NudgeVerdict = z.infer<typeof NudgeVerdictSchema>;
+
+/** What she settled of one fan: her message is written, she waits until a day, or code dropped what she wrote. */
+export const NUDGE_DECISIONS = ['write', 'wait', 'refused'] as const;
+
+/** The fans one read lists at most: the day's latest decisions first. */
+export const NUDGE_DECISIONS_LISTED = 200;
+
+/**
+ * « Ce qu'elle a décidé aujourd'hui » (ADR 0208): her last decision of each fan she looked at since her day began, on
+ * her clock, with her reason. The owner's alone.
+ */
+export const NudgeDecisionsViewSchema = z.object({
+  /** Her messages a person still has to read, whatever the day they were written; the oldest one first. */
+  toApprove: z.object({
+    count: z.number().int().min(0),
+    conversationId: ConversationIdSchema.nullable(),
+  }),
+  /** When she next looks at whom she might write to; `null` when her hours open on no round within a week. */
+  nextLookAt: z.iso.datetime().nullable(),
+  /** The fans she decided of today; more than `items` when the day is long. */
+  total: z.number().int().min(0),
+  items: z.array(
+    z.object({
+      conversationId: ConversationIdSchema,
+      fanDisplayName: z.string().nullable(),
+      decision: z.enum(NUDGE_DECISIONS),
+      decidedAt: z.iso.datetime(),
+      /** The moment she looks at him again. */
+      until: z.iso.datetime(),
+      reason: z.string().nullable(),
+      /** Why code dropped it: a code, never the text she had written. */
+      code: z.string().nullable(),
+      /** Where the message she wrote stands; `null` when she wrote none. */
+      draftStatus: DraftStatusSchema.nullable(),
+    }),
+  ),
+});
+export type NudgeDecisionsView = z.infer<typeof NudgeDecisionsViewSchema>;

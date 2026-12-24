@@ -294,6 +294,7 @@ export function CreatorsPage({
         key={current.id}
         head={<LyahNow creator={current} user={user} state={lyah} />}
         headCalls={lyah?.kind === 'no_scripts'}
+        held={lyah?.kind === 'off' || lyah?.kind === 'global' || lyah?.kind === 'paused'}
         creatorId={current.id}
         creatorName={current.displayName}
         timezone={current.timezone}

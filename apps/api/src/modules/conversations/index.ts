@@ -23,6 +23,7 @@ import { createScriptAfterMediaJob } from './application/jobs/script-after-media
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createWriteMemoryJob } from './application/jobs/write-memory';
+import { createNudgeDecisions } from './application/nudge-decisions';
 import { createConversationReads, type ConversationReads } from './application/reads';
 import { cardReadPlan } from './domain/card-read-window';
 import type {
@@ -54,6 +55,7 @@ import { createDrizzleCardRereadScan } from './infra/db/card-reread-scan';
 import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
 import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
+import { createDrizzleNudgeDecisions } from './infra/db/nudge-decisions';
 import { createDrizzleConversationReader } from './infra/db/reader';
 import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
 import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
@@ -61,9 +63,11 @@ import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
 import { createDraftCorrectionsRoutes } from './infra/http/draft-corrections-routes';
+import { createNudgeDecisionsRoutes } from './infra/http/nudge-decisions-routes';
 import { createConversationRoutes, type RequireRole } from './infra/http/routes';
 import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 
+export { ROUND_MINUTE } from './application/nudge-decisions';
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
 export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
@@ -302,6 +306,14 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
         deps.requireRole,
         clock,
+      )(app, options);
+      await createNudgeDecisionsRoutes(
+        createNudgeDecisions({
+          reader: createDrizzleNudgeDecisions(deps.db),
+          clock,
+          ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        }),
+        deps.requireRole,
       )(app, options);
       await createDraftCorrectionsRoutes(
         (creatorId, since) => readDraftCorrections(deps.db, creatorId, since),

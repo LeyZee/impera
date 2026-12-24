@@ -35,6 +35,8 @@ export function SaveBar({
   blocked,
   onReset,
   onSave,
+  onText,
+  quiet = false,
 }: {
   show: boolean;
   /** What waits: « 2 modifications », « Une ligne à corriger ». */
@@ -43,8 +45,13 @@ export function SaveBar({
   saving: boolean;
   /** Why saving is not possible now, or null when it is. */
   blocked: string | null;
-  onReset: () => void;
+  /** Left out where each gesture is undone where it was made. */
+  onReset?: () => void;
   onSave: () => void;
+  /** Leads to what holds the save back: the text is then a button. */
+  onText?: () => void;
+  /** The screen's one neon is elsewhere: the save steps back. */
+  quiet?: boolean;
 }): JSX.Element | null {
   if (!show) return null;
   return (
@@ -52,10 +59,16 @@ export function SaveBar({
       {/* Nothing here is saved yet: amber, as in the sheet's head and its list of sections. */}
       <span className="ps-dot" data-dot="warn" />
       <span className="cr-savebar__text" aria-live="polite">
-        {text}
+        {onText === undefined ? (
+          text
+        ) : (
+          <button type="button" className="cr-savebar__lead" onClick={onText}>
+            {text}
+          </button>
+        )}
       </span>
       <span className="cr-savebar__actions">
-        {saving ? null : (
+        {saving || onReset === undefined ? null : (
           <button
             type="button"
             className="nv-btn nv-btn--plain nv-btn--sm cr-savebar__reset"
@@ -66,7 +79,7 @@ export function SaveBar({
         )}
         <button
           type="button"
-          className="nv-btn nv-btn--neon nv-btn--sm"
+          className={`nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'} nv-btn--sm`}
           disabled={blocked !== null || saving}
           title={blocked ?? undefined}
           aria-busy={saving}

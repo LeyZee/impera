@@ -7,6 +7,9 @@ import { HoursSection } from '../hours/HoursSection';
 import { useAgentHours } from '../hours/api';
 import { replyWords } from '../hours/model';
 import { MeetingTiersSection } from '../meeting-tiers/MeetingTiersSection';
+import { NudgesSection } from '../nudges/NudgesSection';
+import { useOutreach } from '../nudges/api';
+import { stateWords } from '../nudges/model';
 import { PersonaSection, type AgentBlocks } from '../persona/PersonaSection';
 import { CodeTag, Fold } from '../persona/fields';
 import { hasChange, type TabId } from '../persona/model';
@@ -46,8 +49,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
   {
     id: 'lyah-relances',
     label: 'Relances',
-    state: 'Quand un fan se tait',
-    code: true,
+    apart: true,
     holds: ['agent.follow_ups'],
   },
   {
@@ -84,7 +86,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
  * Créatrices › sa fiche › Lyah, the owner's alone: everything Lyah applies for her, in seven groups, since the audit des
  * onglets (10/12). Before, it lay in three places: this tab (copilot, hours), « Réglages de Lyah » under Persona and
  * four cards of Compte. Each group says how it is saved: with her persona, as a new version (sales, follow-ups, how
- * she writes, her limits), or at once (her hours, the texts of the scripts, by fan, for the chatters).
+ * she writes, her limits), or at once (her hours, her nudges, the texts of the scripts, by fan, for the chatters).
  */
 export function LyahTab({
   creatorId,
@@ -94,6 +96,7 @@ export function LyahTab({
   onElsewhere,
   head,
   headCalls,
+  held = false,
 }: {
   creatorId: CreatorId;
   creatorName: string;
@@ -106,6 +109,8 @@ export function LyahTab({
   head: ReactNode;
   /** That head holds the page's one neon: what saves her settings steps back. */
   headCalls: boolean;
+  /** She is cut or paused at hers: nothing she would write first leaves. */
+  held?: boolean;
 }): JSX.Element {
   const [personaDirty, setPersonaDirty] = useState(false);
   const [changed, setChanged] = useState<readonly string[]>([]);
@@ -116,17 +121,24 @@ export function LyahTab({
   const markHours = useCallback((now: boolean) => {
     setHoursDirty(now);
   }, []);
-  const dirty = personaDirty || hoursDirty;
+  const [nudgesDirty, setNudgesDirty] = useState(false);
+  const markNudges = useCallback((now: boolean) => {
+    setNudgesDirty(now);
+  }, []);
+  const dirty = personaDirty || hoursDirty || nudgesDirty;
   useEffect(() => {
     onDirty(dirty);
   }, [dirty, onDirty]);
 
   const hours = useAgentHours(creatorId);
-  const groups = LYAH_GROUPS.map((group) =>
-    group.id === 'lyah-quand' && hours.data !== undefined
-      ? { ...group, state: replyWords(hours.data.hours) }
-      : group,
-  );
+  const outreach = useOutreach(creatorId);
+  const groups = LYAH_GROUPS.map((group) => {
+    if (group.id === 'lyah-quand' && hours.data !== undefined)
+      return { ...group, state: replyWords(hours.data.hours) };
+    if (group.id === 'lyah-relances')
+      return { ...group, ...stateWords({ data: outreach.data, failed: outreach.isError }, held) };
+    return group;
+  });
   const section = useSection(groups);
   const { current, pick } = section;
   const shown = LYAH_GROUPS.find((group) => group.id === current);
@@ -134,6 +146,7 @@ export function LyahTab({
   const unsaved = LYAH_GROUPS.filter(
     (group) =>
       (group.id === 'lyah-quand' && hoursDirty) ||
+      (group.id === 'lyah-relances' && nudgesDirty) ||
       (group.holds ?? []).some((part) => hasChange(changed, part)),
   ).map((group) => group.id);
 
@@ -169,6 +182,14 @@ export function LyahTab({
         <ScriptTextsSection creatorId={creatorId} />
       </Group>
       <Group current={current} id="lyah-relances">
+        <NudgesSection
+          creatorId={creatorId}
+          creatorName={creatorName}
+          timezone={timezone}
+          held={held}
+          onDirty={markNudges}
+        />
+        <p className="ly-saved">Sa relance courte s’enregistre avec sa persona, en nouvelle version.</p>
         <div className="nv-plate ps-panel">{blocks.followUps}</div>
       </Group>
       <Group current={current} id="lyah-ecrit">

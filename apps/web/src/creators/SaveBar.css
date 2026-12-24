@@ -26,6 +26,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cr-savebar__lead {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  min-height: var(--nv-target-min);
+  max-width: 100%;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--nv-warning);
+  cursor: pointer;
+}
 .cr-savebar__actions {
   display: inline-flex;
   align-items: center;

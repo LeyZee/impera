@@ -63,6 +63,7 @@ import type {
   MessageOrigin,
   MessageView,
   Money,
+  NudgeDecisionsView,
   NudgeKind,
   NudgeVerdict,
   OpenCustomOrder,
@@ -784,6 +785,12 @@ export interface HerHours {
   readonly timeZone: string;
   readonly exceptions: DatedRanges;
 }
+
+/** What she decided since her day began (ADR 0208), but for the time of her next look, which her hours say. */
+export type NudgeDecisionsReader = (
+  creatorId: CreatorId,
+  dayStart: Date,
+) => Promise<Omit<NudgeDecisionsView, 'nextLookAt'>>;
 
 /** The fan as `conversations` needs it; implemented by the `fans` module. */
 export interface FanDirectory {

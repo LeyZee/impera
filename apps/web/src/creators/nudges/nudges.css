@@ -1,0 +1,191 @@
+/* Créatrices › Lyah › Relances (maquette validée le 24/12). Prefixed `nu-`. */
+
+.nu-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+  min-width: 0;
+}
+.nu-card {
+  display: flex;
+  flex-direction: column;
+}
+.nu-card > .nv-h2 {
+  margin: 0;
+}
+.nu-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  color: var(--nv-warning);
+}
+.nu-alert > p {
+  flex: 1;
+  margin: 0;
+}
+.nu-alert > svg {
+  flex: none;
+}
+
+/* One setting a line, a hairline between two. */
+.nu-line {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+  min-height: 60px;
+  padding-block: var(--nv-space-3);
+}
+.nu-line__words {
+  flex: 1;
+  min-width: 0;
+}
+.nu-line__name,
+.nu-line__hint,
+.nu-note,
+.nu-cost,
+.nu-saved {
+  margin: 0;
+}
+.nu-line__name {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.nu-line__hint,
+.nu-note {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.nu-line__act {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  flex: none;
+}
+.nu-card > .nu-line ~ .nu-line,
+.nu-card > .nu-group,
+.nu-group__body > .nu-line + .nu-line,
+.nu-cost {
+  border-top: 1px solid var(--nv-hairline);
+}
+.nu-line[data-open] {
+  padding-bottom: 0;
+}
+.nu-cost {
+  padding-top: var(--nv-space-3);
+  color: var(--nv-ink-muted);
+}
+.nu-cost b {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.nu-saved {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.nu-saved:empty {
+  display: none;
+}
+
+.nu-number .ps-number {
+  width: 132px;
+}
+[data-never] > .nu-number {
+  opacity: 0.35;
+}
+.nu-never[aria-pressed='true'] {
+  background: var(--nv-select);
+  color: var(--nv-ink);
+}
+/* On, but not at the server yet: never the green of what runs. */
+.nu-line[data-pending] .nv-switch:checked {
+  background: var(--nv-ink-faint);
+  box-shadow: none;
+}
+
+.nu-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  margin-top: var(--nv-space-2);
+}
+.nu-answer__value {
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.nu-wait {
+  height: 64px;
+  margin-top: var(--nv-space-2);
+}
+.nu-decisions {
+  margin: var(--nv-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nu-decisions > li {
+  display: flex;
+  gap: var(--nv-space-3);
+  padding-block: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+}
+.nu-decisions > li > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--nv-ink-muted);
+}
+.nu-decisions > li[data-todo] > svg {
+  color: var(--nv-ink);
+}
+.nu-decisions > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.nu-decisions__what,
+.nu-decisions__why {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.nu-decisions__what {
+  font-weight: 500;
+}
+.nu-decisions__why,
+.nu-decisions time {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.nu-decisions time {
+  flex: none;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.nu-more {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--nv-space-3));
+}
+
+@media (max-width: 720px) {
+  .nu-line {
+    gap: var(--nv-space-2);
+  }
+  .nu-line[data-wide] {
+    flex-wrap: wrap;
+  }
+  .nu-line[data-wide] > .nu-line__words {
+    flex-basis: 100%;
+  }
+  .nu-number .ps-number {
+    width: 118px;
+  }
+  .nu-answer > .nv-btn {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+}
