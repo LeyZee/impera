@@ -3,8 +3,8 @@ name: Paires à l'aveugle
 
 # The same invented messages answered by two models, for Charles to choose without knowing which is which (24/12/2026,
 # 1 € at most for the two runs he agreed to). Started by hand on `main` only: the AI keys live in the environment
-# `ai-keys`, open to `main` alone. Persona and fans are invented. The page and its key leave as a file of the run, never
-# in its log nor its summary, which are public.
+# `ai-keys`, open to `main` alone. Persona and fans are invented. Logs, summaries and files of a run are public:
+# the page and its key leave it only encrypted, for the age public key given at the start (`age-keygen`).
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,10 @@ on:
         type: choice
         default: mistral-5-flash-nano
         options: [mistral-5-flash-nano, grok-mistral-5-flash, grok-mistral-5-nano]
+      cle_publique:
+        description: Clé publique age (age1…) de qui lira la page
+        type: string
+        required: true
 
 concurrency:
   group: evals
@@ -30,6 +34,10 @@ jobs:
       deployment: false
     timeout-minutes: 45
     steps:
+      - name: Refuser une clé publique mal écrite, avant tout appel payant
+        run: '[[ "$RECIPIENT" =~ ^age1[a-z0-9]{58}$ ]]'
+        env: { RECIPIENT: '${{ inputs.cle_publique }}' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -54,13 +62,13 @@ jobs:
           ESSAI: ${{ inputs.essai }}
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
           LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
-      - name: La page et sa clé, à ne pas ouvrir avant les réponses
+      - name: Chiffrer la page et sa clé
+        run: tar -c -C .scratch/blind-pairs . | age -r "$RECIPIENT" -o paires-a-l-aveugle.tar.age
+        env: { RECIPIENT: '${{ inputs.cle_publique }}' }
+      - name: Déposer le fichier chiffré
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: paires-a-l-aveugle
-          path: |
-            .scratch/blind-pairs/paires-a-l-aveugle.md
-            .scratch/blind-pairs/cle-ne-pas-ouvrir.json
-          include-hidden-files: true
+          path: paires-a-l-aveugle.tar.age
           if-no-files-found: error
           retention-days: 14

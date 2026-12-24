@@ -52,7 +52,13 @@ export function configOfModel(model: string): LlmConfig | undefined {
   return { ...DEFAULT_LLM_CONFIG, roles: { ...roles, brain: alone(roles.brain), voice: alone(roles.voice) } };
 }
 
-/** What each model's calls gave, one line per model and role: answers, failures, median time and cost. No text. */
+const status = (message: string | undefined): string => {
+  const found = /^HTTP \d{3}/.exec(message ?? '');
+  return found === null ? '' : ` (${found[0]})`;
+};
+
+/** What each model's calls gave, one line per model and role: answers, failures, median time and cost. No text, and of an error
+ * its HTTP status alone: the log of a run is public. */
 export function callsByModel(records: readonly LlmCallRecord[]): string[] {
   const groups = new Map<string, LlmCallRecord[]>();
   for (const record of records) {
@@ -66,7 +72,7 @@ export function callsByModel(records: readonly LlmCallRecord[]): string[] {
     const sum = (of: (call: LlmCallRecord) => number | undefined) =>
       calls.reduce((total, call) => total + (of(call) ?? 0), 0);
     const failures = calls.flatMap(({ outcome, errorMessage }) =>
-      outcome === 'ok' ? [] : [`${outcome}${errorMessage === undefined ? '' : ` (${errorMessage})`}`],
+      outcome === 'ok' ? [] : [`${outcome}${status(errorMessage)}`],
     );
     return [
       `${name} : ${String(good.length)} réponses sur ${String(calls.length)}`,

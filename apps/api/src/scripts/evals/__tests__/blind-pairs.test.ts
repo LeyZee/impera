@@ -55,7 +55,13 @@ describe('blind pairs', () => {
         outputTokens: 5,
       },
       { ...call, model: 'a', outcome: 'refused', latencyMs: 100 },
-      { ...call, model: 'b', outcome: 'error', latencyMs: 100, errorMessage: 'HTTP 400' },
+      {
+        ...call,
+        model: 'b',
+        outcome: 'error',
+        latencyMs: 100,
+        errorMessage: 'HTTP 400: le texte du fournisseur',
+      },
     ]);
     expect(lines).toEqual([
       'a voice : 1 réponses sur 2 ; 2.0 s au milieu ; 10 jetons lus, 5 écrits ; 0.0100 $ ; refused',
