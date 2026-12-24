@@ -239,9 +239,9 @@ export function HerReview(): JSX.Element | null {
   const { eyebrow, figure, strong, rest } = herWordsOf(review);
   return (
     <section className="nv-plate nv-plate--pad" aria-labelledby={id}>
-      <h2 id={id} className="rr-hers">
+      <p id={id} className="rr-hers">
         {eyebrow}
-      </h2>
+      </p>
       <p className="rr-figure nv-num">{figure}</p>
       <p className="rr-said nv-num">
         <strong>{strong}</strong>
