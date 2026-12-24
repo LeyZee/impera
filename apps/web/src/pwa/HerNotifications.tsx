@@ -66,7 +66,9 @@ export function HerNotifications(): JSX.Element {
           <div className="hnt__side">
             <Pause />
             <Sales />
-            <Discretion device={device} />
+            <div className="hnt__night">
+              <Discretion device={device} />
+            </div>
           </div>
           <div className="hnt__side">
             <Morning />
@@ -155,7 +157,7 @@ function untilText(until: Date, now: Date): string {
   const [day, today] = [dayOf(until, zone), dayOf(now, zone)];
   const hour = clockAt(until, zone);
   if (day === today) return hour;
-  return `${day === addDays(today, 1) ? 'demain' : longDay(day).toLowerCase()}, ${hour}`;
+  return `${day === addDays(today, 1) ? 'demain' : longDay(day).toLowerCase()},\u00a0${hour}`;
 }
 
 /** « Faire une pause »: an hour, or until her next morning. Her appointments still ring (politique, PASSES_A_PAUSE). */

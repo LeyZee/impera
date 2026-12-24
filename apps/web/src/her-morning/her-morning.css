@@ -167,6 +167,12 @@
     grid-template-columns: minmax(0, 1fr) 116px;
     gap: var(--nv-space-3);
   }
+  .hmo__calm {
+    font-size: 26px;
+    line-height: 34px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
   .hmo__days .nv-cols {
     height: 46px;
   }
@@ -178,8 +184,15 @@
   .hmo__body {
     grid-template-columns: minmax(0, 1fr) 100px;
   }
-  .hmo__day {
-    font-size: var(--nv-text-callout);
+  .hmo .hmo__day {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .hmo__day svg {
+    display: none;
+  }
+  .hmo__seen {
+    padding-inline: 12px;
   }
   .hmo__total {
     font-size: 44px;
