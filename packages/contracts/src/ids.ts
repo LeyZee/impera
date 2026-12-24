@@ -264,7 +264,7 @@ export type ShootItemId = z.infer<typeof ShootItemIdSchema>;
 export const CreatorDecisionIdSchema = uuid.brand<'CreatorDecisionId'>();
 export type CreatorDecisionId = z.infer<typeof CreatorDecisionIdSchema>;
 
-/** A session of hers going out on Reveal as a story, a post and a Mass DM (`releases`, ADR 0204). */
+/** A session of hers going out on Reveal as a story, a post and a Mass DM (`releases`, ADR 0205). */
 export const ReleaseIdSchema = uuid.brand<'ReleaseId'>();
 export type ReleaseId = z.infer<typeof ReleaseIdSchema>;
 

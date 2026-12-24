@@ -7,7 +7,7 @@ export class ReleaseNotFound extends DomainError {
   }
 }
 
-/** Only the owner, or an active manager for the creators of his list, handles a release (ADR 0204 § 3). */
+/** Only the owner, or an active manager for the creators of his list, handles a release (ADR 0205 § 3). */
 export class ReleaseForbidden extends DomainError {
   constructor() {
     super('release_forbidden', 'Cette sortie n’est pas dans ta liste');
@@ -21,7 +21,7 @@ export class ReleasePartMoved extends DomainError {
   }
 }
 
-/** Without the post, the Mass DM announces nothing (ADR 0204 § 1). */
+/** Without the post, the Mass DM announces nothing (ADR 0205 § 1). */
 export class MassDmWithoutPost extends DomainError {
   constructor() {
     super('release_mass_dm_unprocessable', 'Sans post, le Mass DM n’a rien à annoncer');
@@ -42,14 +42,14 @@ export class ReleaseHourRefused extends DomainError {
   }
 }
 
-/** A Mass DM already received is not taken back (ADR 0204 § 4): the code never promises it. */
+/** A Mass DM already received is not taken back (ADR 0205 § 4): the code never promises it. */
 export class MassDmAlreadySent extends DomainError {
   constructor() {
     super('release_mass_dm_sent_conflict', 'Ce message est déjà parti, il ne se rattrape plus');
   }
 }
 
-/** Its media is no longer there, or is not soft enough for a part anyone can see (ADR 0204 § 5). */
+/** Its media is no longer there, or is not soft enough for a part anyone can see (ADR 0205 § 5). */
 export class ReleaseMediaRefused extends DomainError {
   constructor(message: string) {
     super('release_media_unprocessable', message);

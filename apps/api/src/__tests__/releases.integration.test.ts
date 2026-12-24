@@ -33,10 +33,10 @@ const DAY = '2026-11-21';
 const at = (hour: number): string => `${DAY}T${String(hour).padStart(2, '0')}:00:00.000Z`;
 
 /**
- * Her releases (ADR 0204) through the real app: the code prepares, the owner or her manager says yes and declares
+ * Her releases (ADR 0205) through the real app: the code prepares, the owner or her manager says yes and declares
  * what was done in Reveal, she takes a part back. Invented people, creators, hours and texts only (ADR 0010).
  */
-describe('her releases (ADR 0204)', () => {
+describe('her releases (ADR 0205)', () => {
   let test: TestDb;
   let app: App;
   let server: Server;

@@ -1,4 +1,4 @@
-# 0204. La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main
+# 0205. La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main
 
 Statut : accepted (Charles, 24/12/2026 : « OK maquette » et « Oui, il valide seul » sur deux cartes, 1 h 07 Paris ; « Oui aux deux » le même jour, 0 h 55, pour les posts publics sages et l'essai aux visiteurs ; numéro provisoire)
 Date : 2026-12-24

@@ -1,4 +1,4 @@
-/** Public entry point of the `releases` module (ADR 0204, « Sortie »). Other modules import this file only. */
+/** Public entry point of the `releases` module (ADR 0205, « Sortie »). Other modules import this file only. */
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 

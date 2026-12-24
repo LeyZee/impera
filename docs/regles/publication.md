@@ -28,7 +28,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0162** · [Canal Telegram : la semaine est planifiée d'avance, revue à deux, et rien ne laisse de trou](../adr/0162-telegram-channel-week-planned-and-reviewed-together.md) — acceptée
   - remplace en partie : [0080](../adr/0080-telegram-channel-posts-go-out-alone.md) (créneaux, validation au fil de l’eau)
 - **0177** · [X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte](../adr/0177-x-scheduled-posts-replies-sent-by-a-human-tracking-links.md) — proposée
-- **0204** · [La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main](../adr/0204-one-release-story-post-mass-dm.md) — acceptée
+- **0205** · [La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main](../adr/0205-one-release-story-post-mass-dm.md) — acceptée
   - change en partie : [0136](../adr/0136-feed-and-stories-published-on-their-own.md) (§ 5 et 6 : posts publics sages, manager qui valide), [0137](../adr/0137-mass-dm-after-a-post-and-wake-up.md) (§ 2 : essai aux visiteurs)
 
 Retour au [sommaire des règles](README.md).

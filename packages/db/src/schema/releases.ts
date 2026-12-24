@@ -29,7 +29,7 @@ import { contentDrops } from './content-drops';
 import { creators } from './tenancy';
 
 /*
- * Her releases (« sorties », ADR 0204): a session of hers going out on Reveal as a story, a post and a Mass DM. Written
+ * Her releases (« sorties », ADR 0205): a session of hers going out on Reveal as a story, a post and a Mass DM. Written
  * by the code that prepares them, one creator at a time (`withTenantJob(…, 'releases', …)`), once per drop. The owner
  * and an active manager read and move them; she reads her own, takes a part back and proposes her words (the trigger
  * `guard_release_part_change` holds her to that); a chatter reads none. Nothing is ever deleted.
@@ -39,8 +39,10 @@ const currentCreator: SQL = sql`nullif(current_setting('app.creator_id', true), 
 const currentScope: SQL = sql`nullif(current_setting('app.team_scope', true), '')`;
 const isCreatorAccount: SQL = sql`current_setting('app.account_role', true) = 'creator'`;
 const hers = (creatorId: PgColumn): SQL => sql`${isCreatorAccount} and ${creatorId} = ${currentCreator}`;
+const currentUser: SQL = sql`nullif(current_setting('app.user_id', true), '')`;
+/** The owner, or an active manager for the creators of his list (ADR 0205 § 3): held here too, not by the code alone. */
 const ofHerTeam = (creatorId: PgColumn): SQL =>
-  sql`${notCreatorAccount} and ${currentScope} in ('owner', 'agency') and ${creatorId} = ${currentCreator}`;
+  sql`${notCreatorAccount} and ${creatorId} = ${currentCreator} and (${currentScope} = 'owner' or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${creatorId} = any(u.creator_ids))))`;
 const preparing = (creatorId: PgColumn): SQL =>
   sql`${creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'releases'`;
 const upTo = (max: number): SQL => sql.raw(String(max));

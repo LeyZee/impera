@@ -24,11 +24,12 @@ async function failure(promise: Promise<unknown>): Promise<string> {
   return 'no error';
 }
 
-/** Her releases (ADR 0204) in the base. Invented people and creators only (ADR 0010). */
-describe('her releases (ADR 0204): prepared by the code, moved by the agency, taken back by her', () => {
+/** Her releases (ADR 0205) in the base. Invented people and creators only (ADR 0010). */
+describe('her releases (ADR 0205): prepared by the code, moved by the agency, taken back by her', () => {
   let test: TestDb;
   const owner = newId(UserIdSchema);
   const manager = newId(UserIdSchema);
+  const elsewhere = newId(UserIdSchema);
   const chatter = newId(UserIdSchema);
   const nora = newId(CreatorIdSchema);
   const ines = newId(CreatorIdSchema);
@@ -84,6 +85,7 @@ describe('her releases (ADR 0204): prepared by the code, moved by the agency, ta
       for (const [id, role, creatorIds] of [
         [owner, 'owner', []],
         [manager, 'operator', [nora]],
+        [elsewhere, 'operator', [ines]],
         [chatter, 'operator', [nora]],
         [noraUser, 'creator', [nora]],
         [inesUser, 'creator', [ines]],
@@ -97,6 +99,7 @@ describe('her releases (ADR 0204): prepared by the code, moved by the agency, ta
         });
       for (const [userId, teamRole] of [
         [manager, 'manager'],
+        [elsewhere, 'manager'],
         [chatter, 'chatter'],
       ] as const)
         await tx.insert(s.teamMembers).values({
@@ -154,12 +157,15 @@ describe('her releases (ADR 0204): prepared by the code, moved by the agency, ta
     for (const table of [r, p])
       for (const read of [
         () => asTeam(chatter, (tx) => tx.select().from(table)),
+        // A manager whose list does not hold her: refused by the base, whatever the code asks.
+        () => asTeam(elsewhere, (tx) => tx.select().from(table)),
         () => withCreatorAccount(test.app.db, inesUser, (tx) => tx.select().from(table)),
         () => withTenant(test.app.db, nora, (tx) => tx.select().from(table)),
         () => withTenantMember(test.app.db, ines, owner, (tx) => tx.select().from(table)),
       ])
         expect(await read()).toEqual([]);
-    expect(await asTeam(chatter, set('post', { state: 'approved' }))).toEqual([]);
+    for (const member of [chatter, elsewhere])
+      expect(await asTeam(member, set('post', { state: 'approved' }))).toEqual([]);
     expect(await withCreatorAccount(test.app.db, inesUser, set('post', { herWords: 'Autre' }))).toEqual([]);
     expect(await preparing(nora, set('post', { state: 'approved' }))).toEqual([]);
   });

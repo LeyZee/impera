@@ -52,7 +52,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Her releases (ADR 0204). The agency's: `/v1/releases` over the creators in reach, then each gesture under the
+ * Her releases (ADR 0205). The agency's: `/v1/releases` over the creators in reach, then each gesture under the
  * creator. Hers: `/v1/creator-space/releases`. The stores read each person's right again in the base. Nothing here
  * sends anything to Reveal.
  */

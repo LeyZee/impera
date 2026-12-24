@@ -15,7 +15,7 @@ export interface ReleaseActor {
   readonly ip: string | null;
 }
 
-/** The agency's gestures: the owner, or an active manager for the creators of his list (ADR 0204 § 3). */
+/** The agency's gestures: the owner, or an active manager for the creators of his list (ADR 0205 § 3). */
 export interface AgencyReleases {
   /** Over every creator in reach, the most pressing first. */
   list(actor: ReleaseActor, now: Date): Promise<Release[]>;

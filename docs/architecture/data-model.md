@@ -656,7 +656,7 @@ releases                 id, creator_id → creators, (source_drop_id, creator_i
                          everyone), day, context (ce que Lyah peut en dire) ; unique (creator_id, source_drop_id) : une
                          sortie par dépôt ; écrite par le code qui prépare sous `withTenantJob` (`releases`) ; lue par la
                          créatrice (les siennes, sans `context` à la route), le propriétaire et un manager actif de sa
-                         liste, jamais par un chatteur ; aucune suppression (ADR 0204, migration 0340 provisoire)
+                         liste, jamais par un chatteur ; aucune suppression (ADR 0205, migration 0340 provisoire)
 release_parts            (release_id, kind : story, post, mass_dm), creator_id, at, text, (drop_id, creator_id) →
                          content_drops, file_id?, state, removal_reason? (withdrawn, post_not_online), was_online,
                          her_words?, said_by? → user, said_at? ; l'agence change l'heure, le texte et l'état ; la créatrice

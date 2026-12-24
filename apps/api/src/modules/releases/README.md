@@ -1,4 +1,4 @@
-# Module `releases` : la sortie d'une séance sur Reveal (ADR 0204)
+# Module `releases` : la sortie d'une séance sur Reveal (ADR 0205)
 
 Une séance de la créatrice sort en trois **parties** au plus : une story, un post, un Mass DM. L'agence dit oui une fois, écarte ce qu'elle veut, programme chaque partie à la main dans Reveal, puis le déclare ici. Le module n'envoie rien et ne vérifie rien dans Reveal : « programmée » et « en ligne » sont ce qu'une personne a dit.
 
@@ -29,4 +29,4 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 ## Avant de préparer de vraies sorties
 
 - Un dépôt retiré par la créatrice doit retirer aussi les parties de sa sortie déjà programmées.
-- Un retrait dû que le manager n'a pas traité doit prévenir le propriétaire avant l'heure (ADR 0204 § 4).
+- Un retrait dû que le manager n'a pas traité doit prévenir le propriétaire avant l'heure (ADR 0205 § 4).

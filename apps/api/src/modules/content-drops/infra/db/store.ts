@@ -898,7 +898,7 @@ async function publicVisualsIn(
 /**
  * Why a drop, or one file of it, may not go out on Reveal, in the sentence the agency reads; `null` when it may. It is
  * no longer there, or it goes out in public without a validated description that says it is soft enough. Read in the
- * caller's transaction, under its policies (a release, ADR 0204 § 5).
+ * caller's transaction, under its policies (a release, ADR 0205 § 5).
  */
 export async function outgoingMediaRefusalIn(
   tx: Transaction,

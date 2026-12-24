@@ -37,7 +37,7 @@ const all = (state: ReleasePartState): PartStanding[] => [
 const states = (changes: { kind: string; state: string }[]) =>
   Object.fromEntries(changes.map((change) => [change.kind, change.state]));
 
-describe('one yes for a release (ADR 0204 § 1)', () => {
+describe('one yes for a release (ADR 0205 § 1)', () => {
   it('sends the parts named out and sets the others aside', () => {
     expect(states(approve('fans', all('to_review'), ['story', 'post', 'mass_dm'], BEFORE))).toEqual({
       story: 'approved',

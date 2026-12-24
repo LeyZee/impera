@@ -1,5 +1,5 @@
 {
-  "id": "0fe86145-3a3c-4b47-a5b1-5ecd86ffaff9",
+  "id": "4ad7c6eb-60b9-439f-9ac4-e093f11ce531",
   "prevId": "338a5ae7-3c9a-4773-b232-f41c88c10ace",
   "version": "7",
   "dialect": "postgresql",
@@ -24722,15 +24722,15 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))"
         },
         "team_update": {
           "name": "team_update",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))"
         },
         "preparing_read": {
           "name": "preparing_read",
@@ -24905,15 +24905,15 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))"
         },
         "team_update": {
           "name": "team_update",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))"
         },
         "preparing_read": {
           "name": "preparing_read",

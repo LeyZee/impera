@@ -17,7 +17,7 @@ import {
 } from './errors';
 
 /*
- * What each gesture does to the parts of a release (ADR 0204), pure. A gesture gives back the parts it changes, and
+ * What each gesture does to the parts of a release (ADR 0205), pure. A gesture gives back the parts it changes, and
  * only them; the store writes each one from the state it was read in, so that two gestures at once never cross.
  */
 

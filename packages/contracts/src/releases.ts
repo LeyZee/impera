@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ContentDropIdSchema, CreatorIdSchema, ReleaseIdSchema } from './ids';
 
 /*
- * A release (« sortie », ADR 0204): a session of hers that goes out on Reveal as a story, a post and a Mass DM. One
+ * A release (« sortie », ADR 0205): a session of hers that goes out on Reveal as a story, a post and a Mass DM. One
  * yes for the three, any of them may be set aside. Impera sends nothing: a person schedules each part in Reveal's own
  * tool, then says so here. « Scheduled » and « online » are what a person said, never what Impera checked.
  */
@@ -14,7 +14,7 @@ export const ReleasePartKindSchema = z.enum(RELEASE_PARTS);
 export type ReleasePartKind = z.infer<typeof ReleasePartKindSchema>;
 
 /**
- * Who the release is for (ADR 0204 § 5). `fans`: the post for her subscribers, the Mass DM to subscribers past and
+ * Who the release is for (ADR 0205 § 5). `fans`: the post for her subscribers, the Mass DM to subscribers past and
  * present. `everyone`: a public post, and a trial Mass DM to visitors who never subscribed. The story is always public.
  */
 export const RELEASE_AUDIENCES = ['fans', 'everyone'] as const;
@@ -67,7 +67,7 @@ const partShape = {
 const readPart = {
   ...partShape,
   state: ReleasePartStateSchema,
-  /** Its hour passed and nobody said whether it is online (ADR 0204 § 2). */
+  /** Its hour passed and nobody said whether it is online (ADR 0205 § 2). */
   unconfirmed: z.boolean(),
   removalReason: ReleaseRemovalReasonSchema.nullable(),
   /** Said online before it had to be deleted: it is out there now, not merely about to go. */
@@ -166,7 +166,7 @@ export type SayReleasePartBody = z.infer<typeof SayReleasePartBodySchema>;
 export const HerWordsBodySchema = z.strictObject({ text: ReleaseTextSchema });
 export type HerWordsBody = z.infer<typeof HerWordsBodySchema>;
 
-/** What the code that prepares a release gives (ADR 0204 § 1); prepared twice from one drop, it is written once. */
+/** What the code that prepares a release gives (ADR 0205 § 1); prepared twice from one drop, it is written once. */
 export const NewReleaseSchema = z
   .strictObject({
     creatorId: CreatorIdSchema,
