@@ -5,7 +5,8 @@ import { linePath, smallDrawing, type StepValue } from './geometry';
 import './period.css';
 
 /**
- * A card's small curve against the period compared, in grey behind it: green over it, amber under it. It says what the
+ * A card's small curve against the period compared, in grey behind it: green over it, amber under it, ink when
+ * neither. It says what the
  * card's change already says, so it is hidden from assistive technologies; `at` is the step the card reads.
  */
 export function SmallCurve({
@@ -17,7 +18,7 @@ export function SmallCurve({
 }: {
   now: readonly StepValue[];
   before: readonly StepValue[];
-  tone: 'up' | 'down';
+  tone: 'up' | 'down' | 'flat';
   at: number | null;
   /** The card's own side margin: the curve stands under its figure. */
   pad: number;

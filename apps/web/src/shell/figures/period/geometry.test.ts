@@ -54,6 +54,25 @@ describe('the period’s chart (maquette du 24/12)', () => {
     }
   });
 
+  it('stacks two names the objective sends under their lines, clear of each other and of the lines', () => {
+    const gap = { wide: 20, narrow: 34 };
+    for (const narrow of [false, true])
+      for (const projected of [22_000, 24_000, 28_000, 30_900, 31_500]) {
+        const drawing = periodDrawing(figures({ projected, goal: 32_500 }), {
+          width: narrow ? 390 : 900,
+          height: narrow ? 212 : 360,
+          narrow,
+        });
+        const [a, b] = drawing.labels;
+        if (a === undefined || b === undefined) throw new Error('two names');
+        const both = a.under && b.under;
+        expect(b.y - a.y, `${String(projected)} ${String(narrow)}`).toBeGreaterThanOrEqual(
+          both ? gap[narrow ? 'narrow' : 'wide'] - 1 : 14,
+        );
+        expect(b.y).toBeLessThan(drawing.floor);
+      }
+  });
+
   it('reads step by step without a line, a projection nor a name', () => {
     const drawing = periodDrawing(figures({ mode: 'step' }), FRAME);
     expect(drawing).toMatchObject({ now: [], before: [], projection: null, labels: [] });

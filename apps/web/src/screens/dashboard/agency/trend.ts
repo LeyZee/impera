@@ -40,15 +40,18 @@ function aboutNumber(value: number): number {
 }
 
 const count = (value: number): string => frNumber(value, { maximumFractionDigits: value < 10 ? 1 : 0 });
+/** On a phone's scale: « 7 500 », then « 10 k », « 12,5 k ». */
+const short = (value: number): string =>
+  value < 10_000 ? count(value) : `${frNumber(value / 1000, { maximumFractionDigits: 1 })}\u00a0k`;
 const MONEY = {
   format: wholeEuros,
-  brief: (cents: number): string => frNumber(Math.round(cents / 100)),
+  brief: (cents: number): string => short(Math.round(cents / 100)),
   about: (cents: number): string => `≈\u00a0${wholeEuros(aboutNumber(cents / 100) * 100)}`,
   unit: 100,
 };
 const COUNT = {
   format: count,
-  brief: count,
+  brief: short,
   about: (value: number): string => `≈\u00a0${frNumber(aboutNumber(value))}`,
   unit: 1,
 };
@@ -247,7 +250,12 @@ export function ticksOf(insights: AgencyInsights, narrow: boolean): { index: num
 export function goalWordsOf({ trend }: Pick<AgencyInsights, 'trend'>): GoalWords | null {
   const { goalMinor, reachedOn, expectedOn, shortMinor } = trend.aim;
   if (goalMinor === null) return null;
-  const over = trend.revenue.projected === null;
+  const { projected } = trend.revenue;
+  const over = projected === null;
+  // What the objective lacks reads off the projection as it is written: « ≈ 2 000 € » of 2 900 € lacks 900 €.
+  const gap = over ? 0 : goalMinor - aboutNumber(projected / 100) * 100;
+  const lacking =
+    shortMinor === null ? null : over ? wholeEuros(shortMinor) : MONEY.about(gap > 0 ? gap : shortMinor);
   return {
     name: `Objectif ${objectiveEuros(goalMinor)}`,
     words:
@@ -255,12 +263,17 @@ export function goalWordsOf({ trend }: Pick<AgencyInsights, 'trend'>): GoalWords
         ? `passé le ${shortDate(reachedOn)}`
         : expectedOn !== null
           ? `atteint vers le ${shortDate(expectedOn)}`
-          : shortMinor !== null
-            ? over
-              ? `manqué de ${wholeEuros(shortMinor)}`
-              : `il manquera ${MONEY.about(shortMinor)}`
-            : null,
-    brief: reachedOn !== null ? 'passé' : expectedOn !== null ? shortDate(expectedOn) : null,
+          : lacking === null
+            ? null
+            : `${over ? 'manqué de' : 'il manquera'} ${lacking}`,
+    brief:
+      reachedOn !== null
+        ? 'passé'
+        : expectedOn !== null
+          ? shortDate(expectedOn)
+          : lacking === null
+            ? null
+            : `${over ? 'manqué de' : 'manque'} ${lacking}`,
   };
 }
 

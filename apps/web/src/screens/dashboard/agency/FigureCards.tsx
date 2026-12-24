@@ -156,7 +156,7 @@ function FigureCard({
         <SmallCurve
           now={curve.now}
           before={curve.before}
-          tone={standing.kind === 'moved' && standing.change < 0 ? 'down' : 'up'}
+          tone={standing.kind !== 'moved' ? 'flat' : standing.change < 0 ? 'down' : 'up'}
           at={at}
           pad={pad}
         />

@@ -111,8 +111,19 @@ describe('the words of the Dashboard’s curves (maquette du 24/12)', () => {
     expect(ahead?.name).toMatch(/^Objectif 2\s900\s€$/u);
     expect(ahead).toMatchObject({ words: 'atteint vers le 29 nov.', brief: '29 nov.' });
     expect(said({ reachedOn: '2026-11-17' })?.words).toBe('passé le 17 nov.');
-    expect(said({ shortMinor: 41_200 })?.words).toMatch(/^il manquera ≈\s410\s€$/u);
+    // What lacks reads off the projection as written, « ≈ 2 000 € », never 1 993 €.
+    const short = said({ shortMinor: 90_700 }, 199_300);
+    expect(short?.words).toMatch(/^il manquera ≈\s900\s€$/u);
+    expect(short?.brief).toMatch(/^manque ≈\s900\s€$/u);
+    // A projection written at the objective or over it still lacks what it lacks.
+    expect(said({ goalMinor: 199_000, shortMinor: 1_000 }, 198_000)?.words).toMatch(/≈\s10\s€$/u);
     expect(said({ shortMinor: 41_200 }, null)?.words).toMatch(/^manqué de 412\s€$/u);
+  });
+
+  it('writes a phone’s scale in thousands from ten thousand on', () => {
+    expect([750_000, 1_000_000, 1_250_000].map((cents) => revenue.brief(cents).replace(/\s/gu, ' '))).toEqual(
+      ['7 500', '10 k', '12,5 k'],
+    );
   });
 
   it('says today and yesterday once, or what each day left must bring', () => {

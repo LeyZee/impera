@@ -406,6 +406,10 @@
 .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 1) {
   grid-column: 1 / -1;
 }
+/* Five or eight: the last one takes the two places left. */
+.cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 2) {
+  grid-column: span 2;
+}
 .cnl-tile {
   display: flex;
   flex-direction: column;
@@ -506,7 +510,7 @@
   box-shadow: none;
 }
 
-@media (min-width: 721px) and (max-width: 1200px) {
+@media (min-width: 721px) and (max-width: 1400px) {
   /* The title keeps its row: the period's controls, too wide beside it, take the one under. */
   .ovw > .nv-page__head {
     row-gap: var(--nv-space-3);
@@ -752,21 +756,18 @@
   display: inline-flex;
   align-items: center;
   gap: var(--nv-space-1);
-  padding: 0 var(--nv-space-2);
-  border-radius: var(--nv-radius-control);
-  background: color-mix(in srgb, currentcolor 13%, transparent);
   font-size: var(--nv-text-footnote);
-  line-height: 20px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--nv-trend-down-text);
 }
+.cnl-change.nv-delta {
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  background: color-mix(in srgb, currentcolor 13%, transparent);
+}
 .cnl-change[data-up='true'] {
   color: var(--nv-trend-up-text);
-}
-.cnl-change[data-bare] {
-  padding: 0;
-  background: none;
 }
 .cnl-change > .nv-icon {
   width: 13px;
@@ -1265,7 +1266,7 @@ h2:has(> .cnl-open) {
     gap: var(--nv-space-1);
     font-size: var(--nv-text-callout);
   }
-  .cnl-figure__title > .nv-icon:first-child:not(:last-child) {
+  .cnl-figure__title > .nv-icon {
     display: none;
   }
   .cnl-figure__value {
@@ -1302,7 +1303,7 @@ h2:has(> .cnl-open) {
   .cnl-tiles[data-columns='3'] {
     --_columns: 2;
   }
-  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 1) {
+  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:is(:nth-child(3n + 1), :nth-child(3n + 2)) {
     grid-column: auto;
   }
   .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(odd) {

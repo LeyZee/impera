@@ -130,7 +130,7 @@ Maquette « façon Reveal », validée par Charles le 24/12/2026. Brique : `apps
 - **« Par jour »** montre les barres de la période devant celles d'avant, la moyenne, et ce qu'il faut par jour pour l'objectif.
 - **Le chiffre d'affaires seul est en néon.** Une autre mesure choisie sur sa carte se dessine en encre, à plat.
 - **Une projection est arrondie et précédée de « ≈ »**. Moyenne, projection, date de l'objectif et montant par jour viennent du serveur, jamais de l'écran.
-- **Quatre cartes de chiffres** : leur courbe est la moyenne des sept derniers jours, arrêtée à hier, verte en hausse, ambre en baisse, jamais rouge ; la période d'avant est en gris. Une carte sans courbe à montrer ne se presse pas.
+- **Quatre cartes de chiffres** : leur courbe est la moyenne des sept derniers jours, arrêtée à hier, verte en hausse, ambre en baisse, jamais rouge, et en encre quand elle ne dit ni l'un ni l'autre (« pareil que novembre », trop tôt pour comparer) ; la période d'avant est en gris. Une carte sans courbe à montrer ne se presse pas.
 - **Rien n'est comparé trop tôt** : ni le premier jour d'un mois, ni une journée qui compte trop peu de ventes.
 
 ### Hiérarchie d'un écran de chiffres

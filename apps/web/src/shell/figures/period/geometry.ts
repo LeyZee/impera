@@ -97,6 +97,30 @@ function lowestFrom(points: readonly Point[], from: number): number {
   return Math.max(entry, ...points.slice(at).map((one) => one.y));
 }
 
+/**
+ * Two names that would fall on each other: the higher line's, sent under it by the objective, meets the other line or
+ * its name. Both then stand under the two lines, the lower line's first when it runs through the place taken.
+ */
+function stacked(
+  labels: EndLabel[],
+  lower: readonly Point[],
+  { from, floor, narrow }: { readonly from: number; readonly floor: number; readonly narrow: boolean },
+): EndLabel[] {
+  const [first, second] = labels;
+  const end = lower.at(-1);
+  if (first === undefined || second === undefined || end === undefined || !first.under) return labels;
+  const gap = narrow ? 34 : 20;
+  const lowest = lowestFrom(lower, from);
+  const crossed = end.y < first.y + (narrow ? 20 : 6) && lowest > first.y - 16;
+  if (!crossed && second.y >= first.y + gap) return labels;
+  const [one, two] = crossed ? [second, first] : [first, second];
+  const y = Math.min(floor - 6 - gap - (narrow ? 15 : 0), crossed ? lowest + 21 : first.y);
+  return [
+    { ...one, y, under: true },
+    { ...two, y: y + gap, under: true },
+  ];
+}
+
 /** The names stand at their lines' ends: the higher one over its end, the lower one where nothing passes. */
 function endLabels(input: {
   readonly lines: readonly { readonly end: EndLabel['end']; readonly points: readonly Point[] }[];
@@ -133,7 +157,7 @@ function endLabels(input: {
     last = narrow && under ? y + 15 : y;
     labels.push({ end: one.end, y, under });
   });
-  return labels;
+  return stacked(labels, ends[1]?.points ?? [], { from, floor, narrow });
 }
 
 export function periodDrawing(figures: PeriodFigures, frame: Frame): PeriodDrawing {

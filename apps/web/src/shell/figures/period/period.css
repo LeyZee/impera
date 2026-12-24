@@ -59,6 +59,9 @@
   stroke-width: 5px;
   stroke-linejoin: round;
 }
+.period-chart .period-chart__name[data-covered] {
+  visibility: hidden;
+}
 .period-chart__word {
   font-weight: 400;
   fill: var(--nv-ink-muted);
@@ -202,6 +205,9 @@
 }
 .small-curve[data-tone='down'] {
   --_c: var(--nv-trend-down);
+}
+.small-curve[data-tone='flat'] {
+  --_c: var(--nv-ink-muted);
 }
 .small-curve > svg {
   display: block;

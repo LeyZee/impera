@@ -55,6 +55,10 @@ export interface PeriodChartProps extends PeriodFigures {
 }
 
 const NARROW = 560;
+/** How far from the frame's end a tip still reaches the names written there. */
+const TIP_REACH = 400;
+/** A phone's page margin. */
+const MARGIN = 16;
 
 /**
  * This period against the whole of the one before in one frame: the lit running total, the dotted line of where it goes
@@ -114,8 +118,14 @@ export function PeriodChart(props: PeriodChartProps): JSX.Element {
       say(byStep ? props.beforeTitle(index) : names.before, format(was), 'var(--nv-ink-faint)');
     if (value !== null && was !== null) {
       const gap = value - was;
-      const words = coming ? about(Math.abs(gap)) : format(Math.abs(gap));
-      say('écart', `${gap > 0 ? '+\u00a0' : gap < 0 ? '−\u00a0' : ''}${words}`);
+      const sign = gap > 0 ? '+' : gap < 0 ? '−' : '';
+      // « ≈ +450 € »: the sign belongs to the amount, not to the « about ».
+      say(
+        'écart',
+        coming
+          ? about(Math.abs(gap)).replace(/\d/u, (digit) => `${sign}${digit}`)
+          : `${sign}${format(Math.abs(gap))}`,
+      );
     }
     const title = index < slots ? props.title(index) : props.beforeTitle(index);
     tip.show({ title: byStep ? title : `${title}, cumulé`, rows, rowColours, compact: narrow }, element, {
@@ -144,6 +154,8 @@ export function PeriodChart(props: PeriodChartProps): JSX.Element {
 
   const held = at === null ? null : valuesAt(at);
   const end = drawing.now.at(-1);
+  // The tip says both names itself where it stands over them.
+  const covered = at !== null && (narrow || drawing.x(at) > drawing.right - TIP_REACH);
   return (
     <div
       className="period-chart quay__colours"
@@ -196,7 +208,15 @@ export function PeriodChart(props: PeriodChartProps): JSX.Element {
           // A phone has no room for both on one line where a curve passes over: the name goes under the amount.
           const broken = narrow && label.under;
           return (
-            <Name key={label.end} x={drawing.right} y={label.y} value={value} word={word} broken={broken} />
+            <Name
+              key={label.end}
+              x={drawing.right}
+              y={label.y}
+              value={value}
+              word={word}
+              broken={broken}
+              covered={covered}
+            />
           );
         })}
       </svg>
@@ -243,15 +263,23 @@ function Name({
   value,
   word,
   broken = false,
+  covered = false,
 }: {
   x: number;
   y: number;
   value: string;
   word: string;
   broken?: boolean;
+  covered?: boolean;
 }): JSX.Element {
   return (
-    <text className="period-chart__name period-chart__late" x={x} y={y} textAnchor="end">
+    <text
+      className="period-chart__name period-chart__late"
+      data-covered={covered ? '' : undefined}
+      x={x}
+      y={y}
+      textAnchor="end"
+    >
       {value}
       {broken ? (
         <tspan className="period-chart__word" x={x} dy={15}>
@@ -287,7 +315,12 @@ function Scale({
             y1={drawing.y(value)}
             y2={drawing.y(value)}
           />
-          <text x={drawing.left - 12} y={drawing.y(value) + 4} textAnchor="end">
+          {/* On a phone, from the page's margin, where the card's words start. */}
+          <text
+            x={narrow ? MARGIN : drawing.left - 12}
+            y={drawing.y(value) + 4}
+            textAnchor={narrow ? 'start' : 'end'}
+          >
             {narrow ? brief(value) : format(value)}
           </text>
         </g>

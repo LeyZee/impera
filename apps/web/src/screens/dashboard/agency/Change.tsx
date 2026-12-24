@@ -6,7 +6,7 @@ import { Icon } from '@/shell/Icon';
 export function Change({ change, bare = false }: { change: number; bare?: boolean }): JSX.Element {
   const up = change > 0;
   return (
-    <span className="cnl-change nv-num" data-up={up} data-bare={bare ? '' : undefined}>
+    <span className={`cnl-change ${bare ? '' : 'nv-delta '}nv-num`} data-up={up}>
       <Icon name={up ? 'up' : 'down'} />
       <span className="sr-only">{up ? 'en hausse de ' : 'en baisse de '}</span>
       {Math.abs(change)}&nbsp;%
