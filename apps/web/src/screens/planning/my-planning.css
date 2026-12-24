@@ -138,6 +138,9 @@
   text-align: left;
   cursor: pointer;
 }
+.my-shift__glyph {
+  display: none;
+}
 .my-shift__do.is-due {
   color: var(--nv-warning);
   font-weight: 600;
@@ -213,6 +216,20 @@
   .my-shift {
     grid-row: var(--_from) / var(--_to);
     align-content: start;
+  }
+  /* Two at once share the column: too narrow for the word, the icon says it. */
+  .my-shift[data-beside] {
+    padding-inline: var(--nv-space-1);
+  }
+  .my-shift[data-beside] > p {
+    font-size: var(--nv-text-footnote);
+    line-height: var(--nv-text-footnote-leading);
+  }
+  .my-shift[data-beside] .my-shift__word {
+    display: none;
+  }
+  .my-shift[data-beside] .my-shift__glyph {
+    display: block;
   }
   .my-week__day[data-free='true'] b {
     color: var(--nv-ink-faint);

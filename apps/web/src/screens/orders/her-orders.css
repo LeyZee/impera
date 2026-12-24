@@ -90,6 +90,27 @@
   flex: none;
   color: var(--nv-ink-faint);
 }
+/* On a phone, its price and its limit go under its words, which keep the width. */
+@media (max-width: 559px) {
+  .ho-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--nv-space-1) var(--nv-space-3);
+  }
+  .ho-row__side {
+    grid-column: 1;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: var(--nv-space-1) var(--nv-space-3);
+    white-space: normal;
+  }
+  .ho-row__side:empty {
+    display: none;
+  }
+  .ho-row__go {
+    grid-area: 1 / 2 / span 2;
+  }
+}
 /* What asks her an action now, in amber: a limit to answer, an order late to deliver. */
 .ho-page .ho-warn {
   color: var(--nv-warning);
