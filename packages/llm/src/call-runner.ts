@@ -411,7 +411,10 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         try {
           if ('error' in settled) throw settled.error;
           const result = settled.answer;
-          const cost = costUsd(ref, result.usage);
+          const cost = costUsd(ref, result.usage, {
+            at: now(),
+            providerMetadata: result.finalStep.providerMetadata,
+          });
           // Gemini blocks a media by stopping with no text (finish « other ») as often as with « content-filter »:
           // both are a refusal, and asking again with the same media would only be refused again.
           const isBlocked =
@@ -461,7 +464,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
           const classified = classify(error);
           const { outcome, message, usage, refusedStatus, isEmpty, errorCode } = classified;
           if (refusedStatus !== undefined) deps.reportRefusal(ref.provider, refusedStatus);
-          const cost = usage === undefined ? undefined : costUsd(ref, usage);
+          const cost = usage === undefined ? undefined : costUsd(ref, usage, { at: now() });
           if (isEmpty === true && mayRetryEmpty) {
             note('invalid_output', latencyMs, {
               errorMessage: 'empty answer',
