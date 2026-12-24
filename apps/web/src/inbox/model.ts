@@ -1,5 +1,6 @@
 import {
   snoozeRefusal,
+  type CreatorId,
   type CreatorSummary,
   type CreatorTodo,
   type FanWaitingPage,
@@ -69,6 +70,8 @@ export interface InboxSources {
   readonly fans: readonly CreatorTodo[];
   /** Every fan without an answer, as Messages and the menu count them; null while it is not read. */
   readonly unanswered: FanWaitingPage | null;
+  /** The creators on Arrêt; null while their modes are not read. */
+  readonly stopped: ReadonlySet<CreatorId> | null;
   readonly creators: readonly Pick<CreatorSummary, 'id' | 'displayName'>[];
   readonly now: Date;
   readonly messages: number;
@@ -79,16 +82,21 @@ const ORDER: readonly InboxLevel[] = ['urgent', 'today', 'later'];
 
 /**
  * The fans' line. « À traiter » leaves out those a person holds: the count is Messages', a grave fan aside for having
- * his own line, or the Dashboard said 26 beside a menu that said 28 (recette 24/12). Until it is read, « À traiter ».
+ * his own line, or the Dashboard said 26 beside a menu that said 28 (recette 24/12). On Arrêt only the grave ones stay
+ * (choix de Charles, 28/10), as « À traiter » already does. Until both are read, « À traiter ».
  */
-function fansLine({ fans, unanswered, creators, now }: InboxSources): InboxLine | null {
+function fansLine({ fans, unanswered, stopped, creators, now }: InboxSources): InboxLine | null {
   const line = { kind: 'fans', key: 'fans-waiting', level: 'urgent' } as const;
   const grave = new Set<string | null>(
     fans.filter((one) => one.tone === 'bad').map((one) => one.conversationId),
   );
-  const queue = (unanswered?.items ?? []).filter((one) => one.unanswered);
+  const page = stopped === null ? null : unanswered;
+  const runs = ({ creatorId }: { readonly creatorId: CreatorId }): boolean =>
+    stopped?.has(creatorId) !== true;
+  const queue = (page?.items ?? []).filter((one) => one.unanswered && runs(one));
   const count =
-    (unanswered?.counts.unanswered ?? 0) - queue.filter((one) => grave.has(one.conversationId)).length;
+    (page?.perCreator ?? []).filter(runs).reduce((sum, one) => sum + one.unanswered, 0) -
+    queue.filter((one) => grave.has(one.conversationId)).length;
   const oldest = queue
     .flatMap((one) => {
       const creatorName = creators.find((creator) => creator.id === one.creatorId)?.displayName;

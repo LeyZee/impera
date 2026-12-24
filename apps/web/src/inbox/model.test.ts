@@ -2,6 +2,7 @@ import {
   CreatorIdSchema,
   CreatorTodoSchema,
   FanWaitingPageSchema,
+  type CreatorId,
   type CreatorTodo,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +51,7 @@ const NONE: InboxSources = {
   todos: [],
   fans: [],
   unanswered: null,
+  stopped: null,
   creators: [],
   now: new Date('2031-03-04T09:00:00.000Z'),
   messages: 0,
@@ -108,7 +110,12 @@ describe('« À toi » (ADR 0188)', () => {
       counts: { unanswered: 3, noAi: 0 },
       perCreator: [{ creatorId: DEMO, unanswered: 3, noAi: 0 }],
     });
-    const queue = { ...NONE, unanswered, creators: [{ id: DEMO, displayName: 'Créatrice démo' }] };
+    const queue = {
+      ...NONE,
+      unanswered,
+      stopped: new Set<CreatorId>(),
+      creators: [{ id: DEMO, displayName: 'Créatrice démo' }],
+    };
     const summary = inboxLines({ ...queue, fans: [fan('1', 'bad', 180), fan('2', 'warn', 5)] })[1];
     expect(summary).toMatchObject({
       kind: 'fans',
@@ -117,6 +124,13 @@ describe('« À toi » (ADR 0188)', () => {
     });
     // Nobody but a fan a person holds: he waits all the same.
     expect(inboxLines(queue)).toMatchObject([{ kind: 'fans', count: 3 }]);
+    // On Arrêt only the grave ones stay (choix de Charles, 28/10); her mode not read, « À traiter » alone is believed.
+    const stopped = { ...queue, stopped: new Set([DEMO]) };
+    expect(inboxLines(stopped)).toEqual([]);
+    expect(inboxLines({ ...stopped, fans: [fan('1', 'bad', 180)] }).map((one) => one.kind)).toEqual([
+      'grave-fan',
+    ]);
+    expect(inboxLines({ ...queue, stopped: null })).toEqual([]);
   });
 
   it('puts urgent first, then today, then later, each in its source order', () => {
