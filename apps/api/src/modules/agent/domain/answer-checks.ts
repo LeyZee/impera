@@ -56,6 +56,8 @@ export interface AnswerChecks {
   readonly checksDoor: boolean;
   /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
   readonly checksStockMedia: boolean;
+  /** She announces the shoot of that step (ADR 0098, 24/12): « je la tourne pour toi » is then what she was asked to say. */
+  readonly shooting?: boolean;
   readonly worn: readonly string[];
   /**
    * He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`); `ageOpen`,
@@ -101,7 +103,7 @@ export function answerViolations(
     ...(checks.camTime === undefined ? [] : checkCamTime(written, checks.camTime.said)),
     ...(checks.checksWelcome ? checkWelcome(written) : []),
     ...(checks.checksDoor ? checkDoorKept(written) : []),
-    ...(checks.checksStockMedia ? checkStockMedia(written) : []),
+    ...(checks.checksStockMedia ? checkStockMedia(written, checks.shooting === true) : []),
     // No shouting (Charles 04/12), whatever the moment.
     ...checkVolume(written),
     ...checkWorn(written, checks.worn),

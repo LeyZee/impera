@@ -110,11 +110,15 @@ const BASE_TEXT_LABELS: Readonly<Record<VoiceBaseTextMoment, string>> = {
 };
 
 /**
- * The video of the step shot now, for him (avenant du 24/12/2026 à l'ADR 0098): code holds the step as long as the video
- * lasts, so what she says of the shoot is true. Never a cold wait, never more than the step sends.
+ * The shoot of the step's video (avenant du 24/12/2026 à l'ADR 0098): code holds the step for the video's length, so the
+ * wait she names is the one code keeps. Never a cold wait, never more than the step sends, never « en direct ».
  */
-const SHOOTING_LINE =
-  'Tournage : tu vas la tourner maintenant, rien que pour lui. Dis-lui que tu t’y mets tout de suite et raconte en quelques mots, au présent, ce que tu es en train de filmer, joueuse, sans rien promettre de plus que ce que contient l’envoi, et sans jamais dire que c’est en direct. La vidéo part quand elle est tournée, pas dans ce message.';
+const SHOOTING_LINES: Readonly<Record<'starts' | 'ongoing', string>> = {
+  starts:
+    'Tournage : tu vas la tourner maintenant, rien que pour lui. Dis-lui que tu t’y mets tout de suite et raconte en quelques mots, au présent, seulement ce que décrit « Ce que contient l’envoi », joueuse, en gardant le moment fort pour quand il l’ouvrira, sans jamais dire que c’est en direct. La vidéo part quand elle est tournée, pas dans ce message.',
+  ongoing:
+    'Tournage en cours : tu es encore en train de la tourner. Réponds-lui court, comme quelqu’un qui a une main prise, sans annoncer un nouveau tournage ni rien en dire de plus. La vidéo part quand elle est tournée, pas dans ce message.',
+};
 
 /** The script step code decided (ADR 0098 § 5), as the voice reads it: every value written by code or the agency. */
 function scriptStepBlock(step: VoiceScriptStep): string {
@@ -127,7 +131,7 @@ function scriptStepBlock(step: VoiceScriptStep): string {
       ? ''
       : `Sa façon d’acheter : ${BUYER_TYPE_LABELS[step.buyerType]} (le prix reste celui du bloc).`,
     step.baseText === undefined ? '' : `${BASE_TEXT_LABELS[step.baseText.moment]}\n« ${step.baseText.text} »`,
-    step.shooting === true ? SHOOTING_LINE : '',
+    step.shooting === undefined ? '' : SHOOTING_LINES[step.shooting],
   ].filter((line) => line !== '');
   return wrapUntrusted('script_step', lines.join('\n'));
 }

@@ -135,9 +135,8 @@ export interface GuardContext {
    */
   readonly humiliationWanted?: boolean;
   /**
-   * She shoots the video of the step she brings, for real, before it goes (avenant du 24/12/2026 à l'ADR 0098): the
-   * step waits as long as the video lasts, so telling him to wait while she films is true, and `waiting_bubble` is not
-   * read. Absent, it is read as before.
+   * She announces the shoot of the step she brings (avenant du 24/12/2026 à l'ADR 0098): code holds the step as long
+   * as its video lasts, so the wait she names is the one code keeps, and `waiting_bubble` is not read. Absent, it is read as before.
    */
   readonly shooting?: true;
   /**

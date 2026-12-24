@@ -319,7 +319,7 @@ describe('LlmGateway', () => {
   });
 
   it('tells the voice she shoots the video of the step now, only when code says so (ADR 0098, 24/12)', async () => {
-    const xai = scripted([{ text: BUBBLES }, { text: BUBBLES }]);
+    const xai = scripted([{ text: BUBBLES }, { text: BUBBLES }, { text: BUBBLES }]);
     const { gateway } = setup({ xai });
     const step = {
       kind: 'paid' as const,
@@ -328,13 +328,18 @@ describe('LlmGateway', () => {
       mediaSheet: null,
     };
 
-    await gateway.voice({ ...INPUT, scriptStep: { ...step, shooting: true } });
+    await gateway.voice({ ...INPUT, scriptStep: { ...step, shooting: 'starts' } });
+    await gateway.voice({ ...INPUT, scriptStep: { ...step, shooting: 'ongoing' } });
     await gateway.voice({ ...INPUT, scriptStep: step });
 
     const shooting = JSON.stringify(xai.doGenerateCalls[0]?.prompt);
     expect(shooting).toContain('Tournage : tu vas la tourner maintenant, rien que pour lui.');
+    expect(shooting).toContain('en gardant le moment fort pour quand il l’ouvrira');
     expect(shooting).toContain('La vidéo part quand elle est tournée, pas dans ce message.');
-    expect(JSON.stringify(xai.doGenerateCalls[1]?.prompt)).not.toContain('Tournage');
+    const ongoing = JSON.stringify(xai.doGenerateCalls[1]?.prompt);
+    expect(ongoing).toContain('Tournage en cours');
+    expect(ongoing).toContain('sans annoncer un nouveau tournage');
+    expect(JSON.stringify(xai.doGenerateCalls[2]?.prompt)).not.toContain('Tournage');
   });
 
   it('writes bubbles with Grok 4.7, wraps the fan message and logs the cost', async () => {

@@ -64,8 +64,9 @@ interface StatusChange {
 interface WorldOptions {
   readonly draft?: Draft;
   readonly scriptTexts?: SendDeps['scriptTexts'];
-  /** Messages of the draft already out when the send starts. */
+  /** Messages of the draft already out when the send starts, the last one at `lastSentAt`. */
   readonly alreadySent?: number;
+  readonly lastSentAt?: Date;
 }
 
 function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, options: WorldOptions = {}) {
@@ -74,6 +75,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
   const sending = options.draft ?? draft;
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
   const steps: string[] = [];
+  let lastSentAt = options.lastSentAt ?? null;
   let current: Conversation = conversation;
   const tx: Transaction = {
     conversations: {
@@ -93,8 +95,12 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       isAgentStopDue: unused,
     },
     messages: {
-      insertIfNew: () => Promise.resolve(true),
+      insertIfNew: (message) => {
+        lastSentAt = message.platformCreatedAt;
+        return Promise.resolve(true);
+      },
       countForDraft: () => Promise.resolve(options.alreadySent ?? 0),
+      lastSentAtForDraft: () => Promise.resolve(lastSentAt),
       textsForDraft: unused,
       history: unused,
       forAgeWatch: unused,
@@ -325,8 +331,37 @@ describe('conversation.send', () => {
       ]);
     });
 
-    it('sends the step at once when that send starts with her words already out', async () => {
-      const { enqueued, steps, changes, run } = world(sent, {}, { draft: shot, alreadySent: 1 });
+    it('keeps the same hour when a send resumes with her words already out', async () => {
+      const { enqueued, steps, run } = world(
+        sent,
+        {},
+        {
+          draft: shot,
+          alreadySent: 1,
+          lastSentAt: new Date(now.getTime() - 10_000),
+        },
+      );
+      await run(1);
+      expect(steps).toEqual([]);
+      expect(enqueued.map((job) => job.spec)).toEqual([
+        {
+          queueName: `conv:${conversation.id}`,
+          maxAttempts: MAX_SEND_ATTEMPTS,
+          runAt: new Date(now.getTime() + 31_000),
+        },
+      ]);
+    });
+
+    it('sends the step once her shoot is over', async () => {
+      const { enqueued, steps, changes, run } = world(
+        sent,
+        {},
+        {
+          draft: shot,
+          alreadySent: 1,
+          lastSentAt: new Date(now.getTime() - 41_000),
+        },
+      );
       await run(1);
       expect(steps).toEqual(['step-demo-2']);
       expect(enqueued.filter((job) => job.task === 'conversation.send')).toEqual([]);

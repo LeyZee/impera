@@ -12,7 +12,7 @@ import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
 import { asksAboutHer, mayAskHer } from '../domain/pace';
-import { shootSecondsOf } from '../domain/script-shoot';
+import { shootOf } from '../domain/script-shoot';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
@@ -96,11 +96,13 @@ export async function composeTurn(
     decided.farewell === null && input.timeWaster === undefined
       ? bubbleBudget(input.history, persona.guardSettings.maxBubbles, natural)
       : 1;
-  // She shoots the step's video now, for him, and it goes once shot (avenant du 24/12/2026 à l'ADR 0098).
-  const shooting =
-    input.shootNarration === true &&
-    scriptStep !== undefined &&
-    shootSecondsOf(decided.scripts) !== undefined;
+  // She announces the shoot of the step's video, and code holds the step for its length (avenant du 24/12/2026 à
+  // l'ADR 0098).
+  const shoot =
+    input.shootNarration !== undefined && scriptStep !== undefined
+      ? shootOf(decided.scripts, input.shootNarration.now)
+      : undefined;
+  const shooting = shoot !== undefined;
   // The one price she may write: the paid step she brings, or the one waiting he asks how to open (ADR 0156 § 4).
   const allowedPriceMinor = scriptStep?.price?.amountMinor ?? waitingStep?.price.amountMinor;
   const guardContext = {
@@ -176,7 +178,7 @@ export async function composeTurn(
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
       ...(decided.objectionReply !== undefined && { objectionReply: decided.objectionReply.text }),
       ...(scriptStep !== undefined && {
-        scriptStep: shooting ? { ...scriptStep, shooting: true } : scriptStep,
+        scriptStep: shoot === undefined ? scriptStep : { ...scriptStep, shooting: shoot.phase },
       }),
       ...(waitingStep !== undefined && { waitingStep }),
       ...(decided.fantasy !== undefined && { fantasy: decided.fantasy }),
@@ -242,9 +244,10 @@ export async function composeTurn(
       sexting.running === null &&
       !sexting.inTension &&
       !sexting.holdsBack,
-    // A step of her script goes with her words: its media is stock, shot for every fan (Charles 04/12), unless she
-    // shoots it now for him (avenant du 24/12/2026 à l'ADR 0098).
-    checksStockMedia: scriptStep !== undefined && !shooting,
+    // A step of her script goes with her words: its media is stock, shot for every fan (Charles 04/12). When she
+    // announces its shoot (avenant du 24/12/2026 à l'ADR 0098), only « je la tourne pour toi » is let through.
+    checksStockMedia: scriptStep !== undefined,
+    ...(shooting && { shooting: true }),
     worn: decided.worn,
     ...(input.situation.resumed !== undefined && {
       resumed: { ageOpen: input.situation.resumed.ageOpen },

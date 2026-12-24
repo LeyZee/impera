@@ -107,11 +107,11 @@ export interface ScriptTurn {
    */
   readonly finale?: boolean;
   /**
-   * The step decided was already written as sent in his stored run, and Reveal never listed it: its send was cut short
-   * (his message during her shoot expired the draft, avenant du 24/12/2026 à l'ADR 0098). It goes again, never
-   * announced again.
+   * The step decided was already written as sent in his stored run, at this time, and Reveal never listed it: its send
+   * was cut short (his message during her shoot expired the draft, avenant du 24/12/2026 à l'ADR 0098). Its shoot is
+   * never announced again: it goes when the first one ends (`shootOf`).
    */
-  readonly resent?: true;
+  readonly resentSince?: Date;
 }
 
 /** A script no longer in her catalogue: its run keeps its state, and nothing of it can go out. */
@@ -323,10 +323,11 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     stored?.status === 'open' && run?.status === 'bought_out' && run.endedAt?.getTime() === now.getTime();
   const finale = boughtOut || (thanks && final.kind === 'send_step');
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
-  const resent =
-    final.kind === 'send_step' &&
-    stored?.scriptRef === final.step.scriptRef &&
-    stored.steps.some((step) => step.stepIndex === final.step.stepIndex && step.outcome === 'sent');
+  const resentSince =
+    final.kind === 'send_step' && stored?.scriptRef === final.step.scriptRef
+      ? stored.steps.find((step) => step.stepIndex === final.step.stepIndex && step.outcome === 'sent')
+          ?.sentAt
+      : undefined;
   return {
     decision: final,
     script,
@@ -336,6 +337,6 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
     ...(finale && { finale }),
-    ...(resent && { resent: true }),
+    ...(resentSince !== undefined && { resentSince }),
   };
 }

@@ -83,7 +83,7 @@ import {
   type ScriptHistoryView,
   type ScriptRun,
 } from '../domain/script-run';
-import { shootSecondsOf } from '../domain/script-shoot';
+import { shootOf } from '../domain/script-shoot';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
 import { brainEndsSilence } from '../domain/short-silence';
@@ -620,6 +620,7 @@ function withScripts(
   turn: ScriptTurn | undefined,
   settings: AlertSettings,
   shootNarration = false,
+  now = new Date(0),
 ): AgentComposeResult {
   if (turn === undefined) return result;
   const alerts =
@@ -637,7 +638,7 @@ function withScripts(
   const { decision } = turn;
   const decided = decision.kind === 'start' || decision.kind === 'send_step' ? decision.step : null;
   const price = decided?.priceMinor ?? null;
-  const shootSeconds = shootNarration ? shootSecondsOf(turn) : undefined;
+  const shootSeconds = shootNarration ? shootOf(turn, now)?.seconds : undefined;
   // Reveal sells in euros: the catalogue's minor units are cents.
   const offer: NonNullable<AgentComposeResult['scriptRun']>['offer'] =
     price === null ? undefined : { amountMinor: price, currency: 'EUR' };
@@ -1695,7 +1696,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
-        ...(deps.shootNarration === true && { shootNarration: true }),
+        ...(deps.shootNarration === true && { shootNarration: { now: input.now } }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
@@ -1824,6 +1825,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
         deps.shootNarration === true,
+        input.now,
       );
       // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
       // in its control group too, so that both groups reach « dormant » alike (§ E).

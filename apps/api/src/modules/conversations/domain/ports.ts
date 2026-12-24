@@ -309,6 +309,8 @@ interface MessageRepository {
   insertIfNew(message: NewMessage): Promise<boolean>;
   /** Bubbles of this draft already on the platform; a retried send resumes after them. */
   countForDraft(draftId: DraftId): Promise<number>;
+  /** When the last message of this draft left, as the platform dated it; `null` before any. */
+  lastSentAtForDraft(draftId: DraftId): Promise<Date | null>;
   /** The texts of the messages that left for this draft, in the order they were sent (ADR 0086 § 5). */
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
   /** The conversation's last `limit` messages, oldest first: what the engine reads. */

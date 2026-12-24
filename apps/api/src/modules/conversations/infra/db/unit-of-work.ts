@@ -275,6 +275,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(eq(schema.messages.draftId, draftId));
         return row?.count ?? 0;
       },
+      async lastSentAtForDraft(draftId) {
+        const [row] = await tx
+          .select({ at: sql<Date | null>`max(${schema.messages.platformCreatedAt})` })
+          .from(schema.messages)
+          .where(eq(schema.messages.draftId, draftId));
+        return row?.at === null || row?.at === undefined ? null : new Date(row.at);
+      },
       async textsForDraft(draftId) {
         const rows = await tx
           .select({ text: schema.messages.text })

@@ -110,10 +110,10 @@ describe('one message of his, for scripts (ADR 0098 § 4)', () => {
   it('marks a paid step its run wrote as sent but Reveal never listed: its send was cut short (ADR 0098, 24/12)', () => {
     const cut = scriptTurn({ ...input, latest: offered, history: history([0]) });
     expect(cut.decision).toMatchObject({ kind: 'send_step', step: { stepIndex: 1 } });
-    expect(cut.resent).toBe(true);
+    expect(cut.resentSince).toEqual(BEFORE);
 
     const fresh = scriptTurn({ ...input, latest: teased, history: history([0]) });
-    expect(fresh).not.toHaveProperty('resent');
+    expect(fresh).not.toHaveProperty('resentSince');
   });
 
   it('ends the run on a clear no to the paid step, said once', () => {

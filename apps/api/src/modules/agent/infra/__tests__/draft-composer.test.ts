@@ -4084,8 +4084,16 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
     it('tells the voice she shoots it, and holds the step as long as the video lasts', async () => {
       const { draftComposer, seen } = shoot(filmed, true);
       const result = await draftComposer.compose(free(INPUT));
-      expect(seen.voiceInputs?.[0]?.scriptStep).toMatchObject({ kind: 'paid', shooting: true });
+      expect(seen.voiceInputs?.[0]?.scriptStep).toMatchObject({ kind: 'paid', shooting: 'starts' });
       expect(result).toMatchObject({ kind: 'draft', scriptRun: { step: { shootSeconds: 38 } } });
+    });
+
+    it('never announces it twice: after his message, she answers and the step goes when her shoot ends', async () => {
+      const { draftComposer, seen } = shoot(filmed, true);
+      const announced = new Date(INPUT.now.getTime() - 10_000);
+      const result = await draftComposer.compose({ ...free(INPUT), scriptRun: runWith('sent', announced) });
+      expect(seen.voiceInputs?.[0]?.scriptStep).toMatchObject({ kind: 'paid', shooting: 'ongoing' });
+      expect(result).toMatchObject({ kind: 'draft', scriptRun: { step: { shootSeconds: 28 } } });
     });
 
     it('says nothing of a shoot when the switch is off, or the length of the video is unknown', async () => {
