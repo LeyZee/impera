@@ -20,6 +20,12 @@
   font-size: var(--nv-text-footnote);
 }
 
+/* No sale of his read yet. */
+.td-none {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+
 /* His shift: where he writes from, when his post opens, when his report does. */
 .td-facts {
   display: grid;

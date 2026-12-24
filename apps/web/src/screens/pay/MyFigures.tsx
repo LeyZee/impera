@@ -1,12 +1,10 @@
-import type { BonusTier, CommissionStatement, Currency, MyFigures, PayrollPeriod } from '@impera/contracts';
-import { Link } from '@tanstack/react-router';
+import type { BonusTier, Currency, MyFigures, PayrollPeriod } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { useCurrentPeriod } from './data';
 import './my-figures.css';
 
-import { useMyFigures, usePayPeriod } from '@/payroll/api';
-import { besidesLine, roundAmountText, tierProgress } from '@/payroll/model';
+import { useMyFigures } from '@/payroll/api';
+import { roundAmountText } from '@/payroll/model';
 import {
   barHeight,
   barLabelled,
@@ -27,19 +25,14 @@ import {
   netIn,
   recordToday,
   slotWords,
-  tierShare,
   WEEKDAY_NAMES,
   WEEKDAY_SHORT,
   type DayBar,
   type HeatCell,
 } from '@/payroll/my-figures';
-import { useEstimatedCommission, useReports } from '@/reports/api';
-import { amountText, periodLine, periodSums } from '@/reports/model';
-import { Medal } from '@/rewards/Medal';
-import { tierMedals } from '@/rewards/metals';
+import { amountText, periodLine } from '@/reports/model';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
-import { Chevron, CountUp } from '@/screens/dashboard/parts';
 import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';

@@ -207,11 +207,11 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
     </span>
   );
   return (
-    <Panel
-      className="rw-quest sc-linked nv-enter"
-      eyebrow={nearest === undefined ? 'Ma progression' : 'Ton prochain trophée'}
-      actions={headless ? go : undefined}
-    >
+    <Panel className="rw-quest sc-linked nv-enter">
+      <div className="nv-panel__head">
+        <h2 className="nv-h3">{nearest === undefined ? 'Ma progression' : 'Ton prochain trophée'}</h2>
+        {headless ? go : null}
+      </div>
       <Link to="/moi/trophees" className="sc-card-link" aria-label="Voir mes trophées" />
       <div className="rw-quest__body" ref={body}>
         {/* Drawn only: the light that follows the pointer, the embers that rise under it. */}
@@ -223,7 +223,11 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
         </span>
         {nearest === undefined ? null : (
           <div className="rw-quest__first">
-            <Ring share={nearest.percent / 100} label={`${nearest.name} : ${nearest.left}`} colour="var(--rw-quest-ink)">
+            <Ring
+              share={nearest.percent / 100}
+              label={`${nearest.name} : ${nearest.left}`}
+              colour="var(--rw-quest-ink)"
+            >
               {nearest.steps === null
                 ? `${String(nearest.percent)}\u00a0%`
                 : `${String(nearest.current)}/${String(nearest.target)}`}

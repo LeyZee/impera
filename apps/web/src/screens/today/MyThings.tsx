@@ -137,7 +137,10 @@ export function MyThings({
     things.push({
       key: fan.conversationId,
       title: `${{ waiting: 'Réponds à', newcomer: 'Accueille', silent: 'Relance' }[first.why]} ${fan.fanDisplayName}`,
-      detail: `${whenOf(fan, now).text}, ${standingOf(fan, now)}`,
+      detail: `${whenOf(fan, now).text}, ${standingOf(fan, now).replace(' · ', ', ')}`.replace(
+        /^./u,
+        (letter) => letter.toUpperCase(),
+      ),
       urgent: false,
       gesture: first.why === 'silent' ? 'Voir avant de le relancer' : 'Voir sa conversation',
       wrap: (className, children) => (
@@ -215,10 +218,7 @@ export function MyThings({
   const certain = report.kind === 'due' || toTake;
   const waiting =
     !certain &&
-    (members.isPending ||
-      (reports.list === undefined && !reports.isError) ||
-      file.isPending ||
-      talking);
+    (members.isPending || (reports.list === undefined && !reports.isError) || file.isPending || talking);
   return (
     <>
       <FirstThing things={waiting ? [] : things} empty={waiting ? '…' : 'Rien ne t’attend'}>

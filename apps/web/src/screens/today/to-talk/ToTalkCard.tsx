@@ -38,7 +38,7 @@ export function ToTalkCard({
         </h2>
         {/* Recette navigation 27/11 (CH-02) : Messages lit la conversation, on écrit dans Reveal avec le copilote. */}
         {left === 0 ? null : (
-          <span className="tt-hint tt-head__order">
+          <span className="tt-hint">
             Dans cet ordre. Tu leur écris dans Reveal, le copilote de l’extension t’aide.
           </span>
         )}
@@ -73,7 +73,7 @@ function Group({
   if (fans.length === 0) return null;
   return (
     <div className="tt-group">
-      <h3 className="nv-h3 tt-group__title">{title}</h3>
+      <h3 className="nv-eyebrow tt-group__title">{title}</h3>
       <ul className="tt-list">
         {fans.map((fan) => {
           const when = whenOf(fan, now);
@@ -108,11 +108,7 @@ function Group({
 }
 
 function Tier({ fan }: { fan: ToTalkFan }): JSX.Element | null {
-  return fan.tier === null ? null : (
-    <span className="tt-tier" data-tier={fan.tier}>
-      {TIER_WORDS[fan.tier]}
-    </span>
-  );
+  return fan.tier === null ? null : <span className="tt-tier">{TIER_WORDS[fan.tier]}</span>;
 }
 
 function AgeHeld({ data, creatorId }: { data: ToTalk; creatorId: string }): JSX.Element | null {

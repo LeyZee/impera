@@ -24,7 +24,7 @@ export function SoldCard(): JSX.Element | null {
   return (
     <Card title="Ce que tu as vendu">
       {slices.length === 0 ? (
-        <p className="ins-empty">Tes ventes s’affichent ici dès qu’elles sont relevées.</p>
+        <p className="td-none">Tes ventes s’affichent ici dès qu’elles sont relevées.</p>
       ) : (
         <MoneyDonut
           title="Ce que tu as vendu"

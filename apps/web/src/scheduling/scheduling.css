@@ -1258,120 +1258,6 @@ button.sc-duty__one:active {
 }
 
 /* ── Aujourd'hui ── */
-.sc-today {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-4);
-}
-.sc-hero {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-4);
-  padding: var(--nv-plate-pad);
-}
-.sc-hero--on {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-success) 34%, transparent);
-  background: color-mix(in srgb, var(--nv-success) 5%, var(--nv-plate));
-}
-.sc-hero--ended,
-.sc-hero--soon {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-warning) 30%, transparent);
-}
-.sc-hero__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-3);
-}
-.sc-state {
-  font-weight: 600;
-}
-.sc-hero__when {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.sc-hero__who {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.sc-hero__kicker {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink-faint);
-}
-.sc-hero__title {
-  margin: 0;
-  /* Her name in Geist, bold: the serif is the whisper of an empty state, never a name (DASH-23). */
-  text-wrap: balance;
-}
-.sc-hero__where {
-  margin: 0;
-  color: var(--nv-ink-muted);
-}
-.sc-hero__hours {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-3);
-  margin: 0;
-  font-size: var(--nv-text-title-1);
-  line-height: var(--nv-text-title-1-leading);
-  font-weight: 600;
-}
-.sc-hero__day {
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-/* The time left runs the card's whole width, not to an arbitrary 420 px (ETA-20). */
-.sc-hero__gauge {
-  width: 100%;
-}
-.sc-hero__note {
-  margin: 0;
-  max-width: 60ch;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-.sc-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-}
-.sc-next {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad);
-}
-.sc-next__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-4);
-}
-.sc-next__main,
-.sc-next__side {
-  min-width: 0;
-}
-.sc-next__side {
-  text-align: right;
-}
-.sc-next__who,
-.sc-next__hours {
-  margin: 0;
-  font-weight: 600;
-}
-.sc-next__where,
-.sc-next__in {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
 /* A card that leads to Planning as a whole (a shift ahead, « Ensuite »): one link stretched over it, its hover and
    focus on the card itself (recette visuelle 16/11, CHA-23). */
 .sc-linked {
@@ -1396,11 +1282,6 @@ button.sc-duty__one:active {
 .sc-card-link:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-}
-@media (max-width: 520px) {
-  .sc-next__side {
-    text-align: left;
-  }
 }
 
 /* ── Suivi, off shift (EQ-13): said plainly, never an error ── */

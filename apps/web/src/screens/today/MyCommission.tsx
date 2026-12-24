@@ -89,9 +89,7 @@ export function MyCommission({
               <span className="cnl-hero__versus">Ta première vente allumera la ligne</span>
             ) : read.change === null ? null : (
               <span className="cnl-hero__versus">
-                {read.change === 0 ? null : (
-                  <b data-up={read.change > 0}>{changeText(read.change)}</b>
-                )}{' '}
+                {read.change === 0 ? null : <b data-up={read.change > 0}>{changeText(read.change)}</b>}{' '}
                 {changeWords(read.change)}
               </span>
             )}

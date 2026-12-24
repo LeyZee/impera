@@ -871,6 +871,10 @@
     transform: scale(1.12) rotate(-3deg);
   }
 }
+.rw-quest .nv-panel__head {
+  align-items: center;
+  justify-content: space-between;
+}
 .rw-quest__go {
   flex: none;
   display: inline-flex;

@@ -1,4 +1,9 @@
-import { awaitsTeamRecord, SHIFT_REPORT_OPENS_BEFORE_END_MINUTES, type Me, type MyShift } from '@impera/contracts';
+import {
+  awaitsTeamRecord,
+  SHIFT_REPORT_OPENS_BEFORE_END_MINUTES,
+  type Me,
+  type MyShift,
+} from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
@@ -68,7 +73,9 @@ export function TodayPage({ user }: { user: Me }): JSX.Element {
           }}
         />
       ) : mine.data === undefined ? (
-        <Skeleton label="Chargement de ta journée…"><SkeletonCard lines={3} /></Skeleton>
+        <Skeleton label="Chargement de ta journée…">
+          <SkeletonCard lines={3} />
+        </Skeleton>
       ) : (
         <Day
           state={dayStateOf(mine.data, now)}
@@ -149,9 +156,11 @@ function Day({
   const challenge = useMyShiftChallenge(playsTheGame(user)).data ?? null;
   return (
     <div className="td-page">
-      {away === null && inTeam ? <MyCommission reports={reports} zone={zone} now={now} manager={manager} /> : null}
+      {away === null && inTeam ? (
+        <MyCommission reports={reports} zone={zone} now={now} manager={manager} />
+      ) : null}
       {away === null ? null : <MyAwayCard status={away} />}
-      <div className={away === null ? 'first-row' : 'td-alone'}>
+      <div className={away === null ? 'first-row' : undefined}>
         <MyThings
           user={user}
           reports={reports}
@@ -186,7 +195,7 @@ function Day({
       {away === null && state.kind === 'ended' ? <MyReviewCard shift={state.shift} zone={zone} /> : null}
       {/* The week's sample, once the owner gave his go (ADR 0170 § 33): nothing before, nor outside the team. */}
       <MySamplesCard zone={zone} enabled={user.team !== null} />
-      <div className="cnl-pair td-pair">
+      <div className="cnl-pair">
         {/* The shift's challenge is the one figure of this shift (ADR 0104 § 14); without one, what he sold. */}
         {away !== null || !inTeam ? null : challenge === null ? (
           <SoldCard />

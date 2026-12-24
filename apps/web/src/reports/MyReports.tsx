@@ -11,7 +11,6 @@ import {
   memberStatusOf,
   mergeLists,
   periodAt,
-  periodLine,
   periodSums,
   previousPeriod,
   toDoOf,
@@ -115,10 +114,7 @@ export function MyReportsFold({
   const sums = periodSums(ofPeriod);
   return (
     <div className="nv-plate rp-fold">
-      <Fold
-        title={`Mes rapports, ${periodLine(period)}`}
-        sum={standingWords(ofPeriod.filter((one) => one.correctsId === null))}
-      >
+      <Fold title="Mes rapports" sum={standingWords(ofPeriod.filter((one) => one.correctsId === null))}>
         {sums.length === 0 ? (
           <p className="rp-mine__empty">
             Cette quinzaine, ta paie suit les ventes relevées&nbsp;: tes rapports restent, sans effet sur la
