@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { NewArrivalTextBodySchema, type FanArrival, type NewArrivalTextBody } from '@impera/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ArrivalPage } from './ArrivalPage';
+import { arrivalOf, NORA, rateOf, textOf } from './fixture';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function show(first: FanArrival, after: FanArrival | null = first): NewArrivalTextBody[] {
+  const sent: NewArrivalTextBody[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: { method?: string; body?: string }) => {
+      if (init?.method !== 'POST') return Promise.resolve(new Response(JSON.stringify(first)));
+      sent.push(NewArrivalTextBodySchema.parse(JSON.parse(init.body ?? '')));
+      return Promise.resolve(
+        after === null ? new Response('{}', { status: 500 }) : new Response(JSON.stringify(after)),
+      );
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ArrivalPage creatorId={NORA} />
+    </QueryClientProvider>,
+  );
+  return sent;
+}
+
+const seen = { texts: ['Bienvenue toi'], delaySeconds: 90, at: '2026-12-20T10:00:00.000Z' };
+
+describe('« L’arrivée d’un fan »', () => {
+  it('opens on the share who write, then what each new subscriber receives', async () => {
+    show(arrivalOf({ welcome_1: { seen } }));
+    expect(await screen.findByText('30 %')).toBeDefined();
+    expect(screen.getByText('60 sur 200, du 30 novembre au 13 décembre')).toBeDefined();
+    expect(screen.getByText(/30 sur 40 ont eu une réponse/u)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Premier message/u }));
+    expect(within(screen.getByRole('dialog')).getByText('Vu dans Reveal')).toBeDefined();
+  });
+
+  it('says a second message pasted, which starts the trial', async () => {
+    const voice = textOf('welcome_2', { texts: ['Encore là ?'], media: 'voice' });
+    const sent = show(
+      arrivalOf({ welcome_1: { seen } }),
+      arrivalOf(
+        { welcome_1: { seen }, welcome_2: { inPlace: voice } },
+        {
+          trial: {
+            changed: 'welcome_2',
+            mediaBefore: ['none'],
+            mediaAfter: ['none', 'voice'],
+            before: rateOf(),
+            after: null,
+            lastDay: '2026-12-28',
+            answerOn: '2026-12-31',
+            verdict: null,
+          },
+        },
+      ),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Le préparer' }));
+    // Nothing written: nothing leaves.
+    fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
+    expect(screen.getByRole('alert').textContent).toBe('Écris un texte.');
+    fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Encore là ?' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Vocal' }));
+    fireEvent.change(screen.getByLabelText('Part après'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
+    expect(await screen.findByText('Trop tôt pour le dire')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent).toMatchObject([
+      { slot: 'welcome_2', texts: ['Encore là ?'], media: 'voice', delaySeconds: 14_400, pasted: true },
+    ]);
+  });
+
+  it('keeps a text to paste later, and says a refusal without closing', async () => {
+    const sent = show(arrivalOf({ welcome_1: { seen } }), null);
+    fireEvent.click(await screen.findByRole('button', { name: /Premier message/u }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Coller plus tard' }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Autre chose' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Coller plus tard' }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('ne répond pas');
+    });
+    expect(sent).toMatchObject([{ texts: ['Autre chose'], pasted: false }]);
+  });
+
+  it('says plainly when there is no figure yet', async () => {
+    show(arrivalOf({}, { rate: null }));
+    expect(await screen.findByText('Pas encore de chiffre')).toBeDefined();
+    expect(screen.queryByText('Le préparer')).toBeNull();
+  });
+});

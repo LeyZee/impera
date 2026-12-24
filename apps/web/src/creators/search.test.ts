@@ -26,6 +26,8 @@ describe('the sheets of a creator a member opens', () => {
     // Aperçu first: where her sheet opens (« ok maquette fiche », 12/12). Her links are Diffusion's.
     expect(sheetsFor(member({ role: 'operator', teamScope: 'agency' }))).toEqual([
       'overview',
+      // « L'arrivée d'un fan », a page of her Aperçu.
+      'arrival',
       // Her fans (ADR 0124).
       'fans',
       'content',
@@ -54,6 +56,8 @@ const creatrice = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
 describe('the seven tabs of her sheet in the address (navigation du 06/12)', () => {
   it('writes a tab, and a view only when it is not the tab’s first', () => {
     expect(creatorsSearch('overview', creatrice)).toEqual({ creatrice });
+    expect(creatorsSearch('arrival', creatrice)).toEqual({ onglet: 'apercu', vue: 'arrivee', creatrice });
+    expect(sheetOf(parseCreatorsSearch({ onglet: 'apercu', vue: 'arrivee', creatrice }))).toBe('arrival');
     expect(creatorsSearch('persona', creatrice)).toEqual({ onglet: 'persona', creatrice });
     expect(creatorsSearch('hours', creatrice)).toEqual({ onglet: 'lyah', creatrice });
     expect(creatorsSearch('content', creatrice)).toEqual({ onglet: 'contenu', creatrice });

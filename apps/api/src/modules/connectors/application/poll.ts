@@ -61,10 +61,10 @@ async function refreshProfileBio(
   if (last !== null && now.getTime() - last.getTime() < PROFILE_BIO_EVERY_MINUTES * 60_000) return;
   try {
     const profile = await connector.getCreatorProfile();
-    await deps.accounts.recordProfileBio(
+    await deps.accounts.recordProfile(
       account.creatorId,
       account.id,
-      profile.bio.trim().slice(0, PROFILE_BIO_KEPT_MAX),
+      { ...profile, bio: profile.bio.trim().slice(0, PROFILE_BIO_KEPT_MAX) },
       now,
     );
   } catch (error) {

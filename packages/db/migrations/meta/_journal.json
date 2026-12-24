@@ -1905,6 +1905,13 @@
       "when": 1798117137266,
       "tag": "0345_fan_arrival",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798118136713,
+      "tag": "0349_arrival_seen",
+      "breakpoints": true
     }
   ]
 }
