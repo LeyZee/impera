@@ -650,7 +650,7 @@ details[open] .cia-sim-sum {
 .cia-sim-cap__note--over {
   color: var(--nv-warning);
 }
-.cia-sim-pair.ins-pair {
+.cia-sim .cia-sim-pair {
   column-gap: var(--nv-space-8);
 }
 @media (max-width: 720px) {
@@ -662,7 +662,7 @@ details[open] .cia-sim-sum {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .cia-sim-pair.ins-pair {
+  .cia-sim .cia-sim-pair {
     row-gap: var(--nv-space-6);
   }
   /* One a line, the name on the left, the switch on the right. */
