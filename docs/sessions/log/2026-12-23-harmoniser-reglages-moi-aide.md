@@ -4,3 +4,4 @@ Fait : Réglages est une seule liste où chaque rubrique dit son état ; une lig
 Décisions : aucun droit ni aucune route nouvelle. Le menu « Plus » et « Aller à » gardent leur dessin validé.
 Découvertes : aucune.
 Reste : lots 5 (autres pages du chatteur et de la créatrice) et 1 (premiers écrans).
+- **Retouches de Design (24/12)** : « TVA à corriger » dans la liste des réglages, l'onglet ouvert toujours entier au téléphone, les heures calmes sur une ligne, le même chevron pour un guide et une question, un seul bouton néon dans le Dossier, « Compte sans personne » dit une fois par créatrice et par jour, « assistant » partout au lieu d'« agent » pour les accès donnés à une IA.
