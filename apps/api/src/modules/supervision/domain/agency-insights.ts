@@ -1,6 +1,6 @@
 import {
   AGENCY_PERIOD_DAYS,
-  AGENCY_TRANSFER_VAT_BPS,
+  agencyTransferVat,
   AgencySaleKindSchema,
   calendarDayAt,
   type AgencyFigures,
@@ -263,17 +263,6 @@ export function toEur(usdMinor: number, rate: UsdRate | null): number {
   if (rate === null || usdMinor === 0) return 0;
   const magnitude = usdToEurMinor(Math.abs(usdMinor), rate.rateMicros);
   return usdMinor < 0 ? -magnitude : magnitude;
-}
-
-/**
- * The VAT the platform adds to a transfer of `agencyMinor` (ADR 0106 § 6): its rate, to the nearest cent, a half up;
- * nothing on a part at zero or below.
- */
-export function agencyTransferVat(agencyMinor: number): number {
-  if (agencyMinor <= 0) return 0;
-  const scaled = agencyMinor * AGENCY_TRANSFER_VAT_BPS;
-  const whole = Math.floor(scaled / 10_000);
-  return scaled - whole * 10_000 >= 5_000 ? whole + 1 : whole;
 }
 
 function figuresOf(sums: Pot, rate: UsdRate | null): AgencyFigures {

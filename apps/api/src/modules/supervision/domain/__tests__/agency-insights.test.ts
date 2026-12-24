@@ -1,5 +1,6 @@
 import {
   AgencyInsightsSchema,
+  agencyTransferVat,
   CreatorIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -11,7 +12,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   agencyInsights,
-  agencyTransferVat,
   agencyRange,
   agencySpan,
   objectivesOf,

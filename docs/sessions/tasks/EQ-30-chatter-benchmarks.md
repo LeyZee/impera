@@ -17,6 +17,6 @@ Lot 4 du plan « bilan automatique des chatteurs » : pour chaque chatteur, chaq
 - [ ] Captures, OK Design, Sécurité.
 - [ ] Le stockage des bilans de période, des questions du propriétaire et des réglages de la forme (nombre de phrases), avec la file « à valider » du propriétaire (§ 46) : avec la relecture du lot 6.
 - [x] Lot 5, sans IA : les remarques que le code voit (deux fautes, les ventes réussies), la file du propriétaire et le niveau de chaque faute, côté serveur (ADR 0170 §§ 49 à 52, migration `chatter_remarks`).
-- [ ] Les écrans du propriétaire pour ce lot : relier les noms de Reveal aux chatteurs, décider une remarque, saisir une faute (maquette, OK Design et feu vert du propriétaire avant le code).
+- [x] Les écrans du propriétaire pour ce lot : relier, changer ou écarter un nom de Reveal (Équipe › Comptes Reveal), décider une remarque et saisir une faute (Équipe › Rapports). Maquette validée le 23/12/2026 (ADR 0170 § 53).
 - [ ] Les fautes de délai et d'omission, une fois leurs réglages saisis.
 - [ ] Une ligne dans Aujourd'hui quand un bilan attend ses notes.
