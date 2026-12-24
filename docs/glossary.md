@@ -775,6 +775,9 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Arrivée (d'un fan) | `fan-arrival`, `FanArrival`, `ArrivalSlot`, `arrival_texts` | Ce qu'un nouvel abonné reçoit, dans l'ordre (la ligne du profil, les accroches au choix, les messages de bienvenue), et la part qui écrit de ses propres mots sous 48 h. Une accroche touchée est comptée à part. |
 | Essai (de l'arrivée) | `ArrivalTrial`, `ArrivalVerdict` | La comparaison ouverte par le dernier texte collé : deux semaines avant, deux semaines après. Le verdict dit si l'écart dépasse le hasard, jamais pourquoi. |
 | Point du matin | `morning-brief`, `MorningBrief`, `morning_brief_settings` | La carte du matin en tête du Dashboard du propriétaire et sa notification (ADR 0202) : hier, un geste, puis le détail. Éteint au départ. |
+| Source (des fans) | `fan-sources`, `FanSource` | Un endroit qui amène des fans, avec tous les liens de suivi qu'on y a placés (ADR 0206). « Sans lien de suivi » n'en est pas une : c'est ce qui reste du total. |
+| Chemin d'un lien | `leads_to`, `RedirectTrailEnd` | Où un lien de redirection finit, une fois suivis les liens du service entre eux : un lien de suivi, plusieurs, Telegram ou inconnu (ADR 0206 § 7). |
+| Boost | `fan_boosts` | Une mise en avant payée sur la plateforme, notée à la main par le propriétaire, et comparée aux mêmes jours d'avant (ADR 0206 § 6). |
 | Créatrice sans vente (signalée) | `silent`, `silentFromDays` | Aucune vente hier, alors qu'elle en avait au moins le nombre de jours réglé par le propriétaire sur les sept d'avant ; vide, personne n'est signalé (ADR 0202). |
 
 ## Noms à ne pas utiliser
