@@ -36,7 +36,6 @@ import {
   DEFAULT_SELECTION,
   type AgencySelection,
 } from '@/screens/dashboard/agency/period';
-import { MinorCases } from '@/screens/dashboard/minor/MinorCases';
 import { useWaiting } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
@@ -141,11 +140,8 @@ export function ApercuSheet({
             goTo(`creuser-${key}`);
           }),
         );
-  const who = [{ id: creator.id, displayName: creator.displayName }];
   return (
     <section className="ap-page" aria-label={`Aperçu de ${creator.displayName}`}>
-      {/* A fan whose age waits on a person comes before all (ADR 0178). */}
-      <MinorCases creators={who} enabled />
       {refused ? null : neverSold ? (
         <NoSaleYet setup={steps === null ? null : setupProgress(steps)} onSetup={setUp} />
       ) : data === undefined ? (
