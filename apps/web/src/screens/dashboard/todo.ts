@@ -20,7 +20,7 @@ import type { PaperworkLine } from './paperwork';
 
 import { awaitsCamTime } from '@/creators/custom-orders/model';
 import { sharesOffRate } from '@/creators/rate/model';
-import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
+import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
 import { awaitsDecision, gapWaits, hasGap, vatText } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
@@ -425,12 +425,12 @@ export function camTimeItems(
   });
 }
 
-/** Scripts named under a line of scripts to copy, at most: the rest is on her « À copier dans Reveal ». */
+/** Scripts named under a line of scripts that wait for Reveal, at most: the rest is on her « Vers Reveal ». */
 const COPY_NAMED = 3;
 
 /**
- * Her scripts « prêt à copier » for more than a day (audit métier 06/12): one amber line per creator, to her « À copier
- * dans Reveal », each script named with a few words of what the last import said; the detail is on « À copier ».
+ * Her scripts that wait for a person for more than a day on their way to Reveal (audit métier 06/12, ADR 0161 § 13): one
+ * amber line per creator, to her « Vers Reveal », each script named with where it stands.
  */
 export function copyWaitItems(
   lists: readonly {
@@ -441,20 +441,20 @@ export function copyWaitItems(
   now: Date,
 ): TodoItem[] {
   return lists.flatMap(({ creatorId, name, scripts }) => {
-    const waiting = waitingCopies(scripts ?? [], now);
+    const waiting = lateForReveal(scripts ?? [], now);
     if (waiting.length === 0) return [];
     const named = waiting
       .slice(0, COPY_NAMED)
-      .map((view) => `${view.content.name} : ${copyVerdictShort(view) ?? ''}`);
+      .map((view) => `${view.content.name} : ${revealState(view, now)?.text.toLowerCase() ?? ''}`);
     const rest = waiting.length - named.length;
     return [
       {
         key: `copy-${creatorId}`,
         tone: 'warn',
-        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} à copier dans Reveal depuis plus de ${String(COPY_WAIT_HOURS)} h`,
+        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} en attente pour Reveal depuis plus de ${String(REVEAL_WAIT_HOURS)} h`,
         detail: rest === 0 ? named : [...named, `Et ${plural(rest, 'autre', 'autres')}`],
         to: '/creatrices',
-        where: 'À copier',
+        where: 'Vers Reveal',
         members: [],
         more: false,
         creatorId,

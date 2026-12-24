@@ -18,8 +18,6 @@ export interface CreatedScript {
  * The platform's list with our created scripts put back together. A branch of ours never shows as a script of its own.
  * One that is no longer alone on the platform (deleted, or put in a sequence by hand) leaves its whole script out: it
  * then reads as gone, and is not offered, rather than sold with a hole.
- *
- * @public Read by the import, once the ids kept at the creation have their table.
  */
 export function assembleCreated(
   listed: readonly PlatformScript[],

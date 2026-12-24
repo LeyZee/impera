@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SAVE_AFTER_MS } from './PreparedEditor';
 import { PreparedScriptsView } from './PreparedScriptsView';
-import { ScriptsToCopyView } from './ScriptsToCopyView';
+import { TowardsRevealView } from './TowardsRevealView';
 import { CHOICES, CONTENT, CREATOR, SCRIPT, VAULT, viewOf } from './fixtures';
 
 const OTHER_SCRIPT = PreparedScriptIdSchema.parse('0192f3a0-0000-7000-8000-0000000000e2');
@@ -142,7 +142,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     const saved = calls.filter((call) => call.method === 'PUT');
     expect(saved).toHaveLength(1);
     expect(saved[0]?.body).toMatchObject({ basedOnRevision: 1, content: { name: '' } });
-    expect(screen.getByRole('button', { name: /Prêt à copier/u }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: /Prêt pour Reveal/u }).hasAttribute('disabled')).toBe(true);
   });
 
   it('says when someone else saved it since, and reads it again', async () => {
@@ -320,7 +320,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     expect(within(rail).getAllByText('15 €')).toHaveLength(2);
   });
 
-  it('lists a script ready to copy, what differs still, and copies a text', async () => {
+  it('keeps the copy by hand under each script: what differs still, and each text to copy', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     serve({
@@ -330,7 +330,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
         body: [
           viewOf({
             state: 'ready_to_copy',
-            copyDifferences: [{ code: 'name_not_found' }],
+            copyDifferences: [{ code: 'steps_count', expected: 2, found: 1 }],
             lastImportAt: '2026-11-20T10:00:00.000Z',
           }),
           // Another one, ready after the last import: nothing to say yet but that the next import will.
@@ -351,18 +351,15 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
       }),
     });
     show(
-      <ScriptsToCopyView
+      <TowardsRevealView
         creatorId={CREATOR}
         creatorName="Lina"
+        isOwner
         sent={<p>Scripts envoyés</p>}
         onOpen={() => undefined}
       />,
     );
-    expect(
-      await screen.findByText(
-        /^Pas reconnu à l’import du .+ : Aucun script de ce nom dans Reveal pour l’instant\.$/u,
-      ),
-    ).toBeDefined();
+    expect(await screen.findAllByText(/^Pas reconnu à l’import du .+ : .+\.$/u)).toBeDefined();
     expect(
       screen.getByText(
         'Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.',
@@ -429,21 +426,22 @@ describe('Créatrices › Scripts, each view standing alone (for the creator she
     expect(screen.getByRole('button', { name: /Nouveau script/u })).toBeDefined();
   });
 
-  it('« À copier dans Reveal » shows what is ready, then what she sent, and hands back a script to open', async () => {
+  it('« Vers Reveal » shows what is ready, then what she sent, and hands back a script to open', async () => {
     serve({
       ...vaultRoutes,
       [`GET ${BASE}`]: () => ({ status: 200, body: [viewOf({ state: 'ready_to_copy' })] }),
     });
     const onOpen = vi.fn();
     show(
-      <ScriptsToCopyView
+      <TowardsRevealView
         creatorId={CREATOR}
         creatorName="Lina"
+        isOwner
         sent={<p>Scripts envoyés</p>}
         onOpen={onOpen}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir le script' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ state: 'ready_to_copy' }));
     expect(screen.getByText('Scripts envoyés')).toBeDefined();
     expect(screen.queryByRole('tab')).toBeNull();

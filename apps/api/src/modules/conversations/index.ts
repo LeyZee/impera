@@ -64,7 +64,12 @@ import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
 export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
-export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
+export {
+  scriptBuyersForJob,
+  scriptRunGoingOn,
+  scriptRunsForTeam,
+  scriptStepsRunWith,
+} from './infra/db/script-runs';
 export { wishFansForTeam } from './infra/db/wish-fans';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
 export { offersForReview, reviewExcerpts } from './infra/db/review-reads';

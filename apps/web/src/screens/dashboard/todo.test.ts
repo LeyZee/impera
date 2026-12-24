@@ -322,12 +322,12 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
   });
 });
 
-describe('« À toi »: her scripts « prêt à copier » for more than a day (audit métier 06/12)', () => {
+describe('« À toi »: her scripts that wait for Reveal for more than a day (audit métier 06/12)', () => {
   const MAYA = CreatorIdSchema.parse('01a24130-a96b-75c9-a872-e169ba20c732');
   const at = '2026-11-20T09:00:00.000Z';
   const day = new Date('2026-11-21T09:00:00.000Z');
 
-  it('climbs after 24 h, one line per creator, each script with what the last import said', () => {
+  it('climbs after 24 h, one line per creator, each script with where it stands', () => {
     const late = viewOf({
       state: 'ready_to_copy',
       updatedAt: at,
@@ -340,12 +340,12 @@ describe('« À toi »: her scripts « prêt à copier » for more than a day (a
     expect(line).toMatchObject({
       key: `copy-${MAYA}`,
       tone: 'warn',
-      title: '1 script de Maya Démo à copier dans Reveal depuis plus de 24 h',
+      title: '1 script de Maya Démo en attente pour Reveal depuis plus de 24 h',
       to: '/creatrices',
       creatorId: MAYA,
       sheet: 'copy',
     });
-    expect(line?.detail).toEqual(['Soirée inventée : pas reconnu, 1 différence']);
+    expect(line?.detail).toEqual(['Soirée inventée : pas reconnu']);
   });
 
   it('says nothing of a script in preparation, recognised, or of a list unread', () => {
