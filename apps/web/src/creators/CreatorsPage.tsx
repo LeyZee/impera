@@ -7,6 +7,7 @@ import { ArchivedCreators } from './ArchivedCreators';
 import { LeaveConfirm } from './LeaveConfirm';
 import { NewCreatorForm } from './NewCreatorForm';
 import { useCreators } from './api';
+import { ArrivalPage } from './arrival/ArrivalPage';
 import { ContentTab } from './content/ContentTab';
 import { LyahNow } from './lyah/LyahNow';
 import { LyahTab } from './lyah/LyahTab';
@@ -251,6 +252,9 @@ export function CreatorsPage({
       );
     if (shown === 'overview' && current !== undefined)
       return <ApercuSheet key={`${current.id} ${day ?? ''}`} creator={current} user={user} day={day} />;
+    // One page of her Aperçu, opened from its tile (« ok maquette », 24/12): it takes the sheet's place, never a tab more.
+    if (shown === 'arrival' && current !== undefined)
+      return <ArrivalPage key={current.id} creatorId={current.id} />;
     if (shownTab === 'week' && current !== undefined) {
       return <WeekTab key={current.id} creator={current} shown={shown} sheets={sheets} isOwner={isOwner} />;
     }
@@ -352,6 +356,20 @@ export function CreatorsPage({
               </>
             ) : undefined
           }
+        />
+      ) : shown === 'arrival' ? (
+        <PageHeader
+          eyebrow={
+            <Link
+              to="/creatrices"
+              search={creatorsSearch('overview', current.id)}
+              className="nv-btn nv-btn--plain nv-btn--sm"
+            >
+              <Icon name="back" />
+              {current.displayName}
+            </Link>
+          }
+          title="L’arrivée d’un fan"
         />
       ) : (
         <PageHeader
