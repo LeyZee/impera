@@ -36,7 +36,7 @@ export interface StoredContest {
   readonly ruling: 'upheld' | 'dropped' | null;
 }
 
-export interface ReviewedShift {
+interface ReviewedShift {
   readonly id: ShiftId;
   readonly startsAt: Date;
   readonly endsAt: Date;
