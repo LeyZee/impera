@@ -35,7 +35,6 @@ function show(state: AgentStateInput, readOnly = false): void {
         zone={PARIS}
         state={state}
         read={1}
-        variant="header"
         readOnly={readOnly}
       />
     </QueryClientProvider>,
@@ -177,7 +176,6 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
           zone={PARIS}
           state={{ ...on, aiOutage: { since: null, zone: PARIS } }}
           read={1}
-          variant="header"
           isOwner
         />
       ),

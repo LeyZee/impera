@@ -1,44 +1,24 @@
 /* End-of-shift reports (EQ-03): the report panel, the hold island, Aujourd'hui's « Mes rapports », Équipe › Rapports
    and Réglages › Paie. Tokens only; one neon per screen (the panel's send, the page's validate). */
 
-/* ── Statuses: quiet while waiting, green once validated, amber when sent back. Red stays for urgencies. ── */
+/* ── Statuses: a word, never a pill (docs/design/nuit-pro.md). Grey asks nothing, amber something to do; red stays for
+   urgencies. One that opens its report is underlined. ── */
 .rp-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--nv-space-2);
   flex: none;
   min-height: var(--nv-pill-info);
-  padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-full);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
   white-space: nowrap;
-  /* A tint of ink with an edge, so it holds on the white plate of Jour too (recette #564). */
-  background: var(--nv-fill-soft);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink-muted);
 }
-.rp-chip::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--nv-radius-full);
-  background: currentColor;
-  opacity: 0.85;
-}
-.rp-chip--ok {
-  color: var(--nv-success);
-  background: color-mix(in srgb, var(--nv-success) 12%, transparent);
-  box-shadow: none;
+.rp-chip.nv-tap {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .rp-chip--warn {
   color: var(--nv-warning);
-  background: color-mix(in srgb, var(--nv-warning) 12%, transparent);
-  box-shadow: none;
-}
-.rp-chip--neutral::before {
-  display: none;
 }
 .rp-status {
   align-self: flex-start;

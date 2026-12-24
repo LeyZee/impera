@@ -368,20 +368,7 @@ const scriptStructures = createRoute({
       });
     }
   },
-  validateSearch: (search: Record<string, unknown>): { readonly vue?: 'files' } =>
-    search['vue'] === 'files' ? { vue: 'files' } : {},
-  component: function ScriptStructures() {
-    const { vue } = scriptStructures.useSearch();
-    const navigate = scriptStructures.useNavigate();
-    return (
-      <StructuresPage
-        queues={vue === 'files'}
-        onQueues={(queues) => {
-          void navigate({ search: queues ? { vue: 'files' } : {} });
-        }}
-      />
-    );
-  },
+  component: StructuresPage,
 });
 /**
  * Diffusion › Liens (ex Trafic, navigation validée le 06/12; ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator,
@@ -813,11 +800,20 @@ const publicationsIndex = createRoute({
     throw redirect({ to: '/publications/a-faire', replace: true });
   },
 });
-/** « Essayer un post » (ex Entraîner › Post du canal): an action of Diffusion, a button and not a tab (06/12). */
+/** « Essayer un post » (ex Entraîner › Post du canal): an action of Diffusion with its own page, not a tab (06/12). */
 const publicationsTry = createRoute({
-  getParentRoute: () => publications,
-  path: '/essayer',
-  component: ChannelPostPage,
+  getParentRoute: () => rootRoute,
+  path: '/publications/essayer',
+  validateSearch: parseNamedCreator,
+  component: function PublicationsTry() {
+    const { user } = rootRoute.useRouteContext();
+    const { creatrice } = publicationsTry.useSearch();
+    const navigate = publicationsTry.useNavigate();
+    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+    });
+    return <ChannelPostPage scoped={shown} />;
+  },
 });
 const publicationsToday = createRoute({
   getParentRoute: () => publications,
@@ -1690,13 +1686,8 @@ const routeTree = rootRoute.addChildren([
   contentStock,
   contentScript,
   myPlanning,
-  publications.addChildren([
-    publicationsIndex,
-    publicationsToday,
-    publicationsWeek,
-    traffic,
-    publicationsTry,
-  ]),
+  publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek, traffic]),
+  publicationsTry,
   team.addChildren([
     teamIndex,
     teamPlanning,

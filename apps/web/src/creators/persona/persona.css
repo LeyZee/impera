@@ -56,6 +56,18 @@
   gap: var(--nv-space-3);
   flex: none;
 }
+/* How much of her Lyah knows, in her violet, beside whose voice it is. */
+.ps-head__top > .ps-head__ring {
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+.ps-head__known {
+  margin: var(--nv-space-1) 0 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  color: var(--nv-ink-muted);
+}
 /* Lyah: her version, its date and its save on one line under the section's title; what a save changes, folded. */
 .ps-head--line {
   padding-block: var(--nv-space-3) var(--nv-space-1);
@@ -99,14 +111,14 @@
 }
 .ps-head__top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--nv-space-4);
+  gap: var(--nv-space-4) var(--nv-space-5);
 }
 .ps-head__who {
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 180px;
 }
 .ps-head__version {
   white-space: nowrap;
@@ -930,45 +942,6 @@
   font-size: var(--nv-text-footnote);
 }
 
-/* ── Completion (ADR 0079 § 6): how much of her sheet is answered, out of 59. Neutral: a share, not a warning nor an action. ── */
-.ps-completion {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding-top: var(--nv-space-3);
-  border-top: 1px solid var(--nv-hairline);
-}
-.ps-completion__line {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2) var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-.ps-completion__percent {
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--nv-ink);
-}
-.ps-completion__gauge {
-  display: block;
-  flex: 1 1 auto;
-  max-width: 240px;
-  margin-left: var(--nv-space-2);
-}
-.ps-completion__missing {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-.ps-completion__missing > .ps-muted {
-  display: inline;
-}
 /* A panel still to complete, as a word of the sentence: it opens that panel. */
 .ps-completion__block {
   padding: 0;
@@ -1222,7 +1195,7 @@
   }
 }
 
-/* ── Her sheet (ADR 0079): Desirali's seven panels, each a plate that folds under its own header. ── */
+/* ── Her sheet (ADR 0079): Desirali's seven panels, one on screen at a time (Sections). ── */
 /* Changing tab slides the whole tab in from the side of the tab picked; its plates no longer play on their own. */
 .ps-tabpanel {
   min-width: 0;
@@ -1243,97 +1216,20 @@
 .ps-agent-lead {
   padding: var(--nv-space-4) 0 var(--nv-space-1);
 }
-.ps-panels {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-}
 .ps-sheet-panel {
   min-width: 0;
-}
-.ps-sheet-panel__heading {
-  margin: 0;
-}
-/* The whole header folds the panel: icon, title, then what is left to fix, the share answered and the chevron. */
-.ps-sheet-panel__toggle {
-  appearance: none;
-  width: 100%;
-  min-height: 56px;
-  margin: 0;
-  padding: var(--nv-space-3) var(--nv-plate-pad);
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  border: 0;
-  border-radius: var(--_radius);
-  background: none;
-  /* The heading's own type (nv-h3), as every title inside a card (COH-05). */
-  font: inherit;
-  color: var(--nv-ink);
-  text-align: left;
-  cursor: pointer;
-}
-.ps-sheet-panel__toggle:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-}
-.ps-sheet-panel__icon {
-  flex: none;
-  color: var(--nv-ink-muted);
+  padding: var(--nv-plate-pad);
 }
 .ps-sheet-panel__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-wrap: balance;
-}
-.ps-sheet-panel__meta {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-}
-/* What is left to fix counts in amber, as on the tabs. */
-.ps-sheet-panel__meta .nv-subnav__count {
-  background: var(--nv-warning);
-  color: var(--nv-void);
-}
-.ps-sheet-panel__count {
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--nv-ink-faint);
-}
-.ps-sheet-panel__chevron {
-  width: 8px;
-  height: 8px;
-  margin: 0 var(--nv-space-1);
-  border-right: 1.75px solid currentColor;
-  border-bottom: 1.75px solid currentColor;
-  color: var(--nv-ink-faint);
-  transform: translateY(-2px) rotate(45deg);
-  transition:
-    transform var(--nv-dur-base) var(--nv-ease-spring),
-    color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.ps-sheet-panel__toggle:hover .ps-sheet-panel__chevron {
-  color: var(--nv-ink);
-}
-.ps-sheet-panel[data-open='true'] .ps-sheet-panel__chevron {
-  transform: translateY(2px) rotate(225deg);
+  margin: 0;
 }
 /* Desirali's widths: a third, a half or the whole line, on a grid of six. */
 .ps-sheet-panel__body {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 20px var(--nv-space-4);
-  padding: 20px var(--nv-plate-pad) var(--nv-plate-pad);
-  border-top: 1px solid var(--nv-hairline);
+  margin-top: var(--nv-space-4);
   animation: nv-enter var(--nv-dur-base) var(--nv-ease-out) both;
-}
-.ps-sheet-panel__body--bare {
-  border-top: 0;
-  animation: none;
 }
 .ps-q {
   grid-column: span 6;
@@ -1369,13 +1265,6 @@
 .ps-number.nv-field__control:has(.ps-number__input--free) {
   padding-left: var(--nv-space-4);
   padding-right: var(--nv-space-4);
-}
-/* A panel still to complete keeps its comma: never a line that starts with one. */
-.ps-completion__missing > span {
-  white-space: nowrap;
-}
-.ps-completion__count {
-  font-variant-numeric: tabular-nums;
 }
 /* What the passage to the new sheet moved: one block, its head and its lines together; each line opens its question.
    Its chevron turns like the sheet's panels: down when folded, up when open. */
@@ -1427,14 +1316,6 @@
   line-height: var(--nv-text-footnote-leading);
 }
 @media (max-width: 640px) {
-  .ps-sheet-panel__toggle {
-    padding-left: var(--nv-space-4);
-    padding-right: var(--nv-space-4);
-  }
-  .ps-sheet-panel__body {
-    padding-left: var(--nv-space-4);
-    padding-right: var(--nv-space-4);
-  }
   /* A phone: two thirds side by side (sizes), every other answer on its own line. */
   .ps-q[data-width='half'] {
     grid-column: span 6;
@@ -1446,8 +1327,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ps-sheet-panel__body {
     animation: none;
-  }
-  .ps-sheet-panel__chevron {
-    transition: none;
   }
 }

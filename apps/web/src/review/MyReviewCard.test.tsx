@@ -110,13 +110,37 @@ describe('« Mon bilan » (ADR 0170 §§ 26 to 30)', () => {
     expect(screen.getByText('Rappel ferme')).toBeTruthy();
     expect(screen.getByText('2e fois en deux semaines')).toBeTruthy();
     expect(screen.getAllByText('Comment tu aurais pu la mener')).toHaveLength(2);
-    expect(screen.getByText(/\+ 40,00\s€/u)).toBeTruthy();
+    expect(screen.getByText(/\+40,00\s€/u)).toBeTruthy();
     await waitFor(() => {
       expect(fetcher).toHaveBeenCalledWith(
         `/v1/team/review/shifts/${SHIFT}/seen`,
         expect.objectContaining({ method: 'POST', body: JSON.stringify({ creatorId: CREATOR }) }),
       );
     });
+  });
+
+  it('leaves the feeling out of a fault that has none, and says the sale of a well-done one', async () => {
+    serve({
+      shiftId: SHIFT,
+      creatorId: CREATOR,
+      faults: [card({ fanFeeling: '' })],
+      wellDone: [
+        card({
+          kind: 'well_done',
+          faultCode: null,
+          label: null,
+          tone: null,
+          missed: null,
+          earned: { minor: 4000, currency: 'EUR' },
+          alternative: [],
+          fanFeeling: '',
+        }),
+      ],
+      missedTotals: [],
+    });
+    show();
+    expect(await screen.findByText('Il a acheté ce que tu lui as proposé.')).toBeTruthy();
+    expect(screen.queryByText('Ce qu’il a ressenti')).toBeNull();
   });
 
   it('contests a point in one line', async () => {

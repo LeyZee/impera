@@ -11,7 +11,7 @@ import { AgencyNow } from './AgencyNow';
 import { CreatorsTable } from './CreatorsTable';
 import { DigTiles } from './Dig';
 import { LyahBand } from './LyahBand';
-import { MoneyDonut, type MoneyPart } from './MoneyDonut';
+import { MoneyFrom, MoneyGoes } from './MoneyParts';
 import { MonthHero } from './MonthHero';
 import { ObjectivesCard, wholeEuros } from './Objectives';
 import { Card, PeriodControls } from './Overview';
@@ -21,11 +21,9 @@ import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahT
 import { creatorLinesOf } from './creator-lines';
 import { digItems } from './dig-items';
 import { lyahBandOf } from './lyah-band';
-import { goesParts, paceOf, todayAndYesterday } from './owner';
+import { paceOf, todayAndYesterday } from './owner';
 import { comparable, conclusionWait, readName, type AgencySelection } from './period';
-import { versusName } from './quay-money';
 import { unreadOf } from './unread';
-import { frNumber, OTHER_KINDS_NOTE, ringSlices, sharesOf } from './view';
 import './owner.css';
 import './canal.css';
 
@@ -294,58 +292,5 @@ export function AgencyPage({
       <AgencyNow agency={view.status === 'live' ? view.data.agency : null} forOwner={forOwner} />
       {tip.element}
     </div>
-  );
-}
-
-type Insights = NonNullable<ReturnType<typeof useAgencyInsights>['data']>;
-
-/** « par rapport à novembre à la même date », « par rapport au 22 déc. ». */
-const againstOf = (insights: Insights): string => {
-  const name = versusName(insights);
-  return `par rapport ${name.startsWith('le ') ? `au ${name.slice(3)}` : `à ${name}`}`;
-};
-
-/** Where the money comes from: the sales' kinds in their fixed order and colours; how many sales, at rest. */
-function MoneyFrom({ insights }: { insights: Insights }): JSX.Element {
-  const slices = ringSlices(insights.kinds).filter((slice) => slice.cents > 0);
-  const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
-  if (total <= 0) return <p className="ins-empty">Aucune vente sur la période.</p>;
-  const shares = sharesOf(
-    slices.map((slice) => slice.cents),
-    total,
-  );
-  const compared = comparable(insights);
-  const parts = slices.map((slice, i): MoneyPart => ({
-    key: slice.key,
-    label: slice.label,
-    cents: slice.cents,
-    share: shares[i] ?? 0,
-    colour: slice.colour,
-    previousCents: compared ? slice.previousCents : null,
-    ...(slice.key === 'other' ? { note: OTHER_KINDS_NOTE } : {}),
-  }));
-  const { revenueMinor, sales } = insights.totals.current;
-  return (
-    <MoneyDonut
-      title="D’où vient l’argent"
-      parts={parts}
-      middle={{
-        value: `${frNumber(sales)} ${sales > 1 ? 'ventes' : 'vente'}`,
-        words: sales > 0 ? `${wholeEuros(revenueMinor / sales)} en moyenne` : '',
-      }}
-      against={againstOf(insights)}
-    />
-  );
-}
-
-/** Where it goes: the agency, the creators, the platform and the VAT; what the agency keeps, at rest. */
-function MoneyGoes({ insights, several }: { insights: Insights; several: boolean }): JSX.Element {
-  return (
-    <MoneyDonut
-      title="Où va l’argent"
-      parts={goesParts(insights, several, comparable(insights))}
-      middle={{ value: wholeEuros(insights.totals.current.agencyMinor), words: 'pour l’agence' }}
-      against={againstOf(insights)}
-    />
   );
 }
