@@ -46,8 +46,8 @@
 }
 .ah-big {
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
   font-weight: 600;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -64,7 +64,8 @@
 }
 .ah-keep svg {
   flex: none;
-  margin-top: 2px;
+  position: relative;
+  top: 2px;
 }
 .ah-failed {
   margin: 0;
@@ -109,7 +110,7 @@
   width: calc(100% + 2 * var(--nv-space-3));
   min-height: 44px;
   margin: 0 calc(-1 * var(--nv-space-3));
-  padding: 10px var(--nv-space-3);
+  padding: var(--nv-space-3);
   border: 0;
   border-radius: var(--nv-radius-sm);
   background: none;
@@ -161,7 +162,7 @@ button.ah-row {
   margin: 0;
 }
 .ah-facts > div {
-  padding: 6px 0;
+  padding: var(--nv-space-2) 0;
 }
 .ah-facts dt {
   font-size: var(--nv-text-footnote);
@@ -261,7 +262,6 @@ button.ah-row {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 16px;
 }
 .ah-search input::placeholder {
   color: var(--nv-ink-muted);
@@ -417,8 +417,8 @@ button.ah-row {
 }
 .ah-flow h1 {
   margin: 0;
-  font-size: 32px;
-  line-height: 38px;
+  font-size: var(--nv-text-large-title);
+  line-height: var(--nv-text-large-title-leading);
   letter-spacing: -0.03em;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -426,12 +426,12 @@ button.ah-row {
 }
 .ah-flow__why {
   margin: var(--nv-space-2) 0 0;
-  font-size: 16px;
+  font-size: var(--nv-text-body);
   line-height: 24px;
   color: var(--nv-ink-muted);
 }
 .ah-flow .ah-area {
-  font-size: 16px;
+  font-size: var(--nv-text-headline);
   line-height: 24px;
 }
 .ah-flow__foot {
@@ -464,7 +464,7 @@ button.ah-row {
   border-top: 1px solid var(--nv-hairline);
 }
 .ah-said b {
-  font-size: 16px;
+  font-size: var(--nv-text-headline);
   line-height: 24px;
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -573,7 +573,8 @@ button.ah-row {
   text-decoration: none;
 }
 .ah-asked svg {
-  margin-top: 2px;
+  position: relative;
+  top: 2px;
 }
 .ah-asked b {
   display: block;
@@ -584,7 +585,7 @@ button.ah-row {
   font-style: normal;
 }
 .ah-asked small {
-  margin-top: 2px;
+  margin-top: var(--nv-space-1);
 }
 @media (hover: hover) {
   a.ah-row:hover {
@@ -593,15 +594,15 @@ button.ah-row {
 }
 /* On a phone, it goes before his shift: « Demander » is on the first screen (Design, 24/12). */
 @media (max-width: 1180px) {
-  .first-row > .ah-mine ~ * {
+  .ah-mine ~ * {
     order: 2;
   }
 }
 /* The drawer in a window of its own: its header is the window's. */
-.ah-dialog .tm-dialog__head {
+.ah-dialog > div > header {
   display: none;
 }
-.ah-dialog .tm-dialog__scroll {
+.ah-dialog > div {
   display: flex;
   height: min(640px, 80dvh);
   padding: 0;

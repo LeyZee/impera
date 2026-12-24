@@ -17,6 +17,7 @@ import '../ask-her.css';
 import { useGrowingArea } from '@/lib/growing-area';
 import type { Outcome } from '@/screens/agenda/api';
 import { Icon } from '@/shell/Icon';
+import { Switch } from '@/shell/Switch';
 import { Page } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -205,14 +206,7 @@ function One({
         />
         {question.sheetSays === null ? null : (
           <label className="ah-sheet">
-            <input
-              type="checkbox"
-              className="nv-check"
-              checked={corrects}
-              onChange={(event) => {
-                setCorrects(event.target.checked);
-              }}
-            />
+            <Switch checked={corrects} onChange={setCorrects} />
             <span>
               Ma fiche se trompe
               <small>« {question.sheetSays} »</small>
