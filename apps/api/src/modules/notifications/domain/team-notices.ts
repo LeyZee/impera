@@ -115,7 +115,15 @@ function teamNoticeKey(subject: TeamNoticeSubject): string {
       return `team:${subject.kind}:${subject.id}:${subject.status}`;
     case 'report_returned':
       return `team:report_returned:${subject.id}:${String(subject.version)}`;
-    default:
+    case 'absence':
+    case 'absence_cancelled':
+    case 'stop':
+    case 'request_refused':
+    case 'swap_asked':
+    case 'leave_asked':
+    case 'claim_made':
+    case 'claim_answered':
+    case 'announcement':
       return `team:${subject.kind}:${subject.id}`;
   }
 }
