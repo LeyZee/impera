@@ -22,6 +22,7 @@ import {
   writeTexts,
   type ChannelWeekDeps,
 } from './application/channel-week';
+import { channelArrivals, inviteFor, type InvitesDeps } from './application/invites';
 import { dispatchPolls, pollBot } from './application/poll';
 import {
   addBot,
@@ -39,11 +40,13 @@ import type {
   ChannelLinksSource,
   ChannelPersonaSource,
   ChannelsStore,
+  InvitesStore,
 } from './domain/ports';
 import type { ChannelPreview, ChannelVisualsSource, ChannelWeekStore } from './domain/week-ports';
 import { channelVoiceOf } from './infra/channel-voice';
 import { createChannelWeekStore } from './infra/channel-week.store';
 import { createPostgresChannelsStore } from './infra/channels.store';
+import { createPostgresInvitesStore } from './infra/invites.store';
 import { createPostgresTelegramStore, type ResealReport } from './infra/postgres.store';
 import { createTelegramRoutes, type TelegramRoutesOptions } from './infra/routes';
 import { createTelegramApi } from './infra/telegram-api';
@@ -58,6 +61,8 @@ export interface TelegramDeps {
   readonly channels?: ChannelsStore;
   /** Her redirect links where they are kept since INS-03; without it, the links of the channel's setting are read. */
   readonly channelLinks?: ChannelLinksSource;
+  /** ADR 0206 § 9: the invitations to her channel; without it, their routes answer 503. */
+  readonly invites?: InvitesStore;
   readonly clock?: { now(): Date };
   /** Re-seals the tokens with the newest key at start (rotation); absent in tests. */
   readonly resealTokens?: () => Promise<ResealReport>;
@@ -120,6 +125,11 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
         };
   const withWeek = <T>(run: (week: ChannelWeekDeps) => Promise<T>): Promise<T> =>
     weekDeps === null ? Promise.reject(new TelegramChannelsUnavailable()) : run(weekDeps);
+  const invites = deps.invites;
+  const withInvites = <T>(run: (on: InvitesDeps) => Promise<T>): Promise<T> =>
+    channels === undefined || invites === undefined
+      ? Promise.reject(new TelegramChannelsUnavailable())
+      : run({ bots: deps.bots, channels, invites, telegram: deps.channel });
   const api: TelegramApi = {
     overview: () => overview(base),
     addBot: (token) => addBot(base, token),
@@ -135,6 +145,8 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
       channels === undefined
         ? Promise.reject(new TelegramChannelsUnavailable())
         : saveChannel({ bots: deps.bots, channels, ...links }, creatorId, config, userId),
+    channelInvite: (creatorId, place, userId) => withInvites((on) => inviteFor(on, creatorId, place, userId)),
+    channelArrivals: (creatorId, days) => withInvites((on) => channelArrivals(on, creatorId, days)),
     tryChannelPost: (creatorId, body) =>
       channels === undefined
         ? Promise.reject(new TelegramChannelsUnavailable())
@@ -202,6 +214,7 @@ export async function startTelegramModule(options: TelegramStartOptions): Promis
   const module = createTelegramModule({
     bots: store.bots,
     channels: createPostgresChannelsStore(options.adminDb),
+    invites: createPostgresInvitesStore(options.adminDb),
     channelWeek: createChannelWeekStore(options.db),
     ...(options.channelVisuals !== undefined && { channelVisuals: options.channelVisuals }),
     ...(options.channelPreview !== undefined && { channelPreview: options.channelPreview }),

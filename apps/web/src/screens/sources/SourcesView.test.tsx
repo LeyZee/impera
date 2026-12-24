@@ -24,7 +24,7 @@ function serve(read: FanSourcesRead | null): void {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) => Promise.resolve(answer(input, init)));
 }
 
-function show(source: 'instagram' | null = null): { opened: ReturnType<typeof vi.fn> } {
+function show(source: 'instagram' | 'telegram' | null = null): { opened: ReturnType<typeof vi.fn> } {
   const opened = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -121,6 +121,47 @@ describe('SourcesView', () => {
       await screen.findByRole('heading', { name: 'Ils cliquent surtout de 20\u00a0h à 23\u00a0h' }),
     ).toBeTruthy();
     expect(screen.getByText('1,21 €')).toBeTruthy();
+  });
+
+  it('gives a network its own address to the channel, then lets him copy it', async () => {
+    serve(MONTH);
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /TikTok.*Compter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Créer l’adresse' }));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledWith('POST', `/v1/creators/${CREATOR}/telegram-channel/invites`, {
+        place: 'tiktok',
+      });
+    });
+    cleanup();
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /^X.*61\s?entrées/ }));
+    expect(within(await screen.findByRole('dialog')).getByText('https://t.me/+exemple-x')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copier l’adresse' })).toBeTruthy();
+  });
+
+  it('says why the bot made no address, in the server’s own words', async () => {
+    serve(MONTH);
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /TikTok.*Compter/ }));
+    const message = 'Le bot n’a pas le droit d’inviter.';
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        Response.json(
+          {
+            error: {
+              code: 'telegram_channel_invite_conflict',
+              message,
+              details: { kind: 'no_right' },
+              requestId: 'r1',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Créer l’adresse' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
   });
 
   it('shows her links alone while nothing is tracked, and a way to retry when nothing answers', async () => {
