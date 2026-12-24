@@ -47,7 +47,7 @@ export function FanAlerts({
             label: 'Limites non lisibles',
             text: 'Demande à ton responsable avant de lui écrire dans Reveal.',
           }
-        : { label: 'Limites non lues', text: 'Le serveur ne répond pas.' };
+        : { label: 'Limites non lues', text: 'Attends de les voir avant de lui écrire.' };
   if (alerts.length === 0 && proposal === undefined && refuses === null && unread === null) return null;
   return (
     <ul className="tr-alerts" aria-label="Avant de lui écrire">

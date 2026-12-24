@@ -1075,6 +1075,9 @@
 .ws-list__rows {
   padding: 0 var(--nv-space-2) var(--nv-space-4);
 }
+.ws-list__rows > .nv-failure {
+  padding-inline: var(--nv-space-3);
+}
 .ws-group__title {
   display: flex;
   align-items: baseline;
@@ -1238,10 +1241,19 @@
 }
 .tr-layout .tr-reader__foot {
   flex: 0 1 auto;
-  max-height: 62%;
+  max-height: 68%;
   overflow-y: auto;
   border-top: 1px solid var(--nv-hairline);
-  padding: var(--nv-space-4) 24px 20px;
+  --ws-foot-end: 20px;
+  padding: var(--nv-space-4) 24px var(--ws-foot-end);
+}
+/* On a short screen the draft scrolls under its buttons: what to do is never out of sight. */
+.tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty) {
+  position: sticky;
+  bottom: calc(-1 * var(--ws-foot-end));
+  margin-bottom: calc(-1 * var(--ws-foot-end));
+  padding-block: var(--nv-space-2) var(--ws-foot-end);
+  background: var(--ws-ground);
 }
 
 /* ── A narrower computer: the same three panes, tighter ── */
@@ -1257,16 +1269,22 @@
     padding: var(--nv-space-2) 20px;
   }
   .tr-layout .tr-reader__body {
+    flex-basis: 6.5rem;
+    min-height: 6.5rem;
     padding: var(--nv-space-3) 20px;
   }
   .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
     margin-inline: 20px;
   }
   .tr-layout .tr-reader__foot {
-    padding: var(--nv-space-3) 20px;
+    --ws-foot-end: var(--nv-space-2);
+    padding: var(--nv-space-3) 20px var(--ws-foot-end);
   }
   .tr-layout .tr-act {
     gap: var(--nv-space-2);
+  }
+  .tr-layout .tr-act__do {
+    gap: var(--nv-space-1);
   }
   .tr-layout .tr-act__do > .nv-btn {
     padding-inline: var(--nv-space-3);
@@ -1344,7 +1362,7 @@
     padding-inline: var(--nv-space-4);
   }
   .tr-layout .tr-reader__foot {
-    padding-bottom: calc(var(--nv-space-4) + env(safe-area-inset-bottom));
+    --ws-foot-end: calc(var(--nv-space-4) + env(safe-area-inset-bottom));
   }
   .tr-layout .tr-act__do > .nv-btn {
     min-height: 44px;

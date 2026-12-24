@@ -26,6 +26,8 @@ import {
   valueText,
 } from './model';
 
+import { Failure } from '@/shell/states';
+
 import './fan-card.css';
 
 type Write = (field: FanCardField, body: SetFanCardFieldBody) => Promise<boolean>;
@@ -58,9 +60,11 @@ export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string
         <h3 className="nv-h3 fs-title" id="fs-known">
           Ce qu’on sait de lui
         </h3>
-        <p className="fs-quiet">
-          {card.error instanceof FanCardRefused ? 'Fiche non lisible pour toi.' : 'Le serveur ne répond pas.'}
-        </p>
+        {card.error instanceof FanCardRefused ? (
+          <p className="fs-quiet">Fiche non lisible pour toi.</p>
+        ) : (
+          <Failure inline onRetry={() => void card.refetch()} />
+        )}
       </section>
     );
   }

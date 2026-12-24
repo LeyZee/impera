@@ -11,6 +11,7 @@ import { useFanSales } from './sheet/api';
 
 import { Icon } from '@/shell/Icon';
 import { useFloatingTip } from '@/shell/figures/tip';
+import { Failure } from '@/shell/states';
 
 import './sheet/sheet.css';
 
@@ -111,7 +112,7 @@ export function FanSheet({
             canDecide && read.isError ? (
               <section className="fs-part">
                 <h3 className="nv-h3 fs-title">Ses ventes</h3>
-                <p className="fs-quiet">Le serveur ne répond pas.</p>
+                <Failure inline onRetry={() => void read.refetch()} />
               </section>
             ) : null
           ) : (
