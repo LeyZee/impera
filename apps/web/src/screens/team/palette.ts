@@ -22,23 +22,20 @@ export const MEMBER_PALETTE = [
 ] as const;
 
 /**
- * The order in which a member who chose no colour takes one: two that follow each other are far apart, so that a team
- * of four reads as blue, orchid, green and olive, never as two olives beside two greens.
+ * What a member who chose no colour takes on the planning, in order: four quiet tones, sage, slate, clay and stone,
+ * none of which reads as money, an alert or Lyah; then the palette's cooler shades for a larger team. A colour chosen
+ * in Équipe is always kept.
  */
 export const AUTOMATIC_SHADES = [
-  '#227ae4',
-  '#ae4ab0',
-  '#058f41',
-  '#7d6b0e',
-  '#028b81',
-  '#b33787',
-  '#467502',
-  '#0987a6',
-  '#7a8201',
-  '#0a775a',
-  '#0a6fa3',
+  '#5b9080',
+  '#6a82b2',
+  '#a6705f',
+  '#8c8470',
   '#09747c',
-] as const satisfies readonly (typeof MEMBER_PALETTE)[number]['hex'][];
+  '#ae4ab0',
+  '#467502',
+  '#0a6fa3',
+] as const;
 
 export type MemberShade = (typeof MEMBER_PALETTE)[number];
 

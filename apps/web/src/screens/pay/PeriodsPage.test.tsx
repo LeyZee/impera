@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PeriodsPage } from './PeriodsPage';
@@ -137,17 +137,23 @@ afterEach(() => {
 });
 
 describe('Paie › Relevés', () => {
-  it('lists the periods, the most recent first, each with one amount and its net, closing and statements beneath', async () => {
+  it('lists the periods, the most recent first, each with one amount and its net and statements beneath, side by side on top', async () => {
     const page = renderPage();
     await screen.findByText('1er – 15 novembre 2026');
     // A list of periods, not of statements (a statement is one member's computation).
     expect(screen.getByRole('heading', { level: 1, name: 'Relevés' })).toBeTruthy();
     expect(rowText('1er – 15 novembre 2026')).toBe(
-      '1er – 15 novembre 2026En cours · 170,00 € de net à ce jour · se valide à partir du lun. 16 nov.En cours42,50 €à verser à ce jour',
+      '1er – 15 novembre 2026170,00 € de net à ce jour · se valide à partir du lun. 16 nov.En cours42,50 €à verser à ce jour',
     );
     expect(rowText('16 – 31 octobre 2026')).toBe(
-      '16 – 31 octobre 2026Close le lun. 2 nov. par Charles · 170,00 € de net · 1 payé, 1 validé · 1 reportéPayée21,25 €versé',
+      '16 – 31 octobre 2026170,00 € de net · 1 payé, 1 validé · 1 reportéPayée21,25 €versé',
     );
+    const columns = screen.getByRole('group', { name: /^Ce que l’équipe touche sur 2 quinzaines/u });
+    expect(
+      within(columns)
+        .getAllByRole('button')
+        .map((one) => (one.getAttribute('aria-label') ?? '').replace(NBSP, ' ')),
+    ).toEqual(['16 – 31 octobre 2026 : 21,25 €, payée', '1er – 15 novembre 2026 : 42,50 €, en cours']);
     fireEvent.click(screen.getByText('16 – 31 octobre 2026'));
     expect(page.opened()).toBe(OCT2);
   });

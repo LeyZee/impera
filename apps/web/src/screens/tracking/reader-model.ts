@@ -27,7 +27,7 @@ import { addDays, clockAt, dayMonth, dayOf, daysFrom, longDay, weekdayOf } from 
 
 /** A line of « À traiter », in the words of the todo the server computed. */
 export function todoLabel(todo: DashboardTodo): string {
-  if (todo.kind === 'awaiting_approval') return 'Brouillon à valider';
+  if (todo.kind === 'awaiting_approval') return 'Réponse prête';
   if (todo.kind === 'send_failed') return 'Envoi échoué';
   if (todo.kind === 'unanswered') return 'Sans réponse';
   if (todo.kind === 'fragile_proposed') return 'Le marquer fragile ?';
