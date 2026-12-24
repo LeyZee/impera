@@ -118,12 +118,41 @@
   background: none;
   scroll-margin-top: var(--nv-space-4);
 }
-.hp__guides > .nv-guide + .nv-guide {
-  box-shadow: 0 -1px var(--nv-hairline);
+.hp__guides > .nv-guide {
+  position: relative;
+}
+/* Straight, from the text's edge to the chevron's: the row's own corners never bend it. */
+.hp__guides > .nv-guide + .nv-guide::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--nv-space-3) auto;
+  border-top: 1px solid var(--nv-hairline);
 }
 .hp__guides > .nv-guide > summary {
-  grid-template-columns: minmax(0, 1fr) auto 28px;
+  display: flex;
   padding-inline: var(--nv-space-3);
+}
+.hp__guides .nv-guide__head {
+  flex: 1;
+}
+/* The same sign as a question's: a chevron to the right, down once open. */
+.hp__guides .nv-guide__chev,
+.hp__guides .nv-guide[open] .nv-guide__chev {
+  flex: none;
+  width: 11px;
+  background: none;
+  transform: none;
+}
+.hp__guides .nv-guide__chev::after {
+  inset: 9px 2px auto auto;
+  border-width: 0 1.5px 1.5px 0;
+  border-color: var(--nv-ink-faint);
+  transform: rotate(-45deg);
+  transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
+}
+.hp__guides .nv-guide[open] .nv-guide__chev::after {
+  border-color: var(--nv-ink-faint);
+  transform: rotate(45deg);
 }
 .hp__guides .nv-guide__icon {
   display: none;

@@ -129,6 +129,27 @@ describe('Moi › Dossier', () => {
     expect(document.getElementById('dossier-payout')).not.toBeNull();
   });
 
+  it('leads only to what is his to do, and lights one button: where he is paid comes first', async () => {
+    server.file = fileOf({ profile: null, regimes: [] });
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await within(needs).findByRole('button', { name: /Où te verser/u });
+    expect(within(needs).getByRole('button', { name: /Identité/u })).toBeDefined();
+    expect(within(needs).getByText('Régime de facturation')).toBeDefined();
+    expect(within(needs).queryByRole('button', { name: /par le propriétaire/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remplir mon dossier' }).className).not.toContain(
+      'nv-btn--neon',
+    );
+  });
+
   it('asks an empty file to be filled, with the fields of his country, and sends it', async () => {
     server.file = fileOf({ profile: null, regimes: [] });
     renderPage();

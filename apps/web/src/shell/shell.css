@@ -1598,7 +1598,7 @@
 }
 .nv-panel__head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-4);
 }
@@ -2515,17 +2515,6 @@ label.nv-notif__row {
   margin: 0;
   color: var(--nv-warning);
   font-size: 14px;
-}
-.nv-notif__end {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-}
-/* « De » and « à » take one width, so that on a phone, where « à 08:00 » goes under, both hours line up (EXT-06). */
-.nv-notif__hours > .nv-notif__hint:first-child,
-.nv-notif__end > .nv-notif__hint:first-child {
-  min-width: 1.4em;
 }
 .nv-notif__hours .nv-field__control {
   width: 5.5em;

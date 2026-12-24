@@ -142,3 +142,8 @@
   display: flex;
   justify-content: flex-end;
 }
+/* Its words on the card's text edge: the small button's own padding pulled back. */
+.mca-past {
+  align-self: flex-start;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
+}

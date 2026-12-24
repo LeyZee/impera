@@ -76,6 +76,18 @@ describe('« Tes notifications »', () => {
     expect(lines[0]?.url).toBe('/agenda');
   });
 
+  it('says once a title that came for two reasons, under the icon of the newest', () => {
+    const vacant = (id: number, at: string, reason: NotificationInboxItem['reason']) => ({
+      ...item(id, at, false, reason),
+      title: 'Compte sans personne',
+    });
+    const lines = linesOf([
+      vacant(1, '2026-11-21T10:00:00Z', 'agency_alert'),
+      vacant(2, '2026-11-21T09:00:00Z', 'creator_alert'),
+    ]);
+    expect(lines.map((line) => [line.item.reason, line.count])).toEqual([['agency_alert', 2]]);
+  });
+
   it('never groups the safety ones: each opens its own conversation', () => {
     const relay = (id: number, url: string) => ({
       ...item(id, '2026-11-21T10:00:00Z', false, 'safety_alert'),
