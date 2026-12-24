@@ -2058,8 +2058,8 @@
    <details class="nv-guide" style="--_c: var(--nv-content-5)">: one colour per page (the person's), carried by the
    icon tile, the tint behind the step numbers and the open guide's rim; every word and figure stays in ink, so the
    colour never carries small text (contrast test: nv-guide). Steps say what to do, then « Tu dois voir » what proves
-   it; « À savoir » on a tile, « Jamais » in the danger colour, « Si ça coince » in amber. « Essentiel » and the chips
-   are nv-tag nv-tag--tint. Validated by Charles, 21/11. */
+   it; « À savoir » on a tile, « Jamais » in the danger colour, « Si ça coince » in amber. The chips are
+   nv-tag nv-tag--tint. Validated by Charles, 21/11. */
 .nv-guide {
   --_c: var(--nv-ink);
   border-radius: var(--nv-radius-card);
@@ -2143,16 +2143,6 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
-}
-/* « Essentiel »: an nv-tag nv-tag--tint in gold whose dot is a star, the only gold of the page. */
-.nv-guide__key::before {
-  content: none;
-}
-.nv-guide__key svg {
-  flex: none;
-  width: 11px;
-  height: 11px;
-  color: var(--_c);
 }
 .nv-guide__time {
   font-size: var(--nv-text-caption);
@@ -3884,7 +3874,6 @@ button.nv-tile:focus-visible {
 .nv-ring__value {
   stroke: var(--_c);
   stroke-linecap: round;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--_c) 45%, transparent));
   transition: stroke-dasharray var(--nv-dur-data) var(--nv-ease-out);
 }
 .nv-ring__label {

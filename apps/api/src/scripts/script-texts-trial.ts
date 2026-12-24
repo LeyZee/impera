@@ -143,6 +143,7 @@ const deps = {
         createdAt: new Date(),
         updatedAt: new Date(),
         vault: new Map(),
+        creations: [],
         natives: null,
         matchedAt: null,
         lastImportAt: null,

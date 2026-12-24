@@ -22,21 +22,6 @@
   color: var(--nv-warning);
 }
 
-/* ── Hers: the answer first ── */
-.st-answer {
-  margin: 0;
-  font-family: var(--nv-font-display);
-  font-weight: 700;
-  font-size: clamp(28px, 3.6vw, 40px);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-}
-.st-focus__lead {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--nv-ink-muted);
-}
-
 /* ── What she has ahead: one card, a ring per use ── */
 .st-ahead,
 .st-inside {
@@ -93,15 +78,12 @@
   font-weight: 600;
 }
 .st-use__name {
+  display: grid;
+  justify-items: center;
+  gap: var(--nv-space-1);
   font-size: var(--nv-text-callout);
   text-wrap: balance;
   font-weight: 600;
-}
-.st-use__name > svg {
-  display: inline-block;
-  margin-inline-end: var(--nv-space-2);
-  vertical-align: text-bottom;
-  color: var(--nv-ink-muted);
 }
 .st-use__sub {
   font-size: var(--nv-text-footnote);
@@ -532,120 +514,12 @@
   color: var(--nv-ink-faint);
 }
 
-/* ── Hers: Mon coffre, made for the phone ── */
 .st-mine__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-5);
-}
-.st-focus {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  overflow: hidden;
-}
-.st-focus::after {
-  content: '';
-  position: absolute;
-  inset: -50% -20% auto auto;
-  width: 280px;
-  height: 280px;
-  background: radial-gradient(circle, color-mix(in oklab, var(--st-c) 35%, transparent), transparent 70%);
-  pointer-events: none;
-}
-.st-focus__go {
-  align-self: flex-start;
-  margin-top: var(--nv-space-2);
-}
-.st-bonus .nv-h3,
-.st-mine__body .nv-h3 {
-  margin: 0 0 var(--nv-space-2);
-}
-.st-bonus__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.st-bonus__item {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--nv-space-3);
-  align-items: center;
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
-  background: var(--nv-fill-soft);
-}
-.st-bonus__dot {
-  grid-row: span 2;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--st-c);
-  box-shadow: 0 0 10px var(--st-c);
-}
-.st-bonus__name {
-  font-weight: 650;
-}
-.st-bonus__sub {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.st-rings {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.st-rings > li {
-  display: flex;
-}
-.st-ring {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  padding: var(--nv-space-3);
-  border: 0;
-  border-radius: var(--nv-radius-lg);
-  background: var(--nv-fill-soft);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.st-ring:hover,
-.st-ring:focus-visible {
-  transform: translateY(-2px);
-}
-.st-ring:active {
-  transform: scale(0.97);
-}
-.st-ring .nv-ring__label {
-  font-size: 14px;
-}
-.st-ring__name {
-  font-weight: 650;
-  text-align: center;
-}
-.st-ring__sub {
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-muted);
-}
-.st-mine__foot {
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
 }
 @media (max-width: 480px) {
-  .st-rings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .st-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -658,34 +532,16 @@
   .st-group__meter {
     grid-column: 1 / -1;
   }
-  .st-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name days' 'track track';
-    row-gap: 6px;
-  }
-  .st-bar__name {
-    grid-area: name;
-  }
-  .st-bar__days {
-    grid-area: days;
-  }
-  .st-bar > .nv-meter {
-    grid-area: track;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .st-viewer__media {
     animation: none;
   }
-  .st-card,
-  .st-tile__open,
-  .st-ring {
+  .st-tile__open {
     transition: none;
   }
-  .st-card:hover,
-  .st-tile__open:hover,
-  .st-ring:hover {
+  .st-tile__open:hover {
     transform: none;
   }
 }

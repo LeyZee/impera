@@ -39,8 +39,8 @@ const PAGE_BLOCKS = [
   'tg-page',
   'sv-page',
   'bk-page',
-  'me-prefs',
-  'me-profile',
+  'me-cards',
+  'me-her',
   'ct-sections',
   'ct-skeleton',
   'cr-profile',
@@ -50,7 +50,7 @@ const PAGE_BLOCKS = [
   'rp-board',
   'rp-rules',
   'sc-today',
-  'sc-mine',
+  'my-week',
   'nv-help-install',
   'nv-notif',
   'cp-page',
@@ -159,7 +159,7 @@ describe('the page’s header (COH-01)', () => {
   });
 });
 
-describe('Réglages, its groups in tabs and their sections beside the open one (audit du 21/12)', () => {
+describe('Réglages, one list beside the open section (« ok maquette » du 23/12)', () => {
   const settings = strip(readFileSync(new URL('../screens/settings/settings.css', import.meta.url), 'utf8'));
   const sections = strip(readFileSync(new URL('../creators/sections/sections.css', import.meta.url), 'utf8'));
   const phone = settings.slice(settings.indexOf('@media (max-width: 820px) {'));
@@ -174,12 +174,11 @@ describe('Réglages, its groups in tabs and their sections beside the open one (
     expect(settings).not.toMatch(/--nv-neon/u);
   });
 
-  it('is the screen of Réglages on a phone: the list alone, or a section alone, 52 px to the finger', () => {
+  it('is the screen of Réglages on a phone: the list alone, or a section alone, 60 px to the finger', () => {
     expect(rule(phone, '.rgl-body')).toMatch(/grid-template-columns: minmax\(0, 1fr\);/u);
     expect(
       rule(phone, '.rgl-body[data-open] > .rgl-list,\n  .rgl-body:not([data-open]) > .rgl-section'),
     ).toMatch(/display: none;/u);
-    expect(rule(phone, '.rgl-list__item')).toMatch(/min-height: 52px;/u);
-    expect(rule(phone, '.rgl-list__chevron')).toMatch(/display: block;/u);
+    expect(rule(phone, '.rgl-list__item')).toMatch(/min-height: 60px;/u);
   });
 });

@@ -97,6 +97,7 @@ const oursOf = (
   description = 'Une soirée complice inventée, de la douceur au plus chaud.',
   moment: 'day' | 'night' | 'both' = 'night',
 ) => ({
+  offered: true,
   preparedScriptId: PreparedScriptIdSchema.parse(newId(PreparedScriptIdSchema)),
   description,
   moment,
@@ -230,6 +231,33 @@ describe('her native scripts as the agent decides on them (ADR 0098)', () => {
           sentStepIndexes: [0, 2],
           boughtStepIndexes: [2],
           sentStepRefs: ['step-a', 'step-c'],
+        },
+      ],
+    });
+  });
+
+  it('keeps a script created with the key in her catalogue, closed to new fans, while it is not offered (ADR 0161 § 13)', () => {
+    const waiting = script('impera:v1', linearSteps, { ours: { ...oursOf(linearSteps), offered: false } });
+    expect(agentScriptViewOf(waiting)).toMatchObject({ scriptRef: 'impera:v1', closedToNewFans: true });
+  });
+
+  it('remembers a version deleted at Reveal since, from our own runs, with the family of the one after it', () => {
+    const ours = oursOf(linearSteps);
+    const deleted = script('impera:v1', linearSteps, { active: false, ours: { ...ours, offered: false } });
+    expect(agentScriptViewOf(deleted)).toBeNull();
+    const ran = new Map([
+      ['impera:v1', [0, 1]],
+      ['seq-1', [0]],
+    ]);
+    // A native script is Reveal's to remember, never our runs' (ADR 0018 § 5).
+    expect(scriptHistoryOf([deleted, linear], [], ran)).toEqual({
+      scripts: [
+        {
+          scriptRef: 'impera:v1',
+          sentStepIndexes: [0, 1],
+          boughtStepIndexes: [],
+          sentStepRefs: [],
+          family: ours.preparedScriptId,
         },
       ],
     });

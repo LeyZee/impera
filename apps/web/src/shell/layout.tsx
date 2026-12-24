@@ -242,9 +242,22 @@ function centeredStart(nav: HTMLElement, active: HTMLElement): number {
   );
   if (centered <= 0 || cut === undefined) return centered;
   const whole = cut.offsetLeft - CHEVRON_ROOM;
-  if (whole <= 0) return 0;
-  const fits = active.offsetLeft + active.offsetWidth <= whole + nav.clientWidth - CHEVRON_ROOM;
-  return Math.min(end, fits ? whole : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
+  // The end chevron only shows while tabs hide behind it: at the very start, the lit one still needs its room.
+  const start = Math.max(0, whole);
+  const fits = active.offsetLeft + active.offsetWidth <= start + nav.clientWidth - CHEVRON_ROOM;
+  return Math.min(end, fits ? start : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
+}
+
+/**
+ * How wide the tabs are, the glass left out: while it slides it can stand past the last tab, and would pass for hidden
+ * ones on a bar where all of them fit (Contenu › Mon coffre, 24/12). Without tabs measured (no layout), the bar's own.
+ */
+function tabsWidth(nav: HTMLElement): number {
+  const ends = [...nav.querySelectorAll<HTMLElement>('.nv-subnav__item')].map((tab) =>
+    tab.offsetWidth > 0 ? tab.offsetLeft + tab.offsetWidth : 0,
+  );
+  const end = Math.max(0, ...ends);
+  return end === 0 ? nav.scrollWidth : Math.min(nav.scrollWidth, end);
 }
 
 const reducedMotion = (): boolean =>
@@ -320,7 +333,7 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
   useLayoutEffect(() => {
     const nav = navRef.current;
     const active = nav?.querySelector('[aria-current="page"]');
-    if (nav === null || !(active instanceof HTMLElement) || nav.scrollWidth <= nav.clientWidth) return;
+    if (nav === null || !(active instanceof HTMLElement) || tabsWidth(nav) <= nav.clientWidth + 1) return;
     // The bar scrolls only once marked as wider than its place (shell.css): mark it before the first paint, so the
     // lit tab is brought into view at once; `mark` below then says which edges hide tabs.
     if ((nav.dataset['more'] ?? 'none') === 'none') nav.dataset['more'] = 'end';
@@ -334,7 +347,7 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
     if (nav === null) return;
     const mark = (): void => {
       const start = nav.scrollLeft > 1;
-      const end = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+      const end = nav.scrollLeft + nav.clientWidth < tabsWidth(nav) - 1;
       const next: SubNavMore = start && end ? 'both' : start ? 'start' : end ? 'end' : 'none';
       const before = nav.dataset['more'] ?? 'none';
       nav.dataset['more'] = next;

@@ -72,6 +72,8 @@ const readPart = {
   removalReason: ReleaseRemovalReasonSchema.nullable(),
   /** Said online before it had to be deleted: it is out there now, not merely about to go. */
   wasOnline: z.boolean(),
+  /** She took it back while it was in Reveal, and a person said it is deleted there. */
+  deletedInReveal: z.boolean(),
   /** Her own words for it, waiting for the agency; null otherwise. */
   herWords: ReleaseTextSchema.nullable(),
 };

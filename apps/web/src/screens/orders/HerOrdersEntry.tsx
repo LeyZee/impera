@@ -4,27 +4,31 @@ import type { JSX } from 'react';
 import { useHerOrders } from './api';
 
 import { Icon } from '@/shell/Icon';
-import './her-orders.css';
+import { StateWord } from '@/shell/StateWord';
 
 /**
- * The way to her fans' orders from Agenda; only what waits on her answer in amber (maquette « Commandes de fans »): one line, how many wait on her answer and
- * how many she has to do. Nothing while there is none, nor when they do not load (the page itself says it).
+ * The way to her fans' orders from her week, always there (« ok maquette » du 23/12): how many wait on her answer, in
+ * amber, or else how many she has to do. Unread, it says nothing more than its name: the page itself says why.
  */
-export function HerOrdersEntry(): JSX.Element | null {
-  const query = useHerOrders();
-  const orders = query.data ?? [];
-  const decide = orders.filter((order) => order.step === 'decide').length;
-  const todo = orders.filter((order) => order.step === 'todo').length;
-  if (decide + todo === 0) return null;
+export function HerOrdersEntry(): JSX.Element {
+  const orders = useHerOrders().data;
+  const decide = orders?.filter((order) => order.step === 'decide').length ?? 0;
+  const todo = orders?.filter((order) => order.step === 'todo').length ?? 0;
   return (
-    <Link to="/agenda/commandes" className="nv-plate ho-entry">
-      <span className="ho-entry__title">Commandes de fans</span>
-      <span className="ho-entry__count">
-        {decide === 0 ? null : <b className="ho-entry__asks">{`${String(decide)} à décider`}</b>}
-        {decide > 0 && todo > 0 ? ' · ' : null}
-        {todo === 0 ? null : `${String(todo)} à faire`}
-      </span>
-      <Icon name="next" className="ho-entry__go" />
+    <Link to="/agenda/commandes" className="ag-door">
+      Commandes de fans
+      {orders === undefined ? null : (
+        <span className="ag-door__value nv-num">
+          {decide > 0 ? (
+            <StateWord tone="warn">{`${String(decide)} à décider`}</StateWord>
+          ) : todo > 0 ? (
+            `${String(todo)} à faire`
+          ) : (
+            'rien à faire'
+          )}
+        </span>
+      )}
+      <Icon name="next" />
     </Link>
   );
 }

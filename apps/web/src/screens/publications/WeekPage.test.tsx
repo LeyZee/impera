@@ -99,7 +99,7 @@ describe('Diffusion › Calendrier', () => {
     expect(asked).toEqual([`/v1/publications/week?week=${monday}`]);
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     expect(
-      screen.getByText('Reveal, Instagram et X arrivent ici dès que leur publication est branchée.'),
+      screen.getByText('Instagram et X arrivent ici dès que leur publication est branchée.'),
     ).toBeTruthy();
     // A post removed in the review is no slot of the week.
     expect(screen.getAllByRole('link')).toHaveLength(2);

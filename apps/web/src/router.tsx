@@ -7,6 +7,9 @@ import {
   type CustomOrderId,
   type DropCategory,
   type Me,
+  ReleaseIdSchema,
+  ReleasePartKindSchema,
+  type ReleasePartKind,
 } from '@impera/contracts';
 import {
   createRootRouteWithContext,
@@ -81,7 +84,10 @@ import { MyPlanningPage, type MyPlanningSearch } from './screens/planning/MyPlan
 import { PublicationsPage } from './screens/publications/PublicationsPage';
 import { TodayPage as PublicationsTodayPage } from './screens/publications/TodayPage';
 import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
-import { CreatorSalesPage } from './screens/sales/CreatorSalesPage';
+import { ReleasePage, type ReleaseHome } from './screens/releases/ReleasePage';
+import { SchedulePage } from './screens/releases/SchedulePage';
+import { EarningsPage } from './screens/sales/EarningsPage';
+import { HerFansPage } from './screens/sales/HerFansPage';
 import { parseSalesSearch } from './screens/sales/view';
 import {
   AiModelsPage,
@@ -637,18 +643,30 @@ const herOrders = createRoute({
   },
 });
 /**
- * Ventes, the creator's alone (ADR 0042 § 8): her fans, and a conversation opened from one of them (`?conversation=`).
- * Any other account is sent home by the root, as this section is not on its rail.
+ * Chiffres, the creator's alone (ADR 0042 § 8): what her sales leave her, and in Fans her fans, a conversation opened
+ * from one of them (`?conversation=`, which an old link still asks of Chiffres itself). Any other account is sent home
+ * by the root, as this section is not on its rail.
  */
 const sales = createRoute({
   getParentRoute: () => rootRoute,
   path: '/chiffres',
   validateSearch: parseSalesSearch,
-  component: function Sales() {
-    const { conversation } = sales.useSearch();
-    const navigate = sales.useNavigate();
+  beforeLoad: ({ search }) => {
+    if (search.conversation === undefined) return;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/chiffres/fans', search, replace: true });
+  },
+  component: EarningsPage,
+});
+const herFans = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/chiffres/fans',
+  validateSearch: parseSalesSearch,
+  component: function HerFans() {
+    const { conversation } = herFans.useSearch();
+    const navigate = herFans.useNavigate();
     return (
-      <CreatorSalesPage
+      <HerFansPage
         selected={conversation ?? null}
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
       />
@@ -699,7 +717,6 @@ const content = createRoute({
       <>
         <ContentPage
           onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
-          onOpenStock={() => void navigate({ to: '/contenu/coffre' })}
           asked={demande ?? null}
           tile={depot ?? null}
           onAsked={() => void navigate({ to: '/contenu', replace: true })}
@@ -834,6 +851,56 @@ const publicationsWeek = createRoute({
       <PublicationsWeekPage
         week={semaine ?? null}
         onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
+      />
+    );
+  },
+});
+/**
+ * A release (ADR 0205): the owner and an active manager alone, off the rail since a manager has no Diffusion. An
+ * address that names none leads back to where it is entered from.
+ */
+const releaseHomeOf = (user: Me): ReleaseHome => (user.role === 'owner' ? '/publications/a-faire' : '/');
+const release = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sorties/$releaseId',
+  beforeLoad: ({ context, params }) => {
+    const allowed = scopesCreators(context.user);
+    if (allowed && ReleaseIdSchema.safeParse(params.releaseId).success) return;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: allowed ? releaseHomeOf(context.user) : railOf(context.user).home,
+      replace: true,
+      ...(allowed ? {} : { state: { notice: NOT_YOURS } }),
+    });
+  },
+});
+const releaseIndex = createRoute({
+  getParentRoute: () => release,
+  path: '/',
+  component: function OneReleasePage() {
+    const { user } = rootRoute.useRouteContext();
+    const { releaseId } = release.useParams();
+    return <ReleasePage releaseId={ReleaseIdSchema.parse(releaseId)} home={releaseHomeOf(user)} />;
+  },
+});
+const releaseSchedule = createRoute({
+  getParentRoute: () => release,
+  path: '/programmer',
+  validateSearch: (search: Record<string, unknown>): { readonly etape?: ReleasePartKind } => {
+    const step = ReleasePartKindSchema.safeParse(search['etape']);
+    return step.success ? { etape: step.data } : {};
+  },
+  component: function ReleaseSchedule() {
+    const { user } = rootRoute.useRouteContext();
+    const { releaseId } = release.useParams();
+    const { etape } = releaseSchedule.useSearch();
+    const navigate = releaseSchedule.useNavigate();
+    return (
+      <SchedulePage
+        releaseId={ReleaseIdSchema.parse(releaseId)}
+        home={releaseHomeOf(user)}
+        step={etape ?? null}
+        onStep={(step) => void navigate({ search: step === null ? {} : { etape: step }, replace: true })}
       />
     );
   },
@@ -1681,6 +1748,7 @@ const routeTree = rootRoute.addChildren([
   agenda,
   agendaMoved,
   sales,
+  herFans,
   salesMoved,
   content,
   contentStock,
@@ -1688,6 +1756,7 @@ const routeTree = rootRoute.addChildren([
   myPlanning,
   publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek, traffic]),
   publicationsTry,
+  release.addChildren([releaseIndex, releaseSchedule]),
   team.addChildren([
     teamIndex,
     teamPlanning,

@@ -11,6 +11,8 @@ export interface ModelInfo extends ModelRef {
   /** Announced by third parties but not yet checked against the provider with a real call. */
   readonly unconfirmedInputs: readonly InputKind[];
   readonly contextTokens: number;
+  /** The model sets its own temperature from its reasoning and refuses a request that carries another one. */
+  readonly ownTemperature?: true;
   /** USD per million tokens. */
   readonly pricing?: {
     readonly input: number;
@@ -152,6 +154,39 @@ export const MODELS: readonly ModelInfo[] = [
       output: 2.1,
       checkedOn: '2026-11-11',
       source: 'docs.mistral.ai/models/mistral-large-4-0',
+    },
+  },
+  // Mistral 5 (17/12/2026, preview): in no role, called by the blind comparison alone (`pnpm blind-pairs`).
+  {
+    provider: 'mistral',
+    model: 'mistral-5-flash',
+    label: 'Mistral 5 Flash',
+    inputs: ['text', 'image'],
+    unconfirmedInputs: [],
+    contextTokens: 1_000_000,
+    ownTemperature: true,
+    pricing: {
+      input: 0.21,
+      cachedInput: 0.025,
+      output: 0.6,
+      checkedOn: '2026-12-24',
+      source: 'mistral.ai/fr/news/mistral-5',
+    },
+  },
+  {
+    provider: 'mistral',
+    model: 'mistral-5-nano',
+    label: 'Mistral 5 Nano',
+    inputs: ['text', 'image'],
+    unconfirmedInputs: [],
+    contextTokens: 1_000_000,
+    ownTemperature: true,
+    pricing: {
+      input: 0.105,
+      cachedInput: 0.0125,
+      output: 0.3,
+      checkedOn: '2026-12-24',
+      source: 'mistral.ai/fr/news/mistral-5',
     },
   },
 ];

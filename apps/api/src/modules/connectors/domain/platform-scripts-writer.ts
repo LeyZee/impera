@@ -75,13 +75,3 @@ export function findCreatedScripts(
   const oneEach = matches.every((found) => found.length === 1) && new Set(refs).size === names.length;
   return oneEach ? { kind: 'found', refs } : { kind: 'unclear' };
 }
-
-const OUR_SCRIPT_PREFIX = 'impera:';
-
-/**
- * The number of a script of ours created with the key (ADR 0161 § 12): the platform holds its branches one by one and
- * has none for the whole.
- */
-export const ourScriptRef = (preparedScriptId: string): string => `${OUR_SCRIPT_PREFIX}${preparedScriptId}`;
-
-export const isOurScriptRef = (scriptRef: string): boolean => scriptRef.startsWith(OUR_SCRIPT_PREFIX);

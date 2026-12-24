@@ -1,4 +1,10 @@
-import { newId, PAYOUT_MINIMUM_MAX_MINOR, PayoutMinimumIdSchema, type PayPeriod } from '@impera/contracts';
+import {
+  newId,
+  PAYOUT_MINIMUM_MAX_MINOR,
+  PayoutMinimumIdSchema,
+  type PayPeriod,
+  type PayrollSettings,
+} from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
 import { addPayoutMinimum, usePayrollSettings, useRefreshPayroll, type PayRefusal } from '@/payroll/api';
@@ -8,7 +14,7 @@ import { amountInput, amountText, parseAmount, periodLine, periodTitle } from '@
 import { useAgencyToday } from '@/screens/pay/data';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 const STEPS = ['Remplir', 'Relire'] as const;
 
@@ -17,6 +23,15 @@ const MINIMUM_PERIODS = 4;
 
 /** « 1er – 15 novembre »: a period on a chip. */
 const periodChip = (period: PayPeriod): string => periodTitle(period).replace(/\s\d{4}$/u, '');
+
+/** « 15,00 €, puis 20,00 € à partir de la quinzaine du 1er au 15 janvier ». */
+function minimumText({ minimumPayoutMinor, nextMinimum }: PayrollSettings): string {
+  const said = (minor: number, none: string): string => (minor === 0 ? none : amountText(minor, 'EUR'));
+  const now = said(minimumPayoutMinor, 'Aucun minimum');
+  return nextMinimum === null
+    ? now
+    : `${now}, puis ${said(nextMinimum.minimumPayoutMinor, 'aucun minimum')} à partir de la quinzaine ${periodLine(nextMinimum.fromPeriod)}`;
+}
 
 /**
  * The payout minimum in Réglages › Règles de paie (EQ-05, owner): below it a statement pays nothing and carries its
@@ -30,58 +45,27 @@ export function MinimumPayout(): JSX.Element {
   const data = settings.data;
 
   return (
-    <div className="nv-plate rp-account rp-account--setting nv-enter">
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <p className="nv-h3 rp-account__name">Minimum de versement</p>
-          <p className="rp-account__handle">pour toute l’équipe</p>
-        </div>
-        {data === undefined || today === null ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            Changer
-          </button>
-        )}
-      </div>
-      {data === undefined ? (
-        settings.isError ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void settings.refetch();
-            }}
-          />
-        ) : (
-          <div className="sc-skeleton" aria-hidden="true">
-            <i />
-          </div>
-        )
-      ) : (
-        <div className="rp-account__now">
-          <span className="rp-chip rp-chip--ok">En vigueur</span>
-          <p className="rp-account__rules nv-num">
-            {data.minimumPayoutMinor === 0 ? 'Aucun minimum' : amountText(data.minimumPayoutMinor, 'EUR')}
-          </p>
-          {data.nextMinimum === null ? null : (
-            <p className="rp-account__since">
-              {`Puis ${
-                data.nextMinimum.minimumPayoutMinor === 0
-                  ? 'aucun minimum'
-                  : amountText(data.nextMinimum.minimumPayoutMinor, 'EUR')
-              } à partir de la quinzaine ${periodLine(data.nextMinimum.fromPeriod)}.`}
-            </p>
-          )}
-          <p className="rp-account__since">
-            Sous ce total, un relevé ne verse rien et reporte tout sur la quinzaine suivante. Un nouveau
-            minimum part d’une quinzaine qui n’a pas commencé ; le relevé final d’un membre qui part, celui de
-            la quinzaine de son départ, verse tout.
-          </p>
-        </div>
+    <SettingLine
+      name="Minimum de versement"
+      value={data === undefined ? undefined : minimumText(data)}
+
+      hint="En dessous, la somme passe à la quinzaine suivante. Un départ verse tout."
+      failed={settings.isError}
+      onRetry={() => {
+        void settings.refetch();
+      }}
+    >
+      {data === undefined || today === null ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label="Minimum de versement : changer"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Changer
+        </button>
       )}
       {open && data !== undefined && today !== null ? (
         <MinimumDialog
@@ -93,7 +77,7 @@ export function MinimumPayout(): JSX.Element {
           }}
         />
       ) : null}
-    </div>
+    </SettingLine>
   );
 }
 

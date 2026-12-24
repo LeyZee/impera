@@ -185,7 +185,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Dans Impera, puis recopié à la main dans Reveal',
         minutes: '20 min',
         essential: true,
-        why: 'Impera n’écrit jamais dans Reveal : il prépare tout, l’équipe recopie.',
+        why: 'Impera prépare tout, l’équipe recopie, et l’import reconnaît le script.',
         steps: [
           {
             do: 'Sa fiche, onglet Scripts, « ＋ Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
@@ -196,11 +196,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Rien ne manque ».',
           },
           {
-            do: '« Prêt à copier dans Reveal ».',
-            see: 'le script dans la vue « À copier ».',
+            do: '« Prêt pour Reveal », puis « Vers Reveal ».',
+            see: 'le script, étape par étape.',
           },
           {
-            do: 'Vue « À copier » : copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
+            do: 'Copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
             see: 'tout recopié dans Reveal.',
           },
           {
@@ -263,7 +263,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Elle tourne et envoie.',
-            see: 'le script dans « À copier » : « En vérification », puis « À recopier ».',
+            see: 'le script dans « Vers Reveal » : « En vérification », puis « À recopier ».',
           },
           {
             do: '« Télécharger l’archive », recopie dans Reveal en suivant la fiche.',
@@ -491,7 +491,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Ton agent répond à « fais-moi le point du jour » avec les vrais chiffres, le planning et les brouillons en attente, sans que tu ouvres chaque écran.',
         steps: [
           {
-            do: 'Réglages › Assistants connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, active seulement ce qu’il doit lire et faire.',
+            do: 'Réglages › Assistants connectés : « Connecter un assistant », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, active seulement ce qu’il doit lire et faire.',
             see: 'les interrupteurs activés, en vert, rien n’est activé d’avance.',
           },
           {
@@ -499,12 +499,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'le jeton et la ligne pour Claude Code, montrés une seule fois.',
           },
           {
-            do: 'Copie la « Commande pour Claude Code », colle-la dans un terminal de ton PC, puis ouvre Claude Code et demande-lui le point du jour. Un logiciel (Clairière…) prend plutôt l’« Adresse du serveur » et le « Jeton de l’agent ».',
-            see: 'ton agent dans la liste, avec « dernier appel il y a … ».',
+            do: 'Copie la « Commande pour Claude Code », colle-la dans un terminal de ton PC, puis ouvre Claude Code et demande-lui le point du jour. Un logiciel (Clairière…) prend plutôt l’« Adresse du serveur » et le « Jeton de l’assistant ».',
+            see: 'ton assistant dans la liste, avec « dernier appel il y a … ».',
           },
         ],
         rule: [
-          'Un agent lit ce que tu actives. Il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
+          'Un assistant lit ce que tu actives. Il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
           'Si l’étape « Ce qu’il peut faire » est là, il peut aussi freiner Lyah, refuser un brouillon ou proposer une tâche. Relancer Lyah ou lever une limite se fait à la main. S’il s’emballe, Impera le suspend et te prévient.',
           'Aucun montant par chatteur ni aucune part ne sort, quoi que tu actives.',
           'Impera est en ligne : quiconque a le jeton lit ce que tu as activé, d’où qu’il soit. Garde-le comme un mot de passe.',
@@ -1484,7 +1484,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'l’icône Impera sur ton écran d’accueil.',
           },
           {
-            do: 'Ouvre Impera depuis l’icône, Moi › Compte, « Régler mes notifications », « Activer les notifications ».',
+            do: 'Ouvre Impera depuis l’icône, Moi › Compte, ligne Notifications, « Régler », puis « Activer les notifications ».',
             see: 'une notification de test.',
           },
         ],
