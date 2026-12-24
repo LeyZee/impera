@@ -24,7 +24,7 @@
 }
 .mp-fold > .mp-fold__head {
   min-height: 60px;
-  padding-inline: var(--nv-plate-pad);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
   border-radius: inherit;
 }
 .mp-fold__head .mp-block__title {

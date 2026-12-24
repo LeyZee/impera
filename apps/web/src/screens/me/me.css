@@ -21,6 +21,9 @@
 .me-her__facts {
   padding: 0 var(--nv-plate-pad) var(--nv-plate-pad);
 }
+.me-profile .me-her__facts > div {
+  padding-inline: 0;
+}
 .me-her__links {
   margin: 0;
   padding: 0 var(--nv-space-2) var(--nv-space-2);

@@ -171,6 +171,30 @@ describe('the rail of each role', () => {
     expect(within(sub).getByRole('link', { name: 'Membres' }).getAttribute('href')).toBe('/equipe/membres');
   });
 
+  it('reads another page of a section from its top, and leaves a filter where it is (recette 24/12)', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const router = renderApp(owner, '/equipe/membres');
+    const stage = await screen.findByRole('main');
+    stage.scrollTop = 300;
+    router.history.push('/equipe/planning');
+    await waitFor(() => {
+      expect(stage.scrollTop).toBe(0);
+    });
+    expect(screen.getByRole('main')).toBe(stage);
+    stage.scrollTop = 200;
+    router.history.push('/equipe/planning?autre=1');
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toContain('autre');
+    });
+    expect(stage.scrollTop).toBe(200);
+  });
+
   it('sends a chatter who opens Réglages back to his first tab, and shows him only his own', async () => {
     const router = renderApp(chatter, '/reglages');
     await waitFor(() => {

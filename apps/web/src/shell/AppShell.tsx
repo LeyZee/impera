@@ -283,6 +283,13 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   );
 }
 
+/** What names a page in the address beside its path: a creator's tab, its view and the script open. */
+const pageParamsOf = (search: Readonly<Record<string, unknown>>): string[] =>
+  ['onglet', 'vue', 'script'].map((name) => {
+    const value = search[name];
+    return typeof value === 'string' ? value : '';
+  });
+
 /**
  * The stage of one section, made anew when the section changes. Once a sub-tab of the same section is chosen, the
  * page's header no longer plays its entrance: the title stays where it is and the sub-tabs' glass slides (NAV-08).
@@ -308,6 +315,17 @@ function Stage({
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
+  // Another page of the section is read from its top, not from where the last one was left (recette 24/12). Filters and
+  // periods of the address stay on their page: they never move it.
+  const place = useRouterState({
+    select: ({ location }) => [location.pathname, ...pageParamsOf(location.search)].join(' '),
+  });
+  const placed = useRef(place);
+  useLayoutEffect(() => {
+    if (placed.current === place) return;
+    placed.current = place;
+    if (stage.current !== null) stage.current.scrollTop = 0;
+  }, [place, stage]);
   return (
     <main className="nv-stage" id="contenu" tabIndex={-1} ref={stage} data-within={within ? '' : undefined}>
       {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
