@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { useMemberSetups } from './api';
-import { firstPayoutGaps, gapCount, type FirstPayoutGaps } from './first-payout';
+import { firstPayoutGaps, type FirstPayoutGaps } from './first-payout';
 import './setup.css';
 
 import { usePayoutList } from '@/payroll/payout';
@@ -26,47 +26,32 @@ export function useFirstPayoutGaps(owner: boolean): FirstPayoutGaps | null {
 }
 
 /**
- * « Avant ton premier versement », on top of Paie: what the agency settles once, then each member and every gap of
- * his, all at once, each leading where it is settled. Gone once nothing is left.
+ * What stands before the first transfer, unfolded: what the agency settles once, then each member and every gap of
+ * his, each leading where it is settled. Empty once nothing is left.
  */
-export function FirstPayoutCard({ gaps }: { gaps: FirstPayoutGaps }): JSX.Element | null {
-  const count = gapCount(gaps);
-  if (count === 0) return null;
+export function FirstPayoutList({ gaps }: { gaps: FirstPayoutGaps }): JSX.Element {
   return (
-    <section className="nv-plate su-card nv-enter" aria-labelledby="fp-title">
-      <header className="su-head">
-        <h2 id="fp-title" className="nv-h3">
-          Avant ton premier versement
-        </h2>
-        <p className="su-count nv-num">
-          {count === 1 ? '1 chose à régler' : `${String(count)} choses à régler`}
-        </p>
-      </header>
-      <p className="su-step__hint fp-lead">
-        Tout ce qui bloquerait un versement, d’un coup. La liste se vide à mesure.
-      </p>
-      <ul className="su-list">
-        {gaps.agency.length === 0 ? null : (
-          <Row label="L’agence" gaps={gaps.agency}>
-            <Link to="/reglages/facturation" className="nv-btn nv-btn--soft nv-btn--sm su-go">
-              Régler
-            </Link>
-          </Row>
-        )}
-        {gaps.members.map((member) => (
-          <Row key={member.memberId} label={member.name} gaps={member.gaps}>
-            <Link
-              to="/equipe/membres/$memberId/dossier"
-              params={{ memberId: member.memberId }}
-              className="nv-btn nv-btn--soft nv-btn--sm su-go"
-              aria-label={`Son dossier : ${member.name}`}
-            >
-              Son dossier
-            </Link>
-          </Row>
-        ))}
-      </ul>
-    </section>
+    <ul className="su-list">
+      {gaps.agency.length === 0 ? null : (
+        <Row label="L’agence" gaps={gaps.agency}>
+          <Link to="/reglages/facturation" className="nv-btn nv-btn--soft nv-btn--sm su-go">
+            Régler
+          </Link>
+        </Row>
+      )}
+      {gaps.members.map((member) => (
+        <Row key={member.memberId} label={member.name} gaps={member.gaps}>
+          <Link
+            to="/equipe/membres/$memberId/dossier"
+            params={{ memberId: member.memberId }}
+            className="nv-btn nv-btn--soft nv-btn--sm su-go"
+            aria-label={`Son dossier : ${member.name}`}
+          >
+            Son dossier
+          </Link>
+        </Row>
+      ))}
+    </ul>
   );
 }
 

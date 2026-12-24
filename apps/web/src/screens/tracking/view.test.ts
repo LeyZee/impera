@@ -234,7 +234,7 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
 describe('sharedLabel (PIL-10)', () => {
   it('names the state every line says, from two lines up', () => {
     expect(sharedLabel(['Un humain répond', 'Un humain répond'])).toBe('Un humain répond');
-    expect(sharedLabel(['Un humain répond', 'À valider'])).toBeNull();
+    expect(sharedLabel(['Un humain répond', 'Réponse prête'])).toBeNull();
     expect(sharedLabel(['Un humain répond'])).toBeNull();
     expect(sharedLabel([])).toBeNull();
   });

@@ -6,6 +6,7 @@ import {
   documentStanding,
   documentStateText,
   earliestRegimeDay,
+  fileNeeds,
   fileReminders,
   fileToDos,
   firstNumberOf,
@@ -33,6 +34,7 @@ import {
   CONTRACT_V1,
   contractorRegimeOf,
   documentOf,
+  fileOf,
   FRANCE_REGIME,
   MANDATE_V1,
   MANDATE_V2,
@@ -504,5 +506,31 @@ describe('profileToDo (recette visuelle 16/11, CHA-09)', () => {
       go: 'profile',
     });
     expect(profileToDo({ profile: profileOf({ legalName: 'Théo Exemple' }) })).toBeNull();
+  });
+});
+
+describe('what a file still needs', () => {
+  const waiting = (needs: ReturnType<typeof fileNeeds>): (string | null)[][] =>
+    needs.map((need) => [need.title, need.waitsOn]);
+
+  it('names each paper once, with whose turn it is', () => {
+    const empty = fileOf({ profile: null, regimes: [], documents: [], acceptances: [] });
+    expect(waiting(fileNeeds(empty, BENIN_REGIME, [MANDATE_V1]))).toEqual([
+      ['Identité', 'contractor'],
+      ['Régime de facturation', 'owner'],
+      ['Contrat de prestation', 'owner'],
+      ['Mandat de facturation', 'contractor'],
+      ['Attestation de résidence fiscale', 'contractor'],
+    ]);
+  });
+
+  it('waits on the owner for what is filed but not read yet', () => {
+    const filed = fileOf({
+      profile: profileOf({ verifiedAt: null }),
+      documents: [documentOf(1, { review: null })],
+    });
+    const needs = fileNeeds(filed, BENIN_REGIME, []);
+    expect(needs.find((need) => need.part === 'identity')?.waitsOn).toBe('owner');
+    expect(needs.find((need) => need.part === 'documents')?.waitsOn).toBe('owner');
   });
 });

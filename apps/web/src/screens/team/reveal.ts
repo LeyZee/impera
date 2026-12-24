@@ -172,20 +172,20 @@ export const newcomersLine = (count: number, platform: string): string =>
   count === 1 ? `1 nouveau chatteur sur ${platform}` : `${String(count)} nouveaux chatteurs sur ${platform}`;
 
 /**
- * The count of « À confirmer » (recette L02-27): its newcomers, then the accounts the platform removed that wait on a
- * link or a dismissal, so that the count says every row below it. Null when there is neither.
+ * The accounts to link that the platform removed (recette L02-27), beside the figure of the tab, which counts the
+ * newcomers alone: said apart, so that one question has one answer and the rows below it still add up.
  */
-export function toConfirmLine(
+export function removedToConfirmLine(
   newCount: number,
   toConfirm: readonly TeamImportRow[],
   platform: string,
 ): string | null {
   const removed = toConfirm.filter((row) => removedLine(row, platform) !== null).length;
-  const parts = [
-    ...(newCount === 0 ? [] : [newcomersLine(newCount, platform)]),
-    ...(removed === 0 ? [] : [`${String(removed)} ${removed === 1 ? 'retiré' : 'retirés'} de ${platform}`]),
-  ];
-  return parts.length === 0 ? null : parts.join(' · ');
+  if (removed === 0) return null;
+  const many = removed > 1;
+  return newCount === 0
+    ? `${many ? 'Retirés' : 'Retiré'} de ${platform} : à relier ou à écarter.`
+    : `Et ${String(removed)} ${many ? 'retirés' : 'retiré'} de ${platform}, à relier ou à écarter.`;
 }
 
 /** « 1 retiré de Reveal, toujours dans l’équipe » (§ 5). */
