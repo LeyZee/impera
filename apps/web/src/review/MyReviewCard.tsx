@@ -297,8 +297,9 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
       <PanelSection>
         <p className="rv-faint">
           Tes conversations avec les fans sont relues pour t’aider. L’agence voit aussi tes chiffres de Reveal
-          : fans qui achètent, PPV, délai de réponse, nombre de messages. Tu retrouves les trois premiers dans
-          Moi. Ni le temps d’inactivité, ni les clics ne sont suivis. Tu peux contester chaque point.
+          : fans qui achètent, PPV, délai de première réponse, nombre de messages. Tu retrouves les trois
+          premiers dans Moi. Ni le temps d’inactivité, ni les clics ne sont suivis. Tu peux contester chaque
+          point.
         </p>
       </PanelSection>
     </Panel>

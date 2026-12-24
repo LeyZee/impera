@@ -131,21 +131,26 @@ export function heldLate(
 export const isTowardsReveal = (view: PreparedScriptView): boolean =>
   view.state !== 'matched' && (view.state === 'ready_to_copy' || view.creation !== null);
 
+interface RevealState {
+  readonly text: string;
+  readonly why: string;
+  readonly todo: boolean;
+  /** The normal next step of a script that goes well: asked of a person, but nothing is wrong. */
+  readonly next?: true;
+}
+
 /**
  * In a few words, where a script stands towards Reveal and what is asked: `todo` when it waits for a person. `null` for
  * a script that has nothing to do with Reveal yet, or that an import recognised.
  */
-export function revealState(
-  view: PreparedScriptView,
-  now: Date,
-): { readonly text: string; readonly why: string; readonly todo: boolean; readonly playing?: true } | null {
+export function revealState(view: PreparedScriptView, now: Date): RevealState | null {
   if (!isTowardsReveal(view)) return null;
   const { creation } = view;
   if (!view.creationOpen && creation?.state !== 'created') return closedState(view);
   if (creation === null)
     return copyVerdictOf(view)?.kind === 'not_recognised' && isBeingCopied(view)
       ? { text: 'Pas reconnu', why: 'Recopié à la main, avec une différence', todo: true }
-      : { text: 'Prêt à partir', why: 'Pas encore dans Reveal', todo: true };
+      : { text: 'Prêt à partir', why: 'Pas encore dans Reveal', todo: true, next: true };
   switch (creation.state) {
     case 'checking':
       switch (creation.problem) {
@@ -174,8 +179,8 @@ export function revealState(
       if (creation.changed)
         return { text: 'À remplacer', why: 'Reveal garde l’ancienne version', todo: true };
       return creation.activatedAt === null
-        ? { text: 'À activer', why: 'Dans Reveal, pas encore proposé', todo: view.creationOpen }
-        : { text: 'Dans Reveal', why: 'Lyah le propose', todo: false, playing: true };
+        ? { text: 'À activer', why: 'Dans Reveal, pas encore proposé', todo: view.creationOpen, next: true }
+        : { text: 'Dans Reveal', why: 'Lyah le propose', todo: false };
     case 'retiring':
       if (heldLate(creation, now) !== null)
         return { text: 'Retrait bloqué', why: 'Reveal ne l’efface pas', todo: true };
@@ -184,7 +189,7 @@ export function revealState(
 }
 
 /** While the server writes nothing at Reveal: what is ready is copied by hand, what was under way waits. */
-function closedState(view: PreparedScriptView): { text: string; why: string; todo: boolean } {
+function closedState(view: PreparedScriptView): RevealState {
   const state = view.creation?.state;
   if (state === 'checking' || state === 'retiring')
     return { text: 'En pause', why: 'La création dans Reveal est fermée', todo: false };
@@ -192,7 +197,7 @@ function closedState(view: PreparedScriptView): { text: string; why: string; tod
     return { text: 'Pas reconnu', why: 'Recopié à la main, avec une différence', todo: true };
   return state === 'stopped'
     ? { text: 'Recopié à la main', why: 'Le prochain import le reconnaîtra', todo: false }
-    : { text: 'À recopier', why: 'Pas encore dans Reveal', todo: true };
+    : { text: 'À recopier', why: 'Pas encore dans Reveal', todo: true, next: true };
 }
 
 /** A person began to copy it by hand: Reveal has a script of its name, with something different. */

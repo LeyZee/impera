@@ -125,19 +125,19 @@ function Reply({ reply }: { reply: ChatterWorkPeriod['reply'] }): JSX.Element | 
       return null;
     case 'not_yet':
       return (
-        <Figure label="Délai de réponse" value={null}>
+        <Figure label="Première réponse" value={null}>
           {AGAIN}
         </Figure>
       );
     case 'none':
       return (
-        <Figure label="Délai de réponse" value="–">
+        <Figure label="Première réponse" value="–">
           <span className="cwk-words">Aucune réponse mesurée</span>
         </Figure>
       );
     case 'measured':
       return (
-        <Figure label="Délai de réponse" value={durationText(reply.seconds)}>
+        <Figure label="Première réponse" value={durationText(reply.seconds)}>
           {reply.under5MinPct === null ? null : (
             <span className="cwk-words">{`${String(reply.under5MinPct)}\u00a0% en moins de 5\u00a0min`}</span>
           )}
@@ -365,9 +365,6 @@ export function ChatterWorkCard({
           ) : (
             'Pas encore de période à comparer. '
           )}
-          {self && period.reply.kind === 'measured'
-            ? 'Le délai est celui de ta première réponse, sur toute la période ; ton bilan, lui, compte chaque réponse, par moment de la journée. '
-            : null}
           Rien ici ne change {self ? 'ta' : 'sa'} paie.
         </p>
       </>

@@ -79,7 +79,6 @@ describe('« Son travail dans Reveal »', () => {
     const { said } = await card('Ton travail dans Reveal');
     expect(asked).toEqual(['/v1/team/my-platform-work']);
     expect(said()).toContain('à qui tu as écrit');
-    expect(said()).toContain('celui de ta première réponse');
     expect(said()).toContain('Rien ici ne change ta paie.');
     expect(said()).not.toContain('Messages envoyés');
   });
@@ -93,7 +92,7 @@ describe('« Son travail dans Reveal »', () => {
       { ...THEO, owner: false },
     );
     const { said } = await card();
-    expect(said()).not.toContain('Délai de réponse');
+    expect(said()).not.toContain('Première réponse');
     expect(said()).not.toContain('Par créatrice');
   });
 
