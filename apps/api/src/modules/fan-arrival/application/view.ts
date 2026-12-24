@@ -59,7 +59,9 @@ export function arrivalView(creatorId: CreatorId, facts: ArrivalFacts, now: Date
     plan !== null && plan.after.from >= firstDay && plan.after.to >= addDays(oldest, COMPARED_DAYS);
   let trial: ArrivalTrial | null = null;
   if (live) {
-    const before = rate(plan.before);
+    // The days before are cut like the days after: a fan of yesterday still has time to write, he is not silent yet.
+    // Without one whole day read, the page has no figure anywhere, so none here either.
+    const before = plan.before === null || facts.firstReadAt === null ? null : rate(cut(plan.before, last));
     const after = rate(cut(plan.after, last));
     const over = last >= plan.after.to;
     trial = {

@@ -46,6 +46,21 @@ describe('the page of a new subscriber’s arrival', () => {
     }
   });
 
+  it('never counts as silent, before the paste, a fan who still has time to write (recette 24/12)', () => {
+    const late = { ...facts, arrivals: [arrived('2026-03-05', true), arrived('2026-03-09', false)] };
+    const early = arrivalView(hers, late, at('2026-03-10'));
+    expect(early.trial?.before).toMatchObject({ to: '2026-03-07', arrived: 1, wrote: 1 });
+    // His delay over, he counts.
+    const later = arrivalView(hers, late, at('2026-03-20'));
+    expect(later.trial?.before).toMatchObject({ to: '2026-03-09', arrived: 2, wrote: 1 });
+  });
+
+  it('has no figure at all, before the paste either, while no whole day was read', () => {
+    const page = arrivalView(hers, { ...facts, firstReadAt: null }, at('2026-03-20'));
+    expect(page.trial?.before).toBeNull();
+    expect(page.trial?.verdict).toBeNull();
+  });
+
   it('gives what the platform sends for the two slots it knows, an empty welcome being none', () => {
     const seen = { welcome: '', welcomeDelaySeconds: null, openers: ['Salut'], at: at('2026-03-20') };
     const { slots } = arrivalView(hers, { ...facts, seen }, at('2026-03-20'));

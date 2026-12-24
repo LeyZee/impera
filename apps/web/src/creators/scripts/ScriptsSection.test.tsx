@@ -166,13 +166,15 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
     expect(within(card).queryByRole('link')).toBeNull();
   });
 
-  it('says when she has sent none yet, and when her content does not load', async () => {
+  it('says nothing when she has sent none yet, and says when her content does not load', async () => {
     serve({
       [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [], redone: [] } }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [] } }),
     });
     show();
-    expect(await screen.findByText(/^Aucun pour l’instant/u)).toBeDefined();
+    await waitFor(() => {
+      expect(document.body.textContent).toBe('');
+    });
     cleanup();
     serve({});
     show();

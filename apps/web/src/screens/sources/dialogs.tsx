@@ -304,6 +304,8 @@ export function BoostDialog({
   const [removing, setRemoving] = useState(false);
   const id = useId();
   const paidMinor = parseEuros(paid);
+  // Not while the cents are still being typed: « 12, » is on its way.
+  const wrongAmount = paidMinor === null && !/^(?:[\d\s]+[,.])?$/u.test(paid.trim());
   const { result } = boost ?? { result: null };
   const close = (done: boolean): void => {
     if (done) onClose();
@@ -374,10 +376,16 @@ export function BoostDialog({
               inputMode="decimal"
               autoComplete="off"
               value={paid}
+              aria-invalid={wrongAmount}
               onChange={(event) => {
                 setPaid(event.target.value);
               }}
             />
+            {wrongAmount ? (
+              <p className="tm-hint tm-hint--error" role="alert">
+                Un montant en euros, par exemple 12,50.
+              </p>
+            ) : null}
           </div>
         </div>
         {kind === 'stories' && day >= today ? (

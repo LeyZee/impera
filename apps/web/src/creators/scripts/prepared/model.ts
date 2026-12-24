@@ -349,11 +349,11 @@ export function scriptPaths(content: PreparedScriptContent): {
 /** « 2 manques », « Rien ne manque », « Dans Reveal »: a script's state on its row, before it goes to Reveal by the key. */
 export function stateLabel(view: PreparedScriptView): {
   readonly text: string;
-  readonly tone: 'warn' | 'on' | 'plain';
+  readonly tone: 'fix' | 'next' | 'calm';
 } {
-  if (view.state === 'matched') return { text: 'Dans Reveal', tone: 'on' };
-  if (view.gaps.length === 0) return { text: 'Rien ne manque', tone: 'plain' };
-  return { text: view.gaps.length === 1 ? '1 manque' : `${String(view.gaps.length)} manques`, tone: 'warn' };
+  if (view.state === 'matched') return { text: 'Dans Reveal', tone: 'calm' };
+  if (view.gaps.length === 0) return { text: 'Rien ne manque', tone: 'next' };
+  return { text: view.gaps.length === 1 ? '1 manque' : `${String(view.gaps.length)} manques`, tone: 'fix' };
 }
 
 /**

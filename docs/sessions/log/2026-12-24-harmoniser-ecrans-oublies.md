@@ -8,4 +8,5 @@
 - **Panneau copilote** (maquette validée par Charles le 24/12) : un en-tête qui ne défile pas, une chose à faire en grand, le brouillon et son seul bouton plein, la fiche en onglets écrits, le reste plié. Décrit dans l'ADR 0086 (amendement du 24/12).
 - **Défauts corrigés dans le panneau** : un signe faible sur l'âge disait « âge contesté » alors que le chatteur peut répondre ; le brouillon restait copiable quand seul le serveur l'interdisait.
 - **Tests du panneau** : `view.test.ts`, `sidepanel-css.test.ts` et ceux de `lib/copilot` réécrits sur le nouvel écran, les règles de sécurité gardées et complétées.
+- **Réglages › Alertes** : l’« Enregistrer » de chaque ligne devient neutre ; un seul bouton néon par écran.
 - **Découvertes** : le feu du design system (`nv-heat`, `nv-flame`, `nv-sparks`) ne sert plus au panneau, seulement au CRM.
