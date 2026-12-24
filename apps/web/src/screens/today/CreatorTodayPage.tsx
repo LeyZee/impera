@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
 import { DecisionStack } from './DecisionStack';
+import { useHerArrival } from './arrival/api';
+import { isVoiceMissing } from './arrival/model';
 import { ForHer } from './day/ForHer';
 import { HerAhead } from './day/HerAhead';
 import { HerFans } from './day/HerFans';
@@ -29,6 +31,7 @@ import { useCreatorDay } from '@/screens/agenda/day-api';
 import { planOf } from '@/screens/agenda/model';
 import { useContent } from '@/screens/content/api';
 import { dueNow, toShoot, type ToShoot } from '@/screens/content/model';
+import { useLiveSends } from '@/screens/content/sends';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -145,6 +148,9 @@ function Todo({
   const read = useAgenda(monday, sunday);
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
+  const welcome = useHerArrival().data;
+  const drops = useContent().data?.drops;
+  const sends = useLiveSends();
   const asked = (useDecisions().data?.length ?? 0) > 0;
   if (agenda === undefined && !read.isError)
     return (
@@ -156,6 +162,10 @@ function Todo({
     due,
     plan: agenda === undefined ? null : planOf(agenda, agenda.today),
     proposals: agenda?.suggestions.length ?? 0,
+    arrival: welcome?.messages.filter((one) => !one.read).length ?? 0,
+    // Her drops not read yet: nothing is said to be missing.
+    voiceMissing:
+      welcome !== undefined && drops !== undefined && isVoiceMissing(welcome.messages, drops, sends),
     today,
     minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
   });
