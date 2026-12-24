@@ -10,7 +10,7 @@ import {
   type LinkPlacement,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
-import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { useWriting, type Writing } from './api';
 import { agreementOf, doorsOf, feedersOf, freeLinks, isLate, type Finding, type LaneView } from './model';
@@ -22,6 +22,7 @@ import {
   frNumber,
   longDay,
   PLACE_NAME,
+  PLACE_SAID,
   ratioWords,
   SOURCE_NAME,
   wholeEuros,
@@ -101,19 +102,28 @@ export function DoorDialog({
 }): JSX.Element {
   const writing = useWriting(creatorId);
   const shown = useRef<HTMLParagraphElement>(null);
+  const given = useRef<HTMLDivElement>(null);
   const address = doorsOf(read).find((door) => door.place === place)?.address ?? null;
+  const [asked] = useState(address === null);
   const name = PLACE_NAME[place];
+  // The form leaves with its button, and the focus with them: it goes to the next gesture, inside the window.
+  useEffect(() => {
+    if (asked && address !== null) given.current?.querySelector('button')?.focus();
+  }, [asked, address]);
   return (
     <Dialog
       title={`${name}, vers le canal`}
       lead={
         address === null
           ? 'Ce réseau reçoit sa propre adresse du canal. Telegram compte alors ceux qui entrent par là.'
-          : 'Mets-la dans ta page de ce réseau, à la place de l’adresse du canal.'
+          : `Mets cette adresse dans ta page pour ${PLACE_SAID[place]}, à la place de celle du canal.`
       }
       busy={writing.busy}
       onClose={onClose}
     >
+      <p className="sr-only" role="status">
+        {asked && address !== null ? 'Adresse créée.' : ''}
+      </p>
       {address === null ? (
         <form
           className="tm-dialog__body"
@@ -125,13 +135,13 @@ export function DoorDialog({
           <Foot writing={writing} save="Créer l’adresse" onClose={onClose} />
         </form>
       ) : (
-        <div className="tm-dialog__body">
+        <div className="tm-dialog__body" ref={given}>
           <p className="src-address" ref={shown}>
             {address}
           </p>
           <CopyButton text={address} label="Copier l’adresse" shown={shown} />
           <p className="src-note">
-            Ne la mets nulle part ailleurs : tous ceux qui l’ouvrent comptent pour ce réseau.
+            Ne la mets nulle part ailleurs : tous ceux qui entrent par elle comptent pour ce réseau.
           </p>
         </div>
       )}

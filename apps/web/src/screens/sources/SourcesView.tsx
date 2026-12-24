@@ -1,5 +1,6 @@
 import {
   FAN_SOURCE_SPANS,
+  type CreatorId,
   type FanChanges,
   type FanSourceSpan,
   type FanSourcesRead,
@@ -162,7 +163,7 @@ export function SourcesView({
   onSource,
   now = new Date(),
 }: {
-  creatorId: string;
+  creatorId: CreatorId;
   creatorName: string;
   /** The source opened, kept in the address. */
   source: TrackingLinkPlacement | null;
@@ -230,6 +231,7 @@ export function SourcesView({
     return (
       <>
         <SourceView
+          creatorId={creatorId}
           read={read}
           source={source}
           period={period}

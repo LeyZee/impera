@@ -1,4 +1,4 @@
-import type { FanSourcesRead, LinkPlacement, TrackingLinkPlacement } from '@impera/contracts';
+import type { CreatorId, FanSourcesRead, LinkPlacement, TrackingLinkPlacement } from '@impera/contracts';
 import { niceTicks } from '@impera/design-system';
 import type { JSX, ReactNode } from 'react';
 
@@ -17,6 +17,7 @@ import {
 } from './words';
 
 import { WEEKDAYS } from '@/screens/dashboard/agency/view';
+import { SetupLink } from '@/setup/SetupCard';
 import { Icon } from '@/shell/Icon';
 import { Answer } from '@/shell/answer/Answer';
 import { Columns } from '@/shell/figures/figures';
@@ -84,9 +85,11 @@ const hour = (at: number): string => `${String(at)}\u00a0h`;
 
 /** Who comes into her channel, by network: each one its own address, or its gesture to get one (ADR 0206 § 9). */
 function Doors({
+  creatorId,
   read,
   onDoor,
 }: {
+  creatorId: CreatorId;
   read: FanSourcesRead;
   onDoor: (place: LinkPlacement) => void;
 }): JSX.Element {
@@ -98,11 +101,17 @@ function Doors({
         </h2>
         <p className="src-note">
           {read.channelArrivals === null
-            ? 'Son canal n’est pas encore choisi. Il se règle dans sa fiche, Canal Telegram.'
+            ? 'Son canal n’est pas encore choisi.'
             : 'Telegram compte ceux qui entrent par l’adresse de chaque réseau. Impera ne garde que le nombre.'}
         </p>
       </div>
-      {read.channelArrivals === null ? null : (
+      {read.channelArrivals === null ? (
+        <p>
+          <SetupLink target={{ kind: 'sheet', sheet: 'telegram', creatorId }} className="src-quiet">
+            Choisir son canal
+          </SetupLink>
+        </p>
+      ) : (
         <ul className="src-lines">
           {doorsOf(read).map(({ place, entered, since }) => (
             <li key={place}>
@@ -137,6 +146,7 @@ function Doors({
 
 /** One source opened: what a fan of it brings, when they click and come, his time there, and its links. */
 export function SourceView({
+  creatorId,
   read,
   source,
   period,
@@ -144,6 +154,7 @@ export function SourceView({
   onDoor,
   onBack,
 }: {
+  creatorId: CreatorId;
   read: FanSourcesRead;
   source: TrackingLinkPlacement;
   /** The page's own period control, kept at its place. */
@@ -227,7 +238,7 @@ export function SourceView({
           }))}
         />
       </div>
-      {source === 'telegram' ? <Doors read={read} onDoor={onDoor} /> : null}
+      {source === 'telegram' ? <Doors creatorId={creatorId} read={read} onDoor={onDoor} /> : null}
       <div className="src-pair">
         <section className="nv-plate nv-plate--pad src-card" aria-labelledby="src-time">
           <h2 className="nv-h3" id="src-time">

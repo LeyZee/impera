@@ -1,13 +1,33 @@
 // @vitest-environment jsdom
-import type { FanSourcesRead } from '@impera/contracts';
+import { CreatorIdSchema, type FanSourcesRead } from '@impera/contracts';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SourcesView } from './SourcesView';
 import { MONTH, NOW } from './fixture';
 
-const CREATOR = '00000000-0000-4000-8000-00000000a001';
+// No router here: a link is its address and what it aims at.
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    hash = '',
+    children,
+    className,
+  }: {
+    to: string;
+    hash?: string;
+    children?: ReactNode;
+    className?: string;
+  }) => (
+    <a href={`${to}#${hash}`} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+const CREATOR = CreatorIdSchema.parse('00000000-0000-4000-8000-00000000a001');
 const sent = vi.fn<(method: string, path: string, body: unknown) => void>();
 
 function serve(read: FanSourcesRead | null): void {
@@ -138,6 +158,29 @@ describe('SourcesView', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^X.*61\s?entrées/ }));
     expect(within(await screen.findByRole('dialog')).getByText('https://t.me/+exemple-x')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copier l’adresse' })).toBeTruthy();
+  });
+
+  it('puts the keyboard on « Copier » once the address is made, and says so', async () => {
+    serve({ ...MONTH, channelArrivals: [] });
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /^X.*Compter/ }));
+    const create = await screen.findByRole('button', { name: 'Créer l’adresse' });
+    serve(MONTH);
+    fireEvent.click(create);
+    const copy = await screen.findByRole('button', { name: 'Copier l’adresse' });
+    expect(document.activeElement).toBe(copy);
+    expect(screen.getByRole('status').textContent).toBe('Adresse créée.');
+    expect(screen.getByText(/Mets cette adresse dans ta page pour X,/)).toBeTruthy();
+    fireEvent.keyDown(copy, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leads to her sheet while her channel is not chosen', async () => {
+    serve({ ...MONTH, channelArrivals: null });
+    show('telegram');
+    const link = await screen.findByRole('link', { name: 'Choisir son canal' });
+    expect(link.getAttribute('href')).toBe('/creatrices#telegram');
+    expect(screen.queryByRole('button', { name: /Compter/ })).toBeNull();
   });
 
   it('says why the bot made no address, in the server’s own words', async () => {
