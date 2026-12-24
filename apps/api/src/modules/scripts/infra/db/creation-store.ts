@@ -44,6 +44,8 @@ const {
   preparedScripts,
 } = schema;
 
+type CreationRow = typeof creations.$inferInsert;
+
 /** `{ [branchKey]: the platform's script id }`. */
 const RefsSchema = z.record(z.string(), z.string());
 
@@ -180,6 +182,16 @@ export function createDrizzleCreationTries(adminDb: Database): CreationTries {
       eq(creations.status, claimed.status),
     );
 
+  /** One change of the row the try holds; `false` when it no longer holds it. */
+  const change = (
+    claimed: ClaimedCreation,
+    set: { readonly [K in keyof CreationRow]?: CreationRow[K] | ReturnType<typeof sql> },
+  ): Promise<boolean> =>
+    withAdmin(adminDb, async (tx) => {
+      const rows = await tx.update(creations).set(set).where(mine(claimed)).returning({ id: creations.id });
+      return rows.length === 1;
+    });
+
   return {
     due: (now) =>
       withAdmin(adminDb, async (tx) =>
@@ -236,50 +248,35 @@ export function createDrizzleCreationTries(adminDb: Database): CreationTries {
         return new Set(rows.flatMap((row) => Object.values(RefsSchema.parse(row.refs))));
       }),
 
-    sending: (claimed, at) =>
-      withAdmin(adminDb, async (tx) => {
-        const rows = await tx
-          .update(creations)
-          .set({ sentAt: at })
-          .where(mine(claimed))
-          .returning({ id: creations.id });
-        return rows.length === 1;
-      }),
+    sending: (claimed, at) => change(claimed, { sentAt: at }),
 
-    hold: (claimed, problem, { now, next, exists }) =>
-      withAdmin(adminDb, async (tx) => {
-        await tx
-          .update(creations)
-          .set({
-            problem,
-            // The same problem goes on since it began.
-            problemAt: sql`case when ${creations.problem} = ${problem} then ${creations.problemAt} else ${now} end`,
-            nextTryAt: next,
-            ...(exists === 'no' && { sentAt: null }),
-          })
-          .where(mine(claimed));
-      }),
+    hold: async (claimed, problem, { now, next, exists }) => {
+      await change(claimed, {
+        problem,
+        // The same problem goes on since it began.
+        problemAt: sql`case when ${creations.problem} = ${problem} then ${creations.problemAt} else ${now} end`,
+        nextTryAt: next,
+        ...(exists === 'no' && { sentAt: null }),
+      });
+    },
 
-    wait: (claimed, next) =>
-      withAdmin(adminDb, async (tx) => {
-        await tx.update(creations).set({ nextTryAt: next }).where(mine(claimed));
-      }),
+    wait: async (claimed, next) => {
+      await change(claimed, { nextTryAt: next });
+    },
 
-    refuse: (claimed, step, code) =>
-      withAdmin(adminDb, async (tx) => {
-        await tx
-          .update(creations)
-          .set({ status: 'refused', refusedStep: step, refusalCode: code, problem: null, problemAt: null })
-          .where(mine(claimed));
-      }),
+    refuse: async (claimed, step, code) => {
+      await change(claimed, {
+        status: 'refused',
+        refusedStep: step,
+        refusalCode: code,
+        problem: null,
+        problemAt: null,
+      });
+    },
 
-    block: (claimed, problem, now) =>
-      withAdmin(adminDb, async (tx) => {
-        await tx
-          .update(creations)
-          .set({ status: 'blocked', problem, problemAt: now, sentAt: null })
-          .where(mine(claimed));
-      }),
+    block: async (claimed, problem, now) => {
+      await change(claimed, { status: 'blocked', problem, problemAt: now, sentAt: null });
+    },
 
     created: (claimed, refs, now) =>
       withAdmin(adminDb, async (tx) => {

@@ -66,7 +66,11 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +1 for the daily reminder to reconnect the AI's sessions (OPS-24): its job reads the agency's hour and clock, one
   // row of settings, for no person.
   'modules/scheduling': 33,
-  'modules/scripts': 11,
+  // +7 for our scripts created at the platform with the key (ADR 0161 § 13): its job lists, across creators, the
+  // creations that wait, takes one under a lease, and writes what the platform answered (one door for the simple
+  // changes, one for a creation, one for a removal); +1 read of the ids already ours on an account, +1 for the import,
+  // a job too. The platform's ids and answers stay out of the app role's reach: it only moves the state a person asks.
+  'modules/scripts': 18,
   // +1 for the agency's « Mise en route » (audit des workflows du 06/12, A1): the owner's route reads, as counts and
   // yes/no only, the AI and platform keys' presence, the owners' second factor and devices, out of the app role's reach
   // like the creators' and the members' setup already are. Read only, no person's data returned.
@@ -123,6 +127,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * owner in office, an id only (+1), then 287 with the agency's net under a fan's order left without her answer (audit
  * des workflows du 06/12, point 1), a job over every creator by nature that writes only its event to the outbox (+1),
  * then 288 with the same job reading which paid cams have a fan out of reach (Charles 18/12/2026), the pause itself
- * written under her tenant (+1).
+ * written under her tenant (+1), then 295 with our scripts created at the platform (ADR 0161 § 13), a job over every
+ * creator that writes what the platform answered (+7).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 288;
+export const SERVICE_ROLE_TOTAL_AT_START = 295;
