@@ -184,6 +184,8 @@ const partToRead = (part: StoredPart, now: Date): HerReleasePart => ({
   unconfirmed: isUnconfirmed(part, now),
   removalReason: part.removalReason,
   wasOnline: part.wasOnline,
+  // Whatever a person ever put in Reveal is removed only once someone says it is deleted there (`withdraw`).
+  deletedInReveal: part.state === 'removed' && part.saidBy !== null,
   herWords: part.herWords,
 });
 
