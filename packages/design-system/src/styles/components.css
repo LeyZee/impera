@@ -829,6 +829,10 @@
   background: transparent;
   cursor: not-allowed;
 }
+/* Ticked for good: the ink stays under the tick, the opacity alone says it cannot be touched. */
+.nv-check:disabled:checked {
+  background: var(--nv-ink);
+}
 
 /* ───────────── Radio (one choice among a few, each with a sentence: a regime's VAT) ───────────── */
 

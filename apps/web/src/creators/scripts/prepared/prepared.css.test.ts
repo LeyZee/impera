@@ -15,4 +15,8 @@ describe('« Choisir des médias » (recette du 24/12)', () => {
       expect(declarations, selector).not.toMatch(/pointer-events:\s*none/u);
     expect(css).toMatch(/\.se-pick__check:not\(:disabled\)::before \{[^}]*width: 100cqi/u);
   });
+
+  it('keeps the count and « Ajouter » in sight while the pictures scroll', () => {
+    expect(css).toMatch(/\.se-dialog__foot \{[^}]*position: sticky/u);
+  });
 });

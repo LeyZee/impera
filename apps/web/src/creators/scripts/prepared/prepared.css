@@ -1603,7 +1603,14 @@ body {
   justify-content: space-between;
   gap: var(--nv-space-3);
   flex-wrap: wrap;
-  margin-top: 20px;
+  /* Always in sight while the pictures scroll under it (Design, 24/12), 1px short of the window: its rim stays drawn. */
+  position: sticky;
+  bottom: calc(1px - var(--nv-space-5));
+  z-index: 3;
+  margin: var(--nv-space-2) calc(1px - var(--nv-space-5)) calc(1px - var(--nv-space-5));
+  border-radius: 0 0 calc(var(--nv-radius-xl) - 1px) calc(var(--nv-radius-xl) - 1px);
+  padding: var(--nv-space-3) var(--nv-space-5) var(--nv-space-5);
+  background: var(--nv-surface-raised);
 }
 .se-dialog__btns {
   display: flex;
