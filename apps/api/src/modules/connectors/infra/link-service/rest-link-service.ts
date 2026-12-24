@@ -1,6 +1,7 @@
 import {
   DetectedLinkSchema,
   DETECTED_LINK_NAME_MAX,
+  LinkRefSchema,
   type DetectedLink,
   type LinkHourReading,
   type LinkRef,
@@ -9,6 +10,7 @@ import { z } from 'zod';
 
 import { LinkServiceError, type LinkServiceReader } from '../../domain/link-service';
 import type { LinkRobotHour, LinkStatsRange } from '../../domain/link-stats';
+import { linkTrails, type ListedLink } from '../../domain/link-trail';
 import { isPrivateAddress, pinnedGet, systemLookup, type Lookup, type Pinned } from '../avatar/fetch-avatar';
 
 type FetchLike = (url: string, init: RequestInit, pinned: Pinned) => Promise<Response>;
@@ -58,6 +60,31 @@ const ServiceLinkSchema = z.object({
   selected_domain: z.string().regex(DOMAIN).nullish(),
   display_name: z.string().nullish(),
 });
+
+/** A page of the service has far fewer buttons: past this many addresses, the rest is not followed. */
+const DESTINATIONS_MAX = 100;
+
+/** Where a link sends its visitors: a direct link's address, or its page's buttons. Followed in memory, never kept. */
+const ServiceTrailSchema = ServiceLinkSchema.extend({
+  id: LinkRefSchema,
+  type: z.string(),
+  url: z.string().nullish(),
+  buttons: z.array(z.object({ url: z.string().nullish(), hidden: z.boolean().nullish() })).nullish(),
+});
+
+function listedOf(raw: unknown): ListedLink | null {
+  const link = ServiceTrailSchema.safeParse(raw);
+  if (!link.success) return null;
+  const { id, shortcode, domain, selected_domain: selected, type, url, buttons } = link.data;
+  const direct = type === 'directlink';
+  const shown = (buttons ?? []).filter((button) => button.hidden !== true).map((button) => button.url);
+  return {
+    ref: id,
+    direct,
+    addresses: [...new Set([domain, selected ?? domain])].map((host) => `https://${host}/${shortcode}`),
+    destinations: (direct ? [url] : shown).flatMap((one) => one ?? []).slice(0, DESTINATIONS_MAX),
+  };
+}
 
 const count = z.number().int().nonnegative().max(COUNT_MAX);
 /** The start of a bucket: an hour sharp in UTC, since the series is asked by the hour in UTC. */
@@ -208,6 +235,24 @@ export function createLinkServiceReader(options: {
     return parsed.data;
   }
 
+  /** Every link of the account as the service sends it, page after page; each reading keeps the little it needs. */
+  async function listed(): Promise<unknown[]> {
+    const links: unknown[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < PAGES_MAX; page += 1) {
+      const query: Record<string, string> = { limit: String(PAGE_SIZE), sort: 'created' };
+      if (cursor !== null) query['cursor'] = cursor;
+      const parsed = PageSchema.safeParse(await get(LINKS_PATH, query));
+      if (!parsed.success) throw new LinkServiceError('unexpected');
+      links.push(...parsed.data.data);
+      if (!parsed.data.has_more) return links;
+      const next = parsed.data.next_cursor ?? null;
+      if (next === null || next === cursor) throw new LinkServiceError('unexpected');
+      cursor = next;
+    }
+    throw new LinkServiceError('unexpected');
+  }
+
   return {
     async readHours(link, range) {
       const views = await hourly(HOURS_PATH, link, ViewsSchema, { metric: 'pageviews' });
@@ -237,23 +282,14 @@ export function createLinkServiceReader(options: {
     },
 
     async listLinks() {
-      const links = new Map<string, DetectedLink>();
-      let cursor: string | null = null;
-      for (let page = 0; page < PAGES_MAX; page += 1) {
-        const query: Record<string, string> = { limit: String(PAGE_SIZE), sort: 'created' };
-        if (cursor !== null) query['cursor'] = cursor;
-        const parsed = PageSchema.safeParse(await get(LINKS_PATH, query));
-        if (!parsed.success) throw new LinkServiceError('unexpected');
-        for (const raw of parsed.data.data) {
-          const detected = detectedOf(raw);
-          if (detected !== null) links.set(detected.ref, detected);
-        }
-        if (!parsed.data.has_more) return [...links.values()];
-        const next = parsed.data.next_cursor ?? null;
-        if (next === null || next === cursor) throw new LinkServiceError('unexpected');
-        cursor = next;
-      }
-      throw new LinkServiceError('unexpected');
+      const links = new Map(
+        (await listed()).flatMap((raw) => detectedOf(raw) ?? []).map((one) => [one.ref, one]),
+      );
+      return [...links.values()];
+    },
+
+    async listTrails() {
+      return linkTrails((await listed()).flatMap((raw) => listedOf(raw) ?? []));
     },
   };
 }

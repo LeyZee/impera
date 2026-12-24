@@ -223,11 +223,20 @@ const totalText = (totals: readonly { minor: number; currency: Currency }[]): st
   totals.length === 0 ? null : totals.map((t) => amountText(t.minor, t.currency)).join(' + ');
 
 /**
- * « Mon bilan » in Aujourd'hui (ADR 0170 §§ 12, 26 to 31): the review of his last ended shift. The verdict first, the
+ * « Mon bilan » of one shift (ADR 0170 §§ 12, 26 to 31 and 54), in Aujourd'hui just after it and in Moi › Mon bilan. The verdict first, the
  * missed total, at most three fault cards, the gravest first, then what he did well. Nothing at all when the shift
  * has no remark: the card never stands empty. Opening it records that each fault shown was explained.
  */
-export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: string }): JSX.Element | null {
+export function MyReviewCard({
+  shift,
+  zone,
+  label = 'Mon bilan',
+}: {
+  shift: Pick<MyShift, 'id' | 'creatorId' | 'creatorName'> | null;
+  zone: string;
+  /** What the card is about: Moi › Mon bilan names the shift, or nothing under the list that says it already. */
+  label?: string | null;
+}): JSX.Element | null {
   const review = useMyShiftReview(shift);
   const seen = useRef<string | null>(null);
   const data = review.data;
@@ -245,21 +254,25 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
   return (
     <Panel
       className="rv-card nv-enter"
-      eyebrow={`Mon bilan · ${shift.creatorName}`}
+      eyebrow={label === null ? undefined : `${label} · ${shift.creatorName}`}
       title={verdict(data.faults, missed)}
     >
       <PanelSection>
         <div className="nv-tiles rv-totals">
-          <div className="nv-tile rv-total" data-tone="miss">
+          <div className="nv-tile rv-total" data-tone={missed === null ? undefined : 'miss'}>
             <span className="nv-tile__label">Manqué, à peu près</span>
             <b className="nv-tile__value">{missed === null ? '0 €' : `≈ ${missed}`}</b>
           </div>
-          <div className="nv-tile rv-total" data-tone="win">
+          <div className="nv-tile rv-total" data-tone={earned === null ? undefined : 'win'}>
             <span className="nv-tile__label">Rapporté, bien fait</span>
             <b className="nv-tile__value">{earned ?? '0 €'}</b>
           </div>
         </div>
-        <p className="rv-faint">Le manqué est compté au prix de l’étape suivante du script, pas au hasard.</p>
+        {missed === null ? null : (
+          <p className="rv-faint">
+            Le manqué est compté au prix de l’étape suivante du script, pas au hasard.
+          </p>
+        )}
       </PanelSection>
       {data.faults.length === 0 ? null : (
         <PanelSection label="À travailler" className="rv-section">

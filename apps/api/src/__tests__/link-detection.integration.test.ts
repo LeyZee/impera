@@ -56,6 +56,7 @@ describe('POST /v1/creators/:creatorId/redirect-links/detect', () => {
 
   const readerOf = (): LinkServiceReader => ({
     ping: () => Promise.resolve(),
+    listTrails: () => Promise.resolve([]),
     listLinks: async () => {
       reads += 1;
       await meanwhile?.();
