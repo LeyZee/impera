@@ -378,6 +378,8 @@ export interface Column {
   readonly parts: readonly ColumnPart[];
   /** The step the screen reads (a chosen week): its label in bold, its figure written above it. */
   readonly chosen?: { readonly figure: string };
+  /** What happened that day, a mark or two between the stack and its label (what went out, a boost). */
+  readonly below?: ReactNode;
   /** What the column does under the pointer: a tip's handlers most often. */
   readonly handlers?: Pick<
     ButtonHTMLAttributes<HTMLButtonElement>,
@@ -434,8 +436,10 @@ export function Columns({
     if (!(under instanceof HTMLButtonElement) || !event.currentTarget.contains(under)) return;
     if (document.activeElement !== under) under.focus({ preventScroll: true });
   };
+  // One mark is enough to give every column its line of marks: the stacks keep one floor.
+  const marked = columns.some((column) => column.below !== undefined);
   return (
-    <div className="nv-cols" data-readout="">
+    <div className="nv-cols" data-readout="" data-marked={marked ? '' : undefined}>
       <div className="nv-cols__grid" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.value} style={{ '--_y': share(tick.value) }}>
@@ -498,6 +502,11 @@ export function Columns({
                 ),
               )}
             </span>
+            {marked ? (
+              <span className="nv-col__below" aria-hidden="true">
+                {column.below}
+              </span>
+            ) : null}
             <span className="nv-col__label" aria-hidden="true">
               {column.label}
             </span>

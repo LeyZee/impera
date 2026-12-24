@@ -1,8 +1,10 @@
 import {
   AgencyLinkHourSchema,
   AgencyRedirectLinkSchema,
+  LINK_PLACEMENTS,
   type AgencyLinkHour,
   type AgencyRedirectLink,
+  type LinkPlacement,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -24,6 +26,9 @@ const link = (id: string, name: string, set: object = {}): AgencyRedirectLink =>
 const STORY = link('0192f3a0-0000-7000-8000-0000000000e1', 'story');
 const CANAL = link('0192f3a0-0000-7000-8000-0000000000e2', 'canal', { placement: 'telegram_channel' });
 const LOOSE = link('0192f3a0-0000-7000-8000-0000000000e3', 'libre', { attached: false });
+/** One place's clicks, in the order of the places, the others at zero. */
+const only = (place: LinkPlacement, clicks: number): number[] =>
+  LINK_PLACEMENTS.map((one) => (one === place ? clicks : 0));
 const NOW = new Date('2026-11-26T15:20:00Z');
 const hour = (of: AgencyRedirectLink, hoursAgo: number, clicks: number, robots = 0): AgencyLinkHour =>
   AgencyLinkHourSchema.parse({
@@ -44,8 +49,8 @@ describe('her clicks hour by hour (INS-02 lot e3)', () => {
     );
     expect(view.columns).toHaveLength(24);
     expect(view.columns[0]?.key).toBe('2026-11-25T16:00:00.000Z');
-    expect(view.columns[0]?.clicks).toEqual([0, 2, 0, 0]);
-    expect(view.columns[22]?.clicks).toEqual([0, 0, 4, 0]);
+    expect(view.columns[0]?.clicks).toEqual(only('story_daily', 2));
+    expect(view.columns[22]?.clicks).toEqual(only('telegram_channel', 4));
     expect(view.columns[23]?.open).toBe(true);
     expect(view.columns[22]?.open).toBe(false);
     expect(view.clicks).toBe(7);

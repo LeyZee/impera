@@ -4,7 +4,7 @@ import { HourStartSchema, LinkHourTotalSchema, LinkPlacementSchema, isStoryPlace
 
 describe('what the link connector reads (ADR 0120 § 3)', () => {
   it('knows the closed list of places, and which ones are a story', () => {
-    expect(LinkPlacementSchema.safeParse('bio').success).toBe(false);
+    expect(LinkPlacementSchema.safeParse('nowhere').success).toBe(false);
     expect(isStoryPlacement('story_highlight')).toBe(true);
     expect(isStoryPlacement('story_daily')).toBe(true);
     expect(isStoryPlacement('telegram_channel')).toBe(false);

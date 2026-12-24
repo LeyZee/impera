@@ -1,6 +1,6 @@
 {
-  "id": "8ccd1455-1db7-4319-aad7-9e0f92726ce4",
-  "prevId": "1be56ad4-3c02-459c-8f31-115291cf5c4e",
+  "id": "7ce3ab00-7807-42d9-b6d9-8bd58e709658",
+  "prevId": "3350cb1f-d016-48cb-999b-aea110c55dec",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -25649,7 +25649,7 @@
       "checkConstraints": {
         "redirect_links_placement_check": {
           "name": "redirect_links_placement_check",
-          "value": "\"redirect_links\".\"placement\" in ('story_highlight', 'story_daily', 'telegram_channel', 'other_network')"
+          "value": "\"redirect_links\".\"placement\" in ('bio', 'story_highlight', 'story_daily', 'x', 'threads', 'tiktok', 'telegram_channel', 'other_network')"
         },
         "redirect_links_leads_to_check": {
           "name": "redirect_links_leads_to_check",
