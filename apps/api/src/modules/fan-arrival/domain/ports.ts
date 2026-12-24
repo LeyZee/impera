@@ -3,7 +3,7 @@ import type { CreatorId, NewArrivalTextBody } from '@impera/contracts';
 import type { Arrival } from './rate';
 import type { TextVersion } from './trial';
 
-export interface ArrivalSeenFacts {
+interface ArrivalSeenFacts {
   readonly welcome: string;
   readonly welcomeDelaySeconds: number | null;
   readonly openers: readonly string[];
