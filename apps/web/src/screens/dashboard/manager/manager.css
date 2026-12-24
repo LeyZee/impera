@@ -1,76 +1,23 @@
 /*
- * A manager's Dashboard (« Ok maquette », 21/12): who answers now, who waits, what to validate, then the month. Flat
- * everywhere but on the line of the present, the page's one lit place.
+ * A manager's Dashboard (« Ok maquette », 23/12): who answers now and until when, over the page's width. Flat everywhere
+ * but on the line of the present, the page's one lit place.
  */
-.mg-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--nv-space-4);
-}
-.mg-grid > * {
-  grid-column: span 6;
-}
-.mg-grid > .mg-tonight {
-  grid-column: span 8;
-}
-.mg-grid > .mg-todo {
-  grid-column: span 4;
-}
-.mg-grid > .mg-todo:first-child,
-.mg-grid > .mg-money {
-  grid-column: 1 / -1;
-}
-.mg-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  min-width: 0;
-  padding: var(--nv-plate-pad);
-}
-.mg-card h2,
-.mg-card p {
-  margin: 0;
-}
-.mg-head {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  min-height: 32px;
-}
-.mg-note {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-.mg-note[data-gap] {
-  color: var(--nv-warning);
-}
-.mg-aside,
-.mg-all {
-  margin-inline-start: auto;
-}
-.mg-all {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-1);
-  min-height: 32px;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-  text-decoration: none;
-}
-.mg-all:hover {
-  color: var(--nv-ink);
-}
-button.mg-more {
-  align-self: flex-start;
-}
-
-/* ── Tonight */
 .mg-tonight {
   min-height: 240px;
 }
+.mg-loading {
+  min-height: 300px;
+}
 section.mg-tonight {
+  display: flex;
+  flex-direction: column;
   gap: var(--nv-space-5);
+  min-width: 0;
+  padding: var(--nv-plate-pad);
+}
+.mg-tonight h2,
+.mg-tonight p {
+  margin: 0;
 }
 .mg-tonight__head {
   display: flex;
@@ -78,9 +25,14 @@ section.mg-tonight {
   justify-content: space-between;
   gap: var(--nv-space-4);
 }
-.mg-tonight__when {
-  font-size: var(--nv-text-body);
+.mg-tonight__when,
+.mg-tonight__facts {
   color: var(--nv-ink-muted);
+}
+.mg-tonight__facts {
+  flex: 0 1 280px;
+  text-align: end;
+  text-wrap: balance;
 }
 .mg-tonight__answer {
   display: block;
@@ -90,9 +42,6 @@ section.mg-tonight {
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
-}
-.mg-tonight__find {
-  flex: none;
 }
 /* One grid for the hours, the rows and the line of the present: the names' column follows the longest of them. */
 .mg-line {
@@ -137,9 +86,15 @@ section.mg-tonight {
   align-items: center;
 }
 .mg-line__name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-width: 0;
   padding-inline-end: var(--nv-space-4);
   font-weight: 500;
+}
+.mg-line__name > :last-child {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -181,9 +136,34 @@ section.mg-tonight {
 .mg-says[data-kind='held'] {
   --_under: var(--nv-fill-track);
 }
-/* Too short to say a name: the sentence under the hours and the screen reader's words do. */
-@container (max-width: 44px) {
-  .mg-says__who {
+/*
+ * The present stands in this stretch: where its words would meet the line, they start at its right, when they fit
+ * there. The two products are switches: past the words or without room, they fall to the usual start.
+ */
+.mg-says[data-now] > .mg-says__who {
+  --_line: calc(var(--_into) * 1cqw);
+  --_words: 88px;
+  margin-inline-start: clamp(
+    0px,
+    min((var(--_words) - var(--_line)) * 999, (100cqw - var(--_line) - var(--_words)) * 999),
+    var(--_line)
+  );
+}
+/* Not wide enough for the whole name: its initials, the name under the hand. */
+.mg-says__who--short {
+  display: none;
+}
+@container (max-width: 104px) {
+  .mg-says[data-kind='held'] > .mg-says__who:not(.mg-says__who--short) {
+    display: none;
+  }
+  .mg-says__who--short {
+    display: inline;
+  }
+}
+/* Too short to say a name: the hand and the screen reader's words do. */
+@container (max-width: 32px) {
+  .mg-says > .mg-says__who.mg-says__who {
     display: none;
   }
 }
@@ -222,142 +202,56 @@ section.mg-tonight {
   background: var(--_core);
   box-shadow: var(--_halo);
 }
+.mg-line__now--row {
+  display: none;
+}
 [data-theme='light'] .mg-line__now {
   --_core: #d9123f;
   --_halo: 0 0 10px 1px color-mix(in srgb, var(--_glow) 35%, transparent);
 }
 
-/* ── The lines of the cards */
-.mg-rows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mg-rows > * + * {
-  border-top: 1px solid var(--nv-hairline);
-}
-.mg-row {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  padding-block: var(--nv-space-3);
-  color: inherit;
-  text-decoration: none;
-}
-a.mg-row:hover .mg-name {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-a.mg-row:focus-visible,
-.mg-all:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
-  border-radius: var(--nv-radius-control);
-}
-.mg-who {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.mg-name {
-  overflow: hidden;
-  font-weight: 500;
-  color: var(--nv-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mg-wait {
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-  white-space: nowrap;
-}
-.mg-wait[data-tone='bad'] {
-  color: var(--nv-danger);
-}
-.mg-amount {
-  font-weight: 600;
-  color: var(--nv-ink);
-  white-space: nowrap;
-}
-.mg-sum {
-  text-align: end;
-}
-.mg-row > .mg-act {
-  justify-content: center;
-  width: 96px;
-}
-.mg-row--team {
-  --lyah-name: var(--nv-text-title-2);
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 80px minmax(0, 2fr) minmax(64px, auto);
-}
-.mg-row--team > .mg-amount {
-  text-align: end;
-}
-
-@media (max-width: 1180px) {
-  .mg-grid > :is(.mg-tonight, .mg-todo) {
-    grid-column: 1 / -1;
-  }
-}
-/* One column: who waits comes right after tonight, before what is asked of him. */
 @media (max-width: 720px) {
-  .mg-grid {
-    display: flex;
-    flex-direction: column;
-  }
-  .mg-tonight {
-    order: -2;
-  }
-  .mg-fans {
-    order: -1;
-  }
   .mg-tonight__answer {
-    font-size: var(--nv-text-title-2);
+    font-size: var(--nv-text-title-1);
   }
   .mg-tonight__head {
-    display: contents;
+    flex-direction: column;
+    gap: var(--nv-space-1);
   }
-  .mg-tonight__find {
-    order: 1;
-    justify-content: center;
-    width: 100%;
+  .mg-tonight__facts {
+    flex: none;
+    text-align: start;
   }
+  /* The name over its bars: beside them, neither had room. */
   .mg-line {
-    grid-template-columns: fit-content(96px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
-  /* Two lines rather than a cut name. */
-  .mg-line__name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    padding-inline-end: var(--nv-space-2);
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .mg-line__hours,
+  .mg-line__now {
+    grid-column: 1;
+  }
+  .mg-line__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-2);
+  }
+  .mg-line__rows {
+    row-gap: var(--nv-space-4);
+  }
+  /* The line of the present stays in the bars: between them stand the names. */
+  .mg-line > .mg-line__now {
+    display: none;
+  }
+  .mg-line__now--row {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0;
   }
   .mg-line__track {
-    height: 46px;
+    height: 44px;
   }
   .mg-says {
     padding-inline: var(--nv-space-1);
     font-size: var(--nv-text-footnote);
-  }
-  .mg-row > .nv-btn {
-    min-height: 44px;
-  }
-  .mg-row--report {
-    flex-wrap: wrap;
-  }
-  .mg-row--report > .mg-act {
-    width: 100%;
-  }
-  .mg-row--team {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(64px, auto);
-  }
-  .mg-sales {
-    display: none;
   }
 }
