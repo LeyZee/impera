@@ -1,6 +1,6 @@
 {
-  "id": "6da44421-712a-459e-90a9-9b7a0bae4d98",
-  "prevId": "92ed3415-eebd-46f9-bd8b-613737439d38",
+  "id": "fd8376cf-9948-4b2c-9c00-286583f215b8",
+  "prevId": "a1f98bfd-fd8c-490d-8fc9-9152ccc2b5ac",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6517,6 +6517,92 @@
       },
       "isRLSEnabled": false
     },
+    "public.arrival_reads": {
+      "name": "arrival_reads",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_id": {
+          "name": "text_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_by": {
+          "name": "read_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "arrival_reads_creator_id_creators_id_fk": {
+          "name": "arrival_reads_creator_id_creators_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "arrival_reads_text_id_arrival_texts_id_fk": {
+          "name": "arrival_reads_text_id_arrival_texts_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "arrival_texts",
+          "columnsFrom": ["text_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "arrival_reads_read_by_user_id_fk": {
+          "name": "arrival_reads_read_by_user_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "user",
+          "columnsFrom": ["read_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "arrival_reads_creator_id_text_id_pk": {
+          "name": "arrival_reads_creator_id_text_id_pk",
+          "columns": ["creator_id", "text_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_read": {
+          "name": "tenant_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_insert": {
+          "name": "creator_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"arrival_reads\".\"read_by\" = nullif(current_setting('app.user_id', true), '') and exists (select 1 from arrival_texts a where a.id = \"arrival_reads\".\"text_id\" and a.creator_id = \"arrival_reads\".\"creator_id\")"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.arrival_texts": {
       "name": "arrival_texts",
       "schema": "",
@@ -6629,12 +6715,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "creator_closed": {
-          "name": "creator_closed",
+        "creator_no_insert": {
+          "name": "creator_no_insert",
           "as": "RESTRICTIVE",
-          "for": "ALL",
+          "for": "INSERT",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
         },
         "tenant_read": {
           "name": "tenant_read",
