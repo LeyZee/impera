@@ -4,9 +4,16 @@ name: Paires à l'aveugle
 # Two ways of answering the same invented messages, for Charles to choose without knowing which is which (essai du
 # 23/12/2026, 2.50 € at most). Started by hand on `main` only, once: the AI keys live in the environment `ai-keys`, open
 # to `main` alone. Persona and fans are invented; the page is the
-# run's summary, its key is only in the last step's log.
+# run's summary, its key is only in the last step's log. The two model comparisons (Charles, 24/12/2026, 1 € at most
+# for both) also print their page in the log: read there first, before it is shown.
 on:
   workflow_dispatch:
+    inputs:
+      essai:
+        description: Ce qui est comparé
+        type: choice
+        default: mistral-5-flash-nano
+        options: [mistral-5-flash-nano, grok-mistral-5-flash, grok-mistral-5-nano, voix-qui-mene]
 
 concurrency:
   group: evals
@@ -32,9 +39,24 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm blind-pairs --natural-form
+      - name: Écrire les paires
+        run: |
+          models() {
+            pnpm blind-pairs --natural-form --situations evals/blind/model-comparison.yaml \
+              --model-before "$1" --model-after "$2" --cap-eur "$3"
+            cat .scratch/blind-pairs/paires-a-l-aveugle.md
+          }
+          case "$ESSAI" in
+            mistral-5-flash-nano) models mistral-5-flash mistral-5-nano 0.3 ;;
+            grok-mistral-5-flash) models grok-4.7 mistral-5-flash 0.7 ;;
+            grok-mistral-5-nano) models grok-4.7 mistral-5-nano 0.7 ;;
+            voix-qui-mene) pnpm blind-pairs --natural-form ;;
+            *) exit 1 ;;
+          esac
         env:
+          ESSAI: ${{ inputs.essai }}
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
+          LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
       - name: La page, sans la clé
         run: cat .scratch/blind-pairs/paires-a-l-aveugle.md >> "$GITHUB_STEP_SUMMARY"
       - name: La clé, à ne pas ouvrir avant les réponses
