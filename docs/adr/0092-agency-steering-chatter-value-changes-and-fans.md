@@ -88,3 +88,13 @@ Charles valide la maquette le 24/12/2026 et choisit « OK, et le chatteur voit l
 4. **Ce que ces chiffres ne disent pas.** Un message parti d'Impera ou de l'agent passe par la session de la créatrice : la plateforme ne le compte pas au chatteur, sauf si cette session est celle de son propre compte. La carte dit donc seulement ce qui est toujours vrai : ces chiffres comptent ce qui part de son compte Reveal. La page qui relie les comptes rappelle qu'il faut un compte à lui seul. Le délai de réponse n'est mesuré que depuis le 1er décembre 2026 : une période qui commence avant le dit et n'est pas comparée.
 5. **Écarté de la maquette** : l'état « l'agent écrit depuis son compte ». Un compte de la plateforme se relie à un membre ou à l'agent, jamais aux deux, et Impera ne connaît pas l'identifiant du compte de la session : le cas ne peut pas être détecté, donc pas affiché.
 6. **Dit au chatteur.** « Mon bilan » annonçait que rien d'autre que ses conversations n'était relu ; la phrase dit désormais quels chiffres l'agence voit et lesquels il retrouve dans Moi.
+
+## Avenant du 24/12/2026 : la période sur celle d'avant, calculée par le serveur
+
+Le 24/12/2026, Charles valide la maquette des graphiques du Dashboard (« ok maquette »). Elle remplace la courbe unique du point 2 de l'avenant du 27/11 et l'ordre des points 1 et 3 ; le reste tient.
+
+1. **Un seul calcul, au serveur.** La réponse de l'agence porte `trend` : pour le chiffre d'affaires, le panier moyen, les ventes, les premiers achats et les nouveaux abonnés, le total, ses pas (jours, ou heures d'une journée), ceux de la période comparée **en entier**, la moyenne, la projection et la moyenne glissante sur sept jours. L'écran les dessine et n'en calcule aucun.
+2. **L'objectif** se lit sur le graphique : le jour où il a été passé, celui où le rythme le croise, ce qui manquera, ou ce qu'il faut par jour. Il n'est pas dessiné quand une créatrice qui a vendu n'a pas le sien : la ligne serait comparée à des ventes qu'elle ne vise pas.
+3. **Une période d'un seul jour déjà passé n'est pas une journée** : le 1er du mois se dessine sur son mois. Seule la vue Jour lit les heures, et pour le chiffre d'affaires seulement.
+4. **Pas de donnée inventée** : un jour de statistiques non lu est vide, et la comparaison disparaît s'il manque un jour en face.
+5. **Mêmes lecteurs** : le propriétaire et un manager actif, sur sa liste (0078 § 1). Des nombres par jour, jamais un fan ; `trend` ne sort pas par le MCP.

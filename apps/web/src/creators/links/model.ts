@@ -2,8 +2,12 @@ import { isRedirectUrl, labelHasAddress, type LinkPlacement } from '@impera/cont
 
 /** Where a link is placed, in the words both screens use (ADR 0120 § 3, ADR 0121 § 1). */
 export const PLACEMENT_LABELS: Readonly<Record<LinkPlacement, string>> = {
+  bio: 'Bio Instagram',
   story_daily: 'Story du jour',
   story_highlight: 'Story à la une',
+  x: 'Profil X',
+  threads: 'Profil Threads',
+  tiktok: 'Profil TikTok',
   telegram_channel: 'Canal Telegram',
   other_network: 'Autre réseau',
 };

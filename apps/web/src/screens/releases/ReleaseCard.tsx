@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { EditPartDialog } from './EditPartDialog';
-import { OpenReveal } from './OpenReveal';
 import { PartPicture } from './ReleaseMedia';
 import { approveRelease, sayReleasePart, useReleaseGesture, type Gesture } from './api';
 import {
@@ -27,6 +26,7 @@ import { clockAt } from '@/scheduling/time';
 import { Avatar } from '@/shell/Avatar';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
+import { OpenReveal } from '@/shell/OpenReveal';
 import { UrgentTag } from '@/shell/WaitLine';
 
 /**

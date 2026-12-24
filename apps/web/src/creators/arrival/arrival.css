@@ -1,0 +1,200 @@
+/* « L'arrivée d'un fan » (maquette validée le 24/12): the rate, the trial, what he receives in order. */
+.arr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+}
+.arr h2,
+.arr p {
+  margin: 0;
+}
+.arr-first,
+.arr-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+.arr-first {
+  padding: var(--nv-plate-pad);
+}
+.arr-first p,
+.arr-verdict p {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.arr-duel + .arr-verdict {
+  margin-top: var(--nv-space-3);
+}
+.arr-verdict .arr-verdict__lead {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-title-2);
+  font-weight: 600;
+}
+
+.arr-duel {
+  display: grid;
+  gap: var(--nv-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.arr-duel li {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-4);
+}
+.arr-duel small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.arr-duel__bar {
+  height: 12px;
+}
+.arr-duel b {
+  text-align: end;
+  font-weight: 600;
+}
+
+.arr .arr-way {
+  margin-block: calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-4));
+}
+/* One right edge: the words of the button and the point of each chevron end where the hairlines do. */
+.arr .arr-add {
+  margin-inline-end: calc(-1 * var(--nv-space-3));
+}
+.arr-go {
+  flex: none;
+  color: var(--nv-ink-faint);
+  translate: 6px;
+}
+.arr-way .arr-step {
+  align-items: flex-start;
+}
+.arr-step__when {
+  flex: none;
+  width: 148px;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-body-leading);
+}
+.arr-step__what {
+  flex: 1;
+  min-width: 0;
+}
+.arr-step__media {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-inline-start: var(--nv-space-3);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  vertical-align: -3px;
+}
+.arr-step__text {
+  display: block;
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+}
+.arr-step__end {
+  flex: none;
+  min-width: 92px;
+  text-align: end;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-body-leading);
+}
+.arr-step__end b {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-body);
+  font-weight: 600;
+}
+.arr-step__todo,
+.arr-warn {
+  color: var(--nv-warning);
+}
+.arr-stop {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+  color: var(--nv-ink-muted);
+}
+.arr-stop svg {
+  flex: none;
+}
+
+/* The dialog of one text. */
+.arr-texts {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.arr-texts__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.arr-texts__add {
+  justify-self: start;
+}
+.arr-fields {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.arr-delay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--nv-space-2);
+}
+.arr-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2) var(--nv-space-3);
+}
+.arr-where p {
+  flex: 1 1 200px;
+}
+.arr-warn {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+}
+
+@media (max-width: 720px) {
+  .arr-first .nv-btn,
+  .arr-verdict .nv-btn,
+  .arr-where .nv-btn {
+    width: 100%;
+  }
+  .arr-duel li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .arr-duel__bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .arr-way .arr-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px var(--nv-space-2);
+  }
+  .arr-step__when {
+    width: auto;
+  }
+  .arr-step__what {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .arr-go {
+    align-self: center;
+  }
+  .arr {
+    --shares-word: 32px;
+  }
+}

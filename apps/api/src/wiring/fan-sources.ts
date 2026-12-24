@@ -33,6 +33,7 @@ export function wireFanSources(shared: Shared): {
       subscriberDays: dailyStatsOf,
       trails: (tx) => redirectTrailReads.trails(tx, timeZone),
       redirectDays: (tx, range) => redirectTrailReads.days(tx, range, timeZone),
+      redirectHours: (tx, range) => redirectTrailReads.hoursOfDay(tx, range, timeZone),
     },
   });
   return { module, routes: [module.routes] };

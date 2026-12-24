@@ -50,13 +50,23 @@ export function usePublicationsToday(): UseQueryResult<PublicationsToday> {
   });
 }
 
+/** One week's read, for a screen that reads several at once (Diffusion › Sources). */
+export const publicationsWeekQuery = (
+  week: string,
+): {
+  readonly queryKey: readonly string[];
+  readonly queryFn: () => Promise<PublicationsWeek>;
+  readonly retry: number;
+  readonly retryDelay: number;
+} => ({
+  queryKey: [PUBLICATIONS_KEY, 'week', week],
+  queryFn: () => read(`/v1/publications/week?week=${encodeURIComponent(week)}`, PublicationsWeekSchema),
+  retry: 1,
+  retryDelay: 400,
+});
+
 export function usePublicationsWeek(week: string): UseQueryResult<PublicationsWeek> {
-  return useQuery({
-    queryKey: [PUBLICATIONS_KEY, 'week', week],
-    queryFn: () => read(`/v1/publications/week?week=${encodeURIComponent(week)}`, PublicationsWeekSchema),
-    retry: 1,
-    retryDelay: 400,
-  });
+  return useQuery(publicationsWeekQuery(week));
 }
 
 /** « Valider » on one publication, by its network's own route (her channel's review, ADR 0162 § 3.3). */

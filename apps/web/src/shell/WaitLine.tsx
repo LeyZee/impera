@@ -15,16 +15,23 @@ export function WaitText({
   title,
   detail,
   urgent = false,
+  late = false,
 }: {
   title: string;
   detail: string | null;
   urgent?: boolean;
+  /** Its hour is past: its detail in amber. */
+  late?: boolean | undefined;
 }): JSX.Element {
   return (
     <>
       <span className="wl-text">
         <span className="wl-title nv-num">{title}</span>
-        {detail === null ? null : <span className="wl-detail nv-num">{detail}</span>}
+        {detail === null ? null : (
+          <span className="wl-detail nv-num" data-late={late || undefined}>
+            {detail}
+          </span>
+        )}
       </span>
       {urgent ? <UrgentTag /> : null}
     </>

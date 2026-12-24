@@ -767,8 +767,11 @@
   flex-direction: column;
   gap: var(--nv-space-3);
 }
-/* On a computer, the essentials on the left and the bonus beside them. */
-@media (min-width: 900px) {
+/* Where the card is wide, the essentials on the left and the bonus beside them; in half a page, under them. */
+.dy-card {
+  container: her-day / inline-size;
+}
+@container her-day (min-width: 640px) {
   .dy-parts {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

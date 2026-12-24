@@ -47,7 +47,7 @@ function urgencies(count: number): string | undefined {
 
 /**
  * The creator selector (ADR 0134 § 3): at the head of the menu on a computer, at the head of the page on a phone. It
- * says which creator Messages, Fans, Diffusion › Liens, Lyah › À relire and Créatrices show, « Toutes » for the agency's views, and keeps the
+ * says which creator Messages, Fans, Diffusion › Sources, Lyah › À relire and Créatrices show, « Toutes » for the agency's views, and keeps the
  * choice on the device. On the Dashboard and on Créatrices
  * the choice opens her sheet. Nothing with no creator: there is nothing
  * to choose.

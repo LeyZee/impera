@@ -68,6 +68,7 @@ export * from './invoices';
 export * from './jobs';
 export * from './creator-links';
 export * from './instagram-comments';
+export * from './instagram-connect';
 export * from './fan-language';
 export * from './help-lines';
 export * from './instagram-insights';

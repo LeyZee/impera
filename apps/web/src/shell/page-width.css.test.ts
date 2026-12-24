@@ -49,7 +49,6 @@ const PAGE_BLOCKS = [
   'su-card',
   'rp-board',
   'rp-rules',
-  'sc-today',
   'my-week',
   'nv-help-install',
   'nv-notif',

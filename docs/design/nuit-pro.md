@@ -96,7 +96,7 @@ Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Ja
 
 L'ambre n'est jamais une note sans action ni une attente normale : sans geste à faire, c'est de l'info (gris). Le rouge n'est jamais une non-urgence. Un même fait a la même couleur sur tous les écrans. L'info n'emprunte pas la teinte d'une série de graphique ni celle de l'agence ; une série garde le même sens d'un écran à l'autre (une seule correspondance série → sens, écrite dans `tokens.css`).
 
-Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance.
+Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance, et aux petites courbes des quatre cartes de chiffres du Dashboard, qui en disent la même chose (choix de Charles, 24/12/2026).
 
 ### Le canal : un seul endroit éclairé
 
@@ -104,12 +104,14 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 
 | Écran                                                             | Ce qui est éclairé                                                      |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Dashboard, page d'une créatrice, Aujourd'hui de la créatrice      | la courbe du mois, en néon rouge ; la période comparée en pointillé fin |
+| Dashboard, page d'une créatrice, Aujourd'hui de la créatrice      | la courbe du mois, en néon rouge ; la période comparée en trait fin gris   |
+| Aujourd'hui du chatteur | la courbe de sa commission sur la quinzaine, en néon rouge |
+| Dashboard du manager | le trait de maintenant sur la ligne de temps de la nuit |
 | Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
 | Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
 
 - **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
-- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro.
+- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro. Sans vente, sans objectif et sans période à comparer, la courbe est un trait gris fin et la carte est plus basse.
 - **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
 - **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
 - **Sous la main ou au clavier**, la lampe se pose sur le jour lu, et l'info-bulle dit ses chiffres. La courbe a son résumé en texte pour un lecteur d'écran.
@@ -120,6 +122,18 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 - **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche, sans halo, même en grand avant sa première nuit. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
 - **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
+
+### Le grand graphique d'une période
+
+Maquette « façon Reveal », validée par Charles le 24/12/2026. Brique : `apps/web/src/shell/figures/period/`.
+
+- **Trois temps sur le même dessin** : la période en cours en plein, celle d'avant **en entier** en trait gris fin, ce qui n'est pas encore arrivé en pointillé. Un trait plein est arrivé, un pointillé ne l'est pas.
+- **Pas de légende en cumulé** : chaque nom s'écrit au bout de sa courbe, avec son montant. L'objectif s'écrit sur sa ligne, à gauche, avec le jour où le rythme le croise, marqué d'un rond.
+- **« Par jour »** montre les barres de la période devant celles d'avant, la moyenne, et ce qu'il faut par jour pour l'objectif.
+- **Le chiffre d'affaires seul est en néon.** Une autre mesure choisie sur sa carte se dessine en encre, à plat.
+- **Une projection est arrondie et précédée de « ≈ »**. Moyenne, projection, date de l'objectif et montant par jour viennent du serveur, jamais de l'écran.
+- **Quatre cartes de chiffres** : leur courbe est la moyenne des sept derniers jours, arrêtée à hier, verte en hausse, ambre en baisse, jamais rouge, et en encre quand elle ne dit ni l'un ni l'autre (« pareil que novembre », trop tôt pour comparer) ; la période d'avant est en gris. Une carte sans courbe à montrer ne se presse pas.
+- **Rien n'est comparé trop tôt** : ni le premier jour d'un mois, ni une journée qui compte trop peu de ventes.
 
 ### Hiérarchie d'un écran de chiffres
 
