@@ -1,31 +1,25 @@
 import {
-  ContentDropFileIdSchema,
-  ContentDropIdSchema,
   CreatorIdSchema,
   HerReleaseSchema,
   HerReleasesSchema,
-  MediaAssetIdSchema,
   newId,
   ReleaseSchema,
   ReleasesSchema,
   TeamMemberIdSchema,
-  type ContentDropId,
-  type CreatorId,
   type NewRelease,
   type Release,
 } from '@impera/contracts';
 import { eq, schema } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { z } from 'zod';
 
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
-import { handDescription } from '../modules/content-drops/domain/describe';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { readyDrop } from './support/content-drop';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -84,49 +78,6 @@ describe('her releases (ADR 0205)', () => {
     );
   };
 
-  /** A drop of hers with one photo, described at this level. */
-  async function drop(creatorId: CreatorId, level: 'soft' | 'explicit' = 'soft'): Promise<ContentDropId> {
-    const dropId = newId(ContentDropIdSchema);
-    const asset = newId(MediaAssetIdSchema);
-    const db = test.admin.db;
-    await db
-      .insert(schema.contentDrops)
-      .values({ id: dropId, creatorId, category: 'feed_shoot', state: 'ready', createdBy: ownerId });
-    await db.insert(schema.mediaAssets).values({
-      id: asset,
-      creatorId,
-      kind: 'image',
-      origin: 'creator',
-      storageKey: `media/${creatorId}/${asset}`,
-      mime: 'image/jpeg',
-      bytes: 3,
-      sha256: asset.replaceAll('-', '').padEnd(64, '0'),
-    });
-    await db.insert(schema.contentDropFiles).values({
-      id: newId(ContentDropFileIdSchema),
-      creatorId,
-      dropId,
-      position: 0,
-      kind: 'image',
-      mime: 'image/jpeg',
-      bytes: 3,
-      state: 'kept',
-      mediaAssetId: asset,
-    });
-    await db.insert(schema.mediaDescriptions).values({
-      id: newId(z.uuid()),
-      creatorId,
-      mediaAssetId: asset,
-      vocabularyVersion: '1.0.0',
-      content: handDescription({ kind: 'image', durationMs: null }, 'Elle sourit.', level),
-      model: 'test',
-      promptHash: 'test',
-      validatedBy: ownerId,
-      validatedAt: new Date(),
-    });
-    return dropId;
-  }
-
   /** A release prepared from a new drop, as the agency reads it. */
   async function prepared(
     title: string,
@@ -134,7 +85,7 @@ describe('her releases (ADR 0205)', () => {
     level: 'soft' | 'explicit' = 'soft',
   ): Promise<Release> {
     const creatorId = more.creatorId ?? nora;
-    const dropId = await drop(creatorId, level);
+    const dropId = await readyDrop(test.admin.db, { creatorId, by: ownerId, level });
     const media = { dropId, fileId: null };
     const release: NewRelease = {
       creatorId,

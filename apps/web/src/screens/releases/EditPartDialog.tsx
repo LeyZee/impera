@@ -161,7 +161,8 @@ export function EditPartDialog({
 function hintOf(release: Release, part: ReleasePart): string {
   if (part.state === 'scheduled')
     return 'C’est déjà programmé : change aussi le texte à la main dans Reveal.';
-  if (part.kind !== 'mass_dm') return 'Rien ne part d’ici : tu le programmes ensuite dans Reveal.';
+  if (part.kind !== 'mass_dm')
+    return `Rien ne part d’ici : tu ${PART_WORDS[part.kind].feminine ? 'la' : 'le'} programmes ensuite dans Reveal.`;
   return announcesPost(release.audience)
     ? 'Il part après le post. Écris « tu », jamais « vous ».'
     : 'Ne dis jamais que tu sais qu’il est passé sur son profil.';

@@ -502,11 +502,16 @@ export function herLineOf(part: HerReleasePart, zone: string, now: Date): HerLin
 }
 
 /** Under the title of her card: where the whole stands, and that she may take it back. */
-export function herNote(release: Pick<HerRelease, 'parts'>): string {
+export function herNote(release: Pick<HerRelease, 'parts'>, now: Date): string {
+  // The hours are promised only while none was missed.
+  const missed = release.parts.some(
+    (part) => isKept(part) && (part.state === 'not_online' || (part.state !== 'online' && isPast(part, now))),
+  );
+  const back = 'Tu peux demander le retrait à tout moment.';
   if (release.parts.some((part) => part.state === 'to_review'))
-    return 'L’agence relit, puis ça sort à ces heures. Tu peux demander le retrait à tout moment.';
+    return `${missed ? 'L’agence relit ta séance' : 'L’agence relit, puis ça sort à ces heures'}. ${back}`;
   if (release.parts.some((part) => isToSchedule(part) || (part.state === 'scheduled' && !part.unconfirmed)))
-    return 'L’agence a relu, ça sort à ces heures. Tu peux demander le retrait à tout moment.';
+    return `${missed ? 'L’agence a relu ta séance' : 'L’agence a relu, ça sort à ces heures'}. ${back}`;
   return 'Ce que l’agence a sorti de ta séance.';
 }
 
@@ -526,12 +531,18 @@ export function withdrawalWords(
   const left = release.parts.some(
     (one) => isKept(one) && one.kind !== part.kind && !(follows && one.kind === 'mass_dm'),
   );
-  const the = PART_WORDS[part.kind].feminine ? 'la' : 'le';
-  const inReveal =
-    part.state === 'scheduled' ||
-    part.state === 'online' ||
-    part.state === 'not_online' ||
-    part.state === 'removal_due';
+  // Deleting the post alone would leave the message that announces it in Reveal.
+  const both = follows && (message.state === 'scheduled' || message.state === 'removal_due');
+  const the = both ? 'les' : PART_WORDS[part.kind].feminine ? 'la' : 'le';
+  const pronoun = capital(it(part.kind));
+  const where =
+    part.state === 'online'
+      ? `${pronoun} est déjà en ligne.`
+      : part.state === 'scheduled'
+        ? 'C’est déjà programmé dans Reveal.'
+        : part.state === 'not_online' || part.state === 'removal_due'
+          ? `${pronoun} est peut-être encore dans Reveal.`
+          : null;
   return {
     effect: follows
       ? 'Ton message l’annonce : il est retiré aussi.'
@@ -539,10 +550,8 @@ export function withdrawalWords(
         ? 'Le reste sort comme prévu.'
         : 'Rien d’autre ne sort de cette séance.',
     then:
-      part.state === 'online'
-        ? `${capital(it(part.kind))} est déjà en ligne. L’agence doit ${the} supprimer à la main dans Reveal, et tu verras ici quand c’est fait.`
-        : inReveal
-          ? `C’est déjà programmé dans Reveal. L’agence doit ${the} supprimer à la main, et tu verras ici quand c’est fait.`
-          : `Rien n’est encore programmé : ${it(part.kind)} ne sortira pas.`,
+      where === null
+        ? `Rien n’est encore programmé : ${it(part.kind)} ne sortira pas.`
+        : `${where} L’agence doit ${the} supprimer à la main, et tu verras ici quand c’est fait.`,
   };
 }

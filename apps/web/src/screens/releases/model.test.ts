@@ -247,6 +247,12 @@ describe('what she reads', () => {
       effect: 'Ton message l’annonce : il est retiré aussi.',
       then: 'C’est déjà programmé dans Reveal. L’agence doit le supprimer à la main, et tu verras ici quand c’est fait.',
     });
+    const both = hers({ post: { state: 'scheduled' }, mass_dm: { state: 'scheduled' } });
+    const post = both.parts.find((one) => one.kind === 'post');
+    expect(post && withdrawalWords(both, post).then).toContain('L’agence doit les supprimer');
+    expect(line('post', { state: 'not_online' }).then).toBe(
+      'Il est peut-être encore dans Reveal. L’agence doit le supprimer à la main, et tu verras ici quand c’est fait.',
+    );
     expect(line('story', {})).toMatchObject({
       effect: 'Le reste sort comme prévu.',
       then: 'Rien n’est encore programmé : elle ne sortira pas.',
@@ -254,7 +260,9 @@ describe('what she reads', () => {
   });
 
   it('says the agency reads it only while it still does', () => {
-    expect(herNote(hers())).toMatch(/^L’agence relit/u);
-    expect(herNote(hers(all({ state: 'approved' })))).toMatch(/^L’agence a relu/u);
+    expect(herNote(hers(), NOW)).toMatch(/^L’agence relit/u);
+    expect(herNote(hers(all({ state: 'approved' })), NOW)).toMatch(/^L’agence a relu, ça sort à ces heures/u);
+    const missed: States = { ...all({ state: 'approved' }), post: { state: 'not_online' } };
+    expect(herNote(hers(missed), NOW)).toMatch(/^L’agence a relu ta séance\./u);
   });
 });

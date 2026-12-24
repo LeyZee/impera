@@ -54,7 +54,7 @@ function HerCard({ release, zone, now }: { release: HerRelease; zone: string; no
       <h2 id={title} className="nv-h2">
         {releaseTitle(release, zone, now)}
       </h2>
-      <p className="rl-note">{herNote(release)}</p>
+      <p className="rl-note">{herNote(release, now)}</p>
       <ul className="rl-hers__list">
         {release.parts.map((part) => {
           const line = herLineOf(part, zone, now);

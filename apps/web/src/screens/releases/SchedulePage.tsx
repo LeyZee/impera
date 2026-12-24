@@ -69,7 +69,7 @@ function Guided({
           <Link
             to="/sorties/$releaseId"
             params={{ releaseId: release.id }}
-            className="nv-btn nv-btn--plain nv-btn--sm rl-back"
+            className="nv-btn nv-btn--plain nv-btn--sm"
           >
             <Icon name="back" />
             Sortie
@@ -259,7 +259,11 @@ function Finished({ release, steps }: { release: Release; steps: readonly Releas
   return (
     <section className="nv-plate nv-plate--pad rl-end">
       <div>
-        <h2 className="nv-h2">C’est tout pour cette sortie</h2>
+        <h2 className="nv-h2">
+          {release.parts.some((part) => part.state === 'to_review')
+            ? 'Elle attend d’abord un oui'
+            : 'C’est tout pour cette sortie'}
+        </h2>
         {planned.length === 0 ? null : (
           <p className="rl-note">
             {`Une fois ${planned.length > 1 ? 'les heures passées' : 'l’heure passée'}, Impera te demandera si c’est bien sorti.`}

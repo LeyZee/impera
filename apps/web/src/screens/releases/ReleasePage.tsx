@@ -16,7 +16,7 @@ export type ReleaseHome = '/publications/a-faire' | '/';
 
 export function BackHome({ home }: { home: ReleaseHome }): JSX.Element {
   return (
-    <Link to={home} className="nv-btn nv-btn--plain nv-btn--sm rl-back">
+    <Link to={home} className="nv-btn nv-btn--plain nv-btn--sm">
       <Icon name="back" />
       {home === '/' ? 'Dashboard' : 'Diffusion'}
     </Link>

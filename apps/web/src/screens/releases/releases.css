@@ -50,9 +50,6 @@
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
-.rl-back {
-  margin-inline-start: calc(var(--nv-space-3) * -1);
-}
 
 /* ── The three parts ── */
 .rl-parts {
@@ -90,7 +87,9 @@
   font-size: var(--nv-text-headline);
   font-weight: 600;
 }
+/* Taken out of the line's height: the three pictures start on the same line. */
 .rl-trial {
+  margin-block: calc(var(--nv-space-1) * -1);
   padding: 0 var(--nv-space-2);
   border: 1px solid var(--nv-plate-edge);
   border-radius: var(--nv-radius-control);
@@ -139,7 +138,8 @@
   display: flex;
   gap: var(--nv-space-2);
 }
-.rl-part__edit {
+/* `.nv-btn` sets its own margin and comes after this sheet. */
+.rl-part__foot > .rl-part__edit {
   margin-inline-start: auto;
 }
 .rl-status {
@@ -242,7 +242,7 @@
   font-size: var(--nv-text-body);
   line-height: var(--nv-text-body-leading);
 }
-.rl-edit__take {
+.rl-edit .rl-edit__take {
   justify-self: start;
   margin-top: var(--nv-space-1);
 }
