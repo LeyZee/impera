@@ -42,7 +42,7 @@ export function DecisionsCard({
       aria-labelledby={id}
       aria-busy={data === undefined && !isError}
     >
-      <h3 id={id} className="nv-h2">
+      <h3 id={id} className="nv-h3">
         Ce qu’elle a décidé aujourd’hui
       </h3>
       {data === undefined ? (

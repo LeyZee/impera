@@ -21,6 +21,6 @@ Un fan peut rester sans réponse sans que personne ne le voie : session de la pl
 
 - La ronde ne coûte rien de plus que les réponses qu'elle rattrape. Une relance coûte un jugement, puis un brouillon si elle écrit ; les deux comptent dans le plafond IA du jour.
 - Un message de masse n'est marqué par la plateforme que pour ses automatisations. Les autres sont reconnus par le code (même texte, sans brouillon, à plusieurs fans le même jour) : une reconnaissance prudente, qui peut manquer un envoi très petit ou très court.
-- Tant qu'aucun écran n'existe, seule la route pose ces réglages. L'écran passe par une maquette validée par Charles.
+- L'écran est Créatrices › Lyah › Relances (« ok maquette » de Charles, 24/12/2026). `GET /v1/creators/:creatorId/nudges/today`, au propriétaire seul, rend sa dernière décision sur chaque fan depuis le début de sa journée, sa raison, ce qui attend une validation et le prochain passage où elle regarde.
 - Le choix des listes de fans où Lyah est active (autre lot) s'appliquera ici comme ailleurs, par la même porte.
 - Les deux jobs ne sont jamais remis en file à la main après un abandon (`ops.ts`) : le passage suivant refait le tour.

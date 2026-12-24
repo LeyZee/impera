@@ -77,7 +77,7 @@ describe('a long tab of her sheet, one section at a time (audit du 21/12)', () =
   it('says under a name where its section stands, and « Retour » brings a phone back to the list', () => {
     const { container } = render(<Tab />);
     const opened = (): boolean => container.querySelector('.sx-tab')?.hasAttribute('data-opened') ?? false;
-    expect(screen.getByRole('button', { name: 'Relances, Quand un fan se tait' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Selon le fan, Paliers et rencontres' })).toBeDefined();
     expect(opened()).toBe(false);
     pick('Relances');
     expect(opened()).toBe(true);

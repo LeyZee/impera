@@ -58,6 +58,10 @@
 }
 /* A narrow phone: what waits is read whole; « Tout annuler » stays in the head of the sheet. */
 @media (max-width: 480px) {
+  .cr-savebar__text {
+    white-space: normal;
+    text-wrap: balance;
+  }
   .cr-savebar .cr-savebar__reset {
     display: none;
   }

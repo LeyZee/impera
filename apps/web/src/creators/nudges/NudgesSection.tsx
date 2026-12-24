@@ -221,7 +221,7 @@ function NudgesForm({
       ) : null}
 
       <section className="nv-plate nv-plate--pad nu-card" aria-labelledby={`${id}-nudges`}>
-        <h3 id={`${id}-nudges`} className="nv-h2">
+        <h3 id={`${id}-nudges`} className="nv-h3">
           Ses relances
         </h3>
         <SwitchLine
@@ -324,7 +324,7 @@ function NudgesForm({
       </section>
 
       <section className="nv-plate nv-plate--pad nu-card" aria-labelledby={`${id}-round`}>
-        <h3 id={`${id}-round`} className="nv-h2">
+        <h3 id={`${id}-round`} className="nv-h3">
           Les fans qui attendent
         </h3>
         <SwitchLine
