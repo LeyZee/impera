@@ -279,7 +279,10 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
           {data.wellDone.map((card) => (
             <article key={card.remarkId} className="nv-tile rv-tile nv-enter">
               <div className="rv-top">
-                {card.fanFeeling === '' ? null : <p className="rv-text">{card.fanFeeling}</p>}
+                <p className="rv-text">
+                  {/* A well-done point is never silent: what was bought says it by itself. */}
+                  {card.fanFeeling === '' ? 'Il a acheté ce que tu lui as proposé.' : card.fanFeeling}
+                </p>
                 {card.earned === null ? null : (
                   <div className="rv-cost" data-tone="win">
                     <b className="nv-num">+ {amountText(card.earned.minor, card.earned.currency)}</b>

@@ -1870,6 +1870,13 @@
       "when": 1798061370587,
       "tag": "0338_chatter_remarks",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798070311035,
+      "tag": "0343_sender_label_aside",
+      "breakpoints": true
     }
   ]
 }

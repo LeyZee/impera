@@ -169,6 +169,22 @@ describe('the owner’s links of the names on messages (ADR 0170 § 7, migration
     expect(after?.attribution).toEqual({ kind: 'chatter', memberId: other });
   });
 
+  it('sets a name aside once, and naming someone lifts it (ADR 0170 § 53)', async () => {
+    const name = { platform: 'reveal', senderLabel: 'Membre Gamma' } as const;
+    const gamma = async () =>
+      (await service.labels(owner, creator)).labels.find((row) => row.senderLabel === name.senderLabel);
+    const agentLink = (await gamma())?.links[0]?.linkId;
+    await service.unlink(owner, SenderLabelLinkIdSchema.parse(agentLink));
+    await service.link(owner, { ...name, target: { kind: 'none' } });
+    await service.link(owner, { ...name, target: { kind: 'none' } });
+    expect((await gamma())?.links.map((link) => link.target)).toEqual([{ kind: 'none' }]);
+    expect((await gamma())?.attribution).toEqual({ kind: 'unattributed', reason: 'set_aside' });
+
+    await service.link(owner, { ...name, target: { kind: 'member', memberId: other } });
+    expect((await gamma())?.links.map((link) => link.target)).toEqual([{ kind: 'member', memberId: other }]);
+    expect((await gamma())?.attribution).toEqual({ kind: 'chatter', memberId: other });
+  });
+
   it('refuses an unknown member and an unknown link', async () => {
     expect(
       await codeOf(
