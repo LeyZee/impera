@@ -128,8 +128,8 @@
   .inb__line[data-later]:is(:hover, :focus-within) {
     --_go: hidden;
   }
-  /* A line of buttons has no chevron: its level leaves the same room, « Plus tard » would cover it. */
-  .inb__line[data-later]:not(:has(.db-todo__go)) .inb__when {
+  /* A line that leads nowhere has no chevron: its level leaves the same room, « Plus tard » would cover it. */
+  .inb__line[data-later] > div .inb__when {
     margin-inline-end: var(--nv-space-5);
   }
 }
@@ -223,7 +223,7 @@
     color: var(--nv-ink);
   }
 }
-.inb__chores.nv-eyebrow {
+h3.inb__chores {
   margin: var(--nv-space-6) 0 var(--nv-space-2);
 }
 .inb__aside {

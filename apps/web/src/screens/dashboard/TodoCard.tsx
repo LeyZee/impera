@@ -172,7 +172,8 @@ export function useTodoLines(
     copies,
     cams,
     releaseItems(releases ?? [], readerZone(), now),
-    [...leaveItems(leaves), ...says],
+    // A manager's leaves are his own lines (`waitsOf`), never told twice.
+    [...(forOwner ? leaveItems(leaves) : []), ...says],
   );
   return { items, written };
 }
