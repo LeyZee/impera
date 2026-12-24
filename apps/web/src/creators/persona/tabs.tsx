@@ -561,23 +561,6 @@ export function StrategyFold({
             />
           </Field>
           <Field
-            label="Il paie puis se tait : pont offert après"
-            id={`${id}-sbm`}
-            hint="Minutes de silence après un achat avant qu’elle lui offre, une fois, le pont qui suit l’étape. Jamais une payante. Vide : éteint."
-            path="strategies.script_launch.silent_bridge_minutes"
-          >
-            <NumberInput
-              id={`${id}-sbm`}
-              unit="min"
-              nullable
-              bounds={PERSONA_BOUNDS.scriptSilentBridgeMinutes}
-              value={s.script_launch.silent_bridge_minutes ?? null}
-              onChange={(v) => {
-                set('script_launch', { ...s.script_launch, silent_bridge_minutes: v ?? undefined });
-              }}
-            />
-          </Field>
-          <Field
             label="Infos à connaître avant la première vente"
             id={`${id}-fsk`}
             hint="Parmi les infos à collecter. Vide : aucune."
@@ -594,6 +577,23 @@ export function StrategyFold({
               empty="Aucune info de ce nom"
               onChange={(v) => {
                 set('script_launch', { ...s.script_launch, first_sale_kyc: v.length === 0 ? undefined : v });
+              }}
+            />
+          </Field>
+          <Field
+            label="Pont offert s’il se tait après un achat"
+            id={`${id}-sbm`}
+            hint="Minutes de silence avant qu’elle lui offre, une seule fois, le pont qui suit. Jamais une étape payante. Vide : éteint."
+            path="strategies.script_launch.silent_bridge_minutes"
+          >
+            <NumberInput
+              id={`${id}-sbm`}
+              unit="min"
+              nullable
+              bounds={PERSONA_BOUNDS.scriptSilentBridgeMinutes}
+              value={s.script_launch.silent_bridge_minutes ?? null}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, silent_bridge_minutes: v ?? undefined });
               }}
             />
           </Field>

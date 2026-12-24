@@ -89,7 +89,7 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
     render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
-    fireEvent.change(screen.getByLabelText('Il paie puis se tait : pont offert après'), {
+    fireEvent.change(screen.getByLabelText('Pont offert s’il se tait après un achat'), {
       target: { value: '25' },
     });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { silent_bridge_minutes: 25 } });
