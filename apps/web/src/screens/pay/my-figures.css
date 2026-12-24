@@ -20,7 +20,6 @@
   align-items: center;
   gap: var(--nv-space-2);
 }
-.mf-tier__title--medal,
 .py-left__title--medal {
   display: flex;
   align-items: center;
@@ -61,8 +60,6 @@
   color: var(--nv-ink);
 }
 .mf-total:focus-visible,
-.mf-card__lead:focus-visible,
-.mf-tier:focus-visible,
 .mf-record:focus-visible {
   box-shadow: 0 0 0 2px var(--nv-focus);
 }
@@ -72,33 +69,6 @@
   vertical-align: text-bottom;
 }
 /* The way to Commissions: a link, said by its chevron, never a second title. */
-.mf-more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-1);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-  text-decoration: none;
-  border-radius: var(--nv-radius-control);
-  transition: color var(--nv-dur-fast);
-}
-.mf-more__chev {
-  width: 14px;
-  height: 14px;
-  transition: transform var(--nv-dur-fast) var(--nv-ease-spring);
-}
-.mf-more:hover,
-.mf-more:focus-visible {
-  color: var(--nv-ink);
-}
-.mf-more:hover .mf-more__chev {
-  transform: translateX(3px);
-}
-.mf-more:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--nv-focus);
-}
 .mf-lead,
 .mf-change {
   margin: 0;
@@ -225,119 +195,6 @@
   }
 }
 
-/* ── Aujourd'hui › « Ma quinzaine »: the figure leads, the ring beside it, the days under. */
-.mf-card__body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-5);
-  padding: 0 var(--nv-plate-pad);
-}
-.mf-card__lead {
-  min-width: 0;
-  border-radius: var(--nv-radius-card);
-  outline: none;
-}
-.mf-figure {
-  display: block;
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.mf-figure__label {
-  margin: var(--nv-space-1) 0 var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-/* What the amount adds up to, under its label: small and faint, never a second figure (recette CHT-02). */
-.mf-figure__parts {
-  margin: -4px 0 8px;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink-faint);
-}
-/* Sales reported and not validated yet: said beside the gain, in plain ink, so the figure never reads as all he made. */
-.mf-figure__waiting {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.mf-card .mf-change {
-  font-size: var(--nv-text-footnote);
-}
-.mf-record-now {
-  margin: var(--nv-space-2) 0 0;
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.mf-card__bars {
-  padding: 20px var(--nv-plate-pad) var(--nv-plate-pad);
-}
-
-/* ── The way to the next tier. */
-.mf-tier {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  flex: 0 0 auto;
-  border-radius: var(--nv-radius-card);
-  outline: none;
-  transition: transform var(--nv-dur-fast) var(--nv-ease-spring);
-}
-.mf-tier:hover {
-  transform: scale(1.04);
-}
-.mf-ring {
-  width: 80px;
-  height: 80px;
-  flex: 0 0 auto;
-}
-.mf-ring circle {
-  fill: none;
-  stroke-width: 7;
-}
-.mf-ring__track {
-  stroke: var(--nv-fill-track);
-}
-.mf-ring__fill {
-  stroke: var(--mf-tier);
-  stroke-linecap: round;
-  stroke-dasharray: var(--_len);
-  stroke-dashoffset: var(--_gap);
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  animation: mf-ring 900ms var(--nv-ease-out) both;
-  transition: stroke-dashoffset 900ms var(--nv-ease-out);
-}
-.mf-ring__text {
-  fill: var(--nv-ink);
-  font-size: var(--nv-text-body);
-  font-weight: 600;
-}
-@keyframes mf-ring {
-  from {
-    stroke-dashoffset: var(--_len);
-  }
-}
-.mf-tier__title {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.mf-tier__sub {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.mf-tier__sub b {
-  color: var(--nv-ink);
-  font-weight: 600;
-}
-
 /* ── « Quand je vends »: a ramp of one hue, seven days of twenty-four hours. */
 .mf-heat {
   display: grid;
@@ -448,22 +305,6 @@
 }
 
 @media (max-width: 640px) {
-  .mf-card__body {
-    gap: var(--nv-space-3);
-  }
-  .mf-tier {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--nv-space-2);
-  }
-  .mf-tier__title--medal {
-    justify-content: center;
-  }
-  .mf-ring {
-    width: 68px;
-    height: 68px;
-  }
   .mf-bars[data-tall='true'] {
     height: 150px;
     gap: var(--nv-space-1);
@@ -489,15 +330,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mf-bar__fill,
-  .mf-bar__value,
-  .mf-ring__fill {
+  .mf-bar__value {
     animation: none;
     transition: none;
   }
   .mf-bar:hover .mf-bar__fill,
-  .mf-heat__cell:hover,
-  .mf-tier:hover,
-  .mf-more:hover .mf-more__chev {
+  .mf-heat__cell:hover {
     transform: none;
   }
 }

@@ -1,0 +1,40 @@
+/*
+ * Réglages › Plateformes, « Instagram » (ADR 0120): a settings card (`set-`) with the link service's form (`ls-`).
+ * Only the form's fields, the address line and the return page are its own.
+ */
+/* A refusal or the password prompt, under the lines of the card. */
+.ig-outcome {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.ig-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  overflow-wrap: anywhere;
+}
+/* Both fields and « Enregistrer » on one line on a computer; the empty message keeps no gap above the address. */
+.ig-field {
+  flex-basis: 200px;
+}
+.ig-msg[data-kind='none'] {
+  min-height: 0;
+}
+/* The examples in the fields read in Geist; only what is typed is in fixed width. */
+.ig-field input::placeholder {
+  font-family: var(--nv-font-sans);
+}
+@media (max-width: 640px) {
+  .ig-act,
+  .ig-act > button {
+    width: 100%;
+  }
+  .ig-flush-phone.ig-flush-phone {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}
+/* A failure of the return, in amber like every refusal; her own « no » stays in ink. */
+.ig-return--warn h2 {
+  color: var(--nv-warning);
+}

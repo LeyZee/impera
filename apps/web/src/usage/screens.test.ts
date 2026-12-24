@@ -25,6 +25,7 @@ const owner: Me = {
 const NOT_HIS: Readonly<Record<string, string>> = {
   '/vitrine': 'the design system’s showcase, in development only',
   '/agenda/commandes': 'a creator’s screen',
+  '/retour-instagram': 'the address Instagram sends back to, which returns at once',
 };
 
 const bare = (path: string): string => (path === '/' ? path : path.replace(/\/+$/u, ''));
