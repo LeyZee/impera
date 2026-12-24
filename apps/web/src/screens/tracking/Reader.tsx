@@ -78,6 +78,7 @@ export function Reader({
   onClosedToYou,
   backLabel = 'Toutes les conversations',
   creatorLink,
+  aiSwitch,
 }: {
   creatorId: string;
   conversationId: string;
@@ -107,6 +108,8 @@ export function Reader({
    * des fans). Nothing elsewhere.
    */
   creatorLink?: ReactNode;
+  /** Lyah on him, on or off, in place of « Reprendre la main » (« À répondre »): its cut can be undone from the list. */
+  aiSwitch?: ReactNode;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -199,6 +202,7 @@ export function Reader({
           released={released}
           sheetBeside={beside}
           creatorLink={creatorLink}
+          aiSwitch={aiSwitch}
         />
       )}
     </section>
@@ -239,6 +243,7 @@ function Loaded({
   released,
   sheetBeside,
   creatorLink,
+  aiSwitch,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   back: JSX.Element;
@@ -258,6 +263,7 @@ function Loaded({
   /** On a wide screen his sheet has its own column beside the reader (`useThreeColumns`): not drawn here again. */
   sheetBeside: boolean;
   creatorLink: ReactNode;
+  aiSwitch: ReactNode;
 }): JSX.Element {
   const { detail } = read;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
@@ -448,15 +454,19 @@ function Loaded({
                 </span>
               </span>
               {/* Who answers him now, one word read as Lyah › Aperçu reads it (audit des workflows, point 8). */}
-              <span
-                className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
-                data-who={responder}
-              >
-                Répond : {RESPONDER_LABELS[responder]}
-              </span>
+              {situation.label === 'Personne ne répond' &&
+              responder === 'nobody' &&
+              ageBadge === null ? null : (
+                <span
+                  className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
+                  data-who={responder}
+                >
+                  Répond : {RESPONDER_LABELS[responder]}
+                </span>
+              )}
             </span>
           </span>
-          {canDecide && !isHuman && !fanWaits && !muted ? handButton : null}
+          {canDecide && !isHuman && !fanWaits && !muted ? (aiSwitch ?? handButton) : null}
         </header>
         {/* With the fan's name, never scrolled away: on a phone the top stays in view above the thread (D-03). */}
         {sheetBeside ? null : (
@@ -535,7 +545,9 @@ function Loaded({
             {why === null ? (mine ? 'Tu as la main.' : 'Un humain a la main.') : `${why}.`}
             {mine
               ? ' Tu réponds dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
-              : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
+              : detail.heldBy === 'other'
+                ? ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'
+                : ' À toi de lui répondre dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
           {canGiveBack ? (

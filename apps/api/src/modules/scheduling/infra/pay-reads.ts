@@ -48,9 +48,9 @@ type SQL = ReturnType<typeof sql>;
  * The VAT the platform read on an account's sales of a fortnight, in its currency (Charles, 04/12, L01-16): what it
  * took off the price the fans paid, over what was left, as `observedVatBps` says it to the owner; `vat_bps` is null when
  * it read no sale. The fortnight's days are taken in UTC: a sale at the edge only moves a sample of a rate, never a sum.
- * One query for pay and for the estimate of a report, so that the two never read two VATs.
+ * One query for pay, for the estimate of a report and for the member's own figures, so that they never read two VATs.
  */
-const platformVat = (account: SQL, currency: SQL, period: SQL): SQL => sql`
+export const platformVat = (account: SQL, currency: SQL, period: SQL): SQL => sql`
       select case when sum(s.gross_excl_vat_minor) > 0
                    and sum(s.gross_incl_vat_minor) >= sum(s.gross_excl_vat_minor)
                   then round((sum(s.gross_incl_vat_minor) - sum(s.gross_excl_vat_minor)) * 10000.0

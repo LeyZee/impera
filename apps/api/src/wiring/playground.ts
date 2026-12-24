@@ -67,6 +67,7 @@ export async function wirePlayground(
         bank: createDbVoiceBankStore(shared.db),
         // Her natural form, to compare before her real fans (Charles 10/12/2026).
         naturalForm: shared.config.NATURAL_FORM === 'on',
+        voiceLeads: shared.config.VOICE_LEADS === 'on',
         // The age doubt as her real drafts read it (Charles 10/12/2026): fan-sim and the evals test the same levels.
         ageTwoLevels: shared.config.AGE_TWO_LEVELS === 'on',
         // The simulated fans on the server (ADR 0172, avenant du 10/12/2026): Charles's settings, the real fans first.

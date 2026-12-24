@@ -170,10 +170,36 @@
   color: var(--nv-warning);
 }
 
-/* Équipe › Annonces: the composer and « Envoyées » in the page's one body row, each at its own height. */
+/* Équipe › Annonces: what to write, and what was sent beside it, each at its own height. */
 .an-page {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  display: grid;
+  gap: var(--nv-space-4);
+  align-items: start;
   align-self: start;
+}
+@media (min-width: 1000px) {
+  .an-page {
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  }
+}
+/* Who read it, at a glance, in the item's top corner. */
+.an-item:has(> .an-ring) {
+  position: relative;
+}
+.an-item:has(> .an-ring) > .an-item__meta {
+  min-height: 44px;
+  padding-inline-end: 56px;
+}
+.an-ring {
+  position: absolute;
+  inset-block-start: var(--nv-space-4);
+  inset-inline-end: 0;
+  width: 44px;
+  height: 44px;
+  font-size: var(--nv-text-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.an-item:first-child > .an-ring {
+  inset-block-start: 0;
 }
