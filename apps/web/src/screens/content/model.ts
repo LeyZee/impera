@@ -21,34 +21,12 @@ import {
 
 import type { MediaFacts } from './media-length';
 
-import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
+import { MOMENT_LABELS } from '@/creators/scripts/model';
 
 /*
  * Contenu, the creator's (CR-06 d, ADR 0055 § 8): what she is asked for, what she drops, where it is. Pure rules here,
  * so that the screen only lays them out and the tests read them without a browser.
  */
-
-/**
- * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
- * agenda's « Tournage » only: one emoji never says two things (recette L04-05). ✨ is Lyah's, so the
- * Reveal story has the ring of a story (⭕); 🎙️ is her real voice, the beep's message is the answering machine's 📞
- * (audit des icônes, Charles 10/12).
- */
-export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
-  feed_shoot: '📸',
-  feed_video: '🎥',
-  script: '📜',
-  mass_dm: '💌',
-  reveal_story: '⭕',
-  instagram_story: '📱',
-  instagram_reel: '🎞️',
-  instagram_post: '🖼️',
-  telegram_post: '📣',
-  whale_gift: '🎁',
-  voice_beep: '📞',
-  voice_real: '🎙️',
-  sale_video: '🔒',
-};
 
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
 export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
@@ -451,7 +429,7 @@ export function remainingOf(seconds: number): string {
  */
 export function shotMomentOf(request: ContentRequest): string | null {
   if (request.category !== 'script' || request.moment === null) return null;
-  return `${MOMENT_EMOJIS[request.moment]} ${MOMENT_LABELS[request.moment]}`;
+  return MOMENT_LABELS[request.moment];
 }
 
 /**
@@ -647,10 +625,6 @@ export function droppedOn(createdAt: string, today: string, zone: string): strin
   }
   return `${String(date.getUTCDate())} ${MONTHS[date.getUTCMonth()] ?? ''}`;
 }
-
-/** A category's name, with its emoji. */
-export const categoryName = (category: DropCategory): string =>
-  `${CATEGORY_EMOJIS[category]} ${DROP_CATEGORY_LABELS[category]}`;
 
 /** The kind of a type, re-exported for the sheet. */
 export { kindOfMime };

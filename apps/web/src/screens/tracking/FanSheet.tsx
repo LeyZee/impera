@@ -10,7 +10,6 @@ import { FanCard } from './card/FanCard';
 import { useFanCard } from './card/api';
 import { toCheckCount } from './card/model';
 import { alertsOf, sheetSummary, type SheetFacts } from './flags-model';
-import { DESIRE_BAND_EMOJIS } from './view';
 
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
 
@@ -64,7 +63,7 @@ export function FanSheet({
         ? null
         : desire.band === 'neutral'
           ? DESIRE_BAND_LABELS[desire.band]
-          : `${DESIRE_BAND_LABELS[desire.band]} ${DESIRE_BAND_EMOJIS[desire.band]}`,
+          : DESIRE_BAND_LABELS[desire.band],
   };
   const read = sheetSummary(facts);
   // The proposal stands right above the summary in both layouts, so the summary never repeats it, nor says

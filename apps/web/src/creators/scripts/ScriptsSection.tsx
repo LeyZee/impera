@@ -4,19 +4,12 @@ import { useId, useState, type JSX } from 'react';
 
 import { ScriptReview } from './ScriptReview';
 import { archiveHref, confirmCopied, contentKey, useCreatorContent } from './api';
-import {
-  BLOCKER_TEXTS,
-  MOMENT_EMOJIS,
-  MOMENT_LABELS,
-  dayLabel,
-  mediaLine,
-  sentScripts,
-  type SentScriptRow,
-} from './model';
+import { BLOCKER_TEXTS, MOMENT_LABELS, dayLabel, mediaLine, sentScripts, type SentScriptRow } from './model';
 import './scripts.css';
 
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
 
@@ -157,7 +150,8 @@ function ScriptCard({
         <span className="sx-code nv-num">{row.code}</span>
         {row.moment === null ? null : (
           <span className="sx-moment">
-            <span aria-hidden="true">{MOMENT_EMOJIS[row.moment]}</span>
+            {row.moment === 'night' ? null : <Icon name="day" />}
+            {row.moment === 'day' ? null : <Icon name="night" />}
             {MOMENT_LABELS[row.moment]}
           </span>
         )}

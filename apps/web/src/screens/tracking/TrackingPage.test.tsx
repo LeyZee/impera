@@ -1643,7 +1643,7 @@ describe('his desire score in Suivi (P3-12)', () => {
     renderPage();
     const list = await screen.findByRole('group', { name: 'Conversations' });
     const [first, second] = within(list).getAllByRole('listitem');
-    expect(second?.querySelector('.nv-convo__preview')?.textContent).toBe('Pas encore écrit · 🔥 chaud');
+    expect(second?.querySelector('.nv-convo__preview')?.textContent).toBe('Pas encore écrit · chaud');
     expect(second?.textContent).not.toContain('82');
     expect(first?.querySelector('.nv-convo__preview')?.textContent).toBe('Pas encore écrit');
     expect(list.querySelector('[class*="neon"], [class*="danger"], [class*="amber"]')).toBeNull();

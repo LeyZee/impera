@@ -125,7 +125,7 @@ export function DayCard(): JSX.Element | null {
               {essential.done} / {essential.total}
             </span>
           </div>
-          {settled ? <p className="dy-settled">L’essentiel est fait&nbsp;✨</p> : null}
+          {settled ? <p className="dy-settled">L’essentiel est fait</p> : null}
           <ul className="wk-lines">
             {essentials.map((line) => (
               <DayRow key={line.item} line={line} busy={busy} onTap={onTap} />

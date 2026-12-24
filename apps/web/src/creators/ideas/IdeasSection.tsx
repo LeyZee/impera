@@ -32,8 +32,8 @@ import { askedWhen } from '@/creators/agenda/model';
 import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { ReelBrief } from '@/screens/agenda/ReelBrief';
-import { CATEGORY_EMOJIS } from '@/screens/content/model';
 import { Icon } from '@/shell/Icon';
+import { STOCK_ICONS } from '@/stock/model';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
@@ -265,7 +265,7 @@ function IdeaCard({
     >
       <div className="iv-card__top">
         <span className="iv-cat">
-          <span aria-hidden="true">{CATEGORY_EMOJIS[idea.category]}</span>
+          <Icon name={STOCK_ICONS[idea.category]} />
           {DROP_CATEGORY_LABELS[idea.category]}
         </span>
         <span className="iv-length nv-num">≈ {shootLength(idea.shootMinutes)}</span>
@@ -301,7 +301,7 @@ function IdeaCard({
                 value={draft.category}
                 options={CORRECTABLE_CATEGORIES.map((category) => ({
                   value: category,
-                  label: `${CATEGORY_EMOJIS[category]} ${DROP_CATEGORY_LABELS[category]}`,
+                  label: DROP_CATEGORY_LABELS[category],
                 }))}
                 onChange={(category) => {
                   set({ category });

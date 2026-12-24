@@ -224,7 +224,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
     <Page className="ct-page sk-page">
       <div ref={top} className="sk-top">
         <BackBar onBack={onBack} />
-        <PageHeader eyebrow="📜 Script" title={script.data.name} />
+        <PageHeader eyebrow="Script" title={script.data.name} />
         <div className="sk-progress">
           <div className="sk-progress__row">
             <span className="sk-progress__step nv-num">
