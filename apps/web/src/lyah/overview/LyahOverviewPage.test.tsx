@@ -87,10 +87,21 @@ let asked: string[];
 let view: LyahOverview;
 /** The creators' cards (`GET /v1/dashboard/creators`): what Lyah does for each; none by default. */
 let cards: unknown[];
+/** Her cuts one by one, judged or not; none by default. */
+let cuts: unknown[];
+const cut = (n: number, creator: number, verdict: 'right' | null) => ({
+  kind: 'handoff',
+  id: id(100 + n),
+  creatorId: id(creator),
+  conversationId: null,
+  fanId: null,
+  at: new Date(Date.now() - n * 3_600_000).toISOString(),
+  codes: ['meeting'],
+  fanText: null,
+  verdict,
+});
 /** Her cuts by code (`GET /v1/lyah/cuts`, ADR 0193 § 2); none by default. */
 let byCode: unknown[];
-/** The cuts themselves, of the same read. */
-let cuts: unknown[];
 
 beforeEach(() => {
   asked = [];
@@ -162,11 +173,24 @@ const card = (n: number, agentStatus: string) => ({
 describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
   it('leads with what she sold over seven nights, what it cost and what is left', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Lyah a vendu' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Ce qu’elle a vendu cette nuit' })).toBeTruthy();
     expect(asked).toEqual(['/v1/lyah/overview?period=week']);
-    expect(screen.getByText('3 € d’IA').parentElement?.textContent).toMatch(/soit 39\s€ gagnés/u);
+    expect(screen.getByText('3 € d’IA').parentElement?.textContent).not.toMatch(/gagnés|remboursés/u);
     expect(screen.getByText('6 conversations')).toBeTruthy();
     expect(screen.getByRole('img', { name: /^Ventes de Lyah cumulées, cette nuit : 42/u })).toBeTruthy();
+  });
+
+  it('says nothing is missing while she runs, and asks for her cuts to be judged', async () => {
+    cuts = [cut(1, 1, null), cut(2, 2, null), cut(3, 1, 'right')];
+    renderPage();
+    expect(await screen.findByText('Juge 2 de ses coupures')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Juger' }).getAttribute('href')).toContain(
+      '/lyah/a-relire?creatrice=',
+    );
+    cleanup();
+    cuts = [];
+    renderPage();
+    expect(await screen.findByText('Elle a tout ce qu’il lui faut')).toBeTruthy();
   });
 
   it('says who answers the fans now, nobody linked to what waits', async () => {
@@ -174,20 +198,18 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
     const who = await screen.findByRole('region', { name: 'Qui répond maintenant' });
     expect(
       within(who)
-        .getAllByRole('term')
-        .map((term) => term.textContent),
-    ).toEqual(['Lyah seule', 'Lyah propose', 'Un chatteur', 'Personne']);
-    expect(
-      within(who)
-        .getAllByRole('definition')
-        .map((figure) => figure.textContent),
-    ).toEqual(['3', '1', '1', '2']);
+        .getAllByRole('listitem')
+        .map((line) => plain(line.textContent)),
+    ).toEqual(['Lyah seule343 %', 'Lyah propose114 %', 'Un chatteur114 %', 'Personne229 %']);
+    expect(within(who).getByText('7')).toBeTruthy();
+    // In ink: red is for an urgency, and nothing here says that one is.
+    expect(within(who).getByText('2 fans sans personne').tagName).toBe('STRONG');
     expect(within(who).getByRole('link', { name: 'Ouvrir Messages' }).getAttribute('href')).toBe('/suivi');
   });
 
   it('shows her five lights, the ones not read yet in grey', async () => {
     renderPage();
-    const lights = await screen.findByRole('list', { name: 'Ses cinq voyants' });
+    const lights = await screen.findByRole('list', { name: 'Comment elle va' });
     const items = within(lights).getAllByRole('listitem');
     expect(items.map((item) => item.getAttribute('data-read'))).toEqual(['yes', 'no', 'yes', 'yes', 'no']);
     expect(plain(items[1]?.textContent ?? '')).toBe('Plaîtpas encore mesuré');
@@ -237,13 +259,20 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
   it('never says green that nobody waits for her while she runs for no creator (recette finale 12/12, RF-10)', async () => {
     cards = [card(1, 'no_scripts'), card(2, 'no_scripts')];
     renderPage();
-    expect(
-      await screen.findByRole('heading', { name: 'Il lui manque deux choses pour prendre la nuit' }),
-    ).toBeTruthy();
-    const lights = screen.getByRole('list', { name: 'Ses cinq voyants' });
+    expect(await screen.findByText('Il lui manque deux choses pour prendre la nuit')).toBeTruthy();
+    // Both stay in sight while she stands still: neither « ne presse pas ».
+    expect(screen.queryByText(/rien ne presse/u)).toBeNull();
+    const lights = screen.getByRole('list', { name: 'Comment elle va' });
     const responds = within(lights).getAllByRole('listitem')[0];
     expect(plain(responds?.textContent ?? '')).toBe('Répondne répond à personne');
     expect(responds?.querySelector('.nv-dot')?.className).toContain('nv-tone--warn');
+    // The ring tells the same: the conversations left to her have nobody.
+    const who = screen.getByRole('region', { name: 'Qui répond maintenant' });
+    expect(
+      within(who)
+        .getAllByRole('listitem')
+        .map((line) => plain(line.textContent)),
+    ).toEqual(['Un chatteur114 %', 'Personne686 %']);
     const creators = await open('Par créatrice');
     expect(await within(creators).findAllByText('En attente de scripts')).toHaveLength(2);
     expect(within(creators).queryByText('personne n’attend Lyah')).toBeNull();
@@ -255,10 +284,10 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
     renderPage();
     const sign = await screen.findByRole('region', { name: 'Lyah' });
     const gestures = within(sign).getAllByRole('link');
-    expect(gestures.map((link) => link.textContent)).toEqual(['Donner', 'Activer']);
+    expect(gestures.map((link) => link.textContent)).toEqual(['Donner', 'Active la persona de Créatrice']);
     expect(gestures.map((link) => link.classList.contains('nv-btn--neon'))).toEqual([true, false]);
     expect(screen.getByRole('region', { name: 'Qui répond maintenant' })).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'Ses cinq voyants' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Comment elle va' })).toBeNull();
     expect(screen.queryByText('Pour creuser')).toBeNull();
   });
 

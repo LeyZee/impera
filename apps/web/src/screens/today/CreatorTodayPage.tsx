@@ -1,13 +1,13 @@
-import type { CreatorOnDuty } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { DecisionStack } from './DecisionStack';
-import { Fold } from './day/Fold';
+import { ForHer } from './day/ForHer';
+import { HerAhead } from './day/HerAhead';
+import { HerFans } from './day/HerFans';
 import { HerMoney } from './day/HerMoney';
-import { TodoList } from './day/TodoList';
-import { goOf, todoOf } from './day/todo';
+import { HerWeek } from './day/HerWeek';
+import { todoOf } from './day/todo';
 import {
   answerDecision,
   askOtherIdeas,
@@ -19,38 +19,25 @@ import { HerLimits } from './her-limits/HerLimits';
 import { ToAgencyCard } from './to-agency/ToAgencyCard';
 
 import { useCreatorOnDuty } from '@/scheduling/api';
-import {
-  addDays,
-  clockAt,
-  dayOf,
-  dayWordOf,
-  longDay,
-  minuteOf,
-  mondayOf,
-  rangeAt,
-  readerZone,
-  untilOf,
-} from '@/scheduling/time';
+import { addDays, dayOf, longDay, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { DayCard } from '@/screens/agenda/DayCard';
 import { FreshnessNote } from '@/screens/agenda/FreshnessNote';
 import { useAgenda, useWithPending } from '@/screens/agenda/api';
 import '@/screens/agenda/agenda.css';
 import { useCreatorDay } from '@/screens/agenda/day-api';
-import { tallyOf } from '@/screens/agenda/day-model';
 import { planOf } from '@/screens/agenda/model';
 import { useContent } from '@/screens/content/api';
 import { dueNow, toShoot, type ToShoot } from '@/screens/content/model';
-import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import './creator-today.css';
 
 /**
- * Aujourd'hui, the creator's (CR-02, ADR 0042 § 8; maquette « Le canal » validée par Charles le 22/12): the page she
- * opens in the morning (CREA-19). What today leaves her; « Déposer », the page's one neon button; what waits on her, in
- * one list; what she posts today; then her team, by their display name alone (ADR 0023). Read in her own time.
+ * Aujourd'hui, the creator's (CR-02, ADR 0042 § 8; maquette validée par Charles le 23/12): the page she opens in the
+ * morning (CREA-19). Her part of the month; the one thing to do, beside who answers her fans; her day, her week and her
+ * advance in rings; then what she tells her team, by their display name alone (ADR 0023). Read in her own time.
  */
 export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element {
   const now = useNow();
@@ -67,7 +54,7 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
     content === undefined ? [] : dueNow(toShoot(content.requests, content.drops), addDays(today, 1));
   return (
     <Page className="hrd-page">
-      <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" actions={<Drop first={due[0]} />} />
+      <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" />
       <div className="hrd ag-scope">
         {down ? (
           <Failure
@@ -78,47 +65,25 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
           />
         ) : null}
         <HerMoney name={name} now={now} />
-        <Drop first={due[0]} phone />
-        {/* What waits on her answer comes before the rest, one question at a time (ADR 0164). */}
-        <Decisions />
-        <div className="hrd-main">
-          <Todo now={now} today={today} due={due} quiet={down} />
-          <DayCard />
+        <div className="first-row hrd-now">
+          <div className="hrd-column">
+            {/* What waits on her answer comes before the rest, one question at a time (ADR 0164). */}
+            <Decisions />
+            <Todo now={now} today={today} due={due} quiet={down} />
+          </div>
+          <HerFans now={now} today={today} />
         </div>
-        <section className="nv-plate hrd-side hrd-team" aria-label="Ton équipe">
-          <Fans now={now} today={today} />
+        <div className="hrd-pair">
+          <DayCard />
+          <HerWeek today={today} />
+          <HerAhead />
+        </div>
+        <section className="nv-plate hrd-team" aria-label="Ton équipe">
           <ToAgencyCard />
           <HerLimits today={today} />
         </section>
       </div>
     </Page>
-  );
-}
-
-/** « Déposer »: Contenu, on the first thing the agency waits for. Under her money on a phone, by the title elsewhere. */
-function Drop({ first, phone = false }: { first: ToShoot | undefined; phone?: boolean }): JSX.Element {
-  const className = phone ? 'nv-btn nv-btn--neon hrd-drop' : 'nv-btn nv-btn--neon';
-  const go = first === undefined ? null : goOf(first);
-  const words = (
-    <>
-      <Icon name="upload" size={20} />
-      Déposer
-    </>
-  );
-  if (go?.to === 'script')
-    return (
-      <Link to="/contenu/script/$dropId" params={{ dropId: go.drop }} className={className}>
-        {words}
-      </Link>
-    );
-  return (
-    <Link
-      to="/contenu"
-      {...(go?.to === 'content' && go.request !== null ? { search: { demande: go.request } } : {})}
-      className={className}
-    >
-      {words}
-    </Link>
   );
 }
 
@@ -160,7 +125,7 @@ function Decisions(): JSX.Element | null {
 }
 
 /**
- * « À faire », from her agenda's week, the same read as Semaine's (her phone keeps it: offline too, CREA-04), and what
+ * « Pour toi », from her agenda's week, the same read as Semaine's (her phone keeps it: offline too, CREA-04), and what
  * the agency asked her to send.
  */
 function Todo({
@@ -180,6 +145,7 @@ function Todo({
   const read = useAgenda(monday, sunday);
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
+  const asked = (useDecisions().data?.length ?? 0) > 0;
   if (agenda === undefined && !read.isError)
     return (
       <Skeleton label="Chargement de ta journée…">
@@ -193,132 +159,22 @@ function Todo({
     today,
     minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
   });
-  // Never « Rien ne t'attend » over an agenda not read, nor over what she still has to post just under (MOD-01).
-  const essentials = day === undefined ? null : tallyOf(day.lines.filter((line) => line.essential));
-  const silent =
-    lines.length === 0 &&
-    (agenda === undefined || (essentials !== null && essentials.done < essentials.total));
+  const essential = day?.lines.find((line) => line.essential && line.done < line.target);
+  // Never « Rien ne t'attend » over an agenda not read, nor under a question that waits on her (MOD-01).
+  const silent = lines.length === 0 && essential === undefined && (agenda === undefined || asked);
   return (
     <>
       {/* A copy kept on her phone says so: being updated, or old, and why (CRE-02). */}
       <FreshnessNote read={read} from={monday} to={sunday} quiet={quiet} />
-      {silent ? null : <TodoList lines={lines} streak={agenda?.streak ?? null} today={today} />}
-    </>
-  );
-}
-
-/**
- * Who answers her fans, in the line itself; then who follows, opened on demand. Nobody now: who starts and when (CREA-26),
- * never the same shift said twice.
- */
-function Fans({ now, today }: { now: Date; today: string }): JSX.Element | null {
-  const onDuty = useCreatorOnDuty();
-  const zone = readerZone();
-  // The page says the server is silent, once (ETA-05).
-  if (onDuty.isError) return null;
-  // No network and nothing read yet: said in the card, never an endless skeleton (recette L04-12).
-  if (onDuty.data === undefined && onDuty.fetchStatus === 'paused')
-    return (
-      <Fold title="Qui répond à tes fans" sum="pas de réseau">
-        <p className="sc-fans__line">Pas de réseau : tu le verras dès qu’il revient.</p>
-      </Fold>
-    );
-  if (onDuty.data === undefined)
-    return (
-      <Skeleton label="Chargement de qui répond à tes fans…">
-        <SkeletonCard lines={1} />
-      </Skeleton>
-    );
-  const { current, next } = onDuty.data;
-  const handles = handlesShown(onDuty.data);
-  const [coming, ...later] = current.length === 0 ? next : [];
-  const after = current.length === 0 ? later : next;
-  const [first] = current;
-  const title =
-    first === undefined
-      ? 'Personne ne répond à tes fans'
-      : current.length === 1
-        ? `${first.displayName} répond à tes fans`
-        : `${String(current.length)} personnes répondent à tes fans`;
-  const sum =
-    first !== undefined
-      ? current.length === 1
-        ? `jusqu’à ${clockAt(first.endsAt, zone)}`
-        : null
-      : coming === undefined
-        ? null
-        : `dès ${dayOf(coming.startsAt, zone) === today ? '' : `${dayWordOf(coming.startsAt, zone, today).toLowerCase()} `}${clockAt(coming.startsAt, zone)}`;
-  return (
-    <Fold title={title} sum={sum}>
-      <p className="sc-fans__line">
-        {current.length > 0 ? (
-          <>
-            En ce moment :{' '}
-            <Names
-              shifts={current}
-              say={(shift) => `jusqu’à ${clockAt(shift.endsAt, zone)}`}
-              handles={handles}
-            />
-            .
-          </>
-        ) : coming === undefined ? (
-          'Personne n’est prévu dans les prochaines 24 heures.'
-        ) : (
-          <>
-            <Names
-              shifts={[coming]}
-              say={(shift) => {
-                const word = dayWordOf(shift.startsAt, zone, today);
-                const day = dayOf(shift.startsAt, zone) === today ? '' : `${word.toLowerCase()} `;
-                const until = untilOf(new Date(shift.startsAt).getTime() - now.getTime());
-                return `${day}à partir de ${clockAt(shift.startsAt, zone)} (${until}), jusqu’à ${clockAt(shift.endsAt, zone)}`;
-              }}
-              handles={handles}
-            />
-            .
-          </>
-        )}
-      </p>
-      {after.length === 0 ? null : (
-        <p className="sc-fans__line">
-          Ensuite :{' '}
-          <Names
-            shifts={after}
-            say={(shift) =>
-              `${dayWordOf(shift.startsAt, zone, today).toLowerCase()} ${rangeAt(shift.startsAt, shift.endsAt, zone)}`
-            }
-            handles={handles}
-          />
-          .
-        </p>
+      {silent ? null : (
+        <ForHer
+          lines={lines}
+          essential={essential}
+          streak={agenda?.streak ?? null}
+          today={today}
+          quiet={asked}
+        />
       )}
-    </Fold>
-  );
-}
-
-/** Her account is named only when several are on shift for her: one account goes without saying. */
-const handlesShown = (list: { current: readonly CreatorOnDuty[]; next: readonly CreatorOnDuty[] }): boolean =>
-  new Set([...list.current, ...list.next].map((shift) => shift.handle)).size > 1;
-
-/** « **Iris** jusqu’à 18 h, **Théo** aujourd’hui 18 h – 0 h »: each name, then when. */
-function Names({
-  shifts,
-  say,
-  handles,
-}: {
-  shifts: readonly CreatorOnDuty[];
-  say: (shift: CreatorOnDuty) => string;
-  handles: boolean;
-}): JSX.Element {
-  return (
-    <>
-      {shifts.map((shift, index) => (
-        <span key={`${shift.handle}-${shift.startsAt}`}>
-          {index === 0 ? null : ', '}
-          <b>{shift.displayName}</b> <span className="nv-num">{say(shift)}</span>
-          {handles ? ` sur @${shift.handle}` : null}
-        </span>
-      ))}
     </>
   );
 }

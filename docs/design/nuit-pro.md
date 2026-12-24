@@ -105,11 +105,13 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 | Écran                                                             | Ce qui est éclairé                                                      |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Dashboard, page d'une créatrice, Aujourd'hui de la créatrice      | la courbe du mois, en néon rouge ; la période comparée en pointillé fin |
+| Aujourd'hui du chatteur | la courbe de sa commission sur la quinzaine, en néon rouge |
+| Dashboard du manager | le trait de maintenant sur la ligne de temps de la nuit |
 | Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
 | Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
 
 - **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
-- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro.
+- **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro. Sans vente, sans objectif et sans période à comparer, la courbe est un trait gris fin et la carte est plus basse.
 - **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
 - **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
 - **Sous la main ou au clavier**, la lampe se pose sur le jour lu, et l'info-bulle dit ses chiffres. La courbe a son résumé en texte pour un lecteur d'écran.
