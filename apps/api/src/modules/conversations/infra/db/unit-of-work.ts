@@ -977,7 +977,10 @@ export interface CustomOrderStorePort {
       readonly at: Date;
     },
   ): Promise<void>;
-  /** His cams paid and still to give, for the copilot panel only (people, never the AI); without it, none. */
+  /**
+   * His cams paid and still to give, for the copilot panel; the agent's turn gets their hours alone (`paidCams`).
+   * Without it, none.
+   */
   readonly paidCamsFor?: (
     tx: DbTransaction,
     who: { readonly creatorId: CreatorId; readonly fanId: FanId },
@@ -998,6 +1001,13 @@ const bindCustomOrders = (
   creatorId: CreatorId,
 ): NonNullable<Transaction['customOrders']> => ({
   open: (fanId) => store.openFor(tx, { creatorId, fanId }),
+  // The kind and the Instagram pseudo stay here: people's, never the AI's.
+  paidCams: async (fanId) =>
+    ((await store.paidCamsFor?.(tx, { creatorId, fanId })) ?? []).map(({ startsAt, endsAt, camKind }) => ({
+      startsAt,
+      endsAt,
+      voiceOnly: camKind === null,
+    })),
   record: (entry) => store.record(tx, { creatorId, ...entry }),
 });
 

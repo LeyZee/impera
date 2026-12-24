@@ -154,6 +154,17 @@ export const OpenCustomOrderSchema = z
   .strict();
 export type OpenCustomOrder = z.infer<typeof OpenCustomOrderSchema>;
 
+/**
+ * A cam he paid in full, as the agent's turn may read it: when, and whether it is a voice call. Never his Instagram
+ * pseudo nor its kind (ADR 0159 § 5).
+ */
+export interface PaidCamTime {
+  /** `null`: paid, its hour not noted yet. */
+  readonly startsAt: Date | null;
+  readonly endsAt: Date | null;
+  readonly voiceOnly: boolean;
+}
+
 /** The grid's price on the card, as stored: the sum, her refusal given in advance, or « hors grille ». */
 export const StoredCustomQuoteSchema = z.discriminatedUnion('kind', [
   z.object({

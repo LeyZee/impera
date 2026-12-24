@@ -64,6 +64,7 @@ import type {
   MessageView,
   Money,
   OpenCustomOrder,
+  PaidCamTime,
   OutboundMedia,
   PlatformAccountId,
   SafetyEvent,
@@ -609,6 +610,8 @@ export type KeptCustomOrderTurn = Exclude<CustomOrderTurn, { readonly kind: 'non
 interface CustomOrderJournal {
   /** His order still before her yes, or null. */
   open(fanId: FanId): Promise<OpenCustomOrder | null>;
+  /** His cams paid and still to give: when, never his Instagram pseudo (ADR 0159 § 5). */
+  paidCams(fanId: FanId): Promise<readonly PaidCamTime[]>;
   /** What the turn decided, kept once per message of his: the same message again changes nothing. */
   record(entry: {
     readonly fanId: FanId;
@@ -993,6 +996,8 @@ export interface ComposeInput {
    * `null`, none open. Absent, no store is wired and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** His cams paid and still to give (Charles 23/12): she tells their hour again when he asks. Absent: none. */
+  readonly paidCams?: readonly PaidCamTime[];
   /** The replies of her objection bank he already received (ADR 0090 § B). */
   readonly usedObjectionReplies?: readonly string[];
   /** What she already answered him about meeting her (`meeting_answered`); absent, nothing given yet. */
