@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { SalesFeedFetch } from './adapter';
+import type { SalesFeedFetch } from './client';
 
 /**
  * A look at the shape of Reveal's conversation export (ADR 0050, avenant du 24/12/2026) before any code reads it: its
