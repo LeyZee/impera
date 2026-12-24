@@ -263,6 +263,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'PUT /v1/creator-space/shoot-items/:id': 'creator space: creator-week tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/answer':
     'creator space: creator-decisions tests (another creator gets 404)',
+  'POST /v1/creator-space/everyday-subjects/:id/answer':
+    'creator space: everyday-media tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/later':
     'creator space: creator-decisions tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/other-ideas':
