@@ -9,7 +9,7 @@ import { versusName } from './quay-money';
 import { frNumber, OTHER_KINDS_NOTE, ringSlices, sharesOf } from './view';
 
 /** « par rapport à novembre à la même date », « par rapport au 22 déc. ». */
-const againstOf = (insights: AgencyInsights): string => {
+export const againstOf = (insights: AgencyInsights): string => {
   const name = versusName(insights);
   return `par rapport ${name.startsWith('le ') ? `au ${name.slice(3)}` : `à ${name}`}`;
 };

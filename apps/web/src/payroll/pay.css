@@ -77,6 +77,15 @@
   border-radius: 50%;
   background: var(--nv-warning);
 }
+@media (max-width: 639px) {
+  /* A short answer is never cut: the title goes to the line instead. */
+  .nv-disclosure > summary:has(> .nv-disclosure__sum > .py-papers) > .nv-disclosure__title {
+    white-space: normal;
+  }
+  .nv-disclosure__sum:has(> .py-papers) {
+    flex: 1 0 auto;
+  }
+}
 /* The statements, and one member's money beside them once there is room. */
 .py-cols {
   display: grid;

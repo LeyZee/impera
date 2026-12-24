@@ -312,8 +312,8 @@
   flex: 1;
   max-width: 14px;
   height: 100%;
-  background: linear-gradient(var(--_day, var(--nv-fill-track)) 0 0) bottom / 100% calc(var(--_h) * 100%)
-    no-repeat;
+  background: linear-gradient(var(--_day, color-mix(in srgb, var(--nv-ink) 28%, transparent)) 0 0) bottom /
+    100% calc(var(--_h) * 100%) no-repeat;
   border-radius: 3px;
   transform-origin: bottom;
 }
@@ -463,6 +463,13 @@
 }
 .cnl-tiles__body > .nv-h3 {
   margin-bottom: var(--nv-space-4);
+}
+
+/* Five or six on two rows of three: four then two left a hole. */
+@media (min-width: 1201px) {
+  .cnl-tiles:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* ── Pour creuser: folded lines in two columns, the one opened takes the whole width. */
