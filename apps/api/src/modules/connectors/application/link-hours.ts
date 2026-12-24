@@ -1,4 +1,4 @@
-import type { LinkServiceFailure } from '@impera/contracts';
+import type { LinkRef, LinkServiceFailure } from '@impera/contracts';
 
 import { LinkServiceError, type LinkServiceKeyStore } from '../domain/link-service';
 import {
@@ -9,6 +9,7 @@ import {
   type LinkHourStore,
   type LinkStatsConnector,
 } from '../domain/link-stats';
+import { keptTrails, type LinkTrail } from '../domain/link-trail';
 
 export interface LinkHoursRun {
   /** Her links read by this run. */
@@ -68,6 +69,27 @@ export async function readLinkHours(
   return { links: read, hours, deferred: links.length - read, calls, failure, retryAfterSeconds };
 }
 
+/**
+ * Where each link of hers ends up, kept as just read (ADR 0206 § 7). A link the service no longer lists keeps what was
+ * known: its hours say it is gone.
+ */
+async function keepTrails(
+  store: LinkHourStore,
+  creatorId: string,
+  trails: ReadonlyMap<LinkRef, LinkTrail>,
+): Promise<void> {
+  const links = await store.attachedLinks(creatorId);
+  const kept = keptTrails(
+    links.map((link) => link.ref),
+    trails,
+    await store.trackingAddresses(creatorId),
+  );
+  for (const link of links) {
+    const trail = kept.get(link.ref);
+    if (trail !== undefined) await store.recordTrail(creatorId, link.id, trail);
+  }
+}
+
 /** The calls one pass may make: under the service's limit of a minute, and far under its limit of a day. */
 const CALLS_PER_PASS = 90;
 
@@ -97,7 +119,8 @@ interface PassLogger {
  */
 export function createReadLinkHoursJob(deps: {
   readonly keys: Pick<LinkServiceKeyStore, 'find'> | null;
-  readonly readerOf: ((key: string) => Pick<LinkStatsConnector, 'readHours' | 'readRobotHours'>) | null;
+  readonly readerOf:
+    ((key: string) => Pick<LinkStatsConnector, 'readHours' | 'readRobotHours' | 'listTrails'>) | null;
   readonly store: LinkHourStore;
   readonly now: () => Date;
 }): (logger: PassLogger) => Promise<LinkHoursPass> {
@@ -112,8 +135,22 @@ export function createReadLinkHoursJob(deps: {
     const first = creators.length === 0 ? 0 : Math.floor(now.getTime() / 3_600_000) % creators.length;
     const turn = [...creators.slice(first), ...creators.slice(0, first)];
     let outcome: LinkHoursPass['outcome'] = 'done';
+    // The hours cannot wait, the service forgets them: with the trails unreadable alone, they are read all the same.
+    let trails: ReadonlyMap<LinkRef, LinkTrail> = new Map();
+    if (turn.length > 0) {
+      pass.calls += 1;
+      try {
+        trails = new Map((await stats.listTrails()).map((trail) => [trail.ref, trail]));
+      } catch (error) {
+        if (!(error instanceof LinkServiceError)) throw error;
+        logger.warn({ failure: error.kind }, 'link hours: where the links lead was not read this time');
+        // A refusal, a limit or an outage would stop the hours too: nothing more is asked.
+        if (error.kind !== 'unexpected') return { outcome: 'stopped', ...pass };
+      }
+    }
     for (const creatorId of turn) {
       try {
+        if (trails.size > 0) await keepTrails(deps.store, creatorId, trails);
         const run = await readLinkHours(
           { stats, store: deps.store },
           { creatorId, now, callsLeft: CALLS_PER_PASS - pass.calls },

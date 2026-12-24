@@ -132,6 +132,10 @@ export {
   type ChatterStatsDay,
   type DailyStatsDay,
 } from './infra/db/daily-stats-store';
+/** Her tracking links, read and placed by the owner alone in the caller's `withTenantMember` (ADR 0177 § 6, 0206). */
+export { trackingLinkReads } from './infra/db/tracking-link-reads';
+/** What a platform gives for the fans she brings (ADR 0206 § 5). */
+export { visibilityBonus, visibilityDays } from './domain/visibility';
 /** @public Which totals a read gives (CRM-04). */
 export type { SalesRefundsQuery, SalesTotalsQuery } from './infra/db/totals-reads';
 export { FakeConnector } from './infra/fake/FakeConnector';
