@@ -71,6 +71,8 @@ import '@/scheduling/scheduling.css';
 import { longDay } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Dialog } from '@/shell/Dialog';
+import { Fold } from '@/shell/Fold';
+import { Answer } from '@/shell/answer/Answer';
 import '@/screens/team/team.css';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -115,7 +117,6 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
       // The section above, the open tab as the title, as on Factures (recette visuelle 16/11, CHA-02).
       eyebrow="Commissions"
       title="Relevés"
-      lead="Ce que tu as gagné sur la quinzaine, et comment ta commission se construit."
       tabs={<CommissionsNav />}
     />
   );
@@ -212,85 +213,91 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
       {head()}
       {/* What he earned since his last visit greets him here too (ADR 0104 § 12). */}
       <RewardRevealGate user={user} />
-      <div className="py-me" data-single={plain ? 'true' : undefined}>
-        <div className="py-me__col">
-          {heroData === undefined ? (
-            heroRead.isError ? (
-              <Panel className="nv-enter">
-                <Unreachable
-                  what="ta quinzaine"
-                  onRetry={() => {
-                    void heroRead.refetch();
-                  }}
-                />
-              </Panel>
-            ) : (
-              <>
-                <Panel>
-                  <Loading rows={1} />
-                </Panel>
-                <Panel>
-                  <Loading rows={2} />
-                </Panel>
-              </>
-            )
-          ) : statement === undefined ? (
-            heroData.blocked ? (
-              // Their own report blocks the period before any statement: why, never an empty period.
-              <MyBlockNotice block={heroData.blocked} hasStatement={false} />
-            ) : (
+      {heroData === undefined ? (
+        heroRead.isError ? (
+          <Panel className="nv-enter">
+            <Unreachable
+              what="ta quinzaine"
+              onRetry={() => {
+                void heroRead.refetch();
+              }}
+            />
+          </Panel>
+        ) : (
+          <Panel>
+            <Loading rows={1} />
+          </Panel>
+        )
+      ) : (
+        <>
+          {/* Their own report can block the period before any statement: why, never an empty period. */}
+          {heroData.blocked === null ? null : (
+            <MyBlockNotice block={heroData.blocked} hasStatement={statement !== undefined} />
+          )}
+          {statement === undefined ? (
+            heroData.blocked === null ? (
               <Panel className="nv-enter">
                 <Empty
                   whisper="Pas encore de relevé sur cette quinzaine."
                   text="Il arrive avec ton premier rapport validé."
                 />
               </Panel>
-            )
+            ) : null
           ) : (
-            <>
-              {heroData.blocked ? <MyBlockNotice block={heroData.blocked} /> : null}
-              <Hero
-                statement={statement}
-                period={heroData}
-                now={now}
-                pending={
-                  heroReports.data?.reports.filter(
-                    (report) =>
-                      report.memberId === statement.memberId &&
-                      report.period === hero &&
-                      report.status === 'submitted' &&
-                      // Recette L08-E03 : un compte payé sur les ventes lues ne comptera jamais ce rapport.
-                      !withoutPayEffect(report),
-                  ).length ?? 0
-                }
-              />
-              <Panel className="nv-enter" eyebrow="Le parcours de ton argent">
-                <div className="rp-sec">
-                  <MoneyPath
-                    statement={statement}
-                    names={heroNames}
-                    you
-                    payLabel={payLabelOf(myStatementWords(statement, heroData.ended, now, delay))}
-                  />
-                </div>
-              </Panel>
-              <MySalesPanel
-                period={hero}
-                names={heroNames}
-                expected={statement.lines.some((line) => line.base === 'platform_net')}
-                now={now}
-                eyebrow={hero === current ? 'Mes ventes lues' : `Mes ventes lues · ${periodLine(hero)}`}
-              />
-              <MySaleClaimsPanel />
-              {plain ? (
-                <p className="py-quiet py-me__none">
-                  {chatter ? 'Pas de palier ni d’objectif d’équipe sur cette quinzaine. ' : ''}Tes relevés
-                  passés viendront ici.
-                </p>
-              ) : null}
-            </>
+            <Hero
+              statement={statement}
+              period={heroData}
+              now={now}
+              pending={
+                heroReports.data?.reports.filter(
+                  (report) =>
+                    report.memberId === statement.memberId &&
+                    report.period === hero &&
+                    report.status === 'submitted' &&
+                    // Recette L08-E03 : un compte payé sur les ventes lues ne comptera jamais ce rapport.
+                    !withoutPayEffect(report),
+                ).length ?? 0
+              }
+            />
           )}
+        </>
+      )}
+      {/* How the amount is made on one side, what it is made of on the other. */}
+      <div className="py-me">
+        <div className="py-me__col">
+          {statement === undefined || heroData === undefined ? null : (
+            <Panel className="nv-enter" eyebrow="Le parcours de ton argent">
+              <div className="rp-sec">
+                <MoneyPath
+                  statement={statement}
+                  names={heroNames}
+                  you
+                  payLabel={payLabelOf(myStatementWords(statement, heroData.ended, now, delay))}
+                />
+              </div>
+            </Panel>
+          )}
+          {chatter && !plain && nowData !== undefined && !plainPerformance(nowData) ? (
+            <Panel
+              className="nv-enter"
+              eyebrow="Ma performance"
+              title={hero === current ? undefined : `Quinzaine ${periodLine(current)}`}
+            >
+              <Performance period={nowData} account={nowNames.account} userId={user.id} />
+            </Panel>
+          ) : null}
+        </div>
+        <div className="py-me__col">
           <MyDaysCard />
+          {statement === undefined ? null : (
+            <MySalesPanel
+              period={hero}
+              names={heroNames}
+              expected={statement.lines.some((line) => line.base === 'platform_net')}
+              now={now}
+              eyebrow={hero === current ? 'Mes ventes lues' : `Mes ventes lues · ${periodLine(hero)}`}
+            />
+          )}
           {/* The period under way has its sales too, each with « Ce n'est pas ma vente » while it is open (L03-19). */}
           {hero === current ? null : (
             <MySalesPanel
@@ -301,99 +308,81 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
               eyebrow={`Mes ventes lues · ${periodLine(current)}, en cours`}
             />
           )}
-          {plain ? <MyFiguresAside /> : null}
-          {plain ? <MyRankCard user={user} /> : null}
         </div>
-        {plain ? null : (
-          <div className="py-me__col">
-            {chatter ? (
-              <Panel
-                className="nv-enter"
-                eyebrow={
-                  // One quiet sentence takes no strong title: the period goes with the eyebrow (Design, CHT-14).
-                  hero === current || nowData === undefined || !plainPerformance(nowData) ? (
-                    'Ma performance'
-                  ) : (
-                    <>
-                      Ma performance <span className="rp-mine__period">quinzaine {periodLine(current)}</span>
-                    </>
-                  )
-                }
-                title={
-                  hero === current || (nowData !== undefined && plainPerformance(nowData))
-                    ? undefined
-                    : `Quinzaine ${periodLine(current)}`
-                }
-              >
-                {nowData === undefined ? (
-                  nowRead.isError ? (
-                    <Unreachable
-                      what="la quinzaine en cours"
-                      onRetry={() => {
-                        void nowRead.refetch();
+      </div>
+      {plain ? (
+        <p className="py-quiet py-me__none">
+          {chatter ? 'Pas de palier ni d’objectif d’équipe sur cette quinzaine. ' : ''}Tes relevés passés
+          viendront ici.
+        </p>
+      ) : null}
+      {/* What he comes for now and then, a line each. */}
+      <div className="nv-plate py-folds">
+        {past.length === 0 && !periods.hasNextPage && !periods.isError ? null : (
+          <Fold
+            title="Mes relevés"
+            sum={past.length === 1 ? '1 quinzaine' : `${String(past.length)} quinzaines`}
+            open={periods.isError && !lost}
+          >
+            <div className="py-folds__in">
+              <ul className="py-periods">
+                {past.map((summary, index) => (
+                  <li
+                    key={summary.window.period}
+                    className="nv-enter"
+                    style={{ '--nv-i': Math.min(index, 8) }}
+                  >
+                    <MyPeriodRow
+                      summary={summary}
+                      running={
+                        summary.window.period === current && nowRead.data?.period === current
+                          ? nowRead.data.statements[0]
+                          : undefined
+                      }
+                      onOpen={() => {
+                        setOpened(summary.window.period);
                       }}
                     />
-                  ) : (
-                    <Loading rows={1} />
-                  )
-                ) : (
-                  <Performance period={nowData} account={nowNames.account} userId={user.id} />
-                )}
-              </Panel>
-            ) : null}
-            <Panel className="nv-enter" eyebrow="Mes relevés">
-              <div className="rp-sec">
-                {past.length === 0 ? (
-                  <p className="py-quiet">
-                    Tes quinzaines précédentes viendront ici, chacune avec son relevé.
-                  </p>
-                ) : (
-                  <ul className="py-periods">
-                    {past.map((summary, index) => (
-                      <li
-                        key={summary.window.period}
-                        className="nv-enter"
-                        style={{ '--nv-i': Math.min(index, 8) }}
-                      >
-                        <MyPeriodRow
-                          summary={summary}
-                          running={
-                            summary.window.period === current && nowRead.data?.period === current
-                              ? nowRead.data.statements[0]
-                              : undefined
-                          }
-                          onOpen={() => {
-                            setOpened(summary.window.period);
-                          }}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {periods.hasNextPage ? (
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--plain nv-btn--sm"
-                    disabled={periods.isFetchingNextPage}
-                    aria-busy={periods.isFetchingNextPage}
-                    onClick={() => {
-                      void periods.fetchNextPage();
-                    }}
-                  >
-                    {periods.isFetchingNextPage ? 'Lecture…' : 'Quinzaines plus anciennes'}
-                  </button>
-                ) : null}
-                {periods.isError && !lost ? (
-                  <Failure inline onRetry={() => void periods.fetchNextPage()}>
-                    Les quinzaines plus anciennes n’ont pas pu être lues : réessaie dans un instant.
-                  </Failure>
-                ) : null}
-              </div>
-            </Panel>
-            <MyFiguresAside />
-            <MyRankCard user={user} />
-          </div>
+                  </li>
+                ))}
+              </ul>
+              {periods.hasNextPage ? (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  disabled={periods.isFetchingNextPage}
+                  aria-busy={periods.isFetchingNextPage}
+                  onClick={() => {
+                    void periods.fetchNextPage();
+                  }}
+                >
+                  {periods.isFetchingNextPage ? 'Lecture…' : 'Quinzaines plus anciennes'}
+                </button>
+              ) : null}
+              {periods.isError && !lost ? (
+                <Failure inline onRetry={() => void periods.fetchNextPage()}>
+                  Les quinzaines plus anciennes n’ont pas pu être lues : réessaie dans un instant.
+                </Failure>
+              ) : null}
+            </div>
+          </Fold>
         )}
+        {chatter && !plain && hero !== current && nowData === undefined && nowRead.isError ? (
+          <Unreachable
+            what="la quinzaine en cours"
+            onRetry={() => {
+              void nowRead.refetch();
+            }}
+          />
+        ) : null}
+        {chatter && !plain && nowData !== undefined && plainPerformance(nowData) ? (
+          <Fold title="Ma performance" sum="pas de palier">
+            <Performance period={nowData} account={nowNames.account} userId={user.id} />
+          </Fold>
+        ) : null}
+        <MySaleClaimsPanel />
+        <MyFiguresAside />
+        <MyRankCard user={user} />
       </div>
       {opened === null ? null : (
         <MyStatementDialog
@@ -409,7 +398,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
 }
 
 /**
- * What the member touches for the period: the one lit surface of the screen. Under the amount, their reports of the
+ * What the member touches for the period, the screen's answer. Under the amount, their reports of the
  * period sent and not validated yet, which it does not count (recette 16/11, CHT-30).
  */
 function Hero({
@@ -426,38 +415,38 @@ function Hero({
   const delay = usePayrollSettings().data?.payoutDelayBusinessDays ?? null;
   const words = myStatementWords(statement, period.ended, now, delay);
   const cfa = useCfaFrancs(statement.memberId);
+  const chip = memberPhaseChip(periodHeadOf(period));
+  const payoutEmpty = usePayoutEmpty(statement);
+  const hold =
+    words.hold !== null ? <MyHoldNotice hold={words.hold} /> : payoutEmpty ? <EmptyPayoutNotice /> : null;
   return (
-    <section
-      className="nv-plate nv-panel py-mehero nv-enter"
-      aria-label={words.label}
-      data-stale={period.blocked === null ? undefined : 'true'}
+    <Answer
+      key={statement.revision}
+      name={words.label}
+      stale={period.blocked !== null}
+      label={words.label}
+      value={amountText(words.amountMinor, 'EUR')}
+      beside={hold}
     >
-      <div className="py-mehero__top">
-        <span className="py-mehero__period nv-num">{periodTitle(period.period, false)}</span>
-        <Chip chip={memberPhaseChip(periodHeadOf(period))} />
-        <span className="py-quiet nv-num">{words.since}</span>
-      </div>
-      <p className="py-hero__label">{words.label}</p>
-      <p className="py-hero__value nv-num nv-swap" key={statement.revision}>
-        {amountText(words.amountMinor, 'EUR')}
-      </p>
+      <span className="py-mehero__line">
+        <b className="py-mehero__period nv-num">{periodTitle(period.period, false)}</b> · {chip.label},{' '}
+        <span className="nv-num">{words.since}</span>
+      </span>
       {words.amountMinor === 0 || !cfa ? null : (
-        <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
+        <span className="py-mehero__line nv-num">{fcfaText(words.amountMinor)}</span>
       )}
       {words.notes.map((note) => (
-        <p key={note} className="py-hero__note nv-num">
+        <span key={note} className="py-mehero__line nv-num">
           {note}
-        </p>
+        </span>
       ))}
       {pending === 0 ? null : (
-        <p className="py-hero__note nv-num">
+        <span className="py-mehero__line nv-num">
           + {pending} {pending === 1 ? 'rapport' : 'rapports'} en attente de validation, pas encore compté
           {pending === 1 ? '' : 's'}
-        </p>
+        </span>
       )}
-      {words.hold === null ? null : <MyHoldNotice hold={words.hold} />}
-      <EmptyPayoutNotice statement={statement} />
-    </section>
+    </Answer>
   );
 }
 
@@ -476,11 +465,11 @@ function hasPerformance(period: PayrollPeriod, chatter: boolean): boolean {
  */
 function MyHoldNotice({ hold }: { hold: MyPayoutHold }): JSX.Element {
   return (
-    <div className="rp-notice py-hold nv-enter" data-tone="warn" role="status">
-      <p className="rp-notice__title">{hold.title}</p>
-      <p className="rp-notice__text">{hold.text}</p>
+    <div className="py-say py-hold nv-enter" role="status">
+      <p className="py-say__title">{hold.title}</p>
+      <p className="py-say__text">{hold.text}</p>
       {hold.yours ? (
-        <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-hold__go">
+        <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
           Ouvrir mon dossier
         </Link>
       ) : null}
@@ -488,19 +477,23 @@ function MyHoldNotice({ hold }: { hold: MyPayoutHold }): JSX.Element {
   );
 }
 
+/** Whether an amount still to pay has nowhere to go: false while it is unread, once paid, or with nothing to pay. */
+function usePayoutEmpty(statement: CommissionStatement | undefined): boolean {
+  const due = statement?.payment === null && statement.payableMinor > 0;
+  const payout = useOwnPayout(statement?.memberId ?? '', due);
+  return due && payout.data?.method === null;
+}
+
 /**
  * « Où te verser » empty under an amount still to pay (recette CH-03), in amber, with the way to his file: without it
- * nothing leaves, whatever the agency validates. Nothing while it is unread, once paid, or with nothing to pay.
+ * nothing leaves, whatever the agency validates.
  */
-function EmptyPayoutNotice({ statement }: { statement: CommissionStatement }): JSX.Element | null {
-  const due = statement.payment === null && statement.payableMinor > 0;
-  const payout = useOwnPayout(statement.memberId, due);
-  if (!due || payout.data?.method !== null) return null;
+function EmptyPayoutNotice(): JSX.Element {
   return (
-    <div className="nv-note nv-note--warn py-payout-note nv-enter" role="status">
-      <p className="nv-note__title">Tu n’as pas encore dit où te verser</p>
-      <p className="py-payout-note__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
-      <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-payout-note__go">
+    <div className="py-say py-payout-note nv-enter" role="status">
+      <p className="py-say__title">Tu n’as pas encore dit où te verser</p>
+      <p className="py-say__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
+      <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
         Ouvrir mon dossier
       </Link>
     </div>
@@ -717,9 +710,9 @@ function MyBlockNotice({
 }): JSX.Element {
   const { title, text } = myBlockedText(block, hasStatement);
   return (
-    <div className="rp-notice nv-enter" data-tone="warn" role="status">
-      <p className="rp-notice__title">{title}</p>
-      <p className="rp-notice__text">{text}</p>
+    <div className="py-say nv-enter" role="status">
+      <p className="py-say__title">{title}</p>
+      <p className="py-say__text">{text}</p>
     </div>
   );
 }
@@ -795,6 +788,7 @@ function MyStatementDialog({
   const data = read.data?.period === period ? read.data : undefined;
   const statement = data?.statements[0];
   const cfa = useCfaFrancs(statement?.memberId);
+  const payoutEmpty = usePayoutEmpty(statement);
   const delay = usePayrollSettings().data?.payoutDelayBusinessDays ?? null;
   const words =
     data === undefined || statement === undefined
@@ -848,7 +842,7 @@ function MyStatementDialog({
               ))}
             </div>
             {words.hold === null ? null : <MyHoldNotice hold={words.hold} />}
-            <EmptyPayoutNotice statement={statement} />
+            {payoutEmpty ? <EmptyPayoutNotice /> : null}
             <MoneyPath statement={statement} names={names} you payLabel={payLabelOf(words)} />
           </>
         )}

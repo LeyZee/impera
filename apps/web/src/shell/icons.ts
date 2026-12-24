@@ -10,7 +10,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  CircleDot,
+  CircleFadingPlus,
   Clock,
   Copy,
   Crown,
@@ -57,6 +57,7 @@ import {
   Upload,
   Users,
   Video,
+  Voicemail,
   X,
   Zap,
   type LucideIcon,
@@ -120,9 +121,10 @@ export const ICONS = {
   photo: Image,
   video: Video,
   voice: Mic,
+  voicemail: Voicemail, // a vocal left « après le bip »
   document: FileText,
   session: Images, // a photo session, kept together
-  story: CircleDot, // gone in a day
+  story: CircleFadingPlus, // gone in a day, the mark every network gives it
   gift: Gift, // offered, never sold
   forSale: Tag, // sold outside a script
   calendar: Calendar,
