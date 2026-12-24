@@ -9,12 +9,21 @@ describe('attachedToHer: never jealous, even for fun, with a fan attached to her
   it('reads it in his words, now or before', () => {
     expect(attachedToHer([], 'je t’aime tu sais', undefined)).toBe(true);
     expect(attachedToHer([him('je suis amoureux de toi'), her('oh')], 'ça va ?', undefined)).toBe(true);
-    expect(attachedToHer([], 'I love you', undefined)).toBe(true);
+    for (const text of [
+      'I love you',
+      't’es la femme de ma vie',
+      'tu es tout pour moi',
+      'je suis accro à toi',
+      'je suis dingue de toi',
+      'je suis fou de toi',
+    ])
+      expect(attachedToHer([], text, undefined)).toBe(true);
   });
 
   it('reads it on his card', () => {
-    expect(attachedToHer([], 'salut', 'Attachement : possessif')).toBe(true);
-    expect(attachedToHer([], 'salut', 'Attachement : détaché')).toBe(false);
+    for (const value of ['possessif', 'très attaché', 'attachement fort', 'se dit accro'])
+      expect(attachedToHer([], 'salut', `attachment : ${value}`)).toBe(true);
+    expect(attachedToHer([], 'salut', 'attachment : détaché')).toBe(false);
   });
 
   it('leaves the others alone', () => {

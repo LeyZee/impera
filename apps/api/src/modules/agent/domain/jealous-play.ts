@@ -9,9 +9,9 @@ import type { HistoryTurn } from './turn-history';
 
 /** He is attached to her, in his words or on his card: played or not, jealousy would be taken for real. */
 const ATTACHED =
-  /\b(je t'? ?aime(?! (bien|pas)\b)|j'? ?t'? ?aime(?! (bien|pas)\b)|jtm|amoureu(x|se)|fou de toi|tu es la femme de ma vie|i love (you|u)|in love|ti amo|innamorato|te (quiero|amo)|enamorado)\b/;
+  /\b(je t'? ?aime(?! (bien|pas)\b)|j'? ?t'? ?aime(?! (bien|pas)\b)|jtm|amoureu(x|se)|(fou|dingue|accro) (de|a) toi|(tu es|t'es) (la femme de ma vie|tout pour moi)|i love (you|u)|in love|ti amo|innamorato|te (quiero|amo)|enamorado)\b/;
 const ATTACHED_ON_CARD =
-  /\b(amour\w*|amoureu\w*|jalou\w*|possessi\w*|obsed\w*|dependan\w*|fusionnel\w*|je t'? ?aime)\b/;
+  /\b(amour\w*|amoureu\w*|jalou\w*|possessi\w*|obsed\w*|accro\w*|attache\w*|dependan\w*|fusionnel\w*|je t'? ?aime)\b/;
 
 export function attachedToHer(
   history: readonly HistoryTurn[],
