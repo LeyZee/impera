@@ -103,7 +103,12 @@ describe('a shift, played on the screens', () => {
       await page.getByRole('button', { name: /^Faire mon rapport/u }).click();
       await page.getByLabel('Ce que tu as généré').fill('120');
       await page.getByRole('button', { name: 'Envoyer mon rapport' }).click();
-      await shows(page.getByText('Rapport envoyé'));
+      const sent = page.getByText('Rapport envoyé').first();
+      await sent.waitFor({ state: 'attached' });
+      // Played just after midnight, the shift is of the day before: once nothing is due, its fold closes on it.
+      const earlier = page.locator('details:not([open]) > summary', { hasText: 'Plus tôt cette semaine' });
+      if ((await earlier.count()) > 0) await earlier.click();
+      await shows(sent);
     });
     await as('manager', '/equipe/rapports', async (page) => {
       await shows(page.getByText('120,00 €'));
