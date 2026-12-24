@@ -12,6 +12,8 @@ import {
   type CreatorId,
   type FanGotoItem,
   type FanListFilter,
+  type FanListItem,
+  type FanListPage,
   type FanWaitingItem,
   type FanWaitingPage,
 } from '@impera/contracts';
@@ -73,9 +75,16 @@ export function createListRoutes(
         let readable = user.role === 'owner';
         for (const creatorId of followed) {
           const seen = new Set<string>();
-          let counts: { unanswered: number; noAi: number } | null = null;
-          for (const filter of ['unanswered', 'no_ai'] satisfies FanListFilter[]) {
-            const found = await reader.read(
+          let counts: FanWaitingPage['counts'] | null = null;
+          const take = (items: readonly FanListItem[]): void => {
+            for (const item of items) {
+              if (seen.has(item.fanId)) continue;
+              seen.add(item.fanId);
+              page.items.push({ ...item, creatorId });
+            }
+          };
+          const read = (filter: FanListFilter, touchedOnly = false): Promise<FanListPage | null> =>
+            reader.read(
               creatorId,
               userId,
               FanListQuerySchema.parse({
@@ -85,17 +94,23 @@ export function createListRoutes(
                 limit: FAN_WAITING_PER_CREATOR_MAX,
               }),
               at,
+              touchedOnly,
             );
+          for (const filter of ['unanswered', 'no_ai'] satisfies FanListFilter[]) {
+            const found = await read(filter);
             // His scope is his own (a manager on leave): nothing of hers is his to read.
             if (found === null) break;
             readable = true;
-            counts = { unanswered: found.counts.unanswered, noAi: found.counts.noAi };
-            for (const item of found.items) {
-              if (seen.has(item.fanId)) continue;
-              seen.add(item.fanId);
-              page.items.push({ ...item, creatorId });
-            }
+            counts = {
+              unanswered: found.counts.unanswered,
+              noAi: found.counts.noAi,
+              touched: found.counts.touched,
+            };
+            take(found.items);
           }
+          // Past the bound, those who touched a phrase hide behind older waits: read on their own, their filter is whole.
+          const listed = page.items.filter((item) => item.creatorId === creatorId && item.touched).length;
+          if (counts !== null && counts.touched > listed) take((await read('unanswered', true))?.items ?? []);
           if (counts !== null) page.perCreator.push({ creatorId, ...counts });
         }
         if (!readable) throw new CreatorForbidden();
@@ -106,6 +121,7 @@ export function createListRoutes(
           counts: {
             unanswered: page.perCreator.reduce((sum, one) => sum + one.unanswered, 0),
             noAi: page.perCreator.reduce((sum, one) => sum + one.noAi, 0),
+            touched: page.perCreator.reduce((sum, one) => sum + one.touched, 0),
           },
         };
       },

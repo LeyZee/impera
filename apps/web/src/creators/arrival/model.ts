@@ -145,17 +145,6 @@ export interface Step {
     | null;
 }
 
-/** Whether somebody answered those who tapped an opener and wrote nothing since; the AI counts, an automation does not. */
-export function answeredWords(rate: ArrivalRate | null): string | null {
-  if (rate === null || rate.touched === 0) return null;
-  const { touched, touchedAnswered } = rate;
-  if (touched === 1)
-    return touchedAnswered === 1
-      ? 'On a répondu au seul qui n’a rien écrit d’autre'
-      : 'Le seul qui n’a rien écrit d’autre attend encore';
-  return `On a répondu à ${String(touchedAnswered)} des ${String(touched)} qui n’ont rien écrit d’autre`;
-}
-
 /** What he receives, in order; a second or third message nobody wrote is not a step. */
 export function stepsOf(arrival: FanArrival): readonly Step[] {
   return arrival.slots.flatMap((view): Step[] => {
@@ -166,12 +155,7 @@ export function stepsOf(arrival: FanArrival): readonly Step[] {
     const shown = has ? received : toPaste;
     const words = shown === null ? null : mediaWords(shown);
     const count = slot === 'profile' ? 0 : (arrival.rate?.wroteAfter[slot] ?? 0);
-    const openers =
-      slot === 'openers'
-        ? [`Il en touche une\u00a0: la suite ne part pas, ${ANSWER_HIM}`, answeredWords(arrival.rate)]
-            .filter((one) => one !== null)
-            .join('. ')
-        : null;
+    const openers = slot === 'openers' ? `Il en touche une\u00a0: la suite ne part pas, ${ANSWER_HIM}` : null;
     return [
       {
         slot,

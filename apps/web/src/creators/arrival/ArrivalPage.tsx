@@ -1,4 +1,5 @@
 import type { ArrivalSlot, ArrivalTrial, CreatorId, FanArrival } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { TextDialog } from './TextDialog';
@@ -17,6 +18,7 @@ import {
 import './arrival.css';
 
 import { Card } from '@/screens/dashboard/agency/Overview';
+import { touchedOf, useWaiting } from '@/screens/fans/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Answer, Shares } from '@/shell/answer/Answer';
@@ -34,6 +36,9 @@ const fansWords = (count: number): string => `${String(count)}\u00a0fan${count >
  */
 export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Element {
   const read = useArrival(creatorId);
+  // Counted where Messages lists them: one number, never two.
+  const waiting = useWaiting();
+  const touched = touchedOf(waiting.data, creatorId);
   const [slot, setSlot] = useState<ArrivalSlot | null>(null);
   const arrival = read.data;
   if (arrival === undefined)
@@ -50,6 +55,31 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
   return (
     <section className="ps-page arr" aria-label="L’arrivée d’un fan">
       <Rate arrival={arrival} />
+      {touched === null ? (
+        waiting.isError ? (
+          <Failure
+            inline
+            title="Les fans qui attendent n’ont pas pu être lus"
+            onRetry={() => void waiting.refetch()}
+          />
+        ) : null
+      ) : touched === 0 ? null : (
+        <section className="nv-plate arr-first">
+          <div role="status">
+            <h2 className="nv-h3">
+              {touched === 1 ? 'Un fan attend une réponse' : `${String(touched)} fans attendent une réponse`}
+            </h2>
+            <p>
+              {touched === 1
+                ? 'Il a touché une phrase toute faite, la bienvenue s’arrête là'
+                : 'Ils ont touché une phrase toute faite, la bienvenue s’arrête là'}
+            </p>
+          </div>
+          <Link to="/suivi" search={{ chez: creatorId, filtre: 'phrase' }} className="nv-btn nv-btn--neon">
+            {touched === 1 ? 'Lui répondre' : 'Leur répondre'}
+          </Link>
+        </section>
+      )}
       {thing === null ? null : (
         <section className="nv-plate arr-first">
           <div>
@@ -58,7 +88,8 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
           </div>
           <button
             type="button"
-            className="nv-btn nv-btn--neon"
+            // One neon a screen: the fans who wait come first.
+            className={`nv-btn ${touched !== null && touched > 0 ? 'nv-btn--soft' : 'nv-btn--neon'}`}
             onClick={() => {
               setSlot(thing.slot);
             }}

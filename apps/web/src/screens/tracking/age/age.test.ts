@@ -17,6 +17,7 @@ const message = (n: number, direction: 'inbound' | 'outbound', at: string): Mess
   isPaid: false,
   draftId: null,
   platformCreatedAt: at,
+  touched: false,
 });
 
 describe('alertingOf (scene 6)', () => {
