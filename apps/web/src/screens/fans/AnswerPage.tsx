@@ -256,9 +256,8 @@ export function AnswerPage({
               <Answer
                 role="status"
                 label={
-                  waitingCount === 0
-                    ? 'Personne n’attend'
-                    : `${touched ? 'Ont touché une phrase et attendent' : 'Attendent une réponse'}${onlyName === null ? '' : ` chez ${onlyName}`}`
+                  // Nobody among those who touched a phrase is not nobody: the others may still wait.
+                  `${touched ? 'Ont touché une phrase et attendent' : waitingCount === 0 ? 'Personne n’attend' : 'Attendent une réponse'}${onlyName === null ? '' : ` chez ${onlyName}`}`
                 }
                 value={countLine(waitingCount)}
                 beside={

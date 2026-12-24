@@ -882,7 +882,7 @@ function Row({
     <li className="nv-enter">
       <button
         type="button"
-        className="nv-convo tr-row tr-row--open"
+        className={touched ? 'nv-convo tr-row tr-row--open tr-row--waits' : 'nv-convo tr-row tr-row--open'}
         aria-current={isOpen ? 'true' : undefined}
         onClick={onOpen}
       >
@@ -910,12 +910,14 @@ function Row({
               </span>
             ) : null}
           </span>
-          <span className="nv-convo__preview">
-            {touched ? 'Phrase touchée' : line.band === null ? line.text : `${line.text} · ${line.band}`}
-          </span>
+          {touched ? null : (
+            <span className="nv-convo__preview">
+              {line.band === null ? line.text : `${line.text} · ${line.band}`}
+            </span>
+          )}
         </span>
         {touched && conversation.lastInboundAt !== null ? (
-          <b className="nv-convo__side nv-num tr-line__when tr-line__when--bad">
+          <b className="nv-num tr-line__when tr-line__when--bad">
             {waitedSince(conversation.lastInboundAt, now)}
           </b>
         ) : null}

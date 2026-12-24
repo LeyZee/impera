@@ -40,17 +40,18 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
-@media (max-width: 899px) {
-  .ans-bar .nv-seg {
-    width: 100%;
-  }
-  /* Whose they are, creator by creator, on a line of its own rather than broken beside the title. */
-  .ans-group > .ans-group__title:has(.ans-group__count--long) {
-    flex-wrap: wrap;
-  }
-  .ans-group__count--long {
-    flex: 0 0 100%;
-  }
+.ans-bar .nv-seg {
+  width: 100%;
+}
+.ans-bar .nv-seg__opt {
+  padding-inline: var(--nv-space-1);
+}
+/* Whose they are, creator by creator, on a line of its own rather than broken beside the title. */
+.ans-group > .ans-group__title:has(.ans-group__count--long) {
+  flex-wrap: wrap;
+}
+.ans-group__count--long {
+  flex: 0 0 100%;
 }
 .ans-rows {
   margin: 0;

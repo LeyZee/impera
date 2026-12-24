@@ -139,6 +139,15 @@ export function sharedLabel(labels: readonly string[]): string | null {
   return labels.every((label) => label === first) ? first : null;
 }
 
+/** Those who touched a phrase, who waits longest first, as « À répondre » lists them; the others stay as they came. */
+const inOrder = <T extends { readonly conversation: ConversationSummary }>(
+  hand: Hand,
+  lines: readonly T[],
+): readonly T[] =>
+  hand === 'touched'
+    ? lines.toSorted((a, b) => lastMessageAt(a.conversation) - lastMessageAt(b.conversation))
+    : lines;
+
 /**
  * The lines split by who acts, each group in the order it came; an empty group is left out. A fan in the care mode
  * with nothing to do goes under « Mode soin », never « Rien à faire » (Design 21/11), for whoever may read his care
@@ -153,7 +162,10 @@ export function groupByHand<T extends { readonly conversation: ConversationSumma
     withCare(situationOf(conversation, selfScope), care && conversation.careSince !== null).hand;
   return HANDS.map((hand) => ({
     hand,
-    lines: lines.filter((l) => handOf(l.conversation) === hand),
+    lines: inOrder(
+      hand,
+      lines.filter((l) => handOf(l.conversation) === hand),
+    ),
   })).filter((group) => group.lines.length > 0);
 }
 

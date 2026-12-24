@@ -162,6 +162,14 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
       { conversation: conversation('2', unanswered) },
     ];
     expect(groupByHand(lines, true).map((group) => group.hand)).toEqual(['yours', 'touched']);
+    // Who waits longest first.
+    const [recent, old] = ['2026-10-14T21:00:00.000Z', '2026-10-14T09:00:00.000Z'].map(
+      (lastInboundAt, n) => ({
+        conversation: conversation(String(n + 3), { touched: true, lastInboundAt, lastOutboundAt: null }),
+      }),
+    );
+    if (recent === undefined || old === undefined) throw new Error('two lines');
+    expect(groupByHand([recent, old], true)[0]?.lines).toEqual([old, recent]);
   });
 
   it('says « Mode soin » instead of « Rien à faire » under his care mode, never over a task (Design 21/11)', () => {

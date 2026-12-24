@@ -678,6 +678,10 @@
     flex-direction: row;
     align-items: center;
   }
+  /* How long he has waited is short: it stays at the end of his line. */
+  .tr-groups .tr-row--waits.nv-convo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   /* A creator's name that does not fit beside the pseudo goes under it, whole: never cut three ways for one name
      (« Lina Te… », « Maya … », PIL-10). Only a name wider than the whole list is cut, at its end. */
   .tr-groups .tr-row__name {
