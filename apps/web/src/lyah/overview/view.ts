@@ -1,6 +1,6 @@
 import {
   calendarDayAt,
-  type LyahCutCount,
+  type LyahCuts,
   type LyahNight,
   type LyahOverview,
   type LyahPeriod,
@@ -243,8 +243,13 @@ export function teamWord({ ai, human }: LyahOverview['team']): string | null {
     : `Elle tient ${percentText(Math.round((ai.conversations / total) * 100))} des conversations`;
 }
 
-/** How many times the code cut her; `null` while it is not read, or when it never did. */
-export function cutsWord(byCode: readonly LyahCutCount[] | undefined): string | null {
-  const total = byCode?.reduce((sum, one) => sum + one.cuts, 0) ?? 0;
-  return total === 0 ? null : `${frNumber(total)} ${total > 1 ? 'coupures' : 'coupure'} sur la période`;
+/**
+ * How many times the code cut her; `null` while it is not read, or when it never did. The cuts themselves, never the sum
+ * of the counts by code: one cut carries several codes (recette 24/12, 10 cuts said « 20 coupures »).
+ */
+export function cutsWord(read: Pick<LyahCuts, 'cuts' | 'truncated'> | undefined): string | null {
+  const total = read?.cuts.length ?? 0;
+  if (total === 0) return null;
+  const count = `${frNumber(total)} ${total > 1 ? 'coupures' : 'coupure'}`;
+  return read?.truncated === true ? `Plus de ${count} sur la période` : `${count} sur la période`;
 }

@@ -81,9 +81,8 @@ function renderSection(): void {
 }
 
 const cardOf = (title: string): HTMLElement => {
-  const heading = screen.getByRole('heading', { name: title });
-  const card = heading.closest('.rp-account');
-  if (!(card instanceof HTMLElement)) throw new Error(`No card ${title}`);
+  const card = screen.getByText(title, { selector: 'summary *' }).closest('details');
+  if (card === null) throw new Error(`No card ${title}`);
   return card;
 };
 const dialog = (): HTMLElement => screen.getByRole('dialog');
@@ -160,7 +159,9 @@ describe('Réglages › Facturation, comptes du journal', () => {
     ]);
     // The page shows what the server answered: five given, three still asked.
     expect(within(cardOf('Comptes du journal')).getAllByText('À donner')).toHaveLength(3);
-    expect(within(cardOf('Comptes du journal')).getByText(/^5 sur 8/u)).toBeTruthy();
+    expect(
+      within(cardOf('Comptes du journal')).getByText(/^5 sur 8/u, { selector: 'summary *' }),
+    ).toBeTruthy();
   });
 });
 
@@ -188,7 +189,7 @@ describe('Réglages › Facturation, contrat et mandat', () => {
     texts = [MANDATE_V2, MANDATE_V1, CONTRACT_V1];
     renderSection();
     const card = await waitFor(() => cardOf('Mandat de facturation'));
-    await within(card).findByText('Version 2');
+    await within(card).findByText('Version 2', { selector: 'li *' });
     const items = within(card).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(within(items[0] ?? card).getByText('En vigueur')).toBeTruthy();
@@ -201,7 +202,7 @@ describe('Réglages › Facturation, contrat et mandat', () => {
   it('writes a new version as pasted, never trimmed, with the mandate’s delay and one key per text', async () => {
     renderSection();
     const card = await waitFor(() => cardOf('Mandat de facturation'));
-    await within(card).findByText('Version 1');
+    await within(card).findByText('Version 1', { selector: 'li *' });
     fireEvent.click(within(card).getByRole('button', { name: 'Nouvelle version : Mandat de facturation' }));
     expect(screen.getByRole('dialog', { name: 'Mandat de facturation, version 2' })).toBeTruthy();
     expect(within(dialog()).getByLabelText<HTMLInputElement>('Délai de contestation').value).toBe('7');

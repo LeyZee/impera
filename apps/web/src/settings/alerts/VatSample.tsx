@@ -4,7 +4,7 @@ import { useId, useState, type JSX } from 'react';
 
 import { ALERTS_ERRORS, VAT_SAMPLE_QUERY_KEY, alertsErrorKind, saveVatSample, useVatSample } from './api';
 
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 /** « 1 vente » or « 12 ventes ». */
 export const salesText = (count: number): string => `${String(count)} vente${count > 1 ? 's' : ''}`;
@@ -22,7 +22,7 @@ export function parseSample(input: string): number | null {
  * on a fortnight; under this many sales read, « À faire » tells the owner that it rests on few. The owner sets it;
  * until then nothing is said (no threshold is written in the code). One sample for the whole agency.
  */
-export function VatSample({ index }: { index: number }): JSX.Element {
+export function VatSample(): JSX.Element {
   const sample = useVatSample();
   const queryClient = useQueryClient();
   const id = useId();
@@ -49,122 +49,122 @@ export function VatSample({ index }: { index: number }): JSX.Element {
   };
 
   return (
-    <li
-      className="nv-plate al-line al-system nv-enter"
-      style={{ '--nv-i': index + 1 }}
-      aria-labelledby={`${id}-title`}
-    >
-      <div className="al-line__top">
-        <div className="al-line__text">
-          <p id={`${id}-title`} className="al-line__name">
-            TVA sur peu de ventes
-          </p>
-          {minSales === null ? null : (
-            <p className="al-line__meta">{`Moins de ${salesText(minSales)} lues sur la quinzaine, pour toute l’agence`}</p>
-          )}
-        </div>
-        {sample.data === undefined || editing ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setInput(minSales === null ? '' : String(minSales));
-              setTouched(false);
-              setError(null);
-              setEditing(true);
-            }}
-          >
-            {minSales === null ? 'Régler' : 'Changer'}
-          </button>
-        )}
-      </div>
-      <p className="al-line__does">
-        La paie prend toujours la TVA que la plateforme a lue sur la quinzaine. Quand elle repose sur trop peu
-        de ventes, «&nbsp;À faire&nbsp;» te le dit, avant la paie.
-      </p>
-      {sample.data === undefined ? (
-        sample.isError ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void sample.refetch();
-            }}
-          />
+    <SettingLine
+      name="TVA lue sur peu de ventes"
+      value={
+        sample.data === undefined
+          ? undefined
+          : minSales === null
+            ? 'Pas de nombre choisi : rien n’est dit'
+            : `Moins de ${salesText(minSales)} sur la quinzaine`
+      }
+      tone={minSales === null ? 'warn' : 'quiet'}
+      hint="« À faire » te le dit avant la paie."
+      failed={sample.isError}
+      onRetry={() => {
+        void sample.refetch();
+      }}
+      below={
+        editing || error !== null ? (
+          <>
+            {editing ? (
+              <form
+                className="al-delay"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setTouched(true);
+                  if (parsed !== null) void save({ minSales: parsed });
+                }}
+              >
+                <p className="al-line__does">
+                  La paie prend toujours la TVA que la plateforme a lue sur la quinzaine. Quand elle repose
+                  sur trop peu de ventes, « À faire » te le dit.
+                </p>
+                <div className="nv-field" data-invalid={touched && parsed === null ? 'true' : undefined}>
+                  <label className="nv-field__label" htmlFor={`${id}-count`}>
+                    Ventes lues sous lesquelles prévenir
+                  </label>
+                  <div className="al-delay__row">
+                    <input
+                      id={`${id}-count`}
+                      className="nv-field__control nv-glass nv-num al-delay__input"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      data-autofocus
+                      value={input}
+                      aria-invalid={touched && parsed === null}
+                      aria-describedby={`${id}-hint`}
+                      onChange={(event) => {
+                        setInput(event.target.value);
+                      }}
+                    />
+                    ventes
+                  </div>
+                  <p id={`${id}-hint`} className={touched && parsed === null ? 'ps-error' : 'ps-muted'}>
+                    {touched && parsed === null
+                      ? `Un nombre de ventes entre 1 et ${VAT_MIN_SALES_MAX.toLocaleString('fr-FR')}.`
+                      : 'Un compte dont la quinzaine compte moins de ventes lues que ce nombre prend une ligne dans «\u00a0À faire\u00a0». La paie ne change pas.'}
+                  </p>
+                </div>
+                <div className="al-line__actions">
+                  <button
+                    type="submit"
+                    className="nv-btn nv-btn--neon nv-btn--sm"
+                    disabled={busy}
+                    aria-busy={busy}
+                  >
+                    {busy ? 'Enregistrement…' : 'Enregistrer'}
+                  </button>
+                  {minSales === null ? null : (
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm"
+                      disabled={busy}
+                      onClick={() => void save({ minSales: null })}
+                    >
+                      Ne plus prévenir
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--plain nv-btn--sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setEditing(false);
+                    }}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            {error === null ? null : (
+              <p className="ps-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
         ) : null
-      ) : minSales === null && !editing ? (
-        <p className="al-todo">
-          <span className="al-todo__dot" aria-hidden="true" />
-          <span>À régler : tant qu’aucun nombre n’est choisi, rien n’est dit.</span>
-        </p>
-      ) : null}
-      {editing ? (
-        <form
-          className="al-delay"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            setTouched(true);
-            if (parsed !== null) void save({ minSales: parsed });
+      }
+    >
+      {sample.data === undefined || editing ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label={
+            minSales === null ? 'TVA lue sur peu de ventes : régler' : 'TVA lue sur peu de ventes : changer'
+          }
+          onClick={() => {
+            setInput(minSales === null ? '' : String(minSales));
+            setTouched(false);
+            setError(null);
+            setEditing(true);
           }}
         >
-          <div className="nv-field" data-invalid={touched && parsed === null ? 'true' : undefined}>
-            <label className="nv-field__label" htmlFor={`${id}-count`}>
-              Ventes lues sous lesquelles prévenir
-            </label>
-            <div className="al-delay__row">
-              <input
-                id={`${id}-count`}
-                className="nv-field__control nv-glass nv-num al-delay__input"
-                inputMode="numeric"
-                autoComplete="off"
-                data-autofocus
-                value={input}
-                aria-invalid={touched && parsed === null}
-                aria-describedby={`${id}-hint`}
-                onChange={(event) => {
-                  setInput(event.target.value);
-                }}
-              />
-              ventes
-            </div>
-            <p id={`${id}-hint`} className={touched && parsed === null ? 'ps-error' : 'ps-muted'}>
-              {touched && parsed === null
-                ? `Un nombre de ventes entre 1 et ${VAT_MIN_SALES_MAX.toLocaleString('fr-FR')}.`
-                : 'Un compte dont la quinzaine compte moins de ventes lues que ce nombre prend une ligne dans «\u00a0À faire\u00a0». La paie ne change pas.'}
-            </p>
-          </div>
-          <div className="al-line__actions">
-            <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={busy} aria-busy={busy}>
-              {busy ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-            {minSales === null ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                disabled={busy}
-                onClick={() => void save({ minSales: null })}
-              >
-                Ne plus prévenir
-              </button>
-            )}
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm"
-              disabled={busy}
-              onClick={() => {
-                setEditing(false);
-              }}
-            >
-              Annuler
-            </button>
-          </div>
-        </form>
-      ) : null}
-      {error === null ? null : (
-        <p className="ps-error" role="alert">
-          {error}
-        </p>
+          {minSales === null ? 'Régler' : 'Changer'}
+        </button>
       )}
-    </li>
+    </SettingLine>
   );
 }

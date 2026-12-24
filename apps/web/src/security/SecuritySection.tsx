@@ -1,8 +1,17 @@
 import type { AccountSecurity, OpenSession, Passkey } from '@impera/contracts';
-import { useCallback, useEffect, useId, useRef, useState, type JSX, type SyntheticEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 
-import { ExtensionLinksPanel } from './ExtensionLinksPanel';
-import { OwnersPanel } from './OwnersPanel';
+import { ExtensionLinksLine } from './ExtensionLinksLine';
+import { OwnersLine } from './OwnersLine';
 import {
   closeAccountSessions,
   closeOtherSessions,
@@ -32,7 +41,9 @@ import { CodeInput } from '@/auth/CodeInput';
 import { clearCodesUnconfirmed, codesUnconfirmed } from '@/auth/codes-pending';
 import { addPasskey, canUsePasskeys, gestureName } from '@/auth/passkeys';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
+import { StateWord } from '@/shell/StateWord';
 import { Panel, PanelSection } from '@/shell/layout';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 
 const messageOf = (error: unknown): string =>
   error instanceof SecurityError ? error.message : SECURITY_ERROR_MESSAGES.unavailable;
@@ -50,18 +61,28 @@ const ROWS = 'flex flex-col divide-y divide-[var(--nv-hairline)]';
 export function SecuritySection({
   ownerId,
   extensionLinks = 'none',
+  children,
 }: {
   ownerId?: string;
   extensionLinks?: 'none' | 'copilot' | 'watch';
+  /** The owner's own lines, after the extension's. */
+  children?: ReactNode;
 }): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <SessionsPanel />
-      <PasskeysPanel />
-      <BackupCodesPanel />
-      {ownerId === undefined ? null : <OwnersPanel />}
+      <SettingCard title="Te connecter">
+        <PasskeysLine />
+        <BackupCodesLine />
+        {ownerId === undefined ? null : <OwnersLine />}
+      </SettingCard>
       {ownerId === undefined ? null : <AccountsPanel ownerId={ownerId} />}
-      {extensionLinks === 'none' ? null : <ExtensionLinksPanel watches={extensionLinks === 'watch'} />}
+      {extensionLinks === 'none' ? null : (
+        <SettingCard title={children === undefined ? 'Extension Impera' : 'Extension et suivi'}>
+          <ExtensionLinksLine watches={extensionLinks === 'watch'} />
+          {children}
+        </SettingCard>
+      )}
     </div>
   );
 }
@@ -143,7 +164,24 @@ function SessionsPanel(): JSX.Element {
   const hidden = showAll || !canFold ? 0 : otherGroups.length - SHOWN_GROUPS;
   const shown = [...currentGroups, ...otherGroups.slice(0, otherGroups.length - hidden)];
   return (
-    <Panel title="Sessions ouvertes" eyebrow="Tes appareils">
+    <Panel
+      title="Tes appareils"
+      actions={
+        asking || others === 0 ? undefined : (
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            disabled={busy !== null}
+            onClick={() => {
+              setAsking(true);
+              setNotice(null);
+            }}
+          >
+            Fermer toutes les autres
+          </button>
+        )
+      }
+    >
       <PanelSection>
         {/* What matters first: this device, and closing the others, above a list that can be long. */}
         {asking ? (
@@ -180,28 +218,11 @@ function SessionsPanel(): JSX.Element {
               </button>
             </div>
           </div>
-        ) : others > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={MUTED}>
-              {others === 1 ? '1 autre session' : `${String(others)} autres sessions`}
-            </span>
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              disabled={busy !== null}
-              onClick={() => {
-                setAsking(true);
-                setNotice(null);
-              }}
-            >
-              Fermer toutes les autres
-            </button>
-          </div>
         ) : null}
         <Outcome error={error} notice={notice} />
         {sessions === null && error === null ? <p className={MUTED}>Chargement…</p> : null}
         {sessions === null ? null : (
-          <ul className={ROWS} aria-label="Sessions ouvertes">
+          <ul className={ROWS} aria-label="Tes appareils">
             {shown.map((group, index) => (
               <li
                 key={group.key}
@@ -212,10 +233,7 @@ function SessionsPanel(): JSX.Element {
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                     {group.device}
                     {group.current ? (
-                      <span className="nv-status nv-status--human">
-                        <span className="nv-status__dot" />
-                        Cet appareil
-                      </span>
+                      <span className="text-sm font-normal text-[var(--nv-ink-muted)]">Cet appareil</span>
                     ) : null}
                   </span>
                   <span className={MUTED}>
@@ -228,8 +246,7 @@ function SessionsPanel(): JSX.Element {
                 {group.current ? null : (
                   <button
                     type="button"
-                    // The same tint as « Fermer toutes les autres » above it: both close sessions (CHA-14).
-                    className="nv-btn nv-btn--soft nv-btn--sm shrink-0"
+                    className="nv-btn nv-btn--plain nv-btn--sm shrink-0"
                     disabled={busy !== null}
                     aria-label={
                       group.ids.length === 1
@@ -273,7 +290,7 @@ const ADD_REFUSALS: Readonly<Record<'refused' | 'session_expired' | 'unavailable
  * and its last use; a key is added on this device after the password and the code (never a gesture), and removed
  * after a confirmation. Closing sessions leaves the keys: two separate acts, side by side.
  */
-function PasskeysPanel(): JSX.Element {
+function PasskeysLine(): JSX.Element {
   const [keys, setKeys] = useState<readonly Passkey[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -340,94 +357,102 @@ function PasskeysPanel(): JSX.Element {
 
   const now = new Date();
   return (
-    <Panel title="Clés d’accès" eyebrow="Face ID, empreinte">
-      <PanelSection>
-        {keys === null && error === null ? <p className={MUTED}>Chargement…</p> : null}
-        {keys === null ? null : keys.length === 0 ? (
-          <p className={MUTED}>
-            Aucune clé. Ajoute {gesture} pour te connecter d’un geste, sans mot de passe ni code&nbsp;; ton
-            code reste la porte de secours.
-          </p>
-        ) : (
-          <ul className={ROWS} aria-label="Clés d’accès">
-            {keys.map((key, index) => (
-              <li
-                key={key.id}
-                className="nv-enter flex flex-col gap-3 py-3 first:pt-0"
-                style={{ '--nv-i': index + 1 }}
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-semibold">{key.device}</span>
-                    <span className={MUTED}>
-                      {key.keychain === null ? '' : `${key.keychain} · `}ajoutée le {dayText(key.createdAt)} ·{' '}
-                      {key.lastUsedAt === null ? 'jamais utilisée' : `utilisée ${ago(key.lastUsedAt, now)}`}
-                    </span>
+    <SettingLine
+      name="Clés d’accès"
+      tone={keys === null ? 'warn' : 'quiet'}
+      value={
+        keys === null
+          ? error === null
+            ? undefined
+            : 'Elles ne s’affichent pas'
+          : keys.length === 0
+            ? `Aucune. Avec ${gesture}, tu te connectes d’un geste, sans mot de passe ni code.`
+            : passkeysText(keys.length)
+      }
+      hint={
+        !canAdd
+          ? 'Ce navigateur ne sait pas créer de clé d’accès : ajoute-la depuis ton téléphone.'
+          : keys === null || keys.length === 0
+            ? undefined
+            : 'Fermer des sessions ne retire pas les clés : retire-les ici.'
+      }
+      below={
+        <div className="flex flex-col gap-3 empty:hidden">
+          {keys === null || keys.length === 0 ? null : (
+            <ul className={ROWS} aria-label="Clés d’accès">
+              {keys.map((key, index) => (
+                <li
+                  key={key.id}
+                  className="nv-enter flex flex-col gap-3 py-3 first:pt-0"
+                  style={{ '--nv-i': index + 1 }}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="font-semibold">{key.device}</span>
+                      <span className={MUTED}>
+                        {key.keychain === null ? '' : `${key.keychain} · `}ajoutée le {dayText(key.createdAt)}{' '}
+                        ·{' '}
+                        {key.lastUsedAt === null ? 'jamais utilisée' : `utilisée ${ago(key.lastUsedAt, now)}`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm shrink-0"
+                      disabled={busy !== null}
+                      aria-label={`Retirer la clé ${key.device}`}
+                      onClick={() => void remove(key)}
+                    >
+                      {busy === key.id ? 'Retrait…' : 'Retirer'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--plain nv-btn--sm shrink-0"
-                    disabled={busy !== null}
-                    aria-label={`Retirer la clé ${key.device}`}
-                    onClick={() => void remove(key)}
-                  >
-                    {busy === key.id ? 'Retrait…' : 'Retirer'}
-                  </button>
-                </div>
-                {confirming !== null && confirming !== 'adding' && confirming.removing === key.id ? (
-                  <PasswordPrompt
-                    passkey={{ excluding: key.id }}
-                    lead="Pour retirer cette clé, confirme ton mot de passe et ton code, ou un geste sur une autre clé."
-                    onConfirmed={() => void remove(key)}
-                    onCancel={() => {
-                      setConfirming(null);
-                    }}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {confirming === 'adding' ? (
-          <PasswordPrompt
-            passkey={false}
-            lead={`Pour ajouter ${gesture}, confirme d’abord ton mot de passe et ton code.`}
-            onConfirmed={() => {
-              setConfirming(null);
-              // A fresh tap: Safari opens Face ID only right after a gesture of the person.
-              setNotice(`C’est confirmé. Touche « Ajouter ${gesture} » pour créer la clé.`);
-            }}
-            onCancel={() => {
-              setConfirming(null);
-            }}
-          />
-        ) : canAdd ? (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm self-start"
-            disabled={busy !== null}
-            onClick={() => void add()}
-          >
-            {busy === 'add' ? 'Ajout…' : `Ajouter ${gesture}`}
-          </button>
-        ) : (
-          <p className={MUTED}>
-            Ce navigateur ne sait pas créer de clé d’accès&nbsp;: ajoute-la depuis ton téléphone.
-          </p>
-        )}
-        {/* Only once a key exists: before, there is nothing for it to say (CHA-14). */}
-        {keys === null || keys.length === 0 ? null : (
-          <p className="text-sm text-[var(--nv-ink-faint)]">
-            Fermer des sessions ne retire pas les clés&nbsp;: retire-les ici.
-          </p>
-        )}
-        <Outcome error={error} notice={notice} />
-      </PanelSection>
-    </Panel>
+                  {confirming !== null && confirming !== 'adding' && confirming.removing === key.id ? (
+                    <PasswordPrompt
+                      passkey={{ excluding: key.id }}
+                      lead="Pour retirer cette clé, confirme ton mot de passe et ton code, ou un geste sur une autre clé."
+                      onConfirmed={() => void remove(key)}
+                      onCancel={() => {
+                        setConfirming(null);
+                      }}
+                    />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          {confirming === 'adding' ? (
+            <PasswordPrompt
+              passkey={false}
+              lead={`Pour ajouter ${gesture}, confirme d’abord ton mot de passe et ton code.`}
+              onConfirmed={() => {
+                setConfirming(null);
+                // A fresh tap: Safari opens Face ID only right after a gesture of the person.
+                setNotice(`C’est confirmé. Touche « Ajouter » pour créer la clé.`);
+              }}
+              onCancel={() => {
+                setConfirming(null);
+              }}
+            />
+          ) : null}
+          <Outcome error={error} notice={notice} />
+        </div>
+      }
+    >
+      {!canAdd || confirming === 'adding' ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          disabled={busy !== null}
+          aria-label={`Ajouter ${gesture}`}
+          onClick={() => void add()}
+        >
+          {busy === 'add' ? 'Ajout…' : 'Ajouter'}
+        </button>
+      )}
+    </SettingLine>
   );
 }
 
-function BackupCodesPanel(): JSX.Element {
+function BackupCodesLine(): JSX.Element {
   const [step, setStep] = useState<'idle' | 'confirm' | 'shown'>('idle');
   // The codes of the activation left without being said kept (COUV-08): new ones replace them.
   const [unconfirmed, setUnconfirmed] = useState(codesUnconfirmed);
@@ -467,10 +492,17 @@ function BackupCodesPanel(): JSX.Element {
   }
 
   return (
-    <Panel title="Codes de secours" eyebrow="Sans ton téléphone">
-      <PanelSection>
-        {step === 'shown' ? (
-          <>
+    <SettingLine
+      name="Codes de secours"
+      tone={unconfirmed ? 'warn' : 'quiet'}
+      value={
+        unconfirmed
+          ? 'Tes codes de secours n’ont pas été confirmés à l’activation : crée-en de nouveaux et garde-les.'
+          : 'Sans ton téléphone, chacun remplace une fois le code de ton application.'
+      }
+      below={
+        step === 'idle' ? undefined : step === 'shown' ? (
+          <div className="flex flex-col gap-3">
             <p className="text-sm">
               Voici tes dix nouveaux codes. Les anciens ne marchent plus. Ils ne seront plus affichés :
               garde-les dans ton gestionnaire de mots de passe ou sur papier, jamais en photo.
@@ -486,77 +518,69 @@ function BackupCodesPanel(): JSX.Element {
             >
               Je les ai mis en lieu sûr
             </button>
-          </>
+          </div>
         ) : (
-          <>
-            {unconfirmed ? (
-              <p className="text-sm text-[var(--nv-warning)]" role="status">
-                Tes codes de secours n’ont pas été confirmés à l’activation&nbsp;: crée-en de nouveaux et
-                garde-les.
-              </p>
-            ) : null}
-            <p className={MUTED}>
-              Chacun remplace une fois le code de ton application. Tu les as perdus, ou il t’en reste
-              peu&nbsp;? Crée-en dix nouveaux&nbsp;: les anciens cesseront de marcher.
-            </p>
-            {step === 'idle' ? (
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm self-start"
-                onClick={() => {
-                  setStep('confirm');
-                }}
-              >
-                Créer de nouveaux codes
-              </button>
-            ) : (
-              <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(event) => void generate(event)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape' && !busy) setStep('idle');
-                }}
-              >
-                <label className="nv-field min-w-[12rem] flex-1" htmlFor={passwordId}>
-                  <span className="nv-field__label">Mot de passe</span>
-                  <input
-                    ref={password}
-                    id={passwordId}
-                    className="nv-field__control"
-                    type="password"
-                    autoComplete="current-password"
-                    aria-invalid={error !== null}
-                    readOnly={busy}
-                  />
-                </label>
-                <CodeInput ref={code} disabled={busy} invalid={error !== null} />
-                <div className="flex gap-2">
-                  <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={busy}>
-                    {busy ? 'Création…' : 'Créer les codes'}
-                  </button>
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--plain nv-btn--sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setStep('idle');
-                      setError(null);
-                    }}
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            )}
+          <div className="flex flex-col gap-3">
+            <p className={MUTED}>Dès que tu en crées dix nouveaux, les anciens cessent de marcher.</p>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event) => void generate(event)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && !busy) setStep('idle');
+              }}
+            >
+              <label className="nv-field min-w-[12rem] flex-1" htmlFor={passwordId}>
+                <span className="nv-field__label">Mot de passe</span>
+                <input
+                  ref={password}
+                  id={passwordId}
+                  className="nv-field__control"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={error !== null}
+                  readOnly={busy}
+                />
+              </label>
+              <CodeInput ref={code} disabled={busy} invalid={error !== null} />
+              <div className="flex gap-2">
+                <button type="submit" className="nv-btn nv-btn--neon nv-btn--sm" disabled={busy}>
+                  {busy ? 'Création…' : 'Créer les codes'}
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setStep('idle');
+                    setError(null);
+                  }}
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
             {error === null ? null : (
               <p role="alert" className="text-sm text-[var(--nv-warning)]">
                 {error}
               </p>
             )}
-          </>
-        )}
-      </PanelSection>
-    </Panel>
+          </div>
+        )
+      }
+    >
+      {step === 'idle' ? (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label="Créer de nouveaux codes"
+          onClick={() => {
+            setStep('confirm');
+          }}
+        >
+          Créer
+        </button>
+      ) : null}
+    </SettingLine>
   );
 }
 
@@ -610,22 +634,20 @@ function AccountsPanel({ ownerId }: { ownerId: string }): JSX.Element {
 
   const now = new Date();
   return (
-    <Panel title="Comptes de l’agence" eyebrow="Propriétaire">
+    <Panel title="Comptes de l’agence">
       <PanelSection>
         {accounts === null && error === null ? <p className={MUTED}>Chargement…</p> : null}
         {accounts === null ? null : (
-          <ul className={`${ROWS} @container`} aria-label="Comptes de l’agence">
+          <ul className={ROWS} aria-label="Comptes de l’agence">
             {accounts.map((account, index) => (
               <li
                 key={account.userId}
                 className="nv-enter flex flex-col gap-3 py-3 first:pt-0"
                 style={{ '--nv-i': index + 1 }}
               >
-                {/* Fixed columns (recette visuelle 16/11, GES-11): a cell stays, empty, where a line has nothing to
-                    say or no action, so that every line's columns start at one place. Only the exception is said: a
-                    second factor not turned on, keys that exist; what is true of every line goes unsaid. */}
-                <div className="flex flex-col gap-2 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_15rem_7rem_10rem] @2xl:items-center @2xl:gap-4">
-                  <div className="flex min-w-0 flex-col gap-0.5">
+                {/* Only the exception is said: a second factor not turned on, keys that exist (GES-11). */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-baseline gap-x-2 font-semibold">
                       {account.name}
                       <span className="text-sm font-normal text-[var(--nv-ink-muted)]">
@@ -633,49 +655,44 @@ function AccountsPanel({ ownerId }: { ownerId: string }): JSX.Element {
                       </span>
                     </span>
                     <span className={MUTED}>
-                      {sessionsText(account.sessions)}
-                      {account.userId === ownerId
-                        ? ' · actif maintenant'
-                        : account.lastActiveAt === null
-                          ? ''
-                          : ` · dernière activité ${ago(account.lastActiveAt, now)}`}
+                      {[
+                        sessionsText(account.sessions),
+                        account.userId === ownerId
+                          ? 'actif maintenant'
+                          : account.lastActiveAt === null
+                            ? null
+                            : ago(account.lastActiveAt, now),
+                        account.passkeys === 0 ? null : passkeysText(account.passkeys),
+                      ]
+                        .filter((part) => part !== null)
+                        .join(' · ')}
                     </span>
-                  </div>
-                  <span className="empty:hidden @2xl:empty:block">
                     {account.secondFactor ? null : (
-                      <span className="nv-status nv-status--awaiting-approval">
-                        <span className="nv-status__dot" />
-                        Code à 6 chiffres pas encore activé
-                      </span>
-                    )}
-                  </span>
-                  <span className={`${MUTED} empty:hidden @2xl:empty:block`}>
-                    {account.passkeys === 0 ? null : passkeysText(account.passkeys)}
-                  </span>
-                  <div className="flex flex-wrap items-start gap-2 empty:hidden @2xl:flex-col @2xl:empty:block">
-                    {account.userId === ownerId || account.sessions === 0 ? null : (
-                      <button
-                        type="button"
-                        className="nv-btn nv-btn--plain nv-btn--sm"
-                        disabled={busy !== null}
-                        aria-label={`Fermer toutes les sessions de ${account.name}`}
-                        onClick={() => void run(account, 'close')}
-                      >
-                        {busy === `close:${account.userId}` ? 'Fermeture…' : 'Fermer ses sessions'}
-                      </button>
-                    )}
-                    {account.userId === ownerId || account.passkeys === 0 ? null : (
-                      <button
-                        type="button"
-                        className="nv-btn nv-btn--plain nv-btn--sm"
-                        disabled={busy !== null}
-                        aria-label={`Retirer toutes les clés d’accès de ${account.name}`}
-                        onClick={() => void run(account, 'keys')}
-                      >
-                        {busy === `keys:${account.userId}` ? 'Retrait…' : 'Retirer ses clés'}
-                      </button>
+                      <StateWord tone="warn">Code à 6 chiffres pas encore activé</StateWord>
                     )}
                   </div>
+                  {account.userId === ownerId || account.passkeys === 0 ? null : (
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm"
+                      disabled={busy !== null}
+                      aria-label={`Retirer ses clés à ${account.name}`}
+                      onClick={() => void run(account, 'keys')}
+                    >
+                      {busy === `keys:${account.userId}` ? 'Retrait…' : 'Retirer ses clés'}
+                    </button>
+                  )}
+                  {account.userId === ownerId || account.sessions === 0 ? null : (
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm"
+                      disabled={busy !== null}
+                      aria-label={`Déconnecter ${account.name} de tous ses appareils`}
+                      onClick={() => void run(account, 'close')}
+                    >
+                      {busy === `close:${account.userId}` ? 'Fermeture…' : 'Déconnecter'}
+                    </button>
+                  )}
                 </div>
                 {confirming?.userId === account.userId ? (
                   <PasswordPrompt

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { REAUTHENTICATION_ERROR_CODE, type AiBudget } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BudgetSection } from './BudgetSection';
@@ -68,7 +68,7 @@ describe('BudgetSection', () => {
     expect(flat(screen.getByText(/^Aujourd/u).textContent)).toBe(
       'Aujourd’hui : 7,40 € dépensés, alerte à 16 €.',
     );
-    expect(screen.getAllByText('valeur par défaut')).toHaveLength(2);
+    expect(within(screen.getByRole('listitem', { name: 'Plafond de veille' })).getByText(/€$/u)).toBeTruthy();
   });
 
   it('warns before saving a budget already spent, then sends the default as null', async () => {
@@ -83,7 +83,7 @@ describe('BudgetSection', () => {
     }));
     renderCard();
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
-    const daily = screen.getByLabelText('Plafond du jour');
+    const daily = screen.getByRole('textbox', { name: 'Plafond du jour' });
     fireEvent.change(daily, { target: { value: '5' } });
     expect(flat(screen.getByRole('status').textContent)).toBe(
       '7,40 € sont déjà dépensés aujourd’hui : dès l’enregistrement, Lyah s’arrête et les chatteurs prennent le relais jusqu’à minuit.',
@@ -97,13 +97,15 @@ describe('BudgetSection', () => {
     const sent = serve();
     renderCard();
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
-    fireEvent.change(screen.getByLabelText('Plafond du jour'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('Plafond de veille'), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Plafond du jour' }), { target: { value: '2' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Plafond de veille' }), { target: { value: '3' } });
     expect(screen.getByRole('status').textContent).toMatch(/ne peut pas dépasser/u);
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    fireEvent.change(screen.getByLabelText('Plafond du jour'), { target: { value: '500' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Plafond du jour' }), { target: { value: '500' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(screen.getByLabelText('Plafond du jour').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('textbox', { name: 'Plafond du jour' }).getAttribute('aria-invalid')).toBe(
+      'true',
+    );
     expect(sent).toEqual([]);
   });
 
@@ -116,7 +118,7 @@ describe('BudgetSection', () => {
     }));
     renderCard();
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
-    fireEvent.change(screen.getByLabelText('Plafond du jour'), { target: { value: '30' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Plafond du jour' }), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText(/confirme ton mot de passe et ton code/u)).toBeTruthy();
   });
