@@ -78,7 +78,7 @@
 .ah-start {
   align-self: flex-start;
 }
-.ah-area {
+.nv-field__control.ah-area {
   width: 100%;
   min-height: 88px;
 }
@@ -87,6 +87,17 @@
 }
 .ah-seg .nv-seg__opt {
   flex: 1;
+}
+
+/* Closing, going back, taking away: quiet, the one neon stays on what is sent. */
+.ah-quiet.nv-iconbtn {
+  background: none;
+  color: var(--nv-ink-muted);
+}
+.ah-quiet.nv-iconbtn:hover {
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+  filter: none;
 }
 
 /* A line to touch: its words start on the edge of what surrounds it, its tint overflows. */
@@ -236,7 +247,7 @@ button.ah-row {
   padding: var(--nv-space-4) var(--nv-space-5) max(var(--nv-space-5), env(safe-area-inset-bottom));
   border-top: 1px solid var(--nv-hairline);
 }
-.ah-search {
+.nv-field__control.ah-search {
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
@@ -296,6 +307,7 @@ button.ah-row {
   color: var(--nv-ink-muted);
 }
 .ah-group .nv-disclosure__title {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
@@ -360,7 +372,7 @@ button.ah-row {
 }
 
 /* ───────────── Hers: one question at a time ───────────── */
-.ah-flow,
+.nv-page > .ah-flow,
 .ah-flow__form {
   display: flex;
   flex-direction: column;
@@ -478,6 +490,7 @@ button.ah-row {
 }
 .ah-known {
   display: grid;
+  align-content: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--nv-card-gap);

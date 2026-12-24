@@ -21,6 +21,7 @@ import { useGrowingArea } from '@/lib/growing-area';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { useChatterPersona } from '@/screens/today/her/api';
+import { useCreatorLimits } from '@/screens/today/her-limits/api';
 import { Icon } from '@/shell/Icon';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -52,6 +53,7 @@ export function AskHerDrawer({
   const [view, setView] = useState<View>(HOME);
   const [query, setQuery] = useState('');
   const sheet = useChatterPersona(creatorId);
+  const limits = useCreatorLimits(creatorId);
   const read = useTeamQuestions(creatorId, conversationId);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -67,7 +69,7 @@ export function AskHerDrawer({
         {back ? (
           <button
             type="button"
-            className="nv-iconbtn"
+            className="nv-iconbtn ah-quiet"
             aria-label="Revenir"
             onClick={() => {
               setView(HOME);
@@ -79,7 +81,7 @@ export function AskHerDrawer({
         <h2 ref={heading} tabIndex={-1}>
           {title}
         </h2>
-        <button type="button" className="nv-iconbtn" aria-label="Fermer" onClick={onClose}>
+        <button type="button" className="nv-iconbtn ah-quiet" aria-label="Fermer" onClick={onClose}>
           <Icon name="close" />
         </button>
       </header>
@@ -103,7 +105,7 @@ export function AskHerDrawer({
     );
 
   const { questions, open, nextReadAt, waitingPhrases } = read.data;
-  const groups = sheetGroups(sheet.data?.sheet ?? null);
+  const groups = sheetGroups(sheet.data?.sheet ?? null, limits.data?.stops);
 
   if (view.at === 'ask')
     return shell(
@@ -223,7 +225,7 @@ function Home({
         {query === '' ? null : (
           <button
             type="button"
-            className="nv-iconbtn ah-search__clear"
+            className="nv-iconbtn ah-quiet ah-search__clear"
             aria-label="Effacer"
             onClick={() => {
               onQuery('');

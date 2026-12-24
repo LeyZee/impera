@@ -68,7 +68,7 @@ function Round({ round, served }: { round: readonly HerQuestion[]; served: numbe
   return (
     <>
       <div className="ah-flow__top">
-        <Link to="/aujourdhui" className="nv-iconbtn" aria-label="Fermer, elles t’attendront">
+        <Link to="/aujourdhui" className="nv-iconbtn ah-quiet" aria-label="Fermer, elles t’attendront">
           <Icon name="close" />
         </Link>
         <span className="ah-flow__steps" aria-hidden="true">
@@ -215,7 +215,7 @@ function One({
             />
             <span>
               Ma fiche se trompe
-              <small>Elle dit : {question.sheetSays}</small>
+              <small>« {question.sheetSays} »</small>
             </span>
           </label>
         )}

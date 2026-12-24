@@ -137,11 +137,19 @@ const group = (key: string, title: string, lines: readonly Line[], answers: Answ
 /** Her sheet's groups, as `ChatterPersonaSheet` names them. */
 type SheetAnswers = Readonly<Record<keyof ChatterPersonaSheet, Answers>>;
 
-/** Her chatter sheet (ADR 0153), her limits first; an empty group is left out, never shown as a hole. */
-export function sheetGroups(sheet: SheetAnswers | null): FactGroup[] {
-  if (sheet === null) return [];
+/**
+ * Her chatter sheet (ADR 0153), her limits first, with what she told the agency she no longer does (newer than it); an empty group is left out, never shown as a hole.
+ */
+export function sheetGroups(
+  sheet: SheetAnswers | null,
+  noLonger: readonly { readonly id: string; readonly what: string }[] = [],
+): FactGroup[] {
+  const told = noLonger.map(({ id, what }): Fact => ({ key: id, label: 'Ne fait plus', value: what }));
+  const limits = sheet === null ? [] : group('limits', '', LIMITS, sheet.limits).facts;
+  const first: FactGroup = { key: 'limits', title: 'Ses limites', facts: [...told, ...limits] };
+  if (sheet === null) return told.length === 0 ? [] : [first];
   return [
-    group('limits', 'Ses limites', LIMITS, sheet.limits),
+    first,
     group('her', 'Elle', HER, sheet.her),
     group('physique', 'Son physique', PHYSIQUE, sheet.physique),
     group('tastes', 'Ses goûts', TASTES, sheet.preferences),

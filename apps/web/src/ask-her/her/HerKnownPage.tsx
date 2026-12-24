@@ -423,7 +423,7 @@ function MomentsForm({
           />
           <button
             type="button"
-            className="nv-iconbtn"
+            className="nv-iconbtn ah-quiet"
             aria-label={`Enlever le moment ${String(index + 1)}`}
             onClick={() => {
               setSlots(slots.filter((one) => one.key !== slot.key));

@@ -48,6 +48,11 @@ describe('what is known of her', () => {
       ['Son physique', ['1,68 m']],
     ]);
     expect(sheetGroups(null)).toEqual([]);
+    expect(sheetGroups(sheet, [{ id: 'a', what: 'Cam du soir' }])[0]?.facts[0]).toEqual({
+      key: 'a',
+      label: 'Ne fait plus',
+      value: 'Cam du soir',
+    });
   });
 
   it('keeps what she answered, the last first, never what waits', () => {
