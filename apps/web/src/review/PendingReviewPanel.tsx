@@ -101,7 +101,7 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
     <>
       <Panel
         className="rp-group rvp nv-enter"
-        title={`Avant de l’envoyer à ${remark.memberName}`}
+        eyebrow={`Avant de l’envoyer à ${remark.memberName}`}
         actions={
           <span className="rvp-count nv-num">
             {at} sur {handled.size + left.length}
@@ -112,7 +112,7 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
           <div className="rvp-head">
             <Avatar kind="chatter" name={remark.memberName} size={40} />
             <div>
-              <h3 className="nv-h2">{titleOf(remark)}</h3>
+              <h2 className="nv-h2">{titleOf(remark)}</h2>
               <p className="rvp-hint">
                 {remark.fanName}, chez {current.creatorName}
               </p>
