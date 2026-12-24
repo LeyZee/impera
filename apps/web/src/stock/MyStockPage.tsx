@@ -164,7 +164,6 @@ function Mine({
             En bonus, si tu as le temps : {focus.bonus.map((one) => bonusLine(one)).join(', ')}.
           </p>
         )}
-        <p className="st-muted">Tout ce que tu déposes est rangé ici.</p>
       </section>
     </div>
   );

@@ -96,7 +96,6 @@
   padding: var(--nv-space-3);
   border-radius: var(--nv-radius-control);
   background: var(--nv-select);
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .my-shift > p {
   margin: 0;
@@ -133,7 +132,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--nv-ink-muted);
+  color: var(--nv-ink);
   font: inherit;
   font-size: var(--nv-text-footnote);
   text-align: left;
@@ -149,9 +148,6 @@
   border-radius: var(--nv-radius-sm);
 }
 @media (hover: hover) {
-  .my-shift[data-phase='later']:hover {
-    background: var(--nv-plate-hover);
-  }
   .my-shift__do:hover {
     text-decoration: underline;
     text-underline-offset: 3px;

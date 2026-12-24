@@ -136,40 +136,6 @@
 .ag-updating .nv-dot {
   --_c: var(--nv-ink-faint);
 }
-/* Quiet arrows: the one loud button of the screen is « Ajouter ». */
-.ag-arrow {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  transition:
-    color var(--nv-dur-base) var(--nv-ease-out),
-    background-color var(--nv-dur-base) var(--nv-ease-out),
-    transform var(--nv-dur-base) var(--nv-ease-spring);
-}
-.ag-arrow::before {
-  content: '';
-  position: absolute;
-  inset: -4px;
-}
-.ag-arrow:hover {
-  color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
-}
-.ag-arrow:active {
-  transform: scale(0.92);
-}
-.ag-arrow:focus-visible,
 .ag-strip__day:focus-visible,
 .ag-free:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -893,7 +859,6 @@
   .ag-check svg,
   .ag-progress i,
   .ag-pulse,
-  .ag-arrow,
   .ag-skeleton i {
     transition: none;
     animation: none;

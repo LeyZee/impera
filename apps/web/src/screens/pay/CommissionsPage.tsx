@@ -492,7 +492,7 @@ function EmptyPayoutNotice(): JSX.Element {
   return (
     <div className="py-say py-payout-note nv-enter" role="status">
       <p className="py-say__title">Tu n’as pas encore dit où te verser</p>
-      <p className="py-say__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
+      <p className="py-say__text">Ton versement ne partira pas tant que ton dossier n’est pas rempli.</p>
       <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
         Ouvrir mon dossier
       </Link>
