@@ -559,7 +559,7 @@ const trackingConversations = createRoute({
     }
   },
   component: function TrackingConversations() {
-    const { conversation, creatrice } = trackingConversations.useSearch();
+    const { conversation, creatrice, alerte } = trackingConversations.useSearch();
     const navigate = trackingConversations.useNavigate();
     const chosen = useScopedCreator(true);
     const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
@@ -568,6 +568,7 @@ const trackingConversations = createRoute({
       <TrackingPage
         selected={conversation ?? null}
         selectedCreator={creatrice ?? null}
+        alertAt={alerte ?? null}
         onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide
         canAddCreator={user.role === 'owner'}

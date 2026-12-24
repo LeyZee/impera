@@ -1,23 +1,22 @@
 import type { AgeCase, FanFlagsView } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
-import { ageCasesKey, decideLift, reportMinor, useAgeCases, type AgeChange, type CreatorCase } from './api';
+import { showAlertingMessage } from '../age/AlertContext';
+
+import { ageCasesKey, decideLift, reportMinor, type AgeChange } from './api';
 import {
   REASON_LINES,
   conversationLink,
-  headlineOf,
   isRed,
-  kickerOf,
-  leadOf,
-  ordered,
+  isWeak,
   stageOf,
   supportMessage,
   whenOf,
   type CaseStage,
 } from './model';
-import './minor.css';
+import './case.css';
 
 import { readerZone } from '@/scheduling/time';
 import { setFanFlag } from '@/screens/tracking/api';
@@ -38,217 +37,21 @@ function Icon({ d }: { d: string }): JSX.Element {
 }
 
 /**
- * « Forte suspicion de mineur » and « Doute sur l'âge » at the top of the Dashboard (ADR 0178; banner asked by Charles
- * and validated on the maquette of 10/12): the owner and the managers of each creator, never a chatter. The red cases
- * live in one banner stuck to the top: folded on each visit (red, counted, the case waiting longest named by its
- * creator and reason, never by the fan), unfolded by a click or by a red case that arrives during the visit. The fold is
- * never stored, so nobody folds it for anybody, and no state hides it while a case is open. The doubts (amber) stay
- * cards under it, outside its count.
+ * What Impera read of a fan's age and did, then what is left to a person (ADR 0178): put him back, or « Bloquer et
+ * signaler » and its guide. Under the banner of his conversation, which already says who he is and what is cut.
  */
-export function MinorCases({
-  creators,
-  enabled,
-  part = 'both',
-}: {
-  creators: readonly { id: string; displayName: string }[];
-  enabled: boolean;
-  /** The banner heads the page, above its title; the doubts' cards stay with the page's other urgencies. */
-  part?: 'banner' | 'cards' | 'both';
-}): JSX.Element | null {
-  const { cases, read } = useAgeCases(creators, enabled);
-  const red = cases.filter((one) => isRed(one.item.flags));
-  const amber = cases.filter((one) => !isRed(one.item.flags));
-  const [open, setOpen] = useState(false);
-  // The red cases known since the first read: one that is not among them arrived during the visit.
-  const known = useRef<ReadonlySet<string> | null>(null);
-  const redKeys = red.map((one) => one.item.fanId).join(' ');
-  useEffect(() => {
-    if (!read) return;
-    const now = new Set(redKeys === '' ? [] : redKeys.split(' '));
-    const before = known.current;
-    known.current = now;
-    if (before !== null && [...now].some((key) => !before.has(key))) setOpen(true);
-  }, [read, redKeys]);
-  if (!enabled) return null;
-  return (
-    <>
-      {part !== 'cards' && (red.length > 0 || open) ? (
-        <MinorBanner
-          red={red}
-          open={open}
-          onToggle={() => {
-            setOpen((now) => !now);
-          }}
-        />
-      ) : null}
-      {part === 'banner' ? null : <CaseList all={amber} />}
-    </>
-  );
-}
-
-/** The banner: one line folded, the red cases as cards unfolded (their gestures and confirmations unchanged). */
-function MinorBanner({
-  red,
-  open,
-  onToggle,
-}: {
-  red: readonly CreatorCase[];
-  open: boolean;
-  onToggle: () => void;
-}): JSX.Element {
-  const oldest = waitingLongest(red);
-  return (
-    <div className="mc-band" data-open={open}>
-      {red.length > 0 ? (
-        <button type="button" className="mc-band__bar" aria-expanded={open} onClick={onToggle}>
-          <span className="nv-orb nv-tone--bad" aria-hidden="true" />
-          <b>Forte suspicion de mineur</b>
-          <span className="nv-count mc-n" data-tone="bad">
-            {red.length}
-          </span>
-          {oldest === undefined ? null : <BandLine oldest={oldest} count={red.length} />}
-          <span className="mc-band__act">{open ? 'Replier' : 'Voir'}</span>
-        </button>
-      ) : null}
-      {open ? <CaseList all={red} inBand /> : null}
-    </div>
-  );
-}
-
-/**
- * The folded line (Design 10/12): one case says its creator and what was read; several say how many and which waits
- * longest. Never the fan. The time goes on a narrow phone, creator and reason kept.
- */
-function BandLine({ oldest, count }: { oldest: CreatorCase; count: number }): JSX.Element {
-  const alert = oldest.item.flags.ageDisputed?.alert;
-  const at = alert?.at ?? oldest.item.flags.ageDisputed?.since;
-  const when = at === undefined ? null : whenOf(at, readerZone());
-  const head =
-    count > 1
-      ? `${String(count)} cas à trancher · le plus ancien : ${oldest.creatorName}`
-      : `${oldest.creatorName} · ${REASON_LINES[alert?.reason ?? 'team'].toLowerCase()}`;
-  return (
-    <small className="mc-band__line">
-      {head}
-      {when === null ? null : <span className="mc-band__when">{`, ${when}`}</span>}
-    </small>
-  );
-}
-
-/** The case that waits longest: the oldest alert still open (Sécurité, 10/12). */
-export function waitingLongest(cases: readonly CreatorCase[]): CreatorCase | undefined {
-  const at = (one: CreatorCase): string =>
-    one.item.flags.ageDisputed?.alert?.at ?? one.item.flags.ageDisputed?.since ?? '';
-  return cases.toSorted((a, b) => at(a).localeCompare(at(b)))[0];
-}
-
-/** One card per fan, the red first and the latest first; the first open, the others on one line (scene 8). */
-function CaseList({
-  all,
-  inBand = false,
-}: {
-  all: readonly CreatorCase[];
-  /** Inside the banner, whose line already counts them: no pile header. */
-  inBand?: boolean;
-}): JSX.Element | null {
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const [finished, setFinished] = useState<readonly CreatorCase[]>([]);
-  const byFan = new Map(all.map((one) => [one.item.fanId, one]));
-  const cases = ordered(all.map((one) => one.item)).flatMap((item) => {
-    const one = byFan.get(item.fanId);
-    return one === undefined ? [] : [one];
-  });
-  if (cases.length === 0 && finished.length === 0) return null;
-  const open = cases.find((one) => one.item.fanId === openKey) ?? cases[0];
-  const red = cases.filter((one) => isRed(one.item.flags)).length;
-  return (
-    <div className="mc nv-enter" style={{ '--nv-i': 0 }}>
-      {finished.map((one) => (
-        <CaseCard
-          key={`done:${one.item.fanId}`}
-          one={one}
-          onFinished={() => undefined}
-          onClose={() => {
-            setFinished((now) => now.filter((other) => other.item.fanId !== one.item.fanId));
-          }}
-        />
-      ))}
-      {cases.length > 1 && !inBand ? (
-        <div className="mc-pile">
-          <h2 className="nv-h3">
-            {red === cases.length
-              ? 'Forte suspicion de mineur'
-              : red === 0
-                ? 'Doute sur l’âge'
-                : 'Âge à vérifier'}
-          </h2>
-          <span className="nv-count mc-n" data-tone={red > 0 ? 'bad' : 'warn'}>
-            {cases.length}
-          </span>
-          <p>
-            {`${String(cases.length)} fans à traiter, les plus graves et les plus récents d’abord. Personne ne leur écrit en attendant.`}
-          </p>
-        </div>
-      ) : null}
-      {cases.map((one) =>
-        one === open ? (
-          <CaseCard
-            key={one.item.fanId}
-            one={one}
-            onFinished={(view) => {
-              setFinished((now) => [...now, { ...one, item: { ...one.item, flags: view.flags } }]);
-            }}
-            onClose={() => undefined}
-          />
-        ) : (
-          <section
-            key={one.item.fanId}
-            className="mc-mini"
-            data-tone={isRed(one.item.flags) ? 'bad' : 'warn'}
-          >
-            <span
-              className={`nv-orb nv-tone--${isRed(one.item.flags) ? 'bad' : 'warn'}`}
-              aria-hidden="true"
-            />
-            <div>
-              <b>{one.item.pseudo}</b>
-              <small>{`${one.creatorName} · ${miniLine(one.item)}`}</small>
-            </div>
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
-                setOpenKey(one.item.fanId);
-              }}
-            >
-              Ouvrir
-            </button>
-          </section>
-        ),
-      )}
-    </div>
-  );
-}
-
-function miniLine(item: AgeCase): string {
-  const alert = item.flags.ageDisputed?.alert;
-  const line = REASON_LINES[alert?.reason ?? 'team'].toLowerCase();
-  const at = alert?.at ?? item.flags.ageDisputed?.since;
-  return at === undefined ? line : `${line}, ${whenOf(at, readerZone())}`;
-}
-
-/** One fan's card, open: what Impera read and did, then what is left to a person. */
-function CaseCard({
-  one,
+export function CaseCard({
+  creatorId,
+  item,
   onFinished,
   onClose,
 }: {
-  one: CreatorCase;
+  creatorId: string;
+  item: AgeCase;
   /** The last step ticked: the card stays, with its trace, until « Fermer ». */
   onFinished: (view: FanFlagsView) => void;
   onClose: () => void;
 }): JSX.Element {
-  const { item, creatorId, creatorName } = one;
   const zone = readerZone();
   const stage = stageOf(item.flags);
   const client = useQueryClient();
@@ -277,21 +80,8 @@ function CaseCard({
 
   const red = isRed(item.flags);
   return (
-    <section className={`mc-card${red ? '' : ' mc-amber'}`} role={red ? 'alert' : undefined}>
-      <div className="mc-top">
-        <span
-          className={`nv-orb nv-tone--${stage === 'done' ? 'ok' : red ? 'bad' : 'warn'}`}
-          aria-hidden="true"
-        />
-        <div>
-          <p className={`nv-eyebrow mc-kick${stage === 'done' ? ' mc-kick--done' : ''}`}>
-            {kickerOf(stage, creatorName)}
-          </p>
-          <h2 className="nv-h2 mc-h">{headlineOf(item, zone)}</h2>
-          <p className="mc-lead">{leadOf(stage)}</p>
-        </div>
-      </div>
-      {stage === 'strong' || stage === 'doubt' ? <Facts one={one} /> : null}
+    <section className={`mc-card${red ? '' : ' mc-amber'}`}>
+      {stage === 'strong' || stage === 'doubt' ? <Facts creatorId={creatorId} item={item} /> : null}
       {stage === 'request' ? <Request item={item} zone={zone} /> : null}
       {stage === 'blocking' || stage === 'reporting' || stage === 'done' ? (
         <Guide item={item} stage={stage} zone={zone} pending={pending} step={step} onClose={onClose} />
@@ -327,7 +117,7 @@ function CaseCard({
                   setWhy(true);
                 }}
               >
-                Fausse alerte
+                Réactiver
               </button>
             </>
           ) : stage === 'doubt' ? (
@@ -340,7 +130,7 @@ function CaseCard({
                   setWhy(true);
                 }}
               >
-                Lever le doute
+                Réactiver
               </button>
               <button
                 type="button"
@@ -385,7 +175,7 @@ function CaseCard({
 }
 
 const ACTIONS_NOTE: Partial<Record<CaseStage, string>> = {
-  strong: 'Rappelée aux propriétaires et aux managers tant que personne n’a tranché.',
+  strong: '« Réactiver » si c’est un adulte. Sinon, bloque et signale. Personne ne lui écrit en attendant.',
   doubt: '« C’est un mineur » ouvre le guide pour le bloquer et le signaler.',
   request: 'Le chatteur ne lève jamais seul\u00a0: ta réponse est gardée.',
 };
@@ -408,15 +198,20 @@ function Actions({
 }
 
 /** What Impera read, in shapes, and what it did on its own (scene 1). His words stay in the conversation. */
-function Facts({ one }: { one: CreatorCase }): JSX.Element {
-  const { item, creatorId } = one;
+function Facts({ creatorId, item }: { creatorId: string; item: AgeCase }): JSX.Element {
   const zone = readerZone();
   const disputed = item.flags.ageDisputed;
   const alert = disputed?.alert;
   const link = conversationLink(item, creatorId);
   const strong = disputed?.strong === true;
+  const weak = isWeak(item.flags);
+  const done = [
+    'Lyah ne lui écrit plus',
+    'Sourdine\u00a0: plus aucun envoi depuis Impera',
+    'Script arrêté, ventes gelées',
+  ];
   return (
-    <div className="mc-cols">
+    <div className={weak ? undefined : 'mc-cols'}>
       <div>
         <p className="mc-sec">Ce qu’Impera a relevé</p>
         <ul className="mc-facts">
@@ -444,38 +239,37 @@ function Facts({ one }: { one: CreatorCase }): JSX.Element {
         <p className="mc-quiet mc-gap">
           Ses mots ne sont jamais recopiés ici.{' '}
           {link === null ? null : (
-            <Link to="/suivi" search={link} className="mc-link">
-              Les lire dans la conversation ›
+            <Link to="/suivi" search={link} className="mc-link" onClick={showAlertingMessage}>
+              Voir le message
             </Link>
           )}
         </p>
       </div>
-      <div>
-        <p className="mc-sec">
-          {disputed === undefined
-            ? 'Déjà fait par Impera'
-            : `Déjà fait par Impera, ${whenOf(disputed.since, zone)}`}
-        </p>
-        <ul className="mc-facts">
-          {[
-            'Lyah ne lui écrit plus',
-            'Sourdine\u00a0: plus aucun envoi depuis Impera',
-            'Script arrêté, ventes gelées',
-          ].map((line) => (
-            <li key={line}>
-              <span className="mc-ic mc-ic--ok">
-                <Icon d={ICONS.ok} />
-              </span>
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mc-quiet mc-gap">
-          {strong
-            ? 'Tout cela se défait d’un geste. Bloquer et signaler, non.'
-            : 'Les chatteurs ne lui écrivent pas non plus.'}
-        </p>
-      </div>
+      {/* A mere suspicion cut nothing: his banner says it all already (Design, 24/12). */}
+      {weak ? null : (
+        <div>
+          <p className="mc-sec">
+            {disputed === undefined
+              ? 'Déjà fait par Impera'
+              : `Déjà fait par Impera, ${whenOf(disputed.since, zone)}`}
+          </p>
+          <ul className="mc-facts">
+            {done.map((line) => (
+              <li key={line}>
+                <span className="mc-ic mc-ic--ok">
+                  <Icon d={ICONS.ok} />
+                </span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mc-quiet mc-gap">
+            {strong
+              ? 'Tout cela se défait d’un geste. Bloquer et signaler, non.'
+              : 'Les chatteurs ne lui écrivent pas non plus.'}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -511,9 +305,7 @@ function Why({
   const empty = reason.trim() === '';
   return (
     <div className="mc-why">
-      <h3 className="nv-h3">
-        {strong ? 'Fausse alerte\u00a0: pourquoi\u00a0?' : 'Lever le doute\u00a0: pourquoi\u00a0?'}
-      </h3>
+      <h3 className="nv-h3">{'Réactiver\u00a0: pourquoi\u00a0?'}</h3>
       <p>
         {strong
           ? `Tu confirmes que ${pseudo} est majeur. La sourdine tombe, Lyah et les ventes reprennent. Ta raison, ton nom et l’heure sont gardés.`
@@ -549,7 +341,7 @@ function Why({
             onConfirm(reason.trim());
           }}
         >
-          {strong ? 'Confirmer la fausse alerte' : 'Confirmer la levée'}
+          Il est majeur, réactiver
         </button>
         <button type="button" className="nv-btn nv-btn--plain" disabled={pending} onClick={onCancel}>
           Annuler
