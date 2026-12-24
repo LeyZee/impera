@@ -23,6 +23,7 @@ export default defineConfig({
     'scripts/ops-reencrypt-credentials': 'src/scripts/ops-reencrypt-credentials.ts',
     'scripts/ops-check-keys': 'src/scripts/ops-check-keys.ts',
     'scripts/ops-requeue-jobs': 'src/scripts/ops-requeue-jobs.ts',
+    'scripts/ops-reveal-export-shape': 'src/scripts/ops-reveal-export-shape.ts',
   },
   format: 'esm',
   target: 'node22',

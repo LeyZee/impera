@@ -183,6 +183,25 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
     expect(fake.state().messages).toEqual([]);
   });
 
+  it('a paid step left without a media on the platform is refused, without a send', async () => {
+    const { sender, calls, fake } = senderOn(true);
+    await fake.app.inject({
+      method: 'POST',
+      url: '/__scenario',
+      payload: {
+        events: [
+          { type: 'script_changed', scriptId: 'script_1_1', priceCents: price.amountMinor, mediaIds: [] },
+        ],
+      },
+    });
+    const error: unknown = await sender
+      .sendScriptStep(conversation, scriptRef, stepRef, price, 'k1')
+      .catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(SendRefused);
+    expect(error).toMatchObject({ code: 'script_step_media_missing' });
+    expect(calls.filter((call) => call.startsWith('POST '))).toEqual([]);
+  });
+
   it('a write the connector does not declare is `ConnectorUnavailable`, never tried', async () => {
     const fakeConnector = new FakeConnector();
     const { sender } = senderOn(true, () => fakeConnector);
