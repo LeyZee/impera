@@ -30,7 +30,7 @@ describe('what the card says and asks', () => {
     expect(askOf(release(), NOW)).toEqual({ kind: 'review' });
     expect(words({})).toEqual({
       title: 'Demain, la robe rouge',
-      detail: 'Chez Lina. Rien n’est parti',
+      detail: 'Chez Lina. Rien ne sort sans ton oui',
       tone: null,
     });
   });
@@ -56,6 +56,35 @@ describe('what the card says and asks', () => {
     expect(
       words({ ...all({ state: 'scheduled', said: MARC }), story: { state: 'scheduled', said: YOU } }).detail,
     ).toBe('Les trois sont programmés dans Reveal, d’après l’équipe');
+  });
+
+  it('is amber on what is left only once the others are in Reveal', () => {
+    const tone = (states: States) => {
+      const view = release(states);
+      const message = view.parts.find((part) => part.kind === 'mass_dm');
+      return message && statusOf(view, message, NOW);
+    };
+    expect(tone(all({ state: 'approved' }))).toMatchObject({ text: 'À programmer', tone: null });
+    expect(
+      tone({ ...all({ state: 'scheduled', said: MARC }), mass_dm: { state: 'approved' } }),
+    ).toMatchObject({ text: 'À programmer', tone: 'warn' });
+  });
+
+  it('names who did it to anyone else: « tu » is only for the one who did', () => {
+    const due = (said: ReleasePart['said']): States => ({
+      story: { state: 'removal_due', removalReason: 'withdrawn', said },
+    });
+    expect(words(due(YOU)).detail).toMatch(/^Tu l’avais déjà programmée\. /u);
+    expect(words(due(MARC)).detail).toMatch(/^Marc l’avait déjà programmée\. /u);
+    const deleted = (said: ReleasePart['said']) => {
+      const view = release({
+        story: { state: 'removed', removalReason: 'withdrawn', deletedInReveal: true, said },
+      });
+      const [story] = view.parts;
+      return story && statusOf(view, story, NOW)?.text;
+    };
+    expect(deleted(YOU)).toBe('Supprimée, d’après toi');
+    expect(deleted(MARC)).toBe('Supprimée, d’après Marc');
   });
 
   it('asks whether it is online once its hour passed', () => {
@@ -109,7 +138,11 @@ describe('what the card says and asks', () => {
   it('asks another hour for a part nobody scheduled in time', () => {
     const late: States = { ...all({ state: 'approved' }), story: { state: 'approved', at: YESTERDAY_20H } };
     expect(askOf(release(late), NOW)).toEqual({ kind: 'new_hour', part: 'story' });
-    expect(words(late).title).toBe('L’heure de la story est passée');
+    expect(words(late)).toEqual({
+      title: 'L’heure de la story est passée',
+      detail: 'La robe rouge, chez Lina. Choisis un autre moment, puis programme-la',
+      tone: null,
+    });
   });
 
   it('keeps on screen what asks something, and lets go what left before yesterday', () => {
@@ -189,6 +222,16 @@ describe('what she reads', () => {
       canWithdraw: false,
     });
     expect(line('story', { ...due, wasOnline: true }).text).toBe('Elle est déjà en ligne.');
+  });
+
+  it('says it is deleted in Reveal only when it was there', () => {
+    expect(line('story', { state: 'removed', deletedInReveal: true })).toMatchObject({
+      text: 'Retirée, l’agence l’a supprimée de Reveal',
+      out: true,
+    });
+    expect(line('story', { state: 'removed' }).text).toBe('Retirée, elle ne sortira pas');
+    // Gone, not taken back: her message stays plain to read.
+    expect(line('mass_dm', { state: 'online' }).out).toBe(false);
   });
 
   it('never offers to take back a message already gone', () => {

@@ -8,7 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -109,24 +109,46 @@ describe('the release card', () => {
     );
   });
 
-  it('says « Non » only after telling the message must be stopped', async () => {
-    const post = {
-      state: 'scheduled',
-      said: YOU,
-      at: '2027-03-09T19:00:00.000Z',
-      unconfirmed: true,
-    } as const;
-    const calls = serve(release({ post, mass_dm: { state: 'scheduled', said: YOU } }));
+  const late = {
+    state: 'scheduled',
+    said: YOU,
+    at: '2027-03-09T19:00:00.000Z',
+    unconfirmed: true,
+  } as const;
+  const sayUrl = (part: string): string => `${BASE}/parts/${part}/say`;
+
+  it('stops the message before saying the post did not go out', async () => {
+    const calls = serve(release({ post: late, mass_dm: { state: 'scheduled', said: YOU } }));
     card();
     fireEvent.click(await button('Non'));
-    expect(screen.getByRole('dialog').textContent).toContain('Supprime d’abord le Mass DM dans Reveal');
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('Supprime d’abord le Mass DM dans Reveal');
+    expect(within(dialog).getByRole('link', { name: 'Ouvrir Reveal' })).toBeTruthy();
     expect(calls).toEqual([]);
-    fireEvent.click(await button('Non, pas sorti'));
+    fireEvent.click(await button('Mass DM supprimé'));
     await waitFor(() => {
       expect(calls).toEqual([
-        { method: 'POST', url: `${BASE}/parts/post/say`, body: { said: 'not_online' } },
+        { method: 'POST', url: sayUrl('post'), body: { said: 'not_online' } },
+        { method: 'POST', url: sayUrl('mass_dm'), body: { said: 'removed' } },
       ]);
     });
+  });
+
+  it('says « Non » at once when no message is scheduled behind the post', async () => {
+    const calls = serve(release({ post: late, mass_dm: { state: 'approved' } }));
+    card();
+    fireEvent.click(await button('Non'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => {
+      expect(calls).toEqual([{ method: 'POST', url: sayUrl('post'), body: { said: 'not_online' } }]);
+    });
+  });
+
+  it('shows her own words beside the text the yes would send', async () => {
+    serve(release({ story: { herWords: 'Rouge, ou jean ?' } }));
+    card();
+    await button('Valider les trois');
+    expect(screen.getByText('Lina dirait plutôt').parentElement?.textContent).toContain('Rouge, ou jean');
   });
 
   it('answers her words by saving a text, hers or the one already there', async () => {

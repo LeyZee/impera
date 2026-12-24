@@ -302,6 +302,9 @@ describe('her releases (ADR 0205)', () => {
     });
     expect((await say(release, 'post', 'scheduled')).statusCode).toBe(409);
     expect(statesOf(await say(release, 'post', 'removed'))['post']).toBe('removed');
+    // The post was deleted there by a person; the message never was in Reveal.
+    const read = (await hers('nora')).find((one) => one.id === release.id);
+    expect(read?.parts.map((part) => part.deletedInReveal)).toEqual([false, true, false]);
     expect((await say(release, 'mass_dm', 'scheduled', 'owner')).statusCode).toBe(409);
   });
 

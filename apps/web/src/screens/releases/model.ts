@@ -38,6 +38,9 @@ const agree = (kind: ReleasePartKind, word: string): string =>
 const it = (kind: ReleasePartKind): string => (PART_WORDS[kind].feminine ? 'elle' : 'il');
 const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
 
+/** « tu la gardes ? »: the space before a double mark never breaks, so that « ? » is never alone on its line. */
+export const typeset = (text: string): string => text.replaceAll(/ (?=[?!:;»])|(?<=«) /gu, '\u00a0');
+
 /** « la story », « la story et le post », « la story, le post et le Mass DM ». */
 export function theParts(kinds: readonly ReleasePartKind[]): string {
   const words = kinds.map((kind) => PART_WORDS[kind].the);
@@ -173,15 +176,15 @@ export function wordsOf(release: Release, zone: string, now: Date): ReleaseWords
       };
     }
     case 'review':
-      return { title, detail: `Chez ${creatorName}. Rien n’est parti`, tone: null };
+      return { title, detail: `Chez ${creatorName}. Rien ne sort sans ton oui`, tone: null };
     case 'new_hour': {
       const missed = partOf(ask.part)?.state === 'not_online';
       return {
         title: missed
           ? `${capital(PART_WORDS[ask.part].the)} n’est pas ${agree(ask.part, 'sorti')}`
           : `L’heure ${ofThe(ask.part)} est passée`,
-        detail: `${release.title}, chez ${creatorName}. Choisis un autre moment, puis programme-${PART_WORDS[ask.part].feminine ? 'la' : 'le'}`,
-        tone: 'warn',
+        detail: `${capital(release.title)}, chez ${creatorName}. Choisis un autre moment, puis programme-${PART_WORDS[ask.part].feminine ? 'la' : 'le'}`,
+        tone: null,
       };
     }
     case 'schedule': {
@@ -255,14 +258,19 @@ export interface PartStatus {
 /** Where one part stands, as the agency reads it; null while it waits for the yes. */
 export function statusOf(release: Release, part: ReleasePart, now: Date): PartStatus | null {
   const { kind, said } = part;
+  // Amber only once the others are in Reveal: before, nothing is late nor missing.
+  const missing = release.parts.some((one) => one.state === 'scheduled' || one.state === 'online');
+  const toSchedule: PartStatus = {
+    text: 'À programmer',
+    tone: missing ? 'warn' : null,
+    icon: 'waiting',
+  };
   const who = said === null || said.byYou ? 'Tu l’as' : `${said.byName} l’a`;
   switch (part.state) {
     case 'to_review':
       return null;
     case 'approved':
-      return isPast(part, now)
-        ? { text: 'Son heure est passée', tone: 'warn', icon: 'warning' }
-        : { text: 'À programmer', tone: 'warn', icon: 'waiting' };
+      return isPast(part, now) ? { text: 'Son heure est passée', tone: 'warn', icon: 'warning' } : toSchedule;
     case 'scheduled': {
       if (part.unconfirmed) return { text: `Pas ${agree(kind, 'confirmé')}`, tone: 'warn', icon: 'warning' };
       const postLate = release.parts.some((one) => one.kind === 'post' && one.unconfirmed);
@@ -279,15 +287,14 @@ export function statusOf(release: Release, part: ReleasePart, now: Date): PartSt
     case 'not_online':
       return isPast(part, now)
         ? { text: `Pas ${agree(kind, 'sorti')}`, tone: 'warn', icon: 'warning' }
-        : { text: 'À programmer', tone: 'warn', icon: 'waiting' };
+        : toSchedule;
     case 'removal_due':
       return { text: 'À supprimer dans Reveal', tone: 'bad', icon: 'remove' };
     case 'removed':
       return {
-        text:
-          said === null
-            ? `${agree(kind, 'Retiré')} par ${release.creatorName}`
-            : `${agree(kind, 'Supprimé')}, ${accordingTo([part])}`,
+        text: part.deletedInReveal
+          ? `${agree(kind, 'Supprimé')}, ${accordingTo([part])}`
+          : `${agree(kind, 'Retiré')} par ${release.creatorName}`,
         tone: null,
         icon: 'done',
       };
@@ -378,7 +385,7 @@ export function releaseItems(releases: readonly Release[], zone: string, now: Da
           `Supprime ${theParts(ask.parts)} dans Reveal`,
           words.title.startsWith('Supprime') ? words.detail : `${words.title}. ${words.detail}`,
           'danger',
-          'Sa sortie',
+          'Voir la sortie',
         );
       case 'confirm':
         return line(words.title, `${chez}. ${words.detail}`, 'warn', 'Répondre');
@@ -428,6 +435,8 @@ export interface HerLine {
   readonly text: string;
   readonly canReword: boolean;
   readonly canWithdraw: boolean;
+  /** Out of her release: taken back, or left out by the agency. */
+  readonly out: boolean;
 }
 
 /** What she reads of one of her three contents, and what she may still do. */
@@ -440,6 +449,14 @@ export function herLineOf(part: HerReleasePart, zone: string, now: Date): HerLin
     text,
     canReword: mayReword(part) && !part.unconfirmed,
     canWithdraw,
+    out: false,
+  });
+  const gone = (text: string, asked: string | null = null): HerLine => ({
+    asked,
+    text,
+    canReword: false,
+    canWithdraw: false,
+    out: true,
   });
   switch (part.state) {
     case 'to_review':
@@ -463,34 +480,24 @@ export function herLineOf(part: HerReleasePart, zone: string, now: Date): HerLin
     case 'not_online':
       return still(`${pronoun} n’est pas ${agree(kind, 'sorti')}. L’agence choisit un autre moment.`);
     case 'set_aside':
-      return {
-        asked: null,
-        text: `L’agence ne ${her ? 'la' : 'le'} sort pas.`,
-        canReword: false,
-        canWithdraw: false,
-      };
+      return gone(`L’agence ne ${her ? 'la' : 'le'} sort pas.`);
     case 'removal_due':
       if (part.removalReason === 'post_not_online')
         return still('Ton post n’est pas sorti : ton message attend.');
-      return {
-        asked: `Retrait demandé, l’agence doit encore ${her ? 'la' : 'le'} supprimer dans Reveal`,
-        text: part.wasOnline
+      return gone(
+        part.wasOnline
           ? `${pronoun} est déjà en ligne.`
           : isPast(part, now)
             ? `${pronoun} a pu sortir ${whenAt(part.at, zone, now)}.`
             : `Tant que ce n’est pas fait, ${it(kind)} peut sortir à l’heure prévue.`,
-        canReword: false,
-        canWithdraw: false,
-      };
+        `Retrait demandé, l’agence doit encore ${her ? 'la' : 'le'} supprimer dans Reveal`,
+      );
     case 'removed':
-      return {
-        asked: null,
-        text: part.wasOnline
-          ? `${agree(kind, 'Supprimé')}, d’après l’agence`
+      return gone(
+        part.deletedInReveal
+          ? `${agree(kind, 'Retiré')}, l’agence l’a ${agree(kind, 'supprimé')} de Reveal`
           : `${agree(kind, 'Retiré')}, ${it(kind)} ne sortira pas`,
-        canReword: false,
-        canWithdraw: false,
-      };
+      );
   }
 }
 
@@ -520,7 +527,11 @@ export function withdrawalWords(
     (one) => isKept(one) && one.kind !== part.kind && !(follows && one.kind === 'mass_dm'),
   );
   const the = PART_WORDS[part.kind].feminine ? 'la' : 'le';
-  const inReveal = part.state === 'scheduled' || part.state === 'online' || part.state === 'removal_due';
+  const inReveal =
+    part.state === 'scheduled' ||
+    part.state === 'online' ||
+    part.state === 'not_online' ||
+    part.state === 'removal_due';
   return {
     effect: follows
       ? 'Ton message l’annonce : il est retiré aussi.'

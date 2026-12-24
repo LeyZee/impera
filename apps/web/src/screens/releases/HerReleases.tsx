@@ -3,7 +3,7 @@ import { useId, useState, type JSX } from 'react';
 
 import { HerPicture } from './ReleaseMedia';
 import { sendHerWords, useHerReleaseGesture, useHerReleases, withdrawHerPart } from './api';
-import { herLineOf, herNote, isCurrent, PART_WORDS, releaseTitle, withdrawalWords } from './model';
+import { herLineOf, herNote, isCurrent, PART_WORDS, releaseTitle, typeset, withdrawalWords } from './model';
 import './releases.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
@@ -19,7 +19,7 @@ import { Dialog } from '@/shell/Dialog';
 export function HerReleases(): JSX.Element | null {
   const now = useNow();
   const zone = readerZone();
-  const releases = (useHerReleases().data ?? []).filter((release) => isCurrent(release, zone, now));
+  const releases = useShownReleases();
   if (releases.length === 0) return null;
   return (
     <>
@@ -28,6 +28,16 @@ export function HerReleases(): JSX.Element | null {
       ))}
     </>
   );
+}
+
+function useShownReleases(): readonly HerRelease[] {
+  const now = useNow();
+  return (useHerReleases().data ?? []).filter((release) => isCurrent(release, readerZone(), now));
+}
+
+/** The drops the cards above already show, with their own « Retirer »: « En route » leaves them out. */
+export function useReleasedDrops(): ReadonlySet<string> {
+  return new Set(useShownReleases().flatMap((release) => release.parts.map((part) => part.media.dropId)));
 }
 
 function HerCard({ release, zone, now }: { release: HerRelease; zone: string; now: Date }): JSX.Element {
@@ -51,14 +61,14 @@ function HerCard({ release, zone, now }: { release: HerRelease; zone: string; no
           const words = PART_WORDS[part.kind];
           const yours = words.yours.toLocaleLowerCase('fr');
           return (
-            <li key={part.kind} data-out={(!line.canReword && !line.canWithdraw) || undefined}>
+            <li key={part.kind} data-out={line.out || undefined}>
               <HerPicture part={part} />
               <div className="rl-hers__body">
                 <h3 className="nv-h3 nv-num">{`${words.yours}, ${clockAt(part.at, zone)}`}</h3>
                 {line.asked === null ? null : <p data-tone="warn">{line.asked}</p>}
-                <p>{line.text}</p>
+                <p>{typeset(line.text)}</p>
                 {part.herWords === null || !line.canReword ? null : (
-                  <p>{`Tes mots, envoyés à l’agence : « ${part.herWords} »`}</p>
+                  <p>{typeset(`Tes mots, envoyés à l’agence : « ${part.herWords} »`)}</p>
                 )}
               </div>
               {line.canReword || line.canWithdraw ? (

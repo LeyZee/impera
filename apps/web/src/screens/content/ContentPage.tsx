@@ -62,7 +62,7 @@ import { useGrowingArea } from '@/lib/growing-area';
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { HerReleases } from '@/screens/releases/HerReleases';
+import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -98,6 +98,7 @@ export function ContentPage({
   onAsked?: () => void;
 }): JSX.Element {
   const content = useContent();
+  const released = useReleasedDrops();
   const client = useQueryClient();
   const sends = useLiveSends();
   const now = useNow();
@@ -157,7 +158,8 @@ export function ContentPage({
     setOpened(null);
     if (askedId !== null || tile !== null) onAsked?.();
   };
-  const moving = content.data === undefined ? [] : onTheirWay(content.data.drops);
+  const moving =
+    content.data === undefined ? [] : onTheirWay(content.data.drops).filter((drop) => !released.has(drop.id));
   const out = content.data === undefined ? [] : published(content.data.drops);
 
   const onTheWay =

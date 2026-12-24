@@ -7,7 +7,7 @@ import { OpenReveal } from './OpenReveal';
 import { DownloadMedia, PartPicture, useSeveralFiles } from './ReleaseMedia';
 import { OneRelease, type ReleaseHome } from './ReleasePage';
 import { sayReleasePart, useReleaseGesture } from './api';
-import { announcesPost, isScheduled, PART_WORDS, stepsOf } from './model';
+import { announcesPost, isScheduled, PART_WORDS, stepsOf, typeset } from './model';
 import './releases.css';
 
 import { clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
@@ -140,15 +140,17 @@ function Step({
   const past = Date.parse(part.at) <= now.getTime();
   return (
     <section className="nv-plate nv-plate--pad rl-step" aria-labelledby="rl-step-title">
+      <header className="rl-step__head">
+        <h2 id="rl-step-title" className="nv-h2">{`Programme ${words.the}`}</h2>
+        <p className="rl-note">{WHERE[part.kind]}</p>
+      </header>
       <div className="rl-step__media">
         <PartPicture creatorId={release.creatorId} part={part} />
         <DownloadMedia creatorId={release.creatorId} part={part} />
       </div>
       <div className="rl-step__body">
-        <h2 id="rl-step-title" className="nv-h2">{`Programme ${words.the}`}</h2>
-        <p className="rl-note">{WHERE[part.kind]}</p>
         <div className="rl-copy">
-          <p ref={text}>{part.text}</p>
+          <p ref={text}>{typeset(part.text)}</p>
           <CopyButton text={part.text} label="Copier" shown={text} />
         </div>
         <dl className="rl-set">

@@ -16,6 +16,7 @@ import {
   readersOf,
   statusOf,
   toggleAside,
+  typeset,
   wordsOf,
   type ReleaseAsk,
 } from './model';
@@ -212,7 +213,8 @@ function Asked({
             className="nv-btn nv-btn--soft"
             disabled={gesture.busy}
             onClick={() => {
-              setDenying(true);
+              if (messageToStop(release, part)) setDenying(true);
+              else void say(part, 'not_online');
             }}
           >
             Non
@@ -232,7 +234,6 @@ function Asked({
           {denying ? (
             <NotOut
               release={release}
-              part={part}
               gesture={gesture}
               onClose={() => {
                 setDenying(false);
@@ -255,57 +256,49 @@ async function sayRemoved(release: Release, parts: readonly ReleasePartKind[]): 
   return after;
 }
 
-/** « Non »: what it means, before it is said, since the Mass DM that announces the post must then be stopped. */
+/** The Mass DM that announces the post is still to leave: it must be stopped before anything else. */
+function messageToStop(release: Release, part: ReleasePartKind): boolean {
+  const message = release.parts.find((one) => one.kind === 'mass_dm');
+  return (
+    part === 'post' &&
+    announcesPost(release.audience) &&
+    message?.state === 'scheduled' &&
+    !message.unconfirmed
+  );
+}
+
+/** « Non » on a post still announced: the way to Reveal, then what was done there, both said at once. */
 function NotOut({
   release,
-  part,
   gesture,
   onClose,
 }: {
   release: Release;
-  part: ReleasePartKind;
   gesture: Gesture<Release>;
   onClose: () => void;
 }): JSX.Element {
-  const { the, feminine } = PART_WORDS[part];
-  const message = release.parts.find((one) => one.kind === 'mass_dm');
-  const stops =
-    part === 'post' &&
-    announcesPost(release.audience) &&
-    message?.state === 'scheduled' &&
-    !message.unconfirmed;
   return (
-    <Dialog
-      title={
-        part === 'mass_dm'
-          ? 'Le Mass DM n’est pas parti ?'
-          : `${feminine ? 'La story' : 'Le post'} n’est pas ${feminine ? 'sortie' : 'sorti'} ?`
-      }
-      busy={gesture.busy}
-      onClose={onClose}
-    >
+    <Dialog title="Le post n’est pas sorti ?" busy={gesture.busy} onClose={onClose}>
       <p className="rl-dialog__text">
-        {stops
-          ? 'Supprime d’abord le Mass DM dans Reveal : il annoncerait un post que personne ne voit. Tu choisis ensuite un autre soir pour les deux.'
-          : `Tu choisis ensuite un autre moment, puis tu re-programmes ${the} dans Reveal.`}
+        Supprime d’abord le Mass DM dans Reveal : il annoncerait un post que personne ne voit. Tu choisis
+        ensuite un autre soir pour les deux.
       </p>
-      <div className="tm-dialog__foot">
-        <button type="button" className="nv-btn nv-btn--plain" disabled={gesture.busy} onClick={onClose}>
-          Fermer
-        </button>
+      <div className="tm-dialog__foot rl-dialog__foot">
+        <OpenReveal />
         <button
           type="button"
           className="nv-btn nv-btn--neon"
-          data-autofocus
           disabled={gesture.busy}
           aria-busy={gesture.busy}
           onClick={() => {
             // Closed first: a refusal is said on the card, under this window.
             onClose();
-            void gesture.run(() => sayReleasePart(release, part, 'not_online'));
+            void gesture.run(async () =>
+              sayReleasePart(await sayReleasePart(release, 'post', 'not_online'), 'mass_dm', 'removed'),
+            );
           }}
         >
-          {`Non, pas ${part === 'mass_dm' ? 'parti' : feminine ? 'sortie' : 'sorti'}`}
+          Mass DM supprimé
         </button>
       </div>
     </Dialog>
@@ -365,9 +358,17 @@ function Part({
         ) : null}
       </header>
       <PartPicture creatorId={release.creatorId} part={part} />
-      <p className="rl-part__text" data-bubble={part.kind === 'mass_dm' || undefined}>
-        {part.text}
-      </p>
+      <div className="rl-part__words">
+        <p className="rl-part__text" data-bubble={part.kind === 'mass_dm' || undefined}>
+          {typeset(part.text)}
+        </p>
+        {rewords ? (
+          <p className="rl-part__hers">
+            <strong>{`${release.creatorName} dirait plutôt`}</strong>
+            {typeset(part.herWords ?? '')}
+          </p>
+        ) : null}
+      </div>
       <p className="rl-part__who">
         <Icon name="fans" />
         {readersOf(release.audience, part.kind)}
@@ -379,9 +380,6 @@ function Part({
             {status.text}
           </p>
         )}
-        {rewords ? (
-          <p className="rl-status" data-tone="warn">{`${release.creatorName} le dirait autrement`}</p>
-        ) : null}
         {part.state === 'to_review' ? (
           <div className="rl-part__acts">
             {aside ? (
