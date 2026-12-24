@@ -45,6 +45,8 @@ export type ThreadItem =
       readonly byHuman: boolean;
       /** Outbound only: written by the agent, signed « Automatique » as the creator reads it (D-03). */
       readonly byAgent: boolean;
+      /** Inbound only: a ready-made phrase he touched, not words of his own. */
+      readonly touched: boolean;
       readonly text: string;
       /** Its media: what kind, and what it shows once the media module described it (SUIVI-26). */
       readonly media: readonly { readonly label: string; readonly description: string | null }[];
@@ -168,6 +170,7 @@ export function threadOf(
         from: message.direction === 'inbound' ? 'fan' : 'creator',
         byHuman: message.direction === 'outbound' && message.author === 'human',
         byAgent: message.direction === 'outbound' && message.author === 'ai',
+        touched: message.touched,
         text: message.text,
         media: message.media.map((m) => ({ label: MEDIA_LABELS[m.kind], description: m.description })),
         ppv:

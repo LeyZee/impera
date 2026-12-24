@@ -51,8 +51,8 @@ const BRIEF: MorningBrief = MorningBriefSchema.parse({
 
 const waiting = (counts: readonly (readonly [string, number])[]) => ({
   items: [],
-  counts: { unanswered: counts.reduce((sum, [, n]) => sum + n, 0), noAi: 0 },
-  perCreator: counts.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0 })),
+  counts: { unanswered: counts.reduce((sum, [, n]) => sum + n, 0), noAi: 0, touched: 0 },
+  perCreator: counts.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0, touched: 0 })),
 });
 
 const CREATORS = [CREATOR, ...[LINA, MAYA].map((id) => CreatorSummarySchema.parse({ ...CREATOR, id }))];

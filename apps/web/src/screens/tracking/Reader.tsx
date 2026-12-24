@@ -49,6 +49,7 @@ import {
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { initialOf } from '@/lib/utils';
 import { RESPONDER_LABELS } from '@/lyah/overview/view';
+import { OpenReveal } from '@/shell/OpenReveal';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The reader follows the conversation more closely than the list: a draft or a fan's message shows up quickly. */
@@ -284,6 +285,7 @@ function Loaded({
               lastInboundAt: detail.lastInboundAt,
               lastOutboundAt: detail.lastOutboundAt,
               heldBy: detail.heldBy,
+              touched: detail.touched,
             },
             selfScope,
           ),
@@ -296,6 +298,8 @@ function Loaded({
   // Nobody will answer him (a draft refused, the hand given back with nothing new): a person must, in Reveal (CHAT-25).
   const fanWaits =
     situation.hand === 'yours' && (drafts.state === 'idle' || drafts.state === 'paused') && !pendingDraft;
+  // He only touched a ready-made phrase: what is left to do is to write to him, whoever's hand it was.
+  const touched = situation.hand === 'touched' && !pendingDraft;
   // The agent stepped back for a reason a person must read: said at the top, in amber (CHAT-24).
   const handoff = isHuman && latestHandChange(read) === 'handoff_requested';
   const now = new Date();
@@ -466,7 +470,7 @@ function Loaded({
               )}
             </span>
           </span>
-          {canDecide && !isHuman && !fanWaits && !muted ? (aiSwitch ?? handButton) : null}
+          {canDecide && !isHuman && !fanWaits && !touched && !muted ? (aiSwitch ?? handButton) : null}
         </header>
         {/* With the fan's name, never scrolled away: on a phone the top stays in view above the thread (D-03). */}
         {sheetBeside ? null : (
@@ -530,6 +534,14 @@ function Loaded({
           onClosed={settle}
         />
       )}
+      {touched && !muted ? (
+        <div className="tr-hand">
+          <p>
+            <b className="tr-hand__lead">Il attend ta réponse.</b> La suite de la bienvenue ne partira pas.
+          </p>
+          {canDecide ? <OpenReveal lit label="Répondre dans Reveal" /> : null}
+        </div>
+      ) : null}
       {fanWaits && !muted ? (
         <div className="tr-hand tr-hand--alert">
           <p>
@@ -547,7 +559,9 @@ function Loaded({
               ? ' Tu réponds dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
               : detail.heldBy === 'other'
                 ? ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'
-                : ' À toi de lui répondre dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
+                : touched
+                  ? ' Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'
+                  : ' À toi de lui répondre dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
           {canGiveBack ? (
@@ -631,6 +645,7 @@ function Loaded({
                       Média payant · {item.ppv.price} · {item.ppv.isPaid ? 'acheté' : 'pas encore acheté'}
                     </span>
                   )}
+                  {item.touched ? <span className="tr-ppv">Phrase toute faite, touchée</span> : null}
                   {item.byHuman ? <span className="tr-ppv">Écrit par un humain</span> : null}
                   {item.byAgent ? <span className="tr-ppv">Automatique</span> : null}
                 </div>

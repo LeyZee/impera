@@ -44,13 +44,18 @@ export function fanWaits(
  * (a draft to decide, the hand a person holds, a send that failed, a fan nobody will answer), the agent while it is on
  * it, nothing to do otherwise.
  */
-export type Hand = 'yours' | 'agent' | 'care' | 'quiet';
+export type Hand = 'yours' | 'touched' | 'agent' | 'care' | 'quiet';
 
-/** `care`: nothing to do but he is in the care mode, grouped apart from the quiet ones (Design, recette du 21/11). */
-export const HANDS: readonly Hand[] = ['yours', 'agent', 'care', 'quiet'];
+/**
+ * `touched`: he only touched a ready-made phrase and waits for a person, under those who wrote (Charles, 24/12);
+ * `care`: nothing to do but he is in the care mode, grouped apart from the quiet ones (Design, recette du
+ * 21/11).
+ */
+export const HANDS: readonly Hand[] = ['yours', 'touched', 'agent', 'care', 'quiet'];
 
 export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   yours: 'À toi',
+  touched: 'Ont touché une phrase',
   agent: 'Lyah s’en occupe',
   care: 'Mode soin',
   quiet: 'Rien à faire',
@@ -76,7 +81,7 @@ export interface Situation {
  */
 export function situationOf(
   conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
-    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState'>>,
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched'>>,
   selfScope = false,
 ): Situation {
   const { state } = conversation;
@@ -87,6 +92,11 @@ export function situationOf(
   const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
   if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
+  if (
+    conversation.touched === true &&
+    (state === 'idle' || state === 'paused' || (state === 'human' && conversation.heldBy === null))
+  )
+    return { hand: 'touched', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
     // A handoff nobody took: no human answers him yet, never « Un humain répond » (recette L02-13).
@@ -333,6 +343,10 @@ export interface TrackingSearch {
    * with the messages around. Kept only with its creator, since the context is read under her.
    */
   readonly alerte?: string;
+  /** « À répondre » narrowed to one creator (her page « L'arrivée d'un fan »). */
+  readonly chez?: string;
+  /** « À répondre » narrowed to those who only touched a ready-made phrase. */
+  readonly filtre?: 'phrase';
 }
 
 const isId = (value: unknown): value is string =>
@@ -348,10 +362,15 @@ const isInstant = (value: unknown): value is string =>
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice, alerte, fan } = search;
+  const { conversation, creatrice, alerte, fan, chez, filtre } = search;
   // « À répondre » keeps the line it opened in its address (recette 04/12, L07-11): the reload, « Précédent » and a link
   // sent to someone find it again. Its conversation and her creator, both needed to read it.
-  if (!isId(conversation)) return isId(fan) && isId(creatrice) ? { fan, creatrice } : {};
+  if (!isId(conversation))
+    return {
+      ...(isId(fan) && isId(creatrice) ? { fan, creatrice } : {}),
+      ...(isId(chez) ? { chez } : {}),
+      ...(filtre === 'phrase' ? { filtre } : {}),
+    };
   if (!isId(creatrice)) return { conversation };
   return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }

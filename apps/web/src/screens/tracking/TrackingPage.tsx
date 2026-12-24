@@ -866,15 +866,18 @@ function Row({
   // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest. His age is
   // said in the reader's badge, tint included, in every group (Design, 04/12).
   const ageSaid = conversation.ageState !== null || conversation.ageMuted;
+  const touched = hand === 'touched';
   const says = ageSaid
     ? 'pill'
-    : hand === 'yours'
-      ? saidByGroup
-        ? null
-        : 'pill'
-      : conversation.state === 'paused' || conversation.state === 'human'
-        ? 'word'
-        : null;
+    : touched
+      ? null
+      : hand === 'yours'
+        ? saidByGroup
+          ? null
+          : 'pill'
+        : conversation.state === 'paused' || conversation.state === 'human'
+          ? 'word'
+          : null;
   return (
     <li className="nv-enter">
       <button
@@ -908,9 +911,14 @@ function Row({
             ) : null}
           </span>
           <span className="nv-convo__preview">
-            {line.band === null ? line.text : `${line.text} · ${line.band}`}
+            {touched ? 'Phrase touchée' : line.band === null ? line.text : `${line.text} · ${line.band}`}
           </span>
         </span>
+        {touched && conversation.lastInboundAt !== null ? (
+          <b className="nv-convo__side nv-num tr-line__when tr-line__when--bad">
+            {waitedSince(conversation.lastInboundAt, now)}
+          </b>
+        ) : null}
         {says === null ? null : (
           <span className="nv-convo__side">
             {says === 'pill' ? (
@@ -927,6 +935,10 @@ function Row({
     </li>
   );
 }
+
+/** « 14 h »: how long ago he last wrote. */
+const waitedSince = (at: string, now: Date): string =>
+  duration(Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000)));
 
 /** A line of « Toutes »: his pseudo, whose fan he is and his desire, since when he waits and who has to act. */
 function AgencyRow({
@@ -970,9 +982,7 @@ function AgencyRow({
           <b className={nobody ? 'nv-num tr-line__when tr-line__when--bad' : 'nv-num tr-line__when'}>
             {conversation.lastInboundAt === null
               ? 'Pas encore écrit'
-              : duration(
-                  Math.max(0, Math.floor((now.getTime() - Date.parse(conversation.lastInboundAt)) / 60_000)),
-                )}
+              : waitedSince(conversation.lastInboundAt, now)}
           </b>
           {situation.hand === 'quiet' ? null : (
             <span className="tr-line__says">{nobody ? 'sans réponse' : lowerFirst(situation.label)}</span>

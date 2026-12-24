@@ -41,6 +41,7 @@ const fan = (n: number, away: boolean): unknown => ({
   lastPurchase: null,
   hold: { by: 'member', since: '2026-10-27T15:40:00.000Z', away },
   scripts: { played: 0, bought: 0 },
+  touched: false,
   states: [],
   creatorId: MAYA,
 });
@@ -73,8 +74,8 @@ function serve(answers: Record<string, { status: number; body: unknown }> = {}):
       status: 200,
       body: {
         items: [fan(1, false), fan(2, true), fan(3, true)],
-        counts: { unanswered: 3, noAi: 3 },
-        perCreator: [{ creatorId: MAYA, unanswered: 3, noAi: 3 }],
+        counts: { unanswered: 3, noAi: 3, touched: 0 },
+        perCreator: [{ creatorId: MAYA, unanswered: 3, noAi: 3, touched: 0 }],
       },
     },
     ...answers,

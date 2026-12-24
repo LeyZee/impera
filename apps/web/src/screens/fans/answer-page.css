@@ -26,6 +26,32 @@
   color: var(--nv-ink-muted);
   font-weight: 400;
 }
+/* What the list is narrowed to: whose fans, then everyone or those who touched a phrase. */
+.ans-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-1) var(--nv-space-1) 0;
+}
+.ans-bound {
+  margin: 0;
+  padding: 0 var(--nv-space-3) var(--nv-space-1);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+@media (max-width: 899px) {
+  .ans-bar .nv-seg {
+    width: 100%;
+  }
+  /* Whose they are, creator by creator, on a line of its own rather than broken beside the title. */
+  .ans-group > .ans-group__title:has(.ans-group__count--long) {
+    flex-wrap: wrap;
+  }
+  .ans-group__count--long {
+    flex: 0 0 100%;
+  }
+}
 .ans-rows {
   margin: 0;
   padding: 0;

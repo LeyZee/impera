@@ -555,11 +555,6 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     // Counted with all those who wait: Élodie, Dan, the three, and those who wait without being of them.
     expect(page.counts.unanswered).toBe(9);
 
-    // Behind more old waits than a list holds, they are still there.
-    for (let n = 0; n <= FAN_WAITING_PER_CREATOR_MAX; n += 1)
-      await conversation(await fan(`fan_old_${String(n)}`, `Ancien ${String(n)}`), { inbound: 20 });
-    expect(touchedOf(await read())).toEqual(nobody);
-
     // The conversations of a chatter say it too, and his message is said touched.
     const listed = await server.inject({
       method: 'GET',
@@ -574,5 +569,10 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
         .map((one) => one.fanDisplayName)
         .toSorted((a, b) => a.localeCompare(b, 'fr')),
     ).toEqual(['T_automatique', 'T_passé', 'T_seul', 'T_tenu']);
+
+    // Behind more old waits than a list holds, they are still there.
+    for (let n = 0; n <= FAN_WAITING_PER_CREATOR_MAX; n += 1)
+      await conversation(await fan(`fan_old_${String(n)}`, `Ancien ${String(n)}`), { inbound: 20 });
+    expect(touchedOf(await read())).toEqual(nobody);
   });
 });

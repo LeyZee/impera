@@ -147,6 +147,23 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(at('doubt').label).toBe('Âge à vérifier');
   });
 
+  it('puts who only touched a phrase under those who wrote, unless Lyah or someone is on him (24/12)', () => {
+    const touched = (state: ConversationSummary['state'], patch: Partial<ConversationSummary> = {}) =>
+      situationOf(conversation('1', { state, touched: true, ...answered, ...patch }), true).hand;
+    // An automatic message after the phrase is no answer: the server says he still waits.
+    expect(touched('idle')).toBe('touched');
+    expect(touched('human')).toBe('touched');
+    expect(touched('human', { heldBy: 'you' })).toBe('yours');
+    expect(touched('human', { heldBy: 'other' })).toBe('quiet');
+    expect(touched('awaiting_approval')).toBe('yours');
+    expect(touched('drafting')).toBe('agent');
+    const lines = [
+      { conversation: conversation('1', { touched: true, ...answered }) },
+      { conversation: conversation('2', unanswered) },
+    ];
+    expect(groupByHand(lines, true).map((group) => group.hand)).toEqual(['yours', 'touched']);
+  });
+
   it('says « Mode soin » instead of « Rien à faire » under his care mode, never over a task (Design 21/11)', () => {
     const quiet = situationOf(conversation('1', { state: 'idle', ...answered }));
     expect(withCare(quiet, true)).toEqual({ hand: 'care', label: 'Mode soin', pill: 'tr-status--care' });
@@ -284,6 +301,19 @@ describe('parseTrackingSearch and « À répondre » (recette 04/12, L07-11)', (
     expect(parseTrackingSearch({ fan, creatrice: creator })).toEqual({ fan, creatrice: creator });
     expect(parseTrackingSearch({ fan })).toEqual({});
     expect(parseTrackingSearch({ fan: '<script>', creatrice: creator })).toEqual({});
+  });
+
+  it('keeps what the list is narrowed to, a creator or who touched a phrase, with the line open (24/12)', () => {
+    const fan = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    const narrowed = { chez: creator, filtre: 'phrase' };
+    expect(parseTrackingSearch(narrowed)).toEqual(narrowed);
+    expect(parseTrackingSearch({ fan, creatrice: creator, ...narrowed })).toEqual({
+      fan,
+      creatrice: creator,
+      ...narrowed,
+    });
+    expect(parseTrackingSearch({ chez: 'Nora', filtre: 'tout' })).toEqual({});
   });
 });
 
