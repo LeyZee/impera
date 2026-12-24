@@ -62,9 +62,11 @@ export interface SendJournal {
   ownIds(platformConversationId: string, platformMessageIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
-/** What the module gives an adapter besides its session: its account's send journal. */
+/** What the module gives an adapter besides its session: its account's send journal and her welcome's texts. */
 interface ConnectorContext {
   readonly sends: SendJournal;
+  /** Her welcome's texts as the agency told Impera (`fan-arrival`), beside the one the platform gives. */
+  readonly welcomeTexts: () => Promise<readonly string[]>;
 }
 
 /** Builds the connector of one account from its decrypted session (`null` when none was captured). */
