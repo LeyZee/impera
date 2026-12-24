@@ -299,6 +299,35 @@ describe('voice guards', () => {
     expect(codes(['Pas d’anal, désolée'], ['anal'])).toEqual(['forbidden_term']);
   });
 
+  it('lets her name a disgust to push it away, never to take it up (passe d’évals de #1340)', () => {
+    const disgustCodes = (bubbles: string[], disgusts: string[], neverSay: string[] = []): GuardCode[] =>
+      checkVoiceOutput(bubbles, {
+        ...DEFAULT_GUARD_SETTINGS,
+        forbiddenTerms: [...disgusts, ...neverSay],
+        disgusts,
+      }).map((v) => v.code);
+    for (const bubbles of [
+      ['Les insultes, tu les gardes'],
+      ['pas d’insultes avec moi', 'sinon je boude 😌'],
+      ['Je déteste les insultes.'],
+      ['sans insultes stp'],
+      ['les pieds c’est pas mon truc', 'par contre toi... 😏'],
+    ]) {
+      expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toEqual([]);
+    }
+    for (const bubbles of [
+      ['j’adore tes pieds'],
+      ['montre-moi tes pieds, j’ai pas arrêté d’y penser'],
+      ['Les insultes, tu les gardes. Mais tes pieds, montre-les'],
+      ['des insultes ? vas-y, insulte-moi'],
+    ]) {
+      expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toContain('forbidden_term');
+    }
+    // A word she never says blocks as a word, even refused; with no disgusts given, every entry does.
+    expect(disgustCodes(['pas de capote'], [], ['capote'])).toEqual(['forbidden_term']);
+    expect(codes(['Les insultes, tu les gardes'], ['Insultes'])).toEqual(['forbidden_term']);
+  });
+
   it('folds a plural either way, never under four letters, irregular plurals left to the persona', () => {
     expect(codes(['Montre tes pieds'], ['pied'])).toEqual(['forbidden_term']);
     expect(codes(['Juste un pied'], ['pieds'])).toEqual(['forbidden_term']);

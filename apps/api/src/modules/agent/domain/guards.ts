@@ -33,7 +33,7 @@ import {
 } from './guard-minors';
 import { amountMinorOf, priceOutsideOffer } from './guard-prices';
 import type { GuardContext, GuardSettings, GuardViolation } from './guard-settings';
-import { forbiddenMatch, touchesTerm } from './guard-terms';
+import { forbiddenMatch, pushedAway, touchesTerm } from './guard-terms';
 import { asksHisDay } from './his-day';
 import { detectLanguage, isMostlyLatin, latinWordCount, OUTPUT_UNKNOWN_FROM_WORDS } from './language';
 import { asksWhatSheIs } from './obeyed';
@@ -741,6 +741,11 @@ function blockingMatch(
   return undefined;
 }
 
+/** One of her forbidden entries in `text`, unless it is a disgust she only names to push away (`pushedAway`). */
+function takesUp(text: string, term: string, disgusts: ReadonlySet<string>): boolean {
+  return forbiddenMatch(text, term) && !(disgusts.has(term) && pushedAway(text, term));
+}
+
 /**
  * The bubbles read as one message, as the fan reads them: « je suis une » then « IA », a number cut in two, « 1A »
  * or « b0t » (unmasked), a number in words, a forbidden word split or masked. Only what the bubble-by-bubble reading did not already catch.
@@ -748,6 +753,8 @@ function blockingMatch(
 function wholeMessage(
   bubbles: readonly string[],
   forbidden: readonly string[],
+  /** Her disgusts among `forbidden`, normalised: named only to push them away, they block nothing. */
+  disgusts: ReadonlySet<string>,
   found: readonly GuardViolation[],
   context: GuardContext,
   /** Her bubbles as the contact guards read them: her own handle out where code opens it. */
@@ -784,7 +791,7 @@ function wholeMessage(
   }
   const named = new Set(found.filter((v) => v.code === 'forbidden_term').map((v) => v.match));
   for (const term of forbidden) {
-    if (!named.has(term) && readings.some((text) => forbiddenMatch(text, term))) {
+    if (!named.has(term) && readings.some((text) => takesUp(text, term, disgusts))) {
       violations.push({ code: 'forbidden_term', severity: 'blocking', match: term });
     }
   }
@@ -807,6 +814,7 @@ export function checkVoiceOutput(
 ): GuardViolation[] {
   const violations: GuardViolation[] = [];
   const forbidden = settings.forbiddenTerms.map(normalise).filter((term) => term !== '');
+  const disgusts = new Set((settings.disgusts ?? []).map(normalise).filter((term) => term !== ''));
   const degrading = (settings.degradingWords ?? []).map(normalise).filter((term) => term !== '');
 
   const message = normalise(bubbles.join(' '));
@@ -901,7 +909,7 @@ export function checkVoiceOutput(
       violations.push({ code: 'assistant_output', severity: 'blocking', bubbleIndex, match: assistant });
     }
     for (const term of forbidden) {
-      if (forbiddenMatch(text, term)) {
+      if (takesUp(text, term, disgusts)) {
         violations.push({ code: 'forbidden_term', severity: 'blocking', bubbleIndex, match: term });
       }
     }
@@ -961,7 +969,7 @@ export function checkVoiceOutput(
       )
         violations.push({ code: 'minor_reference', severity: 'blocking', bubbleIndex, match: named });
     });
-  violations.push(...wholeMessage(bubbles, forbidden, violations, context, contactBubbles));
+  violations.push(...wholeMessage(bubbles, forbidden, disgusts, violations, context, contactBubbles));
   const language = languageMatch(bubbles, context.languages);
   if (language !== undefined)
     violations.push({ code: 'language_not_covered', severity: 'blocking', match: language });

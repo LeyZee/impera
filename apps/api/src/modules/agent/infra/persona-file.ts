@@ -39,6 +39,8 @@ export interface PersonaForModels {
   readonly creatorName: string;
   readonly personaSheet: string;
   readonly forbiddenTerms: readonly string[];
+  /** Her disgusts among `forbiddenTerms`: named to push them away, they block nothing (`GuardSettings.disgusts`). */
+  readonly disgusts?: readonly string[];
   /** What she never does (`never_do`): a custom order that asks for one is declined, never taken (audit du 16/11, M3). */
   readonly neverDo?: readonly string[];
   /** The degrading insults she never writes (`agent.rules.degrading_words`, Charles 26/11): a guard blocks them. */
@@ -233,6 +235,8 @@ export function personaForModels(
     creatorName: isPlaceholder(name) ? fallbackName : name,
     personaSheet: stringify(forModels).trim(),
     forbiddenTerms: [...rules.disgusts, ...rules.never_say].filter((term) => !isPlaceholder(term)),
+    // A word she also never says blocks as a word, even refused.
+    disgusts: rules.disgusts.filter((term) => !isPlaceholder(term) && !rules.never_say.includes(term)),
     neverDo: rules.never_do.filter((term) => !isPlaceholder(term)),
     degradingWords: (rules.degrading_words ?? []).filter((term) => !isPlaceholder(term)),
     ...ownAccountsOf(rules.own_accounts),
@@ -351,6 +355,7 @@ export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormS
     ...(bubbleCharsMax !== undefined && { maxBubbleChars: bubbleCharsMax }),
     ...(bubbleCharsTarget !== undefined && { bubbleCharsTarget }),
     forbiddenTerms: persona.forbiddenTerms,
+    ...(persona.disgusts !== undefined && persona.disgusts.length > 0 && { disgusts: persona.disgusts }),
     forbiddenEmojis: persona.forbiddenEmojis,
     ...(persona.neverDo !== undefined && persona.neverDo.length > 0 && { neverDo: persona.neverDo }),
     ...(persona.petNames.length > 0 && { petNames: persona.petNames }),
