@@ -19,6 +19,7 @@ import type {
   MessageOrigin,
   ObjectionReplies,
   OpenCustomOrder,
+  PaidCamTime,
   Result,
   ScriptAfterMediaTrigger,
 } from '@impera/contracts';
@@ -84,6 +85,7 @@ import {
 } from '../domain/script-run';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
+import { brainEndsSilence } from '../domain/short-silence';
 import { fanSignsOf } from '../domain/signs';
 import { spenderRegisterOf } from '../domain/spender-register';
 import type { FanStanding } from '../domain/standing';
@@ -142,6 +144,14 @@ function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?
   return note === undefined ? {} : { originNote: note };
 }
 
+/** He bought something since her last answer (or before any): her short silence never follows a purchase. */
+function boughtSinceHerAnswer(input: AgentComposeInput): boolean {
+  const bought = input.fan.lastPurchaseAt;
+  if (bought === undefined || bought === null) return false;
+  const herLast = input.history.findLast((message) => message.direction !== 'inbound')?.at;
+  return herLast === undefined || bought.getTime() >= herLast.getTime();
+}
+
 /** A proof he asks her, whoever he is: counted for his third doubt (method § 10.25.1). */
 const proofAsked = (occasion: string | undefined): FanSign[] =>
   occasion === 'asks_proof' ? ['asks_proof'] : [];
@@ -157,6 +167,16 @@ export interface AgentComposeInput {
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
   readonly proofAsksBefore?: number;
+  /**
+   * Her short silence (Charles 23/12/2026), read by `conversations`: when her last one for him began, and whether this
+   * answer is her first word since one ended. Absent, none was ever kept. `holding`: it still holds at this message,
+   * so the brain alone reads him (Sécurité 23/12/2026), and the voice writes nothing unless a risk ends it.
+   */
+  readonly shortSilence?: {
+    readonly lastSince: Date | null;
+    readonly backFrom: boolean;
+    readonly holding?: true;
+  };
   readonly creatorId: string;
   readonly conversationId: string;
   readonly fanId: string;
@@ -269,6 +289,8 @@ export interface AgentComposeInput {
    * `null`, none open. Absent, no order is kept and she answers as before (ADR 0090 § A).
    */
   readonly openCustomOrder?: OpenCustomOrder | null;
+  /** His cams paid and still to give: their hour is told again when he asks (Charles 23/12). Absent: none. */
+  readonly paidCams?: readonly PaidCamTime[];
   /** The replies of her objection bank he already received (ADR 0090 § B): never twice. */
   readonly usedObjectionReplies?: readonly string[];
   /** His latest script run, open or ended (ADR 0098); `null` when he never had one. */
@@ -368,6 +390,8 @@ type AgentComposeResult = (
        * again at that time.
        */
       readonly retryAt?: Date;
+      /** Her short silence still holds: the brain read nothing that ends it, his message waits for its end. */
+      readonly silenceHolds?: true;
     }
 ) & {
   readonly desire?: ScoredDesire;
@@ -390,6 +414,8 @@ type AgentComposeResult = (
   readonly saleTrouble?: SaleTroubleKind;
   /** She teased him in this draft about the run he left (`script_abandon_teased`, Charles 20/11). */
   readonly abandonTeased?: true;
+  /** She said what hurt her in this draft: her short silence holds until then (Charles 23/12/2026). */
+  readonly shortSilenceUntil?: Date;
   /** What code read in a time-waster's turn (`fan_signs_seen`, ADR 0135, Charles 27/11); absent for anyone else. */
   readonly fanSigns?: readonly FanSign[];
   /** What she answered in this draft to his asking to see her (Charles 21/11): the reason given, never twice. */
@@ -1199,6 +1225,8 @@ function withSales(result: AgentComposeResult, composed: ComposedTurn): AgentCom
     ...(composed.saleTrouble?.kind === 'answer' &&
       result.kind === 'draft' && { saleTrouble: composed.saleTrouble.trouble }),
     ...(composed.abandonTeased !== undefined && result.kind === 'draft' && { abandonTeased: true }),
+    ...(composed.shortSilenceUntil !== undefined &&
+      result.kind === 'draft' && { shortSilenceUntil: composed.shortSilenceUntil }),
     ...(composed.meetingAnswer !== undefined &&
       result.kind === 'draft' && { meetingAnswer: composed.meetingAnswer }),
     ...(composed.customOrderTurn !== undefined && { customOrderTurn: composed.customOrderTurn }),
@@ -1210,6 +1238,8 @@ function withSales(result: AgentComposeResult, composed: ComposedTurn): AgentCom
 /** What her answer does with his custom order, as the copilot names the gesture (ADR 0141 § 1). */
 function customOrderMove(composed: ComposedTurn): 'decline' | 'wait' | undefined {
   const turn = composed.customOrderTurn;
+  // The hour of a cam he paid, told again: nothing of a new order waits.
+  if (composed.customOrder?.kind === 'reply' && composed.customOrder.camTime !== undefined) return undefined;
   if (turn?.kind === 'reply' && turn.event?.type === 'custom_order_declined') return 'decline';
   if (turn?.kind === 'reply' || composed.customOrder?.kind === 'reply') return 'wait';
   return undefined;
@@ -1641,6 +1671,16 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const scripts = await scriptsInput(deps, input);
       const waited = (input.waited ?? 0) >= 1;
       const timeZone = await deps.timeZoneOf(input.creatorId);
+      // Her short silence holds (Charles 23/12/2026): the brain still reads each message of his, and a risk that needs
+      // care or a human ends it at once (Sécurité 23/12/2026). Without the brain's reading, his words were read by code
+      // before this call, and the silence keeps.
+      const silence = { held: false };
+      const holdsSilence = (brief: Brief | undefined): boolean => {
+        if (input.shortSilence?.holding !== true || careForced) return false;
+        if (brief === undefined) return true;
+        const kind = holdDecision(brief, waited).kind;
+        return !brainEndsSilence(brief.risks) && kind !== 'handoff' && kind !== 'care';
+      };
       const composed = await composeTurn(untilAbandoned(deps.gateway, input.abandoned), withHer.persona, {
         history,
         keptLanguage,
@@ -1660,6 +1700,17 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         ...meetingTiersOf(input),
         ...(input.standing !== undefined && { standing: input.standing }),
         ...(input.proofAsksBefore !== undefined && { proofAsksBefore: input.proofAsksBefore }),
+        shortSilence: {
+          lastSince: input.shortSilence?.lastSince ?? null,
+          backFrom: input.shortSilence?.backFrom === true,
+          protectedFan:
+            careForced ||
+            stop.flags?.fragile === true ||
+            stop.flags?.salesFrozen !== undefined ||
+            stop.flags?.doNotContact === true ||
+            stop.flags?.ageDisputed !== undefined,
+          justBought: boughtSinceHerAnswer(input),
+        },
         spenderRegister: spenderRegisterOf(input.fan.tier, {
           fragile: stop.flags?.fragile === true,
           care: careForced,
@@ -1700,6 +1751,10 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         // An alert of hers that pauses the agent stops the voice too: a human answers him.
         care: (brief) => careForced || (brief !== undefined && holdDecision(brief, waited).kind === 'care'),
         skipVoice: (brief) => {
+          if (holdsSilence(brief)) {
+            silence.held = true;
+            return true;
+          }
           if (brief === undefined) return !careForced;
           const kind = holdDecision(brief, waited).kind;
           if (kind === 'handoff') return true;
@@ -1715,6 +1770,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
             order: input.openCustomOrder,
             grid: deps.gridOf === undefined ? null : await deps.gridOf(input.creatorId),
           }),
+          ...(input.paidCams !== undefined && { paidCams: input.paidCams }),
         },
         ...(withHer.objectionReplies !== undefined && {
           objections: {
@@ -1734,6 +1790,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           hasBought: input.fan.spentMinor > 0 || paidStepOf(input.scriptRun),
         },
       });
+      if (silence.held)
+        return {
+          kind: 'held',
+          reason: 'no_reply',
+          detail: ['short_silence'],
+          costUsd: composed.costUsd,
+          silenceHolds: true,
+        };
       await keepLanguage(deps.limits, input, composed.language);
       await liftMoneyFreeze(deps.limits, input, stop.flags, composed.brief);
       const fired = firedWith(coded, composed.brief, asked, settings, chatter);

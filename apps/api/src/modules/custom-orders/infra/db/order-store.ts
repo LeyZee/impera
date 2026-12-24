@@ -48,7 +48,7 @@ export interface CustomOrderStore {
   record(tx: Transaction, record: CustomOrderRecord): Promise<void>;
   /**
    * His calls and video calls paid in full and not given yet (ADR 0159 § 5), soonest first, for the chatter on shift:
-   * when, the kind, and his Instagram pseudo once given. For people only: never handed to the AI.
+   * when, the kind, and his Instagram pseudo once given. For people; the AI gets the hours alone (Charles 23/12).
    */
   paidCamsFor(
     tx: Transaction,
