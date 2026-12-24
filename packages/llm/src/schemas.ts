@@ -36,7 +36,7 @@ export const SCRIPT_REPLIES = ['refused', 'answers_step', 'claims_bought'] as co
  * on what it holds, the moment, a payment that does not go through, or embarrassment. Read by the brain, the move after
  * his refusal decided by code (`refusalMove`). Absent: he did not say.
  */
-export const REFUSAL_REASONS = ['price', 'content', 'moment', 'payment', 'embarrassment'] as const;
+const REFUSAL_REASONS = ['price', 'content', 'moment', 'payment', 'embarrassment'] as const;
 
 /** Brain output (docs/architecture/ai-engine.md, « Le Brief »). Decisions are taken by the policy in code, not here. */
 /** The moments the code answers by rule (Charles 21/11), read by the brain. */
