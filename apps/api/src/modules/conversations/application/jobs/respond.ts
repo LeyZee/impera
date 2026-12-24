@@ -15,7 +15,7 @@ import {
   type JobPayload,
 } from '@impera/contracts';
 
-import { declaredAdultAge, HISTORY_WINDOW, safetySigns } from '../../../agent';
+import { declaredAdultAge, HISTORY_WINDOW, safetySigns, silenceEnd } from '../../../agent';
 import type {
   Clock,
   ComposeInput,
@@ -371,6 +371,76 @@ async function deferForTimeWaster(
 }
 
 /**
+ * Her short silence holds (Charles 23/12/2026): the conversation stays pending and the same job runs at `until`, under
+ * its key, so that a message of his meanwhile is read again (an apology, a purchase or dark thoughts end it) and
+ * otherwise joins this wait. Codes only, never his words.
+ */
+async function deferForSilence(
+  tx: Transaction,
+  conversation: Conversation,
+  silence: { readonly since: Date; readonly until: Date },
+  payload: JobPayload<'conversation.respond'>,
+  at: Date,
+): Promise<void> {
+  await appendEvent(
+    tx,
+    conversation,
+    {
+      type: 'reply_deferred',
+      payload: {
+        reason: 'short_silence',
+        until: silence.until.toISOString(),
+        since: silence.since.toISOString(),
+      },
+    },
+    { actor: 'system', correlationId: payload.correlationId, at },
+  );
+  await tx.jobs.enqueue(
+    'conversation.respond',
+    {
+      creatorId: payload.creatorId,
+      conversationId: payload.conversationId,
+      correlationId: payload.correlationId,
+    },
+    {
+      queueName: queueNameFor(conversation.id),
+      jobKey: jobKeyFor('conversation.respond', conversation.id),
+      runAt: silence.until,
+    },
+  );
+}
+
+/**
+ * Where her short silence stands at this turn: still holding, or ended, with whether this answer is her first word
+ * since (she wrote at most her one line since it began). `null` when she never kept one.
+ */
+function silenceAt(
+  silence: { readonly since: Date; readonly until: Date } | null,
+  read: {
+    readonly history: readonly { readonly author: string; readonly text: string; readonly at: Date }[];
+    readonly lastPurchaseAt: Date | null;
+    readonly careOpen: boolean;
+  },
+  now: Date,
+): { readonly holds: boolean; readonly backFrom: boolean } | null {
+  if (silence === null) return null;
+  const since = silence.since.getTime();
+  const after = read.history.filter((message) => message.at.getTime() >= since);
+  const end = silenceEnd({
+    since: silence.since,
+    until: silence.until,
+    now,
+    fanTexts: after.filter((message) => message.author === 'fan').map((message) => message.text),
+    lastPurchaseAt: read.lastPurchaseAt,
+    careOpen: read.careOpen,
+  });
+  return {
+    holds: end === null,
+    backFrom: end !== null && after.filter((message) => message.author !== 'fan').length <= 1,
+  };
+}
+
+/**
  * Out of her reply slots (P3-14), the opening of her next slot: no draft until then, whoever is on shift. A chatter on
  * shift is not bound by her hours, but answers in Reveal (ADR 0025): a draft of the agent at 4:00 would serve nobody,
  * and her hours exist so that she does not answer at 4:00. `null` when she may answer now.
@@ -522,15 +592,30 @@ export function createRespondJob({
         scriptAbandon: await scriptAbandonOf(tx, conversation.id, scriptRun),
         // His custom order kept by its module (ADR 0159 § A.2); undefined when no store is wired.
         openCustomOrder: await tx.customOrders?.open(conversation.fanId),
+        paidCams: (await tx.customOrders?.paidCams(conversation.fanId)) ?? [],
         lastInbound: lastInboundKey(conversation),
         flags: await tx.gate.fanFlags(conversation),
         unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
         stalledRuns: await tx.scriptRuns.stalled(conversation.id),
         fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
         timeWasterRecorded: await tx.events.timeWasterRecorded(conversation.id),
+        shortSilence: await tx.events.shortSilence(conversation.id),
       };
     });
     if (read === null) return;
+    // Her short silence (Charles 23/12/2026): code reads first whether what he wrote ends it (an apology, a purchase, a
+    // word of distress); while it holds, the brain alone still reads his message and only a risk ends it (Sécurité
+    // 23/12/2026). Her alert words and his age are still read on each message by their own jobs.
+    const silence = silenceAt(
+      read.shortSilence,
+      {
+        history: read.history,
+        lastPurchaseAt: read.stats.lastPurchaseAt ?? null,
+        careOpen: read.conversation.careSince !== null,
+      },
+      clock.now(),
+    );
+    const holding = silence?.holds === true ? read.shortSilence : null;
     // A time-waster waits his turn (ADR 0135 § 6), before any call to the AI: his next messages join this wait.
     const waitRead = {
       now: clock.now(),
@@ -552,7 +637,7 @@ export function createRespondJob({
     const wait = timeWasterWait(waitRead);
     // Where he stands with her rule, journaled when it moves: the measure counts from his entry (ADR 0135 § E).
     const change = timeWasterChange(read.timeWasterRecorded, wait);
-    if (wait?.until != null) {
+    if (wait?.until != null && holding === null) {
       const until = wait.until;
       await uow.inTenant(payload.creatorId, async (tx) => {
         const locked = await tx.conversations.lock(payload.conversationId);
@@ -599,6 +684,13 @@ export function createRespondJob({
       // One reading of where he stands, for her rhythm above and the proof and his photo in the composer.
       standing: standingOf(waitRead),
       proofAsksBefore: proofAsksOf(waitRead),
+      ...(read.shortSilence !== null && {
+        shortSilence: {
+          lastSince: read.shortSilence.since,
+          backFrom: silence?.backFrom === true,
+          ...(holding !== null && { holding: true }),
+        },
+      }),
       ...(waitedFor !== null && { waited: 1 }),
       ...(hours !== null && { hours: hours.hours, exceptions: hours.exceptions }),
       ...(read.conversation.desireScore !== null &&
@@ -610,6 +702,7 @@ export function createRespondJob({
       }),
       ...(read.sales.customOrderOpen && { customOrderOpen: true }),
       ...(read.openCustomOrder !== undefined && { openCustomOrder: read.openCustomOrder }),
+      ...(read.paidCams.length > 0 && { paidCams: read.paidCams }),
       ...(read.sales.usedObjectionReplies.length > 0 && {
         usedObjectionReplies: read.sales.usedObjectionReplies,
       }),
@@ -661,6 +754,15 @@ export function createRespondJob({
       if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
       if (lastInboundKey(locked) !== read.lastInbound) {
         logger.info({ draftId }, 'respond: fan wrote again, result dropped');
+        return;
+      }
+      // Her short silence still holds: nothing in his message ended it, which waits for its end.
+      if (
+        holding !== null &&
+        (composer === undefined || (result.kind === 'held' && result.silenceHolds === true))
+      ) {
+        await deferForSilence(tx, locked, holding, payload, clock.now());
+        logger.info({ until: holding.until.toISOString() }, 'respond: short silence, deferred');
         return;
       }
       const meta: EventMeta = { actor: 'ai', correlationId: payload.correlationId, at: clock.now() };
@@ -755,6 +857,22 @@ export function createRespondJob({
             tx,
             conversation,
             { type: 'sale_trouble', payload: { conversationId: conversation.id, kind: result.saleTrouble } },
+            meta,
+          );
+        }
+        // She said what hurt her: her short silence begins (Charles 23/12/2026), read again at each message of his.
+        if (result.shortSilenceUntil !== undefined) {
+          conversation = await appendEvent(
+            tx,
+            conversation,
+            {
+              type: 'reply_deferred',
+              payload: {
+                reason: 'short_silence',
+                until: result.shortSilenceUntil.toISOString(),
+                since: meta.at.toISOString(),
+              },
+            },
             meta,
           );
         }

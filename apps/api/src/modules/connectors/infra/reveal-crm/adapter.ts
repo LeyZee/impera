@@ -383,6 +383,7 @@ export function createRevealSalesFeed(options: RevealSalesFeedOptions): Platform
           newSubscribers: link.newSubscribers,
           paidSubscribers: link.paidSubscribers,
           revenueInclVat: link.revenueTtc,
+          revenueNet: link.netRevenue ?? null,
         })),
       };
     },
@@ -406,6 +407,7 @@ export function createRevealSalesFeed(options: RevealSalesFeedOptions): Platform
           clicks: row.clicks,
           newSubscribers: row.newSubscribers,
           revenueInclVat: row.revenueTtc,
+          revenueNet: row.netRevenue ?? null,
         })),
       };
     },

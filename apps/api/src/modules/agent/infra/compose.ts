@@ -7,6 +7,7 @@ import { desireMoved } from '../domain/desire';
 import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
 import { salesHeld } from '../domain/frozen-sales';
+import { grudgeAllowedOn } from '../domain/grudge';
 import { bankSumSentencesOf, isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
@@ -108,6 +109,19 @@ export async function composeTurn(
       bankSumSentences: bankSumSentencesOf(decided.objectionReply.text),
     }),
   };
+  // Nothing of a sale on this turn, by its facts: her grudge is hers, not a guilt trip (Charles 23/12/2026, Sécurité).
+  const grudgeAllowed = grudgeAllowedOn({
+    stepGoes: scriptStep !== undefined,
+    stepWaits: waitingStep !== undefined,
+    offerRefused: decided.offerRefused !== undefined,
+    objection: decided.objectionReply !== undefined,
+    saleTrouble: saleTrouble !== undefined,
+    complaint: decided.complaint,
+    customOrder: customOrder !== undefined,
+    askedPrice: guardContext.fanAskedPrice === true,
+    salesFrozen: salesHeld(input.offer?.flags),
+    care,
+  });
   // Her own accounts (Charles 27/11): what he asked opens one, never under care or a trap (ADR 0143 § 16), never in the
   // middle of a sexto: a sexual turn or a script in action closes them, for the voice and for the guards (Sécurité).
   const closesAccounts = care || decided.trap.isTrap || sexting.sexualTurn || sexting.inAction;
@@ -165,6 +179,7 @@ export async function composeTurn(
     },
     [...prepared.exampleIds, ...pairs.map((pair) => examplePairId(pair.index))],
   );
+  const camTime = customOrder?.camTime;
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
     // Care read on the brain's risks too: no second look in care (Sécurité, revue de #1263).
@@ -173,6 +188,7 @@ export async function composeTurn(
     ...(natural && { natural: { aboutHer } }),
     context: {
       ...guardContext,
+      grudgeAllowed,
       // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).
       ...(customUnaskedNow({
         customLed:
@@ -197,8 +213,10 @@ export async function composeTurn(
     // His frozen sales hold nothing on a turn where the policy let an offer go (money trouble lifted by his own ask).
     salesHeld:
       salesHeld(input.offer?.flags) && scriptStep === undefined && decided.voiceBrief.action !== 'offer',
+    // The noted hour of the cam he paid is taken out before it is read (`withoutNoted`), nothing else.
     checksCommitment:
       customOrder !== undefined || sexting.suggestsCustom || sexting.customMidScript || decided.moreTonight,
+    ...(camTime !== undefined && { camTime }),
     // He did not go there and she does not open it: she welcomes him, never slows him down (Charles, 20/11). Once the
     // intimate is open, « pas si vite 😏 » is a tease of hers (relecture Bilan de #876).
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
@@ -259,6 +277,8 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
     sexting.sexualTurn ||
     sexting.inAction ||
     sexting.inPlay,
+  // Her short silence starts (Charles 23/12/2026): code decides she stays quiet, the voice does not answer alone.
+  silenceUntil: ({ silenceUntil }) => silenceUntil !== null,
   // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
   ageDeclared: neutral,
   ageConfirmed: neutral,
@@ -412,6 +432,8 @@ function answeredTurn(
     ...(decided.saleTrouble !== undefined && { saleTrouble: decided.saleTrouble }),
     // Teased only if the voice wrote it: a tease never written is still due.
     ...(teases !== null && voice.ok && { abandonTeased: teases }),
+    // Her silence starts only if the voice wrote what hurt her: without that line he would not understand it.
+    ...(decided.silenceUntil !== null && voice.ok && { shortSilenceUntil: decided.silenceUntil }),
     ...(meeting !== undefined && voice.ok && { meetingAnswer: meeting }),
     voiceBrief: decided.voiceBrief,
     voiceInput: written.voiceInput,

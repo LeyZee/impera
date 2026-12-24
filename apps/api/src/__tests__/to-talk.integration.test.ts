@@ -1,16 +1,18 @@
 import {
   ConversationIdSchema,
   CreatorIdSchema,
+  EventIdSchema,
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
   ToTalkSchema,
+  type ConversationId,
   type CreatorId,
   type FanId,
   type PlatformAccountId,
 } from '@impera/contracts';
-import { eq, schema } from '@impera/db';
+import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -40,6 +42,7 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
   const cookies = new Map<'owner' | 'manager', string>();
   const now = Date.now();
   let position = 0;
+  let basile: ConversationId;
 
   async function fan(
     platformFanId: string,
@@ -61,8 +64,9 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
   }
 
   async function conversation(fanId: FanId, inboundDaysAgo: number | null, outboundDaysAgo: number | null) {
+    const id = newId(ConversationIdSchema);
     await test.admin.db.insert(schema.conversations).values({
-      id: newId(ConversationIdSchema),
+      id,
       creatorId,
       platformAccountId: accountId,
       fanId,
@@ -72,6 +76,7 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
       lastInboundAt: inboundDaysAgo === null ? null : new Date(now - inboundDaysAgo * DAY),
       lastOutboundAt: outboundDaysAgo === null ? null : new Date(now - outboundDaysAgo * DAY),
     });
+    return id;
   }
 
   async function sale(
@@ -161,7 +166,7 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
     // Arnaud: 600 € paid, waiting for an answer. Basile: 30 €, then 10 € refunded, waiting.
     await conversation(await fan('fan_a', 'Arnaud', 90), 0.01, 1);
     await sale('fan_a', 's_a', 60_000);
-    await conversation(await fan('fan_b', 'Basile', 90), 0.02, 1);
+    basile = await conversation(await fan('fan_b', 'Basile', 90), 0.02, 1);
     await sale('fan_b', 's_b1', 3_000);
     await sale('fan_b', 's_b2', 1_000);
     await sale('fan_b', 's_b2', 1_000, 'refund');
@@ -221,5 +226,20 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
       ['Arnaud', 'very_good'],
       ['Basile', 'good'],
     ]);
+  });
+  it('leaves out a fan while her short silence holds after his message (Charles 23/12/2026)', async () => {
+    // Her silence put his message off (an invented length): an ended one lists him, one that holds does not.
+    const silence = (until: number) =>
+      test.admin.db.execute(sql`
+        insert into conversation_events (id, creator_id, conversation_id, seq, type, payload, actor, correlation_id)
+        values (${newId(EventIdSchema)}::uuid, ${creatorId}::uuid, ${basile}::uuid,
+                coalesce((select max(seq) from conversation_events where conversation_id = ${basile}::uuid), 0) + 1,
+                'reply_deferred',
+                ${JSON.stringify({ reason: 'short_silence', until: new Date(until).toISOString(), since: new Date(now).toISOString() })}::jsonb,
+                'system', 'seed')`);
+    await silence(Date.now() - 60_000);
+    expect((await toTalk()).waiting.map((f) => f.fanDisplayName)).toContain('Basile');
+    await silence(Date.now() + 3 * 3_600_000);
+    expect((await toTalk()).waiting.map((f) => f.fanDisplayName)).not.toContain('Basile');
   });
 });
