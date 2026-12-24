@@ -72,8 +72,8 @@ Neuf captures d'écran de l'interface créatrice de Reveal, sans trafic réseau 
 
 Menu du compte : Statistiques, Profil, Boost, Stories, Publications, Informations, Messages, **Automatisations**, Abonnements, Liens de paiement, Mass DM, Listes, **Scripts**, **Vault**, Boudoir, Transactions, Liens de suivi. En haut : Dashboard, Classement, Affiliation, notifications, réglages, compte connecté.
 
-- **Automatisations** : Reveal envoie peut-être déjà des messages seul (bienvenue, relances). À inventorier avant tout envoi par l'agent, sinon un fan reçoit deux messages.
-- **Mass DM** apparaît dans les conversations comme un message ordinaire (promotion d'une autre créatrice, « SFS ») : le connecteur doit savoir le reconnaître pour ne pas y répondre comme à un échange.
+- **Automatisations** : Reveal envoie peut-être déjà des messages seul (bienvenue, relances). À inventorier avant tout envoi par l'agent, sinon un fan reçoit deux messages. *(24/12/2026 : inventoriées, voir `reveal-platform-guide.md` § 6 ; règles de l'agent dans l'ADR 0110.)*
+- **Mass DM** apparaît dans les conversations comme un message ordinaire (promotion d'une autre créatrice, « SFS ») : le connecteur doit savoir le reconnaître pour ne pas y répondre comme à un échange. *(24/12/2026 : l'export officiel des conversations porte `massDMId` sur chaque message ; la voie session ne l'a montré que dans l'historique des PPV.)*
 
 ### Boîte de réception (L2)
 

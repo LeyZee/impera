@@ -88,6 +88,7 @@ import { createVaultRoutes, type VaultRoutesOptions } from './infra/http/vault-r
 import { revealSessionShape } from './infra/reveal/session';
 import { createRevealSalesFeed, isPlausibleRevealKey, type SalesFeedFetch } from './infra/reveal-crm/adapter';
 import { readRevealDelivery } from './infra/reveal-crm/delivery';
+import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createSessionVault } from './infra/session-vault';
 
 export type { AvatarPorts } from './domain/avatar';
@@ -192,6 +193,24 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
+}
+
+/**
+ * The shape of Reveal's conversation export for each of these models, with the agency key saved in the CRM: names and
+ * kinds of fields, never a value (`ops:reveal-export-shape`). `null` when no key opens.
+ */
+export async function readRevealExportShape(
+  adminDb: Database,
+  keys: readonly EncryptionKey[],
+  modelIds: readonly string[],
+  fetch: SalesFeedFetch,
+  now: Date,
+): Promise<ExportLook[] | null> {
+  const key = (await createSalesFeedKeyStore(adminDb, keys).find('reveal'))?.key ?? null;
+  if (key === null) return null;
+  const looks: ExportLook[] = [];
+  for (const modelId of modelIds) looks.push(await lookAtRevealExport({ key, modelId, fetch, now }));
+  return looks;
 }
 
 /** Public entry point of the `connectors` module (ADR 0002). Other modules import this file only. */

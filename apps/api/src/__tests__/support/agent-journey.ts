@@ -108,7 +108,7 @@ export interface JourneyOptions {
   readonly sales?: (
     app: App,
     accountId: PlatformAccountId,
-  ) => Pick<DraftComposerStartOptions, 'scripts' | 'lastOfferAt'>;
+  ) => Pick<DraftComposerStartOptions, 'scripts' | 'lastOfferAt' | 'lastPurchaseAt'>;
 }
 
 /**

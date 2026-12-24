@@ -181,7 +181,6 @@ describe('her scripts at a turn', () => {
   it('lets her script act only when nothing stops it', () => {
     const stops: ScriptStops = {
       care: false,
-      heCame: false,
       warm: false,
       teasing: false,
       herDayEnds: false,
@@ -206,15 +205,16 @@ describe('her scripts at a turn', () => {
 
   it('knows he bought her script out only when it ended this message', () => {
     expect(boughtOutNow(undefined)).toBe(false);
-    expect(
-      boughtOutNow({
-        ...NOTHING,
-        decision: { kind: 'none', reason: 'in_tension' },
-        moved: {
-          run: { ...RUN, status: 'bought_out' },
-          events: [{ type: 'script_ended' }],
-        },
-      }),
-    ).toBe(true);
+    const ended = {
+      ...NOTHING,
+      decision: { kind: 'none', reason: 'in_tension' } as const,
+      moved: {
+        run: { ...RUN, status: 'bought_out' as const },
+        events: [{ type: 'script_ended' as const }],
+      },
+    };
+    expect(boughtOutNow({ ...ended, finale: true })).toBe(true);
+    // Closed at this message, taken to its end earlier: no moment of now.
+    expect(boughtOutNow(ended)).toBe(false);
   });
 });

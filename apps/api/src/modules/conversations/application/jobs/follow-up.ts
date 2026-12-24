@@ -1,5 +1,6 @@
 import { DraftIdSchema, newId, type JobPayload } from '@impera/contracts';
 
+import { silenceEnd } from '../../../agent';
 import type {
   Clock,
   ComposeInput,
@@ -146,6 +147,24 @@ export function createFollowUpJob({
       // His control group keeps her follow-ups (ADR 0135 § E).
       if (timeWaster?.group === 'treated') {
         await cancel(tx, conversation, 'time_waster');
+        return null;
+      }
+      // No follow-up while her short silence holds (Charles 23/12/2026): a follow-up would break it.
+      const silence = await tx.events.shortSilence(conversation.id);
+      if (
+        silence !== null &&
+        silenceEnd({
+          since: silence.since,
+          until: silence.until,
+          now: clock.now(),
+          fanTexts: history
+            .filter((message) => message.author === 'fan' && message.at.getTime() >= silence.since.getTime())
+            .map((message) => message.text),
+          lastPurchaseAt: stats.lastPurchaseAt ?? null,
+          careOpen: conversation.careSince !== null,
+        }) === null
+      ) {
+        await cancel(tx, conversation, 'short_silence');
         return null;
       }
       return { conversation, history, stats };

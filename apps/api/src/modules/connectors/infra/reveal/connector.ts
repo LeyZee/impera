@@ -26,6 +26,7 @@ import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
+  ScriptStepMediaMissing,
   ScriptStepPriceChanged,
   type PlatformConnector,
   type ReadIssues,
@@ -455,7 +456,8 @@ export class RevealApiConnector implements PlatformConnector {
    * gives them, never a price of ours. The fan's history is read again just before: a step already sent in this
    * conversation is refused for good (`ScriptStepAlreadySent`), and a history that cannot be read sends nothing. The
    * price `scripts.list` gives must be the one validated (`expectedPrice`), or nothing is sent (`ScriptStepPriceChanged`);
-   * a step with a « Tarif réduit » on it sends nothing either (`ScriptStepDiscounted`, recette 16/11). The step is found
+   * a step with a « Tarif réduit » on it sends nothing either (`ScriptStepDiscounted`, recette 16/11), nor does a
+   * priced step Reveal lists without any media (`ScriptStepMediaMissing`). The step is found
    * by its own id in the script (`stepRef`): a branch is never found by its place (ADR 0112 § 1).
    */
   async sendScriptStep(
@@ -485,6 +487,8 @@ export class RevealApiConnector implements PlatformConnector {
     // Never sold at a discount, whatever its full price: the fan would pay what nobody chose.
     if (step.discount !== null) throw new ScriptStepDiscounted();
     const mediaIds = step.media.map((item) => item.ref.id);
+    // Its price goes with its media: without one left, the text alone would go for free.
+    if (step.priceMinor > 0 && mediaIds.length === 0) throw new ScriptStepMediaMissing();
     return this.send(conversationRef, prior, { text: step.text, scriptRef: step.ref.id, mediaIds }, () => ({
       scriptId: step.ref.id,
       message: { content: step.text, isUnread: true },

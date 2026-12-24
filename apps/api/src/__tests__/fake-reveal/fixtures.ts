@@ -256,5 +256,55 @@ export function quietFixture(): FakeFixture {
   };
 }
 
-export const FIXTURES = { default: defaultFixture, empty: emptyFixture, quiet: quietFixture } as const;
+/** One step of a script of the `staircase` world: its price (0, offered) and the one media it sends. */
+const STAIRCASE: Readonly<Record<string, readonly (readonly [priceCents: number, mediaId: string])[]>> = {
+  // An invented order: offered and paid steps mixed, two offered in a row, an offered one to end.
+  sequence_long: [
+    [0, 'media_01'],
+    [700, 'media_02'],
+    [0, 'media_03'],
+    [0, 'media_04'],
+    [1100, 'media_05'],
+    [0, 'media_06'],
+  ],
+  sequence_next: [
+    [0, 'media_08'],
+    [900, 'media_09'],
+  ],
+};
+
+/** The quiet world, her scripts being two staircases with offered steps, never sent to anyone. Prices are invented. */
+export function staircaseFixture(): FakeFixture {
+  const quiet = quietFixture();
+  const steps = Object.entries(STAIRCASE).map(([sequenceId, prices], s) => ({
+    sequenceId,
+    scripts: prices.map(([priceCents, mediaId], step) => ({
+      id: `${sequenceId}_${String(step + 1)}`,
+      name: `${sequenceId} · étape ${String(step + 1)}`,
+      content: `Texte inventé ${String(step + 1)} de ${sequenceId}`,
+      mediaIds: [mediaId],
+      teasingMediaIds: priceCents === 0 ? [] : ['media_07'],
+      priceCents,
+      discount: null,
+      createdAt: at(100 + s * 10 + step),
+    })),
+  }));
+  return {
+    ...quiet,
+    scripts: steps.flatMap(({ scripts }) => scripts),
+    sequences: steps.map(({ sequenceId, scripts }, s) => ({
+      id: sequenceId,
+      name: `Escalier de test ${String(s + 1)}`,
+      scriptIds: scripts.map((script) => script.id),
+      createdAt: at(100 + s * 10),
+    })),
+  };
+}
+
+export const FIXTURES = {
+  default: defaultFixture,
+  empty: emptyFixture,
+  quiet: quietFixture,
+  staircase: staircaseFixture,
+} as const;
 export type FixtureName = keyof typeof FIXTURES;

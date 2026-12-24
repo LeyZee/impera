@@ -81,6 +81,8 @@ import {
   REGISTER_HINTS,
   SAYS_LOVE_HINT,
   SCHOOL_ROLE_HINT,
+  SILENCE_BACK_HINT,
+  SILENCE_STARTS_HINT,
   SPENDER_REGISTER_HINTS,
   TIME_WASTER_HINTS,
   UNOPENED_STEP_HINT,
@@ -235,6 +237,8 @@ export interface TurnHintFacts {
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
   readonly insulted: boolean;
   readonly afterInsult: boolean;
+  /** Her short silence: it begins with this answer, or this is her first word since (Charles 23/12/2026). */
+  readonly silence?: 'starts' | 'back' | null;
   /** He is annoyed with her (the brain's `frustrated`), without an insult: she never lectures him (fan simulé). */
   readonly annoyed: boolean;
   /** He asks her to tell him a fantasy in his words, and sex may be offered him now (avenant du 03/12). */
@@ -299,6 +303,11 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
         : facts.annoyed && !care
           ? [ANNOYED_HINT]
           : []),
+    ...(facts.silence === 'starts'
+      ? [SILENCE_STARTS_HINT]
+      : facts.silence === 'back' && !care
+        ? [SILENCE_BACK_HINT]
+        : []),
     ...(sexting.degradedByHim ? [DEGRADING_FROM_HIM_HINT] : []),
     ...(asksSchoolRole(facts.fanText) ? [SCHOOL_ROLE_HINT] : []),
     ...(mentionsOtherWoman(facts.fanText)
