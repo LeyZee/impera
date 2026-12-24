@@ -209,6 +209,11 @@ export interface ComposeTurnInput {
    */
   readonly care?: boolean | ((brief: Brief | undefined) => boolean);
   /**
+   * A weak signal on his age is open, the two levels on (ADR 0178 § 7, avenant du 24/12/2026): she finds out herself,
+   * one natural question at a time. Absent, none.
+   */
+  readonly ageInquiry?: true;
+  /**
    * What a custom order of his needs (ADR 0090 § A): whether a chatter is on shift, whether one of his already waits,
    * and his limits. Absent: nobody on shift, none open, his limits unknown; she still commits to nothing.
    */

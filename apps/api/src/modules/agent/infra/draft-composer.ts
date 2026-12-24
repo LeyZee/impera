@@ -1686,6 +1686,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         keptLanguage,
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
+        // A weak signal only, two levels on: she finds out herself (ADR 0178, avenant du 24/12/2026).
+        ...(deps.ageTwoLevels === true && stop.flags?.ageDisputed?.weak === true && { ageInquiry: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&

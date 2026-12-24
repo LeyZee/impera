@@ -91,7 +91,7 @@ import {
   type WaitingStep,
 } from '../domain/turn-scripts';
 import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
-import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
+import { AGE_INQUIRY_HINT, hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
@@ -599,6 +599,8 @@ export function decideTurn(
     ...(toHim.length === 0 ? [] : [hisWornHint(toHim)]),
     // The same subject of her life under other words (audit du 23/12/2026); care and a sexual turn lead otherwise.
     ...(told.length === 0 ? [] : [toldTopicsHint(told)]),
+    // A weak signal on his age: she finds out herself, in her persona (ADR 0178, avenant du 24/12/2026).
+    ...(input.ageInquiry === true && !care ? [AGE_INQUIRY_HINT] : []),
   ]);
   const shapedBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
   // A callback is a detail from earlier, never his last words, never one she already made (Charles 23/12/2026).

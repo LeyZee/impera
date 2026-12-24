@@ -58,6 +58,15 @@ Le 03/12, deux fans ont écrit un âge sous 18 ans dans un historique importé s
 - L'historique importé garde un seul niveau (`safetySigns(…, 'one')`) : un nombre de lui lu en retard est un doute, un nombre seul non demandé n'y est pas lu.
 - Interrupteur `AGE_TWO_LEVELS`, éteint par défaut : tout signe coupe comme avant, les faux doutes du banc restent corrigés. Il s'allume sur le mot de Charles, une fois le bandeau des chatteurs livré. Un signal faible gardé alors que l'interrupteur est éteint coupe, du côté sûr.
 
+
+## Avenant du 24/12/2026 : sur un signal faible, elle mène son enquête
+
+Décision de Charles du 24/12/2026 (21 h 46 à 21 h 52) : sur un simple soupçon, c'est Lyah qui cherche à savoir, dans son personnage, pour ne plus bloquer sur des choses bêtes.
+
+8. Tant qu'un signal faible est ouvert, interrupteur `AGE_TWO_LEVELS` allumé, la voix reçoit une indication (`ageInquiry`) : rester elle-même et, si ça vient, glisser une seule question naturelle qui aide à le connaître (ce qu'il fait dans la vie, ses études ou son travail, son âge par détour). Jamais d'interrogatoire, de reproche, ni le mot « mineur ».
+9. Rien d'autre ne change : elle reste neutre (rien de sexuel, aucune offre, aucune étape payante, aucune relance) ; deux signes ou un âge avoué au présent coupent tout comme avant ; ce qu'il répond (« j'ai 25 ans ») ne lève rien, seul un humain le fait. Le mode soin passe avant l'indication.
+10. Qui est prévenu, et où, sur un signal faible : fil des écrans et notifications, pas cette décision.
+
 ## Conséquences
 
 - Un doute coupe désormais aussi les chatteurs : plus de faux départ vers un mineur possible, au prix de quelques adultes en attente d'une levée.

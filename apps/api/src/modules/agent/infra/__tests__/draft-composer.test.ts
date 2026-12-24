@@ -1814,6 +1814,30 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       expect(kept.flags().ageDisputed?.weak).toBe(true);
     });
 
+    it('lets her find out herself, in her persona, while a weak signal is open (avenant du 24/12/2026)', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer, seen } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+      // His next message: the signal kept, she goes on, and finds out herself.
+      await draftComposer.compose({
+        ...INPUT,
+        now: new Date('2026-10-17T10:05:00Z'),
+        history: [
+          ...INPUT.history,
+          { direction: 'inbound', text: '17', at: new Date('2026-10-17T09:59:30Z') },
+          { direction: 'outbound', text: 'ah oui ?', at: new Date('2026-10-17T10:00:00Z') },
+          { direction: 'inbound', text: 'ok', at: new Date('2026-10-17T10:04:30Z') },
+        ],
+      });
+      const hints = seen.voiceInputs?.at(-1)?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.startsWith('un léger doute sur son âge'))).toBe(true);
+      // Without a doubt, nothing of it.
+      const calm = composer({}, undefined, keptLimits(adult).limits, { ageTwoLevels: true });
+      await calm.draftComposer.compose(says(['coucou', '2026-10-17T09:59:30Z']));
+      const none = calm.seen.voiceInputs?.at(-1)?.brief.toneHints ?? [];
+      expect(none.some((hint) => hint.startsWith('un léger doute'))).toBe(false);
+    });
+
     it('reads the message that opened it again as no new signal', async () => {
       const kept = keptLimits(adult);
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
