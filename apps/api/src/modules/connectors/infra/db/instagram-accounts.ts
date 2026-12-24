@@ -227,20 +227,22 @@ export function resealInstagramSecrets(
   const current = keys[0]?.version;
   if (current === undefined) throw new Error('CREDENTIALS_ENCRYPTION_KEYS est vide');
   return adminDb.transaction(async (tx) => {
+    // A dry run only reads: it locks nothing, the check runs in a read-only transaction.
+    const appQuery = tx.select({ sealed: apps.secretCiphertext }).from(apps);
+    const accountQuery = tx
+      .select({ creatorId: accounts.creatorId, sealed: accounts.tokenCiphertext })
+      .from(accounts);
+    const appRows = dryRun ? await appQuery : await appQuery.for('update');
+    const accountRows = dryRun ? await accountQuery : await accountQuery.for('update');
     const rows = [
-      ...(await tx.select({ sealed: apps.secretCiphertext }).from(apps).for('update')).map((row) => ({
+      ...appRows.map((row) => ({
         name: 'instagram_app',
         context: APP_CONTEXT,
         sealed: row.sealed,
         save: (sealed: Buffer) =>
           tx.update(apps).set({ secretCiphertext: sealed, keyVersion: keyVersionOf(sealed) }),
       })),
-      ...(
-        await tx
-          .select({ creatorId: accounts.creatorId, sealed: accounts.tokenCiphertext })
-          .from(accounts)
-          .for('update')
-      ).map((row) => ({
+      ...accountRows.map((row) => ({
         name: `instagram_token:${row.creatorId}`,
         context: tokenContext(row.creatorId),
         sealed: row.sealed,
