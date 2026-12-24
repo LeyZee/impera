@@ -25,7 +25,17 @@ export interface ArrivalFacts {
   readonly officialByDay: ReadonlyMap<string, number>;
 }
 
+/** Every version of her texts, and those she said she reread. */
+export interface HerTexts {
+  readonly versions: readonly TextVersion[];
+  readonly read: ReadonlySet<string>;
+}
+
 export interface ArrivalStore {
+  /** In her own account: only her own. */
+  hers(userId: string): Promise<HerTexts>;
+  /** She reread these versions; one that is not hers writes nothing. */
+  reread(userId: string, ids: readonly string[]): Promise<void>;
   /** `null`, a reader whose team scope is his own alone. */
   read(creatorId: CreatorId, userId: string, since: Date): Promise<ArrivalFacts | null>;
   /** Written once: the same id again writes nothing. False, refused as `read` is. */

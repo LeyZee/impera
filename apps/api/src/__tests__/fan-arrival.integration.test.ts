@@ -5,6 +5,7 @@ import {
   CreatorIdSchema,
   FanArrivalSchema,
   FanIdSchema,
+  HerArrivalSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -306,6 +307,43 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
     expect(await module.reads.welcomeTexts(newId(CreatorIdSchema))).toEqual([]);
   });
 
+  it('lets her reread what goes out in her name, once per version, and nobody else say it', async () => {
+    const hers = (who: Who, ids?: readonly string[]) =>
+      server.inject({
+        method: ids === undefined ? 'GET' : 'POST',
+        url: `/v1/creator-space/arrival${ids === undefined ? '' : '/read'}`,
+        headers: { cookie: cookies.get(who) ?? '', origin: DASHBOARD_ORIGIN },
+        ...(ids === undefined ? {} : { payload: { ids } }),
+      });
+    const first = HerArrivalSchema.parse((await hers('nora')).json()).messages;
+    expect(first.map((one) => [one.slot, one.text, one.media, one.read])).toEqual([
+      ['welcome_1', 'Bienvenue toi', 'video', false],
+      ['welcome_2', 'Tu es encore là ?', 'voice', false],
+      ['welcome_3', 'Pas encore collé', 'none', false],
+    ]);
+    const ids = first.map((one) => one.id);
+    // An id that is not hers writes nothing; the same ones again neither.
+    expect((await hers('nora', [randomUUID()])).statusCode).toBe(200);
+    expect(await test.admin.db.select().from(schema.arrivalReads)).toHaveLength(0);
+    expect((await hers('nora', ids)).statusCode).toBe(200);
+    const after = HerArrivalSchema.parse((await hers('nora', ids)).json()).messages;
+    expect(after.every((one) => one.read)).toBe(true);
+    // A text changed since asks again, that one alone.
+    await call('POST', 'owner', text({ slot: 'welcome_3', texts: ['Une autre fin'], pasted: false }));
+    const again = HerArrivalSchema.parse((await hers('nora')).json()).messages;
+    expect(again.map((one) => one.read)).toEqual([true, true, false]);
+    // Said pasted, the same words stay reread, and stand from the paste on.
+    await hers('nora', [again[2]?.id ?? '']);
+    await call('POST', 'owner', text({ slot: 'welcome_3', texts: ['Une autre fin'], pasted: true }));
+    const pasted = HerArrivalSchema.parse((await hers('nora')).json()).messages[2];
+    expect(pasted).toMatchObject({ text: 'Une autre fin', read: true, inPlace: true });
+    expect(Date.parse(pasted?.since ?? '')).toBeGreaterThan(Date.parse(again[2]?.since ?? ''));
+    for (const who of ['owner', 'manager', 'chatter'] as const) {
+      expect((await hers(who)).statusCode).toBe(403);
+      expect((await hers(who, ids)).statusCode).toBe(403);
+    }
+  });
+
   it('is the owner’s and her managers’: nobody else reads nor writes it', async () => {
     expect((await call('GET', 'manager')).statusCode).toBe(200);
     for (const who of ['stranger', 'chatter', 'nora'] as const) {
@@ -334,9 +372,21 @@ describe('a new subscriber’s arrival: the share who write, and her texts', () 
     await expect(insert('chatter')).rejects.toThrow();
     await expect(insert('manager', id('owner'))).rejects.toThrow();
     await expect(insert('manager')).resolves.toBeDefined();
-    expect(
-      await withCreatorAccount(app.db.db, id('nora'), (tx) => tx.select().from(schema.arrivalTexts)),
-    ).toEqual([]);
+    // She reads her own, and writes none, whatever the route.
+    await expect(
+      withCreatorAccount(app.db.db, id('nora'), (tx) =>
+        tx.insert(schema.arrivalTexts).values(row(id('nora'))),
+      ),
+    ).rejects.toThrow();
+    // « J'ai relu » is hers alone to say, on a text of hers, and stays.
+    const [text] = await test.admin.db.select().from(schema.arrivalTexts);
+    const reread = { creatorId: nora, textId: text?.id ?? '', readBy: id('owner') };
+    await expect(
+      withTenantMember(app.db.db, nora, id('owner'), (tx) => tx.insert(schema.arrivalReads).values(reread)),
+    ).rejects.toThrow();
+    await expect(
+      withCreatorAccount(app.db.db, id('nora'), (tx) => tx.delete(schema.arrivalReads)),
+    ).rejects.toThrow();
     // One version is never rewritten nor erased, whoever asks.
     await expect(
       withTenantMember(app.db.db, nora, id('owner'), (tx) =>
