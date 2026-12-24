@@ -11,6 +11,7 @@ import {
   heldInOrder,
   heldReasonText,
   lineChatter,
+  massDmText,
   notePlaceholder,
   outcomeLabel,
   outcomesShown,
@@ -203,9 +204,12 @@ describe('held sales (CRM-03 lot b4b)', () => {
     expect(saleSellerText(heldSaleOf(), THEO)).toBe('vendue par Théo');
     expect(saleSellerText(heldSaleOf({ memberId: null }), null)).toBe('vendue par un chatteur');
     expect(saleSellerText(heldSaleOf({ memberId: null, byAgent: true }), null)).toBe('vendue par Lyah');
-    expect(notePlaceholder('exclude', 'agent_decisive')).toContain('message de Lyah');
-    expect(notePlaceholder('exclude', 'other')).not.toBe(notePlaceholder('exclude', 'agent_decisive'));
-    expect(notePlaceholder('count', null)).toContain('Shift prolongé');
+    expect(notePlaceholder('exclude', 'agent_decisive', 'ppv')).toContain('message de Lyah');
+    expect(notePlaceholder('exclude', 'other', 'ppv')).not.toBe(
+      notePlaceholder('exclude', 'agent_decisive', 'ppv'),
+    );
+    expect(notePlaceholder('count', null, 'ppv')).toContain('Shift prolongé');
+    expect(notePlaceholder('count', null, 'mass_dm')).toContain('campagne');
     expect(giveNoteHint(false, false)).toBe(
       'Les deux membres la liront sur leur relevé. Jamais le message ni le nom d’un fan.',
     );
@@ -227,6 +231,21 @@ describe('held sales (CRM-03 lot b4b)', () => {
     );
     expect(outcomeWords('withdraw', heldSaleOf({ reason: null, decision: 'exclude' }), THEO).lead).toBe(
       'La vente suit de nouveau les règles : elle compte pour Théo.',
+    );
+  });
+
+  it('says of a Mass DM that it counts for no one, and of its decision taken back too (ADR 0101 § 30)', () => {
+    const dm = heldSaleOf({ saleType: 'mass_dm', reason: null });
+    expect(massDmText(dm)).toBe('Mass DM : ne compte pour personne.');
+    expect(massDmText({ ...dm, decision: 'count' })).toBeNull();
+    expect(massDmText(heldSaleOf())).toBeNull();
+    const nobody = 'La vente suit de nouveau les règles : elle ne compte pour personne.';
+    expect(outcomeWords('withdraw', dm, THEO).lead).toBe(nobody);
+    // A sale of the agent given, then taken back, is nobody's too.
+    const agents = heldSaleOf({ reason: null, memberId: null, byAgent: true, decision: 'give' });
+    expect(outcomeWords('withdraw', agents, null).lead).toBe(nobody);
+    expect(outcomeWords('withdraw', { ...dm, event: 'refund' }, THEO).lead).toBe(
+      'Le remboursement suit de nouveau les règles : il ne se déduit des ventes de personne.',
     );
   });
 

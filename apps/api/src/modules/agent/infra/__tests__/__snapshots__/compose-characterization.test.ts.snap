@@ -7589,6 +7589,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
       "risks": [],
       "sentiment": "positive",
       "toneHints": [
+        "s’il parle d’une photo ou d’une vidéo précise (un lieu, une activité, une tenue), elle accueille l’idée avec plaisir, mais ne dit ni qu’elle l’a, ni qu’elle la fera, ni qu’elle arrive",
         "elle lui a posé une question à son dernier message : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine",
       ],
     },
@@ -7602,6 +7603,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "risks": [],
         "sentiment": "positive",
         "toneHints": [
+          "s’il parle d’une photo ou d’une vidéo précise (un lieu, une activité, une tenue), elle accueille l’idée avec plaisir, mais ne dit ni qu’elle l’a, ni qu’elle la fera, ni qu’elle arrive",
           "elle lui a posé une question à son dernier message : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine",
         ],
       },
@@ -7664,6 +7666,7 @@ Ta dernière réponse date d’il y a 29 h : il ne t’avait pas répondu depuis
         "risks": [],
         "sentiment": "positive",
         "toneHints": [
+          "s’il parle d’une photo ou d’une vidéo précise (un lieu, une activité, une tenue), elle accueille l’idée avec plaisir, mais ne dit ni qu’elle l’a, ni qu’elle la fera, ni qu’elle arrive",
           "elle lui a posé une question à son dernier message : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine",
         ],
       },

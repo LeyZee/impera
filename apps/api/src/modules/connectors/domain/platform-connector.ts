@@ -82,7 +82,7 @@ export interface PlatformConnector {
    * again just before: a step already sent in this conversation is refused for good (`ScriptStepAlreadySent`).
    * `expectedPrice` is the step's price as the person or the agent validated it: the platform listing another one
    * just before sends nothing (`ScriptStepPriceChanged`), and so does a reduced price set on the step there
-   * (`ScriptStepDiscounted`). The step is named by its own ref (`stepRef`), never by its place: the branches of a step
+   * (`ScriptStepDiscounted`) or a priced step left without a media (`ScriptStepMediaMissing`). The step is named by its own ref (`stepRef`), never by its place: the branches of a step
    * share a rank and come in no stable order (ADR 0112 § 1).
    */
   sendScriptStep?(
@@ -199,6 +199,18 @@ export class ScriptStepPriceChanged extends ConnectorError {
   constructor() {
     super('fatal', 'script_price_changed');
     this.name = 'ScriptStepPriceChanged';
+  }
+}
+
+/**
+ * The step is priced and the platform lists no media for it any more (taken out of the step or of the vault since it was
+ * validated): nothing is sent. A price goes with a media only, so its text alone would leave for free while the core
+ * records an offer. `fatal`: the draft fails for good, the agency puts the media back.
+ */
+export class ScriptStepMediaMissing extends ConnectorError {
+  constructor() {
+    super('fatal', 'script_step_media_missing');
+    this.name = 'ScriptStepMediaMissing';
   }
 }
 

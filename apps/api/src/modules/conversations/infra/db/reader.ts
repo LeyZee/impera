@@ -85,6 +85,7 @@ const ToTalkRowsSchema = z.array(
     usd_minor: z.coerce.number().int(),
     last_purchase_at: when,
     held_by: z.string().nullable(),
+    in_silence: z.boolean(),
   }),
 );
 
@@ -413,7 +414,13 @@ export function createDrizzleConversationReader(
                  conversations.last_outbound_at,
                  coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor,
                  p.last_purchase_at,
-                 ${holderFor(sql`${userId}`)} as held_by
+                 ${holderFor(sql`${userId}`)} as held_by,
+                 -- Her short silence holds after his latest message (Charles 23/12/2026).
+                 exists (select 1 from conversation_events ss
+                   where ss.conversation_id = conversations.id and ss.type = 'reply_deferred'
+                     and ss.payload ->> 'reason' = 'short_silence'
+                     and (ss.payload ->> 'until')::timestamptz > ${now.toISOString()}::timestamptz
+                     and ss.created_at >= conversations.last_inbound_at) as in_silence
           from conversations
           join fans f on f.id = conversations.fan_id
           left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
@@ -443,6 +450,7 @@ export function createDrizzleConversationReader(
             ageDisputed: !flags.success || f.ageDisputed !== undefined,
             doNotContact: f.doNotContact === true,
             noFollowUp: f.salesFrozen !== undefined || f.fragile === true,
+            inSilence: row.in_silence,
           };
         });
         return { candidates, tiers };

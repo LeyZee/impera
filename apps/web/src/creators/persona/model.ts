@@ -252,6 +252,8 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'sheet.identity.height_m': 'm',
   'sheet.identity.weight_kg': 'kg',
   'agent.behavior.response_delay_minutes': 'min',
+  'agent.behavior.short_silence_hours': 'h',
+  'agent.behavior.short_silence_gap_hours': 'h',
   'agent.strategies.kyc.max_messages': 'messages',
   'agent.strategies.kyc.max_duration_minutes': 'min',
   'agent.strategies.kyc.min_hours_before_following': 'h',
