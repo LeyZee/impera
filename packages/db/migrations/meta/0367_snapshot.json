@@ -1,5 +1,5 @@
 {
-  "id": "62e774b1-18b2-4c12-939c-8ede68c42b79",
+  "id": "a1f98bfd-fd8c-490d-8fc9-9152ccc2b5ac",
   "prevId": "92ed3415-eebd-46f9-bd8b-613737439d38",
   "version": "7",
   "dialect": "postgresql",
@@ -2126,12 +2126,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "custom_order_id": {
-          "name": "custom_order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2182,22 +2176,6 @@
           ],
           "isUnique": true,
           "where": "\"content_drops\".\"request_id\" is not null and \"content_drops\".\"state\" <> 'withdrawn'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "content_drops_custom_order_live_unique": {
-          "name": "content_drops_custom_order_live_unique",
-          "columns": [
-            {
-              "expression": "custom_order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"content_drops\".\"custom_order_id\" is not null and \"content_drops\".\"state\" <> 'withdrawn'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2278,15 +2256,6 @@
           "columnsTo": ["id", "creator_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "content_drops_custom_order_fk": {
-          "name": "content_drops_custom_order_fk",
-          "tableFrom": "content_drops",
-          "tableTo": "custom_orders",
-          "columnsFrom": ["custom_order_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2360,19 +2329,15 @@
       "checkConstraints": {
         "content_drops_category_check": {
           "name": "content_drops_category_check",
-          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
+          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
         },
         "content_drops_corrected_from_check": {
           "name": "content_drops_corrected_from_check",
-          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
+          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
         },
         "content_drops_ready_video_check": {
           "name": "content_drops_ready_video_check",
           "value": "\"content_drops\".\"ready_video_id\" is null or (\"content_drops\".\"category\" = 'sale_video' and \"content_drops\".\"ready_video_id\" ~ '^rv_[0-9a-f]{8}$')"
-        },
-        "content_drops_custom_order_check": {
-          "name": "content_drops_custom_order_check",
-          "value": "(\"content_drops\".\"category\" = 'custom_order') = (\"content_drops\".\"custom_order_id\" is not null)\n        and (\"content_drops\".\"custom_order_id\" is null or \"content_drops\".\"request_id\" is null)"
         },
         "content_drops_state_check": {
           "name": "content_drops_state_check",
@@ -6552,6 +6517,92 @@
       },
       "isRLSEnabled": false
     },
+    "public.arrival_reads": {
+      "name": "arrival_reads",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_id": {
+          "name": "text_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_by": {
+          "name": "read_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "arrival_reads_creator_id_creators_id_fk": {
+          "name": "arrival_reads_creator_id_creators_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "arrival_reads_text_id_arrival_texts_id_fk": {
+          "name": "arrival_reads_text_id_arrival_texts_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "arrival_texts",
+          "columnsFrom": ["text_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "arrival_reads_read_by_user_id_fk": {
+          "name": "arrival_reads_read_by_user_id_fk",
+          "tableFrom": "arrival_reads",
+          "tableTo": "user",
+          "columnsFrom": ["read_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "arrival_reads_creator_id_text_id_pk": {
+          "name": "arrival_reads_creator_id_text_id_pk",
+          "columns": ["creator_id", "text_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_read": {
+          "name": "tenant_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_insert": {
+          "name": "creator_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"arrival_reads\".\"read_by\" = nullif(current_setting('app.user_id', true), '') and exists (select 1 from arrival_texts a where a.id = \"arrival_reads\".\"text_id\" and a.creator_id = \"arrival_reads\".\"creator_id\")"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.arrival_texts": {
       "name": "arrival_texts",
       "schema": "",
@@ -6664,12 +6715,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "creator_closed": {
-          "name": "creator_closed",
+        "creator_no_insert": {
+          "name": "creator_no_insert",
           "as": "RESTRICTIVE",
-          "for": "ALL",
+          "for": "INSERT",
           "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
         },
         "tenant_read": {
           "name": "tenant_read",
@@ -26815,13 +26866,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "custom_orders_creator_unique": {
-          "name": "custom_orders_creator_unique",
-          "nullsNotDistinct": false,
-          "columns": ["id", "creator_id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
         "tenant_isolation": {
           "name": "tenant_isolation",

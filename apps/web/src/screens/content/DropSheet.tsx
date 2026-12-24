@@ -13,6 +13,7 @@ import {
   type ContentRequest,
   type CreatorCustomOrder,
   type DropCategory,
+  type DropMediaKind,
   type DropMime,
   type ReadyVideoId,
 } from '@impera/contracts';
@@ -24,6 +25,7 @@ import { Thumb } from './Thumb';
 import { CONTENT_KEY, Refused, createDrop, useReadyVideoTypes } from './api';
 import { factsOf } from './media-length';
 import {
+  ACCEPT_BY_KIND,
   CATEGORY_HINTS,
   HEAVY_BYTES,
   UNKNOWN_TYPE,
@@ -57,9 +59,34 @@ interface Chosen {
   readonly checked: boolean;
 }
 
-const chosenOf = (category: DropCategory, file: File): Chosen => {
+/** One medium asked for one use: the sheet is about it alone, and says what it is for in her place. */
+export interface DropPurpose {
+  readonly title: string;
+  readonly lead: string;
+  /** The words it goes with, before her eyes as she records them. */
+  readonly words: string;
+  readonly kind: DropMediaKind;
+  /** What the picker's button says: a vocal is never in a phone's gallery. */
+  readonly pick: string;
+  readonly hint: string | null;
+  /** Kept with the drop, for the agency. */
+  readonly sentence: string;
+}
+
+const NOT_THAT_KIND: Readonly<Record<DropMediaKind, string>> = {
+  image: 'Ce n’est pas une photo.',
+  video: 'Ce n’est pas une vidéo.',
+  audio: 'Ce n’est pas un vocal.',
+};
+
+const chosenOf = (category: DropCategory, file: File, kind: DropMediaKind | null): Chosen => {
   const mime = mimeOf(file);
-  const refusal = mime === null ? UNKNOWN_TYPE : declaredFileRefusal(category, { mime, bytes: file.size });
+  const refusal =
+    mime === null
+      ? UNKNOWN_TYPE
+      : kind !== null && kindOfMime(mime) !== kind
+        ? NOT_THAT_KIND[kind]
+        : declaredFileRefusal(category, { mime, bytes: file.size });
   return {
     id: ContentDropFileIdSchema.parse(crypto.randomUUID()),
     file,
@@ -95,6 +122,7 @@ export function DropSheet({
   category,
   request,
   order = null,
+  purpose = null,
   onClose,
   onDropped,
 }: {
@@ -102,6 +130,7 @@ export function DropSheet({
   request: ContentRequest | null;
   /** The fan's order it answers: named, never priced again, and never offered to anyone else. */
   order?: CreatorCustomOrder | null;
+  purpose?: DropPurpose | null;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
@@ -113,7 +142,7 @@ export function DropSheet({
   // Where each row stood at the last paint, so a row that changes place slides there instead of jumping.
   const tops = useRef(new Map<string, number>());
   const [chosen, setChosen] = useState<readonly Chosen[]>([]);
-  const [sentence, setSentence] = useState('');
+  const [sentence, setSentence] = useState(purpose?.sentence ?? '');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // The drop's id is drawn once: a tap replayed after a cut answers the same drop.
@@ -161,9 +190,11 @@ export function DropSheet({
   const add = (picked: readonly File[]): void => {
     const fresh = picked
       .filter((file) => !chosen.some((item) => sameFile(item.file, file)))
-      .map((file) => chosenOf(category, file));
+      .map((file) => chosenOf(category, file, purpose?.kind ?? null));
+    if (fresh.length === 0) return;
     setChosen((list) => [
-      ...list,
+      // One medium for one use: another choice takes its place.
+      ...(purpose === null ? list : []),
       ...fresh.filter((item) => !list.some((one) => sameFile(one.file, item.file))),
     ]);
     for (const item of fresh) {
@@ -238,13 +269,11 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={order === null ? DROP_CATEGORY_LABELS[category] : `Pour ${order.fanName}`}
+      title={order === null ? (purpose?.title ?? DROP_CATEGORY_LABELS[category]) : `Pour ${order.fanName}`}
       lead={
         order !== null
           ? `${capital(whatOf(order))}. L’agence la reçoit et la lui envoie.`
-          : request === null
-            ? CATEGORY_HINTS[category]
-            : request.reason
+          : (purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason))
       }
       busy={busy}
       className="ct-sheet"
@@ -261,6 +290,7 @@ export function DropSheet({
             ))}
           </dl>
         )}
+        {purpose === null ? null : <p className="nv-bubble nv-bubble--creator ct-words">{purpose.words}</p>}
         {typed ? (
           <div className="nv-field">
             <span className="nv-field__label" id={`${dropId}-type`}>
@@ -310,9 +340,9 @@ export function DropSheet({
         <input
           ref={picker}
           type="file"
-          multiple
+          multiple={purpose === null}
           hidden
-          accept={acceptOf(category)}
+          accept={purpose === null ? acceptOf(category) : ACCEPT_BY_KIND[purpose.kind]}
           onChange={(event) => {
             const picked = [...(event.target.files ?? [])];
             event.target.value = '';
@@ -326,9 +356,16 @@ export function DropSheet({
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
-            {chosen.length === 0 ? 'Choisir dans ma galerie' : 'Ajouter des fichiers'}
+            {purpose !== null
+              ? chosen.length === 0
+                ? purpose.pick
+                : 'Changer de fichier'
+              : chosen.length === 0
+                ? 'Choisir dans ma galerie'
+                : 'Ajouter des fichiers'}
           </button>
         )}
+        {purpose?.hint == null || chosen.length > 0 ? null : <p className="ct-note">{purpose.hint}</p>}
 
         {chosen.length === 0 ? null : (
           <>
@@ -467,7 +504,7 @@ export function DropSheet({
           </p>
         ) : null}
 
-        {untypable ? null : (
+        {untypable || purpose !== null ? null : (
           <label className="nv-field">
             <span className="nv-field__label">Un mot sur ce que tu as fait (facultatif)</span>
             <input
