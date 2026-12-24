@@ -319,19 +319,6 @@ button.src-line {
   font-size: var(--nv-text-body);
   font-weight: 500;
 }
-.src-tag {
-  border: 1px solid transparent;
-  line-height: 20px;
-  padding: 0 var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-select);
-  font-size: var(--nv-text-caption);
-}
-.src-tag[data-soft] {
-  border-color: var(--nv-plate-edge);
-  background: none;
-  color: var(--nv-ink-muted);
-}
 .src-agree {
   display: flex;
   align-items: flex-start;
