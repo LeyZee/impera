@@ -32,6 +32,22 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('never leaves the focus on the page behind when its first button is greyed (recette 24/12)', () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog title="Avant de s’abonner" onClose={onClose}>
+        <button type="button" disabled>
+          Copier
+        </button>
+        <textarea aria-label="Son texte" />
+      </Dialog>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('keeps Tab inside from the glass itself, both ways', () => {
     render(
       <Dialog title="Palier Or" onClose={vi.fn()}>
