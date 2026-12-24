@@ -301,7 +301,7 @@ function Group({
               </span>
               <span className="nv-convo__side ans-row__side">
                 <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
-                  {item.waitingSince === null ? 'Répondu' : wait.text}
+                  {wait.text}
                 </b>
                 {item.waitingSince === null ? null : <span className="ans-row__says">{says}</span>}
               </span>

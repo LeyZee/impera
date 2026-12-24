@@ -38,7 +38,7 @@ const FIRST_FILTERS = [
   ['unanswered', 'Attendent'],
   ['payers', 'Payeurs'],
 ] as const satisfies readonly (readonly [FanListFilter, string])[];
-const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid'];
+const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid', 'age_check'];
 
 /**
  * Créatrices › <elle> › Fans (« ok maquette », 23/12): every fan of hers, one line each, who answers him, what he spent

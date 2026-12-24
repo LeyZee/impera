@@ -251,7 +251,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
           doNotContact: true,
         },
       }),
-      { inbound: 30, outbound: 29, state: 'human', routedTo: chatter },
+      { inbound: 30, outbound: 31, state: 'human', routedTo: chatter },
     );
     // The chatter took him by hand, and has no shift under way on her: nobody answers him.
     await test.admin.db.insert(schema.conversationEvents).values({
@@ -324,6 +324,9 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       holder: 'human',
       holderName: 'chatter',
       states: ['age_disputed', 'do_not_contact'],
+      // His age stops everyone: he never counts among those who wait for an answer (Charles, 24/12).
+      unanswered: false,
+      waitingSince: null,
     });
     expect(eve).toMatchObject({ holder: 'none', conversationId: null, lastMessageAt: null });
     // Never a message, never his card: his pseudonym and figures only.
@@ -337,6 +340,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect(await names('filter=lapsed&lapsedDays=60')).toEqual([]);
     expect(await names('filter=never_paid')).toEqual(['Dan', 'Ève']);
     expect(await names('filter=unanswered')).toEqual(['Élodie', 'Dan']);
+    expect(await names('filter=age_check')).toEqual(['Bruno']);
     expect((await list('filter=lapsed')).total).toBe(1);
   });
 

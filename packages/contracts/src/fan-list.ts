@@ -19,6 +19,8 @@ export const FanListFilterSchema = z.enum([
   'unanswered',
   // Écran des fans (27/11): the agent does not answer him, a human or the code holds his conversation.
   'no_ai',
+  // His age waits on a person, weak signals included (ADR 0178 § 8): looked at now and then, never on the Dashboard.
+  'age_check',
 ]);
 export type FanListFilter = z.infer<typeof FanListFilterSchema>;
 
@@ -64,8 +66,17 @@ export type FanPaid = z.infer<typeof FanPaidSchema>;
 export const FanHolderSchema = z.enum(['agent', 'copilot', 'human', 'none']);
 export type FanHolder = z.infer<typeof FanHolderSchema>;
 
-/** His states, with Suivi's words on the screen. */
-export const FanListStateSchema = z.enum(['age_disputed', 'do_not_contact', 'care', 'sales_frozen']);
+/**
+ * His states, with Suivi's words on the screen. `age_disputed`: nobody writes to him; `age_hint`: a weak signal only,
+ * Lyah goes on neutral (ADR 0178 § 7).
+ */
+export const FanListStateSchema = z.enum([
+  'age_disputed',
+  'age_hint',
+  'do_not_contact',
+  'care',
+  'sales_frozen',
+]);
 export type FanListState = z.infer<typeof FanListStateSchema>;
 
 /** One purchase in the platform's register. */
@@ -103,7 +114,7 @@ export const FanListItemSchema = z.strictObject({
   holderName: z.string().nullable(),
   /** Her latest conversation with him: the line opens it in Suivi. */
   conversationId: ConversationIdSchema.nullable(),
-  /** Whether his last message waits for an answer from us. */
+  /** Whether his last message waits for an answer from us; never for a fan nobody may write to because of his age. */
   unanswered: z.boolean(),
   /** Since when he waits: his last message's time while `unanswered`, `null` otherwise. */
   waitingSince: z.iso.datetime().nullable(),

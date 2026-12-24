@@ -18,6 +18,7 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
     never_paid: 'N’ont jamais payé',
     unanswered: 'Sans réponse',
     no_ai: 'Sans Lyah',
+    age_check: 'Âge à vérifier',
   };
   return labels[filter];
 }
@@ -31,6 +32,7 @@ export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
   never_paid: 'Tous ses fans ont déjà payé.',
   unanswered: 'Personne n’attend de réponse.',
   no_ai: 'Lyah répond à tous ses fans.',
+  age_check: 'Aucun âge à vérifier.',
 };
 
 export const SORT_LABELS: Readonly<Record<FanListSort, string>> = {
@@ -51,6 +53,7 @@ export const STATE_WORDS: Readonly<
   Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
+  age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
@@ -142,9 +145,11 @@ export function whoLine(
  * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
  */
 export function waitOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
+  // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
+  if (item.states.includes('age_disputed')) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
   const forgotten =
     item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
@@ -229,7 +234,7 @@ export const ANSWER_GROUPS: readonly {
 ];
 
 export function answerGroupOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'conversationId'>,
   now: Date,
   /** The conversations where Lyah's answer waits for a yes. */
   ready: ReadonlySet<string> = new Set(),

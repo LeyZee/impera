@@ -129,14 +129,14 @@ export function createRouterReads(adminDb: Database, agencyTimeZone: () => Promi
               sql`, `,
             )})
             and (
-              -- A relay for his age waits on a decision, never on a takeover (ADR 0178 § 2): reminded until « Bloquer et
-              -- signaler » is decided or his age confirmed; a doubt mark that failed to be written still rings (fail closed).
+              -- A relay for his age is told once (Charles 24/12/2026): the cut holds, nothing presses. Only a doubt mark
+              -- that failed to be written still rings, since nothing cuts him then (fail closed).
               (e.payload ->> 'cause') = 'minor' and not exists (
                 select 1 from conversations c join fans f on f.id = c.fan_id
                 where c.id::text = e.payload ->> 'conversationId'
                   and (
-                    f.flags ? 'minorReport'
-                    or (not (f.flags ? 'ageDisputed') and f.flags ? 'ageConfirmedAt')
+                    f.flags ? 'minorReport' or f.flags ? 'ageConfirmedAt'
+                    or (f.flags ? 'ageDisputed' and not (f.flags->'ageDisputed' ? 'weak'))
                   )
               )
               or (e.payload ->> 'cause') <> 'minor' and not exists (

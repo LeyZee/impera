@@ -1,5 +1,5 @@
 import type { MessageView } from '@impera/contracts';
-import { MessageIdSchema } from '@impera/contracts';
+import { MessageIdSchema, UserIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { isAgeMuted, stopText } from './AgeStop';
@@ -40,5 +40,18 @@ describe('« Ne lui écris pas. »', () => {
     expect(stopText({ ageDisputed: { since, by: 'policy', strong: true } }).strong).toBe(true);
     expect(stopText({ ageDisputed: { since, by: 'human' } })).toMatchObject({ strong: false });
     expect(stopText({ ageDisputed: { since, by: 'human' } }).text).toContain('ni Lyah ni les chatteurs');
+  });
+
+  it('leaves the chatters writing on a mere suspicion, as the server does (ADR 0178 § 7)', () => {
+    const since = '2026-12-03T20:12:30.000Z';
+    const weak = { ageDisputed: { since, by: 'policy', weak: true } } as const;
+    expect(isAgeMuted(weak)).toBe(false);
+    expect(stopText(weak).strong).toBe(false);
+    expect(stopText(weak).text).toContain('Un chatteur peut lui répondre');
+    const report = {
+      decidedAt: since,
+      decidedBy: UserIdSchema.parse('0199f2a0-0000-7000-8000-0000000000a1'),
+    };
+    expect(isAgeMuted({ ...weak, minorReport: report })).toBe(true);
   });
 });

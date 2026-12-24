@@ -499,10 +499,10 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
   it('opens on the fans who wait, a grave one on its own urgent line (ADR 0188)', async () => {
     const todo = {
       id: 'todo-demo-1',
-      kind: 'minor',
+      kind: 'distress',
       tone: 'bad',
       title: 'fan_demo_doute',
-      why: 'Doute sur son âge : Lyah n’écrit plus.',
+      why: 'Il ne va pas bien : Lyah n’écrit plus.',
       at: '2026-11-21T12:00:00.000Z',
       waitingMinutes: 14,
       conversationId: '00000000-0000-4000-8000-00000000c009',
@@ -521,6 +521,35 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     // A grave fan is never summed up with the others, and holds no « Plus tard ».
     expect(within(card).queryByText(/Réponds à/u)).toBeNull();
     expect(within(card).queryByRole('button', { name: 'Plus tard' })).toBeNull();
+  });
+
+  it('says nothing of a doubt on a fan’s age, which waits on his own conversation (Charles, 24/12)', async () => {
+    const todo = {
+      id: 'todo-demo-2',
+      kind: 'minor',
+      tone: 'bad',
+      title: 'fan_demo_age',
+      why: 'Doute sur son âge : Lyah n’écrit plus.',
+      at: '2026-11-21T12:00:00.000Z',
+      waitingMinutes: 14,
+      conversationId: '00000000-0000-4000-8000-00000000c010',
+      fanId: '00000000-0000-4000-8000-00000000d010',
+      creatorId: LINA,
+      creatorName: 'Lina Test',
+    };
+    const other = {
+      ...todo,
+      id: 'todo-demo-3',
+      kind: 'distress',
+      title: 'fan_demo_grave',
+      conversationId: '00000000-0000-4000-8000-00000000c011',
+      fanId: '00000000-0000-4000-8000-00000000d011',
+    };
+    serve([CREATOR], { todos: { items: [todo, other], creators: [] } });
+    show(agencyPage);
+    await screen.findByText('fan_demo_grave');
+    expect(screen.queryByText('fan_demo_age')).toBeNull();
+    expect(screen.queryByText(/Réponds à/u)).toBeNull();
   });
 
   it('says a failing server once, at the top, and never that nobody waits (recette L05-241)', async () => {

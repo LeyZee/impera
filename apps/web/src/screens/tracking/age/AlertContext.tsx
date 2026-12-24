@@ -2,8 +2,9 @@ import type { MessageView } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, type JSX } from 'react';
 
+import { AroundRefused, fetchAround } from '../age-case/api';
+
 import { clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
-import { AroundRefused, fetchAround } from '@/screens/dashboard/minor/api';
 
 /** The message that alerted: the inbound one written at that instant, else the last inbound before it. */
 export function alertingOf(items: readonly MessageView[], at: string): string | null {

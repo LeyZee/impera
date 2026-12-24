@@ -7,6 +7,7 @@ import { Icon } from '../../shell/Icon';
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
+import { AgeDecision } from './age/AgeDecision';
 import { AgeStop, isAgeMuted } from './age/AgeStop';
 import { AlertContext } from './age/AlertContext';
 import { ChatterAge } from './age/ChatterAge';
@@ -332,7 +333,7 @@ function Loaded({
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
   });
   const client = useQueryClient();
-  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
+  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide right there (`AgeDecision`).
   const chatterAge =
     canDecide && selfScope && flags.data !== undefined ? (
       <ChatterAge
@@ -506,9 +507,12 @@ function Loaded({
         </p>
       )}
       {/* His age waits on a person (ADR 0178): nobody writes to him, said before anything else. */}
-      {flags.data !== undefined && isAgeMuted(flags.data.flags) ? (
-        <AgeStop flags={flags.data.flags}>{chatterAge}</AgeStop>
-      ) : null}
+      {flags.data === undefined ? null : (
+        <AgeStop flags={flags.data.flags}>
+          {muted ? chatterAge : null}
+          {canDecide ? <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} /> : null}
+        </AgeStop>
+      )}
       {alertAt === null ? null : (
         <AlertContext
           creatorId={creatorId}
