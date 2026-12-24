@@ -116,7 +116,7 @@ describe('when the AI reads his messages again (ADR 0085 § 7)', () => {
   });
 });
 
-describe('the weekly re-read spends only the day’s room (ADR 0085 § 7, amendement du 21/11)', () => {
+describe('the monthly re-read spends only the day’s room (ADR 0085 § 7, amendement du 21/11)', () => {
   it('stops well before the alert, so a fan’s answer never waits for it', () => {
     expect(cardRereadHasRoom({ spentEur: 0, capEur: 25 })).toBe(true);
     expect(cardRereadHasRoom({ spentEur: 14.9, capEur: 25 })).toBe(true);

@@ -14,6 +14,7 @@ import type {
   LlmPurpose,
   MediaDescription,
   Money,
+  NudgeVerdict,
   Result,
   ScriptDropSummary,
   ScriptIdentityContent,
@@ -624,6 +625,21 @@ export interface FanMemoryInput {
   readonly trace?: CallTrace;
 }
 
+/**
+ * Whether she writes to him first (ADR 0208 § 4, role `brain`, prompt `brain/nudge`): what the code measures of the
+ * moment (`situation`, its own words), his card, her memories, then the end of their conversation. Everything but the
+ * situation comes from him or from a model, read as data. The call counts in the « chatting » budget and is refused from
+ * the alert on: a fan's answer always comes first.
+ */
+export interface NudgeJudgeInput {
+  readonly situation: readonly string[];
+  readonly card: readonly string[];
+  /** Her memories of him and his open threads, one line each. */
+  readonly memories: readonly string[];
+  readonly messages: readonly Omit<FanMemoryMessage, 'number'>[];
+  readonly trace?: CallTrace;
+}
+
 export type ChannelPostResult =
   ({ readonly kind: 'post' } & ChannelPostOutput) | ({ readonly kind: 'poll' } & ChannelPollOutput);
 
@@ -709,6 +725,8 @@ export interface LlmGateway {
   readCard(input: FanCardReadInput): Promise<Result<LlmSuccess<FanCardRead>, LlmFailure>>;
   /** Her memory of an evening with him (ADR 0198 § 2); refused from the day's alert on, like his card. */
   writeMemory(input: FanMemoryInput): Promise<Result<LlmSuccess<FanMemoryWrite>, LlmFailure>>;
+  /** Whether she writes to him first, and on what (ADR 0208 § 4); refused from the day's alert on, like his card. */
+  judgeNudge(input: NudgeJudgeInput): Promise<Result<LlmSuccess<NudgeVerdict>, LlmFailure>>;
   /**
    * Whether the guards of meaning that cut her draft read it right (avenant du 10/12/2026 à l'ADR 0193): a verdict per
    * code asked. Any failure (budget, model, schema) is the caller's to read as « cut as before ».
@@ -767,6 +785,7 @@ export interface LlmGatewayDeps {
     readonly fanCard?: PromptTemplate;
     readonly guardConfirm?: PromptTemplate;
     readonly fanMemory?: PromptTemplate;
+    readonly nudge?: PromptTemplate;
   };
   /**
    * The judge's sale rubric (ADR 0189 § 2): the agency's, read from a file outside the repository; absent, the invented

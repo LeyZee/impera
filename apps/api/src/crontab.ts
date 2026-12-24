@@ -64,11 +64,11 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_unavailable'] },
   },
-  // The week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): Monday at 4 h, when the night spends
-  // least; each conversation's batches then wait for the day's room. No backfill: a missed week waits for the next.
+  // The month's re-read of the fan cards (ADR 0085 § 7, avenant du 24/12): the 1st at 4 h, when the night spends
+  // least; each conversation's batches then wait for the day's room. No backfill: a missed month waits for the next.
   {
     task: 'fans.reread_cards',
-    match: '0 4 * * 1',
+    match: '0 4 1 * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['fans.reread_cards'] },
   },
   // A conversation handed over for his age, whose age a person confirmed since, goes back to the agent within the
@@ -84,6 +84,13 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'conversation.resume_stopped',
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.resume_stopped'] },
+  },
+  // Her round (ADR 0208): no fan forgotten, then whom Lyah might write to first; both off until the owner sets them.
+  // No backfill: the next hour reads everything anyway.
+  {
+    task: 'conversation.round',
+    match: '10 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.round'] },
   },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
   // next run reads everything anyway.

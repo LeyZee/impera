@@ -65,6 +65,7 @@ const COMMANDS: Readonly<Partial<Record<EventType, ConversationCommand>>> = {
   takeover_started: 'takeover',
   handoff_requested: 'handoff',
   reply_skipped: 'skip_reply',
+  waiting_fan_found: 'resume_waiting',
   takeover_ended: 'release',
 };
 

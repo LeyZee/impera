@@ -37,6 +37,11 @@ describe('conversation state machine', () => {
     expect(nextState('human', 'expire_unanswered')).toBeNull();
   });
 
+  it('puts a fan the round finds waiting back in line from idle alone (ADR 0208)', () => {
+    for (const state of ConversationStateSchema.options)
+      expect(nextState(state, 'resume_waiting')).toBe(state === 'idle' ? 'pending' : null);
+  });
+
   it('refuses what the state does not allow', () => {
     expect(nextState('idle', 'approve')).toBeNull();
     expect(nextState('human', 'create_draft')).toBeNull();

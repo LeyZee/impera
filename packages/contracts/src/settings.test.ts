@@ -18,6 +18,7 @@ describe('CreatorSettings', () => {
         readNotBoughtSeconds: null,
       },
       fanMediaSight: { enabled: false },
+      outreach: { waitingRound: null, nudges: null },
     });
   });
 

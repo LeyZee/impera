@@ -10,6 +10,7 @@ import {
   FanCardReadSchema,
   GuardConfirmationSchema,
   FanMemoryWriteSchema,
+  NudgeVerdictSchema,
   MEDIA_VOCABULARY_VERSION,
   ok,
   ScriptDropSummarySchema,
@@ -47,6 +48,7 @@ import type {
   LlmFailure,
   LlmGateway,
   LlmGatewayDeps,
+  NudgeJudgeInput,
   ScriptIdentityInput,
   ScriptSummaryInput,
   ScriptTextsInput,
@@ -95,6 +97,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
   const guardConfirmPrompt = prompts.guardConfirm ?? loadPrompt('brain', 'guard-confirm');
   const fanMemoryPrompt = prompts.fanMemory ?? loadPrompt('brain', 'fan-memory');
+  const nudgePrompt = prompts.nudge ?? loadPrompt('brain', 'nudge');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
 
   const reportRefusal = (provider: ProviderId, status: 401 | 403): void => {
@@ -561,6 +564,23 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    async judgeNudge(input) {
+      // ADR 0208 § 4: nobody waits for her to write first, so it stops at the day's alert.
+      const current = status();
+      announce(current);
+      if (current.state !== 'ok') return err({ code: 'budget_reached', attempts: [] });
+      const system = renderPrompt(nudgePrompt, { canary });
+      const content = nudgeRequest(input);
+      return run(
+        'brain',
+        nudgePrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        NudgeVerdictSchema,
+        input.trace,
+      );
+    },
+
     promptHashes: {
       creatorDrop: creatorDropPrompt.hash,
       scriptSummary: scriptSummaryPrompt.hash,
@@ -924,6 +944,27 @@ function fanMemoryRequest(input: FanMemoryInput): string {
     wrapUntrusted('fan_notes', card),
     '',
     wrapUntrusted('fan_memories', earlier.join('\n')),
+    '',
+    wrapUntrusted('fan_message', lines.join('\n')),
+  ].join('\n');
+}
+
+/** The moment as the code measures it, then his card, her memories and the end of their conversation: three data blocks. */
+function nudgeRequest(input: NudgeJudgeInput): string {
+  const lines = input.messages.map(
+    (message) =>
+      `${message.at.toISOString().slice(0, 16).replace('T', ' ')} ${message.from === 'fan' ? 'Lui' : 'Elle'} : ${message.text}`,
+  );
+  return [
+    'Décide si elle lui écrit maintenant, et sur quoi, ou jusqu’à quel jour elle attend.',
+    '',
+    '<situation>',
+    ...input.situation,
+    '</situation>',
+    '',
+    wrapUntrusted('fan_notes', input.card.length === 0 ? 'Rien de connu.' : input.card.join('\n')),
+    '',
+    wrapUntrusted('fan_memories', input.memories.length === 0 ? 'Aucun.' : input.memories.join('\n')),
     '',
     wrapUntrusted('fan_message', lines.join('\n')),
   ].join('\n');

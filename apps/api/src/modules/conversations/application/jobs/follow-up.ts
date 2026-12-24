@@ -1,6 +1,5 @@
 import { DraftIdSchema, newId, type JobPayload } from '@impera/contracts';
 
-import { silenceEnd } from '../../../agent';
 import type {
   Clock,
   ComposeInput,
@@ -20,7 +19,7 @@ import { followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
 import { readProposedFacts } from '../facts';
 import { enqueueFollowUp, followUpJobKey } from '../follow-ups';
 import { appendEvent } from '../journal';
-import { ALL_SIGNS_SINCE, DEFAULT_TIME_ZONE, timeWasterWait } from '../time-waster';
+import { shortSilenceHolds, timeWasterOf } from '../writing-first';
 
 import { DEFAULT_CAUSES, fanNotesOf, handoffDetail, HISTORY_LIMIT } from './respond';
 
@@ -126,44 +125,13 @@ export function createFollowUpJob({
       }
       const history = await tx.messages.history(conversation.id, HISTORY_LIMIT);
       const stats = await tx.messages.fanStats(conversation.fanId, clock.now());
-      // No follow-up to a time-waster (ADR 0135 § 10): it is up to him to come back.
-      const timeWaster = timeWasterWait({
-        now: clock.now(),
-        timeZone: DEFAULT_TIME_ZONE,
-        conversationId: conversation.id,
-        fanId: conversation.fanId,
-        setting: stats.timeWaster,
-        flags: await tx.gate.fanFlags(conversation),
-        careOpen: conversation.careSince !== null,
-        firstMessageAt: stats.firstMessageAt,
-        resumed: stats.resumed ?? null,
-        spentMinor: Math.max(stats.spentMinor, stats.registerSpentMinor ?? 0),
-        lastPurchaseAt: stats.lastPurchaseAt,
-        unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
-        stalledRuns: await tx.scriptRuns.stalled(conversation.id),
-        fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
-        history,
-      });
-      // His control group keeps her follow-ups (ADR 0135 § E).
-      if (timeWaster?.group === 'treated') {
+      // No follow-up to a time-waster (ADR 0135 § 10): it is up to him to come back. His control group keeps hers (§ E).
+      if ((await timeWasterOf(tx, conversation, { history, stats, now: clock.now() }))?.group === 'treated') {
         await cancel(tx, conversation, 'time_waster');
         return null;
       }
       // No follow-up while her short silence holds (Charles 23/12/2026): a follow-up would break it.
-      const silence = await tx.events.shortSilence(conversation.id);
-      if (
-        silence !== null &&
-        silenceEnd({
-          since: silence.since,
-          until: silence.until,
-          now: clock.now(),
-          fanTexts: history
-            .filter((message) => message.author === 'fan' && message.at.getTime() >= silence.since.getTime())
-            .map((message) => message.text),
-          lastPurchaseAt: stats.lastPurchaseAt ?? null,
-          careOpen: conversation.careSince !== null,
-        }) === null
-      ) {
+      if (await shortSilenceHolds(tx, conversation, { history, stats, now: clock.now() })) {
         await cancel(tx, conversation, 'short_silence');
         return null;
       }

@@ -19,6 +19,7 @@ import {
 } from './infra/draft-composer';
 import { createFanLimits } from './infra/fan-limits';
 import { createMemoryWriter, type AgentMemoryWriter } from './infra/memory-writer';
+import { createNudgeJudge, type AgentNudgeJudge } from './infra/nudge-judge';
 import { guardSettingsOf, languagesOf, type PersonaForModels } from './infra/persona-file';
 
 /** Public entry point of the `agent` module (ADR 0002). Other modules import this file only. */
@@ -369,6 +370,17 @@ export function startMemoryWriter(options: {
   readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
 }): AgentMemoryWriter {
   return createMemoryWriter(options);
+}
+
+/**
+ * Whether she writes to a fan first (ADR 0208 § 4), on the app's gateway. A line shaped like an order is counted here,
+ * never logged.
+ */
+export function startNudgeJudge(options: {
+  readonly gateway: LlmGateway;
+  readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
+}): AgentNudgeJudge {
+  return createNudgeJudge(options);
 }
 
 /** Her follow-up delays: `conversations`' `FollowUpPlan` port, matched by shape. */

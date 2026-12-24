@@ -72,7 +72,7 @@ export function cardReadWindow<Id>(
   };
 }
 
-/** Where a weekly re-read stopped: the last message of the batch it read, in the platform's order. */
+/** Where a monthly re-read stopped: the last message of the batch it read, in the platform's order. */
 export interface CardRereadCursor<Id> {
   readonly id: Id;
 }
@@ -86,7 +86,7 @@ export interface CardRereadWindow<Id> {
 }
 
 /**
- * The weekly re-read (ADR 0085 § 7, amendement du 21/11): the conversation read again from its start, a batch at a
+ * The monthly re-read (ADR 0085 § 7, amendement du 21/11): the conversation read again from its start, a batch at a
  * time in the platform's order, with the `context` messages before the batch. Null when nothing of his is left after
  * the cursor. A cursor whose message is gone starts again from the start.
  */
@@ -161,12 +161,12 @@ export interface CardReadPlan {
   readonly chain: boolean;
   /** Caught-up history queues a read. */
   readonly readsCaughtUp: boolean;
-  /** The Monday re-read runs. */
-  readonly weekly: boolean;
+  /** The monthly re-read runs. */
+  readonly monthly: boolean;
 }
 
 export function cardReadPlan(fullRead: boolean): CardReadPlan {
   return fullRead
-    ? { window: 'oldest', chain: true, readsCaughtUp: true, weekly: true }
-    : { window: 'latest', chain: false, readsCaughtUp: false, weekly: false };
+    ? { window: 'oldest', chain: true, readsCaughtUp: true, monthly: true }
+    : { window: 'latest', chain: false, readsCaughtUp: false, monthly: false };
 }

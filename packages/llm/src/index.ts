@@ -73,6 +73,7 @@ export {
   type FanCardReadMessage,
   type FanMemoryInput,
   type FanMemoryMessage,
+  type NudgeJudgeInput,
   type LlmFailure,
   type LlmGateway,
   type ScriptIdentityInput,

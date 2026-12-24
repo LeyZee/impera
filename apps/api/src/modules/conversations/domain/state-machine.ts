@@ -19,6 +19,7 @@ export type ConversationCommand =
   | 'handoff'
   | 'skip_reply'
   | 'answered_on_platform'
+  | 'resume_waiting'
   | 'release'
   | 'release_waiting';
 
@@ -79,6 +80,8 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   // while he waited for the agent: nothing of the agent goes over it (ADR 0110 § 2). Never while a draft is leaving.
   // From `human` too, only after a refused draft in Copilote (Charles 23/12): the command says so in the event.
   answered_on_platform: { pending: 'idle', drafting: 'idle', awaiting_approval: 'idle', human: 'idle' },
+  // Her round found him still waiting: only a mass message had come after his (ADR 0208 § 2).
+  resume_waiting: { idle: 'pending' },
   release: { human: 'idle', error: 'idle' },
   // The hand comes back while he still waits for an answer: Lyah answers him at once (recette L02-15, Charles 04/12).
   release_waiting: { human: 'pending', error: 'pending' },

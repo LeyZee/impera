@@ -57,6 +57,7 @@ import type {
 } from '../domain/ports';
 import { rebuildProjection, type ConversationProjection } from '../domain/projection';
 import {
+  ANSWERED_ON_PLATFORM,
   FAN_MEDIA_MAX,
   ageMuted,
   answersHisLastMessage,
@@ -227,7 +228,6 @@ const NEW_FAN_MESSAGE = 'Nouveau message du fan';
 /** Messages read late come in a batch: the whole conversation is read once, this long after the last of them. */
 const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
-const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
 /** Why a conversation the platform no longer lets read waits for a human (L09-07), as a chatter reads it. */
 const UNREADABLE_ON_PLATFORM =
   'Reveal a changé la forme de cette conversation : Impera ne peut plus la lire. Réponds-lui directement dans Reveal.';

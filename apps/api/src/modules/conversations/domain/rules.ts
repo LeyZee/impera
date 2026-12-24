@@ -171,6 +171,9 @@ export function followUpIdempotencyKey(conversationId: string, anchor: Date, ste
   return `follow_up:${conversationId}:${String(anchor.getTime())}:${String(step)}`;
 }
 
+/** Why a draft expired when someone answered him on the platform: read back by the round (ADR 0208 § 2). */
+export const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
+
 /** One word after a sale, whatever the replays (ADR 0156 § 2): keyed by the sale's line. */
 export function aftercareIdempotencyKey(saleId: string): string {
   return `aftercare:${saleId}`;

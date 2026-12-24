@@ -52,6 +52,7 @@ function fakeGateway(
     readCard: () => Promise.reject(new Error('not used')),
     confirmGuards: () => Promise.reject(new Error('not used')),
     writeMemory: () => Promise.reject(new Error('not used')),
+    judgeNudge: () => Promise.reject(new Error('not used')),
     promptHashes: { creatorDrop: 'drop-v1', scriptSummary: 'summary-v1', scriptIdentity: 'identity-v1' },
     brain: (input) => {
       brainInputs.push(input);

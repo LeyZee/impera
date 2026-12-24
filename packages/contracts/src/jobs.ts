@@ -59,6 +59,8 @@ export const JOB_NAMES = [
   'conversation.release_age_cleared',
   'conversation.resume_stopped',
   'conversation.settle_placed',
+  'conversation.round',
+  'conversation.nudge',
   'connector.dispatch',
   'connector.poll',
   'connector.reconcile',
@@ -164,6 +166,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.measure_time_waster': 'Règle des time wasters mesurée contre son témoin',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
   'conversation.release_age_cleared': 'Conversations rendues à Lyah après une fausse alerte d’âge',
+  'conversation.round': 'Ronde des conversations qui attendent',
+  'conversation.nudge': 'Relances jugées par Lyah',
   'conversation.resume_stopped': 'Conversations rendues à Lyah après un arrêt que personne n’a repris',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
   'connector.dispatch': 'Lecture des comptes Reveal',
@@ -173,7 +177,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.vault_sync': 'Synchronisation du coffre Reveal',
   'fans.refresh_summary': 'Souvenirs des fans écrits par l’IA',
   'fans.read_card': 'Fiche des fans remplie par l’IA',
-  'fans.reread_cards': 'Relecture de la semaine des fiches des fans',
+  'fans.reread_cards': 'Relecture du mois des fiches des fans',
   'fans.reread_card': 'Relecture d’une conversation pour la fiche du fan',
   'fans.purge_facts': 'Nettoyage de la mémoire des fans',
   'rate_limit.purge': 'Nettoyage des limites de connexion',
@@ -363,6 +367,10 @@ export const JOB_PAYLOADS = {
    */
   'conversation.release_age_cleared': z.object({}),
   'conversation.resume_stopped': z.object({}),
+  /** Each hour (ADR 0208): the conversations still waiting are answered, payers first; none left, the nudges. */
+  'conversation.round': z.object({}),
+  /** One fan her round may write to first (ADR 0208 § 4): judged, then written as a draft. `roundAt` names the round. */
+  'conversation.nudge': conversationJob.extend({ roundAt: z.iso.datetime() }),
   /**
    * The window of a draft placed from the copilot panel closed (ADR 0086 § 5): what left of it decides its verdict,
    * nothing left and it expires. One per draft (`settlePlacedJobKey`); a draft decided before is left as it is.
@@ -417,7 +425,7 @@ export const JOB_PAYLOADS = {
    */
   'fans.reread_cards': z.object({}),
   /**
-   * A batch of the weekly re-read of one conversation, from its start (`after` null) or after the message `after`;
+   * A batch of the monthly re-read of one conversation, from its start (`after` null) or after the message `after`;
    * the next batch is enqueued under the same key, so the pass goes on to the end. `startedAt` is when the week's pass
    * began: out of the day's room, it tries again later, and gives up `FAN_CARD_REREAD.giveUpDays` after.
    */
@@ -869,6 +877,10 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.release_age_cleared': 1,
   // Each minute: the next run is the retry.
   'conversation.resume_stopped': 1,
+  // Each hour: the next run is the retry.
+  'conversation.round': 1,
+  // A paid judgment: the next round is the retry.
+  'conversation.nudge': 1,
   'conversation.settle_placed': 3,
   'connector.dispatch': 1,
   'connector.poll': 3,

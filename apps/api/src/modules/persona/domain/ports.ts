@@ -14,6 +14,7 @@ import type {
   TimeWasterBody,
   ScriptTextsSetting,
   FanMediaSightBody,
+  OutreachSetting,
   CreatorSummary,
   DayRange,
   LocalDate,
@@ -138,6 +139,10 @@ export interface CreatorDirectory {
   fanMediaSight(id: CreatorId): Promise<FanMediaSightBody | null>;
   /** Turns it on or off, audited with the owner who did; `null` when she does not exist. */
   setFanMediaSight(id: CreatorId, body: FanMediaSightBody, userId: string): Promise<FanMediaSightBody | null>;
+  /** Her round and her nudges (ADR 0208): both `null` when never set; `null` when she does not exist. */
+  outreach(id: CreatorId): Promise<OutreachSetting | null>;
+  /** Replaces them whole, audited with the owner who set them; `null` when she does not exist. */
+  setOutreach(id: CreatorId, setting: OutreachSetting, userId: string): Promise<OutreachSetting | null>;
 }
 
 /**

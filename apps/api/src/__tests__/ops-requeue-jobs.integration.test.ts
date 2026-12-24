@@ -117,6 +117,8 @@ describe('ops:requeue-jobs', () => {
       'conversation.resume_stopped',
       'conversation.release_age_cleared',
       'conversation.reopen',
+      'conversation.round',
+      'conversation.nudge',
       'telegram.channel_send',
     ] as const) {
       expect(await requeueDeadJobs(test.admin.db, task, { apply: true })).toEqual({

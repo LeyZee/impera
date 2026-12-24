@@ -60,6 +60,9 @@ describe('prompts', () => {
     const memory = loadPrompt('brain', 'fan-memory');
     expect(memory.header).toMatchObject({ role: 'brain', output_schema: 'FanMemoryWrite' });
     expect(memory.variables).toEqual(['canary']);
+    const nudge = loadPrompt('brain', 'nudge');
+    expect(nudge.header).toMatchObject({ role: 'brain', output_schema: 'NudgeVerdict' });
+    expect(nudge.variables).toEqual(['canary']);
   });
 
   it('tells the judge to read his age in the situation, not in his messages (OPS-07)', () => {

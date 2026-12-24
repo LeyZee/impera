@@ -82,6 +82,8 @@ export interface FollowUpTurn {
   readonly silentHours: number;
   /** `follow_ups.text` when her type is « custom »: the spirit of her follow-ups, written by the team. */
   readonly spirit: string | null;
+  /** What a nudge takes up (ADR 0208 § 4), read by the brain: data for the voice, inside the brief's block. */
+  readonly angle?: string;
 }
 
 export interface AftercareTurn {
@@ -167,7 +169,10 @@ export function followUpBrief(followUp: FollowUpTurn): CodeBrief {
     kycMissing: [],
     risks: [],
     action: 'reply',
-    replyBrief: `Il ne lui a rien répondu depuis ${String(hours)} h. Elle lui écrit un petit message léger qui rebondit sur ce dont ils parlaient ou prend de ses nouvelles, sans reproche, sans rien proposer de payant, sans parler de prix.${spirit}`,
+    replyBrief:
+      followUp.angle === undefined
+        ? `Il ne lui a rien répondu depuis ${String(hours)} h. Elle lui écrit un petit message léger qui rebondit sur ce dont ils parlaient ou prend de ses nouvelles, sans reproche, sans rien proposer de payant, sans parler de prix.${spirit}`
+        : `Ils ne se sont pas écrit depuis ${String(hours)} h. Elle lui écrit la première, un petit message léger, sur ceci : ${followUp.angle} Sans reproche, sans dire qu’elle le relance, sans parler de sa présence en ligne, sans rien proposer de payant, sans parler de prix.${spirit}`,
     toneHints: [NO_OPENING_HINT, 'court, une seule bulle'],
   };
 }
