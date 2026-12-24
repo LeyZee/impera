@@ -13,56 +13,35 @@ import {
   type MessageView,
   type MinorReportBody,
 } from '@impera/contracts';
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { flagError } from '@/screens/tracking/flags-model';
-
-/** The cases of each creator, read again every minute: a strong suspicion must not wait for a reload. */
-const REFRESH_MS = 60_000;
 
 export const ageCasesKey = (creatorId: string): readonly string[] => ['age-cases', creatorId];
 
 /** `GET /v1/fans/age-cases`: the fans of one creator whose age waits on a person; `[]` for anyone else (403). */
-export async function fetchAgeCases(creatorId: string): Promise<AgeCase[]> {
+async function fetchAgeCases(creatorId: string): Promise<AgeCase[]> {
   const response = await fetch(`/v1/fans/age-cases?${new URLSearchParams({ creatorId }).toString()}`, {
     credentials: 'include',
   });
-  // Not one of his creators, or a chatter: nothing to decide, never an error on the Dashboard.
+  // Not one of his creators, or a chatter: nothing to decide, never an error.
   if (response.status === 403) return [];
   if (!response.ok) throw new Error(`GET age-cases: ${String(response.status)}`);
   return AgeCasesSchema.parse(await response.json()).cases;
 }
 
-/** One case and the creator it belongs to. */
-export interface CreatorCase {
-  readonly creatorId: string;
-  readonly creatorName: string;
-  readonly item: AgeCase;
-}
-
-export function useAgeCases(
-  creators: readonly { id: string; displayName: string }[],
+/** The open case of one fan, read once the reader unfolds it; `undefined` when none is open for him. */
+export function useAgeCase(
+  creatorId: string,
+  fanId: string,
   enabled: boolean,
-): { readonly cases: readonly CreatorCase[]; readonly read: boolean } {
-  const queries = useQueries({
-    queries: creators.map((creator) => ({
-      queryKey: ageCasesKey(creator.id),
-      queryFn: () => fetchAgeCases(creator.id),
-      refetchInterval: REFRESH_MS,
-      enabled,
-    })),
+): { readonly item: AgeCase | undefined; readonly read: boolean } {
+  const query = useQuery({
+    queryKey: ageCasesKey(creatorId),
+    queryFn: () => fetchAgeCases(creatorId),
+    enabled,
   });
-  const cases = queries.flatMap((query, i) => {
-    const creator = creators[i];
-    if (creator === undefined) return [];
-    return (query.data ?? []).map((item) => ({
-      creatorId: creator.id,
-      creatorName: creator.displayName,
-      item,
-    }));
-  });
-  // No creator yet (her list still loading): nothing was read, so nothing can be told apart as new.
-  return { cases, read: queries.length > 0 && queries.every((query) => query.isFetched) };
+  return { item: query.data?.find((one) => one.fanId === fanId), read: query.isFetched };
 }
 
 /** His limits after the gesture, or what the screen says when it was refused (nothing changed). */

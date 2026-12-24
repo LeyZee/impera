@@ -982,9 +982,12 @@ function AgencyRow({
         </span>
         <span className="nv-convo__side tr-line__side">
           <b className={nobody ? 'nv-num tr-line__when tr-line__when--bad' : 'nv-num tr-line__when'}>
-            {conversation.lastInboundAt === null
-              ? 'Pas encore écrit'
-              : waitedSince(conversation.lastInboundAt, now)}
+            {/* His age stops everyone: he waits for nobody's answer, as in her fans (ADR 0178 § 8). */}
+            {conversation.ageMuted
+              ? 'À l’arrêt'
+              : conversation.lastInboundAt === null
+                ? 'Pas encore écrit'
+                : waitedSince(conversation.lastInboundAt, now)}
           </b>
           {situation.hand === 'quiet' ? null : (
             <span className="tr-line__says">{nobody ? 'sans réponse' : lowerFirst(situation.label)}</span>

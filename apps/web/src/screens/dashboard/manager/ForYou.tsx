@@ -10,6 +10,7 @@ import { Fill } from './TonightCard';
 import { laterHoles, tonightOf, type Hole } from './tonight';
 import { fansWait, holeWait, reportsWait, waitsOf, type Wait } from './waits';
 
+import { hasOwnLine } from '@/inbox/model';
 import { useReports } from '@/reports/api';
 import { useLeaves, useSwaps } from '@/scheduling/api';
 import { addDays, dayOf, readerZone, zonedInstant } from '@/scheduling/time';
@@ -62,7 +63,7 @@ export function ForYou({
     fans: opensTracking ? fansWait(fans.data, creators, now) : null,
     reports: reviewsReports ? reportsWait(reports.data, now) : null,
     todos: items,
-    grave: urgent.fans.filter((one) => one.tone === 'bad'),
+    grave: urgent.fans.filter(hasOwnLine),
     swaps: swaps.data,
     leaves: leaves.data,
     later: calendar === undefined || tonight === null ? [] : laterHoles(calendar, tonight.to, zone, now),

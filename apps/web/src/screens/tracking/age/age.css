@@ -118,3 +118,14 @@
   font-weight: 600;
   color: var(--_hit);
 }
+/* The decision unfolds under the banner's words, the whole width of the banner. */
+.ag-decide {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 8px;
+  container: age-decision / inline-size;
+}
+.ag-stop > div:has(.ag-decide > section) {
+  grid-column: 1 / -1;
+}
