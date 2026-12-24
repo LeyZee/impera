@@ -1,9 +1,10 @@
-import { CreatorIdSchema } from '@impera/contracts';
+import { CreatorIdSchema, TeamMemberIdSchema, type WeekChatter } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   addDays,
   againstObjective,
+  aheadHolds,
   aheadLines,
   bandLabels,
   centsOf,
@@ -13,6 +14,7 @@ import {
   lyahAgainstTeam,
   perHour,
   readyDay,
+  shiftsSaid,
   weekSpan,
 } from './view';
 
@@ -103,6 +105,43 @@ describe('« Ta semaine » in words (ADR 0194)', () => {
       },
       () => 'Nora',
     );
-    expect(lines.map((line) => line.text)).toEqual(['Nora : 2 places sans chatteur sur 1 créneau']);
+    expect(lines).toMatchObject([
+      { title: 'Nora', text: '2 places sans chatteur sur 1 créneau', to: 'planning', creatorId: nora },
+    ]);
+  });
+
+  it('sums the shifts by what went wrong first, never by who', () => {
+    const shift = (shifts: number, late: number, missed: number): WeekChatter => ({
+      memberId: TeamMemberIdSchema.parse('0199f2a0-0000-7000-8000-00000000d001'),
+      netEurMinor: null,
+      commissionMinor: null,
+      minutes: 0,
+      lateMinutes: 0,
+      shifts,
+      late,
+      missed,
+    });
+    expect(shiftsSaid([shift(3, 1, 0), shift(2, 1, 1)])).toBe('1 shift pas pris');
+    expect(shiftsSaid([shift(3, 1, 0), shift(2, 1, 0)])).toBe('2 shifts en retard');
+    expect(shiftsSaid([shift(3, 0, 0)])).toBe('3 shifts à l’heure');
+    expect(shiftsSaid([])).toBe('aucun shift');
+  });
+});
+
+describe('what holds in the week ahead', () => {
+  const nothing = { state: 'not_read' } as const;
+
+  it('names only the parts that were read', () => {
+    expect(
+      aheadHolds({
+        toFill: { state: 'read', data: { creators: [] } },
+        stock: nothing,
+        scriptsExhausted: { state: 'read', data: { creators: [] } },
+      }),
+    ).toBe('Planning rempli, scripts disponibles.');
+    expect(
+      aheadHolds({ toFill: nothing, stock: { state: 'read', data: [] }, scriptsExhausted: nothing }),
+    ).toBe('Coffres au niveau.');
+    expect(aheadHolds({ toFill: nothing, stock: nothing, scriptsExhausted: nothing })).toBeNull();
   });
 });

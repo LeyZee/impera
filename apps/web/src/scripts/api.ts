@@ -7,6 +7,7 @@ import {
   ScriptStructureListSchema,
   ScriptStructureSchema,
   type CreatorId,
+  type CreatorSummary,
   type ScriptCardPreviewBody,
   type ScriptQueue,
   type ScriptQueueRefusals,
@@ -15,7 +16,7 @@ import {
   type ScriptStructureBody,
   type ScriptStructureId,
 } from '@impera/contracts';
-import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 /** The workshop's calls (SC-01 lot c): the library, the starters, a save, a card's preview. */
 
@@ -139,16 +140,33 @@ export async function previewCard(body: ScriptCardPreviewBody, signal: AbortSign
 
 export const queueKey = (creatorId: CreatorId): readonly unknown[] => [...structuresKey, 'queue', creatorId];
 
+const queueQuery = (creatorId: CreatorId) => ({
+  queryKey: queueKey(creatorId),
+  queryFn: () =>
+    read(`/v1/creators/${encodeURIComponent(creatorId)}/script-queue`, (body) =>
+      ScriptQueueSchema.parse(body),
+    ),
+  retry: 1,
+});
+
 /** Her queue as the server reads it today, each entry with what blocks it. */
 export function useQueue(creatorId: CreatorId): UseQueryResult<ScriptQueue> {
-  return useQuery({
-    queryKey: queueKey(creatorId),
-    queryFn: () =>
-      read(`/v1/creators/${encodeURIComponent(creatorId)}/script-queue`, (body) =>
-        ScriptQueueSchema.parse(body),
-      ),
-    retry: 1,
+  return useQuery(queueQuery(creatorId));
+}
+
+/** Whose queue each structure waits in, by their names: the queues their own lines read. */
+export function useAskedOf(
+  creators: readonly CreatorSummary[],
+): ReadonlyMap<ScriptStructureId, readonly string[]> {
+  const queues = useQueries({ queries: creators.map((creator) => queueQuery(creator.id)) });
+  const asked = new Map<ScriptStructureId, string[]>();
+  queues.forEach(({ data }, index) => {
+    const name = creators[index]?.displayName;
+    if (name === undefined) return;
+    for (const { structureId } of data?.entries ?? [])
+      asked.set(structureId, [...(asked.get(structureId) ?? []), name]);
   });
+  return asked;
 }
 
 export type QueueSaveResult =

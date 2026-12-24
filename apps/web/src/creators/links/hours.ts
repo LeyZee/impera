@@ -3,25 +3,16 @@ import {
   LINK_PLACEMENTS,
   type AgencyLinkHour,
   type AgencyRedirectLink,
-  type LinkPlacement,
 } from '@impera/contracts';
 
 /*
- * Diffusion › Liens › « Ses clics, heure par heure » (INS-02 lot e3): what the hourly reading of her linked links says, made into
+ * Diffusion › Liens (INS-02 lot e3): what the hourly reading of her linked links says, made into
  * the screen's figures. Pure: the hours come from the server, `now` from the caller.
  */
 
 const HOUR_MS = 3_600_000;
 /** The columns drawn: the last day; the day before it is only compared with. */
 export const HOURS_DRAWN = LINK_HOURS_SHOWN / 2;
-
-/** One colour per place, the same in the legend, the columns and the list of links. */
-export const PLACEMENT_COLOURS: Readonly<Record<LinkPlacement, string>> = {
-  story_daily: 'var(--nv-series-1)',
-  story_highlight: 'var(--nv-series-2)',
-  telegram_channel: 'var(--nv-series-3)',
-  other_network: 'var(--nv-series-4)',
-};
 
 export interface HourColumn {
   /** The hour's start, as the server wrote it. */
@@ -36,13 +27,6 @@ export interface HourColumn {
   readonly open: boolean;
 }
 
-export interface LinkDay {
-  readonly link: AgencyRedirectLink;
-  readonly clicks: number;
-  /** Its clicks hour by hour over the columns drawn, for its small curve. */
-  readonly curve: readonly number[];
-}
-
 export interface HoursView {
   readonly columns: readonly HourColumn[];
   /** Clicks over the last 24 hours, and over the 24 before them. */
@@ -50,18 +34,13 @@ export interface HoursView {
   readonly clicksBefore: number;
   readonly pageviews: number;
   readonly robots: number;
-  /** The places that had a click in the columns drawn, in the legend's order. */
-  readonly placements: readonly LinkPlacement[];
-  /** Her linked links, by place in the stack's order, then the most clicked first. */
-  readonly links: readonly LinkDay[];
+  /** The clicks of each linked link over the columns drawn, by its id. */
+  readonly byLink: ReadonlyMap<string, number>;
 }
-
-const placeRank = (link: AgencyRedirectLink): number =>
-  link.placement === null ? LINK_PLACEMENTS.length : LINK_PLACEMENTS.indexOf(link.placement);
 
 const startOfHour = (at: Date): number => Math.floor(at.getTime() / HOUR_MS) * HOUR_MS;
 
-/** The last day hour by hour, the day before summed, her linked links ranked. Hours of an unknown link are left out. */
+/** The last day hour by hour, the day before summed, and what each link brought. Hours of an unknown link are left out. */
 export function hoursView(
   hours: readonly AgencyLinkHour[],
   links: readonly AgencyRedirectLink[],
@@ -77,7 +56,7 @@ export function hoursView(
     robots: 0,
     open: false,
   }));
-  const curves = new Map<string, number[]>();
+  const byLink = new Map<string, number>();
   let clicksBefore = 0;
   for (const row of hours) {
     const link = byId.get(row.linkId);
@@ -95,9 +74,7 @@ export function hoursView(
     column.pageviews += row.pageviews;
     column.robots += row.robots;
     column.open ||= !row.closed;
-    const curve = curves.get(link.id) ?? Array.from({ length: HOURS_DRAWN }, () => 0);
-    curve[i] = (curve[i] ?? 0) + row.clicks;
-    curves.set(link.id, curve);
+    byLink.set(link.id, (byLink.get(link.id) ?? 0) + row.clicks);
   }
   const drawn = columns.map((column) => ({
     ...column,
@@ -106,28 +83,27 @@ export function hoursView(
   }));
   const sum = (pick: (column: HourColumn) => number): number =>
     drawn.reduce((total, column) => total + pick(column), 0);
-  const ranked = links
-    .filter((link) => link.attached)
-    .map((link) => {
-      const curve = curves.get(link.id) ?? Array.from({ length: HOURS_DRAWN }, () => 0);
-      return { link, curve, clicks: curve.reduce((total, value) => total + value, 0) };
-    })
-    // The order of the stack and its legend (Design, 26/11): by place, then the most clicked first.
-    .sort(
-      (one, other) =>
-        placeRank(one.link) - placeRank(other.link) ||
-        other.clicks - one.clicks ||
-        one.link.name.localeCompare(other.link.name, 'fr'),
-    );
   return {
     columns: drawn,
     clicks: sum((column) => column.total),
     clicksBefore,
     pageviews: sum((column) => column.pageviews),
     robots: sum((column) => column.robots),
-    placements: LINK_PLACEMENTS.filter((_, p) => drawn.some((column) => (column.clicks[p] ?? 0) > 0)),
-    links: ranked,
+    byLink,
   };
+}
+
+/** Her links as the list shows them: lit before switched off, then the most clicked first. */
+export function ranked(
+  links: readonly AgencyRedirectLink[],
+  byLink: ReadonlyMap<string, number>,
+): readonly AgencyRedirectLink[] {
+  return [...links].sort(
+    (one, other) =>
+      Number(other.enabled) - Number(one.enabled) ||
+      (byLink.get(other.id) ?? 0) - (byLink.get(one.id) ?? 0) ||
+      one.name.localeCompare(other.name, 'fr'),
+  );
 }
 
 /** The change against the day before, in whole percent; null when the day before had none to compare with. */
@@ -143,7 +119,7 @@ export function robotShare(pageviews: number, robots: number): number {
 }
 
 export function clicksText(clicks: number): string {
-  return clicks === 1 ? '1 clic' : `${clicks.toLocaleString('fr-FR')} clics`;
+  return clicks <= 1 ? `${String(clicks)} clic` : `${clicks.toLocaleString('fr-FR')} clics`;
 }
 
 /** « 14 h », in the reader's time. */

@@ -1,33 +1,10 @@
 import {
   DRAFT_CORRECTION_REASON_LABELS,
-  DRAFT_CORRECTIONS_DAYS,
   type DraftCorrectionReason,
   type DraftCorrectionsView,
 } from '@impera/contracts';
 
-/*
- * Lyah › À relire in figures (Design, recette du 21/11): the answer in big, one colour per reason, and what a
- * retouch changed. Pure: the page gives the view, these give its words and its colours.
- */
-
-/**
- * Each reason's colour, fixed for good so that a reason reads at a glance from one month to the next (Design, recette
- * du 21/11). The design system has four categorical series (tokens.css): they go to the reasons met most by nature, a
- * retouch and the three refusals the copilot panel offers first; every other reason takes the series' « other » ink.
- * A coloured reason never changes colour.
- */
-export const REASON_COLOURS: Readonly<Record<DraftCorrectionReason, string>> = {
-  edited: 'var(--nv-series-1)',
-  sounds_ai: 'var(--nv-series-2)',
-  too_long: 'var(--nv-series-3)',
-  out_of_character: 'var(--nv-series-4)',
-  too_early_sexual: 'var(--nv-series-other)',
-  missed_sale: 'var(--nv-series-other)',
-  forgot_fact: 'var(--nv-series-other)',
-  other: 'var(--nv-series-other)',
-  written: 'var(--nv-series-other)',
-  none: 'var(--nv-series-other)',
-};
+/* Lyah › À relire in words: what most corrections were, and what a retouch changed. Pure. */
 
 /** What most of them were, in a few words: a retouch, a refusal and why. */
 function mostly(reason: DraftCorrectionReason): string {
@@ -37,21 +14,12 @@ function mostly(reason: DraftCorrectionReason): string {
   return `« ${DRAFT_CORRECTION_REASON_LABELS[reason]} »`;
 }
 
-/**
- * The answer at the top of the page: how many, over how long, and what most of them were (« 5 corrections en 30
- * jours, surtout des retouches »). « surtout » only when one reason leads; « toutes » when there is only one.
- */
-export function correctionsHeadline(view: {
-  readonly counts: DraftCorrectionsView['counts'];
-  readonly items: readonly unknown[];
-}): string {
-  const total = view.items.length;
-  const head = `${String(total)} correction${total > 1 ? 's' : ''} en ${String(DRAFT_CORRECTIONS_DAYS)} jours`;
-  const ranked = [...view.counts].sort((a, b) => b.count - a.count);
-  const [first, second] = ranked;
-  if (first === undefined) return head;
-  if (second === undefined) return total > 1 ? `${head}, toutes ${mostly(first.reason)}` : head;
-  return first.count > second.count ? `${head}, surtout ${mostly(first.reason)}` : head;
+/** What most of them were (« surtout des retouches »); « toutes » when there is one reason; null when none leads. */
+export function mostlyLine(view: { readonly counts: DraftCorrectionsView['counts'] }): string | null {
+  const [first, second] = [...view.counts].sort((a, b) => b.count - a.count);
+  if (first === undefined) return null;
+  if (second === undefined) return first.count > 1 ? `toutes ${mostly(first.reason)}` : null;
+  return first.count > second.count ? `surtout ${mostly(first.reason)}` : null;
 }
 
 /** A piece of a retouched text, and whether the retouch changed it. */

@@ -73,6 +73,7 @@ import {
   ContentRequestNotFound,
   ContentRequestStructureUnprocessable,
   MediumErasedMeanwhile,
+  EXPORT_SENTENCES,
 } from '../../domain/errors';
 import type {
   AgencyContentStore,
@@ -874,7 +875,11 @@ async function confirmDropExportIn(
  * Each live kept visual of a drop with its latest validated description's intensity (recette L08-B01): what the guard
  * of a public output reads. A vocal has no description and shows nothing: it is left out.
  */
-async function publicVisualsIn(tx: Transaction, dropId: string): Promise<PublicOutputMedia[]> {
+async function publicVisualsIn(
+  tx: Transaction,
+  dropId: string,
+  fileId: string | null = null,
+): Promise<PublicOutputMedia[]> {
   const rows = await tx.execute<{ validated: boolean; intensity: string | null }>(sql`
     select shown.id is not null as validated, shown.content ->> 'intensity' as intensity
       from content_drop_files f
@@ -885,8 +890,30 @@ async function publicVisualsIn(tx: Transaction, dropId: string): Promise<PublicO
          limit 1
       ) shown on true
      where f.drop_id = ${dropId}::uuid and f.replaced_at is null
+       and (${fileId}::uuid is null or f.id = ${fileId}::uuid)
        and f.state in ('kept', 'duplicate') and f.kind <> 'audio'`);
   return rows.rows.map((row) => ({ validated: row.validated, intensity: row.intensity }));
+}
+
+/**
+ * Why a drop, or one file of it, may not go out on Reveal, in the sentence the agency reads; `null` when it may. It is
+ * no longer there, or it goes out in public without a validated description that says it is soft enough. Read in the
+ * caller's transaction, under its policies (a release, ADR 0205 § 5).
+ */
+export async function outgoingMediaRefusalIn(
+  tx: Transaction,
+  media: { readonly dropId: string; readonly fileId: string | null; readonly isPublic: boolean },
+): Promise<string | null> {
+  const live = await tx.execute(sql`
+    select 1 from content_drop_files f join content_drops d on d.id = f.drop_id
+     where f.drop_id = ${media.dropId}::uuid and d.state <> 'withdrawn' and f.replaced_at is null
+       and (${media.fileId}::uuid is null or f.id = ${media.fileId}::uuid)
+       and f.state in ('kept', 'duplicate')
+     limit 1`);
+  if (live.rows.length === 0) return 'Ce média n’est plus dans son dépôt : la sortie attend un autre média';
+  if (!media.isPublic) return null;
+  const refusal = publicOutputRefusal(await publicVisualsIn(tx, media.dropId, media.fileId));
+  return refusal === null ? null : EXPORT_SENTENCES[refusal];
 }
 
 /**

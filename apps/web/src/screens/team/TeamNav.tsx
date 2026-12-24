@@ -1,5 +1,8 @@
+import { useRouteContext } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { namesToLink } from './names';
+import { useWritingNames } from './names-api';
 import { newcomersLine, removalsLine, toTreat } from './reveal';
 
 import { useReports } from '@/reports/api';
@@ -26,7 +29,10 @@ export function TeamNav({
   const toValidate = (open.data?.reports ?? []).filter((one) => awaitsDecision(one, now)).length;
   // Reveal's team (ADR 0076): a tab for the owner and an active manager only, the others read a 403 and see none.
   const reveal = useTeamImportCounts('reveal').data;
-  const revealCount = reveal === undefined ? 0 : toTreat(reveal);
+  // The names on the messages wait for the owner alone (ADR 0170 § 7). Not strict: a test draws the tabs with no user.
+  const isOwner = useRouteContext({ strict: false, select: (context) => context.user?.role === 'owner' });
+  const toName = useWritingNames('reveal', isOwner).names.filter((one) => one.state === 'unknown').length;
+  const revealCount = reveal === undefined ? 0 : toTreat(reveal) + toName;
   const revealTab: SubNavItem | null =
     reveal === undefined
       ? null
@@ -38,6 +44,7 @@ export function TeamNav({
             : {
                 count: revealCount,
                 countLabel: [
+                  toName === 0 ? null : namesToLink(toName),
                   reveal.newCount === 0 ? null : newcomersLine(reveal.newCount, 'Reveal'),
                   reveal.removalCount === 0 ? null : removalsLine(reveal.removalCount, 'Reveal'),
                 ]

@@ -4,13 +4,13 @@ import { usageFixture } from './fixture';
 import {
   capNote,
   capShare,
-  coveredText,
   creditText,
   dayColumns,
   eurText,
   hourColumns,
   modelSlices,
   runwayShare,
+  runwayShort,
   runwayText,
   sinceText,
   tokensText,
@@ -68,8 +68,6 @@ describe('Consommation IA, what the screen says (ADR 0091)', () => {
     const today = days.at(-1);
     expect(today?.covered[0]).toBe(today?.parts[0]);
     expect(today?.covered[2]).toBe(0);
-    expect(coveredText(0)).toBeNull();
-    expect(coveredText(3.2)).toBe(`dont 3,20${NBSP}€ couverts par l’abonnement`);
   });
 
   it('colours each model by its provider and each use by itself, the most expensive first', () => {
@@ -103,6 +101,18 @@ describe('Consommation IA, what the screen says (ADR 0091)', () => {
     expect(runwayText({ ...card, daysLeft: null, runsOutOn: null, state: 'unknown_pace' })).toContain(
       'Pas encore de rythme',
     );
+  });
+
+  it('says the same runway in the few words a line leaves', () => {
+    const [card] = usageFixture().credits;
+    if (card === undefined) throw new Error('fixture has a card');
+    expect(runwayShort(card)).toBe('environ 3 jours');
+    expect(runwayShort({ ...card, daysLeft: 1.4 })).toBe('environ 1 jour');
+    expect(runwayShort({ ...card, daysLeft: 0.4 })).toBe('moins d’un jour');
+    expect(runwayShort({ ...card, daysLeft: 83.9 })).toBe('plus de deux mois');
+    expect(runwayShort({ ...card, daysLeft: null, state: 'unknown_pace' })).toBe('rythme à venir');
+    expect(runwayShort({ ...card, state: 'empty' })).toBe('épuisés');
+    expect(runwayShort({ ...card, quotaRefusedAt: '2026-11-11T10:00:00.000Z' })).toBe('appels refusés');
   });
 
   it('tells a subscription holds its quota, or since when it is used up (ADR 0091 § 6)', () => {

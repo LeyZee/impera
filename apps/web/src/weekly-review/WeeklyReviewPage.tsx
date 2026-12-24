@@ -24,6 +24,7 @@ import {
 } from './api';
 import {
   addDays,
+  aheadHolds,
   aheadLines,
   againstObjective,
   bandLabels,
@@ -31,13 +32,18 @@ import {
   change,
   changeText,
   chatterHour,
+  dayInitial,
+  dayName,
+  deliveriesSaid,
   DELIVERY_LABELS,
   deliveryOf,
   lyahAgainstTeam,
   perHourText,
+  plural,
+  shiftsSaid,
   shortDay,
-  signed,
   weekSpan,
+  type AheadLine,
 } from './view';
 
 import { useCreators } from '@/creators/api';
@@ -45,7 +51,11 @@ import { NumberInput } from '@/creators/persona/fields';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
 import { useMembers } from '@/screens/team/api';
+import { Dialog } from '@/shell/Dialog';
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
+import { LyahName } from '@/shell/LyahName';
+import { Answer, Shares } from '@/shell/answer/Answer';
 import { Columns, Meter } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
@@ -57,7 +67,7 @@ import './weekly-review.css';
 
 /** Money in ink, Lyah in her violet, the chatters in grey (Design and Graphiques, 11/12). */
 const INK = 'var(--nv-data-1)';
-const AGENT = 'var(--nv-agent)';
+const LYAH = 'var(--nv-mean-lyah)';
 const GREY = 'var(--nv-ink-faint)';
 /** How many weeks the columns show, the one read last. */
 const COLUMN_WEEKS = 8;
@@ -79,10 +89,10 @@ function creatorColour(creators: readonly CreatorSummary[], creatorId: string): 
 const NOT_MEASURED = 'pas encore mesuré';
 
 /**
- * « Ta semaine » (ADR 0194, maquette v3.2, « ok maquette la-semaine » de Charles le 11/12): the week just over, frozen
- * on Monday, as the code counted it. Where he stands against the objective first, then what the agency earned, the
- * week to come, sales and subscribers, Lyah against the team, the chatters, the creators, and his priorities. A part
- * the server could not read says « pas encore mesuré », never 0. The owner's alone, as the route is.
+ * « Ta semaine » (ADR 0194; « ok maquette » de Charles, 23/12): the week just over, frozen on Monday, as the code
+ * counted it. What the agency sold first, then what he gives himself for the week that starts and what it already
+ * asks, what a fan spends; the rest opens where it stands, and the settings open from « Régler ». A part the server
+ * could not read says « pas encore mesuré », never 0. The owner's alone, as the route is.
  */
 export function WeeklyReviewPage({
   week,
@@ -99,6 +109,18 @@ export function WeeklyReviewPage({
   const creators = useCreators().data ?? [];
   const members = useMembers().data ?? [];
   const tip = useFloatingTip();
+  const [setting, setSetting] = useState(false);
+  const openSettings = (): void => {
+    setSetting(true);
+  };
+  const dialog = setting ? (
+    <SettingsDialog
+      settings={settings.data ?? null}
+      onClose={() => {
+        setSetting(false);
+      }}
+    />
+  ) : null;
   const header = (
     <PageHeader
       eyebrow={
@@ -109,8 +131,16 @@ export function WeeklyReviewPage({
       }
       title="Ta semaine"
       controls={
-        shown === null || weeks.data === undefined ? undefined : (
-          <WeekChoice weeks={weeks.data} shown={shown} onWeek={onWeek} />
+        settings.data?.reviewHour == null && shown === null ? undefined : (
+          <div className="lsw-controls">
+            {shown === null || weeks.data === undefined ? null : (
+              <WeekChoice weeks={weeks.data} shown={shown} onWeek={onWeek} />
+            )}
+            <button type="button" className="nv-btn nv-btn--soft" onClick={openSettings}>
+              <Icon name="settings" />
+              <span className="lsw-controls__word">Régler</span>
+            </button>
+          </div>
         )
       }
     />
@@ -149,15 +179,26 @@ export function WeeklyReviewPage({
             title="Choisis l’heure du lundi où ta semaine se calcule."
             icon={<Icon name="calendar" size={20} />}
             plate
-            action={<ToSettings>Choisir l’heure</ToSettings>}
+            action={
+              <button type="button" className="nv-btn nv-btn--soft" onClick={openSettings}>
+                Choisir l’heure
+              </button>
+            }
           />
         ) : (
           <Empty title="Ta première semaine arrive lundi." icon={<Icon name="calendar" size={20} />} plate>
             Tu peux déjà écrire tes priorités.
           </Empty>
         )}
-        <Priorities reviewed={null} thisWeek={nextMonday(weeks.data)} settings={settings.data ?? null} />
-        <SettingsBlock settings={settings.data ?? null} />
+        {settings.data?.reviewHour == null ? null : (
+          <Priorities
+            reviewed={null}
+            thisWeek={nextMonday(weeks.data)}
+            settings={settings.data}
+            onSettings={openSettings}
+          />
+        )}
+        {dialog}
       </div>
     );
   const data = review.data;
@@ -165,26 +206,29 @@ export function WeeklyReviewPage({
   return (
     <div className="wk">
       {header}
-      <Verdict data={data} />
-      <EightWeeks weeks={weeks.data} shown={data.week} creators={creators} tip={tip} onWeek={onWeek} />
-      <div className="lsw-pair">
-        <Earned data={data} />
-        <Ahead data={data} nameOf={nameOf} />
-      </div>
-      <div className="lsw-pair">
-        <Sales
-          data={data}
-          creators={creators}
-          nameOf={nameOf}
-          aimed={settings.data?.basketTargetBand ?? null}
+      <Verdict data={data} tip={tip} />
+      <div className="lsw-now">
+        <Priorities
+          reviewed={data.week}
+          thisWeek={thisWeek}
+          settings={settings.data ?? null}
+          onSettings={openSettings}
         />
-        <Lyah data={data} />
+        <div className="lsw-now__side">
+          <Ahead data={data} week={thisWeek} nameOf={nameOf} />
+          <Spending data={data} aimed={settings.data?.basketTargetBand ?? null} onSettings={openSettings} />
+        </div>
       </div>
-      <Chatters data={data} members={members} />
-      <Creators data={data} creators={creators} nameOf={nameOf} />
-      <Priorities reviewed={data.week} thisWeek={thisWeek} settings={settings.data ?? null} />
-      <SettingsBlock settings={settings.data ?? null} />
+      <section className="nv-plate lsw-more" aria-label="Le détail">
+        <EightWeeks weeks={weeks.data} shown={data.week} creators={creators} tip={tip} onWeek={onWeek} />
+        <Sales data={data} creators={creators} nameOf={nameOf} />
+        <Earned data={data} />
+        <Lyah data={data} />
+        <Chatters data={data} members={members} />
+        <Creators data={data} creators={creators} nameOf={nameOf} />
+      </section>
       {tip.element}
+      {dialog}
     </div>
   );
 }
@@ -260,84 +304,70 @@ function Unmeasured({ children }: { children?: ReactNode }): JSX.Element {
   return <p className="lsw-quiet">{children ?? 'Pas encore mesuré pour cette semaine.'}</p>;
 }
 
-/** The figure against the objective, its gauge, what is missing, the margin and the subscribers (§ 2, item 1). */
-function Verdict({ data }: { data: OwnerWeeklyReview }): JSX.Element {
+/** What the week sold, against the week before and the objective; its seven days beside, once a sale was read. */
+function Verdict({ data, tip }: { data: OwnerWeeklyReview; tip: FloatingTip }): JSX.Element {
   const sales = data.sales.state === 'read' ? data.sales.data : null;
   const objective = data.objective.state === 'read' ? data.objective.data.objectiveMinor : null;
-  const revenue = sales?.totals.current.revenueMinor ?? null;
-  const against = revenue === null ? null : againstObjective(revenue, objective);
-  const subscribers = sales?.subscribers ?? null;
+  if (sales === null)
+    return (
+      <Answer label="Vendu dans la semaine" value="Pas encore mesuré">
+        Le registre des ventes n’a pas pu être lu pour cette semaine.
+      </Answer>
+    );
+  const revenue = sales.totals.current.revenueMinor;
+  const against = againstObjective(revenue, objective);
+  const moved = change(revenue, sales.totals.previous.revenueMinor);
   return (
-    <section className="nv-plate nv-plate--pad lsw-verdict" aria-labelledby="lsw-verdict-title">
-      <h2 className="nv-h2 lsw-verdict__head" id="lsw-verdict-title">
-        {revenue === null ? (
-          <span className="lsw-verdict__none">Ventes {NOT_MEASURED}</span>
-        ) : (
-          <>
-            <span className="lsw-verdict__figure nv-num">{euros(revenue)}</span>
-            {objective === null ? null : (
-              <span className="lsw-verdict__aim">sur {euros(objective)} visés</span>
-            )}
-          </>
-        )}
-      </h2>
-      {against === null ? null : (
+    <Answer
+      label="Vendu dans la semaine"
+      value={euros(revenue)}
+      beside={
+        sales.days.some((one) => one.revenueMinor > 0) ? <SevenDays days={sales.days} tip={tip} /> : null
+      }
+    >
+      {moved === null ? null : (
         <>
-          <Meter
-            percent={against.percent}
-            colour={INK}
-            mark={100}
-            label={`${String(against.percent)} % de l’objectif`}
-          />
-          <p className="lsw-verdict__line">
-            <span>
-              {against.percent} % de l’objectif
-              {against.missingMinor > 0 ? ` · il manque ${euros(against.missingMinor)}` : ' · atteint'}
-            </span>
-            {sales === null ? null : (
-              <span>
-                {changeText(
-                  change(sales.totals.current.revenueMinor, sales.totals.previous.revenueMinor) ?? 0,
-                )}{' '}
-                face à la semaine d’avant
-              </span>
-            )}
-          </p>
+          <b>{changeText(moved)}</b> sur la semaine d’avant.{' '}
         </>
       )}
-      {against === null && objective === null && revenue !== null ? (
-        <p className="lsw-verdict__line">
-          Aucun objectif saisi pour ce mois : la semaine n’est pas comparée.
-        </p>
-      ) : null}
-      <dl className="lsw-verdict__figs">
-        <div>
-          <dt>Marge de l’agence</dt>
-          <dd className="nv-num">
-            {data.margin.state === 'read' ? euros(data.margin.data.marginMinor) : NOT_MEASURED}
-          </dd>
-        </div>
-        <div>
-          <dt>Nouveaux abonnés</dt>
-          <dd className="nv-num">
-            {subscribers === null ? (
-              NOT_MEASURED
-            ) : (
-              <>
-                {signed(subscribers.current.newSubscribers)}{' '}
-                <Delta
-                  value={change(subscribers.current.newSubscribers, subscribers.previous.newSubscribers)}
-                />
-              </>
-            )}
-          </dd>
-        </div>
-      </dl>
-      <p className="lsw-verdict__todo">
-        <b>À toi de jouer</b> · {NOT_MEASURED} : les lignes à trancher viendront avec les bilans des
-        chatteurs.
-      </p>
-    </section>
+      {against === null ? (
+        'Aucun objectif saisi pour ce mois.'
+      ) : against.missingMinor > 0 ? (
+        <>
+          <b>{against.percent} %</b> de l’objectif, il manque {euros(against.missingMinor)}.
+        </>
+      ) : (
+        <>
+          Objectif de {euros(objective ?? 0)} <b>atteint</b>.
+        </>
+      )}
+    </Answer>
+  );
+}
+
+/** The seven days of the week, one column each: which evening sold. */
+function SevenDays({
+  days,
+  tip,
+}: {
+  days: readonly { readonly day: string; readonly revenueMinor: number }[];
+  tip: FloatingTip;
+}): JSX.Element {
+  return (
+    <div className="lsw-days">
+      <Columns
+        label="Vendu chaque jour de la semaine : flèches pour passer d’un jour à l’autre"
+        top={Math.max(1, ...days.map((one) => one.revenueMinor))}
+        ticks={[]}
+        columns={days.map((one) => ({
+          key: one.day,
+          label: dayInitial(one.day),
+          says: `${dayName(one.day)} : ${euros(one.revenueMinor)}`,
+          parts: [{ key: 'day', colour: INK, value: one.revenueMinor }],
+          handlers: tip.bind({ title: dayName(one.day), text: euros(one.revenueMinor) }),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -354,7 +384,7 @@ function EightWeeks({
   creators: readonly CreatorSummary[];
   tip: FloatingTip;
   onWeek: (week: string) => void;
-}): JSX.Element {
+}): JSX.Element | null {
   const at = Math.max(0, weeks.indexOf(shown));
   const span = weeks.slice(at, at + COLUMN_WEEKS).reverse();
   const reviews = useWeekReviews(span);
@@ -372,12 +402,11 @@ function EightWeeks({
   const top = ticks.at(-1) ?? highest;
   const mark = rows.at(-1)?.objective ?? null;
   const seen = [...new Set(rows.flatMap((row) => row.sales?.byCreator.map((one) => one.creatorId) ?? []))];
+  // A lone week has nothing to be read beside.
+  if (span.length < 2) return null;
   return (
-    <section className="nv-plate nv-plate--pad lsw-card lsw-chart" aria-labelledby="lsw-weeks-title">
-      <header className="lsw-card__head">
-        <h2 className="nv-h3" id="lsw-weeks-title">
-          {span.length} semaine{span.length > 1 ? 's' : ''} face à l’objectif
-        </h2>
+    <Fold title="Semaine après semaine" sum={`${String(span.length)} semaines`}>
+      <div className="lsw-card lsw-chart">
         <ul className="nv-keys lsw-legend" aria-hidden="true">
           {seen.map((creatorId) => (
             <li key={creatorId}>
@@ -392,216 +421,181 @@ function EightWeeks({
             </li>
           )}
         </ul>
-      </header>
-      <Columns
-        {...(mark === null ? {} : { mark })}
-        label={`Chiffre de ${String(span.length)} semaines par créatrice : flèches pour passer d’une semaine à l’autre`}
-        top={top}
-        ticks={ticks.map((value) => ({ value, text: shortEuros(value) }))}
-        columns={rows.map((row) => ({
-          key: row.week,
-          label: shortDay(row.week),
-          ...(row.week === shown && row.sales !== null
-            ? { chosen: { figure: shortEuros(row.sales.totals.current.revenueMinor) } }
-            : {}),
-          says: `Semaine du ${weekSpan(row.week)} : ${row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor)}${row.objective === null ? '' : ` sur ${euros(row.objective)} visés`}`,
-          parts:
-            row.sales?.byCreator.map((one) => ({
-              key: one.creatorId,
-              colour: creatorColour(creators, one.creatorId),
-              value: one.revenueMinor,
-            })) ?? [],
-          handlers: {
-            ...tip.bind(
-              {
-                title: `Semaine du ${weekSpan(row.week)}`,
-                rows: [
-                  ...seen.map((creatorId): readonly [string, string] => [
-                    creators.find((one) => one.id === creatorId)?.displayName ?? 'Une créatrice',
-                    euros(row.sales?.byCreator.find((one) => one.creatorId === creatorId)?.revenueMinor ?? 0),
-                  ]),
-                  [
-                    'Chiffre',
-                    row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor),
+        <Columns
+          {...(mark === null ? {} : { mark })}
+          label={`Chiffre de ${String(span.length)} semaines par créatrice : flèches pour passer d’une semaine à l’autre`}
+          top={top}
+          ticks={ticks.map((value) => ({ value, text: shortEuros(value) }))}
+          columns={rows.map((row) => ({
+            key: row.week,
+            label: shortDay(row.week),
+            ...(row.week === shown && row.sales !== null
+              ? { chosen: { figure: shortEuros(row.sales.totals.current.revenueMinor) } }
+              : {}),
+            says: `Semaine du ${weekSpan(row.week)} : ${row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor)}${row.objective === null ? '' : ` sur ${euros(row.objective)} visés`}`,
+            parts:
+              row.sales?.byCreator.map((one) => ({
+                key: one.creatorId,
+                colour: creatorColour(creators, one.creatorId),
+                value: one.revenueMinor,
+              })) ?? [],
+            handlers: {
+              ...tip.bind(
+                {
+                  title: `Semaine du ${weekSpan(row.week)}`,
+                  rows: [
+                    ...seen.map((creatorId): readonly [string, string] => [
+                      creators.find((one) => one.id === creatorId)?.displayName ?? 'Une créatrice',
+                      euros(
+                        row.sales?.byCreator.find((one) => one.creatorId === creatorId)?.revenueMinor ?? 0,
+                      ),
+                    ]),
+                    [
+                      'Chiffre',
+                      row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor),
+                    ],
+                    ['Objectif', row.objective === null ? 'pas saisi' : euros(row.objective)],
                   ],
-                  ['Objectif', row.objective === null ? 'pas saisi' : euros(row.objective)],
-                ],
-                rowColours: [
-                  ...seen.map((creatorId) => creatorColour(creators, creatorId)),
-                  undefined,
-                  undefined,
-                ],
+                  rowColours: [
+                    ...seen.map((creatorId) => creatorColour(creators, creatorId)),
+                    undefined,
+                    undefined,
+                  ],
+                },
+                { beside: true },
+              ),
+              onPointerDown: () => {
+                if (row.week !== shown) onWeek(row.week);
               },
-              { beside: true },
-            ),
-            onPointerDown: () => {
-              if (row.week !== shown) onWeek(row.week);
             },
-          },
-        }))}
-      />
-      <p className="lsw-quiet">
-        Le trait marque l’objectif de la semaine lue. Survole ou touche une semaine pour son détail ;
-        touche-la pour l’ouvrir.
-      </p>
-    </section>
+          }))}
+        />
+      </div>
+    </Fold>
   );
 }
 
-/** What the agency earned: its net, the chatters' cost (estimated), the AI, and the margin (§ 2, item 4). */
+/** What the agency keeps of the week, and where the rest of its net went (§ 2, item 4). */
 function Earned({ data }: { data: OwnerWeeklyReview }): JSX.Element {
+  const margin = data.margin.state === 'read' ? data.margin.data : null;
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-earned-title">
-      <h2 className="nv-h3" id="lsw-earned-title">
-        Ce que l’agence gagne
-      </h2>
-      {data.margin.state === 'not_read' ? (
+    <Fold
+      title="Ce que l’agence garde"
+      sum={margin === null ? NOT_MEASURED : `${euros(margin.marginMinor)} de marge`}
+    >
+      {margin === null ? (
         <Unmeasured />
       ) : (
-        <>
-          <dl className="lsw-figs">
-            <div>
-              <dt>Net de l’agence</dt>
-              <dd className="nv-num">{euros(data.margin.data.agencyMinor)}</dd>
-            </div>
-            <div>
-              <dt>
-                Coût des chatteurs <span className="lsw-estimated">estimé</span>
-              </dt>
-              <dd className="nv-num">{euros(data.margin.data.chattersMinor)}</dd>
-            </div>
-            <div>
-              <dt>IA</dt>
-              <dd className="nv-num">{euros(data.margin.data.aiMinor)}</dd>
-            </div>
-            <div>
-              <dt>Marge</dt>
-              <dd className="nv-num">{euros(data.margin.data.marginMinor)}</dd>
-            </div>
-          </dl>
-          <MarginSplit margin={data.margin.data} />
-          <p className="lsw-quiet">
-            Le coût des chatteurs est estimé sur la semaine ; la paie de la quinzaine reste la seule à payer.
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
-
-function MarginSplit({
-  margin,
-}: {
-  margin: { marginMinor: number; chattersMinor: number; aiMinor: number };
-}): JSX.Element | null {
-  const parts = [
-    { key: 'margin', label: 'Marge', value: Math.max(0, margin.marginMinor), colour: INK },
-    { key: 'chatters', label: 'Chatteurs', value: margin.chattersMinor, colour: GREY },
-    { key: 'ai', label: 'IA', value: margin.aiMinor, colour: AGENT },
-  ];
-  const whole = parts.reduce((sum, part) => sum + part.value, 0);
-  if (whole <= 0) return null;
-  return (
-    <>
-      <span className="nv-split lsw-split" aria-hidden="true">
-        {parts.map((part) => (
-          <i
-            key={part.key}
-            className="nv-split__part"
-            style={{ '--nv-w': `${String((part.value / whole) * 100)}%`, '--_c': part.colour }}
+        <div className="lsw-card">
+          <Shares
+            label={`Le net de l’agence, ${euros(margin.agencyMinor)}`}
+            format={euros}
+            parts={[
+              { key: 'margin', label: 'Marge', value: Math.max(0, margin.marginMinor), colour: INK },
+              { key: 'chatters', label: 'Chatteurs, estimé', value: margin.chattersMinor, colour: GREY },
+              { key: 'ai', label: 'IA', value: margin.aiMinor, colour: LYAH },
+            ]}
           />
-        ))}
-      </span>
-      <ul className="nv-keys lsw-legend">
-        {parts.map((part) => (
-          <li key={part.key}>
-            <span className="nv-key" style={{ '--_c': part.colour }} aria-hidden="true" />
-            {part.label} <b className="nv-num">{euros(part.value)}</b>
-          </li>
-        ))}
-      </ul>
-    </>
+          <p className="lsw-quiet">
+            Net de l’agence : {euros(margin.agencyMinor)}. Seule la paie de la quinzaine dit ce qui est à
+            verser aux chatteurs.
+          </p>
+        </div>
+      )}
+    </Fold>
   );
 }
 
-/** « La semaine qui vient » (§ 2, item 9): what can be seen coming, each line to where one acts. */
-function Ahead({ data, nameOf }: { data: OwnerWeeklyReview; nameOf: (id: string) => string }): JSX.Element {
+/** « La semaine qui vient » (§ 2, item 9): what it already asks, each line to where one acts. */
+function Ahead({
+  data,
+  week,
+  nameOf,
+}: {
+  data: OwnerWeeklyReview;
+  week: string;
+  nameOf: (id: string) => string;
+}): JSX.Element {
   const lines = aheadLines(data.ahead, nameOf);
-  const unread = [data.ahead.toFill, data.ahead.stock, data.ahead.scriptsExhausted].every(
-    (one) => one.state === 'not_read',
-  );
+  const holds = aheadHolds(data.ahead);
   return (
     <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-ahead-title">
       <h2 className="nv-h3" id="lsw-ahead-title">
         La semaine qui vient
       </h2>
-      {unread ? (
+      {holds === null ? (
         <Unmeasured />
       ) : lines.length === 0 ? (
-        <p className="lsw-quiet">Rien à prévoir : planning rempli, coffres au niveau, scripts disponibles.</p>
+        <p className="lsw-quiet">{holds}</p>
       ) : (
         <ul className="nv-list lsw-ahead">
           {lines.map((line) => (
-            <li key={line.key} className="lsw-ahead__line" data-acts={line.acts ? 'yes' : 'no'}>
-              <span className="nv-dot" aria-hidden="true" />
-              {line.text}
+            <li key={line.key}>
+              {line.to === 'planning' ? (
+                <Link to="/equipe/planning" search={{ semaine: week }} className="lsw-ahead__line">
+                  <AheadWords line={line} />
+                </Link>
+              ) : (
+                <Link
+                  to="/creatrices"
+                  search={{
+                    creatrice: line.creatorId,
+                    onglet: 'contenu',
+                    vue: line.to === 'stock' ? 'impera' : 'scripts',
+                  }}
+                  className="lsw-ahead__line"
+                >
+                  <AheadWords line={line} />
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <p className="lsw-quiet">Les dates de la semaine (fêtes, lives) : {NOT_MEASURED}.</p>
     </section>
   );
 }
 
-/** Sales and subscribers (§ 2, item 5): subscribers, buyers by basket band, the top ten, each creator. */
-function Sales({
+function AheadWords({ line }: { line: AheadLine }): JSX.Element {
+  return (
+    <>
+      <span className="lsw-ahead__words">
+        <b>{line.title}</b>
+        <small>{line.text}</small>
+      </span>
+      <Icon name="next" />
+    </>
+  );
+}
+
+/** What a fan spends (§ 2, item 5): the week's buyers by his own bands, and what the ten first weigh. */
+function Spending({
   data,
-  creators,
-  nameOf,
   aimed,
+  onSettings,
 }: {
   data: OwnerWeeklyReview;
-  creators: readonly CreatorSummary[];
-  nameOf: (id: string) => string;
   /** The band he aims at, his setting: drawn in full, the others muted; `null` draws them all alike. */
   aimed: number | null;
+  onSettings: () => void;
 }): JSX.Element {
-  const sales = data.sales.state === 'read' ? data.sales.data : null;
   const buyers = data.buyers.state === 'read' ? data.buyers.data.agency : null;
-  const subscribers = sales?.subscribers ?? null;
   const most = Math.max(1, ...(buyers?.bands.map((band) => band.buyers) ?? []));
   const labels = buyers === null ? [] : bandLabels(buyers.bands);
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-sales-title">
-      <h2 className="nv-h3" id="lsw-sales-title">
-        Ventes et abonnés
+    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-spending-title">
+      <h2 className="nv-h3" id="lsw-spending-title">
+        Ce que dépense un fan
       </h2>
-      <dl className="lsw-figs">
-        <div>
-          <dt>Nouveaux abonnés</dt>
-          <dd className="nv-num">
-            {subscribers === null ? NOT_MEASURED : frNumber(subscribers.current.newSubscribers)}
-          </dd>
-        </div>
-        <div>
-          <dt>Désabonnements</dt>
-          <dd className="nv-num">
-            {subscribers?.current.unsubscribes == null
-              ? NOT_MEASURED
-              : frNumber(subscribers.current.unsubscribes)}
-          </dd>
-        </div>
-        <div>
-          <dt>Nouveaux acheteurs</dt>
-          <dd className="nv-num">{sales === null ? NOT_MEASURED : frNumber(sales.fans.newPaying)}</dd>
-        </div>
-      </dl>
-      <h3 className="nv-eyebrow lsw-sub">Acheteurs de la semaine, par panier</h3>
       {buyers === null ? (
-        <Unmeasured>
-          Les tranches de panier se règlent en bas de la page ; sans elles, rien n’est compté.
-        </Unmeasured>
+        <Empty
+          title="Choisis tes tranches de dépense pour le voir."
+          action={
+            <button type="button" className="nv-btn nv-btn--soft" onClick={onSettings}>
+              Choisir
+            </button>
+          }
+        />
       ) : (
         <>
           <ul className="lsw-bars">
@@ -613,82 +607,133 @@ function Sales({
               >
                 <span className="lsw-bar__label">{labels[i]}</span>
                 <Meter percent={(band.buyers / most) * 100} colour={INK} />
-                <span className="lsw-bar__value nv-num">{frNumber(band.buyers)}</span>
+                <span className="lsw-bar__value nv-num">{plural(band.buyers, 'fan', 'fans')}</span>
               </li>
             ))}
           </ul>
-          <p className="lsw-quiet">
-            Les 10 premiers fans font{' '}
-            {buyers.revenueMinor === 0
-              ? '0'
-              : String(Math.round((buyers.topTenMinor / buyers.revenueMinor) * 100))}{' '}
-            % du chiffre.
-          </p>
+          {buyers.revenueMinor === 0 ? null : (
+            <p className="lsw-quiet">
+              Les 10 premiers fans font {Math.round((buyers.topTenMinor / buyers.revenueMinor) * 100)} % des
+              ventes.
+            </p>
+          )}
         </>
-      )}
-      {sales === null ? null : (
-        <div className="lsw-scroll">
-          <table className="lsw-table lsw-cards">
-            <thead>
-              <tr>
-                <th scope="col">Créatrice</th>
-                <th scope="col">Chiffre</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.byCreator.map((one) => (
-                <tr key={one.creatorId}>
-                  <th scope="row">
-                    <span
-                      className="nv-key"
-                      style={{ '--_c': creatorColour(creators, one.creatorId) }}
-                      aria-hidden="true"
-                    />
-                    {nameOf(one.creatorId)}
-                  </th>
-                  <td className="nv-num" data-label="Chiffre">
-                    {euros(one.revenueMinor)}{' '}
-                    <Delta value={change(one.revenueMinor, one.previousRevenueMinor)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </section>
   );
 }
 
-/** Lyah against the team (§ 2, item 6): sales per fan written to, the AI's cost per sale; burned fans and cuts later. */
+/** Subscribers and sales by creator (§ 2, item 5). */
+function Sales({
+  data,
+  creators,
+  nameOf,
+}: {
+  data: OwnerWeeklyReview;
+  creators: readonly CreatorSummary[];
+  nameOf: (id: string) => string;
+}): JSX.Element {
+  const sales = data.sales.state === 'read' ? data.sales.data : null;
+  const subscribers = sales?.subscribers ?? null;
+  return (
+    <Fold
+      title="Abonnés et ventes"
+      sum={
+        subscribers === null
+          ? NOT_MEASURED
+          : `${frNumber(subscribers.current.newSubscribers)} ${subscribers.current.newSubscribers > 1 ? 'nouveaux abonnés' : 'nouvel abonné'}`
+      }
+    >
+      {sales === null ? (
+        <Unmeasured />
+      ) : (
+        <div className="lsw-card">
+          <dl className="lsw-figs">
+            <div>
+              <dt>Abonnés gagnés</dt>
+              <dd className="nv-num">
+                {subscribers === null ? (
+                  NOT_MEASURED
+                ) : (
+                  <>
+                    {frNumber(subscribers.current.newSubscribers)}{' '}
+                    <Delta
+                      value={change(subscribers.current.newSubscribers, subscribers.previous.newSubscribers)}
+                    />
+                  </>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Abonnés partis</dt>
+              <dd className="nv-num">
+                {subscribers?.current.unsubscribes == null
+                  ? NOT_MEASURED
+                  : frNumber(subscribers.current.unsubscribes)}
+              </dd>
+            </div>
+            <div>
+              <dt>Premiers achats</dt>
+              <dd className="nv-num">{frNumber(sales.fans.newPaying)}</dd>
+            </div>
+          </dl>
+          <ul className="lsw-rows">
+            {sales.byCreator.map((one) => (
+              <li key={one.creatorId}>
+                <span>
+                  <span
+                    className="nv-key"
+                    style={{ '--_c': creatorColour(creators, one.creatorId) }}
+                    aria-hidden="true"
+                  />
+                  {nameOf(one.creatorId)}
+                </span>
+                <span className="nv-num">
+                  <Delta value={change(one.revenueMinor, one.previousRevenueMinor)} />{' '}
+                  <b>{euros(one.revenueMinor)}</b>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Fold>
+  );
+}
+
+/** Lyah against the team (§ 2, item 6): sales per fan written to, the AI's cost per sale. */
 function Lyah({ data }: { data: OwnerWeeklyReview }): JSX.Element {
   const against = data.lyah.state === 'read' ? lyahAgainstTeam(data.lyah.data) : null;
   const most = Math.max(1, against?.ai.perFanMinor ?? 0, against?.human.perFanMinor ?? 0);
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-lyah-title">
-      <h2 className="nv-h3" id="lsw-lyah-title">
-        Lyah face à l’équipe
-      </h2>
+    <Fold
+      title="Lyah face à l’équipe"
+      sum={
+        against?.ai.perFanMinor == null ? NOT_MEASURED : `${euros(against.ai.perFanMinor)} par fan pour elle`
+      }
+    >
       {against === null ? (
         <Unmeasured />
       ) : (
         <ul className="lsw-bars">
           <li className="lsw-bar">
-            <span className="lsw-bar__label">Ventes par fan, Lyah</span>
-            <Meter percent={((against.ai.perFanMinor ?? 0) / most) * 100} colour={AGENT} />
+            <span className="lsw-bar__label">
+              Vendu par fan, <LyahName />
+            </span>
+            <Meter percent={((against.ai.perFanMinor ?? 0) / most) * 100} colour={LYAH} />
             <span className="lsw-bar__value nv-num">
               {against.ai.perFanMinor === null ? '—' : euros(against.ai.perFanMinor)}
             </span>
           </li>
           <li className="lsw-bar">
-            <span className="lsw-bar__label">Ventes par fan, équipe</span>
+            <span className="lsw-bar__label">Vendu par fan, l’équipe</span>
             <Meter percent={((against.human.perFanMinor ?? 0) / most) * 100} colour={GREY} />
             <span className="lsw-bar__value nv-num">
               {against.human.perFanMinor === null ? '—' : euros(against.human.perFanMinor)}
             </span>
           </li>
           <li className="lsw-bar">
-            <span className="lsw-bar__label">Coût IA par vente</span>
+            <span className="lsw-bar__label">Coût de l’IA par vente</span>
             <span />
             <span className="lsw-bar__value nv-num">
               {against.ai.costPerSaleMinor === null ? '—' : euros(against.ai.costPerSaleMinor)}
@@ -696,8 +741,7 @@ function Lyah({ data }: { data: OwnerWeeklyReview }): JSX.Element {
           </li>
         </ul>
       )}
-      <p className="lsw-quiet">Fans brûlés et coupures de Lyah : {NOT_MEASURED}.</p>
-    </section>
+    </Fold>
   );
 }
 
@@ -712,10 +756,10 @@ function Chatters({
   const nameOf = (memberId: string): string =>
     members.find((one) => one.id === memberId)?.displayName ?? 'Un membre';
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-chatters-title">
-      <h2 className="nv-h3" id="lsw-chatters-title">
-        Chatteurs
-      </h2>
+    <Fold
+      title="Chatteurs"
+      sum={data.chatters.state === 'read' ? shiftsSaid(data.chatters.data) : NOT_MEASURED}
+    >
       {data.chatters.state === 'not_read' ? (
         <Unmeasured />
       ) : data.chatters.data.length === 0 ? (
@@ -761,10 +805,7 @@ function Chatters({
           </table>
         </div>
       )}
-      <p className="lsw-quiet">
-        Chacun est comparé à lui-même, jamais classé. Manque à gagner et lignes rouges : {NOT_MEASURED}.
-      </p>
-    </section>
+    </Fold>
   );
 }
 
@@ -779,10 +820,10 @@ function Creators({
   nameOf: (id: string) => string;
 }): JSX.Element {
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-creators-title">
-      <h2 className="nv-h3" id="lsw-creators-title">
-        Créatrices
-      </h2>
+    <Fold
+      title="Contenu des créatrices"
+      sum={data.deliveries.state === 'read' ? deliveriesSaid(data.deliveries.data, data.week) : NOT_MEASURED}
+    >
       {data.deliveries.state === 'not_read' ? (
         <Unmeasured />
       ) : (
@@ -827,8 +868,7 @@ function Creators({
           </table>
         </div>
       )}
-      <p className="lsw-quiet">Elles ne voient jamais ce bilan.</p>
-    </section>
+    </Fold>
   );
 }
 
@@ -837,10 +877,12 @@ function Priorities({
   reviewed,
   thisWeek,
   settings,
+  onSettings,
 }: {
   reviewed: string | null;
   thisWeek: string;
   settings: OwnerReviewSettings | null;
+  onSettings: () => void;
 }): JSX.Element {
   const max = settings?.prioritiesMax ?? null;
   return (
@@ -852,7 +894,11 @@ function Priorities({
       {max === null ? (
         <Empty
           title="Choisis combien tu t’en donnes par semaine."
-          action={<ToSettings>Choisir</ToSettings>}
+          action={
+            <button type="button" className="nv-btn nv-btn--soft" onClick={onSettings}>
+              Choisir
+            </button>
+          }
         />
       ) : (
         <ThisWeek week={thisWeek} max={max} />
@@ -927,6 +973,7 @@ function PriorityFields({
       text: saved[i]?.text ?? '',
     })),
   );
+  const changed = rows.some((row, i) => row.text.trim() !== (saved[i]?.text ?? ''));
   return (
     <form
       className="lsw-this"
@@ -956,7 +1003,11 @@ function PriorityFields({
       <div className="lsw-actions">
         {save.isSuccess ? <span className="lsw-saved">Enregistrées.</span> : null}
         {save.error === null ? null : <span className="lsw-error">{save.error.message}</span>}
-        <button type="submit" className="nv-btn nv-btn--neon" disabled={save.isPending}>
+        <button
+          type="submit"
+          className={changed ? 'nv-btn nv-btn--neon' : 'nv-btn nv-btn--soft'}
+          disabled={save.isPending || !changed}
+        >
           Garder mes priorités
         </button>
       </div>
@@ -964,51 +1015,28 @@ function PriorityFields({
   );
 }
 
-/** The review's settings, where « Choisir l’heure » leads. */
-const SETTINGS_ID = 'reglages-du-bilan';
-
-/** Opens the settings, folded once an hour is set, and brings them into view. */
-function ToSettings({ children }: { children: string }): JSX.Element {
+/** His settings for the review (ADR 0194 § 2), behind « Régler »: none is written in the code (rule 8 bis). */
+function SettingsDialog({
+  settings,
+  onClose,
+}: {
+  settings: OwnerReviewSettings | null;
+  onClose: () => void;
+}): JSX.Element {
   return (
-    <button
-      type="button"
-      className="nv-btn nv-btn--soft"
-      onClick={() => {
-        const settings = document.getElementById(SETTINGS_ID);
-        settings?.setAttribute('open', '');
-        settings?.scrollIntoView({ block: 'start' });
-      }}
-    >
-      {children}
-    </button>
+    <Dialog title="Régler ta semaine" onClose={onClose}>
+      <SettingsForm settings={settings} onSaved={onClose} />
+    </Dialog>
   );
 }
 
-/**
- * His settings for the review (ADR 0194 § 2), folded at the foot: none written in the code (rule 8 bis). The hour of
- * Monday, how many priorities, the basket bands' bounds in euros.
- */
-function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
-  return (
-    <details
-      id={SETTINGS_ID}
-      className="nv-plate nv-disclosure lsw-settings"
-      open={settings?.reviewHour == null ? true : undefined}
-    >
-      <summary>
-        <span className="nv-disclosure__title">Réglages du bilan</span>
-        <span className="nv-disclosure__sum">
-          {settings?.reviewHour == null
-            ? 'aucune heure choisie : rien ne se calcule'
-            : `lundi ${String(settings.reviewHour)} h`}
-        </span>
-      </summary>
-      <SettingsForm key={JSON.stringify(settings)} settings={settings} />
-    </details>
-  );
-}
-
-function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
+function SettingsForm({
+  settings,
+  onSaved,
+}: {
+  settings: OwnerReviewSettings | null;
+  onSaved: () => void;
+}): JSX.Element {
   const save = useSaveSettings();
   const [hour, setHour] = useState<number | null>(settings?.reviewHour ?? null);
   const [max, setMax] = useState<number | null>(settings?.prioritiesMax ?? null);
@@ -1061,18 +1089,21 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
           return;
         }
         setProblem(null);
-        save.mutate({
-          basketBoundsMinor,
-          basketTargetBand: aimed === null ? null : aimed - 1,
-          prioritiesMax,
-          reviewHour,
-          actionLinesMax: settings?.actionLinesMax ?? null,
-        });
+        save.mutate(
+          {
+            basketBoundsMinor,
+            basketTargetBand: aimed === null ? null : aimed - 1,
+            prioritiesMax,
+            reviewHour,
+            actionLinesMax: settings?.actionLinesMax ?? null,
+          },
+          { onSuccess: onSaved },
+        );
       }}
     >
       <div className="nv-field lsw-number">
         <label className="nv-field__label" htmlFor="lsw-hour">
-          Heure du lundi où ta semaine se calcule (heure de l’agence)
+          Heure du lundi où ta semaine se calcule
         </label>
         <NumberInput id="lsw-hour" value={hour} onChange={setHour} bounds={[0, 23]} unit="h" nullable />
       </div>
@@ -1090,7 +1121,7 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
         />
       </div>
       <label className="nv-field">
-        <span className="nv-field__label">Bornes des tranches de panier, en euros, séparées par « ; »</span>
+        <span className="nv-field__label">Tranches de dépense, en euros, séparées par « ; »</span>
         <input
           className="nv-field__control nv-num"
           value={bounds}
@@ -1100,9 +1131,7 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
         />
       </label>
       <label className="nv-field">
-        <span className="nv-field__label">
-          Tranche visée, comptée depuis la plus petite (vide pour aucune)
-        </span>
+        <span className="nv-field__label">Tranche visée, comptée depuis la plus petite (facultatif)</span>
         <input
           className="nv-field__control nv-num"
           inputMode="numeric"
@@ -1113,11 +1142,10 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
         />
       </label>
       <div className="lsw-actions">
-        {save.isSuccess ? <span className="lsw-saved">Enregistrés.</span> : null}
         {problem === null ? null : <span className="lsw-error">{problem}</span>}
         {save.error === null ? null : <span className="lsw-error">{save.error.message}</span>}
-        <button type="submit" className="nv-btn nv-btn--soft" disabled={save.isPending}>
-          Enregistrer les réglages
+        <button type="submit" className="nv-btn nv-btn--neon" disabled={save.isPending}>
+          Enregistrer
         </button>
       </div>
     </form>

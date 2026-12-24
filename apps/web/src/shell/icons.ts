@@ -10,6 +10,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  CircleDot,
   Clock,
   Copy,
   Crown,
@@ -21,10 +22,12 @@ import {
   EyeOff,
   FileText,
   Flame,
+  Gift,
   Heart,
   CircleHelp,
   CircleSmall,
   Image,
+  Images,
   Inbox,
   Info,
   Link,
@@ -46,6 +49,7 @@ import {
   Sparkles,
   Star,
   Sun,
+  Tag,
   Trash2,
   TriangleAlert,
   Trophy,
@@ -117,6 +121,10 @@ export const ICONS = {
   video: Video,
   voice: Mic,
   document: FileText,
+  session: Images, // a photo session, kept together
+  story: CircleDot, // gone in a day
+  gift: Gift, // offered, never sold
+  forSale: Tag, // sold outside a script
   calendar: Calendar,
   notifications: Bell,
   security: Shield,
