@@ -34,6 +34,7 @@ import {
   type SexualizationDecision,
   type SexualizationLimits,
 } from '../domain/sexualization';
+import { shortSilenceUntil } from '../domain/short-silence';
 import { fanStanding, paysNow, proofAnswer } from '../domain/standing';
 import { toldTopics, toldTopicsHint } from '../domain/told-topics';
 import { assessTrap, type TrapAssessment } from '../domain/traps';
@@ -154,6 +155,8 @@ export interface DecidedTurn {
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
+  /** Her short silence begins with this answer and holds until then (`shortSilenceUntil`); `null`, none. */
+  readonly silenceUntil: Date | null;
   readonly voiceBrief: Brief;
 }
 
@@ -416,6 +419,19 @@ export function decideTurn(
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
+  // Her short silence (Charles 23/12/2026): code decides it starts, the voice only says what hurt her.
+  const silenceUntil =
+    persona.shortSilence === undefined || input.shortSilence === undefined || care || trapped
+      ? null
+      : shortSilenceUntil({
+          setting: persona.shortSilence,
+          risks: brief?.risks ?? [],
+          protectedFan: input.shortSilence.protectedFan,
+          justBought: input.shortSilence.justBought,
+          lastSince: input.shortSilence.lastSince,
+          now: situation.now,
+        });
+  const silence = silenceUntil !== null ? 'starts' : input.shortSilence?.backFrom === true ? 'back' : null;
   const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
   // The end of an evening he took to its end: debrief, rendezvous, goodnight, then asleep.
   const latestRun = input.scripts?.latest ?? null;
@@ -493,6 +509,7 @@ export function decideTurn(
       meeting,
       insulted,
       afterInsult: !insulted && brief?.returnsAfterInsult === true,
+      silence,
       annoyed: brief?.sentiment === 'frustrated',
       // Her cursor still rules: held back, she does not tell it (`steer_back`).
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
@@ -582,6 +599,7 @@ export function decideTurn(
     doubt,
     fantasy,
     worn,
+    silenceUntil,
     voiceBrief,
   };
 }
