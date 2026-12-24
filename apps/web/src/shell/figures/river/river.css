@@ -1,0 +1,395 @@
+/* The river (Diffusion › Sources): lanes of people on one scale, from where they come to what they bring. */
+.river {
+  position: relative;
+  margin-top: var(--nv-space-6);
+}
+.river__heads {
+  position: relative;
+  height: 88px;
+}
+.river__head {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.river__name,
+.river__note {
+  display: block;
+  min-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.river__figure {
+  display: block;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+  letter-spacing: var(--nv-text-title-1-tracking);
+}
+.river__figure[hidden],
+.river__note[hidden] {
+  display: none;
+}
+.river__head[data-unknown] .river__figure {
+  color: var(--nv-ink-faint);
+}
+.river__up {
+  color: var(--nv-success);
+}
+.river__box {
+  position: relative;
+}
+.river__drawing {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  animation: river-open 1.5s var(--nv-ease-out) backwards;
+}
+@keyframes river-open {
+  from {
+    clip-path: inset(-20px 100% -20px 0);
+  }
+  to {
+    clip-path: inset(-20px -20px -20px 0);
+  }
+}
+.river__guide {
+  stroke: var(--nv-plate-edge);
+}
+.river__hit {
+  fill: transparent;
+}
+.river__water {
+  fill: var(--_c);
+  opacity: 0.34;
+  transition: opacity var(--nv-dur-base);
+}
+.river__water[data-guessed] {
+  opacity: 0.75;
+}
+.river__hatch {
+  fill: var(--nv-ink-faint);
+}
+.river__bar {
+  fill: var(--_c);
+  transition: opacity var(--nv-dur-base);
+}
+.river__motion {
+  fill: none;
+  stroke: var(--nv-ink);
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 22;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--nv-dur-base);
+}
+.river[data-lit] .river__water {
+  opacity: 0.1;
+}
+.river[data-lit] .river__bar {
+  opacity: 0.25;
+}
+.river .river__flow.is-on .river__water {
+  opacity: 0.62;
+}
+.river .river__flow.is-on .river__bar {
+  opacity: 1;
+}
+.river__flow.is-on .river__motion {
+  opacity: 0.85;
+  animation: river-run 0.9s linear infinite;
+}
+@keyframes river-run {
+  to {
+    stroke-dashoffset: -22.1;
+  }
+}
+.river__from,
+.river__to,
+.river__hub {
+  position: absolute;
+  translate: 0 -50%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-body);
+  line-height: 18px;
+  text-align: left;
+  transition: opacity var(--nv-dur-base);
+}
+.river__from small,
+.river__to small,
+.river__hub small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 17px;
+}
+.river__hub small {
+  white-space: nowrap;
+}
+.river__from:focus-visible,
+.river__to:focus-visible,
+.river__hub:focus-visible,
+.river__end:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.river[data-lit] :is(.river__from, .river__to, .river__hub):not(.is-on) {
+  opacity: 0.4;
+}
+.river__from {
+  left: 0;
+  padding: 4px 0;
+}
+.river__from[data-quiet] {
+  color: var(--nv-ink-muted);
+}
+.river__place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.river__place svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.river__from small {
+  padding-inline-start: 24px;
+}
+.river__hub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--nv-plate-edge);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-plate-hover);
+}
+.river__hub svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--_c);
+}
+.river__hub.is-on {
+  border-color: var(--_c);
+}
+.river__to {
+  right: calc(-1 * var(--nv-space-2));
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: 4px var(--nv-space-2) 4px 0;
+}
+button.river__to,
+button.river__end {
+  cursor: pointer;
+}
+.river__count {
+  font-weight: 600;
+}
+.river__worth > span {
+  white-space: nowrap;
+}
+/* « 1,18 € par fan / depuis le début »: never the reader's own division of the two figures over it. */
+.river__worth > small {
+  max-width: 112px;
+}
+.river__head[data-last] .river__note {
+  max-width: 130px;
+  white-space: normal;
+}
+button.river__to .river__worth > span {
+  font-weight: 600;
+}
+.river__to > svg,
+.river__end > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-base) var(--nv-ease-out);
+}
+.river__to.is-on > svg {
+  transform: translateX(3px);
+}
+.river__leak {
+  position: absolute;
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--nv-dur-base);
+}
+.river[data-lit] .river__leak:not(.is-on) {
+  opacity: 0.25;
+}
+@media (max-width: 1180px) and (min-width: 721px) {
+  .river__figure {
+    font-size: var(--nv-text-title-2);
+  }
+}
+
+/* A phone reads it from top to bottom, the three counts beside the lanes, the money in the list under them. */
+.river[data-narrow] {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+.river[data-narrow] .river__heads {
+  height: auto;
+}
+.river[data-narrow] .river__head {
+  width: 100px;
+  translate: 0 -12px;
+  white-space: normal;
+}
+.river[data-narrow] .river__head[data-last] {
+  display: none;
+}
+.river[data-narrow] .river__figure {
+  font-size: var(--nv-text-title-2);
+  line-height: 26px;
+}
+.river[data-narrow] :is(.river__name, .river__note) {
+  min-height: 0;
+  line-height: 16px;
+}
+.river[data-narrow]:not([data-lit]) .river__note {
+  display: none;
+}
+.river[data-narrow] .river__drawing {
+  animation-name: river-open-down;
+}
+@keyframes river-open-down {
+  from {
+    clip-path: inset(0 -20px 100% -20px);
+  }
+  to {
+    clip-path: inset(0 -20px -20px -20px);
+  }
+}
+.river[data-narrow] .river__from {
+  left: auto;
+  top: 22px;
+  translate: -50% -50%;
+  min-width: 44px;
+  height: 44px;
+  text-align: center;
+}
+.river[data-narrow] .river__place {
+  flex-direction: column;
+  gap: 4px;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-caption);
+  line-height: 14px;
+}
+.river[data-narrow] .river__place svg {
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink);
+}
+.river[data-narrow] .river__hub {
+  translate: -50% 0;
+  width: 64px;
+  justify-content: center;
+}
+.river__pin {
+  grid-column: 1 / -1;
+  min-height: 96px;
+  /* Room for the last figure's note, which hangs below the drawing. */
+  margin-top: 28px;
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-select);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+}
+.river__pin p {
+  margin: 0;
+}
+.river__pin-title,
+.river__pin-aside {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.river__pin .river__pin-lead {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
+}
+.river__pin .river__pin-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+p.river__pin-aside:empty {
+  display: none;
+}
+.river__pin .river__pin-total {
+  font-size: var(--nv-text-title-2);
+  line-height: 26px;
+}
+.river__pin-row b {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.river__end-words small {
+  text-wrap: balance;
+}
+.river__ends {
+  grid-column: 1 / -1;
+  margin: var(--nv-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.river__end {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--nv-space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-body);
+  text-align: left;
+}
+.river__end-words {
+  flex: 1;
+  min-width: 0;
+}
+.river__end-words small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.river__end b {
+  font-weight: 600;
+}
+:is(.river__note, .river__pin) em {
+  font-style: normal;
+}
+:is(.river__note, .river__pin) em[data-up] {
+  color: var(--nv-success);
+}
+@media (prefers-reduced-motion: reduce) {
+  .river__drawing,
+  .river__flow.is-on .river__motion {
+    animation: none;
+  }
+}

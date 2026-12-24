@@ -173,7 +173,7 @@ describe('« Aller à… »', () => {
 
     it('by another word, once three letters are typed', () => {
       expect(found('taux')).toContain('Règles de paie|Réglages|/reglages/regles-de-paie');
-      expect(found('trafic')).toEqual(['Liens|Diffusion|/publications/liens']);
+      expect(found('trafic')).toEqual(['Sources|Diffusion|/publications/liens']);
       expect(found('mot de passe')).toEqual(['Mot de passe et appareils||/reglages/securite']);
       expect(found('bilan')).toEqual(['Ta semaine||/la-semaine']);
       expect(found('mc')).toEqual([]);
