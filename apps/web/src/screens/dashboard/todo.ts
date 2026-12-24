@@ -441,7 +441,7 @@ export function copyWaitItems(
     if (waiting.length === 0) return [];
     const named = waiting
       .slice(0, COPY_NAMED)
-      .map((view) => `${view.content.name} : ${revealState(view)?.text.toLowerCase() ?? ''}`);
+      .map((view) => `${view.content.name} : ${revealState(view, now)?.text.toLowerCase() ?? ''}`);
     const rest = waiting.length - named.length;
     return [
       {

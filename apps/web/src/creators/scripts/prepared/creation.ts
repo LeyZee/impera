@@ -81,6 +81,13 @@ export function whenLine(iso: string, now: Date): string {
   return `le ${date.replace(/^1 /u, '1er ')} à ${hour}`;
 }
 
+/** « aujourd’hui vers 14 h 10 »: when Impera asked, as a person finds it in Reveal. */
+export const aroundLine = (iso: string, now: Date): string => whenLine(iso, now).replace(' à ', ' vers ');
+
+/** « depuis aujourd’hui », « depuis hier », « depuis le 12 décembre ». */
+export const sinceDayLine = (iso: string, now: Date): string =>
+  `depuis ${whenLine(iso, now).replace(/ à .*$/u, '')}`;
+
 /** « Tu as changé l’étape 2. », « … les étapes 2 et 3. », or what is not a step. */
 export function changedLine(steps: readonly number[]): string {
   if (steps.length === 0) return 'Tu as changé son nom, son idée ou son moment.';
@@ -102,6 +109,18 @@ export function refusedLine(creation: { readonly code: string }, content: Prepar
 export const isPlaying = (creation: PreparedScriptCreation | null): boolean =>
   creation?.state === 'created' && creation.activatedAt !== null && !creation.changed && !creation.missing;
 
+/** How long Reveal may keep what Impera takes away before a person is told: the server tries less often from there. */
+const HELD_LATE_MS = 60 * 60 * 1000;
+
+/** What Reveal does not take away, once it lasts; a silence of a moment settles by itself. */
+export function heldLate(
+  creation: PreparedScriptCreation | null,
+  now: Date,
+): Extract<PreparedScriptCreation, { state: 'retiring' }>['held'] {
+  if (creation?.state !== 'retiring' || creation.held === null) return null;
+  return now.getTime() - Date.parse(creation.held.since) >= HELD_LATE_MS ? creation.held : null;
+}
+
 /** On « Vers Reveal »: ready to go, or already on its way, there, or on its way out. */
 export const isTowardsReveal = (view: PreparedScriptView): boolean =>
   view.state !== 'matched' && (view.state === 'ready_to_copy' || view.creation !== null);
@@ -112,9 +131,11 @@ export const isTowardsReveal = (view: PreparedScriptView): boolean =>
  */
 export function revealState(
   view: PreparedScriptView,
+  now: Date,
 ): { readonly text: string; readonly why: string; readonly todo: boolean; readonly playing?: true } | null {
   if (!isTowardsReveal(view)) return null;
   const { creation } = view;
+  if (!view.creationOpen && creation?.state !== 'created') return closedState(view);
   if (creation === null)
     return copyVerdictOf(view)?.kind === 'not_recognised' && isBeingCopied(view)
       ? { text: 'Pas reconnu', why: 'Recopié à la main, avec une différence', todo: true }
@@ -130,27 +151,42 @@ export function revealState(
           return { text: 'À vérifier', why: 'Reveal n’en a qu’une partie', todo: true };
         case 'missing_access':
         case 'unauthorized':
-          return { text: 'Clé à changer', why: 'Ta clé Reveal ne suffit plus', todo: true };
+          return { text: 'Clé à changer', why: 'La clé Reveal ne suffit plus', todo: true };
       }
       break;
     case 'refused':
       return { text: 'Refusé', why: 'Reveal n’a rien créé', todo: true };
     case 'blocked':
-      return { text: 'Clé à changer', why: 'Ta clé Reveal ne suffit pas', todo: true };
+      return { text: 'Clé à changer', why: 'La clé Reveal ne suffit pas', todo: true };
     case 'stopped':
       return copyVerdictOf(view)?.kind === 'not_recognised'
         ? { text: 'Pas reconnu', why: 'Recopié à la main, avec une différence', todo: true }
         : { text: 'Recopié à la main', why: 'Le prochain import le reconnaîtra', todo: false };
     case 'created':
-      if (creation.missing) return { text: 'Plus dans Reveal', why: 'Effacé là-bas', todo: true };
+      if (creation.missing)
+        return { text: 'Plus dans Reveal', why: 'Effacé là-bas', todo: view.creationOpen };
       if (creation.changed)
         return { text: 'À remplacer', why: 'Reveal garde l’ancienne version', todo: true };
       return creation.activatedAt === null
-        ? { text: 'À activer', why: 'Dans Reveal, pas encore proposé', todo: true }
+        ? { text: 'À activer', why: 'Dans Reveal, pas encore proposé', todo: view.creationOpen }
         : { text: 'Dans Reveal', why: 'Lyah le propose', todo: false, playing: true };
     case 'retiring':
+      if (heldLate(creation, now) !== null)
+        return { text: 'Retrait bloqué', why: 'Reveal ne l’efface pas', todo: true };
       return { text: 'Retrait en cours', why: 'Impera l’efface dès qu’aucun fan n’y est', todo: false };
   }
+}
+
+/** While the server writes nothing at Reveal: what is ready is copied by hand, what was under way waits. */
+function closedState(view: PreparedScriptView): { text: string; why: string; todo: boolean } {
+  const state = view.creation?.state;
+  if (state === 'checking' || state === 'retiring')
+    return { text: 'En pause', why: 'La création dans Reveal est fermée', todo: false };
+  if (copyVerdictOf(view)?.kind === 'not_recognised' && (state === 'stopped' || isBeingCopied(view)))
+    return { text: 'Pas reconnu', why: 'Recopié à la main, avec une différence', todo: true };
+  return state === 'stopped'
+    ? { text: 'Recopié à la main', why: 'Le prochain import le reconnaîtra', todo: false }
+    : { text: 'À recopier', why: 'Pas encore dans Reveal', todo: true };
 }
 
 /** A person began to copy it by hand: Reveal has a script of its name, with something different. */
@@ -158,8 +194,8 @@ export const isBeingCopied = (view: PreparedScriptView): boolean =>
   (view.copyDifferences ?? []).some((one) => one.code !== 'name_not_found');
 
 /** Her scripts that wait for a person on « Vers Reveal ». */
-export const awaitingReveal = (views: readonly PreparedScriptView[]): PreparedScriptView[] =>
-  views.filter((view) => revealState(view)?.todo === true);
+export const awaitingReveal = (views: readonly PreparedScriptView[], now: Date): PreparedScriptView[] =>
+  views.filter((view) => revealState(view, now)?.todo === true);
 
 /**
  * How many hours a script may wait for a person before it climbs into « À toi »: a display threshold for a task running
@@ -169,6 +205,6 @@ export const REVEAL_WAIT_HOURS = 24;
 
 /** Those that wait for a person since longer than `REVEAL_WAIT_HOURS`, from the last change of the script. */
 export const lateForReveal = (views: readonly PreparedScriptView[], now: Date): PreparedScriptView[] =>
-  awaitingReveal(views).filter(
+  awaitingReveal(views, now).filter(
     (view) => now.getTime() - Date.parse(view.updatedAt) >= REVEAL_WAIT_HOURS * 60 * 60 * 1000,
   );

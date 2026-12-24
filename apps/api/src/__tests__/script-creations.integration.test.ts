@@ -157,6 +157,7 @@ describe('our scripts created at the platform with the key', () => {
       DATABASE_URL: test.appUrl,
       DATABASE_SERVICE_URL: test.serviceUrl,
       CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
+      REVEAL_SCRIPT_CREATION: 'on',
     });
     const logger = createLogger(config);
     app = await createApp(config, logger, {
@@ -252,7 +253,11 @@ describe('our scripts created at the platform with the key', () => {
       platformAccountId: account,
       creatorId: nora,
     });
-    expect(viewOf(await create(view)).creation).toEqual({ state: 'blocked', problem: 'unauthorized' });
+    expect(viewOf(await create(view)).creation).toEqual({
+      state: 'blocked',
+      problem: 'unauthorized',
+      replacing: false,
+    });
     const cookie = cookies.get('owner') ?? (await signIn(server, 'owner@example.test', PASSWORD));
     cookies.set('owner', cookie);
     const saved = await server.inject({
@@ -321,6 +326,7 @@ describe('our scripts created at the platform with the key', () => {
       state: 'refused',
       step: 1,
       code: 'script/media-not-in-vault',
+      replacing: false,
     });
     crm.scripts.setVault(null);
     expect(atReveal('Refus')).toEqual([]);
@@ -358,7 +364,7 @@ describe('our scripts created at the platform with the key', () => {
     expect(viewOf(await gesture(view.id, 'retry')).creation).toMatchObject({ problem: 'unclear' });
     expect(atReveal('À moitié')).toHaveLength(2);
     viewOf(await gesture(view.id, 'stop'));
-    expect((await read(view.id)).creation).toEqual({ state: 'stopped' });
+    expect((await read(view.id)).creation).toEqual({ state: 'stopped', replacing: false });
     await pass(60);
     await settle();
     expect(atReveal('À moitié')).toHaveLength(2);
@@ -367,7 +373,11 @@ describe('our scripts created at the platform with the key', () => {
   it('says a missing right, waits for a Reveal that is down, and goes on by itself', async () => {
     const view = await ready('Panne');
     crm.withhold('scripts:write');
-    expect(viewOf(await create(view)).creation).toEqual({ state: 'blocked', problem: 'missing_access' });
+    expect(viewOf(await create(view)).creation).toEqual({
+      state: 'blocked',
+      problem: 'missing_access',
+      replacing: false,
+    });
     crm.restore();
     crm.rateLimit(1, 30);
     expect(viewOf(await create(view)).creation).toMatchObject({ state: 'checking', problem: 'unreachable' });
@@ -468,6 +478,93 @@ describe('our scripts created at the platform with the key', () => {
     await settle();
     expect(atReveal('Retrait')).toEqual([]);
     expect(await read(view.id)).toMatchObject({ state: 'ready_to_copy', creation: null });
+  });
+
+  it('says what Reveal does not take away, and still takes it away once it can', async () => {
+    const view = await ready('Coincé');
+    viewOf(await create(view));
+    viewOf(await gesture(view.id, 'retire'));
+    await pass(10);
+    crm.withhold('scripts:write');
+    await settle();
+    expect((await read(view.id)).creation).toMatchObject({
+      state: 'retiring',
+      held: { problem: 'missing_access' },
+    });
+    crm.restore();
+    await pass(60);
+    await settle();
+    expect(atReveal('Coincé')).toEqual([]);
+    expect((await read(view.id)).creation).toBeNull();
+  });
+
+  it('writes nothing at Reveal while the server keeps it closed, whatever is asked or was under way', async () => {
+    const waiting = await ready('Fermé, en route');
+    crm.scripts.nextCreation('lost');
+    viewOf(await create(waiting));
+    for (const script of atReveal('Fermé, en route')) await forget(script.id);
+    const leaving = await ready('Fermé, retiré');
+    viewOf(await create(leaving));
+    viewOf(await gesture(leaving.id, 'retire'));
+    const there = await ready('Fermé, créé');
+    viewOf(await create(there));
+    const asked = await ready('Fermé, demandé');
+    await pass(60);
+
+    // The same base and the same Reveal, with the switch as it is by default.
+    const calls: string[] = [];
+    const config = testConfig({
+      DATABASE_URL: test.appUrl,
+      DATABASE_SERVICE_URL: test.serviceUrl,
+      CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
+    });
+    const logger = createLogger(config);
+    const closed = await createApp(config, logger, {
+      composer: fixedComposer,
+      salesFeeds: {
+        reveal: revealSalesFeed((url, init) => {
+          calls.push(`${init.method ?? 'GET'} ${url}`);
+          return crm.fetch(url, init);
+        }, FAKE_CRM_BASE_URL),
+      },
+    });
+    const closedServer = await buildServer({
+      config,
+      logger,
+      routes: closed.routes,
+      readiness: closed.readiness,
+    });
+    try {
+      const cookie = await signIn(closedServer, 'manager@example.test', PASSWORD);
+      const post = (path: string, payload?: object) =>
+        closedServer.inject({
+          method: 'POST',
+          url: `/v1/creators/${nora}/prepared-scripts/${path}`,
+          headers: { cookie, origin: DASHBOARD_ORIGIN },
+          ...(payload === undefined ? {} : { payload }),
+        });
+      for (const answer of [
+        await post(`${asked.id}/creation`, { basedOnRevision: asked.revision }),
+        await post(`${there.id}/creation/activate`),
+        await post(`${there.id}/creation/retire`),
+        await post(`${waiting.id}/creation/retry`),
+      ])
+        expect([answer.statusCode, codeOf(answer)]).toEqual([
+          409,
+          'prepared_script_creation_closed_conflict',
+        ]);
+      expect(await closed.modules.scripts.jobs.settleCreations()).toEqual({ tried: 0, failed: 0 });
+      expect(calls).toEqual([]);
+      expect(atReveal('Fermé, en route')).toEqual([]);
+      expect(atReveal('Fermé, retiré')).toHaveLength(3);
+      // « Je l'ai recopié » writes nothing there, and stays.
+      const stopped = viewOf(await post(`${waiting.id}/creation/stop`));
+      expect(stopped).toMatchObject({ creationOpen: false, creation: { state: 'stopped' } });
+      expect(calls).toEqual([]);
+    } finally {
+      await closedServer.close();
+      await closed.shutdown();
+    }
   });
 
   it('is closed to a chatter, and the app role writes no answer of the platform', async () => {

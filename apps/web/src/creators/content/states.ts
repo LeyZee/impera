@@ -28,8 +28,12 @@ export function wishesState(board: FanWishesBoard): PartState {
 }
 
 /** Her scripts that wait for a person on their way to Reveal: those the agency wrote, and those she sent. */
-export function towardsRevealState(scripts: readonly PreparedScriptView[], sent: number): PartState {
-  const ready = awaitingReveal(scripts).length + sent;
+export function towardsRevealState(
+  scripts: readonly PreparedScriptView[],
+  sent: number,
+  now: Date,
+): PartState {
+  const ready = awaitingReveal(scripts, now).length + sent;
   return ready === 0
     ? { text: 'Rien à faire', warn: false }
     : { text: count(ready, 'script attend', 'scripts attendent'), warn: true };

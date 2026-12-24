@@ -193,6 +193,9 @@ export const PREPARED_CREATION_PROBLEMS = [
 export const PreparedCreationProblemSchema = z.enum(PREPARED_CREATION_PROBLEMS);
 export type PreparedCreationProblem = z.infer<typeof PreparedCreationProblemSchema>;
 
+/** The version it was to replace is still whole at the platform: nobody should delete it, and it can be gone back to. */
+const REPLACING = z.boolean();
+
 /** Where a script stands at the platform by the key; `null` on the script: nothing asked, or nothing left there. */
 export const PreparedScriptCreationSchema = z.discriminatedUnion('state', [
   /** Asked, no sure answer yet: Impera goes on by itself, but for `unclear`. */
@@ -200,17 +203,25 @@ export const PreparedScriptCreationSchema = z.discriminatedUnion('state', [
     state: z.literal('checking'),
     problem: PreparedCreationProblemSchema,
     since: z.iso.datetime(),
+    /** When Impera asked the platform; `null` while it has not: only scripts made then may be from this creation. */
+    sentAt: z.iso.datetime().nullable(),
+    replacing: REPLACING,
   }),
   /** The platform refused it whole: nothing exists. `step`, from 0, when it says which. */
   z.object({
     state: z.literal('refused'),
     step: z.number().int().min(0).nullable(),
     code: z.string(),
+    replacing: REPLACING,
   }),
   /** The key may not create scripts, or opens nothing any more: nothing exists. */
-  z.object({ state: z.literal('blocked'), problem: z.enum(['missing_access', 'unauthorized']) }),
+  z.object({
+    state: z.literal('blocked'),
+    problem: z.enum(['missing_access', 'unauthorized']),
+    replacing: REPLACING,
+  }),
   /** « Je l'ai recopié »: Impera stopped trying, the next import looks for the copy. */
-  z.object({ state: z.literal('stopped') }),
+  z.object({ state: z.literal('stopped'), replacing: REPLACING }),
   z.object({
     state: z.literal('created'),
     createdAt: z.iso.datetime(),
@@ -223,7 +234,12 @@ export const PreparedScriptCreationSchema = z.discriminatedUnion('state', [
     /** The last import no longer found it whole at the platform. */
     missing: z.boolean(),
   }),
-  z.object({ state: z.literal('retiring'), since: z.iso.datetime() }),
+  z.object({
+    state: z.literal('retiring'),
+    since: z.iso.datetime(),
+    /** The platform does not take it away: what holds it up, and since when; `null` while nothing does. */
+    held: z.object({ problem: PreparedCreationProblemSchema, since: z.iso.datetime() }).nullable(),
+  }),
 ]);
 export type PreparedScriptCreation = z.infer<typeof PreparedScriptCreationSchema>;
 
@@ -251,6 +267,11 @@ export const PreparedScriptViewSchema = z.object({
   lastImportAt: z.iso.datetime().nullable(),
   /** Where it stands at the platform by the agency's key (ADR 0161 § 13). */
   creation: PreparedScriptCreationSchema.nullable(),
+  /**
+   * Whether the server may write at the platform (`REVEAL_SCRIPT_CREATION`, off until Charles's written word): closed,
+   * the screen offers the copy by hand alone.
+   */
+  creationOpen: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -325,6 +346,7 @@ export const PREPARED_SCRIPT_ERROR_CODES = [
   'prepared_script_not_linked_unprocessable',
   /** « Créer dans Reveal »: not ready, already there or on its way, or still being taken away. */
   'prepared_script_creation_conflict',
+  'prepared_script_creation_closed_conflict',
   /** « Écrire les textes »: the branch has no media, or one without a description a human validated. */
   'branch_texts_media_unprocessable',
   /** « Écrire les textes »: no active persona to write in her voice. */

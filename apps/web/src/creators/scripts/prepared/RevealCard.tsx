@@ -5,8 +5,10 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { HandCopy } from './HandCopy';
 import { moveAtReveal, undoRevealChange, createAtReveal, type RevealMove, type WriteOutcome } from './api';
 import {
+  aroundLine,
   branchLine,
   changedLine,
+  heldLate,
   isBeingCopied,
   mediaGone,
   mediaLine,
@@ -150,6 +152,36 @@ function State(props: StateProps): JSX.Element {
   /** While Impera still tries: a person who copies says so, and it stops. */
   const byHandStop = <ByHand {...props}>{run('Je l’ai recopié', 'soft', 'stop', 'Un instant…')}</ByHand>;
 
+  /** The version Reveal still holds when its replacement did not go through: going back to it stays one click. */
+  const undo = run('Annuler ma modification', 'plain', 'undo', 'Un instant…');
+  if (!view.creationOpen && creation?.state !== 'created')
+    return (
+      <Closed
+        view={view}
+        steps={steps}
+        hand={
+          leading ? (
+            <HandCopy {...props} />
+          ) : (
+            <>
+              {steps}
+              <Fold title="Le recopier à la main">
+                <div className="se-reveal__hand">
+                  <HandCopy {...props} />
+                </div>
+              </Fold>
+            </>
+          )
+        }
+      >
+        {creation?.state === 'checking' ? (
+          run('Je l’ai recopié', 'soft', 'stop', 'Un instant…')
+        ) : (
+          <>{creation?.state === 'retiring' ? null : open('Modifier', 'plain')}</>
+        )}
+      </Closed>
+    );
+
   if (creation === null)
     return (
       <>
@@ -177,13 +209,16 @@ function State(props: StateProps): JSX.Element {
               ? refusedLine(creation, content)
               : 'Reveal a refusé une étape, donc il n’en a gardé aucune.'}
           </p>
+          {creation.replacing ? <StillThere /> : null}
           <Steps {...props} refused={creation.step} />
           <div className="se-reveal__foot">
             {open(
               creation.step === null ? 'Corriger' : `Corriger l’étape ${String(creation.step + 1)}`,
               main,
             )}
-            {ask('Réessayer', 'plain', 'create', 'Création…')}
+            {/* Too many scripts: the same version would be refused again. */}
+            {creation.code === 'too_many' ? null : ask('Réessayer', 'plain', 'create', 'Création…')}
+            {creation.replacing ? undo : null}
           </div>
           {byHand}
         </>
@@ -195,14 +230,16 @@ function State(props: StateProps): JSX.Element {
             view={view}
             eyebrow={
               creation.problem === 'missing_access'
-                ? 'Il manque un droit à ta clé'
-                : 'Ta clé Reveal ne marche plus'
+                ? `Il manque un droit à ${isOwner ? 'ta clé' : 'la clé de l’agence'}`
+                : `${isOwner ? 'Ta clé Reveal' : 'La clé de l’agence'} ne marche plus`
             }
           />
+          {creation.replacing ? <StillThere /> : null}
           <KeySteps missing={creation.problem === 'missing_access'} isOwner={isOwner} />
           <div className="se-reveal__foot">
             {isOwner ? <KeyLink main={main} /> : null}
             {ask('Réessayer', isOwner ? 'plain' : 'soft', 'create', 'Création…')}
+            {creation.replacing ? undo : null}
           </div>
           {byHand}
         </>
@@ -212,10 +249,11 @@ function State(props: StateProps): JSX.Element {
         <>
           <Head view={view} eyebrow="Recopié à la main" />
           <p>Impera n’essaie plus de le créer. L’import suivant cherche ta copie.</p>
+          {creation.replacing ? <StillThere /> : null}
           {steps}
           <div className="se-reveal__foot">
             {ask('Créer dans Reveal', 'soft', 'create', 'Création…')}
-            {open('Modifier', 'plain')}
+            {creation.replacing ? undo : open('Modifier', 'plain')}
           </div>
           {byHand}
         </>
@@ -227,12 +265,16 @@ function State(props: StateProps): JSX.Element {
             <Head view={view} eyebrow="Plus dans Reveal" />
             <p>Au dernier import, Reveal ne l’avait plus en entier. Lyah ne le propose plus.</p>
             {steps}
-            <div className="se-reveal__foot">
-              {view.gaps.length > 0
-                ? open('Finir ma modification', main)
-                : ask('Le recréer dans Reveal', main, 'create', 'Création…')}
-              {ask('Retirer de Reveal', 'plain', 'retire', 'Retrait…')}
-            </div>
+            {view.creationOpen ? (
+              <div className="se-reveal__foot">
+                {view.gaps.length > 0
+                  ? open('Finir ma modification', main)
+                  : ask('Le recréer dans Reveal', main, 'create', 'Création…')}
+                {ask('Retirer de Reveal', 'plain', 'retire', 'Retrait…')}
+              </div>
+            ) : (
+              <ClosedNote />
+            )}
           </>
         );
       if (creation.changed)
@@ -252,9 +294,12 @@ function State(props: StateProps): JSX.Element {
             <div className="se-reveal__foot">
               {view.gaps.length > 0
                 ? open('Finir ma modification', main)
-                : ask('Remplacer dans Reveal', main, 'create', 'Remplacement…')}
-              {run('Annuler ma modification', 'plain', 'undo', 'Un instant…')}
+                : view.creationOpen
+                  ? ask('Remplacer dans Reveal', main, 'create', 'Remplacement…')
+                  : null}
+              {undo}
             </div>
+            {view.creationOpen ? null : <ClosedNote />}
           </>
         );
       return (
@@ -271,13 +316,36 @@ function State(props: StateProps): JSX.Element {
               : `Lyah le propose. Activé ${whenLine(creation.activatedAt, now)}.`}
           </p>
           {steps}
-          <div className="se-reveal__foot">
-            {creation.activatedAt === null ? run('Activer pour Lyah', main, 'activate', 'Un instant…') : null}
-            {ask('Retirer de Reveal', 'plain', 'retire', 'Retrait…')}
-          </div>
+          {view.creationOpen ? (
+            <div className="se-reveal__foot">
+              {creation.activatedAt === null
+                ? run('Activer pour Lyah', main, 'activate', 'Un instant…')
+                : null}
+              {ask('Retirer de Reveal', 'plain', 'retire', 'Retrait…')}
+            </div>
+          ) : (
+            <ClosedNote />
+          )}
         </>
       );
-    case 'retiring':
+    case 'retiring': {
+      const held = heldLate(creation, now);
+      if (held !== null)
+        return (
+          <>
+            <Head view={view} eyebrow={`Reveal ne l’efface pas depuis ${sinceLine(held.since, now)}`} />
+            {held.problem === 'missing_access' || held.problem === 'unauthorized' ? (
+              <KeySteps missing={held.problem === 'missing_access'} isOwner={isOwner} />
+            ) : (
+              <p>
+                Impera réessaie toutes les heures. Tu peux aussi effacer ses scripts toi-même dans Reveal :
+                Impera le verra.
+              </p>
+            )}
+            <p className="se-note">Aucun nouveau fan ne le reçoit.</p>
+            {steps}
+          </>
+        );
       return (
         <>
           <Head view={view} eyebrow="Retrait en cours" />
@@ -288,7 +356,54 @@ function State(props: StateProps): JSX.Element {
           {steps}
         </>
       );
+    }
   }
+}
+
+/** A replacement that did not go through takes nothing away. */
+const StillThere = (): JSX.Element => (
+  <p className="se-note">
+    L’ancienne version est toujours dans Reveal. Un fan au milieu du script peut la finir.
+  </p>
+);
+
+const ClosedNote = (): JSX.Element => (
+  <p className="se-note">La création dans Reveal est fermée pour l’instant : Impera n’y change rien.</p>
+);
+
+/** The server writes nothing at Reveal yet: the copy by hand, open for the first one, and nothing it would refuse. */
+function Closed({
+  view,
+  steps,
+  hand,
+  children,
+}: {
+  readonly view: PreparedScriptView;
+  readonly steps: ReactNode;
+  readonly hand: ReactNode;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const state = view.creation?.state;
+  if (state === 'retiring')
+    return (
+      <>
+        <Head view={view} eyebrow="Retrait en pause" />
+        <p>Aucun nouveau fan ne le reçoit. Impera l’effacera de Reveal quand la création y sera ouverte.</p>
+        {steps}
+      </>
+    );
+  return (
+    <>
+      <Head view={view} eyebrow={state === 'stopped' ? 'Recopié à la main' : 'À recopier dans Reveal'} />
+      <p>
+        {state === 'checking'
+          ? 'La création dans Reveal est fermée pour l’instant. Regarde d’abord si ce script y est déjà, puis recopie-le si besoin.'
+          : 'La création dans Reveal n’est pas encore ouverte. Recopie-le à la main, l’import suivant le reconnaît.'}
+      </p>
+      {hand}
+      <div className="se-reveal__foot">{children}</div>
+    </>
+  );
 }
 
 /** Asked, no sure answer yet: what Impera does by itself, and the little a person can do. */
@@ -325,8 +440,8 @@ function Checking({
         <>
           <Head view={view} eyebrow={`Reveal ne répond pas depuis ${sinceLine(creation.since, now)}`} />
           <p>
-            Impera réessaie régulièrement et finira seul dès que Reveal revient. Si tu le recopies à la main,
-            dis-le ici : Impera arrête d’essayer.
+            Impera réessaie toutes les 5 minutes et finira seul dès que Reveal revient. Si tu le recopies à la
+            main, <span className="whitespace-nowrap">dis-le</span> ici : Impera arrête d’essayer.
           </p>
           {steps}
           <div className="se-reveal__foot">{run('Réessayer maintenant', 'soft', 'retry', 'Essai…')}</div>
@@ -339,7 +454,13 @@ function Checking({
           <Head view={view} eyebrow="À toi de regarder" />
           <p>
             Reveal a des scripts à son nom, mais pas tous, ou en double. Impera ne devine pas : dans Reveal,
-            efface ceux qui commencent par «&nbsp;{view.content.name}&nbsp;», puis reviens ici.
+            efface seulement ceux qui commencent par «&nbsp;{view.content.name}&nbsp;» et créés{' '}
+            {aroundLine(creation.sentAt ?? creation.since, now)}, puis reviens ici.
+          </p>
+          <p className="se-warn">
+            {creation.replacing
+              ? 'Garde l’ancienne version : elle porte les mêmes noms, et un fan est peut-être en train de la finir.'
+              : 'Garde ceux créés à un autre moment, même si leur nom ressemble.'}
           </p>
           {steps}
           <div className="se-reveal__foot">
@@ -352,7 +473,7 @@ function Checking({
     case 'unauthorized':
       return (
         <>
-          <Head view={view} eyebrow="Ta clé Reveal ne suffit plus" />
+          <Head view={view} eyebrow={`${isOwner ? 'Ta clé Reveal' : 'La clé de l’agence'} ne suffit plus`} />
           <p>
             Reveal n’a pas confirmé, et Impera ne peut pas regarder si le script y est déjà sans une clé qui
             marche.

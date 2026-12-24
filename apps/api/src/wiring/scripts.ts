@@ -63,6 +63,8 @@ export function wireScripts(
     readonly cardFontsDir: string;
     /** The voice that writes a branch's texts (« Écrire les textes », ADR 0100). */
     readonly textsVoice: Pick<LlmGateway, 'writeScriptTexts'>;
+    /** `REVEAL_SCRIPT_CREATION` is on: scripts may be created and taken away at Reveal. */
+    readonly creationOpen: boolean;
     /** Tests only: another clock than the server's. */
     readonly now?: () => Date;
   },
@@ -122,6 +124,7 @@ export function wireScripts(
     requireRole: shared.requireRole,
     ...(deps.now === undefined ? {} : { now: deps.now }),
     cardFontsDir: deps.cardFontsDir,
+    creationOpen: deps.creationOpen,
     scriptTexts: {
       personaOf: async (creatorId) => {
         const active = await deps.persona.versions.active(creatorId);

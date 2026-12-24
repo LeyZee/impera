@@ -122,7 +122,7 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
 
   it('asks before taking it back', async () => {
     const { posts } = show([ready(CREATED)], {
-      'creation/retire': () => ({ status: 200, body: ready({ state: 'retiring', since: AT }) }),
+      'creation/retire': () => ({ status: 200, body: ready({ state: 'retiring', since: AT, held: null }) }),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Retirer de Reveal' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Retirer' }));
@@ -159,7 +159,7 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
   });
 
   it('names the step Reveal refused, and opens the script there', async () => {
-    const { onOpen } = show([ready({ state: 'refused', step: 1, code: 'x' })]);
+    const { onOpen } = show([ready({ state: 'refused', step: 1, code: 'x', replacing: false })]);
     const plate = await card();
     expect(within(plate).getByText('Rien n’a été créé')).toBeDefined();
     expect(within(plate).getAllByText(/^Reveal refuse cette étape/u)).toHaveLength(1);
@@ -168,16 +168,19 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
   });
 
   it('asks nothing of anyone while Impera checks an answer lost', async () => {
-    show([ready({ state: 'checking', problem: 'unconfirmed', since: AT })]);
+    show([ready({ state: 'checking', problem: 'unconfirmed', since: AT, sentAt: AT, replacing: false })]);
     const plate = await card();
     expect(within(plate).getByText(/Tu n’as rien à faire\.$/u)).toBeDefined();
     expect(within(plate).queryByRole('button')).toBeNull();
   });
 
   it('lets a person stop the tries once it is copied by hand', async () => {
-    const { posts } = show([ready({ state: 'checking', problem: 'unreachable', since: AT })], {
-      'creation/stop': () => ({ status: 200, body: ready({ state: 'stopped' }) }),
-    });
+    const { posts } = show(
+      [ready({ state: 'checking', problem: 'unreachable', since: AT, sentAt: AT, replacing: false })],
+      {
+        'creation/stop': () => ({ status: 200, body: ready({ state: 'stopped', replacing: false }) }),
+      },
+    );
     expect(await screen.findByText(/^Reveal ne répond pas depuis /u)).toBeDefined();
     fireEvent.click(screen.getByText('Je l’ai recopié'));
     expect(await screen.findByText('Recopié à la main')).toBeDefined();
@@ -185,7 +188,7 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
   });
 
   it('sends the owner to the key, and a manager to the owner', async () => {
-    const blocked = ready({ state: 'blocked', problem: 'missing_access' });
+    const blocked = ready({ state: 'blocked', problem: 'missing_access', replacing: false });
     show([blocked]);
     const link = await screen.findByRole('link', { name: 'Changer la clé' });
     expect(link.getAttribute('href')).toBe('/reglages/ventes');
@@ -193,6 +196,64 @@ describe('« Vers Reveal » (ADR 0161 § 13)', () => {
     show([blocked], {}, false);
     expect(await screen.findByText(/demande au propriétaire de la changer/u)).toBeDefined();
     expect(screen.queryByRole('link')).toBeNull();
+    // The key is the agency's, not his.
+    expect(screen.getByText('Il manque un droit à la clé de l’agence')).toBeDefined();
+    expect(document.body.textContent).not.toMatch(/ta clé/iu);
+  });
+
+  it('has only what this creation made deleted, never the version a fan is finishing', async () => {
+    const unclear = { state: 'checking', problem: 'unclear', since: AT, sentAt: AT } as const;
+    show([ready({ ...unclear, replacing: true })]);
+    const plate = await card();
+    expect(plate.textContent).toMatch(/efface seulement ceux .* et créés .* vers \d+ h 10/u);
+    expect(within(plate).getByText(/^Garde l’ancienne version : elle porte les mêmes noms/u)).toBeDefined();
+    cleanup();
+    show([ready({ ...unclear, replacing: false })]);
+    expect(await screen.findByText(/^Garde ceux créés à un autre moment/u)).toBeDefined();
+  });
+
+  it('goes back to the version still at Reveal when its replacement is refused, too big or blocked', async () => {
+    for (const creation of [
+      { state: 'refused', step: 1, code: 'x', replacing: true },
+      { state: 'refused', step: null, code: 'too_many', replacing: true },
+      { state: 'blocked', problem: 'unauthorized', replacing: true },
+    ] as const) {
+      const { posts } = show([ready(creation)], {
+        'creation/undo': () => ({ status: 200, body: ready(CREATED) }),
+      });
+      expect(await screen.findByText(/^L’ancienne version est toujours dans Reveal/u)).toBeDefined();
+      // Too many scripts would be refused again.
+      const again = creation.state === 'blocked' || creation.code !== 'too_many';
+      expect(screen.queryByRole('button', { name: 'Réessayer' }) !== null).toBe(again);
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler ma modification' }));
+      expect(await screen.findByRole('button', { name: 'Activer pour Lyah' })).toBeDefined();
+      expect(posts.map((one) => one.path)).toEqual(['creation/undo']);
+      cleanup();
+    }
+  });
+
+  it('says what Reveal does not take away, once it lasts', async () => {
+    show([
+      ready({
+        state: 'retiring',
+        since: AT,
+        held: { problem: 'unreachable', since: '2026-01-02T10:00:00.000Z' },
+      }),
+    ]);
+    expect(await screen.findByText(/^Reveal ne l’efface pas depuis /u)).toBeDefined();
+    expect(screen.getByText(/Impera réessaie toutes les heures/u)).toBeDefined();
+  });
+
+  it('offers the copy by hand alone while the creation is closed at the server', async () => {
+    show([ready(null, { creationOpen: false })]);
+    const plate = await card();
+    expect(within(plate).getByText(/^La création dans Reveal n’est pas encore ouverte/u)).toBeDefined();
+    expect(within(plate).queryByRole('button', { name: 'Créer dans Reveal' })).toBeNull();
+    cleanup();
+    show([ready(CREATED, { creationOpen: false })]);
+    expect(await screen.findByText(/^La création dans Reveal est fermée/u)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Activer pour Lyah' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retirer de Reveal' })).toBeNull();
   });
 
   it('says a refusal of the server and reads the scripts again', async () => {

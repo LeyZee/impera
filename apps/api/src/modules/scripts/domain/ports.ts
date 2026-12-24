@@ -747,6 +747,8 @@ export interface ClaimedCreation {
   readonly sentAt: Date | null;
   readonly refs: readonly string[];
   readonly retiredAt: Date | null;
+  /** Since when the same problem holds it up. */
+  readonly problemAt: Date | null;
 }
 
 /** The tries, as the service role: what the platform answered, written on the try that asked. */

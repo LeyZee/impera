@@ -103,7 +103,7 @@ export function ApercuSheet({
       scripts.data === undefined
         ? null
         : {
-            toCopy: awaitingReveal(scripts.data).length,
+            toCopy: awaitingReveal(scripts.data, now).length,
             ready: scripts.data.filter((one) => one.state === 'matched' || isPlaying(one.creation)).length,
           },
     lyahWithoutScripts: lyah?.kind === 'no_scripts',

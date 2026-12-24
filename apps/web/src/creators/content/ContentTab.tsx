@@ -218,6 +218,7 @@ function VaultDoor({ creatorId }: { creatorId: CreatorId }): JSX.Element {
 /** Under her scripts: those on their way to Reveal, and the agency's structures, the owner's. */
 function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structures: boolean }): JSX.Element {
   const scripts = usePreparedScripts(creatorId);
+  const now = useNow();
   const content = useCreatorContent(creatorId);
   const library = useStructures();
   const sent =
@@ -231,7 +232,7 @@ function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structur
     <>
       <Door
         title="Vers Reveal"
-        state={scripts.data === undefined ? null : towardsRevealState(scripts.data, sent)}
+        state={scripts.data === undefined ? null : towardsRevealState(scripts.data, sent, now)}
         search={creatorsSearch('copy', creatorId)}
       />
       {structures ? (

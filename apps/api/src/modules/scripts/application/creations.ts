@@ -3,6 +3,7 @@ import { ourScriptRef, type CreatorId, type PreparedScriptId } from '@impera/con
 import {
   creationViewOf,
   mayAskCreation,
+  nextRemovalMs,
   nextTryMs,
   RETIRE_MARGIN_MS,
   RETIRE_WAIT_MS,
@@ -31,16 +32,22 @@ export interface CreationDeps extends PreparedDeps {
   readonly tries: CreationTries;
   readonly platform: ScriptsAtPlatform;
   readonly runGoingOn: RunGoingOn;
+  /**
+   * Whether Impera may write at the platform (`REVEAL_SCRIPT_CREATION`). Closed, no gesture asks for a creation, an
+   * activation nor a removal, and the job makes no call: what was asked waits.
+   */
+  readonly open: boolean;
   readonly now: () => Date;
 }
 
-type TryDeps = Pick<CreationDeps, 'tries' | 'platform' | 'runGoingOn' | 'now'>;
+type TryDeps = Pick<CreationDeps, 'tries' | 'platform' | 'runGoingOn' | 'open' | 'now'>;
 
 /** A try holds its creation this long at most: past it, the job takes it over. */
 const LEASE_MS = 5 * 60_000;
 const later = (now: Date, ms: number) => new Date(now.getTime() + ms);
 
-type CreationOutcome = 'done' | 'conflict' | 'not_linked' | Exclude<ChangePreparedOutcome, 'updated'>;
+type CreationOutcome =
+  'done' | 'closed_at_platform' | 'conflict' | 'not_linked' | Exclude<ChangePreparedOutcome, 'updated'>;
 
 /**
  * Asked by a person on the revision he saw, then tried at once: his answer says what the platform said. A script put
@@ -55,6 +62,7 @@ export async function askCreation(
 ): Promise<CreationOutcome> {
   const current = await deps.store.one(creatorId, id, userId);
   if (current === null) return 'not_found';
+  if (!deps.open) return 'closed_at_platform';
   if (current.state === 'matched') return 'closed';
   if (current.revision !== basedOnRevision) return 'stale';
   const view = creationViewOf(current, current.creations);
@@ -86,6 +94,8 @@ export async function moveCreation(
 ): Promise<CreationOutcome> {
   const current = await deps.store.one(creatorId, id, userId);
   if (current === null) return 'not_found';
+  // « Je l'ai recopié » writes nothing there: it stays, so that nobody waits for a creation that will not come.
+  if (!deps.open && to !== 'stop') return 'closed_at_platform';
   const view = creationViewOf(current, current.creations);
   // What Lyah would play must be what the screen shows.
   if (to === 'activate' && view?.state === 'created' && (view.changed || view.missing)) return 'conflict';
@@ -193,7 +203,7 @@ async function release(deps: TryDeps, claimed: ClaimedCreation): Promise<void> {
     if (removed.kind === 'held')
       return deps.tries.hold(claimed, removed.problem, {
         now,
-        next: later(now, nextTryMs(removed.problem)),
+        next: later(now, nextRemovalMs(removed.problem, claimed.problemAt, now)),
         exists: 'maybe',
       });
   }
@@ -210,6 +220,7 @@ export async function settleCreations(
   deps: TryDeps,
   onFailure?: (creationId: string, error: unknown) => void,
 ): Promise<SettleRun> {
+  if (!deps.open) return { tried: 0, failed: 0 };
   let tried = 0;
   let failed = 0;
   for (const id of await deps.tries.due(deps.now())) {

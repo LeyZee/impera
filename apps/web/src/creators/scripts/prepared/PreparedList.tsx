@@ -4,6 +4,8 @@ import type { JSX } from 'react';
 import { revealState } from './creation';
 import { gapText, momentLabel, priceLabel, scriptPaths, stateLabel } from './model';
 
+import { useNow } from '@/scheduling/useNow';
+
 /** The prices of the default path, step by step, drawn as a stair: an offered step lies flat. */
 function Stairs({ prices }: { prices: readonly number[] }): JSX.Element {
   const top = Math.max(1, ...prices);
@@ -28,12 +30,13 @@ export function PreparedList({
   scripts: readonly PreparedScriptView[];
   onOpen: (view: PreparedScriptView) => void;
 }): JSX.Element {
+  const now = useNow();
   return (
     <ul className="se-list" aria-label="Ses scripts en préparation">
       {[...scripts]
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map((view) => {
-          const reveal = view.gaps.length === 0 || view.state !== 'editing' ? revealState(view) : null;
+          const reveal = view.gaps.length === 0 || view.state !== 'editing' ? revealState(view, now) : null;
           const state =
             reveal === null
               ? stateLabel(view)

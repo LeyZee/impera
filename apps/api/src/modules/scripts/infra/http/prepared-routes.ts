@@ -71,6 +71,11 @@ function refusalOf(outcome: Exclude<ChangePreparedOutcome, 'updated'>): DomainEr
 
 /** What « Créer dans Reveal » and its gestures refuse, besides what a change of the script refuses. */
 function creationRefusalOf(outcome: Exclude<Awaited<ReturnType<typeof askCreation>>, 'done'>): DomainError {
+  if (outcome === 'closed_at_platform')
+    return refusal(
+      'prepared_script_creation_closed_conflict',
+      'La création dans Reveal n’est pas encore ouverte : recopie ce script à la main en attendant',
+    );
   if (outcome === 'conflict')
     return refusal(
       'prepared_script_creation_conflict',
@@ -90,7 +95,7 @@ function userIdOf(user: { readonly id: string } | null): string {
 }
 
 /** A script in preparation as the wire carries it: dates in ISO. */
-function dtoOf(view: PreparedScriptView): PreparedScriptDto {
+function dtoOf(view: PreparedScriptView, creationOpen: boolean): PreparedScriptDto {
   return {
     id: view.id,
     creatorId: view.creatorId,
@@ -105,6 +110,7 @@ function dtoOf(view: PreparedScriptView): PreparedScriptDto {
     matchedAt: view.matchedAt?.toISOString() ?? null,
     lastImportAt: view.lastImportAt?.toISOString() ?? null,
     creation: view.creation,
+    creationOpen,
     createdAt: view.createdAt.toISOString(),
     updatedAt: view.updatedAt.toISOString(),
   };
@@ -124,7 +130,7 @@ export function createPreparedScriptRoutes(
   const one = async (userId: string, creatorId: CreatorId, id: PreparedScriptId) => {
     const view = await preparedScript(deps, userId, creatorId, id);
     if (view === null) throw notFound();
-    return dtoOf(view);
+    return dtoOf(view, deps.open);
   };
 
   return (app) => {
@@ -137,7 +143,7 @@ export function createPreparedScriptRoutes(
       async (request) => {
         const views = await listPreparedScripts(deps, userIdOf(request.user), request.params.creatorId);
         if (views === null) throw notFound();
-        return views.map(dtoOf);
+        return views.map((view) => dtoOf(view, deps.open));
       },
     );
 

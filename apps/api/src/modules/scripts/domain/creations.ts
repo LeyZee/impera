@@ -29,6 +29,8 @@ export interface StoredCreation {
   readonly refusedStep: number | null;
   readonly refusalCode: string | null;
   readonly askedAt: Date;
+  /** The last call that may have created it. */
+  readonly sentAt: Date | null;
   readonly createdOnPlatformAt: Date | null;
   readonly activatedAt: Date | null;
   readonly retiredAt: Date | null;
@@ -58,25 +60,34 @@ export function creationViewOf(
   script: { readonly content: PreparedScriptContent; readonly revision: number },
   creations: readonly StoredCreation[],
 ): PreparedScriptCreation | null {
+  const created = creations.find((one) => one.status === 'created');
+  const replacing = created?.present === true;
   const asked = creations.find((one) => one.status === 'asked');
   if (asked !== undefined)
     return {
       state: 'checking',
       problem: asked.problem ?? 'unconfirmed',
       since: (asked.problemAt ?? asked.askedAt).toISOString(),
+      sentAt: asked.sentAt?.toISOString() ?? null,
+      replacing,
     };
   const [latest] = creations;
   if (latest?.revision === script.revision) {
     if (latest.status === 'refused')
-      return { state: 'refused', step: latest.refusedStep, code: latest.refusalCode ?? 'unknown' };
+      return {
+        state: 'refused',
+        step: latest.refusedStep,
+        code: latest.refusalCode ?? 'unknown',
+        replacing,
+      };
     if (latest.status === 'blocked')
       return {
         state: 'blocked',
         problem: latest.problem === 'missing_access' ? 'missing_access' : 'unauthorized',
+        replacing,
       };
-    if (latest.status === 'stopped') return { state: 'stopped' };
+    if (latest.status === 'stopped') return { state: 'stopped', replacing };
   }
-  const created = creations.find((one) => one.status === 'created');
   if (created?.createdOnPlatformAt != null)
     return {
       state: 'created',
@@ -87,7 +98,18 @@ export function creationViewOf(
       missing: !created.present,
     };
   const retiring = creations.find((one) => one.status === 'retiring');
-  if (retiring?.retiredAt != null) return { state: 'retiring', since: retiring.retiredAt.toISOString() };
+  if (retiring?.retiredAt != null)
+    return {
+      state: 'retiring',
+      since: retiring.retiredAt.toISOString(),
+      held:
+        retiring.problem === null
+          ? null
+          : {
+              problem: retiring.problem,
+              since: (retiring.problemAt ?? retiring.retiredAt).toISOString(),
+            },
+    };
   return null;
 }
 
@@ -190,6 +212,16 @@ export function nextTryMs(problem: PreparedCreationProblem): number {
     case 'unclear':
       return 15 * MINUTE_MS;
   }
+}
+
+/** Taking it away has failed this long: the screen says so, and Impera tries less often, without ever giving up. */
+const REMOVE_LATE_MS = 60 * MINUTE_MS;
+
+/** How long before trying again to take it away, held up since `heldSince`. */
+export function nextRemovalMs(problem: PreparedCreationProblem, heldSince: Date | null, now: Date): number {
+  return heldSince !== null && now.getTime() - heldSince.getTime() >= REMOVE_LATE_MS
+    ? REMOVE_LATE_MS
+    : nextTryMs(problem);
 }
 
 /** A turn under way may have picked the script just before it was taken back: its run is written by then. */

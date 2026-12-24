@@ -1766,6 +1766,12 @@ body {
 .se-reveal__foot > .nv-btn--plain:first-child {
   margin-inline-start: calc(-1 * var(--nv-space-3));
 }
+/* On a phone its buttons wrap: each without a plate then starts on the edge as well. */
+@media (max-width: 640px) {
+  .se-reveal__foot > .nv-btn--plain {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}
 .se-reveal__todo {
   list-style: decimal;
   margin: 0;

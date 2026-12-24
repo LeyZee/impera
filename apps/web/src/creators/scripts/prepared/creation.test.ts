@@ -2,6 +2,7 @@ import type { PreparedScriptCreation, PreparedScriptView } from '@impera/contrac
 import { describe, expect, it } from 'vitest';
 
 import {
+  aroundLine,
   awaitingReveal,
   changedLine,
   isPlaying,
@@ -12,12 +13,14 @@ import {
   refusedLine,
   revealState,
   shapeLine,
+  sinceDayLine,
   whenLine,
 } from './creation';
 import { branchOf, CHOICES, CONTENT, VAULT, viewOf } from './fixtures';
 import { editorMedia } from './media';
 
 const AT = '2026-12-24T13:10:00.000Z';
+const NOW = new Date('2026-12-24T15:00:00.000Z');
 const created = (extra: Partial<Extract<PreparedScriptCreation, { state: 'created' }>> = {}) => ({
   state: 'created' as const,
   createdAt: AT,
@@ -33,20 +36,23 @@ const on = (creation: PreparedScriptCreation | null, extra: Partial<PreparedScri
 describe('« Vers Reveal », where a script stands (ADR 0161 § 13)', () => {
   it('says each state in a word, and whether a person must act', () => {
     const said = (view: PreparedScriptView) => {
-      const state = revealState(view);
+      const state = revealState(view, NOW);
       return state === null ? null : [state.text, state.todo];
     };
     expect(said(viewOf())).toBeNull();
     expect(said(viewOf({ state: 'matched' }))).toBeNull();
     expect(said(on(null))).toEqual(['Prêt à partir', true]);
     const checking = (problem: 'unconfirmed' | 'unreachable' | 'unclear' | 'unauthorized') =>
-      said(on({ state: 'checking', problem, since: AT }));
+      said(on({ state: 'checking', problem, since: AT, sentAt: AT, replacing: false }));
     expect(checking('unconfirmed')).toEqual(['En vérification', false]);
     expect(checking('unreachable')).toEqual(['En attente', false]);
     expect(checking('unclear')).toEqual(['À vérifier', true]);
     expect(checking('unauthorized')).toEqual(['Clé à changer', true]);
-    expect(said(on({ state: 'refused', step: 1, code: 'x' }))).toEqual(['Refusé', true]);
-    expect(said(on({ state: 'blocked', problem: 'missing_access' }))).toEqual(['Clé à changer', true]);
+    expect(said(on({ state: 'refused', step: 1, code: 'x', replacing: false }))).toEqual(['Refusé', true]);
+    expect(said(on({ state: 'blocked', problem: 'missing_access', replacing: false }))).toEqual([
+      'Clé à changer',
+      true,
+    ]);
     expect(said(on(created()))).toEqual(['À activer', true]);
     expect(said(on(created({ activatedAt: AT })))).toEqual(['Dans Reveal', false]);
     // Changed since, it goes back to a draft at the server and stays on the page: Reveal still has the old one.
@@ -55,11 +61,31 @@ describe('« Vers Reveal », where a script stands (ADR 0161 § 13)', () => {
       true,
     ]);
     expect(said(on(created({ missing: true })))).toEqual(['Plus dans Reveal', true]);
-    expect(said(on({ state: 'retiring', since: AT }))).toEqual(['Retrait en cours', false]);
+    expect(said(on({ state: 'retiring', since: AT, held: null }))).toEqual(['Retrait en cours', false]);
+    const held = (since: string) =>
+      said(on({ state: 'retiring', since: AT, held: { problem: 'unreachable', since } }));
+    expect(held('2026-12-24T14:30:00.000Z')).toEqual(['Retrait en cours', false]);
+    expect(held(AT)).toEqual(['Retrait bloqué', true]);
+  });
+
+  it('offers the copy by hand alone while the server writes nothing at Reveal', () => {
+    const closed = (creation: PreparedScriptCreation | null) => {
+      const state = revealState(on(creation, { creationOpen: false }), NOW);
+      return [state?.text, state?.todo];
+    };
+    expect(closed(null)).toEqual(['À recopier', true]);
+    expect(closed({ state: 'blocked', problem: 'missing_access', replacing: false })).toEqual([
+      'À recopier',
+      true,
+    ]);
+    expect(closed({ state: 'retiring', since: AT, held: null })).toEqual(['En pause', false]);
+    expect(closed(created())).toEqual(['À activer', false]);
+    expect(closed(created({ activatedAt: AT }))).toEqual(['Dans Reveal', false]);
   });
 
   it('waits for the next import after a copy by hand, then says when it is not recognised', () => {
-    const stopped = (extra: Partial<PreparedScriptView>) => revealState(on({ state: 'stopped' }, extra));
+    const stopped = (extra: Partial<PreparedScriptView>) =>
+      revealState(on({ state: 'stopped', replacing: false }, extra), NOW);
     expect(stopped({})).toMatchObject({ text: 'Recopié à la main', todo: false });
     const read = {
       lastImportAt: '2026-11-20T10:00:00.000Z',
@@ -67,13 +93,18 @@ describe('« Vers Reveal », where a script stands (ADR 0161 § 13)', () => {
     };
     expect(stopped(read)).toMatchObject({ text: 'Pas reconnu', todo: true });
     // Never copied, an import that finds nothing of its name says nothing.
-    expect(revealState(on(null, read))).toMatchObject({ text: 'Prêt à partir' });
+    expect(revealState(on(null, read), NOW)).toMatchObject({ text: 'Prêt à partir' });
   });
 
   it('counts those that wait for a person, and those that wait for more than a day', () => {
-    const views = [viewOf(), on(null), on(created({ activatedAt: AT })), on({ state: 'stopped' })];
+    const views = [
+      viewOf(),
+      on(null),
+      on(created({ activatedAt: AT })),
+      on({ state: 'stopped', replacing: false }),
+    ];
     expect(views.filter(isTowardsReveal)).toHaveLength(3);
-    expect(awaitingReveal(views)).toEqual([views[1]]);
+    expect(awaitingReveal(views, NOW)).toEqual([views[1]]);
     expect(views.map((view) => isPlaying(view.creation))).toEqual([false, false, true, false]);
     expect(lateForReveal(views, new Date('2026-11-21T08:59:00.000Z'))).toEqual([]);
     expect(lateForReveal(views, new Date('2026-11-21T09:00:00.000Z'))).toEqual([views[1]]);
@@ -111,6 +142,8 @@ describe('« Vers Reveal », where a script stands (ADR 0161 § 13)', () => {
     const now = new Date(2026, 11, 24, 18, 0);
     expect(whenLine(new Date(2026, 11, 24, 14, 5).toISOString(), now)).toBe('aujourd’hui à 14 h 05');
     expect(whenLine(new Date(2026, 11, 23, 9, 30).toISOString(), now)).toBe('hier à 9 h 30');
+    expect(aroundLine(new Date(2026, 11, 24, 14, 5).toISOString(), now)).toBe('aujourd’hui vers 14 h 05');
+    expect(sinceDayLine(new Date(2026, 11, 23, 9, 30).toISOString(), now)).toBe('depuis hier');
     expect(whenLine(new Date(2026, 11, 1, 9, 30).toISOString(), now)).toBe('le 1er décembre à 9 h 30');
   });
 });

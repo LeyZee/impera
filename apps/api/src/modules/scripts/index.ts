@@ -236,6 +236,8 @@ export interface ScriptsDeps {
   };
   /** The platform's scripts; absent, the import reads nothing (see `NO_PLATFORM_SCRIPTS`). */
   readonly platformScripts?: PlatformScriptPorts;
+  /** `REVEAL_SCRIPT_CREATION`: whether scripts may be created and taken away at the platform; absent, never. */
+  readonly creationOpen?: boolean;
   /** Tests only: another clock than the server's, for the creations at the platform. */
   readonly now?: () => Date;
 }
@@ -262,6 +264,7 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
     tries: createDrizzleCreationTries(deps.adminDb),
     platform: platform.creation,
     runGoingOn: platform.runGoingOn,
+    open: deps.creationOpen ?? false,
     now: deps.now ?? (() => new Date()),
   };
   const platformImports = createDrizzlePlatformScriptImportStore(deps.adminDb);

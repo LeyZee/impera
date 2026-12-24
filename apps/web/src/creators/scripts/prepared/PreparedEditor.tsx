@@ -32,6 +32,7 @@ import {
 import { MomentChoice } from './parts';
 import { freshFields, textsOf, withTexts, type BranchTextsControl, type WrittenTexts } from './texts';
 
+import { useNow } from '@/scheduling/useNow';
 import { Icon } from '@/shell/Icon';
 
 /** How long the editor waits after the last keystroke before it saves. */
@@ -215,6 +216,7 @@ export function PreparedEditor({
   const picked = picking === null ? null : branchAt(content, picking);
   const conditioned = conditioning === null ? null : branchAt(content, conditioning);
   const paths = scriptPaths(content);
+  const now = useNow();
   const saveLine =
     save.kind === 'saving'
       ? 'Enregistrement…'
@@ -238,7 +240,7 @@ export function PreparedEditor({
             {view.state === 'matched'
               ? 'Reconnu dans Reveal'
               : view.state === 'ready_to_copy'
-                ? (revealState(view)?.text ?? 'Prêt à partir')
+                ? (revealState(view, now)?.text ?? 'Prêt à partir')
                 : 'Brouillon'}
           </span>
           {creatorName}

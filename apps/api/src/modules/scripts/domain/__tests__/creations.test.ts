@@ -5,6 +5,7 @@ import {
   changedSteps,
   creationViewOf,
   mayAskCreation,
+  nextRemovalMs,
   platformScriptOf,
   type StoredCreation,
 } from '../creations';
@@ -46,6 +47,7 @@ const creation = (over: Partial<StoredCreation>): StoredCreation => ({
   refusedStep: null,
   refusalCode: null,
   askedAt: AT,
+  sentAt: null,
   createdOnPlatformAt: AT,
   activatedAt: null,
   retiredAt: null,
@@ -69,9 +71,19 @@ describe('where a script stands at the platform (ADR 0161 § 13)', () => {
       state: 'checking',
       problem: 'unconfirmed',
       since: AT.toISOString(),
+      sentAt: null,
+      replacing: true,
     });
     const refused = creation({ status: 'refused', refusedStep: 1, refusalCode: 'non' });
-    expect(view([refused, inPlace])).toEqual({ state: 'refused', step: 1, code: 'non' });
+    expect(view([refused, inPlace])).toEqual({
+      state: 'refused',
+      step: 1,
+      code: 'non',
+      replacing: true,
+    });
+    expect(view([refused])).toMatchObject({ replacing: false });
+    // Gone from the platform, the version before is not there to go back to.
+    expect(view([refused, creation({ present: false })])).toMatchObject({ replacing: false });
     // A refusal says nothing of the script corrected since.
     expect(view([refused, inPlace], SENT, 3)).toMatchObject({ state: 'created', changed: false });
     expect(view([refused], SENT, 3)).toBeNull();
@@ -87,6 +99,19 @@ describe('where a script stands at the platform (ADR 0161 § 13)', () => {
     expect(mayAskCreation(view([creation({})], contentOf('un')))).toBe(true);
     expect(mayAskCreation(view([creation({ present: false })]))).toBe(true);
     expect(mayAskCreation(view([creation({ status: 'stopped' })]))).toBe(true);
+  });
+
+  it('tries less often what the platform has not taken away for an hour, and says since when', () => {
+    const now = new Date('2026-12-24T15:00:00.000Z');
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    expect(nextRemovalMs('unreachable', null, now)).toBe(5 * 60_000);
+    expect(nextRemovalMs('unreachable', minutesAgo(59), now)).toBe(5 * 60_000);
+    expect(nextRemovalMs('unreachable', minutesAgo(60), now)).toBe(60 * 60_000);
+    const retiring = creation({ status: 'retiring', retiredAt: AT });
+    expect(view([retiring])).toMatchObject({ held: null });
+    expect(view([{ ...retiring, problem: 'unreachable', problemAt: now }])).toMatchObject({
+      held: { problem: 'unreachable', since: now.toISOString() },
+    });
   });
 
   it('is written as the import will read it, a media of no known kind left out', () => {

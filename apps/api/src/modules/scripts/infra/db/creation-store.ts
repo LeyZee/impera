@@ -76,6 +76,7 @@ export async function creationsOf(tx: Transaction, preparedScriptId: string): Pr
     refusedStep: creation.refusedStep,
     refusalCode: creation.refusalCode,
     askedAt: creation.askedAt,
+    sentAt: creation.sentAt,
     createdOnPlatformAt: creation.createdOnPlatformAt,
     activatedAt: creation.activatedAt,
     retiredAt: creation.retiredAt,
@@ -236,6 +237,7 @@ export function createDrizzleCreationTries(adminDb: Database): CreationTries {
           sentAt: row.sentAt,
           refs: row.refs === null ? [] : Object.values(RefsSchema.parse(row.refs)),
           retiredAt: row.retiredAt,
+          problemAt: row.problemAt,
         };
       }),
 

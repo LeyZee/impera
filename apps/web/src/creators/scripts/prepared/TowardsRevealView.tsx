@@ -1,10 +1,10 @@
-import type { CreatorId, PreparedScriptView } from '@impera/contracts';
+import type { CreatorId, PreparedScriptCreation, PreparedScriptView } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 
 import { RevealCard } from './RevealCard';
 import { preparedKey, usePreparedScripts } from './api';
-import { isPlaying, isTowardsReveal, revealState } from './creation';
+import { isPlaying, isTowardsReveal, revealState, sinceDayLine } from './creation';
 import { copyVerdict, RECOGNISED_SHOWN_DAYS, RECOGNISED_SHOWN_MS } from './model';
 import { useEditorMedia } from './useEditorMedia';
 import './prepared.css';
@@ -13,6 +13,11 @@ import { useNow } from '@/scheduling/useNow';
 import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
+
+const activatedLine = (creation: PreparedScriptCreation | null, now: Date): string | null =>
+  creation?.state === 'created' && creation.activatedAt !== null
+    ? sinceDayLine(creation.activatedAt, now)
+    : null;
 
 /**
  * « Vers Reveal » (ADR 0161 § 13, « ok maquette » 24/12): her scripts ready to leave Impera, each created at Reveal by
@@ -48,7 +53,7 @@ export function TowardsRevealView({
       view.matchedAt !== null &&
       now.getTime() - Date.parse(view.matchedAt) < RECOGNISED_SHOWN_MS,
   );
-  const leading = waiting.find((view) => revealState(view)?.todo === true)?.id;
+  const leading = waiting.find((view) => revealState(view, now)?.todo === true)?.id;
 
   const card = (view: PreparedScriptView, folded = false): JSX.Element => (
     <RevealCard
@@ -97,7 +102,7 @@ export function TowardsRevealView({
               </h2>
               <div>
                 {playing.map((view) => (
-                  <Fold key={view.id} title={view.content.name} sum={revealState(view)?.text}>
+                  <Fold key={view.id} title={view.content.name} sum={activatedLine(view.creation, now)}>
                     {card(view, true)}
                   </Fold>
                 ))}
