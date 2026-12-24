@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type JSX } from 'react';
 
+import { Fold, openFoldOf } from '../shell/Fold';
 import { OffRailBack } from '../shell/OffRailBack';
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 import type { securityPathOf } from '../shell/nav';
@@ -146,7 +147,39 @@ function useZipServed(): 'checking' | 'served' | 'missing' {
   return state;
 }
 
-/** /aide/extension (ADR 0067): what the extension offers, then the steps for Chrome and Edge, this browser's first. */
+/** A link to a folded part of the page (the popup's « Nouvelle version », the copilot) opens it, then shows it. */
+function useHashedFold(): void {
+  useEffect(() => {
+    const show = (): void => {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!target?.closest('details')) return;
+      openFoldOf(target);
+      target.scrollIntoView({ block: 'center' });
+    };
+    show();
+    window.addEventListener('hashchange', show);
+    return () => {
+      window.removeEventListener('hashchange', show);
+    };
+  }, []);
+}
+
+function BrowserSteps({ of, linked }: { of: Exclude<Browser, 'other'>; linked: boolean }): JSX.Element {
+  return (
+    <ol className="nv-help-install__steps">
+      {STEPS[of].steps.map((step) => (
+        <li key={step}>{step}</li>
+      ))}
+      {/* Built for this CRM, it is already connected; otherwise « Relier l’extension » comes first. */}
+      {linked ? <li>Clique sur l’icône Impera : elle affiche ton nom.</li> : null}
+    </ol>
+  );
+}
+
+/**
+ * /aide/extension (ADR 0067): what to do, in order (the file, this browser's steps, the link), beside what the
+ * extension is for; the other browser and what comes after the install wait folded (« ok maquette » du 23/12).
+ */
 export function ExtensionPage({
   watches,
   security,
@@ -159,119 +192,119 @@ export function ExtensionPage({
   const zip = useZipServed();
   const offers = watches ? [...OFFERS, WATCH] : OFFERS;
   const linked = extensionKnowsThisCrm();
-  const order: readonly Exclude<Browser, 'other'>[] =
-    browser === 'edge' ? ['edge', 'chrome'] : ['chrome', 'edge'];
+  const mine = browser === 'edge' ? 'edge' : 'chrome';
+  const other = mine === 'edge' ? 'chrome' : 'edge';
+  useHashedFold();
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         eyebrow={<OffRailBack />}
         title="Installer l’extension"
         lead="Deux minutes, une seule fois : Impera s’ouvre ensuite d’un clic dans la barre de ton navigateur, déjà connectée."
       />
-      <div className="nv-help-install nv-help-ext">
-        {browser === 'other' ? (
-          <Panel>
-            <PanelSection className="nv-help-install__done">
-              <p>L’extension marche sur ordinateur, dans Chrome ou Edge. Ouvre cette page depuis ton PC.</p>
-            </PanelSection>
-          </Panel>
-        ) : null}
-        <Panel title="À quoi elle sert">
-          <PanelSection className="nv-help-ext__intro">
-            <figure className="nv-help-ext__shot">
-              <img
-                className="nv-help-ext__shot--night"
-                src="/help/extension-popup-nuit.webp"
-                width={348}
-                height={419}
-                alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
-              />
-              <img
-                className="nv-help-ext__shot--day"
-                src="/help/extension-popup-jour.webp"
-                width={348}
-                height={419}
-                alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
-              />
-            </figure>
-            <ul className="nv-help-ext__offers">
-              {offers.map((offer) => (
-                <li key={offer.title} className="nv-help-ext__offer">
-                  <strong>{offer.title}</strong>
-                  <span>{offer.text}</span>
-                </li>
-              ))}
-            </ul>
-          </PanelSection>
-        </Panel>
-        <Panel id="telecharger-extension">
-          <PanelSection className="nv-help-install__now">
-            <p>
-              {zip === 'served'
-                ? 'La dernière version, la même pour toute l’équipe.'
-                : zip === 'checking'
-                  ? 'Un instant…'
-                  : import.meta.env.DEV
-                    ? 'Sur ce PC de développement, le fichier n’est pas servi : charge directement le dossier apps/extension/.output/chrome-mv3.'
-                    : 'Le fichier n’est pas encore en ligne sur ce CRM : demande-le à ton responsable.'}
-            </p>
-            {zip === 'served' ? (
-              <a className="nv-btn nv-btn--neon" href={EXTENSION_ZIP} download="impera-extension.zip">
-                Télécharger l’extension
-              </a>
-            ) : null}
-          </PanelSection>
-        </Panel>
-        <div className="nv-help-install__cards">
-          {order.map((key) => (
-            <Panel key={key} title={STEPS[key].title}>
-              <PanelSection>
-                <ol className="nv-help-install__steps">
-                  {STEPS[key].steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                  {/* Built for this CRM, it is already connected; otherwise « Relier l’extension » comes first. */}
-                  {linked ? <li>Clique sur l’icône Impera : elle affiche ton nom.</li> : null}
-                </ol>
+      <div className="nv-help-split">
+        <div className="nv-help-install nv-help-ext">
+          {browser === 'other' ? (
+            <Panel>
+              <PanelSection className="nv-help-install__done">
+                <p>L’extension marche sur ordinateur, dans Chrome ou Edge. Ouvre cette page depuis ton PC.</p>
               </PanelSection>
             </Panel>
-          ))}
+          ) : null}
+          <Panel id="telecharger-extension" title="Installer">
+            <PanelSection className="nv-help-ext__install">
+              <div className="nv-help-install__now">
+                <p>
+                  {zip === 'served'
+                    ? 'La dernière version, la même pour toute l’équipe.'
+                    : zip === 'checking'
+                      ? 'Un instant…'
+                      : import.meta.env.DEV
+                        ? 'Sur ce PC de développement, le fichier n’est pas servi : charge directement le dossier apps/extension/.output/chrome-mv3.'
+                        : 'Le fichier n’est pas encore en ligne sur ce CRM : demande-le à ton responsable.'}
+                </p>
+                {zip === 'served' ? (
+                  <a className="nv-btn nv-btn--neon" href={EXTENSION_ZIP} download="impera-extension.zip">
+                    Télécharger l’extension
+                  </a>
+                ) : null}
+              </div>
+              <h3 className="nv-eyebrow">{STEPS[mine].title}</h3>
+              <BrowserSteps of={mine} linked={linked} />
+              <Fold title={STEPS[other].title}>
+                <BrowserSteps of={other} linked={linked} />
+              </Fold>
+            </PanelSection>
+          </Panel>
+          {/* A hosted build knows this CRM from the install: no step that would lead nowhere (ADR 0067). */}
+          <LinkSteps knowsCrm={linked} security={security} />
         </div>
-        {/* A hosted build knows this CRM from the install: no step that would lead nowhere (ADR 0067). */}
-        <LinkSteps knowsCrm={linked} security={security} />
-        {/* The extension still reads an old address of the CRM: this one, to copy into its « Changer l’adresse ». */}
-        <Panel title="Si l’extension dit «&nbsp;Le CRM ne répond pas&nbsp;»">
-          <PanelSection>
-            <ExtensionAddressRecovery />
-          </PanelSection>
-        </Panel>
-        <Panel id="activer-copilote" title="Le copilote sur Reveal">
-          <PanelSection>
-            <ol className="nv-help-install__steps">
-              {COPILOT_STEPS.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </PanelSection>
-        </Panel>
-        {/* The popup's « Nouvelle version » leads here (recette du 04/12, L11-02). */}
-        <Panel id="nouvelle-version" title="Quand une nouvelle version sort">
-          <PanelSection>
-            <ol className="nv-help-install__steps">
-              <li>
-                Télécharge de nouveau le fichier et décompresse-le dans le même dossier, en remplaçant
-                l’ancien.
-              </li>
-              <li>Dans la page des extensions, clique la flèche ↻ de la carte Impera.</li>
-            </ol>
-          </PanelSection>
-        </Panel>
-        <p className="nv-help-install__note">
-          Au démarrage, le navigateur peut rappeler qu’une extension en mode développeur est active : c’est
-          normal, garde-la. Elle n’a accès qu’à Reveal et au CRM (et à Instagram pour la veille du
-          propriétaire) ; à l’ouverture, elle regarde l’adresse de l’onglet, et ne lit la session Reveal que
-          pour la synchro du propriétaire.
-        </p>
+        <div className="nv-help-install">
+          <Panel title="À quoi elle sert">
+            <PanelSection className="nv-help-ext__intro">
+              <figure className="nv-help-ext__shot">
+                <img
+                  className="nv-help-ext__shot--night"
+                  src="/help/extension-popup-nuit.webp"
+                  width={348}
+                  height={419}
+                  alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
+                />
+                <img
+                  className="nv-help-ext__shot--day"
+                  src="/help/extension-popup-jour.webp"
+                  width={348}
+                  height={419}
+                  alt="L’extension ouverte : le bonjour, le compte connecté, quatre raccourcis et « Ouvrir le CRM »."
+                />
+              </figure>
+              <ul className="nv-help-ext__offers">
+                {offers.map((offer) => (
+                  <li key={offer.title} className="nv-help-ext__offer">
+                    <strong>{offer.title}</strong>
+                    <span>{offer.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </PanelSection>
+          </Panel>
+          <Panel title="Une fois installée">
+            <PanelSection className="nv-help-folds">
+              <Fold title="Ouvrir le copilote sur Reveal" id="activer-copilote">
+                <ol className="nv-help-install__steps">
+                  {COPILOT_STEPS.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </Fold>
+              {/* The popup's « Nouvelle version » leads here (recette du 04/12, L11-02). */}
+              <Fold title="Une nouvelle version sort" id="nouvelle-version">
+                <ol className="nv-help-install__steps">
+                  <li>
+                    Télécharge de nouveau le fichier et décompresse-le dans le même dossier, en remplaçant
+                    l’ancien.
+                  </li>
+                  <li>Dans la page des extensions, clique la flèche ↻ de la carte Impera.</li>
+                </ol>
+              </Fold>
+              {/* The extension still reads an old address of the CRM: this one, to copy into « Changer l’adresse ». */}
+              <Fold title={'Elle dit «\u00a0Le CRM ne répond pas\u00a0»'}>
+                <ExtensionAddressRecovery />
+              </Fold>
+              <Fold title="Ce qu’elle peut lire">
+                <p>
+                  Elle n’a accès qu’à Reveal et au CRM (et à Instagram pour la veille du propriétaire). À
+                  l’ouverture, elle regarde l’adresse de l’onglet, et ne lit la session Reveal que pour la
+                  synchro du propriétaire.
+                </p>
+                <p>
+                  Au démarrage, le navigateur peut rappeler qu’une extension en mode développeur est active :
+                  c’est normal, garde-la.
+                </p>
+              </Fold>
+            </PanelSection>
+          </Panel>
+        </div>
       </div>
     </Page>
   );

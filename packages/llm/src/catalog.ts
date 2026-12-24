@@ -1,4 +1,5 @@
 import type { LanguageModelUsage } from 'ai';
+import { z } from 'zod';
 
 import { MISTRAL_FALLBACK_MODEL, type ModelRef, type ProviderId } from './config';
 
@@ -10,6 +11,8 @@ export interface ModelInfo extends ModelRef {
   /** Announced by third parties but not yet checked against the provider with a real call. */
   readonly unconfirmedInputs: readonly InputKind[];
   readonly contextTokens: number;
+  /** The model sets its own temperature from its reasoning and refuses a request that carries another one. */
+  readonly ownTemperature?: true;
   /** USD per million tokens. */
   readonly pricing?: {
     readonly input: number;
@@ -18,6 +21,13 @@ export interface ModelInfo extends ModelRef {
     /** Rates for the whole request once its prompt holds this many tokens, when the provider has such a tier. */
     readonly longContext?: {
       readonly fromInputTokens: number;
+      readonly input: number;
+      readonly cachedInput: number;
+      readonly output: number;
+    };
+    /** Rates the provider has announced for a later date: they replace these from that instant on. */
+    readonly next?: {
+      readonly from: string;
       readonly input: number;
       readonly cachedInput: number;
       readonly output: number;
@@ -85,12 +95,12 @@ export const MODELS: readonly ModelInfo[] = [
     contextTokens: 1_000_000,
     pricing: {
       input: 0.75,
-      cachedInput: 0.75,
+      cachedInput: 0.075,
       output: 3.75,
-      checkedOn: '2026-10-17',
-      // Not on ai.google.dev's pricing page on 2026-11-11 (it stops at 3.5 Flash): still the 17/10 reading. Third-party
-      // listings read on 2026-12-10 (see Hydrogen's source) say this price doubles on 2027-01-01: to update then.
-      source: 'ai.google.dev pricing, via /mnt/project-files/modeles-ia/comparatif-modeles.md',
+      // Google's page dates the change in its own time zone without saying which: taken at midnight UTC, the earliest.
+      next: { from: '2027-01-01T00:00:00Z', input: 1.5, cachedInput: 0.15, output: 7.5 },
+      checkedOn: '2026-12-24',
+      source: 'ai.google.dev/gemini-api/docs/pricing (standard paid tier)',
     },
   },
   {
@@ -146,6 +156,39 @@ export const MODELS: readonly ModelInfo[] = [
       source: 'docs.mistral.ai/models/mistral-large-4-0',
     },
   },
+  // Mistral 5 (17/12/2026, preview): in no role, called by the blind comparison alone (`pnpm blind-pairs`).
+  {
+    provider: 'mistral',
+    model: 'mistral-5-flash',
+    label: 'Mistral 5 Flash',
+    inputs: ['text', 'image'],
+    unconfirmedInputs: [],
+    contextTokens: 1_000_000,
+    ownTemperature: true,
+    pricing: {
+      input: 0.21,
+      cachedInput: 0.025,
+      output: 0.6,
+      checkedOn: '2026-12-24',
+      source: 'mistral.ai/fr/news/mistral-5',
+    },
+  },
+  {
+    provider: 'mistral',
+    model: 'mistral-5-nano',
+    label: 'Mistral 5 Nano',
+    inputs: ['text', 'image'],
+    unconfirmedInputs: [],
+    contextTokens: 1_000_000,
+    ownTemperature: true,
+    pricing: {
+      input: 0.105,
+      cachedInput: 0.0125,
+      output: 0.3,
+      checkedOn: '2026-12-24',
+      source: 'mistral.ai/fr/news/mistral-5',
+    },
+  },
 ];
 
 export function findModel(ref: ModelRef): ModelInfo | undefined {
@@ -165,17 +208,42 @@ export const TRANSCRIPTION_MODEL = {
   source: 'docs.x.ai/developers/models/speech-to-text (REST)',
 } as const satisfies ModelRef & Record<string, unknown>;
 
+/** xAI counts the money of a request in ticks of a ten-billionth of a dollar. */
+const XAI_TICKS_PER_USD = 10_000_000_000;
+/** Under this share of the catalog's price, what xAI declares is not believed. */
+const MIN_BELIEVED_SHARE = 0.5;
+
+/** What xAI says it billed for this request, discounts and server tools included, or undefined when it said nothing. */
+const XaiBilledSchema = z.object({ xai: z.object({ costInUsdTicks: z.number().positive() }) });
+
 /**
- * Cost of one call in USD, or undefined when the model has no known price or the provider said no usage at all: the
- * gateway then counts its prudent estimate (`UNKNOWN_CALL_COST_USD`), never a free call (grande recette 04/12).
+ * Cost of one call in USD: what xAI says it billed, else the catalog's price of its tokens. Undefined when neither is
+ * known (no price for the model, or the provider said no usage at all): the gateway then counts its prudent estimate
+ * (`UNKNOWN_CALL_COST_USD`), never a free call (grande recette 04/12).
  */
-export function costUsd(ref: ModelRef, usage: LanguageModelUsage): number | undefined {
+export function costUsd(
+  ref: ModelRef,
+  usage: LanguageModelUsage,
+  billing: { readonly at: Date; readonly providerMetadata?: unknown },
+): number | undefined {
+  const estimate = tokenPriceUsd(ref, usage, billing.at);
+  if (ref.provider !== 'xai') return estimate;
+  const billed = XaiBilledSchema.safeParse(billing.providerMetadata);
+  if (!billed.success) return estimate;
+  const declared = billed.data.xai.costInUsdTicks / XAI_TICKS_PER_USD;
+  // The daily cap relies on this amount: one far under the price of the tokens is taken for a mistake, never believed.
+  return estimate !== undefined && declared < estimate * MIN_BELIEVED_SHARE ? estimate : declared;
+}
+
+function tokenPriceUsd(ref: ModelRef, usage: LanguageModelUsage, at: Date): number | undefined {
   const pricing = findModel(ref)?.pricing;
   if (pricing === undefined) return undefined;
   if (usage.inputTokens === undefined && usage.outputTokens === undefined) return undefined;
   const input = usage.inputTokens ?? 0;
+  const current =
+    pricing.next !== undefined && at.getTime() >= Date.parse(pricing.next.from) ? pricing.next : pricing;
   const long = pricing.longContext;
-  const rates = long !== undefined && input >= long.fromInputTokens ? long : pricing;
+  const rates = long !== undefined && input >= long.fromInputTokens ? long : current;
   const cached = usage.inputTokenDetails.cacheReadTokens ?? 0;
   const uncached = Math.max(0, input - cached);
   const output = usage.outputTokens ?? 0;

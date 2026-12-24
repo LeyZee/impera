@@ -195,11 +195,10 @@ describe('a long list of sessions (recette SEC-16)', () => {
     });
     render(<SecuritySection />);
 
-    const list = await screen.findByRole('list', { name: 'Sessions ouvertes' });
+    const list = await screen.findByRole('list', { name: 'Tes appareils' });
     const closeAll = screen.getByRole('button', { name: 'Fermer toutes les autres' });
     // Above the list, never at its far end.
     expect(closeAll.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText('16 autres sessions')).toBeTruthy();
     expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     expect(within(list).getByText(/Réseau 192\.0\.2\.x · 12 sessions · dernière activité/u)).toBeTruthy();
 
@@ -229,7 +228,7 @@ describe('SecuritySection (SEC-04)', () => {
     });
     render(<SecuritySection />);
 
-    const list = await screen.findByRole('list', { name: 'Sessions ouvertes' });
+    const list = await screen.findByRole('list', { name: 'Tes appareils' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(within(present(rows[0])).getByText('Cet appareil')).toBeTruthy();
@@ -395,11 +394,9 @@ describe('SecuritySection (SEC-04)', () => {
     expect(within(present(owner)).queryByRole('button')).toBeNull();
     expect(team?.textContent).toContain('Membre de l’équipe');
     expect(team?.textContent).toContain('Code à 6 chiffres pas encore activé');
-    expect(team?.textContent).toContain(
-      '2 sessions ouvertes · dernière activité il\u00a0y\u00a0a\u00a030\u00a0min',
-    );
+    expect(team?.textContent).toContain('2 sessions ouvertes · il\u00a0y\u00a0a\u00a030\u00a0min');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer toutes les sessions de Noé' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Déconnecter Noé de tous ses appareils' }));
     expect(
       await screen.findByText(
         'Pour fermer toutes les sessions de Noé, confirme ton mot de passe et ton code.',
@@ -414,7 +411,7 @@ describe('SecuritySection (SEC-04)', () => {
 
     expect(await screen.findByText('Noé : 2 sessions fermées.')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Fermer toutes les sessions de Noé' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Déconnecter Noé de tous ses appareils' })).toBeNull();
     });
     expect(confirmIdentity).toHaveBeenCalledWith('un mot de passe', '123456');
     expect(

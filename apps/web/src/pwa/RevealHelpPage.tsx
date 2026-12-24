@@ -33,13 +33,13 @@ const TROUBLES: readonly { readonly title: string; readonly text: string }[] = [
  */
 export function RevealHelpPage(): JSX.Element {
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         eyebrow={<OffRailBack />}
         title="Reconnecter Reveal"
         lead="Quand la session Reveal expire, Lyah s’arrête. Une minute depuis ton PC suffit à la relancer."
       />
-      <div className="nv-help-install">
+      <div className="nv-help-split">
         <Panel title="Synchroniser la session">
           <PanelSection>
             <ol className="nv-help-install__steps">
@@ -49,7 +49,7 @@ export function RevealHelpPage(): JSX.Element {
             </ol>
           </PanelSection>
         </Panel>
-        <Panel title="Si ça ne marche pas">
+        <Panel title="Si ça coince">
           <PanelSection>
             <ul className="nv-help-ext__offers">
               {TROUBLES.map((trouble) => (
@@ -60,11 +60,13 @@ export function RevealHelpPage(): JSX.Element {
               ))}
             </ul>
           </PanelSection>
+          <PanelSection>
+            <p className="nv-help-install__note">
+              L’extension lit la session dans l’onglet Reveal, l’envoie chiffrée au CRM, puis l’oublie : rien
+              ne reste dans le navigateur, et elle n’est jamais affichée.
+            </p>
+          </PanelSection>
         </Panel>
-        <p className="nv-help-install__note">
-          L’extension lit la session dans l’onglet Reveal, l’envoie chiffrée au CRM, puis l’oublie : rien ne
-          reste dans le navigateur, et elle n’est jamais affichée.
-        </p>
       </div>
     </Page>
   );
