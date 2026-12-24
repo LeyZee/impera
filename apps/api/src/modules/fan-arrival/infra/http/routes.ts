@@ -2,18 +2,22 @@ import {
   CreatorIdSchema,
   DomainError,
   FanArrivalSchema,
+  HerArrivalSchema,
   NewArrivalTextBodySchema,
+  ReadArrivalBodySchema,
   type CreatorId,
   type CurrentUser,
   type FanArrival,
   type UserRole,
 } from '@impera/contracts';
+import { NotACreatorAccount } from '@impera/db';
 import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { herView } from '../../application/her-view';
 import { arrivalView, LOOK_BACK_DAYS } from '../../application/view';
-import { ArrivalForbidden } from '../../domain/errors';
+import { ArrivalForbidden, CreatorAccountForbidden } from '../../domain/errors';
 import type { ArrivalStore } from '../../domain/ports';
 import { readsArrival } from '../../domain/reader';
 
@@ -22,16 +26,33 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 
 const CreatorParamsSchema = z.strictObject({ creatorId: CreatorIdSchema });
 
-/** `/v1/creators/:creatorId/arrival`: the owner and an active manager of hers, never a chatter nor herself. */
+function signedIn(user: CurrentUser | null): string {
+  if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+  return user.id;
+}
+
+async function asCreator<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof NotACreatorAccount) throw new CreatorAccountForbidden();
+    throw error;
+  }
+}
+
+/**
+ * `/v1/creators/:creatorId/arrival`: the owner and an active manager of hers, never a chatter nor herself. Hers under
+ * `/v1/creator-space/arrival`: the messages alone, and saying she reread them.
+ */
 export function createArrivalRoutes(
   store: ArrivalStore,
   requireRole: RequireRole,
   clock: () => Date = () => new Date(),
 ): FastifyPluginAsyncZod {
   const allowed = (user: CurrentUser | null, creatorId: CreatorId): string => {
-    if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
-    if (!readsArrival(user, creatorId)) throw new ArrivalForbidden();
-    return user.id;
+    const userId = signedIn(user);
+    if (user === null || !readsArrival(user, creatorId)) throw new ArrivalForbidden();
+    return userId;
   };
   const view = async (creatorId: CreatorId, userId: string): Promise<FanArrival> => {
     const now = clock();
@@ -67,6 +88,25 @@ export function createArrivalRoutes(
         if (!(await store.add(creatorId, userId, request.body))) throw new ArrivalForbidden();
         return reply.code(201).send(await view(creatorId, userId));
       },
+    );
+
+    const hers = { preValidation: requireRole('creator') };
+
+    app.get(
+      '/creator-space/arrival',
+      { ...hers, schema: { response: { 200: HerArrivalSchema } } },
+      (request) => asCreator(async () => herView(await store.hers(signedIn(request.user)))),
+    );
+
+    app.post(
+      '/creator-space/arrival/read',
+      { ...hers, schema: { body: ReadArrivalBodySchema, response: { 200: HerArrivalSchema } } },
+      (request) =>
+        asCreator(async () => {
+          const userId = signedIn(request.user);
+          await store.reread(userId, request.body.ids);
+          return herView(await store.hers(userId));
+        }),
     );
 
     return Promise.resolve();
