@@ -1923,7 +1923,14 @@
     {
       "idx": 274,
       "version": "7",
-      "when": 1798124148605,
+      "when": 1798128777331,
+      "tag": "0352_arrival_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 275,
+      "version": "7",
+      "when": 1798132375734,
       "tag": "0355_round_and_nudges",
       "breakpoints": true
     }
