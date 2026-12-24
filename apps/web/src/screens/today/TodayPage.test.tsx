@@ -210,6 +210,8 @@ describe('Aujourd’hui', () => {
     expect(line.getAttribute('href')).toBe('/planning');
     expect(lead(await cardOf('À toi'))).toBe('Réponds à l’échange de Lou');
     expect(screen.getAllByText(/échange/u)).toHaveLength(1);
+    // It lapses when the shift starts: its hour is said.
+    expect(screen.getByText(/À répondre avant .+ 23 h/u)).toBeDefined();
   });
 
   it('says a shift just over', async () => {

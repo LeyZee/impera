@@ -16,7 +16,7 @@ import { useSchedulingSettings } from '@/reports/api';
 import { amountText, signedAmountText } from '@/reports/model';
 import { checkIn, useRefreshPlanning, useSwaps } from '@/scheduling/api';
 import { ERROR_MESSAGES, platformName, swapShiftLine } from '@/scheduling/model';
-import { clockAt, rangeAt, untilOf } from '@/scheduling/time';
+import { clockAt, dayWordOf, rangeAt, untilOf } from '@/scheduling/time';
 import { useAnnouncements } from '@/screens/team/announcements-api';
 import { useMembers } from '@/screens/team/api';
 import { fetchExtensionLinks } from '@/security/extension-links';
@@ -188,8 +188,9 @@ export function MyThings({
     things.push({
       key: `swap-${swap.id}`,
       title: from === undefined ? 'Réponds à un échange de shift' : `Réponds à l’échange de ${from}`,
-      detail: swapShiftLine(swap.shiftStartsAt, swap.shiftEndsAt, undefined, zone),
+      detail: `${swapShiftLine(swap.shiftStartsAt, swap.shiftEndsAt, undefined, zone)}. À répondre avant ${dayWordOf(swap.shiftStartsAt, zone, today).toLocaleLowerCase('fr')} ${clockAt(swap.shiftStartsAt, zone)}`,
       urgent: false,
+      due: true,
       gesture: 'Répondre',
       wrap: lead('/planning'),
     });
