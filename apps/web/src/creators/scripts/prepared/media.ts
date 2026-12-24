@@ -91,7 +91,7 @@ export function vaultAccounts(vault: VaultView | undefined): readonly VaultFolde
 }
 
 /**
- * Where to find a media in her Reveal vault, under « À copier dans Reveal » (REV-09): « Matin ☀️, 3e média »,
+ * Where to find a media in her Reveal vault, under « Le recopier à la main » (REV-09): « Matin ☀️, 3e média »,
  * « Hors dossier, 1er média ». `null` for a media her vault does not list.
  */
 export function placeLine(item: EditorMedia | null | undefined): string | null {

@@ -6,7 +6,7 @@ import {
   type TeamMemberId,
   type TeamRole,
 } from '@impera/contracts';
-import { sql, withAdmin, type Database } from '@impera/db';
+import { schema, sql, withAdmin, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { modeOf } from '../../domain/dashboard';
@@ -163,9 +163,7 @@ export function createSetupReader(
                 count(*) filter (where ps.content ->> 'moment' in ('day', 'both')) as day,
                 count(*) filter (where ps.content ->> 'moment' in ('night', 'both')) as night,
                 count(*) as total
-              from prepared_scripts ps
-              join platform_scripts p on p.id = ps.matched_platform_script_id and p.creator_id = ps.creator_id
-              where ps.state = 'matched' and p.active
+              from ${schema.scriptsInPlay} ps
               group by ps.creator_id`,
         );
         const grids = await read(IdRow, sql`select distinct creator_id from custom_price_grids`);

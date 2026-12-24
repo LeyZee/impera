@@ -620,7 +620,7 @@ describe('« Son coffre » (ADR 0099, ADR 0145 § 5 and its avenant du 20/11)', 
     fireEvent.click(await screen.findByRole('button', { name: '1. Photo, décrit' }));
     const sheet = screen.getByRole('dialog', { name: 'Photo' });
     expect(
-      within(sheet).getByText(/un script ne peut pas passer « Prêt à copier » sans elle/u),
+      within(sheet).getByText(/un script ne peut pas passer « Prêt pour Reveal » sans elle/u),
     ).toBeDefined();
     const validate = within(sheet).getByRole('button', { name: 'Valider la description' });
     fireEvent.click(validate);

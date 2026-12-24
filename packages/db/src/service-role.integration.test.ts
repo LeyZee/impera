@@ -75,6 +75,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   // The recognition passes the agency's order and conditions to the native script a copy became (ADR 0112 § 23).
   platform_script_branches: ['insert'],
   platform_scripts: ['insert', 'update'],
+  // What the platform answered to a creation asked by a person (ADR 0161 § 13): never creates nor deletes one.
+  prepared_script_creations: ['update'],
   // The import marks a script in preparation it recognised (ADR 0112 § 23): never creates nor deletes one.
   prepared_scripts: ['update'],
   provider_credentials: ['insert', 'update', 'delete'],
