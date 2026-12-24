@@ -477,7 +477,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
   const creatorLimits = wireCreatorLimits(shared);
-  const inbox = wireInbox(shared);
+  // Read at request time only: `backups` is built further down.
+  const inbox = wireInbox(shared, {
+    backup: () => backups.module.status(),
+    salesFeeds: () => connectors.module.salesFeedStates(),
+    aiSessions: () => connectors.module.aiSessions(),
+  });
   const screenUsage = wireScreenUsage(shared);
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
