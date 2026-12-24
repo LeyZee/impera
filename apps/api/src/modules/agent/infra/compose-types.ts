@@ -10,6 +10,7 @@ import type {
   MeetingTierSettings,
   ObjectionReplies,
   OpenCustomOrder,
+  PaidCamTime,
   VoiceExamplePair,
 } from '@impera/contracts';
 import type {
@@ -224,6 +225,8 @@ export interface ComposeTurnInput {
     readonly order?: OpenCustomOrder | null;
     /** Her grid in force: its supplements for the brain, its price for her card. `null`: never filled in. */
     readonly grid?: CustomPriceGrid | null;
+    /** His cams paid and still to give (Charles 23/12): their hour is told again when he asks. Absent: none read. */
+    readonly paidCams?: readonly PaidCamTime[];
   };
   /** Her everyday subjects (ADR 0203), for the brain to recognise one; absent, it reads none. */
   readonly everydaySubjects?: readonly KnownEverydaySubject[];

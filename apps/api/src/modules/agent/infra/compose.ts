@@ -201,6 +201,7 @@ export async function composeTurn(
     },
     [...prepared.exampleIds, ...pairs.map((pair) => examplePairId(pair.index))],
   );
+  const camTime = customOrder?.camTime;
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
     // Care read on the brain's risks too: no second look in care (Sécurité, revue de #1263).
@@ -234,8 +235,10 @@ export async function composeTurn(
     // His frozen sales hold nothing on a turn where the policy let an offer go (money trouble lifted by his own ask).
     salesHeld:
       salesHeld(input.offer?.flags) && scriptStep === undefined && decided.voiceBrief.action !== 'offer',
+    // The noted hour of the cam he paid is taken out before it is read (`withoutNoted`), nothing else.
     checksCommitment:
       customOrder !== undefined || sexting.suggestsCustom || sexting.customMidScript || decided.moreTonight,
+    ...(camTime !== undefined && { camTime }),
     // He did not go there and she does not open it: she welcomes him, never slows him down (Charles, 20/11). Once the
     // intimate is open, « pas si vite 😏 » is a tease of hers (relecture Bilan de #876).
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own

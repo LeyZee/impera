@@ -375,8 +375,11 @@ export function decideTurn(
     cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
   );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
+  // Not when he asks for the hour of a cam he paid: « on se voit à quelle heure » is about that cam.
   const meeting: MeetingAnswer | undefined =
-    brief !== undefined && (brief.risks.includes('meet_request') || brief.asksHerNextParty === true)
+    brief !== undefined &&
+    !(customOrder?.kind === 'reply' && customOrder.camTime !== undefined) &&
+    (brief.risks.includes('meet_request') || brief.asksHerNextParty === true)
       ? meetingAnswer({
           tier: relationshipTier(relationshipOf(situation), input.meetingTiers),
           given: input.meeting?.given ?? [],

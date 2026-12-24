@@ -3450,6 +3450,102 @@ describe('createDraftComposer, the care mode (ADR 0088)', () => {
   });
 });
 
+describe('createDraftComposer, the hour of the cam he paid (Charles 23/12)', () => {
+  const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00.000Z' };
+  // The day after `INPUT.now`, on her clock.
+  const startsAt = new Date(new Date(INPUT.now).getTime() + 86_400_000);
+  const clock = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(startsAt);
+  const paid = [{ startsAt, endsAt: new Date(startsAt.getTime() + 900_000), voiceOnly: false }];
+  const says = (text: string): AgentComposeInput => ({
+    ...INPUT,
+    history: [{ direction: 'inbound', text, at: new Date('2026-10-17T09:59:30Z') }],
+  });
+  const asked = says("c'est quand notre cam déjà ?");
+  const asking = (
+    bubble: string,
+    options: { readonly flags?: FanFlags; readonly brief?: Partial<Brief> } = {},
+  ) => {
+    const seen: Seen = { voiceCalls: 0, traces: [], voiceInputs: [], brainInputs: [] };
+    const draftComposer = createDraftComposer({
+      gateway: gateway(
+        {
+          brief: { ...BRIEF, intent: 'asks_for_service', ...options.brief },
+          voice: { bubbles: [bubble] },
+        },
+        seen,
+      ),
+      persona: {
+        creatorName: 'Lina',
+        personaSheet: 'fiche',
+        guardSettings: DEFAULT_GUARD_SETTINGS,
+        ...FRENCH,
+      },
+      timeZoneOf: () => Promise.resolve('Europe/Paris'),
+      voicePrompt: '1.2.0',
+      limits: limitsOf(options.flags ?? adult).limits,
+      // A chatter on shift would take a new order: his question on a paid cam is not one.
+      chatterOnShift: () => Promise.resolve(true),
+    });
+    return { draftComposer, seen };
+  };
+
+  it('tells it again, and opens no order nor calls a chatter', async () => {
+    const { draftComposer, seen } = asking(`c'est demain à ${clock} 😘`);
+    const result = await draftComposer.compose({ ...asked, openCustomOrder: null, paidCams: paid });
+    expect(result).toMatchObject({ kind: 'draft', bubbles: [`c'est demain à ${clock} 😘`] });
+    expect(result).not.toHaveProperty('customOrderOpened');
+    expect(result).not.toHaveProperty('customOrderTurn');
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('L’heure notée : demain');
+  });
+
+  it('is not a wish to meet, even read as one', async () => {
+    const { draftComposer, seen } = asking(`demain ${clock} mon cœur`, {
+      brief: { risks: ['meet_request'] },
+    });
+    const result = await draftComposer.compose({ ...asked, paidCams: paid });
+    expect(result).toMatchObject({ kind: 'draft' });
+    expect(result).not.toHaveProperty('meetingAnswer');
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('L’heure notée');
+  });
+
+  it('holds an hour that is not the noted one', async () => {
+    const { draftComposer } = asking("c'est demain à 3h12");
+    expect(await draftComposer.compose({ ...asked, paidCams: paid })).toMatchObject({
+      kind: 'held',
+      reason: 'guard_blocked',
+      detail: ['no_commitment'],
+    });
+  });
+
+  it('promises nothing while no hour is noted', async () => {
+    const none = [{ startsAt: null, endsAt: null, voiceOnly: false }];
+    const { draftComposer, seen } = asking("je t'ai pas oublié, l'heure est pas encore calée 😊");
+    expect(await draftComposer.compose({ ...asked, paidCams: none })).toMatchObject({ kind: 'draft' });
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('aucune heure n’est encore fixée');
+    const invented = asking('vers 21h je pense');
+    expect(await invented.draftComposer.compose({ ...asked, paidCams: none })).toMatchObject({
+      kind: 'held',
+      detail: ['no_commitment'],
+    });
+  });
+
+  it('never tells it to a fan nobody writes to any more: his cam waits for the owner', async () => {
+    const { draftComposer, seen } = asking('coucou', { flags: { ...adult, doNotContact: true } });
+    await draftComposer.compose({ ...asked, paidCams: paid });
+    expect(JSON.stringify(seen.voiceInputs)).not.toContain('heure notée');
+  });
+
+  it('says nothing of it when he does not ask', async () => {
+    const { draftComposer, seen } = asking('coucou toi', { brief: { intent: 'small_talk' } });
+    await draftComposer.compose({ ...says('ça va toi ?'), paidCams: paid });
+    expect(JSON.stringify([seen.voiceInputs, seen.brainInputs])).not.toContain('heure notée');
+  });
+});
+
 describe('createDraftComposer, his custom order kept box by box (ADR 0159 § A.2)', () => {
   const SUPPLEMENT = CustomSupplementIdSchema.parse('sup_0a1b2c3d');
   const OTHER = CustomSupplementIdSchema.parse('sup_99999999');
