@@ -207,12 +207,15 @@ function Earnings({ read, today }: { read: CreatorEarnings; today: string }): JS
 }
 
 /** « 86 € de plus qu'octobre au même jour »: only for the month under way, whose month before is read too. */
-export function useAgainst(read: CreatorEarnings, today: string): string | null {
+export function useAgainst(read: CreatorEarnings, today: string, plain = false): string | null {
   const months = read.period === 'month' && read.latest;
   const previous = useCreatorEarnings('month', months ? addDays(read.from, -1) : null);
   if (!months || previous.data === undefined || previous.isPlaceholderData) return null;
-  const { against } = herMonth(read, previous.data, today);
-  return against === null ? null : [against.gap, against.text].filter((one) => one !== null).join(' ');
+  const { against, before } = herMonth(read, previous.data, today);
+  // Her phone says a comparison, or nothing: never why there is none (Design, 25/12).
+  return against === null || (plain && before === null)
+    ? null
+    : [against.gap, against.text].filter((one) => one !== null).join(' ');
 }
 
 /** Her part, day by day, in the currency she sold most in; the day under her finger says its amount. */

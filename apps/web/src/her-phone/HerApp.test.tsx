@@ -86,6 +86,7 @@ afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const bar = (): HTMLElement => screen.getByRole('navigation', { name: 'Navigation' });
@@ -199,5 +200,18 @@ describe('her pages', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Pour toi' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Déposer' })).toBeTruthy();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
+
+  it('offers the install under what waits on her, never above', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+    // In the browser, not the installed app.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      ...phone(query),
+      matches: query.includes('max-width'),
+    }));
+    open('/aujourdhui');
+    const deck = await screen.findByRole('region', { name: 'Pour toi' });
+    const install = await screen.findByRole('complementary', { name: 'Installer Impera' });
+    expect(deck.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -210,7 +210,7 @@ function Shown({
               openDrop({ kind: 'drop', category: redone.category, request: null });
             }}
           >
-            La refaire
+            Refaire
           </button>
         </Face>
       );

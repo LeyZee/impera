@@ -69,10 +69,32 @@
   .hp-plus[aria-expanded='true'] .hp-plus__disc {
     transform: rotate(45deg);
   }
+  .hp-plus[aria-expanded='false'] .hp-plus__disc[data-due]::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--nv-radius-full);
+    background: var(--nv-ink);
+    box-shadow: var(--nv-shadow-cutout);
+  }
   .hp-plus__disc .nv-icon {
     width: 24px;
     height: 24px;
     stroke-width: 2.2;
+  }
+
+  /* ── The install card, at the foot of Aujourd'hui: its name on one line ── */
+  .hp-page > .nv-install {
+    margin: 0;
+  }
+  .nv-install .nv-float__title {
+    white-space: nowrap;
+  }
+  .nv-install .nv-btn {
+    padding-inline: var(--nv-space-3);
   }
 
   /* ── The word that passes ── */
@@ -391,7 +413,8 @@
   .hp-strip {
     position: sticky;
     z-index: 5;
-    top: 0;
+    /* Installed, the head of the screen is the phone's own hour. */
+    top: env(safe-area-inset-top, 0px);
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: var(--nv-space-1);
@@ -483,7 +506,7 @@
     transform: rotate(180deg);
   }
   .hp-day {
-    scroll-margin-top: 96px;
+    scroll-margin-top: calc(96px + env(safe-area-inset-top, 0px));
   }
   .hp-day h2 {
     margin: 0 0 var(--nv-space-2);

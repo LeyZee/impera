@@ -10,6 +10,7 @@ import { Deck } from './Deck';
 import { FansLine } from './FansLine';
 import { cardsOf } from './cards';
 
+import { InstallNudge } from '@/pwa/InstallNudge';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -48,7 +49,7 @@ export async function sayTicked(
   gesture: (on: boolean) => Promise<{ refused: number }>,
 ): Promise<void> {
   say('C’est fait', () => {
-    void gesture(false);
+    void gesture(false).then(() => readDayAgain(client));
   });
   const { refused } = await gesture(true);
   if (refused > 0) say('Pas enregistré : réessaie dans un instant');
@@ -59,7 +60,7 @@ export async function sayTicked(
  * Aujourd'hui on her phone (maquette validée par Charles le 24/12), on one screen: her part of the month, what waits on
  * her one card at a time, who answers her fans. Her week, her advance and her settings have their own pages.
  */
-export function HerToday({ name }: { name: string }): JSX.Element {
+export function HerToday({ name, viewed = false }: { name: string; viewed?: boolean }): JSX.Element {
   const now = useNow();
   const client = useQueryClient();
   const today = dayOf(now, readerZone());
@@ -134,7 +135,10 @@ export function HerToday({ name }: { name: string }): JSX.Element {
             void sayTicked(client, (on) => tickTask(client, task, today, on));
           }}
           onEssential={(line) => {
-            void tickDayItem(today, line.item, line.done + 1).then(() => readDayAgain(client));
+            void sayTicked(client, async (on) => {
+              const outcome = await tickDayItem(today, line.item, on ? line.done + 1 : line.done);
+              return { refused: outcome.kind === 'ok' ? 0 : 1 };
+            });
           }}
           onDecide={(decision, key) => {
             answerDecision(decision.id, key)
@@ -154,6 +158,8 @@ export function HerToday({ name }: { name: string }): JSX.Element {
         <Calm evening={hour >= 18 || hour < 5} />
       )}
       <FansLine now={now} today={today} />
+      {/* Never above what waits on her: the first launch has asked already (Design, 25/12). */}
+      {viewed ? null : <InstallNudge home="/aujourdhui" />}
       {open && decisions.length > 0 ? (
         <Dialog
           title="À décider"

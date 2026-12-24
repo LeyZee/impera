@@ -6,7 +6,8 @@ import type { IconName } from '@/shell/icons';
 
 type Phone = 'ios' | 'android';
 interface GuideStep {
-  readonly icon: IconName;
+  /** `null`: Impera's own, what she looks for on her screen. */
+  readonly icon: IconName | null;
   readonly title: string;
   readonly detail?: string;
 }
@@ -24,7 +25,7 @@ const STEPS: Readonly<Record<Phone, readonly GuideStep[]>> = {
       title: 'Choisis «\u00a0Sur l’écran d’accueil\u00a0»',
       detail: 'Puis «\u00a0Ajouter\u00a0».',
     },
-    { icon: 'phone', title: 'Ouvre Impera depuis son icône' },
+    { icon: null, title: 'Ouvre Impera depuis son icône' },
   ],
   android: [
     { icon: 'more', title: 'Dans Chrome, ouvre le menu', detail: 'Les trois points, en haut à droite.' },
@@ -33,7 +34,7 @@ const STEPS: Readonly<Record<Phone, readonly GuideStep[]>> = {
       title: 'Touche «\u00a0Installer l’application\u00a0»',
       detail: 'Ou «\u00a0Ajouter à l’écran d’accueil\u00a0», selon ton téléphone.',
     },
-    { icon: 'phone', title: 'Ouvre Impera depuis son icône' },
+    { icon: null, title: 'Ouvre Impera depuis son icône' },
   ],
 };
 const PHONES = [
@@ -78,7 +79,11 @@ export function InstallGuide(): JSX.Element {
         {STEPS[phone].map((step) => (
           <li key={step.title}>
             <span className="hp-mark" aria-hidden="true">
-              <Icon name={step.icon} size={20} />
+              {step.icon === null ? (
+                <img src="/icons/icon-192.png" alt="" width={36} height={36} />
+              ) : (
+                <Icon name={step.icon} size={20} />
+              )}
             </span>
             <span className="hp-row__words">
               <span className="hp-row__title">{step.title}</span>

@@ -45,8 +45,15 @@ import './creator-today.css';
  * advance in rings; then what she tells her team, by their display name alone (ADR 0023). Read in her own time. Her phone has its own
  * page (`HerToday`).
  */
-export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element {
-  return usePhone() ? <HerToday name={name} /> : <DeskToday name={name} />;
+export function CreatorTodayPage({
+  name = '',
+  viewed = false,
+}: {
+  name?: string;
+  /** Read in a view: this device is the viewer's. */
+  viewed?: boolean;
+}): JSX.Element {
+  return usePhone() ? <HerToday name={name} viewed={viewed} /> : <DeskToday name={name} />;
 }
 
 function DeskToday({ name }: { name: string }): JSX.Element {

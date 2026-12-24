@@ -112,7 +112,7 @@ function Shown({
 }): JSX.Element {
   const [at, setAt] = useState<number | null>(null);
   const [open, setOpen] = useState<'kinds' | 'sales' | null>(null);
-  const against = useAgainst(read, today);
+  const against = useAgainst(read, today, true);
   const { bars, lit } = useBars(read, today);
   const bar = at === null ? undefined : bars[at];
   const kinds = kindsOf(read);
@@ -151,7 +151,10 @@ function Shown({
           {bar === undefined ? partOf(read) : stepAmount(bar.minor, bar.currency)}
         </strong>
         {against === null && !read.estimated ? null : (
-          <p className="hp-big__note">{against ?? 'Estimé, la période court encore'}</p>
+          // The words are the period's: a day under her finger has none, and nothing moves.
+          <p className="hp-big__note">
+            {bar === undefined ? (against ?? 'Estimé, la période court encore') : '\u00a0'}
+          </p>
         )}
         {bars.length < 2 ? null : <Bars bars={bars} lit={lit} at={at} onRead={setAt} />}
       </section>

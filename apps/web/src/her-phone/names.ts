@@ -13,6 +13,6 @@ export const PHONE_NAMES: Readonly<Record<DropCategory, string>> = {
   telegram_post: 'Telegram',
   whale_gift: 'Cadeau',
   voice_beep: 'Vocal du bip',
-  voice_real: 'Vocal bien réelle',
+  voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'À vendre',
 };

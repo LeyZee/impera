@@ -270,7 +270,7 @@ function Brief({ request }: { request: ContentRequest }): JSX.Element {
   };
   return (
     <Dialog
-      title={DROP_CATEGORY_LABELS[request.category]}
+      title={PHONE_NAMES[request.category]}
       lead={moment === null ? due : `${due} · ${moment}`}
       className="hp-sheet"
       onClose={closeDrop}

@@ -64,7 +64,7 @@ export function HerMoney({
             </Link>
             {read.unsold ? (
               <span className="cnl-hero__versus">Ta première vente du mois allumera la ligne</span>
-            ) : read.against === null ? null : (
+            ) : read.against === null || (plain && read.before === null) ? null : (
               <span className="cnl-hero__versus">
                 {read.against.gap === null ? null : <b data-up={read.against.up}>{read.against.gap}</b>}{' '}
                 {read.against.text}

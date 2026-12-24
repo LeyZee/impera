@@ -45,7 +45,7 @@ import { GuidesBesideProvider } from '@/help/beside';
 import { HerDrop } from '@/her-phone/HerDrop';
 import { HerSheets } from '@/her-phone/HerSheets';
 import { HerWord } from '@/her-phone/HerWord';
-import { HerAppContext } from '@/her-phone/app-context';
+import { HerAppContext, useHerApp } from '@/her-phone/app-context';
 import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
@@ -331,6 +331,7 @@ function Stage({
   scoped: boolean;
   user: Me;
 }): JSX.Element {
+  const herPhone = useHerApp();
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
@@ -350,8 +351,8 @@ function Stage({
       {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
       <ViewAsBanner user={user} />
       {/* On a phone the install card heads the role's home screen, in its flow: it never covers what the page shows
-          (recette 11/11, SOC-14). A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
-      {user.viewAs === null ? <InstallNudge home={home} /> : null}
+          (recette 11/11, SOC-14). In the creator's app it closes Aujourd'hui, what waits on her first. A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
+      {user.viewAs === null && !herPhone ? <InstallNudge home={home} /> : null}
       {goto === null ? null : <GotoLauncher user={user} pages={goto} place="page" />}
       {scoped ? <CreatorScope place="page" /> : null}
       <Outlet />

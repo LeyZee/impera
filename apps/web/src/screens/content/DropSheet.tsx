@@ -38,6 +38,8 @@ import {
   weightOf,
 } from './model';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { PHONE_NAMES } from '@/her-phone/names';
 import { Dialog } from '@/shell/Dialog';
 
 /** A file she chose, with the type it goes up as and why it would not go, if it would not. */
@@ -123,6 +125,7 @@ export function DropSheet({
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
+  const herApp = useHerApp();
   const client = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLUListElement>(null);
@@ -254,7 +257,7 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={purpose?.title ?? DROP_CATEGORY_LABELS[category]}
+      title={purpose?.title ?? (herApp ? PHONE_NAMES : DROP_CATEGORY_LABELS)[category]}
       lead={purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason)}
       busy={busy}
       className="ct-sheet"

@@ -607,8 +607,8 @@ function AddSheet({
           }}
         />
         <Row
-          icon="calendar"
-          title="Du temps pour l’agence"
+          icon="waiting"
+          title="Une dispo"
           detail="Quand elle peut te proposer un tournage"
           onOpen={() => {
             onAdd('dispo');
@@ -625,7 +625,7 @@ function AddSheet({
         />
       </Rows>
       <Rows>
-        <Row icon="phone" title="Mon agenda dans mon téléphone" onOpen={onPhone} />
+        <Row icon="calendar" title="Mon agenda dans mon téléphone" onOpen={onPhone} />
       </Rows>
     </Dialog>
   );
