@@ -1403,108 +1403,6 @@ button.sc-duty__one:active {
   }
 }
 
-/* ── The chatter's Planning ── */
-.sc-mine {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-5);
-}
-.sc-mine__sum {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.sc-mine__day {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-}
-.sc-mine__date {
-  margin: 0;
-}
-.sc-mine__day[data-today='true'] .sc-mine__date {
-  color: var(--nv-ink);
-}
-.sc-mine__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sc-mine__shift {
-  display: grid;
-  grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--nv-space-4);
-  padding: var(--nv-space-3) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.sc-mine__shift:hover {
-  background: var(--nv-plate-hover);
-}
-/* A finished shift is quiet; its report, still to make or to read, keeps full ink (EQ-19). */
-.sc-mine__shift[data-phase='past'] > :not(.sc-mine__report) {
-  opacity: 0.62;
-}
-.sc-mine__report {
-  justify-self: end;
-}
-.sc-mine__earlier .nv-disclosure__body {
-  padding-top: var(--nv-space-2);
-}
-/* The chevron on the card's right edge, as « Mes congés » and « Mes échanges » under it, with or without a summary
-   (recette visuelle 16/11, CHA-22). */
-.sc-mine__earlier > summary::after {
-  margin-left: auto;
-}
-/* Today stands out from the other days: its shifts on the selection's light (CHA-22). */
-.sc-mine__day[data-today='true'] .sc-mine__shift:not(:hover) {
-  background: var(--nv-select);
-}
-.sc-mine__shift[data-phase='live'] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-success) 40%, transparent);
-}
-.sc-mine__range,
-.sc-mine__who {
-  margin: 0;
-  font-weight: 600;
-}
-.sc-mine__range {
-  font-size: var(--nv-text-callout);
-}
-.sc-mine__length,
-.sc-mine__where {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.sc-mine__main {
-  min-width: 0;
-}
-.sc-mine__agency {
-  color: var(--nv-ink-faint);
-}
-@media (max-width: 520px) {
-  .sc-mine__shift {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--nv-space-1) var(--nv-space-3);
-  }
-  .sc-mine__hours {
-    display: flex;
-    align-items: baseline;
-    gap: var(--nv-space-2);
-  }
-  .sc-mine__main {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
 /* ── Suivi, off shift (EQ-13): said plainly, never an error ── */
 .sc-off {
   align-self: start;
@@ -1585,7 +1483,6 @@ button.sc-duty__one:active {
   .sc-arrow,
   .sc-add,
   .sc-days__one,
-  .sc-mine__shift,
   .sc-linked {
     transition: none;
   }

@@ -63,7 +63,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   instagram_post: 'Une ou plusieurs photos',
   telegram_post: 'Une vidéo ou une photo',
   whale_gift: 'Une photo ou une courte vidéo inédite, jamais nue',
-  voice_beep: 'Un vocal de 30 s au plus : « laisse-moi un message après le bip »',
+  voice_beep: 'Un vocal de 30 s au plus : «\u00a0laisse-moi un message après le bip\u00a0»',
   voice_real: 'Un ou deux vocaux de 30 s au plus : la preuve que tu es bien réelle',
   sale_video: 'Une vidéo de 10 min au plus, hors scripts, vendue à part',
 };

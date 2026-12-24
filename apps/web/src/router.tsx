@@ -86,7 +86,8 @@ import { TodayPage as PublicationsTodayPage } from './screens/publications/Today
 import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
 import { ReleasePage, type ReleaseHome } from './screens/releases/ReleasePage';
 import { SchedulePage } from './screens/releases/SchedulePage';
-import { CreatorSalesPage } from './screens/sales/CreatorSalesPage';
+import { EarningsPage } from './screens/sales/EarningsPage';
+import { HerFansPage } from './screens/sales/HerFansPage';
 import { parseSalesSearch } from './screens/sales/view';
 import {
   AiModelsPage,
@@ -642,18 +643,30 @@ const herOrders = createRoute({
   },
 });
 /**
- * Ventes, the creator's alone (ADR 0042 § 8): her fans, and a conversation opened from one of them (`?conversation=`).
- * Any other account is sent home by the root, as this section is not on its rail.
+ * Chiffres, the creator's alone (ADR 0042 § 8): what her sales leave her, and in Fans her fans, a conversation opened
+ * from one of them (`?conversation=`, which an old link still asks of Chiffres itself). Any other account is sent home
+ * by the root, as this section is not on its rail.
  */
 const sales = createRoute({
   getParentRoute: () => rootRoute,
   path: '/chiffres',
   validateSearch: parseSalesSearch,
-  component: function Sales() {
-    const { conversation } = sales.useSearch();
-    const navigate = sales.useNavigate();
+  beforeLoad: ({ search }) => {
+    if (search.conversation === undefined) return;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/chiffres/fans', search, replace: true });
+  },
+  component: EarningsPage,
+});
+const herFans = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/chiffres/fans',
+  validateSearch: parseSalesSearch,
+  component: function HerFans() {
+    const { conversation } = herFans.useSearch();
+    const navigate = herFans.useNavigate();
     return (
-      <CreatorSalesPage
+      <HerFansPage
         selected={conversation ?? null}
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
       />
@@ -704,7 +717,6 @@ const content = createRoute({
       <>
         <ContentPage
           onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
-          onOpenStock={() => void navigate({ to: '/contenu/coffre' })}
           asked={demande ?? null}
           tile={depot ?? null}
           onAsked={() => void navigate({ to: '/contenu', replace: true })}
@@ -1736,6 +1748,7 @@ const routeTree = rootRoute.addChildren([
   agenda,
   agendaMoved,
   sales,
+  herFans,
   salesMoved,
   content,
   contentStock,
