@@ -5,7 +5,7 @@ import type { KeyConversationReader, KeyMessage, KeyReadContext } from '../../do
 import type { SalesFeedResult } from '../../domain/sales-feed';
 import { automationPattern, originOf, type Automations } from '../reveal/mapping';
 
-import { createRevealCrmClient, type RevealCrmOptions } from './client';
+import { createRevealCrmClient, type RevealCrmOptions, type RevealRoute } from './client';
 
 /**
  * Reveal's conversation export (`/v1/export/conversations`, ADR 0050), its shape seen on the real answers on 24/12/2026
@@ -72,7 +72,7 @@ export function createRevealConversations(
   const { modelId, context } = options;
 
   async function pages<S extends z.ZodType>(
-    path: string,
+    route: RevealRoute,
     query: Record<string, string>,
     item: S,
   ): Promise<SalesFeedResult<z.output<S>[]>> {
@@ -80,7 +80,7 @@ export function createRevealConversations(
     const all: z.output<S>[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < PAGES_MAX; page += 1) {
-      const answer = await get(path, { modelId, ...query, cursor }, schema);
+      const answer = await get(route, { modelId, ...query, cursor }, schema);
       if (!answer.ok) return answer;
       all.push(...answer.value.data);
       const { hasNextPage, endCursor } = answer.value.pageInfo;
@@ -128,7 +128,7 @@ export function createRevealConversations(
 
     async readMessages(conversation, since) {
       const read = await pages(
-        `${CONVERSATIONS}/${encodeURIComponent(conversation.id)}/messages`,
+        { template: `${CONVERSATIONS}/:id/messages`, id: conversation.id },
         { take: MESSAGES_TAKE, since: since.toISOString() },
         MessageSchema,
       );

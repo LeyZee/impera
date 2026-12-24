@@ -94,25 +94,37 @@ export function createReadByKeyJob(deps: {
     const moved = listed.value
       .filter((conversation) => done.get(conversation.ref.id) !== conversation.lastMessageAt)
       .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
-    const connector = {
+    let created = 0;
+    let otherFan = 0;
+    const connectorOf = (fanId: string) => ({
       fetchMessages: async (conversation: ConversationSnapshot['ref']) => {
         const read = await reader.readMessages(conversation, since);
         if (!read.ok) throw new KeyReadFailed(read.failure);
-        return [...read.value];
+        // Another fan's words are never stored under this one, whatever the export says (Sécurité, 24/12/2026).
+        const his = read.value.filter((one) => one.platformFanId === null || one.platformFanId === fanId);
+        otherFan += read.value.length - his.length;
+        return his;
       },
-    };
-    let created = 0;
+    });
     for (const conversation of moved.slice(0, CONVERSATIONS_PER_KEY_READ)) {
-      created += await ingestConversation(connector, deps.ingest, account, conversation, {
-        since,
-        correlationId,
-        catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
-      });
+      created += await ingestConversation(
+        connectorOf(conversation.fanRef.id),
+        deps.ingest,
+        account,
+        conversation,
+        {
+          since,
+          correlationId,
+          catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
+        },
+      );
       if (conversation.lastMessageAt !== null) done.set(conversation.ref.id, conversation.lastMessageAt);
     }
     const left = Math.max(0, moved.length - CONVERSATIONS_PER_KEY_READ);
     // The date moves only once every conversation was read: one left behind would lose its older messages.
     if (left === 0) await deps.store.recordRead(account, now);
+    if (otherFan > 0)
+      logger.warn({ platformAccountId: account.id, otherFan }, 'key read: messages of another fan, left out');
     logger.info(
       { platformAccountId: account.id, conversations: moved.length - left, left, created },
       'key read: done',

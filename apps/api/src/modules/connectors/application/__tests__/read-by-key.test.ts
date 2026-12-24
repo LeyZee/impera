@@ -7,12 +7,11 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import type { KeyConversationReader, KeyReadAccount } from '../../domain/key-reading';
+import type { KeyConversationReader, KeyMessage, KeyReadAccount } from '../../domain/key-reading';
 import type { SalesFeedFailure } from '../../domain/sales-feed';
 import { CONVERSATIONS_PER_KEY_READ, createReadByKeyJob } from '../read-by-key';
 
 const START = new Date('2026-12-01T18:00:00.000Z');
-const LOG = { info: () => undefined, warn: () => undefined };
 
 /** A backlog of `count` conversations, one message each, and what the job did of it. */
 function world(count: number) {
@@ -22,7 +21,19 @@ function world(count: number) {
     opened: string[];
     recorded: Date[];
     lists: number;
-  } = { now: START, failure: null, opened: [], recorded: [], lists: 0 };
+    messages: KeyMessage[];
+    ingested: string[];
+    warned: object[];
+  } = {
+    now: START,
+    failure: null,
+    opened: [],
+    recorded: [],
+    lists: 0,
+    messages: [],
+    ingested: [],
+    warned: [],
+  };
   const account: KeyReadAccount = {
     id: newId(PlatformAccountIdSchema),
     creatorId: newId(CreatorIdSchema),
@@ -53,7 +64,7 @@ function world(count: number) {
     },
     readMessages: (conversation) => {
       state.opened.push(conversation.id);
-      return Promise.resolve({ ok: true, value: [] });
+      return Promise.resolve({ ok: true, value: state.messages });
     },
   };
   const job = createReadByKeyJob({
@@ -67,12 +78,21 @@ function world(count: number) {
       },
     },
     readerOf: () => Promise.resolve(reader),
-    ingest: () => Promise.reject(new Error('no message here')),
+    ingest: ({ message }) => {
+      state.ingested.push(message.ref.id);
+      return Promise.resolve({ isNew: true });
+    },
     clock: { now: () => state.now },
   });
   const run = (minutes = 0) => {
     state.now = new Date(state.now.getTime() + minutes * 60_000);
-    return job({ creatorId: account.creatorId, platformAccountId: account.id, correlationId: 'test' }, LOG);
+    return job(
+      { creatorId: account.creatorId, platformAccountId: account.id, correlationId: 'test' },
+      {
+        info: () => undefined,
+        warn: (fields) => state.warned.push(fields),
+      },
+    );
   };
   return { state, run };
 }
@@ -87,6 +107,27 @@ describe('connector.read_by_key', () => {
     expect(new Set(state.opened).size).toBe(CONVERSATIONS_PER_KEY_READ + 5);
     expect(state.opened).toHaveLength(CONVERSATIONS_PER_KEY_READ + 5);
     expect(state.recorded).toEqual([state.now]);
+  });
+
+  it('never stores another fan’s words under this one, and says how many it left out', async () => {
+    const { state, run } = world(1);
+    const message = (id: string, platformFanId: string | null): KeyMessage => ({
+      ref: { platform: 'reveal', id },
+      conversationRef: { platform: 'reveal', id: 'conv_0' },
+      direction: platformFanId === null ? 'outbound' : 'inbound',
+      text: 'coucou',
+      media: [],
+      priceMinor: null,
+      currency: null,
+      isPaid: false,
+      author: platformFanId === null ? 'human' : 'fan',
+      createdAt: START.toISOString(),
+      platformFanId,
+    });
+    state.messages = [message('his', 'fan_0'), message('hers', null), message('other', 'fan_9')];
+    await run();
+    expect(state.ingested).toEqual(['his', 'hers']);
+    expect(state.warned).toEqual([expect.objectContaining({ otherFan: 1 })]);
   });
 
   it('waits as long as the platform says, an hour after a refusal, a minute after a silence', async () => {

@@ -244,6 +244,11 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       url: '/',
       tag: 'connection:reveal_read',
     });
+    const expired = { ...down, reason: 'session_expired' } as const;
+    const expiredNotice = classify(expired);
+    expect(expiredNotice === null ? null : agencyMessage(expired, expiredNotice, null)).toMatchObject({
+      title: 'Urgent · Session Reveal expirée',
+    });
     const back = { kind: 'connection_back', service: 'reveal_read' } as const;
     const backNotice = classify(back);
     // The return replaces the outage on the screen, without a sound.

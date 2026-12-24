@@ -806,6 +806,13 @@ describe('GET /v1/dashboard', () => {
     expect(await reveal()).toMatchObject({
       outage: { reason: 'session_expired', since: readAgain.toISOString() },
     });
+    // The agency key reads on meanwhile: the last read is the latest of the two, the outage starts where it did.
+    const byKey = new Date(readAgain.getTime() + 3 * 60_000);
+    await account({ keyReadAt: byKey });
+    expect(await reveal()).toMatchObject({
+      lastReadAt: byKey.toISOString(),
+      outage: { reason: 'session_expired', since: readAgain.toISOString() },
+    });
     await account({ sessionState: 'valid', lastPollAt: new Date() });
   });
 

@@ -85,8 +85,8 @@ function useLyahState(): {
     readonly tone: 'ok' | 'warn' | 'bad' | 'unknown';
     readonly live: boolean;
   } =
-    reveal === 'cut'
-      ? { label: 'Reveal coupé', tone: 'bad', live: false }
+    reveal === 'cut' || reveal === 'expired'
+      ? { label: reveal === 'cut' ? 'Reveal coupé' : 'Session expirée', tone: 'bad', live: false }
       : aiOutage !== null
         ? // Her face (or the dot) already says who: the bar says the state alone (Design 10/12, one grammar for the
           // bar). Under a creator's name, the cause, never a word that would read as the creator's own state.
@@ -123,13 +123,15 @@ function useLyahState(): {
         ? TITLE[view.source]
         : reveal === 'cut'
           ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne répond plus aux fans. Ouvrir le détail.`
-          : aiOutage !== null
-            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
-            : reveal === 'late'
-              ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
-              : stalled !== null && live?.mode !== 'stop'
-                ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Ouvrir le détail.`
-                : `Lyah : ${label}. Ouvrir pour le changer.`;
+          : reveal === 'expired'
+            ? `Lyah : ${modeName}. Session Reveal expirée : Lyah ne répond plus aux fans. Ouvrir le détail.`
+            : aiOutage !== null
+              ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
+              : reveal === 'late'
+                ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
+                : stalled !== null && live?.mode !== 'stop'
+                  ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Ouvrir le détail.`
+                  : `Lyah : ${label}. Ouvrir pour le changer.`;
   return {
     shown,
     pill,
@@ -137,7 +139,7 @@ function useLyahState(): {
     mode,
     label,
     title,
-    urgent: reveal === 'cut' || aiOutage !== null,
+    urgent: reveal === 'cut' || reveal === 'expired' || aiOutage !== null,
     withFace,
     mood,
     restingMood,
