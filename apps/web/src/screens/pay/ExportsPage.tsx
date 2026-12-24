@@ -1,6 +1,6 @@
 import type { AccountingJournal, AccountingPeriodQuery, Das2Export, Me, PayPeriod } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type SyntheticEvent, type JSX, type ReactNode } from 'react';
+import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import { PayNav } from './PayNav';
 import { useAgencySettingsDown, useAgencyToday } from './data';
@@ -66,12 +66,7 @@ export function ExportsPage({
 
   return (
     <Page className="py-page">
-      <PageHeader
-        eyebrow="Paie"
-        title="Exports"
-        lead="Pour le comptable : journal des prestataires, récapitulatif DAS2 et archive des PDF."
-        tabs={<PayNav user={user} period={period} />}
-      />
+      <PageHeader eyebrow="Paie" title="Exports" tabs={<PayNav user={user} period={period} />} />
       <div className="py-board">
         {today === null && down !== null ? (
           <Panel className="nv-enter">
@@ -82,11 +77,7 @@ export function ExportsPage({
             <Loading rows={3} />
           </Panel>
         ) : (
-          <>
-            <JournalPanel years={years} nameOf={nameOf} />
-            <Das2Panel today={today} nameOf={nameOf} />
-            <ArchivePanel years={years} />
-          </>
+          <Exports years={years} today={today} nameOf={nameOf} />
         )}
       </div>
     </Page>
@@ -103,44 +94,135 @@ type Asked<T> =
 
 const IDLE = { kind: 'idle' } as const;
 
-function JournalPanel({
+/**
+ * « Pour ton comptable »: one period chosen once, then the two files it cuts, and the DAS2 recap, which runs on a
+ * civil year of its own. A file asked for appears under its line; the period changed, the files asked before go.
+ */
+function Exports({
   years,
+  today,
   nameOf,
 }: {
   years: Years;
+  today: string;
   nameOf: (memberId: string) => string;
 }): JSX.Element {
-  const [asked, setAsked] = useState<Asked<AccountingJournal>>(IDLE);
+  const period = useRange(years);
+  const [journal, setJournal] = useState<Asked<AccountingJournal>>(IDLE);
+  const [archive, setArchive] = useState<Asked<ArchiveFile>>(IDLE);
+  const onRange = (range: DayRange): void => {
+    period.choose(range);
+    setJournal(IDLE);
+    setArchive(IDLE);
+  };
   return (
-    <Panel className="nv-enter" title="Journal des prestataires">
+    <Panel className="nv-enter" title="Pour ton comptable">
       <div className="ex-body">
-        <About summary="Les écritures des factures, des avoirs et des virements de la période.">
-          Les écritures des factures, factures rectificatives et avoirs émis sur la période, et celles des
-          virements, aux colonnes du FEC : un fichier d’import pour le comptable, pas le FEC de l’agence.
-        </About>
-        <RangeForm
-          name="journal"
-          neon
-          years={years}
+        <RangeFields years={years} period={period} onRange={onRange} />
+        <ExportLine
+          title="Journal des prestataires"
+          summary="Les écritures des factures, des avoirs et des virements de la période."
+          contains="Les écritures des factures, factures rectificatives et avoirs émis sur la période, et celles des virements, aux colonnes du FEC : un fichier d’import pour le comptable, pas le FEC de l’agence."
           action="Préparer le journal"
-          busy={asked.kind === 'busy'}
-          onChange={() => {
-            setAsked(IDLE);
+          neon
+          busy={journal.kind === 'busy'}
+          onAsk={() => {
+            const range = period.asked();
+            if (range === null) return;
+            setJournal({ kind: 'busy' });
+            void readJournal(range).then((outcome) => {
+              setJournal({ kind: 'done', outcome });
+            });
           }}
-          onAsk={async (range) => {
-            setAsked({ kind: 'busy' });
-            setAsked({ kind: 'done', outcome: await readJournal(range) });
-          }}
-        />
-        {asked.kind === 'done' ? (
-          asked.outcome.kind === 'ok' ? (
-            <JournalReady journal={asked.outcome.value} nameOf={nameOf} />
+        >
+          {journal.kind !== 'done' ? null : journal.outcome.kind === 'ok' ? (
+            <JournalReady journal={journal.outcome.value} nameOf={nameOf} />
           ) : (
-            <RefusalLine refusal={asked.outcome} what="journal" />
-          )
-        ) : null}
+            <RefusalLine refusal={journal.outcome} what="journal" />
+          )}
+        </ExportLine>
+        <ExportLine
+          title="Archive des PDF"
+          summary="Le PDF de chaque facture et de chaque avoir de la période."
+          contains={
+            'Le PDF de chaque facture, facture rectificative et avoir émis sur la période, sous son numéro. Dedans, manifeste.csv liste chaque document avec son empreinte, ou la raison de son absence. Une ligne «\u00a0hébergeurs injoignables\u00a0» n’abîme rien : relance l’export.'
+          }
+          action="Préparer l’archive"
+          busy={archive.kind === 'busy'}
+          onAsk={() => {
+            const range = period.asked();
+            if (range === null) return;
+            setArchive({ kind: 'busy' });
+            void readArchive(range).then((outcome) => {
+              setArchive({ kind: 'done', outcome });
+            });
+          }}
+        >
+          {archive.kind !== 'done' ? null : archive.outcome.kind === 'ok' ? (
+            <ArchiveReady archive={archive.outcome.value} />
+          ) : (
+            <RefusalLine refusal={archive.outcome} what="archive" />
+          )}
+        </ExportLine>
+        <Das2Line today={today} nameOf={nameOf} />
       </div>
     </Panel>
+  );
+}
+
+/** One file of the accountant: what it is, what it holds once unfolded, its gesture, then the file under it. */
+function ExportLine({
+  title,
+  summary,
+  contains,
+  field,
+  action,
+  neon = false,
+  busy,
+  onAsk,
+  children,
+}: {
+  title: string;
+  summary: string;
+  contains: string;
+  /** What this file alone asks for. */
+  field?: ReactNode;
+  action: string;
+  /** The screen's one neon: the journal's, the file the accountant asks for most (GES-06). */
+  neon?: boolean;
+  busy: boolean;
+  onAsk: () => void;
+  children: ReactNode;
+}): JSX.Element {
+  const id = useId();
+  return (
+    <section className="ex-line" aria-labelledby={`${id}-title`}>
+      <div className="ex-line__what">
+        <h3 id={`${id}-title`} className="nv-h3">
+          {title}
+        </h3>
+        <p className="py-quiet">{summary}</p>
+        <details className="nv-disclosure nv-disclosure--flush">
+          <summary>
+            <span className="nv-disclosure__title">Ce que contient le fichier</span>
+          </summary>
+          <p className="nv-disclosure__body py-quiet">{contains}</p>
+        </details>
+      </div>
+      <div className="ex-line__ask">
+        {field}
+        <button
+          type="button"
+          className={neon ? 'nv-btn nv-btn--neon' : 'nv-btn nv-btn--soft'}
+          disabled={busy}
+          aria-busy={busy}
+          onClick={onAsk}
+        >
+          {busy ? 'Préparation…' : action}
+        </button>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -202,57 +284,49 @@ function JournalReady({
   );
 }
 
-function Das2Panel({ today, nameOf }: { today: string; nameOf: (memberId: string) => string }): JSX.Element {
+function Das2Line({ today, nameOf }: { today: string; nameOf: (memberId: string) => string }): JSX.Element {
   const id = useId();
   const years = das2Years(today);
   // The recap of a year is declared the next spring: the year just ended comes first.
   const [year, setYear] = useState(years[1] ?? years[0] ?? Number(today.slice(0, 4)));
   const [asked, setAsked] = useState<Asked<Das2Export>>(IDLE);
-  const busy = asked.kind === 'busy';
-  const onSubmit = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    if (busy) return;
-    setAsked({ kind: 'busy' });
-    void readDas2(year).then((outcome) => {
-      setAsked({ kind: 'done', outcome });
-    });
-  };
   return (
-    <Panel className="nv-enter" title="Récapitulatif DAS2">
-      <div className="ex-body">
-        <About summary="Chaque prestataire payé de plus de 2 400 € sur une année civile.">
-          Chaque prestataire payé de plus de 2 400 € par les virements d’une année civile, sous l’identité que
-          sa facture a figée. Un récapitulatif à vérifier : c’est le comptable qui dépose la déclaration.
-        </About>
-        <form className="ex-form" onSubmit={onSubmit} noValidate>
-          <div className="nv-field tm-field">
-            <label className="nv-field__label" htmlFor={`${id}-year`}>
-              Année des virements
-            </label>
-            <Select
-              id={`${id}-year`}
-              className="nv-num"
-              value={String(year)}
-              options={years.map((one) => ({ value: String(one), label: String(one) }))}
-              onChange={(value) => {
-                setYear(Number(value));
-                setAsked(IDLE);
-              }}
-            />
-          </div>
-          <button type="submit" className="nv-btn nv-btn--soft ex-ask" disabled={busy} aria-busy={busy}>
-            {busy ? 'Préparation…' : 'Préparer le récapitulatif'}
-          </button>
-        </form>
-        {asked.kind === 'done' ? (
-          asked.outcome.kind === 'ok' ? (
-            <Das2Ready recap={asked.outcome.value} nameOf={nameOf} />
-          ) : (
-            <RefusalLine refusal={asked.outcome} what="das2" />
-          )
-        ) : null}
-      </div>
-    </Panel>
+    <ExportLine
+      title="Récapitulatif DAS2"
+      summary="Chaque prestataire payé de plus de 2 400 € sur une année civile."
+      contains="Chaque prestataire payé de plus de 2 400 € par les virements d’une année civile, sous l’identité que sa facture a figée. Un récapitulatif à vérifier : c’est le comptable qui dépose la déclaration."
+      field={
+        <>
+          <label className="sr-only" htmlFor={`${id}-year`}>
+            Année des virements
+          </label>
+          <Select
+            id={`${id}-year`}
+            className="nv-num"
+            value={String(year)}
+            options={years.map((one) => ({ value: String(one), label: String(one) }))}
+            onChange={(value) => {
+              setYear(Number(value));
+              setAsked(IDLE);
+            }}
+          />
+        </>
+      }
+      action="Préparer le récapitulatif"
+      busy={asked.kind === 'busy'}
+      onAsk={() => {
+        setAsked({ kind: 'busy' });
+        void readDas2(year).then((outcome) => {
+          setAsked({ kind: 'done', outcome });
+        });
+      }}
+    >
+      {asked.kind !== 'done' ? null : asked.outcome.kind === 'ok' ? (
+        <Das2Ready recap={asked.outcome.value} nameOf={nameOf} />
+      ) : (
+        <RefusalLine refusal={asked.outcome} what="das2" />
+      )}
+    </ExportLine>
   );
 }
 
@@ -344,41 +418,6 @@ function Das2Ready({
   );
 }
 
-function ArchivePanel({ years }: { years: Years }): JSX.Element {
-  const [asked, setAsked] = useState<Asked<ArchiveFile>>(IDLE);
-  return (
-    <Panel className="nv-enter" title="Archive des PDF">
-      <div className="ex-body">
-        <About summary="Le PDF de chaque facture et de chaque avoir de la période.">
-          Le PDF de chaque facture, facture rectificative et avoir émis sur la période, sous son numéro.
-          Dedans, manifeste.csv liste chaque document avec son empreinte, ou la raison de son absence. Une
-          ligne «&nbsp;hébergeurs injoignables&nbsp;» n’abîme rien : relance l’export.
-        </About>
-        <RangeForm
-          name="archive"
-          years={years}
-          action="Préparer l’archive"
-          busy={asked.kind === 'busy'}
-          onChange={() => {
-            setAsked(IDLE);
-          }}
-          onAsk={async (range) => {
-            setAsked({ kind: 'busy' });
-            setAsked({ kind: 'done', outcome: await readArchive(range) });
-          }}
-        />
-        {asked.kind === 'done' ? (
-          asked.outcome.kind === 'ok' ? (
-            <ArchiveReady archive={asked.outcome.value} />
-          ) : (
-            <RefusalLine refusal={asked.outcome} what="archive" />
-          )
-        ) : null}
-      </div>
-    </Panel>
-  );
-}
-
 function ArchiveReady({ archive }: { archive: ArchiveFile }): JSX.Element {
   return (
     <div className="ex-ready nv-swap">
@@ -400,53 +439,64 @@ const DAY_ENDS: readonly { key: 'from' | 'to'; label: string }[] = [
   { key: 'to', label: 'Au' },
 ];
 
-/**
- * Two days, both included, two years at most: the fiscal year in progress by default, the one before it a click away,
- * any other typed (a first fiscal year runs up to 24 months). The contract's reason is said before anything is sent.
- */
-function RangeForm({
-  name,
-  years,
-  action,
-  neon = false,
-  busy,
-  onChange,
-  onAsk,
-}: {
-  name: string;
-  years: Years;
-  action: string;
-  /** The screen's one neon: the journal's, the file the accountant asks for most (GES-06). */
-  neon?: boolean;
-  busy: boolean;
-  onChange: () => void;
-  onAsk: (range: AccountingPeriodQuery) => Promise<void>;
-}): JSX.Element {
-  const id = useId();
+/** The period of the exports, and what is wrong with it once a file was asked for. */
+interface RangeChoice {
+  readonly range: DayRange;
+  readonly choose: (range: DayRange) => void;
+  readonly tried: boolean;
+  readonly unreadable: boolean;
+  readonly isUnreadable: (key: 'from' | 'to') => boolean;
+  readonly onUnreadable: (key: 'from' | 'to', unreadable: boolean) => void;
+  readonly checked: ReturnType<typeof periodQuery>;
+  /** The period to send; `null` when it does not read, which is then said under it. */
+  readonly asked: () => AccountingPeriodQuery | null;
+}
+
+function useRange(years: Years): RangeChoice {
   const [range, setRange] = useState<DayRange>(years.current);
   const [tried, setTried] = useState(false);
   const { unreadable, isUnreadable, onUnreadable } = useUnreadableTimes();
   const checked = periodQuery(range);
-  const choose = (next: DayRange): void => {
-    setRange(next);
-    onChange();
+  return {
+    range,
+    choose: setRange,
+    tried,
+    unreadable,
+    isUnreadable,
+    onUnreadable,
+    checked,
+    asked: () => {
+      setTried(true);
+      return unreadable || !checked.ok ? null : checked.query;
+    },
   };
-  const onSubmit = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    setTried(true);
-    if (unreadable || !checked.ok || busy) return;
-    void onAsk(checked.query);
-  };
+}
+
+/**
+ * Two days, both included, two years at most: the fiscal year in progress by default, the one before it a click away,
+ * any other typed (a first fiscal year runs up to 24 months). The contract's reason is said before anything is sent.
+ */
+function RangeFields({
+  years,
+  period,
+  onRange,
+}: {
+  years: Years;
+  period: RangeChoice;
+  onRange: (range: DayRange) => void;
+}): JSX.Element {
+  const id = useId();
+  const { range, tried, unreadable, isUnreadable, onUnreadable, checked } = period;
   const same = (one: DayRange): boolean => one.from === range.from && one.to === range.to;
   return (
-    <form className="ex-form" onSubmit={onSubmit} noValidate aria-label={`Période : ${name}`}>
+    <div className="ex-form" role="group" aria-label="Période">
       <div className="ex-presets" role="group" aria-label="Exercices">
         <button
           type="button"
           className="nv-btn nv-btn--soft nv-btn--sm"
           aria-pressed={same(years.current)}
           onClick={() => {
-            choose(years.current);
+            onRange(years.current);
           }}
         >
           Exercice en cours
@@ -456,7 +506,7 @@ function RangeForm({
           className="nv-btn nv-btn--soft nv-btn--sm"
           aria-pressed={same(years.previous)}
           onClick={() => {
-            choose(years.previous);
+            onRange(years.previous);
           }}
         >
           Exercice précédent
@@ -480,7 +530,7 @@ function RangeForm({
                 invalid={bad || (tried && !checked.ok)}
                 describedBy={bad ? `${id}-${key}-error ${id}-hint` : `${id}-hint`}
                 onChange={(next) => {
-                  choose({ ...range, [key]: next });
+                  onRange({ ...range, [key]: next });
                 }}
                 toward="year"
                 onUnreadable={(unread) => {
@@ -508,32 +558,6 @@ function RangeForm({
               ? checked.reason
               : 'Deux jours compris, deux ans au plus.'}
       </p>
-      <button
-        type="submit"
-        className={neon ? 'nv-btn nv-btn--neon ex-ask' : 'nv-btn nv-btn--soft ex-ask'}
-        disabled={busy}
-        aria-busy={busy}
-      >
-        {busy ? 'Préparation…' : action}
-      </button>
-    </form>
-  );
-}
-
-/**
- * What an export holds: one sentence, the detail (columns, manifest, prints) behind « Ce que contient le fichier »
- * (recette visuelle 16/11, GES-16).
- */
-function About({ summary, children }: { summary: string; children: ReactNode }): JSX.Element {
-  return (
-    <div className="ex-lead">
-      <p className="py-quiet">{summary}</p>
-      <details className="nv-disclosure nv-disclosure--flush">
-        <summary>
-          <span className="nv-disclosure__title">Ce que contient le fichier</span>
-        </summary>
-        <p className="nv-disclosure__body py-quiet">{children}</p>
-      </details>
     </div>
   );
 }

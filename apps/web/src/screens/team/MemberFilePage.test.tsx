@@ -91,8 +91,8 @@ describe('Équipe › Membres › Dossier', () => {
     expect(screen.getByRole('link', { name: 'Sa fiche' }).getAttribute('href')).toBe(
       `/equipe/membres?membre=${THEO.id}`,
     );
-    const identity = await waitFor(() => panelOf('Son dossier'));
-    expect(within(identity).getByText('À vérifier').className).toBe('rp-chip rp-chip--warn');
+    const identity = await waitFor(() => panelOf('Identité'));
+    expect(within(identity).getByText('À vérifier').getAttribute('data-tone')).toBe('warn');
     expect(within(identity).queryByRole('button', { name: 'Modifier' })).toBeNull();
 
     fireEvent.click(within(identity).getByRole('button', { name: 'Vérifier' }));
@@ -151,7 +151,7 @@ describe('Équipe › Membres › Dossier', () => {
     cleanup();
     server.file = fileOf({ prefixFrozen: true });
     renderPage();
-    const identity = await waitFor(() => panelOf('Son dossier'));
+    const identity = await waitFor(() => panelOf('Identité'));
     await waitFor(() => {
       expect(identity.textContent).toContain('figé par la première facture');
     });
@@ -276,23 +276,22 @@ describe('Équipe › Membres › Dossier', () => {
     await screen.findByText(
       'Théo n’a aucun régime : aucune facture ne part en son nom avant que tu lui en attribues un.',
     );
-    expect(
-      screen.getByText(
-        'Théo n’a pas encore de régime : attribue-lui celui de son pays pour voir les pièces qu’il demande.',
-      ),
-    ).toBeTruthy();
+    // Said once at the top, with whose turn it is; no card of documents that would only repeat it.
+    const missing = screen.getByRole('list', { name: 'Ce qui manque' });
+    expect(within(missing).getByRole('button', { name: 'Régime de facturation par toi' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Pièces' })).toBeNull();
   });
 
   it('reviews a document once, a refusal with its reason', async () => {
     server.file = fileOf({ documents: [documentOf(1, { issuedOn: '2026-10-20', review: null })] });
     renderPage();
-    const documents = await waitFor(() => panelOf('Ses pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => {
       const item = within(documents).getByText('Attestation de résidence fiscale').closest('li');
       if (item === null) throw new Error('No certificate');
       return item;
     });
-    expect(within(certificate).getByText('À examiner').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('À examiner').getAttribute('data-tone')).toBe('warn');
     // The owner files nothing in the member's name.
     expect(within(certificate).queryByRole('button', { name: /Déposer/u })).toBeNull();
     expect(within(certificate).queryByText('Comment obtenir ton attestation')).toBeNull();
@@ -329,11 +328,11 @@ describe('Équipe › Membres › Dossier', () => {
     });
     renderPage(own.id);
     await screen.findByText('C’est ton propre dossier : tu ne le vérifies pas, ni tes pièces.');
-    const identity = panelOf('Son dossier');
+    const identity = panelOf('Identité');
     expect(within(identity).getByText('En attente de vérification')).toBeTruthy();
     expect(within(identity).queryByRole('button', { name: 'Vérifier' })).toBeNull();
     expect(screen.queryByLabelText('Préfixe des factures')).toBeNull();
-    await waitFor(() => panelOf('Ses pièces'));
+    await waitFor(() => panelOf('Pièces'));
     expect(screen.queryByRole('button', { name: 'Examiner' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Attribuer un régime' })).toBeNull();
   });

@@ -130,6 +130,16 @@ Principe validé par Charles le 23/12/2026 sur le Dashboard, à suivre sur tout 
 - **Rien n'est supprimé** : une analyse tient sur une tuile qui répond déjà, et s'ouvre en entier dessous.
 - **Un tout et ses parts : un anneau** et sa légende chiffrée. Sous la main ou au clavier, la part sort de l'anneau et prend le milieu, les autres s'effacent.
 
+### La réponse d'abord
+
+Hors du Dashboard, chaque onglet d'un même menu suit le même ordre (« ok maquette » de Charles, 23/12/2026).
+
+- **La réponse** (`Answer`) : ce que la personne vient chercher, en grand et à l'encre, avec à côté de quoi elle est faite et le seul bouton plein de l'écran. Un écran sans chiffre à lui n'en invente pas : il commence par sa liste.
+- **De quoi elle est faite** (`Shares`) : une barre coupée en parts et sa légende chiffrée, chaque part dans la couleur de son sens.
+- **La liste, et ce qu'elle ouvre à côté** au PC (`useBesideList`) : la première ligne est déjà ouverte, jamais un panneau vide. Au téléphone, la ligne ouvre sa page ou son panneau.
+- **Le reste plié** (`Fold`) : une ligne par sujet, sa réponse à droite, son détail une fois ouverte. Une urgence n'est jamais pliée.
+- **L'équipe est à l'encre et aux gris** partout, Lyah en violet ; seul le planning donne une teinte à chaque personne.
+
 ### Survol
 
 - **Tout ce qui s'ouvre répond à la main** : fond de ligne qui s'éclaire, chevron qui avance. Ce qui ne s'ouvre pas ne fait pas semblant.
@@ -155,4 +165,4 @@ Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ;
 
 ## Vitrine
 
-`/vitrine`, en développement seulement : chaque brique dans ses états (texte, couleurs, boutons, barre d'éditeur, état vide, dictionnaire d'icônes). Une brique nouvelle y entre dans la même PR.
+`/vitrine`, en développement seulement : chaque brique dans ses états (texte, couleurs, boutons, barre d'éditeur, état vide, réponse d'un écran, dictionnaire d'icônes). Une brique nouvelle y entre dans la même PR.

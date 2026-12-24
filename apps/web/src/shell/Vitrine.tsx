@@ -4,10 +4,12 @@ import { useState, type JSX } from 'react';
 import { AppearanceChoice } from './AppearanceChoice';
 import { Avatar } from './Avatar';
 import { EditorBar, type EditorState } from './EditorBar';
+import { Fold } from './Fold';
 import { Icon } from './Icon';
 import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
 import { Switch } from './Switch';
+import { Answer, Shares } from './answer/Answer';
 import { Quay } from './figures/quay/Quay';
 import { ICONS, type IconName } from './icons';
 import { Empty } from './states';
@@ -202,6 +204,39 @@ export function Vitrine(): JSX.Element {
           ))}
           <NetLogo platform="x" small dim />
         </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-answer">
+        <h2 id="dsv-answer" className="nv-h2">
+          La réponse d’abord : un chiffre, un geste, de quoi il est fait
+        </h2>
+        <Answer
+          label="Attendent une réponse"
+          value="12 fans"
+          action={
+            <button type="button" className="nv-btn nv-btn--neon">
+              Ouvrir le premier
+            </button>
+          }
+          beside={
+            <Shares
+              label="Qui s’en occupe"
+              parts={[
+                { key: 'nobody', label: 'Personne', value: 2, colour: 'var(--nv-danger)' },
+                { key: 'agent', label: 'Lyah', value: 7, colour: 'var(--nv-mean-lyah)' },
+                { key: 'team', label: 'Équipe', value: 3, colour: 'var(--nv-mean-team)' },
+              ]}
+            />
+          }
+        />
+        <section className="nv-plate nv-plate--pad">
+          <Fold title="Ses documents" sum="2 sur 3">
+            <p>Le reste, une fois la ligne ouverte.</p>
+          </Fold>
+          <Fold title="Ses absences" sum="aucune">
+            <p>Rien à montrer.</p>
+          </Fold>
+        </section>
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-quay">

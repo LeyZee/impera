@@ -33,10 +33,10 @@ export function Avatar({
   );
 }
 
-export function StatusPill({ member }: { member: TeamMember }): JSX.Element {
+/** Where he stands when he is not at work, in words: amber when suspended, grey while away or once gone. */
+export function StatusWord({ member }: { member: TeamMember }): JSX.Element {
   return (
-    <span className={`nv-status tm-status tm-status--${STATUS_TONES[member.status]}`}>
-      <span className="nv-status__dot" />
+    <span className="tm-state" data-tone={STATUS_TONES[member.status]}>
       {STATUS_LABELS[member.status]}
     </span>
   );
