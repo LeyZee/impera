@@ -198,7 +198,7 @@ function AccountRules({
   const past = entry.rules.filter((one) => one.fromPeriod <= currentPeriod && one.id !== inForce?.id);
   const vatGap = vatGapOf(inForce, entry.account.platform, entry.observedVatBps);
   const platform = platformName(entry.account.platform);
-  const label = inForce === null && coming.length === 0 ? 'Poser les règles' : 'Nouvelles règles';
+  const label = inForce === null && coming.length === 0 ? 'Poser' : 'Changer';
   return (
     <SettingLine
       name={entry.account.creatorName}
@@ -262,7 +262,7 @@ function AccountRules({
       <button
         type="button"
         className="nv-btn nv-btn--soft nv-btn--sm"
-        aria-label={`${entry.account.creatorName} : ${label.toLowerCase()}`}
+        aria-label={`${entry.account.creatorName} : ${label.toLowerCase()} les règles`}
         onClick={onAdd}
       >
         {label}
