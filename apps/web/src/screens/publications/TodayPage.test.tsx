@@ -150,6 +150,31 @@ describe('Diffusion › À publier', () => {
     expect(screen.queryByRole('button', { name: /^Valider/u })).toBeNull();
   });
 
+  it('says a failure of the day above what leaves within the hour: both are seen', async () => {
+    const soon = publication(new Date(Date.now() + HOUR));
+    const failed = {
+      ...publication(new Date(Date.now() - HOUR)),
+      id: 'telegram:failed',
+      state: 'failed' as const,
+      reason: 'Telegram a refusé le message',
+    };
+    serve([
+      {
+        verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 1 },
+        toReview: [soon],
+        upcoming: [],
+        today: [failed],
+        networks: NETWORKS,
+      },
+    ]);
+    renderPage();
+    await screen.findByText('Telegram a refusé le message', { exact: false });
+    const trouble = screen.getByRole('status');
+    expect(trouble.className).toContain('nv-note--danger');
+    expect(trouble.textContent).toMatch(/n’a pas pu partir\.Telegram a refusé le message$/u);
+    expect(document.querySelector('.pb-card')?.getAttribute('data-soon')).toBe('true');
+  });
+
   it('validates them all in one gesture, and stops at the first refusal, said on the screen', async () => {
     const two = [
       publication(new Date(Date.now() + 5 * HOUR)),
