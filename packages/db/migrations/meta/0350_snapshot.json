@@ -1,6 +1,6 @@
 {
-  "id": "697f5664-5892-4caa-9284-fcb74be37951",
-  "prevId": "05caf321-f169-4a39-88a0-97b2c8a6e795",
+  "id": "c7b010a0-8e3e-46d1-82af-10681466dd2f",
+  "prevId": "e99ee839-ee7c-4f01-887d-c30dfd6ed1f0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22232,7 +22232,7 @@
         },
         "sender_label_links_kind_check": {
           "name": "sender_label_links_kind_check",
-          "value": "\"sender_label_links\".\"kind\" in ('member', 'agent')"
+          "value": "\"sender_label_links\".\"kind\" in ('member', 'agent', 'none')"
         },
         "sender_label_links_member_check": {
           "name": "sender_label_links_member_check",
