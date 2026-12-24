@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { morningOf } from './fixtures';
-import { besideText, sinceText, soldText } from './view';
+import { besideText, dayParts, sinceText, soldText } from './view';
 
 const plain = (text: string | null | undefined): string | null | undefined =>
   text?.replace(/[\u00a0\u202f]/gu, ' ');
@@ -53,5 +53,11 @@ describe('« Ton matin », its words', () => {
     expect(plain(sinceText(night, 9))).toBe('Cette nuit, déjà 12,50 € pour toi');
     expect(plain(sinceText(night, 15))).toBe('Aujourd’hui, déjà 12,50 € pour toi');
     expect(sinceText(morningOf(), 9)).toBeNull();
+  });
+
+  it('shortens the month as French does, and a short one not at all', () => {
+    expect(dayParts('2026-12-22')).toEqual({ kept: 'mardi 22 déc', rest: 'embre' });
+    expect(dayParts('2026-07-01')).toEqual({ kept: 'mercredi 1er juil', rest: 'let' });
+    expect(dayParts('2026-05-04')).toEqual({ kept: 'lundi 4 mai', rest: '' });
   });
 });

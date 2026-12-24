@@ -180,6 +180,15 @@
     column-gap: 4px;
   }
 }
+@media (max-width: 430px) {
+  .hmo__rest[data-long] {
+    font-size: 0;
+  }
+  .hmo__rest[data-long]::after {
+    content: '.';
+    font-size: 17px;
+  }
+}
 @media (max-width: 380px) {
   .hmo__body {
     grid-template-columns: minmax(0, 1fr) 100px;
@@ -188,8 +197,12 @@
     font-size: 15px;
     letter-spacing: -0.01em;
   }
-  .hmo__day svg {
-    display: none;
+  .hmo__rest {
+    font-size: 0;
+  }
+  .hmo .hmo__rest::after {
+    content: '.';
+    font-size: 15px;
   }
   .hmo__seen {
     padding-inline: 12px;

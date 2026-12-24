@@ -15,6 +15,7 @@ import {
   linesOf,
 } from './inbox';
 
+import { clockAt, readerZone } from '@/scheduling/time';
 import { NavIcon } from '@/shell/NavIcon';
 import { Panel, PanelSection } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -92,7 +93,7 @@ export function NotificationInbox({
                         {line.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
                       </span>
                       <time className="nv-inbox__time nv-num" dateTime={item.at}>
-                        {clockOfInstant(item.at)}
+                        {hers ? clockAt(item.at, readerZone()) : clockOfInstant(item.at)}
                       </time>
                       <Icon name="next" className="nv-inbox__go" />
                     </a>

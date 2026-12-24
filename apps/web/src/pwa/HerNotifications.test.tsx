@@ -166,8 +166,8 @@ describe('Notifications, the creator’s: what rings', () => {
   it('pauses for an hour or until her next morning, says until when, and resumes', async () => {
     const writes = serve();
     await show();
-    fireEvent.click(await screen.findByRole('button', { name: /^Jusqu’à demain, 9\sh$/u }));
-    expect(await screen.findByRole('heading', { name: /^En pause jusqu’à demain, 9\sh$/u })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /^Jusqu’à demain,\s9\sh$/u }));
+    expect(await screen.findByRole('heading', { name: /^En pause jusqu’à demain,\s9\sh$/u })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reprendre' }));
     const hour = await screen.findByRole('button', { name: '1 heure' });
     await waitFor(() => {
@@ -256,21 +256,19 @@ describe('Notifications, the creator’s: what rings', () => {
     expect(screen.queryByText(/live/iu)).toBeNull();
   });
 
-  it('saves her silence as soon as both hours read, and never an empty one', async () => {
+  it('saves her silence at each choice, and never offers an empty one', async () => {
     const writes = serve();
     await show();
-    const start = await screen.findByLabelText('Début du silence');
-    fireEvent.change(start, { target: { value: '08:00' } });
-    expect(
-      await screen.findByText('Le silence doit commencer et finir à des heures différentes.'),
-    ).toBeTruthy();
-    expect(written(writes, `${V1}/preferences`)).toEqual([]);
-    fireEvent.change(start, { target: { value: '23:30' } });
+    fireEvent.click(await screen.findByRole('combobox', { name: /^Début du silence/u }));
+    expect(screen.queryByRole('option', { name: /^8\sh$/u })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: /^23\sh$/u }));
     await waitFor(() => {
       expect(written(writes, `${V1}/preferences`)).toEqual([
-        { quietHours: { startMinute: 1410, endMinute: 480 }, dailyCap: 6 },
+        { quietHours: { startMinute: 1380, endMinute: 480 }, dailyCap: 6 },
       ]);
     });
+    fireEvent.click(screen.getByRole('switch', { name: 'Silence' }));
+    expect(await screen.findByText('Tout sonne à toute heure')).toBeTruthy();
     expect(screen.queryByText(/shift/u)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { useMorningSeen } from './api';
-import { besideText, dayText, sinceText, soldText } from './view';
+import { besideText, dayParts, dayText, sinceText, soldText } from './view';
 import './her-morning.css';
 
 import { minuteOf, readerZone } from '@/scheduling/time';
@@ -14,6 +14,9 @@ import { useFloatingTip } from '@/shell/figures/tip';
 
 const TITLE_ID = 'her-morning-title';
 
+/** « mardi 22 décembre » holds beside « C'est vu » on a phone; a longer day keeps its month short there. */
+const LONG_DAY = 'mardi 22 décembre'.length;
+
 /**
  * « Ton matin » on a creator's Aujourd'hui (maquette validée par Charles le 24/12): yesterday, what it left her, what she
  * sold, the night. It holds the top of the page until « C'est vu », or until the next morning takes its place. The button
@@ -23,6 +26,7 @@ export function HerMorningCard({ morning, now }: { morning: CreatorMorning; now:
   const seen = useMorningSeen();
   const tip = useFloatingTip();
   const { creatorMinor, currency, complete } = morning;
+  const day = dayParts(morning.day);
   const beside = besideText(morning);
   const sold = soldText(morning.sold);
   const since = complete ? sinceText(morning, Math.floor(minuteOf(now, readerZone()) / 60)) : null;
@@ -33,7 +37,14 @@ export function HerMorningCard({ morning, now }: { morning: CreatorMorning; now:
       <header className="hmo__head">
         <h2 id={TITLE_ID} className="nv-h3 hmo__day">
           <Link to="/chiffres">
-            Hier, {dayText(morning.day)}
+            <span>
+              Hier, {day.kept}
+              {day.rest === '' ? null : (
+                <span className="hmo__rest" data-long={dayText(morning.day).length > LONG_DAY || undefined}>
+                  {day.rest}
+                </span>
+              )}
+            </span>
             <Icon name="next" />
           </Link>
         </h2>

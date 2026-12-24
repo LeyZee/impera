@@ -15,8 +15,15 @@
   align-items: start;
   gap: var(--nv-space-4);
 }
-.hnt__night {
-  order: 3;
+/* The titles of her cards, as on Aujourd'hui: the page's own stays the largest. */
+.hnt .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* Her lines start where their day does. */
+.hnt .nv-inbox__list {
+  margin-inline: -10px;
 }
 .hnt__lead {
   margin: 0;
@@ -24,6 +31,10 @@
 }
 .hnt__hour {
   width: 96px;
+}
+.hnt .hnt__hour .nv-field__control {
+  width: 100%;
+  text-align: left;
 }
 
 .hnt-silent {
@@ -115,12 +126,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-/* One column: her morning comes before her discretion, which closes the page. */
-@media (max-width: 1099px) {
-  .hnt__side {
-    display: contents;
-  }
-}
 @media (max-width: 720px) {
   .hnt__views {
     max-width: none;
@@ -136,6 +141,9 @@
 }
 /* A choice of hour and its switch hold beside two short lines, on a phone too. */
 @media (max-width: 639px) {
+  .hnt .set-line .set-line__act {
+    justify-content: flex-start;
+  }
   .hnt .set-line__act:has(.hnt__hour) {
     grid-column: 2;
     padding-top: 0;

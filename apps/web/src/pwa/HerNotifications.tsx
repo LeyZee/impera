@@ -27,9 +27,8 @@ import './her-notifications.css';
 
 import { useMorningSettings, useSaveMorningSettings } from '@/her-morning/api';
 import { amountInput, parseAmount } from '@/reports/model';
-import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { ViewChoice } from '@/scheduling/ViewChoice';
-import { addDays, clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
+import { addDays, clockAt, clockOf, dayOf, longDay, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { hourLabel } from '@/screens/dashboard/agency/view';
 import { Select } from '@/shell/Select';
@@ -66,13 +65,11 @@ export function HerNotifications(): JSX.Element {
           <div className="hnt__side">
             <Pause />
             <Sales />
-            <div className="hnt__night">
-              <Discretion device={device} />
-            </div>
           </div>
           <div className="hnt__side">
             <Morning />
             <Kinds />
+            <Discretion device={device} />
           </div>
         </div>
       )}
@@ -178,7 +175,7 @@ function Pause(): JSX.Element {
     >
       {end === null ? (
         <>
-          <h2 className="nv-h2">Faire une pause</h2>
+          <h2 className="nv-h3">Faire une pause</h2>
           <p className="hnt__lead">Seuls tes rendez-vous sonneront encore.</p>
           <div className="hnt-pause__choices">
             <button
@@ -229,7 +226,7 @@ function Pause(): JSX.Element {
 }
 
 const SALE_WORDS: readonly { readonly ring: SaleRing; readonly name: string; readonly hint: string }[] = [
-  { ring: 'all', name: 'Toutes', hint: 'Une sonnerie à chaque vente' },
+  { ring: 'all', name: 'Toutes', hint: 'Chacune sonne, sauf quand elles s’enchaînent' },
   {
     ring: 'first',
     name: 'La première du jour',
@@ -502,71 +499,64 @@ function Discretion({ device }: { device: ThisDevice }): JSX.Element {
 const NIGHT = { startMinute: 22 * 60, endMinute: 8 * 60 } as const;
 const OFF = { startMinute: 0, endMinute: 0 } as const;
 
-/** Her quiet hours, saved as soon as both hours read; an empty range waits to be corrected, never switches them off. */
+/** Every hour, and hers when she had typed another one before; never the hour at the other end, a silence of nothing. */
+const hoursFor = (minute: number, other: number): { readonly value: string; readonly label: string }[] =>
+  [...new Set([...Array.from({ length: 24 }, (_, hour) => hour * 60), minute])]
+    .filter((one) => one !== other)
+    .sort((one, next) => one - next)
+    .map((one) => ({ value: String(one), label: clockOf(one) }));
+
+/** Her quiet hours: a switch, then from when to when, saved at each choice. */
 function Silence({ saved }: { saved: NotificationPreferences }): JSX.Element {
   const save = useSavePreferences();
-  const { quietHours } = saved;
-  const on = quietHours.startMinute !== quietHours.endMinute;
-  const [typed, setTyped] = useState<NotificationPreferences['quietHours'] | null>(null);
-  const shown = typed ?? quietHours;
-  const { unreadable, onUnreadable } = useUnreadableTimes();
-  const write = (hours: NotificationPreferences['quietHours']): void => {
-    if (hours.startMinute === hours.endMinute) {
-      setTyped(hours);
-      return;
-    }
-    setTyped(null);
-    save.mutate({ ...saved, quietHours: hours });
+  const { startMinute, endMinute } = saved.quietHours;
+  const on = startMinute !== endMinute;
+  const write = (quietHours: NotificationPreferences['quietHours']): void => {
+    save.mutate({ ...saved, quietHours });
   };
   return (
     <SettingLine
       name="Silence"
       value={on ? 'Seuls tes rendez-vous et ton matin sonnent' : 'Tout sonne à toute heure'}
       below={
-        <>
-          {on ? (
-            <div className="nv-notif__hours">
-              <span className="nv-notif__hint">De</span>
-              <TimeField
-                value={shown.startMinute}
-                label="Début du silence"
-                spoken
-                onChange={(startMinute) => {
-                  write({ ...shown, startMinute });
-                }}
-                onUnreadable={onUnreadable}
-              />
-              <span className="nv-notif__hint">à</span>
-              <TimeField
-                value={shown.endMinute}
-                label="Fin du silence"
-                spoken
-                onChange={(endMinute) => {
-                  write({ ...shown, endMinute });
-                }}
-                onUnreadable={onUnreadable}
-              />
-              {unreadable ? (
-                <p className="nv-notif__error" role="alert">
-                  Écris une heure, comme 23 h ou 23:30.
-                </p>
-              ) : typed === null ? null : (
-                <p className="nv-notif__error" role="alert">
-                  Le silence doit commencer et finir à des heures différentes.
-                </p>
-              )}
-            </div>
-          ) : null}
-          <Refused error={save.error} />
-        </>
+        on || save.error !== null ? (
+          <>
+            {on ? (
+              <div className="nv-notif__hours">
+                <span className="nv-notif__hint">De</span>
+                <Select
+                  className="hnt__hour"
+                  ariaLabel="Début du silence"
+                  value={String(startMinute)}
+                  options={hoursFor(startMinute, endMinute)}
+                  search="never"
+                  onChange={(minute) => {
+                    write({ startMinute: Number(minute), endMinute });
+                  }}
+                />
+                <span className="nv-notif__hint">à</span>
+                <Select
+                  className="hnt__hour"
+                  ariaLabel="Fin du silence"
+                  value={String(endMinute)}
+                  options={hoursFor(endMinute, startMinute)}
+                  search="never"
+                  onChange={(minute) => {
+                    write({ startMinute, endMinute: Number(minute) });
+                  }}
+                />
+              </div>
+            ) : null}
+            <Refused error={save.error} />
+          </>
+        ) : null
       }
     >
       <Switch
         checked={on}
         label="Silence"
         onChange={(next) => {
-          setTyped(null);
-          save.mutate({ ...saved, quietHours: next ? NIGHT : OFF });
+          write(next ? NIGHT : OFF);
         }}
       />
     </SettingLine>

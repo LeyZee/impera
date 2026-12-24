@@ -17,6 +17,14 @@ const MONTH = utc({ month: 'long' });
 /** « mardi 22 décembre », a column's own day. */
 export const dayText = (day: string): string => LONG_DAY.format(at(day)).replace(/ 1 /u, ' 1er ');
 
+const SHORT_MONTH = utc({ month: 'short' });
+/** « mardi 22 déc » and « embre »: what a narrow phone keeps of the day, a full stop in place of the rest. */
+export function dayParts(day: string): { readonly kept: string; readonly rest: string } {
+  const text = dayText(day);
+  const cut = MONTH.format(at(day)).length - SHORT_MONTH.format(at(day)).replace('.', '').length;
+  return cut === 0 ? { kept: text, rest: '' } : { kept: text.slice(0, -cut), rest: text.slice(-cut) };
+}
+
 const monthBefore = (day: string): string => {
   const first = at(`${day.slice(0, 7)}-01`);
   first.setUTCDate(0);
