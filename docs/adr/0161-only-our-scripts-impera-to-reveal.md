@@ -46,6 +46,19 @@ L'ADR 0099 (12/11) disait l'inverse sur un point. Son deuxième temps importait 
    - **Agent** : `agentScriptViewOf` n'accepte qu'une copie reconnue, avec la description de notre script ; c'est un petit lot après son lot 1. Le module des scripts expose, par son index, la lecture « copie reconnue vers son script préparé ».
    - **Routes d'identité des scripts natifs** (valider, corriger) : elles restent au serveur, propriétaire seul comme aujourd'hui, et partent avec le lot d'Agent.
 
+## Amendement du 24/12/2026 : nos scripts créés dans Reveal avec la clé (proposé)
+
+Proposé : Charles a retenu ce chantier le 24/12/2026 ; l'écran et les tables attendent son accord sur la maquette. D'ici là, seul le client de la clé existe, testé contre FakeReveal, et rien ne l'appelle. Aucun script n'est créé dans le vrai Reveal sans un mot écrit de Charles.
+
+La documentation de la clé d'agence, relue le 24/12/2026, permet de lire, créer et supprimer des scripts. Elle ne crée aucune séquence et n'envoie aucun message.
+
+9. **Impera crée nos scripts avec la clé officielle** (§ 1, « sur une décision séparée »), jamais par la session capturée de l'ADR 0099 § 6.
+   - Un script Reveal porte une branche d'une étape : texte d'offre, médias, prix. Il s'appelle « nom · étape 2 · branche 1 », ou le nom seul quand le script n'a qu'une étape. L'ordre, les conditions, le rythme et les messages autour du média restent dans Impera.
+   - Tout se crée en un seul appel, tout ou rien. Au-delà de ce qu'un appel accepte, Impera refuse avant d'appeler. Un refus de Reveal est rendu à l'étape concernée.
+   - Le numéro donné par Reveal à la création est gardé contre la branche. Un script créé ainsi n'a donc pas à être reconnu à son texte (§ 6).
+10. **Une réponse perdue n'est jamais suivie d'une seconde création à l'aveugle.** Impera relit d'abord la liste de Reveal autour de l'heure de l'appel. Tous retrouvés : leurs numéros sont pris. Aucun script de cette heure-là : la création peut être redemandée. Dans tout autre cas, un humain regarde.
+11. **La recopie à la main reste en secours** (ADR 0112 § 22), et la reconnaissance avec elle, tant que la création n'a pas fait ses preuves dans le vrai Reveal.
+
 ## Conséquences
 
 - Charles ne voit plus que ses scripts, ceux qu'il a faits. Les centaines de scripts d'un ancien outil ne lui demandent plus rien.
