@@ -60,6 +60,7 @@ import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './mod
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
+import type { FanSourcesModule } from './modules/fan-sources';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -112,6 +113,7 @@ import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
 import { wireFanArrival } from './wiring/fan-arrival';
+import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -166,6 +168,7 @@ interface Modules {
   /** The owner's weekly review (ADR 0194): his settings and priorities. */
   readonly weeklyReview: WeeklyReviewModule;
   readonly morningBrief: MorningBriefModule;
+  readonly fanSources: FanSourcesModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -711,6 +714,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
+  const fanSources = wireFanSources(shared);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
@@ -776,6 +780,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     supervision: supervision.module,
     weeklyReview: weeklyReview.module,
     morningBrief: morningBrief.module,
+    fanSources: fanSources.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -1036,6 +1041,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...creatorWeek.routes,
       weeklyReview.module.routes,
       ...morningBrief.routes,
+      ...fanSources.routes,
       creatorDecisions.routes,
       releases.module.routes,
       ...contentDrops.routes,
