@@ -185,7 +185,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Dans Impera, puis recopié à la main dans Reveal',
         minutes: '20 min',
         essential: true,
-        why: 'Impera n’écrit jamais dans Reveal : il prépare tout, l’équipe recopie.',
+        why: 'Impera prépare tout, l’équipe recopie, et l’import reconnaît le script.',
         steps: [
           {
             do: 'Sa fiche, onglet Scripts, « Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
@@ -196,11 +196,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Rien ne manque ».',
           },
           {
-            do: '« Prêt à copier dans Reveal ».',
-            see: 'le script dans la vue « À copier ».',
+            do: '« Prêt pour Reveal », puis « Vers Reveal ».',
+            see: 'le script, étape par étape.',
           },
           {
-            do: 'Vue « À copier » : copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
+            do: 'Copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
             see: 'tout recopié dans Reveal.',
           },
           {
@@ -263,7 +263,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Elle tourne et envoie.',
-            see: 'le script dans « À copier » : « En vérification », puis « À recopier ».',
+            see: 'le script dans « Vers Reveal » : « En vérification », puis « À recopier ».',
           },
           {
             do: '« Télécharger l’archive », recopie dans Reveal en suivant la fiche.',

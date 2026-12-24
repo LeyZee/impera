@@ -178,7 +178,7 @@
 }
 /* A bare button's text on the card's edge, as its other lines (Design, 21/11). */
 .ct-card__actions > .nv-btn--plain:first-child {
-  margin-left: calc(-1 * var(--nv-space-4));
+  margin-left: calc(-1 * var(--nv-space-3));
 }
 .ct-card__ask {
   font-size: var(--nv-text-footnote);

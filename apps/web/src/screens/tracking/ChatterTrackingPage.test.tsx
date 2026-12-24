@@ -124,15 +124,36 @@ afterEach(() => {
 });
 
 /** When his conversations open, as the page says it. */
-const said = (when: string): string => `Tes conversations s’ouvrent ${when}, avec ton shift chez Nora Vidal.`;
+const said = (when: string, start: string): string =>
+  `Tes conversations s’ouvrent ${when}, pour ton shift de ${start} chez Nora Vidal.`;
 
 describe('Suivi of a chatter (EQ-13)', () => {
   it('says he is not on shift, with his next shift, instead of an empty list', async () => {
     serve({ current: null, next: tomorrow, ended: null });
     renderPage();
-    expect(await screen.findByText(said('aujourd’hui à 23 h'))).toBeTruthy();
+    expect(await screen.findByText(said('aujourd’hui à 22 h 45', '23 h'))).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Voir mon planning' }).getAttribute('href')).toBe('/planning');
     expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
+  });
+
+  it('says one hour when his access opens with his shift, and the day his access opens', async () => {
+    serve({ current: null, next: { ...tomorrow, accessStartsAt: tomorrow.startsAt }, ended: null });
+    renderPage();
+    expect(
+      await screen.findByText(
+        'Tes conversations s’ouvrent aujourd’hui à 23 h, avec ton shift chez Nora Vidal.',
+      ),
+    ).toBeTruthy();
+    cleanup();
+
+    // Starting at midnight, his access opens the evening before.
+    serve({
+      current: null,
+      next: { ...tomorrow, startsAt: '2026-10-28T23:00:00Z', accessStartsAt: '2026-10-28T22:45:00Z' },
+      ended: null,
+    });
+    renderPage();
+    expect(await screen.findByText(said('aujourd’hui à 23 h 45', '0 h'))).toBeTruthy();
   });
 
   it('reads his next shift in his record’s zone, as Aujourd’hui does, not the device’s (CHAT-01)', async () => {
@@ -156,7 +177,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
     };
     serve({ current: null, next: tomorrow, ended: null }, false, { members: [me] });
     renderPage();
-    expect(await screen.findByText(said('aujourd’hui à 22 h'))).toBeTruthy();
+    expect(await screen.findByText(said('aujourd’hui à 21 h 45', '22 h'))).toBeTruthy();
   });
 
   it('promises nothing to read, unless he took a handover he has not given back', async () => {

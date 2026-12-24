@@ -135,6 +135,8 @@ interface Data {
   earlier: boolean;
   /** A night shift from 22 h on Wednesday to 4 h on Thursday, at the reader's hour. */
   night: boolean;
+  /** A second shift over the hours of Thursday's. */
+  beside: boolean;
   /** Two shifts the week before, on Tuesday 20 and Wednesday 21. */
   lastWeek: boolean;
   /** The report reads that fail before one answers. */
@@ -235,6 +237,7 @@ function serve(
     membersDown: data.membersDown ?? 0,
     earlier: data.earlier ?? false,
     night: data.night ?? false,
+    beside: data.beside ?? false,
     lastWeek: data.lastWeek ?? false,
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
@@ -279,6 +282,7 @@ function serve(
                   shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
                   shift(102, '2026-10-29T16:00:00Z', '2026-10-29T22:00:00Z'),
                   ...(state.night ? [shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z')] : []),
+                  ...(state.beside ? [shift(109, '2026-10-29T18:00:00Z', '2026-10-29T23:00:00Z')] : []),
                   ...(state.offered
                     ? [shift(201, '2026-10-30T16:00:00Z', '2026-10-30T22:00:00Z', BASILE)]
                     : []),
@@ -413,6 +417,19 @@ describe('the chatter’s Planning', () => {
     expect(text(thursday)).not.toContain('À venir');
     expect(within(thursday).getByRole('button', { name: /^Échanger/u })).toBeTruthy();
     expect(screen.getByText('2 shifts · 12 h')).toBeTruthy();
+  });
+
+  it('marks two shifts at the same hours, which share the column, and keeps the name of their gesture', async () => {
+    serve({ beside: true });
+    renderPage();
+    const thursday = await screen.findByRole('region', { name: 'Jeudi 29 octobre' });
+    const [first, second] = within(thursday).getAllByRole('listitem');
+    expect([first?.dataset['beside'], second?.dataset['beside']]).toEqual(['true', 'true']);
+    expect(
+      within(thursday).getAllByRole('button', { name: /^Échanger ton shift du/u }).length,
+    ).toBeGreaterThan(0);
+    const today = screen.getByRole('region', { name: 'Aujourd’hui' });
+    expect(within(today).getByRole('listitem').dataset['beside']).toBeUndefined();
   });
 
   it('puts his shifts in his phone from here, not from a tab of Moi (ADR 0134, lot 1)', async () => {

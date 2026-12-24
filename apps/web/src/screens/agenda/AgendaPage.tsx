@@ -29,6 +29,7 @@ import './agenda.css';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { useCreatorShifts } from '@/scheduling/api';
+import '@/scheduling/scheduling.css';
 import { addDays, dayOf, longDay, mondayOf, readerZone, weekLabel, weekOf } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
@@ -209,30 +210,26 @@ export function AgendaPage({
             <div className="ag-nav">
               <button
                 type="button"
-                className="ag-arrow"
+                className="sc-arrow"
                 aria-label={STEP[seen][0]}
                 onClick={() => {
                   step(false);
                 }}
               >
-                <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
-                  <path d="m10 3-5 5 5 5" />
-                </svg>
+                <Icon name="back" />
               </button>
               <p className="ag-nav__label" aria-live="polite">
                 {seen === 'day' ? longDay(shown) : seen === 'month' ? monthLabel(shown) : weekLabel(monday)}
               </p>
               <button
                 type="button"
-                className="ag-arrow"
+                className="sc-arrow"
                 aria-label={STEP[seen][1]}
                 onClick={() => {
                   step(true);
                 }}
               >
-                <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
-                  <path d="m6 3 5 5-5 5" />
-                </svg>
+                <Icon name="next" />
               </button>
             </div>
           </div>

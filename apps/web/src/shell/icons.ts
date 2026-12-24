@@ -1,5 +1,6 @@
 import {
   ArrowDownRight,
+  ArrowLeftRight,
   ArrowUpRight,
   Ban,
   Bell,
@@ -133,6 +134,7 @@ export const ICONS = {
   settings: Settings,
   shown: Eye,
   hidden: EyeOff,
+  swap: ArrowLeftRight, // a shift handed to a colleague
   viewAs: ScanEye, // « Voir comme »: a member's screen read as he reads it, never anything else
   care: Heart,
   day: Sun,

@@ -130,7 +130,7 @@ describe('Diffusion › À publier', () => {
     expect(screen.getByRole('link', { name: 'Retoucher' }).getAttribute('href')).toContain('/creatrices');
     expect(screen.getByText('Telegram · canal')).toBeTruthy();
     expect(
-      screen.getByText('Reveal, Instagram et X arrivent ici dès que leur publication est branchée.'),
+      screen.getByText('Instagram et X arrivent ici dès que leur publication est branchée.'),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /^Valider/u }));

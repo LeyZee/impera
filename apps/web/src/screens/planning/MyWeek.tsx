@@ -210,6 +210,9 @@ export function MyWeek({
                       key={shift.id}
                       shift={shift}
                       place={placeOf(shift, zone, scale)}
+                      beside={its.some(
+                        (one) => one !== shift && one.startsAt < shift.endsAt && shift.startsAt < one.endsAt,
+                      )}
                       offered={shift.id === offeredAbove}
                       account={accounts.get(shift.platformAccountId) ?? null}
                       accounts={planning.accounts}
@@ -236,6 +239,7 @@ export function MyWeek({
 function MyShift({
   shift,
   place,
+  beside,
   offered,
   account,
   accounts,
@@ -251,6 +255,8 @@ function MyShift({
   shift: Shift;
   /** Its half-hours on the week's scale, for a computer. */
   place: { readonly from: number; readonly to: number };
+  /** Another shift covers some of its hours: on a computer, the two share the day's column. */
+  beside: boolean;
   /** Handed over from the card above. */
   offered: boolean;
   account: PlanningAccount | null;
@@ -280,11 +286,12 @@ function MyShift({
     <li
       className="my-shift"
       data-phase={phase}
+      data-beside={beside ? 'true' : undefined}
       data-unheld={held || phase === 'past' ? undefined : 'true'}
       style={{ '--_from': place.from, '--_to': place.to }}
     >
       <p className="my-shift__who">{account?.creatorName ?? 'Une créatrice'}</p>
-      <p className="my-shift__hours nv-num">{hours}</p>
+      <p className="my-shift__hours nv-num">{hours.replace(' –', '\u00a0–')}</p>
       {several ? <p className="my-shift__note">{accountLine(account)}</p> : null}
       {hours === there ? null : (
         <p className="my-shift__note nv-num">
@@ -331,7 +338,8 @@ function MyShift({
             onSwap(shift.id);
           }}
         >
-          Échanger
+          <span className="my-shift__word">Échanger</span>
+          <Icon name="swap" className="my-shift__glyph" />
         </button>
       ) : null}
     </li>

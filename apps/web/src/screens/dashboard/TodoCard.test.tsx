@@ -75,6 +75,7 @@ const BACKUP_LATE = {
 };
 const BACKUP_OK = { ...BACKUP_LATE, state: 'ok' };
 const NOTHING = {
+  '/v1/releases': { releases: [] },
   '/v1/payroll/invoices?due=soon%2Coverdue': { today: '2026-11-05', documents: [] },
   '/v1/payroll/invoices?acceptance=contested': { today: '2026-11-05', documents: [] },
   '/v1/payroll/contractors/documents?review=pending': { documents: [], more: false },
@@ -157,7 +158,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(15);
+      expect(reads).toHaveLength(16);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -290,6 +291,8 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       '/v1/scheduling/not-taken-delay',
       // Her scripts to copy, which an active manager copies too (audit métier 06/12): none here.
       '/v1/creators',
+      // Her releases, which he reads over and schedules (ADR 0205): none here.
+      '/v1/releases',
     ]);
   });
 
@@ -338,7 +341,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     expect(reads.filter((read) => read.includes('custom-orders'))).toEqual([]);
   });
 
-  it('raises a script « prêt à copier » for more than a day, to her « À copier dans Reveal » (audit métier 06/12)', async () => {
+  it('raises a script that waits for Reveal for more than a day, to her « Vers Reveal » (audit métier 06/12)', async () => {
     serve({
       ...NOTHING,
       '/v1/creators': { creators: [{ id: CREATOR, displayName: 'Lina', timezone: 'Europe/Paris' }] },
@@ -347,10 +350,10 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       ],
     });
     renderCard(true);
-    const line = await screen.findByRole('link', { name: /^1 script de Lina à copier dans Reveal/u });
+    const line = await screen.findByRole('link', { name: /^1 script de Lina en attente pour Reveal/u });
     expect(line.getAttribute('href')).toContain(`creatrice=${CREATOR}`);
     expect(line.getAttribute('href')).toContain('vue=a-copier');
-    expect(line.textContent).toContain('Soirée inventée : pas encore lu');
+    expect(line.textContent).toContain('Soirée inventée : prêt à partir');
   });
 
   const started = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();

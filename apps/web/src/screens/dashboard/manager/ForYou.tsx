@@ -3,14 +3,13 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { MessagesTodo } from '../MessagesTodo';
-import { useTodoLines } from '../TodoCard';
+import { useTodoLines, wayOf } from '../TodoCard';
 import { FansUnread, useFansWaiting } from '../agency/Urgent';
 
 import { Fill } from './TonightCard';
 import { laterHoles, tonightOf, type Hole } from './tonight';
 import { fansWait, holeWait, reportsWait, waitsOf, type Wait } from './waits';
 
-import { creatorsSearch } from '@/creators/search';
 import { useReports } from '@/reports/api';
 import { useLeaves, useSwaps } from '@/scheduling/api';
 import { addDays, dayOf, readerZone, zonedInstant } from '@/scheduling/time';
@@ -179,13 +178,7 @@ function wrapOf(
       return to === null
         ? null
         : (className, children) => (
-            <Link
-              to={to}
-              {...(to === '/creatrices' && item.creatorId !== undefined
-                ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-                : {})}
-              className={className}
-            >
+            <Link to={to} {...wayOf(item)} className={className}>
               {children}
             </Link>
           );

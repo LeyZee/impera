@@ -211,6 +211,8 @@ export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   if (path.startsWith('/agenda/') && canOpen(rail, '/semaine')) return '/semaine';
   // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
   if (path === WEEKLY_REVIEW_PATH) return '/';
+  // A release is entered from Diffusion by the owner, from the Dashboard's « À toi » by a manager (ADR 0205 § 3).
+  if (RELEASE_PAGE.test(path)) return canOpen(rail, '/publications') ? '/publications' : '/';
   return null;
 }
 
@@ -316,6 +318,14 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
   [ACCOUNT_SECURITY, 'Sécurité'],
 ]);
 
+/** A release's own page, and the one that schedules it; the counts read them by their pattern. */
+const RELEASE_PAGE = /^\/sorties\/[^/]+(\/programmer)?$/u;
+const releaseTitle = (path: string): string | undefined => {
+  const page = RELEASE_PAGE.exec(path);
+  if (page === null) return undefined;
+  return page[1] === undefined ? 'Sortie' : 'Programmer dans Reveal';
+};
+
 const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
 
 /**
@@ -323,7 +333,8 @@ const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
  * section is said as the menu says it (`label`, « À répondre » for the agency, L07-05).
  */
 export function documentTitle(pathname: string, section: Section | null, label?: string): string {
-  const offRail = OFF_RAIL_TITLES.get(pathname.replace(/\/+$/u, ''));
+  const bare = pathname.replace(/\/+$/u, '');
+  const offRail = OFF_RAIL_TITLES.get(bare) ?? releaseTitle(bare);
   if (offRail !== undefined) return `${offRail} · Impera`;
   if (section === null) return 'Page introuvable · Impera';
   const path = pathname.replace(/\/+$/u, '');

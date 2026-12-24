@@ -1,7 +1,15 @@
-import { calendarDayAt, type CreatorId, type Platform, type PlatformAccountId } from '@impera/contracts';
+import {
+  calendarDayAt,
+  isOurScriptRef,
+  type CreatorId,
+  type Platform,
+  type PlatformAccountId,
+} from '@impera/contracts';
 
+import { assembleCreated } from '../domain/assembled-scripts';
 import { planPlatformScripts, stepTotalsOf } from '../domain/platform-scripts';
 import type {
+  CreationTries,
   PlatformScriptImportStore,
   PlatformScriptSource,
   PreparedRecognitionStore,
@@ -28,6 +36,8 @@ export type ImportPlatformScriptsRun =
 interface ImportDeps {
   readonly store: PlatformScriptImportStore;
   readonly source: PlatformScriptSource;
+  /** Our scripts created there with the key (ADR 0161 § 13): each put back together from its branches. */
+  readonly createdScripts: CreationTries['ofAccount'];
   /** Ties the scripts « prêt à copier » to the native scripts they became (ADR 0112 § 23). */
   readonly recognition: PreparedRecognitionStore;
   /** Hears a recognition that failed, with its cause, for the log: the import stays written, the next one retries. */
@@ -56,9 +66,16 @@ export async function importPlatformScripts(
 ): Promise<ImportPlatformScriptsRun> {
   const account = await deps.store.account(request.creatorId, request.platformAccountId);
   if (account === null) return { outcome: 'unknown_account' };
-  const listed = await deps.source(account);
-  if (listed === null) return { outcome: 'skipped' };
-  const plan = planPlatformScripts(await deps.store.known(account.id), listed);
+  // Read before the platform: a script created or taken away while it answers is not in its list, nor judged by it.
+  const ours = await deps.createdScripts(account.id);
+  const read = await deps.source(account);
+  if (read === null) return { outcome: 'skipped' };
+  const listed = assembleCreated(read, ours);
+  const judged = new Set(ours.map((script) => script.scriptRef));
+  const known = (await deps.store.known(account.id)).filter(
+    (script) => !isOurScriptRef(script.ref) || judged.has(script.ref),
+  );
+  const plan = planPlatformScripts(known, listed);
   // The platform's totals of each step on its day (ADR 0129 § 12): read anyway, kept instead of lost.
   const zone = deps.dayZone(account.platform);
   const totals = zone === null ? null : { day: calendarDayAt(now, zone), steps: stepTotalsOf(listed) };

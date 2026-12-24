@@ -69,7 +69,7 @@ function OffShift({
     ? 'Tu n’es plus en poste. La passation que tu as prise reste ici jusqu’à ce que tu rendes la main.'
     : next === null
       ? 'Aucun shift prévu. Tes conversations s’ouvriront avec le prochain.'
-      : `Tes conversations s’ouvrent ${whenOf(next.startsAt, now, zone)} à ${clockAt(next.startsAt, zone)}, avec ton shift chez ${next.creatorName}.`;
+      : openingOf(next, now, zone);
   return (
     <div className="tr-off nv-swap" role="status">
       <Empty
@@ -84,6 +84,14 @@ function OffShift({
       />
     </div>
   );
+}
+
+/** His access opens a little before his shift (the agency's margin): the hour of each, once when they are the same. */
+function openingOf(next: MyShift, now: Date, zone: string): string {
+  const opens = clockAt(next.accessStartsAt, zone);
+  const starts = clockAt(next.startsAt, zone);
+  const shift = opens === starts ? 'avec ton shift' : `pour ton shift de ${starts}`;
+  return `Tes conversations s’ouvrent ${whenOf(next.accessStartsAt, now, zone)} à ${opens}, ${shift} chez ${next.creatorName}.`;
 }
 
 /** « aujourd’hui », « demain », « le jeudi 29 octobre ». */
