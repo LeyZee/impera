@@ -189,6 +189,8 @@ export const PlatformTrackingLinkSchema = z.object({
   platformLinkId: z.string().min(1),
   platformModelId: z.string().min(1),
   name: z.string(),
+  /** Its public address; `null` when not given. */
+  url: z.url().nullable(),
   createdAt: z.iso.datetime(),
   clicks: count,
   newSubscribers: count,
