@@ -53,6 +53,9 @@ const POLICY_EXCEPTIONS: Readonly<Record<string, string>> = {
  * calls to a platform's statistics, ADR 0081; the agency's key of the redirect service, ADR 0120 § 3).
  */
 const CLOSED_TABLES = [
+  'instagram_accounts',
+  'instagram_apps',
+  'instagram_connect_states',
   'link_service_credentials',
   'owner_removals',
   'password_reset_links',
