@@ -24,6 +24,8 @@ export interface TrackingLinkRow {
   readonly paidSubscribers: number;
   /** In euro cents (ADR 0011). */
   readonly revenueInclVat: number;
+  /** In euro cents, without VAT nor commission; `null` when the platform did not give it. */
+  readonly revenueNet: number | null;
 }
 
 /** One day of a tracking link with activity: a quiet day is not written (the platform leaves it out). */
@@ -37,6 +39,8 @@ export interface TrackingLinkDayRow {
   readonly newSubscribers: number;
   /** In euro cents (ADR 0011). */
   readonly revenueInclVat: number;
+  /** In euro cents, without VAT nor commission; `null` when the platform did not give it. */
+  readonly revenueNet: number | null;
 }
 
 /** The links of an answer: a model with no link to a creator account is left out, as for the daily photo. */
@@ -60,6 +64,7 @@ export function trackingLinkRows(
         newSubscribers: link.newSubscribers,
         paidSubscribers: link.paidSubscribers,
         revenueInclVat: link.revenueInclVat,
+        revenueNet: link.revenueNet,
       },
     ];
   });
@@ -88,6 +93,7 @@ export function trackingLinkDayRows(
         clicks: day.clicks,
         newSubscribers: day.newSubscribers,
         revenueInclVat: day.revenueInclVat,
+        revenueNet: day.revenueNet,
       },
     ];
   });
