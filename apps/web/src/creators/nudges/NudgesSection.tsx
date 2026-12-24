@@ -214,7 +214,7 @@ function NudgesForm({
       {held ? (
         <section className="nv-plate nv-plate--pad nu-alert nu-alert--held" role="status">
           <Icon name="warning" />
-          <p>Lyah est coupée chez {creatorName}. Aucune relance ne part.</p>
+          <p>Lyah ne répond pas chez {creatorName} en ce moment. Aucune relance ne part.</p>
         </section>
       ) : on ? (
         <DecisionsCard creatorId={creatorId} timezone={timezone} fresh={fresh} />

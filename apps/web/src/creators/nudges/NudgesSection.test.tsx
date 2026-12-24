@@ -206,7 +206,9 @@ describe('Créatrices › Lyah › Relances (maquette du 24/12)', () => {
   it('says that nothing leaves while Lyah is cut', async () => {
     serve(SET);
     show(true);
-    expect(await screen.findByText('Lyah est coupée chez Anna. Aucune relance ne part.')).toBeDefined();
+    expect(
+      await screen.findByText('Lyah ne répond pas chez Anna en ce moment. Aucune relance ne part.'),
+    ).toBeDefined();
     expect(screen.queryByText('Ce qu’elle a décidé aujourd’hui')).toBeNull();
   });
 

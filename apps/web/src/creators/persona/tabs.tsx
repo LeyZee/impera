@@ -43,7 +43,6 @@ import {
   hoursLabel,
   issuesOf,
   minutesLabel,
-  nudgesSummary,
   strategySummaries,
   type FieldIssue,
 } from './model';
@@ -808,21 +807,19 @@ function Delays({
   );
 }
 
+/**
+ * « Relances » : her follow-up at fixed hours. « Petits rappels » (`follow_ups.nudges`) is no longer shown (Design,
+ * 24/12): no code reads it, so it promised reminders that never left; its values stay in her versions untouched.
+ */
 export function FollowUpsTab({
   value: f,
   onChange,
-  issues,
   bare = false,
 }: TabProps<PersonaFollowUps> & BareProps): JSX.Element {
   const id = useId();
   const set = <F extends keyof PersonaFollowUps>(field: F, v: PersonaFollowUps[F]): void => {
     onChange({ ...f, [field]: v });
   };
-  const n = f.nudges;
-  const setNudge = <F extends keyof typeof n>(field: F, v: (typeof n)[F]): void => {
-    set('nudges', { ...n, [field]: v });
-  };
-  const at = (field: string): FieldIssue[] => issuesOf(issues, `follow_ups.${field}`);
   return (
     <>
       <Block {...(bare ? {} : { title: 'Relances', code: true })}>
@@ -883,71 +880,6 @@ export function FollowUpsTab({
           </div>
         ) : null}
       </Block>
-
-      <Fold
-        title="Petits rappels"
-        summary={nudgesSummary(n)}
-        code={!bare}
-        open={at('nudges').length > 0 ? true : undefined}
-      >
-        <SwitchRow
-          label="Envoyer des petits rappels"
-          path="follow_ups.nudges.enabled"
-          detail="Un mot court quand le fan lit sans répondre."
-          checked={n.enabled}
-          onChange={(v) => {
-            setNudge('enabled', v);
-          }}
-        />
-        <div className="ps-grid ps-grid--3">
-          <Field label="Après" id={`${id}-nd`} path="follow_ups.nudges.delay_minutes">
-            <NumberInput
-              id={`${id}-nd`}
-              unit="min"
-              bounds={PERSONA_BOUNDS.nudgeDelayMinutes}
-              value={n.delay_minutes}
-              onChange={(v) => {
-                setNudge('delay_minutes', v ?? Number.NaN);
-              }}
-            />
-          </Field>
-          <Field label="Par jour au plus" id={`${id}-nm`} path="follow_ups.nudges.max_per_day">
-            <NumberInput
-              id={`${id}-nm`}
-              unit="rappels"
-              bounds={PERSONA_BOUNDS.nudgesPerDay}
-              value={n.max_per_day}
-              onChange={(v) => {
-                setNudge('max_per_day', v ?? Number.NaN);
-              }}
-            />
-          </Field>
-          <Field
-            label="Attendre après une conversation"
-            id={`${id}-nh`}
-            path="follow_ups.nudges.min_hours_after_conversation"
-          >
-            <NumberInput
-              id={`${id}-nh`}
-              unit="h"
-              bounds={PERSONA_BOUNDS.nudgeMinHoursAfterConversation}
-              value={n.min_hours_after_conversation}
-              onChange={(v) => {
-                setNudge('min_hours_after_conversation', v ?? Number.NaN);
-              }}
-            />
-          </Field>
-        </div>
-        <SwitchRow
-          label="Effacer le rappel précédent"
-          path="follow_ups.nudges.delete_previous"
-          detail="Un seul rappel visible à la fois."
-          checked={n.delete_previous}
-          onChange={(v) => {
-            setNudge('delete_previous', v);
-          }}
-        />
-      </Fold>
     </>
   );
 }

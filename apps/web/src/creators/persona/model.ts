@@ -489,12 +489,6 @@ export function followUpsSummary(f: PersonaFollowUps): string {
   return `${f.delays_hours.map(hoursLabel).join(', ')} après son dernier message`;
 }
 
-export function nudgesSummary(n: PersonaFollowUps['nudges']): string {
-  return n.enabled
-    ? `${plural(n.max_per_day, 'rappel', 'rappels')} par jour au plus, ${minutesLabel(n.delay_minutes)} après`
-    : 'Désactivés';
-}
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 

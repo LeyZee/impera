@@ -28,7 +28,6 @@ import {
   nextVersion,
   nicknameOf,
   NOTHING_REFUSED,
-  nudgesSummary,
   panelOf,
   panelOfCorrection,
   panelTitle,
@@ -364,7 +363,6 @@ describe('Agent settings, their words', () => {
     expect(Object.keys(lines)).toEqual(['kyc', 'sexualization', 'script_launch', 'post_offer']);
     expect(lines.sexualization).toMatch(/24 h/u);
     expect(followUpsSummary(agent.follow_ups)).toMatch(/12 h.*23 h/u);
-    expect(nudgesSummary(agent.follow_ups.nudges)).toMatch(/^Désactivés?$/u);
     expect(minutesLabel(90)).toBe('1 h 30');
     expect(minutesLabel(Number.NaN)).toBe('…');
   });
