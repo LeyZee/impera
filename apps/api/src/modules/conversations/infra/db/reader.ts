@@ -17,6 +17,7 @@ import {
   ExternalMediaSchema,
   FanIdSchema,
   GuardCodeSchema,
+  LAST_MESSAGE_MAX,
   MediaAssetIdSchema,
   MessageAuthorSchema,
   MessageDirectionSchema,
@@ -29,6 +30,7 @@ import {
   type ConversationSummary,
   type DraftScriptStepView,
   type DraftView,
+  type LastMessage,
   type MessageMediaView,
   type ConversationState,
   type UserId,
@@ -55,7 +57,7 @@ import type {
 } from '../../domain/ports';
 import type { ToTalkCandidate } from '../../domain/to-talk';
 
-import { paidTables, spentOf, tiersAndRate } from './fan-standing';
+import { fanStandings, paidTables, spentOf, tiersAndRate } from './fan-standing';
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
 import { cursorInstant, decodeCursor, decodeSeqCursor, encodeCursor, toDraft, toStoredEvent } from './rows';
@@ -121,8 +123,44 @@ const lastInboundOnPlatform = sql`(select max(${schema.messages.platformCreatedA
     value === null ? null : value instanceof Date ? value : new Date(value),
 );
 
+const LastMessageRowsSchema = z.array(
+  z.object({
+    conversation_id: ConversationIdSchema,
+    direction: MessageDirectionSchema,
+    text: z.string(),
+    platform_media: z.array(ExternalMediaSchema),
+  }),
+);
+
+/** The latest message of each conversation, its first words only. */
+async function lastMessages(
+  tx: Transaction,
+  ids: readonly ConversationId[],
+): Promise<ReadonlyMap<ConversationId, LastMessage>> {
+  if (ids.length === 0) return new Map();
+  const result = await tx.execute(sql`
+    select c.id as conversation_id, m.direction, left(m.text, ${LAST_MESSAGE_MAX}) as text, m.platform_media
+      from conversations c
+      cross join lateral (
+        select direction, text, platform_media from messages
+         where conversation_id = c.id
+         order by platform_created_at desc, id desc limit 1) m
+     where ${inArray(sql`c.id`, [...ids])}`);
+  return new Map(
+    LastMessageRowsSchema.parse(result.rows).map((row) => [
+      row.conversation_id,
+      {
+        from: row.direction === 'inbound' ? 'fan' : 'us',
+        text: row.text,
+        media: row.platform_media[0]?.kind ?? null,
+      },
+    ]),
+  );
+}
+
 async function summaries(
   tx: Transaction,
+  creatorId: CreatorId,
   where: ReturnType<typeof and>,
   limit: number,
   now: Date,
@@ -153,6 +191,17 @@ async function summaries(
     .where(where)
     .orderBy(sql`${schema.conversations.updatedAt} desc, ${schema.conversations.id} desc`)
     .limit(limit);
+  const standings = await fanStandings(
+    tx,
+    creatorId,
+    rows.map((row) => FanIdSchema.parse(row.fanId)),
+    now,
+  );
+  // Nothing of a fan whose age is in doubt is repeated outside his conversation.
+  const latest = await lastMessages(
+    tx,
+    rows.filter((row) => ageStateOf(row.fanFlags) === null).map((row) => ConversationIdSchema.parse(row.id)),
+  );
   return rows.map((row) => ({
     cursorAt: row.cursorAt,
     summary: {
@@ -170,6 +219,8 @@ async function summaries(
       careSince: row.careSince?.toISOString() ?? null,
       ageMuted: ageMutedOf(row.fanFlags),
       ageState: ageStateOf(row.fanFlags),
+      standing: standings.get(FanIdSchema.parse(row.fanId)) ?? null,
+      lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
     },
   }));
 }
@@ -381,6 +432,7 @@ export function createDrizzleConversationReader(
         const after = decodeCursor(page.cursor);
         const rows = await summaries(
           tx,
+          creatorId,
           and(
             after === null
               ? undefined
@@ -536,7 +588,14 @@ export function createDrizzleConversationReader(
         db,
         creatorId,
         async (tx) => {
-          const [found] = await summaries(tx, eq(schema.conversations.id, id), 1, clock.now(), userId);
+          const [found] = await summaries(
+            tx,
+            creatorId,
+            eq(schema.conversations.id, id),
+            1,
+            clock.now(),
+            userId,
+          );
           if (found === undefined) return null;
           const { summary } = found;
           const drafts = await tx
