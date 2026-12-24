@@ -46,7 +46,7 @@
   font-family: var(--nv-font-sans);
 }
 /* A bare button that starts a line stands on the text's edge, not inset by its own padding. */
-.ig-flush {
+.ig-flush.ig-flush {
   margin-inline-start: calc(-1 * var(--nv-space-3));
 }
 /* Her profile's cards title in headline size (narrow page): this one as its neighbour. */
@@ -60,11 +60,11 @@
   .ig-act > button {
     width: 100%;
   }
-  .ig-flush-phone {
+  .ig-flush-phone.ig-flush-phone {
     margin-inline-start: calc(-1 * var(--nv-space-3));
   }
   /* Under the name, past the dot (12px) and the row's gap. */
-  .ig-row__off {
+  .ig-row__off.ig-row__off {
     margin-inline-start: 12px;
   }
 }
