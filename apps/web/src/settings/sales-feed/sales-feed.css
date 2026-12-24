@@ -560,3 +560,10 @@
     max-width: none;
   }
 }
+
+/* A lone button under a line keeps its own width on a computer; on a phone it takes the whole row. */
+@media (min-width: 640px) {
+  .sf-below > button {
+    justify-self: start;
+  }
+}

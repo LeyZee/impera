@@ -106,7 +106,7 @@
 }
 .quay__tube--out {
   stroke: var(--_out);
-  stroke-width: 4;
+  stroke-width: 2;
 }
 .quay__goal {
   position: absolute;

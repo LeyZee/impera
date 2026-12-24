@@ -211,7 +211,8 @@ function useAgainst(read: CreatorEarnings, today: string): string | null {
   const months = read.period === 'month' && read.latest;
   const previous = useCreatorEarnings('month', months ? addDays(read.from, -1) : null);
   if (!months || previous.data === undefined || previous.isPlaceholderData) return null;
-  return herMonth(read, previous.data, today).against;
+  const { against } = herMonth(read, previous.data, today);
+  return against === null ? null : [against.gap, against.text].filter((one) => one !== null).join(' ');
 }
 
 /** Her part, day by day, in the currency she sold most in; the day under her finger says its amount. */

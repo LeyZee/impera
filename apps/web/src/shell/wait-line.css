@@ -50,6 +50,60 @@ button.wl-row {
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
+.wl-detail[data-late] {
+  color: var(--nv-warning);
+}
+/* Settled here: a round to tick, a finger wide, then the line. */
+.wl-ticked {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.wl-ticked > .wl-row {
+  flex: 1;
+  min-width: 0;
+}
+.wl-tick {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--nv-ink-faint);
+  border-radius: 50%;
+  background: none;
+  color: var(--nv-ink);
+  cursor: pointer;
+  transition: border-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.wl-tick::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+.wl-tick > .nv-icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+.wl-tick:is(:active, :focus-visible) > .nv-icon {
+  opacity: 1;
+}
+.wl-tick:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .wl-tick:hover {
+    border-color: var(--nv-ink);
+  }
+  .wl-tick:hover > .nv-icon {
+    opacity: 1;
+  }
+}
 .wl-go {
   flex: none;
   color: var(--nv-ink-faint);
