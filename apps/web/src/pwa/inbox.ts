@@ -129,7 +129,7 @@ export function linesOf(items: readonly NotificationInboxItem[]): readonly Inbox
   const byTitle = new Map<string, NotificationInboxItem[]>();
   const order: string[] = [];
   for (const item of items) {
-    const key = standsAlone(item.reason) ? item.id : `${item.reason}\u0000${item.title}`;
+    const key = standsAlone(item.reason) ? item.id : item.title;
     const same = byTitle.get(key);
     if (same === undefined) {
       byTitle.set(key, [item]);

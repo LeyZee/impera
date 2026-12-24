@@ -799,6 +799,7 @@ function SystemLine({
           }}
         >
           Par créatrice
+          <Icon name="expand" className="ps-each__chev" />
         </button>
       )}
       {locked || creators.length === 0 ? null : (

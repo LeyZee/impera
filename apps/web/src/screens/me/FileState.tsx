@@ -47,8 +47,8 @@ export function FileState({
           <ul className="cf-needs" aria-label="Ce qui manque">
             {missing.map((need) => (
               <li key={need.key}>
-                {/* His identity is his to fill: the owner has no card to be led to until it is. */}
-                {need.part === 'identity' && need.waitsOn === 'contractor' && !self ? (
+                {/* A line leads somewhere only where its reader has something to do. */}
+                {(need.waitsOn === 'contractor') !== self ? (
                   <p className="cf-need">{lineOf(need, self, name)}</p>
                 ) : (
                   <button

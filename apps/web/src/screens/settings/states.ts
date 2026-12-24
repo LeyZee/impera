@@ -1,4 +1,4 @@
-import { payRulesFor } from '@impera/contracts';
+import { payRulesFor, type AccountPayRulesList } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 
 import { usePayRules } from '@/reports/api';
@@ -10,6 +10,7 @@ import { useBackupStatusQuery } from '@/settings/backups/api';
 import { exportViewOf } from '@/settings/backups/model';
 import { useBillingSettings } from '@/settings/billing/api';
 import { isReady } from '@/settings/billing/model';
+import { vatGapOf } from '@/settings/pay/PayRulesSection';
 import { newModelsQuery, salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 import { newModelsLabel } from '@/settings/sales-feed/importing';
 import type { StateTone } from '@/shell/StateWord';
@@ -26,13 +27,20 @@ const warn = (text: string): SettingsState => ({ text, tone: 'warn' });
 
 /** « 1 alerte à toi », « 3 alertes à toi ». */
 export const ownAlertsText = (count: number): string =>
-  count === 0 ? 'Celles du système' : `${String(count)} alerte${count > 1 ? 's' : ''} à toi`;
+  count === 0 ? 'Alertes du système seulement' : `${String(count)} alerte${count > 1 ? 's' : ''} à toi`;
 
-/** « Un compte sans règles », « 2 comptes sans règles », « À jour ». */
-export const payRulesState = (missing: number): SettingsState =>
-  missing === 0
-    ? quiet('À jour')
-    : warn(missing === 1 ? 'Un compte sans règles' : `${String(missing)} comptes sans règles`);
+/** « Un compte sans règles », « 2 comptes sans règles », then « TVA à corriger », « À jour ». */
+export function payRulesState({ accounts, currentPeriod }: AccountPayRulesList): SettingsState {
+  const inForce = accounts.map((entry) => ({ entry, rules: payRulesFor(entry.rules, currentPeriod) }));
+  const missing = inForce.filter((one) => one.rules === null).length;
+  if (missing > 0)
+    return warn(missing === 1 ? 'Un compte sans règles' : `${String(missing)} comptes sans règles`);
+  return inForce.some(
+    ({ entry, rules }) => vatGapOf(rules, entry.account.platform, entry.observedVatBps) !== null,
+  )
+    ? warn('TVA à corriger')
+    : quiet('À jour');
+}
 
 /**
  * What each section of Réglages has to say before it is opened (« ok maquette », 23/12): what waits, else what it
@@ -62,12 +70,7 @@ export function useSettingsStates(): Partial<Readonly<Record<ScreenPath, Setting
         ? quiet('Services et plafond')
         : quiet(`Plafond de ${eurOf(budget.dailyCapMinor)} par jour`),
     '/reglages/agents-connectes': quiet('Les accès que tu donnes'),
-    '/reglages/regles-de-paie':
-      rules === undefined
-        ? quiet('Minimum, délai, TVA')
-        : payRulesState(
-            rules.accounts.filter((entry) => payRulesFor(entry.rules, rules.currentPeriod) === null).length,
-          ),
+    '/reglages/regles-de-paie': rules === undefined ? quiet('Minimum, délai, TVA') : payRulesState(rules),
     '/reglages/facturation':
       billing === undefined
         ? quiet('Ce que dit une facture')

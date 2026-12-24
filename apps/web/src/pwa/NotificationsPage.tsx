@@ -288,22 +288,20 @@ function QuietHours({ saved, creator }: { saved: NotificationPreferences; creato
                 }}
                 onUnreadable={onUnreadable}
               />
-              {/* « à 08:00 le lendemain » stays together, and goes to the next line as one piece. */}
-              <span className="nv-notif__end">
-                <span className="nv-notif__hint">à</span>
-                <TimeField
-                  value={draft.quietHours.endMinute}
-                  label="Fin des heures calmes"
-                  spoken
-                  onChange={(endMinute) => {
-                    setDraft({ ...draft, quietHours: { ...draft.quietHours, endMinute } });
-                  }}
-                  onUnreadable={onUnreadable}
-                />
-                {draft.quietHours.endMinute < draft.quietHours.startMinute ? (
-                  <span className="nv-notif__hint">le lendemain</span>
-                ) : null}
-              </span>
+              {/* « De 22 h à 8 h » holds on one line of a phone; « le lendemain » goes under it. */}
+              <span className="nv-notif__hint">à</span>
+              <TimeField
+                value={draft.quietHours.endMinute}
+                label="Fin des heures calmes"
+                spoken
+                onChange={(endMinute) => {
+                  setDraft({ ...draft, quietHours: { ...draft.quietHours, endMinute } });
+                }}
+                onUnreadable={onUnreadable}
+              />
+              {draft.quietHours.endMinute < draft.quietHours.startMinute ? (
+                <span className="nv-notif__hint">le lendemain</span>
+              ) : null}
               {unreadable ? (
                 // An hour that does not read says how to write one, never only a grey « Enregistrer » (recette MOD-07).
                 <p className="nv-notif__error" role="alert">
