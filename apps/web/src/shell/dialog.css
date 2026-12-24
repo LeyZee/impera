@@ -70,8 +70,8 @@
     calc(var(--nv-space-4) + env(safe-area-inset-bottom, 0px))
     max(var(--nv-space-4), env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--nv-void) 62%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: var(--tm-blur, blur(6px));
+  backdrop-filter: var(--tm-blur, blur(6px));
   animation: tm-fade var(--nv-dur-fast) var(--nv-ease-out) both;
 }
 @media (min-width: 700px) {
@@ -164,6 +164,8 @@
 @media (max-width: 820px) {
   /* ── On the creator's phone (maquette du 24/12), a window is a sheet from the foot of the screen, pulled down by its head ── */
   :root[data-app='creator'] .tm-scrim {
+    /* No glass over a whole page: it costs a phone its smooth pull. */
+    --tm-blur: none;
     padding: calc(var(--nv-space-6) + env(safe-area-inset-top, 0px)) 0 0;
     align-items: flex-end;
   }

@@ -1,6 +1,6 @@
 import type { CreatorDecision, CreatorTask, DayLine } from '@impera/contracts';
 import { Link, type LinkProps } from '@tanstack/react-router';
-import { useRef, useState, type JSX, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { PHONE_NAMES } from '../names';
 import { openDrop } from '../store';
@@ -42,6 +42,16 @@ export function Deck(props: DeckProps): JSX.Element {
   const list = useRef<HTMLUListElement>(null);
   const [at, setAt] = useState(0);
   const lit = litOf(cards);
+  const pushed = useRef(false);
+  const first = cards[0]?.key;
+  // Her cards arrive from several readings: the browser keeps the card it had snapped on when an earlier one slips in
+  // before it. Until she pushes the deck herself, it opens on the first.
+  useLayoutEffect(() => {
+    if (!pushed.current && list.current !== null) list.current.scrollLeft = 0;
+  }, [first, cards.length]);
+  const push = (): void => {
+    pushed.current = true;
+  };
   const shown = Math.min(at, cards.length - 1);
   return (
     <section className="hp-deck" aria-label="Pour toi">
@@ -57,6 +67,9 @@ export function Deck(props: DeckProps): JSX.Element {
         ref={list}
         className="hp-deck__list"
         data-alone={cards.length === 1 || undefined}
+        onPointerDown={push}
+        onWheel={push}
+        onFocus={push}
         onScroll={() => {
           const element = list.current;
           if (element === null) return;

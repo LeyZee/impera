@@ -95,7 +95,9 @@ export function Quay({
   const shape =
     span === undefined
       ? QUAY_SHAPES[narrow ? (phone === 'slim' ? 'bleed' : phone) : 'wide']
-      : QUAY_SPANS[narrow ? (phone === 'slim' ? 'slim' : short ? 'short' : 'phone') : 'wide'];
+      : QUAY_SPANS[
+          narrow ? (phone === 'slim' ? (short ? 'low' : 'slim') : short ? 'short' : 'phone') : 'wide'
+        ];
   const drawing = quayDrawing(
     steps.map((step) => step.total),
     before,

@@ -21,13 +21,15 @@ export const QUAY_SHAPES = {
 
 /**
  * A period read up to now, its objective hung at its end: on a computer, on a phone, on a phone too short to hold
- * the whole hero above its first gesture, and at the head of the creator's page, which holds on one screen of her phone.
+ * the whole hero above its first gesture, and at the head of the creator's page, which holds on one screen of her phone,
+ * short or not.
  */
 export const QUAY_SPANS = {
   wide: { scene: 320, rise: 150, out: 228 },
   phone: { scene: 280, rise: 68, out: 212 },
   short: { scene: 246, rise: 42, out: 204 },
   slim: { scene: 214, rise: 48, out: 170 },
+  low: { scene: 184, rise: 26, out: 154 },
 } as const satisfies Record<string, QuayShape>;
 /** A phone's screen under this height takes the short shape. */
 export const QUAY_SHORT_SCREEN = 790;

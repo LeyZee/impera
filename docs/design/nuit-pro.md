@@ -84,6 +84,17 @@ Un écran qui modifie un objet (atelier des structures, fiche avec enregistremen
 
 Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Jamais trois. Une action n'est jamais un onglet.
 
+### L'appli de la modèle au téléphone
+
+Sous 820 px, son espace a ses propres écrans (`apps/web/src/her-phone/`, ADR 0211), sur les mêmes couleurs, textes et icônes. Ce qui lui est propre, et à elle seule (`:root[data-app='creator']`) :
+
+- **Arrondis** : cartes 20 px, boutons en pilule, feuilles 28 px en haut, carré d'une icône 12 px.
+- **Une page** : un titre, une chose allumée. Ce qu'on fait est une carte, ce qu'on lit est une ligne (`Row`), avec sa flèche seulement si elle ouvre quelque chose.
+- **Une page ouverte** : retour rond à gauche, nom au centre, jamais d'onglets. `PageHeader` le fait seul.
+- **Une fenêtre** : une feuille qui monte du bas, tirée vers le bas pour la fermer.
+- **Le mot qui passe** (« C'est fait », « Annuler ») : en bas, au-dessus de la barre.
+- **Cible** : 44 px au moins. Un geste a toujours son bouton.
+
 ### Couleur
 
 | Sens    | Jeton                 | Quand                                                                                                                             |
