@@ -270,6 +270,14 @@ export interface PartStatus {
   readonly icon: IconName;
 }
 
+/** Taken back before it ever reached Reveal: said to be her doing only when it was. */
+function takenBack(release: Release, { kind, removalReason }: ReleasePart): string {
+  const word = agree(kind, 'Retiré');
+  if (removalReason === 'media_gone') return `${word} avec la séance`;
+  if (removalReason === 'post_not_online') return `${word}, le post n’est pas sorti`;
+  return `${word} par ${release.creatorName}`;
+}
+
 /** Where one part stands, as the agency reads it; null while it waits for the yes. */
 export function statusOf(release: Release, part: ReleasePart, now: Date): PartStatus | null {
   const { kind, said } = part;
@@ -309,7 +317,7 @@ export function statusOf(release: Release, part: ReleasePart, now: Date): PartSt
       return {
         text: part.deletedInReveal
           ? `${agree(kind, 'Supprimé')}, ${accordingTo([part])}`
-          : `${agree(kind, 'Retiré')} par ${release.creatorName}`,
+          : takenBack(release, part),
         tone: null,
         icon: 'done',
       };
