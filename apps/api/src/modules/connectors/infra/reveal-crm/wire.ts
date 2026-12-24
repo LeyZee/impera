@@ -146,6 +146,13 @@ export const RevealDeliverySchema = z.object({
   data: z.object({ cursor: bounded }),
 });
 
+/**
+ * The net of a tracking link and of its days (model plus agency, without VAT nor commission): documented on both routes
+ * since (read on 2026-12-24), no real answer seen. Absent or of another shape it reads as `null` (« not given »), and
+ * never stops the reading of the rest.
+ */
+const laterNetRevenue = cents.nullable().optional().catch(null);
+
 /** `/v1/tracking-links`: the links of the models in the key's scope, with their totals (ADR 0177 § 6). */
 export const RevealTrackingLinksSchema = z.object({
   currency: text,
@@ -159,6 +166,7 @@ export const RevealTrackingLinksSchema = z.object({
       newSubscribers: cents,
       paidSubscribers: cents,
       revenueTtc: cents,
+      netRevenue: laterNetRevenue,
     }),
   ),
 });
@@ -176,6 +184,7 @@ export const RevealTrackingLinkDailySchema = z.object({
       clicks: cents,
       newSubscribers: cents,
       revenueTtc: cents,
+      netRevenue: laterNetRevenue,
     }),
   ),
 });

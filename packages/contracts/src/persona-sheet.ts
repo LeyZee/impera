@@ -348,6 +348,21 @@ export const PersonaAgentBehaviorSchema = z.strictObject({
    */
   stage_directions: z.boolean().optional(),
   /**
+   * Her short silence (Charles 23/12/2026): after he crossed a line (he belittles her, mocks her or pressures her), she
+   * says once what hurt her, then answers nothing for these hours, unless he apologises or buys first. Never more than
+   * one per `short_silence_gap_hours`. Both entered by the agency; either absent, off.
+   */
+  short_silence_hours: z
+    .int()
+    .min(PERSONA_BOUNDS.shortSilenceHours[0])
+    .max(PERSONA_BOUNDS.shortSilenceHours[1])
+    .optional(),
+  short_silence_gap_hours: z
+    .int()
+    .min(PERSONA_BOUNDS.shortSilenceGapHours[0])
+    .max(PERSONA_BOUNDS.shortSilenceGapHours[1])
+    .optional(),
+  /**
    * The form of her bubbles (Charles 26/11): first letter, final period, space before « ? » and « ! », and her emoji
    * streak (`emoji_misuse`). Each absent: her agency's base style decides, then the code's default.
    */

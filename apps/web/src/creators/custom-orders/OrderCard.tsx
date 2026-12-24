@@ -4,18 +4,15 @@ import { useId, useState, type JSX } from 'react';
 
 import { euros, eurosOfMinor, minorOfEuros } from '../custom-prices/model';
 
-import {
-  advanceCustomOrder,
-  CUSTOM_ORDERS_ERRORS,
-  customOrdersErrorKind,
-  customOrdersQueryKey,
-  decideCustomOrder,
-} from './api';
+import { CamTime } from './CamTime';
+import { advanceCustomOrder, customOrdersProblem, customOrdersQueryKey, decideCustomOrder } from './api';
 import {
   actionsOf,
   camLine,
   detailLines,
   headlineOf,
+  isCam,
+  isCamPaused,
   priceLine,
   proposedMinor,
   quoteLine,
@@ -97,6 +94,16 @@ export function OrderCard({
           <span className={cam.booked ? 'nv-num' : undefined}>{cam.text}</span>
         </p>
       )}
+      {canAnswer && isCam(order) && order.state === 'deposit_paid' && !order.paused ? (
+        <CamTime creatorId={creatorId} order={order} zone={zone} />
+      ) : null}
+
+      {canAnswer && isCamPaused(order) ? (
+        <p className="cso-time__hint">
+          À toi de décider : rembourse-le dans Reveal puis annule ici, ou attends qu’on puisse lui réécrire
+          pour convenir d’une heure.
+        </p>
+      ) : null}
 
       <Steps
         steps={steps}
@@ -150,7 +157,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
     try {
       await gesture();
     } catch (error) {
-      setProblem(CUSTOM_ORDERS_ERRORS[customOrdersErrorKind(error)]);
+      setProblem(customOrdersProblem(error));
     } finally {
       setBusy(false);
       await queryClient.invalidateQueries({ queryKey: customOrdersQueryKey(creatorId) });

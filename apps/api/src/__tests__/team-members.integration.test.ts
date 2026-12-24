@@ -121,6 +121,8 @@ describe('Équipe › Membres (/v1/team, EQ-01)', () => {
       creatorNames: () => Promise.resolve(new Map()),
       invitationLinks: { live: () => Promise.resolve(new Map()) },
       enqueuePayRecalculation,
+      reviewOffers: () => Promise.resolve([]),
+      remarkExcerpts: () => Promise.resolve([]),
       platformRemovals: () => Promise.resolve([]),
       now: () => new Date(`${day}T11:00:00Z`),
     });
