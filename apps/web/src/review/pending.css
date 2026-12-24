@@ -1,0 +1,108 @@
+/* The owner's points to read before their chatter (« OK maquette », Charles 23/12): one card in Équipe › Rapports. */
+.rvp-count,
+.rvp-hint {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.rvp-hint[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rvp-point {
+  display: grid;
+  gap: var(--nv-space-5);
+}
+.rvp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.rvp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--nv-space-5) var(--nv-space-8);
+}
+.rvp-quote {
+  display: grid;
+  align-content: start;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rvp-quote li {
+  display: grid;
+  justify-items: end;
+  gap: var(--nv-space-1);
+}
+.rvp-quote time,
+.rvp-bubble small,
+.rvp-told dt {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.nv-bubble.rvp-bubble {
+  max-width: 88%;
+  border-bottom-right-radius: var(--nv-radius-xs);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+}
+.rvp-bubble small {
+  display: block;
+}
+.rvp-told {
+  display: grid;
+  align-content: start;
+  gap: var(--nv-space-4);
+  margin: 0;
+}
+.rvp-told dd {
+  margin: 0;
+  color: var(--nv-ink);
+  text-wrap: pretty;
+}
+.rvp-told .rvp-earned {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+}
+.rvp-told .rvp-edit {
+  justify-self: start;
+  margin-left: calc(-1 * var(--nv-space-3));
+}
+.rvp-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rvp-foot .rvp-see {
+  margin-inline: calc(-1 * var(--nv-space-3)) auto;
+}
+/* One message per line, three at most: three lines to start, so that it reads as a list. */
+.nv-field__control.rvp-lines {
+  min-height: calc(3lh + 22px);
+}
+@media (max-width: 639px) {
+  .rvp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rvp-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rvp-foot .nv-btn {
+    min-height: 44px;
+  }
+  .rvp-foot .rvp-send {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  /* The last point has no « Plus tard »: what is left takes the whole line. */
+  .rvp-foot .nv-btn:nth-child(2):nth-last-child(2),
+  .rvp-foot .rvp-see {
+    grid-column: 1 / -1;
+    margin-inline: 0;
+  }
+}

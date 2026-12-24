@@ -22,5 +22,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0072** · [Paie : le relevé final d'un membre parti est celui de la quinzaine de son départ, et son solde négatif s'éteint](../adr/0072-departed-member-final-statement-and-written-off-balance.md) — acceptée
 - **0084** · [La quinzaine vérifiée peut être la première payée sur les ventes Reveal](../adr/0084-checked-fortnight-paid-on-platform-net.md) — acceptée
 - **0165** · [« Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit](../adr/0165-where-to-pay-a-member.md) — proposée, pas encore acceptée
+- **0204** · [Le prochain virement de Reveal est estimé depuis le registre des ventes, jamais lu](../adr/0204-next-payout-estimated-from-the-register.md) — acceptée
+  - précise ou complète : [0050](../adr/0050-reveal-two-paths-crm-api-and-captured-session.md), [0106](../adr/0106-agency-money-tiles-and-transfer-vat.md)
 
 Retour au [sommaire des règles](README.md).
