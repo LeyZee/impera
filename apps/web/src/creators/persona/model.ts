@@ -314,6 +314,7 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.script_launch.light_rise_from_step': 'de l’éditeur',
   'agent.strategies.script_launch.moment_threshold': 'sur 100',
   'agent.strategies.script_launch.first_sale_after_hours': 'h',
+  'agent.strategies.script_launch.silent_bridge_minutes': 'min',
   'agent.strategies.script_launch.moment_weight_desire': 'points',
   'agent.strategies.script_launch.moment_weight_sexting': 'points',
   'agent.strategies.script_launch.moment_weight_availability': 'points',

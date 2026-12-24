@@ -14,10 +14,10 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { aftercareIdempotencyKey, followUpRetry } from '../../domain/rules';
+import { aftercareIdempotencyKey, followUpRetry, silentBridgeIdempotencyKey } from '../../domain/rules';
 import { appendEvent } from '../journal';
 
-import { DEFAULT_CAUSES, fanNotesOf, handoffDetail, HISTORY_LIMIT } from './respond';
+import { DEFAULT_CAUSES, fanNotesOf, handoffDetail, HISTORY_LIMIT, recordScriptRuns } from './respond';
 
 /** Holds of her word after a sale that still give the conversation to the chatters, as for a follow-up. */
 const AFTERCARE_HANDOFFS: readonly HoldReason[] = ['guard_blocked', 'handoff'];
@@ -70,7 +70,12 @@ async function skipReason(
 export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: AfterSaleDeps) {
   return async (payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void> => {
     const paidAt = new Date(payload.occurredAt);
-    const idempotencyKey = aftercareIdempotencyKey(payload.saleId);
+    // The second pass, after his silence (avenant du 24/12/2026 à l'ADR 0156): its own draft, its own job.
+    const bridge = payload.bridge === true;
+    const idempotencyKey = bridge
+      ? silentBridgeIdempotencyKey(payload.saleId)
+      : aftercareIdempotencyKey(payload.saleId);
+    const jobKey = `conversation.after_sale:${payload.saleId}${bridge ? ':bridge' : ''}`;
     const meta = (): EventMeta => ({
       actor: 'system',
       correlationId: payload.correlationId,
@@ -122,7 +127,7 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
       fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
-      aftercare: { saleType: payload.saleType, occurredAt: paidAt },
+      aftercare: { saleType: payload.saleType, occurredAt: paidAt, ...(bridge && { bridge: true as const }) },
       // His run still open: the step he bought is not the end of it, her word stays in the moment (Charles, 20/11).
       scriptRun: read.scriptRun?.run ?? null,
       ...(hours !== null && { hours: hours.hours, exceptions: hours.exceptions }),
@@ -147,6 +152,11 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
       }
       const at = meta();
       if (result.kind === 'draft') {
+        // The bridge goes with the draft only once his run moved by it is written, as for an answer.
+        const scripted = await recordScriptRuns(tx, conversation, read.scriptRun, result.scriptRun, {
+          ...at,
+          actor: 'ai',
+        });
         await tx.drafts.insert({
           id: draftId,
           conversationId: conversation.id,
@@ -159,13 +169,22 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
           ...(result.voice !== undefined && { voice: result.voice }),
           ...(result.personaVersionId !== undefined && { personaVersionId: result.personaVersionId }),
           facts: [],
+          ...(scripted.step !== undefined && { scriptStep: scripted.step }),
         });
         await appendEvent(
           tx,
-          conversation,
+          scripted.conversation,
           { type: 'draft_created', payload: { draftId, status: 'pending' } },
           { ...at, actor: 'ai' },
         );
+        // He may stay silent after her word: the bridge that follows his step, offered once, at her setting's time.
+        if (!bridge && result.bridgeAt !== undefined) {
+          await tx.jobs.enqueue(
+            'conversation.after_sale',
+            { ...payload, bridge: true },
+            { jobKey: `conversation.after_sale:${payload.saleId}:bridge`, runAt: result.bridgeAt },
+          );
+        }
         logger.info(
           { draftId, saleType: payload.saleType, bubbles: result.bubbles.length, costUsd: result.costUsd },
           'after_sale: draft created',
@@ -191,10 +210,7 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
       // Not now but later (her night): the same sale, at the time the engine gives.
       const retryAt = result.reason === 'no_reply' ? followUpRetry(result.retryAt, at.at) : null;
       if (retryAt !== null) {
-        await tx.jobs.enqueue('conversation.after_sale', payload, {
-          jobKey: `conversation.after_sale:${payload.saleId}`,
-          runAt: retryAt,
-        });
+        await tx.jobs.enqueue('conversation.after_sale', payload, { jobKey, runAt: retryAt });
         logger.info({ detail: result.detail }, 'after_sale: put off');
         return;
       }

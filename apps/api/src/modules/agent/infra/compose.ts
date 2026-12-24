@@ -66,6 +66,7 @@ export async function composeTurn(
         language: prepared.voiceLanguage,
         // The agency's base text in its typed block, never in the prompt (ADR 0112 § 4); no price to write.
         ...(afterMedia !== undefined && { scriptStep: afterMediaStep(afterMedia) }),
+        ...(input.aftercare?.step !== undefined && { scriptStep: input.aftercare.step }),
       },
       quietBriefOf(input.followUp, input.aftercare, afterMedia),
       prepared.notes.dropped,

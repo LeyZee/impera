@@ -3162,6 +3162,129 @@ describe('createDraftComposer, her word after a sale of his (ADR 0156 § 2)', ()
     expect(ended?.replyBrief).toContain('petit mot tendre');
   });
 
+  describe('the bridge after his silent purchase (avenant du 24/12/2026 à l’ADR 0156)', () => {
+    const at = new Date('2026-10-17T11:35:00Z');
+    const now = new Date('2026-10-17T11:50:00Z');
+    // Invented: a paid step he bought, then a bridge, then a paid step; twenty minutes of silence before the bridge.
+    const bought = {
+      scriptRef: 'script-bridge',
+      status: 'open' as const,
+      steps: [
+        {
+          stepIndex: 0,
+          kind: 'paid' as const,
+          outcome: 'bought' as const,
+          priceMinor: 1_500,
+          sentAt: at,
+          at,
+        },
+      ],
+      ignoredMessages: 0,
+      startedAt: at,
+      endedAt: null,
+    };
+    const sourceOf = (kind: 'bridge' | 'paid'): ScriptSource => ({
+      catalogue: () =>
+        Promise.resolve([
+          {
+            scriptRef: 'script-bridge',
+            moment: null,
+            description: 'Script de démonstration',
+            steps: [
+              { stepRef: 'first', kind: 'paid', priceMinor: 1_500, mediaRefs: [] },
+              {
+                stepRef: 'between',
+                kind,
+                priceMinor: kind === 'paid' ? 2_000 : null,
+                mediaRefs: ['media-between'],
+              },
+              { stepRef: 'second', kind: 'paid', priceMinor: 3_000, mediaRefs: [] },
+            ],
+            mediaValidated: true,
+            descriptionValidated: true,
+            touchesLimits: false,
+          },
+        ]),
+      history: () =>
+        Promise.resolve({
+          scripts: [{ scriptRef: 'script-bridge', sentStepIndexes: [0], boughtStepIndexes: [0] }],
+        }),
+    });
+    const LIMITS = { cooldownHours: 10, minDesire: 70, silentBridgeMinutes: 20 };
+    const FIRST: AgentComposeInput = { ...AFTERCARE, now, scriptRun: bought };
+    const SECOND: AgentComposeInput = {
+      ...FIRST,
+      aftercare: { saleType: 'ppv', occurredAt: new Date('2026-10-17T11:40:00Z'), bridge: true },
+    };
+
+    it('asks for the second pass after her word, only with her setting and for a step of her script', async () => {
+      const on = composer({}, undefined, limitsOf({}).limits, { offerLimits: LIMITS });
+      expect(await on.draftComposer.compose(FIRST)).toMatchObject({
+        kind: 'draft',
+        bridgeAt: new Date('2026-10-17T12:10:00Z'),
+      });
+      const tip = await on.draftComposer.compose({
+        ...FIRST,
+        aftercare: { saleType: 'tip', occurredAt: new Date('2026-10-17T11:40:00Z') },
+      });
+      expect(tip).not.toHaveProperty('bridgeAt');
+      const off = composer({}, undefined, limitsOf({}).limits, {
+        offerLimits: { cooldownHours: 10, minDesire: 70 },
+      });
+      expect(await off.draftComposer.compose(FIRST)).not.toHaveProperty('bridgeAt');
+    });
+
+    it('offers the bridge once with its step, as a gift, never a paid step', async () => {
+      const { draftComposer, seen } = composer({}, undefined, limitsOf({}).limits, {
+        offerLimits: LIMITS,
+        scripts: sourceOf('bridge'),
+      });
+      const result = await draftComposer.compose(SECOND);
+      expect(result).toMatchObject({
+        kind: 'draft',
+        scriptRun: {
+          moved: { run: { scriptRef: 'script-bridge' } },
+          step: {
+            scriptRef: 'script-bridge',
+            stepIndex: 1,
+            stepRef: 'between',
+            priceMinor: 0,
+            hasMedia: true,
+          },
+        },
+      });
+      expect(result).not.toHaveProperty('bridgeAt');
+      expect(result.kind === 'draft' ? result.scriptRun?.offer : 'none').toBeUndefined();
+      expect(seen.brainInputs).toHaveLength(0);
+      expect(seen.voiceInputs?.[0]?.scriptStep).toMatchObject({ kind: 'bridge', price: null });
+      expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('en cadeau');
+      expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('sans rien proposer de payant');
+    });
+
+    it('writes nothing without her setting, without a bridge next, or for a fan whose steps are held', async () => {
+      const cases: [Parameters<typeof composer>[3], FanFlags, string][] = [
+        [
+          { offerLimits: { cooldownHours: 10, minDesire: 70 }, scripts: sourceOf('bridge') },
+          {},
+          'bridge_off',
+        ],
+        [{ offerLimits: LIMITS, scripts: sourceOf('paid') }, {}, 'bridge_none'],
+        [{ offerLimits: LIMITS }, {}, 'bridge_none'],
+        [{ offerLimits: LIMITS, scripts: sourceOf('bridge') }, { fragile: true }, 'bridge_held'],
+      ];
+      for (const [offer, flags, detail] of cases) {
+        const { draftComposer, seen } = composer({}, undefined, limitsOf(flags).limits, offer);
+        expect(await draftComposer.compose(SECOND)).toEqual({
+          kind: 'held',
+          reason: 'no_reply',
+          detail: [detail],
+          costUsd: 0,
+        });
+        expect(seen.voiceCalls).toBe(0);
+      }
+    });
+  });
+
   it('guards her word after a sale as a sexual turn: a word of youth is held (Sécurité, #1043)', async () => {
     const { draftComposer } = composer(
       { voice: { bubbles: ['Merci, ta petite fille sage 😘'] } },

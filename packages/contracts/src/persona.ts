@@ -62,6 +62,7 @@ export const PERSONA_BOUNDS = {
   scriptAfterPurchaseHours: [24, 72],
   scriptFirstSaleAfterHours: [0, 336],
   scriptLightRiseFromStep: [2, 50],
+  scriptSilentBridgeMinutes: [1, 720],
   scriptMomentThreshold: [1, 100],
   scriptMomentWeight: [0, 100],
   scriptMomentUnknownPercent: [0, 100],
@@ -313,6 +314,12 @@ export const PersonaStrategiesSchema = z.strictObject({
        * what the brain names missing, so only lines of `kyc.collect` hold anything.
        */
       first_sale_kyc: z.array(KycSlotSchema).max(KycSlotSchema.options.length).optional(),
+      /**
+       * He bought a step of her script and fell silent (avenant du 24/12/2026 à l'ADR 0156): after this many minutes of
+       * his silence, the bridge that follows the step goes to him once, offered, never a paid step. Entered by Charles;
+       * absent, off.
+       */
+      silent_bridge_minutes: intIn(PERSONA_BOUNDS.scriptSilentBridgeMinutes).optional(),
       /**
        * The shape of her staircase in a long script (Charles, 10/12/2026): from this step on (its number in the editor),
        * a paid step rises lightly over the one before it, so the editor's « plus du double » warning stops there; the
