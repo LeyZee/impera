@@ -7,7 +7,7 @@ import {
   HerQuestionParamsSchema,
   HerQuestionsSchema,
   QuestionMomentsBodySchema,
-  QuestionSettingsSchema,
+  QuestionSettingsBodySchema,
   SaidQuestionBodySchema,
   SayBodySchema,
   SettleQuestionBodySchema,
@@ -146,7 +146,7 @@ export function createQuestionRoutes(deps: QuestionRoutesDeps): FastifyPluginAsy
 
     app.put(
       '/creators/:creatorId/questions/settings',
-      { ...ownerOnly, schema: { params: TeamQuestionsParamsSchema, body: QuestionSettingsSchema } },
+      { ...ownerOnly, schema: { params: TeamQuestionsParamsSchema, body: QuestionSettingsBodySchema } },
       async (request, reply) => {
         await agency.setSettings(request.params.creatorId, actorOf(request), request.body, clock());
         return reply.code(204).send();

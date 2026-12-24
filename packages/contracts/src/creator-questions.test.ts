@@ -7,6 +7,7 @@ import {
   QuestionMomentsBodySchema,
   sameWord,
   searchHer,
+  underClosed,
 } from './creator-questions';
 
 describe('what a question is about', () => {
@@ -44,6 +45,14 @@ describe('the search in what is known of her', () => {
   it('never takes a short beginning for the same word', () => {
     expect(sameWord('chat', 'chatain')).toBe(false);
     expect(sameWord('dessin', 'dessine')).toBe(true);
+  });
+});
+
+describe('a subject she closed', () => {
+  it('covers every question that holds all its words', () => {
+    expect(underClosed('Ta sœur a quel âge ?', 'Ta sœur')).toBe(true);
+    expect(underClosed('Tu fais quoi comme études ?', 'Mes études')).toBe(true);
+    expect(underClosed('Tu as un chat ?', 'Ta sœur')).toBe(false);
   });
 });
 

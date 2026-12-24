@@ -10,7 +10,6 @@ import {
   type HerDay,
   type WaitingQuestion,
 } from '../rounds';
-import { underClosed } from '../subject';
 
 // Invented moments: 11:00 and 17:00 in Paris, one hour ahead of UTC in winter.
 const her: HerDay = { timeZone: 'Europe/Paris', moments: [660, 1020] };
@@ -76,14 +75,5 @@ describe('what rings', () => {
     expect(isLate(her, asked, 2, at('01T11:59'))).toBe(false);
     expect(isLate(her, asked, 2, at('01T12:00'))).toBe(true);
     expect(isLate(her, asked, null, at('05T12:00'))).toBe(false);
-  });
-});
-
-describe('a subject she closed', () => {
-  it('covers any question that holds all its words', () => {
-    expect(underClosed('Ta sœur a quel âge ?', ['Ta sœur'])).toBe(true);
-    expect(underClosed('Tu fais quoi comme études ?', ['Mes études'])).toBe(true);
-    expect(underClosed('Tu as un chat ?', ['Ta sœur'])).toBe(false);
-    expect(underClosed('Tu as un chat ?', [])).toBe(false);
   });
 });

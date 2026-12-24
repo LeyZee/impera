@@ -49,6 +49,7 @@ export interface Rules {
   readonly her: HerDay;
   readonly dailyMax: number | null;
   readonly lateAfterHours: number | null;
+  readonly waitingPhrases: readonly string[];
 }
 
 export async function rulesOf(tx: Transaction, creatorId: CreatorId): Promise<Rules> {
@@ -57,6 +58,7 @@ export async function rulesOf(tx: Transaction, creatorId: CreatorId): Promise<Ru
       timeZone: schema.creators.timezone,
       dailyMax: settings.dailyMax,
       lateAfterHours: settings.lateAfterHours,
+      waitingPhrases: settings.waitingPhrases,
       moments: herMoments.moments,
     })
     .from(schema.creators)
@@ -67,6 +69,7 @@ export async function rulesOf(tx: Transaction, creatorId: CreatorId): Promise<Ru
     her: { timeZone: row?.timeZone ?? 'Europe/Paris', moments: row?.moments ?? [] },
     dailyMax: row?.dailyMax ?? null,
     lateAfterHours: row?.lateAfterHours ?? null,
+    waitingPhrases: row?.waitingPhrases ?? [],
   };
 }
 

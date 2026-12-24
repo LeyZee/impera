@@ -6,6 +6,7 @@ import {
   QUESTION_MOMENTS_MAX,
   QUESTION_SHEET_MAX,
   QUESTION_STATES,
+  WAITING_PHRASES_MAX,
 } from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
@@ -224,6 +225,11 @@ export const creatorQuestionSettings = pgTable(
       .references(() => creators.id),
     dailyMax: integer('daily_max'),
     lateAfterHours: integer('late_after_hours'),
+    /** « En attendant, dis-lui », in the agency's words. */
+    waitingPhrases: text('waiting_phrases')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     updatedBy: text('updated_by')
       .notNull()
       .references(() => user.id),
@@ -232,7 +238,7 @@ export const creatorQuestionSettings = pgTable(
   (t) => [
     check(
       'creator_question_settings_range_check',
-      sql`${t.dailyMax} between 1 and 20 and ${t.lateAfterHours} between 1 and 168`,
+      sql`${t.dailyMax} between 1 and 20 and ${t.lateAfterHours} between 1 and 168 and cardinality(${t.waitingPhrases}) <= ${max(WAITING_PHRASES_MAX)}`,
     ),
     pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),
     pgPolicy('team_read', { for: 'select', using: herTeam(t.creatorId) }),

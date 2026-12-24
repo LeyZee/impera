@@ -111,7 +111,11 @@ export function createDrizzleAgencyQuestionStore(db: Database, away: AwayRead): 
         return {
           creatorId,
           creatorName: creator?.name ?? '—',
-          settings: { dailyMax: rules.dailyMax, lateAfterHours: rules.lateAfterHours },
+          settings: {
+            dailyMax: rules.dailyMax,
+            lateAfterHours: rules.lateAfterHours,
+            waitingPhrases: [...rules.waitingPhrases],
+          },
           waiting: waiting.length,
           late: isAway
             ? []
@@ -126,9 +130,9 @@ export function createDrizzleAgencyQuestionStore(db: Database, away: AwayRead): 
       });
     },
 
-    setSettings: (creatorId, actor, { dailyMax, lateAfterHours }, now) =>
+    setSettings: (creatorId, actor, { dailyMax, lateAfterHours, waitingPhrases }, now) =>
       asOwner(actor, creatorId, async (tx) => {
-        const set = { dailyMax, lateAfterHours, updatedBy: actor.userId, updatedAt: now };
+        const set = { dailyMax, lateAfterHours, waitingPhrases, updatedBy: actor.userId, updatedAt: now };
         await tx
           .insert(settings)
           .values({ creatorId, ...set })

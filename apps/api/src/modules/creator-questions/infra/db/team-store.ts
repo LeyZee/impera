@@ -1,6 +1,7 @@
 import {
   ConversationIdSchema,
   questionSubject,
+  underClosed,
   type CreatorId,
   type QuestionStory,
   type TeamQuestion,
@@ -10,7 +11,6 @@ import { and, eq, schema, sql, withTenantMember, type Database, type Transaction
 import { QuestionMoved, QuestionNotFound, QuestionsNotOpen, SubjectClosed } from '../../domain/errors';
 import type { AwayRead, TeamQuestionStore } from '../../domain/ports';
 import { nextMoment, reachesAt, tomorrowsFirst, toAnswerNow } from '../../domain/rounds';
-import { underClosed } from '../../domain/subject';
 
 import {
   asks,
@@ -140,6 +140,7 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
           creatorId,
           open: rules.dailyMax !== null,
           nextReadAt: next?.toISOString() ?? null,
+          waitingPhrases: [...rules.waitingPhrases],
           questions: teamViews(rows, rules, isAway, userId, now),
           answeredFor: [
             ...new Set(
@@ -172,8 +173,8 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
         const subject = questionSubject(body.question);
         await endPastWeek(tx, creatorId, subject, now);
         const before = await liveRows(tx, creatorId, now);
-        const closed = before.filter((row) => row.state === 'refused').map((row) => row.question);
-        if (underClosed(body.question, closed)) throw new SubjectClosed();
+        if (before.some((row) => row.state === 'refused' && underClosed(body.question, row.question)))
+          throw new SubjectClosed();
         const askedByName = await nameOf(tx, userId);
         // Two chatters at once, or the same tap twice: the live subject is unique, the second one joins the first.
         await tx

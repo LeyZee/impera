@@ -4946,6 +4946,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "waiting_phrases": {
+          "name": "waiting_phrases",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -5024,7 +5031,7 @@
       "checkConstraints": {
         "creator_question_settings_range_check": {
           "name": "creator_question_settings_range_check",
-          "value": "\"creator_question_settings\".\"daily_max\" between 1 and 20 and \"creator_question_settings\".\"late_after_hours\" between 1 and 168"
+          "value": "\"creator_question_settings\".\"daily_max\" between 1 and 20 and \"creator_question_settings\".\"late_after_hours\" between 1 and 168 and cardinality(\"creator_question_settings\".\"waiting_phrases\") <= 5"
         }
       },
       "isRLSEnabled": false

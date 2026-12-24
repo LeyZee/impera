@@ -5,7 +5,7 @@ qu'elle a déjà dit, le lui demande une fois pour tout le monde. Elle répond a
 savoir, ou ferme le sujet.
 
 - `domain/` : quand elle est interrogée (`rounds.ts` : ses moments, le maximum du jour, le plus demandé d'abord, le retard),
-  ce qu'un sujet fermé couvre (`subject.ts`), qui lit (`reader.ts`, comme sa fiche chatteur, ADR 0153), les mots des
+  qui lit (`reader.ts`, comme sa fiche chatteur, ADR 0153), les mots des
   notifications (`notice.ts`), les ports, les erreurs.
 - `application/tick.ts` : la tâche `creator_questions.tick`, toutes les cinq minutes. Le téléphone de la modèle à ses
   moments, celui de l'agence une fois quand une question traîne.
@@ -14,7 +14,7 @@ savoir, ou ferme le sujet.
 - `infra/http/` : `/v1/creators/:creatorId/questions` (l'équipe), `/v1/creator-space/questions` (elle),
   `/v1/creator-questions/agency` (l'agence).
 
-La recherche (`searchHer`) et le sujet d'une question (`questionSubject`) sont dans `packages/contracts` : l'écran et le
+La recherche (`searchHer`), le sujet d'une question (`questionSubject`) et ce qu'un sujet fermé couvre (`underClosed`) sont dans `packages/contracts` : l'écran et le
 serveur lisent pareil, sans IA. Le maximum par jour et le délai avant alerte sont saisis par le propriétaire : tant que le
 maximum n'est pas saisi, personne ne peut rien demander.
 

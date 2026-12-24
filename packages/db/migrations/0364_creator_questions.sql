@@ -27,9 +27,10 @@ CREATE TABLE "creator_question_settings" (
 	"creator_id" uuid PRIMARY KEY NOT NULL,
 	"daily_max" integer,
 	"late_after_hours" integer,
+	"waiting_phrases" text[] DEFAULT '{}'::text[] NOT NULL,
 	"updated_by" text NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "creator_question_settings_range_check" CHECK ("creator_question_settings"."daily_max" between 1 and 20 and "creator_question_settings"."late_after_hours" between 1 and 168)
+	CONSTRAINT "creator_question_settings_range_check" CHECK ("creator_question_settings"."daily_max" between 1 and 20 and "creator_question_settings"."late_after_hours" between 1 and 168 and cardinality("creator_question_settings"."waiting_phrases") <= 5)
 );
 --> statement-breakpoint
 ALTER TABLE "creator_question_settings" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -144,5 +145,5 @@ GRANT SELECT, INSERT ON "creator_question_moments" TO nirvana_app;--> statement-
 -- The words asked, who asked and what her sheet said never change.
 GRANT UPDATE ("state", "later_until", "answer", "audience", "lasts", "valid_until", "answered_by", "answered_at", "corrects_sheet", "settled_at", "late_told_at", "updated_at") ON "creator_questions" TO nirvana_app;--> statement-breakpoint
 GRANT UPDATE ("said_at", "said_by") ON "creator_question_asks" TO nirvana_app;--> statement-breakpoint
-GRANT UPDATE ("daily_max", "late_after_hours", "updated_by", "updated_at") ON "creator_question_settings" TO nirvana_app;--> statement-breakpoint
+GRANT UPDATE ("daily_max", "late_after_hours", "waiting_phrases", "updated_by", "updated_at") ON "creator_question_settings" TO nirvana_app;--> statement-breakpoint
 GRANT UPDATE ("moments", "updated_by", "updated_at") ON "creator_question_moments" TO nirvana_app;

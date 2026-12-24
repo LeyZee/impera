@@ -11,6 +11,7 @@ import { dueOf, type ToShoot } from '@/screens/content/model';
  */
 
 export type TodoGo =
+  | { readonly to: 'questions' }
   | { readonly to: 'content'; readonly request: string | null }
   | { readonly to: 'script'; readonly drop: string }
   | { readonly to: 'week'; readonly proposals: boolean };
@@ -36,12 +37,15 @@ function goOf(item: ToShoot): TodoGo {
 }
 
 export function todoOf({
+  questions,
   due,
   plan,
   proposals,
   today,
   minute,
 }: {
+  /** How many things her team asks her (ADR 0207). */
+  questions: number;
   /** What the agency asked her to send, due by tomorrow. */
   due: readonly ToShoot[];
   /** Her agenda's day; null while it is not read. */
@@ -124,6 +128,19 @@ export function todoOf({
             task: null,
           },
         ];
-  const all = [...sends, ...timed, ...tasks, ...proposed];
+  const asked: TodoLine[] =
+    questions === 0
+      ? []
+      : [
+          {
+            key: 'questions',
+            title: `Ton équipe te demande ${questions === 1 ? 'une chose' : `${String(questions)} choses`}`,
+            detail: questions === 1 ? 'quelques secondes' : 'quelques secondes chacune',
+            late: false,
+            go: { to: 'questions' },
+            task: null,
+          },
+        ];
+  const all = [...asked, ...sends, ...timed, ...tasks, ...proposed];
   return [...all.filter((line) => line.late), ...all.filter((line) => !line.late)];
 }

@@ -614,7 +614,7 @@ creator_questions        id (choisi par l'appareil), creator_id → creators, su
                          answered_at?, corrects_sheet, settled_at?, late_told_at? ; un seul sujet vivant par créatrice
 creator_question_asks    (question_id, conversation_id), creator_id, asked_by → user, asked_by_name, said_at? said_by?
 creator_question_uses    id (celui du geste), creator_id, question_id, used_by → user
-creator_question_settings creator_id, daily_max?, late_after_hours? (propriétaire seul ; sans maximum, rien ne se demande)
+creator_question_settings creator_id, daily_max?, late_after_hours?, waiting_phrases (propriétaire seul ; sans maximum, rien ne se demande)
 creator_question_moments creator_id, moments (minutes de sa journée, trois au plus ; elle seule)
 ```
 

@@ -1,0 +1,644 @@
+import {
+  QUESTION_MAX,
+  QUESTION_SHEET_MAX,
+  type ConversationId,
+  type CreatorId,
+  type TeamQuestion,
+} from '@impera/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+
+import { KeepIt } from '../KeepIt';
+import { askHer, readTeamAgain, useTeamQuestions, withdrawQuestion } from '../api';
+import { asQuestion, findHer, saidFacts, sheetGroups, type Fact, type FactGroup } from '../facts';
+import { agoWords, failureWords, momentWords, ofName } from '../words';
+
+import { CopyWords } from './CopyWords';
+import { FactLine } from './FactLine';
+import '../ask-her.css';
+
+import { useGrowingArea } from '@/lib/growing-area';
+import { readerZone } from '@/scheduling/time';
+import { useNow } from '@/scheduling/useNow';
+import { useChatterPersona } from '@/screens/today/her/api';
+import { Icon } from '@/shell/Icon';
+import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+
+type View =
+  | { readonly at: 'home' }
+  | { readonly at: 'ask'; readonly text: string; readonly sheetSays: string | null }
+  | { readonly at: 'question'; readonly id: string };
+
+const HOME: View = { at: 'home' };
+
+/**
+ * « Demander à la modèle » (ADR 0207; maquette validée par Charles le 24/12), beside the conversation, in the place of
+ * the fan's sheet. What is known of her comes first: the question goes to her only when nothing answers it.
+ */
+export function AskHerDrawer({
+  creatorId,
+  creatorName,
+  conversationId,
+  lastFanLine = null,
+  onClose,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  conversationId: ConversationId;
+  /** What the fan wrote last, when he asks something: searched in one touch. */
+  lastFanLine?: string | null;
+  onClose: () => void;
+}): JSX.Element {
+  const [view, setView] = useState<View>(HOME);
+  const [query, setQuery] = useState('');
+  const sheet = useChatterPersona(creatorId);
+  const read = useTeamQuestions(creatorId, conversationId);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  // A view that opens takes the focus on its title, never on the first opening: the host decides there.
+  useEffect(() => {
+    if (moved.current) heading.current?.focus({ preventScroll: true });
+    moved.current = true;
+  }, [view.at]);
+
+  const shell = (title: string, back: boolean, children: ReactNode): JSX.Element => (
+    <div className="ah" role="region" aria-label={`Demander à ${creatorName}`}>
+      <header className="ah__head">
+        {back ? (
+          <button
+            type="button"
+            className="nv-iconbtn"
+            aria-label="Revenir"
+            onClick={() => {
+              setView(HOME);
+            }}
+          >
+            <Icon name="back" />
+          </button>
+        ) : null}
+        <h2 ref={heading} tabIndex={-1}>
+          {title}
+        </h2>
+        <button type="button" className="nv-iconbtn" aria-label="Fermer" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </header>
+      {children}
+    </div>
+  );
+
+  if (read.data === undefined)
+    return shell(
+      `Demander à ${creatorName}`,
+      false,
+      <div className="ah__body">
+        {read.isError ? (
+          <Failure onRetry={() => void read.refetch()} />
+        ) : (
+          <Skeleton label="Chargement de ce qu’on sait d’elle…">
+            <SkeletonCard lines={4} />
+          </Skeleton>
+        )}
+      </div>,
+    );
+
+  const { questions, open, nextReadAt, waitingPhrases } = read.data;
+  const groups = sheetGroups(sheet.data?.sheet ?? null);
+
+  if (view.at === 'ask')
+    return shell(
+      'Ta question',
+      true,
+      <AskForm
+        creatorId={creatorId}
+        creatorName={creatorName}
+        conversationId={conversationId}
+        text={view.text}
+        sheetSays={view.sheetSays}
+        nextReadAt={nextReadAt}
+        onSent={(id) => {
+          setQuery('');
+          setView({ at: 'question', id });
+        }}
+      />,
+    );
+
+  const chosen = view.at === 'question' ? questions.find((one) => one.id === view.id) : undefined;
+  if (chosen !== undefined)
+    return shell(
+      chosen.state === 'waiting'
+        ? 'C’est demandé'
+        : chosen.state === 'refused'
+          ? 'Elle n’en parle pas'
+          : `${creatorName} a répondu`,
+      true,
+      <QuestionView
+        creatorId={creatorId}
+        creatorName={creatorName}
+        question={chosen}
+        phrases={waitingPhrases}
+        onWithdrawn={() => {
+          setView(HOME);
+        }}
+      />,
+    );
+
+  return shell(
+    `Demander à ${creatorName}`,
+    false,
+    <Home
+      creatorId={creatorId}
+      creatorName={creatorName}
+      query={query}
+      onQuery={setQuery}
+      groups={groups}
+      sheetDown={sheet.isError}
+      questions={questions}
+      here={read.data.stories.map((story) => story.questionId)}
+      open={open}
+      phrases={waitingPhrases}
+      lastFanLine={lastFanLine}
+      onAsk={(text, sheetSays) => {
+        setView({ at: 'ask', text, sheetSays });
+      }}
+      onOpen={(id) => {
+        setView({ at: 'question', id });
+      }}
+    />,
+  );
+}
+
+/** The line of her sheet he had under the eyes, as it goes with his question. */
+const lineOf = (fact: Fact): string => `${fact.label} : ${fact.value}`.slice(0, QUESTION_SHEET_MAX);
+
+function Home({
+  creatorId,
+  creatorName,
+  query,
+  onQuery,
+  groups,
+  sheetDown,
+  questions,
+  here,
+  open,
+  phrases,
+  lastFanLine,
+  onAsk,
+  onOpen,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  query: string;
+  onQuery: (query: string) => void;
+  groups: readonly FactGroup[];
+  sheetDown: boolean;
+  questions: readonly TeamQuestion[];
+  /** The questions asked for this fan. */
+  here: readonly string[];
+  open: boolean;
+  phrases: readonly string[];
+  lastFanLine: string | null;
+  onAsk: (text: string, sheetSays: string | null) => void;
+  onOpen: (id: string) => void;
+}): JSX.Element {
+  const field = useRef<HTMLInputElement>(null);
+  const now = useNow();
+  const asked = questions.filter((one) => here.includes(one.id));
+  const said = saidFacts(questions);
+  return (
+    <div className="ah__body">
+      <label className="ah-search nv-field__control">
+        <Icon name="search" />
+        <input
+          ref={field}
+          value={query}
+          placeholder="Son chat, sa ville, ses goûts"
+          aria-label={`Chercher dans ce qu’on sait ${ofName(creatorName)}`}
+          autoComplete="off"
+          maxLength={QUESTION_MAX}
+          onChange={(event) => {
+            onQuery(event.target.value);
+          }}
+        />
+        {query === '' ? null : (
+          <button
+            type="button"
+            className="nv-iconbtn ah-search__clear"
+            aria-label="Effacer"
+            onClick={() => {
+              onQuery('');
+              field.current?.focus();
+            }}
+          >
+            <Icon name="close" />
+          </button>
+        )}
+      </label>
+      {query.trim() !== '' ? (
+        <Results
+          creatorId={creatorId}
+          creatorName={creatorName}
+          query={query}
+          groups={groups}
+          questions={questions}
+          open={open}
+          phrases={phrases}
+          now={now}
+          onAsk={onAsk}
+        />
+      ) : (
+        <>
+          {lastFanLine?.includes('?') !== true ? null : (
+            <section>
+              <h3>Il vient de demander</h3>
+              <button
+                type="button"
+                className="ah-now"
+                onClick={() => {
+                  onQuery(lastFanLine.slice(0, QUESTION_MAX));
+                }}
+              >
+                <span>« {lastFanLine} »</span>
+                <Icon name="next" />
+              </button>
+            </section>
+          )}
+          {asked.length === 0 ? null : (
+            <section>
+              <h3>Pour ce fan</h3>
+              {asked.map((one) => (
+                <button
+                  key={one.id}
+                  type="button"
+                  className="ah-row"
+                  onClick={() => {
+                    onOpen(one.id);
+                  }}
+                >
+                  <Icon
+                    name={one.state === 'waiting' ? 'waiting' : one.state === 'refused' ? 'blocked' : 'done'}
+                  />
+                  <span>
+                    {one.question}
+                    <small data-tone={one.state === 'answered' ? 'done' : undefined}>
+                      {one.state === 'waiting'
+                        ? whenRead(creatorName, one.readAt, now)
+                        : one.state === 'refused'
+                          ? 'Elle préfère ne pas répondre'
+                          : `${creatorName} a répondu`}
+                    </small>
+                  </span>
+                  <Icon name="next" />
+                </button>
+              ))}
+            </section>
+          )}
+          {said.length + groups.length === 0 && !sheetDown ? (
+            <p className="ah-muted">
+              Rien n’est encore écrit sur elle. Cherche quand même, puis demande-lui.
+            </p>
+          ) : (
+            <section>
+              <h3>Ce qu’on sait {ofName(creatorName)}</h3>
+              {sheetDown ? <p className="ah-muted">Sa fiche ne s’ouvre pas pour l’instant.</p> : null}
+              {groups.map((group, index) => (
+                <Group key={group.key} group={group} open={index === 0 && group.key === 'limits'} />
+              ))}
+              {said.length === 0 ? null : (
+                <Group group={{ key: 'said', title: 'Ce qu’elle a répondu', facts: said }} open={false} />
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Group({ group, open }: { group: FactGroup; open: boolean }): JSX.Element {
+  return (
+    <details className="nv-disclosure nv-disclosure--flush ah-group" data-key={group.key} open={open}>
+      <summary>
+        <span className="nv-disclosure__title">
+          {group.key === 'limits' ? <Icon name="blocked" /> : null}
+          {group.title}
+        </span>
+      </summary>
+      <dl className="nv-disclosure__body ah-facts">
+        {group.facts.map((fact) => (
+          <div key={fact.key}>
+            <dt>{fact.label}</dt>
+            <dd>
+              {fact.value}
+              {fact.said?.audience === 'team' ? (
+                <small data-tone="keep">Pour l’équipe, ne le dis pas au fan</small>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function Results({
+  creatorId,
+  creatorName,
+  query,
+  groups,
+  questions,
+  open,
+  phrases,
+  now,
+  onAsk,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  query: string;
+  groups: readonly FactGroup[];
+  questions: readonly TeamQuestion[];
+  open: boolean;
+  phrases: readonly string[];
+  now: Date;
+  onAsk: (text: string, sheetSays: string | null) => void;
+}): JSX.Element {
+  const found = findHer(query, groups, questions);
+  if (found.kind === 'closed')
+    return (
+      <section role="status">
+        <p className="ah-value">{found.subject}</p>
+        <p className="ah-keep">
+          <Icon name="blocked" />
+          Elle n’en parle pas
+        </p>
+        <p className="ah-muted">Change de sujet, on ne lui pose pas la question.</p>
+      </section>
+    );
+  const { text, sheetSays, facts } =
+    found.kind === 'waiting'
+      ? { text: found.question.question, sheetSays: null, facts: [] }
+      : {
+          text: asQuestion(query),
+          sheetSays: found.facts.find(({ fact }) => fact.said === undefined)?.fact ?? null,
+          facts: found.facts,
+        };
+  const ask = open ? (
+    <button
+      type="button"
+      className={`nv-btn ${facts.length > 0 ? 'nv-btn--soft' : 'nv-btn--neon'} ah-wide`}
+      onClick={() => {
+        onAsk(text, sheetSays === null ? null : lineOf(sheetSays));
+      }}
+    >
+      {found.kind === 'waiting' ? 'Le demander aussi pour ce fan' : `Poser la question à ${creatorName}`}
+    </button>
+  ) : (
+    <p className="ah-muted">
+      L’agence n’a pas encore ouvert les questions : on ne peut pas lui en poser pour l’instant.
+    </p>
+  );
+  if (found.kind === 'waiting') {
+    const { question } = found;
+    return (
+      <>
+        <section role="status">
+          <h3>
+            {question.mine ? 'Tu l’as déjà demandé' : `${question.askedBy ?? 'L’agence'} l’a déjà demandé`}
+          </h3>
+          <p>« {question.question} »</p>
+          <p className="ah-muted">{whenRead(creatorName, question.readAt, now)}.</p>
+        </section>
+        {question.mine ? null : ask}
+        <Meanwhile phrases={phrases} />
+      </>
+    );
+  }
+  return (
+    <>
+      <section role="status">
+        {facts.length === 0 ? (
+          <>
+            <h3>On ne le sait pas encore</h3>
+            <p className="ah-muted">Rien là-dessus dans sa fiche ni dans ses réponses.</p>
+          </>
+        ) : (
+          facts.map(({ fact, group }) => (
+            <FactLine
+              key={fact.key}
+              creatorId={creatorId}
+              creatorName={creatorName}
+              fact={fact}
+              group={group}
+              query={query}
+              now={now}
+            />
+          ))
+        )}
+      </section>
+      <section>
+        {facts.length === 0 ? null : <h3>Ce n’est pas ça ?</h3>}
+        {ask}
+      </section>
+    </>
+  );
+}
+
+/** « Lina la reçoit à 19 h », or where it waits for her when she has chosen no moment. */
+const whenRead = (creatorName: string, readAt: string | null, now: Date): string =>
+  readAt === null
+    ? `${creatorName} la trouvera en ouvrant Impera`
+    : Date.parse(readAt) <= now.getTime()
+      ? `${creatorName} l’a reçue`
+      : `${creatorName} la reçoit ${momentWords(readAt, now, readerZone())}`;
+
+function Meanwhile({ phrases }: { phrases: readonly string[] }): JSX.Element | null {
+  if (phrases.length === 0) return null;
+  return (
+    <section>
+      <h3>En attendant, dis-lui</h3>
+      {phrases.map((phrase) => (
+        <CopyWords key={phrase} text={phrase} />
+      ))}
+    </section>
+  );
+}
+
+function AskForm({
+  creatorId,
+  creatorName,
+  conversationId,
+  text: first,
+  sheetSays,
+  nextReadAt,
+  onSent,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  conversationId: ConversationId;
+  text: string;
+  sheetSays: string | null;
+  nextReadAt: string | null;
+  onSent: (id: string) => void;
+}): JSX.Element {
+  const client = useQueryClient();
+  const now = useNow();
+  // One id for the form: a second tap after a lost answer writes nothing twice.
+  const [id] = useState(() => crypto.randomUUID());
+  const [text, setText] = useState(first);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const area = useGrowingArea(text);
+  const send = async (): Promise<void> => {
+    setBusy(true);
+    setFailed(null);
+    const outcome = await askHer(creatorId, {
+      id,
+      question: text.trim(),
+      conversationId,
+      ...(sheetSays === null ? {} : { sheetSays }),
+    });
+    if (outcome.kind !== 'ok') {
+      setFailed(failureWords(outcome));
+      setBusy(false);
+      return;
+    }
+    await readTeamAgain(client);
+    onSent(id);
+  };
+  return (
+    <form
+      className="ah__form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (text.trim() !== '' && !busy) void send();
+      }}
+    >
+      <div className="ah__body">
+        <div className="nv-field">
+          <label className="ah-label" htmlFor={id}>
+            Ce que {creatorName} va lire
+          </label>
+          <textarea
+            ref={area}
+            id={id}
+            className="nv-field__control grow-area ah-area"
+            rows={3}
+            maxLength={QUESTION_MAX}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        </div>
+        {sheetSays === null ? null : (
+          <p className="ah-muted">Elle verra aussi ce que dit sa fiche. {sheetSays}</p>
+        )}
+      </div>
+      <footer className="ah__foot">
+        {failed === null ? (
+          <p className="ah-muted">
+            {nextReadAt === null ? (
+              <>Elle la trouvera en ouvrant Impera.</>
+            ) : (
+              <>
+                Elle la reçoit <b>{momentWords(nextReadAt, now, readerZone())}</b>.
+              </>
+            )}{' '}
+            Le pseudo du fan n’y est pas.
+          </p>
+        ) : (
+          <p className="ah-failed" role="alert">
+            {failed}
+          </p>
+        )}
+        <button type="submit" className="nv-btn nv-btn--neon ah-wide" disabled={busy || text.trim() === ''}>
+          Envoyer à {creatorName}
+        </button>
+      </footer>
+    </form>
+  );
+}
+
+function QuestionView({
+  creatorId,
+  creatorName,
+  question,
+  phrases,
+  onWithdrawn,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  question: TeamQuestion;
+  phrases: readonly string[];
+  onWithdrawn: () => void;
+}): JSX.Element {
+  const client = useQueryClient();
+  const now = useNow();
+  const [failed, setFailed] = useState<string | null>(null);
+  if (question.state === 'answered')
+    return (
+      <div className="ah__body">
+        <section>
+          <p className="ah-muted">{question.question}</p>
+          <p className="ah-big">{question.answer}</p>
+          {question.audience === 'team' ? <KeepIt /> : null}
+        </section>
+        <p className="ah-muted">Gardé avec sa fiche. Personne ne le lui redemandera.</p>
+      </div>
+    );
+  if (question.state === 'refused')
+    return (
+      <div className="ah__body">
+        <section>
+          <p className="ah-big">{question.question}</p>
+          <p className="ah-muted">
+            Elle préfère ne pas répondre. On ne le lui redemande pas, change de sujet avec lui.
+          </p>
+        </section>
+      </div>
+    );
+  return (
+    <>
+      <div className="ah__body">
+        <section>
+          <p className="ah-big">{question.question}</p>
+          <p className="ah-muted">
+            {whenRead(creatorName, question.readAt, now)}. Sa réponse s’affiche ici, dans la conversation.
+          </p>
+          {question.mine ? null : (
+            <p className="ah-muted">
+              Demandé par {question.askedBy ?? 'l’agence'}, {agoWords(question.askedAt, now, readerZone())}
+            </p>
+          )}
+        </section>
+        <Meanwhile phrases={phrases} />
+        <section>
+          <h3>Si tu as fini ton shift</h3>
+          <p className="ah-muted">Celui qui reprend le fan reçoit sa réponse avec toute l’histoire.</p>
+        </section>
+      </div>
+      {question.mine ? (
+        <footer className="ah__foot">
+          {failed === null ? null : (
+            <p className="ah-failed" role="alert">
+              {failed}
+            </p>
+          )}
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft ah-wide"
+            onClick={() => {
+              void withdrawQuestion(creatorId, question.id).then(async (outcome) => {
+                if (outcome.kind !== 'ok') setFailed(failureWords(outcome));
+                await readTeamAgain(client);
+                if (outcome.kind === 'ok') onWithdrawn();
+              });
+            }}
+          >
+            Retirer ma question
+          </button>
+        </footer>
+      ) : null}
+    </>
+  );
+}

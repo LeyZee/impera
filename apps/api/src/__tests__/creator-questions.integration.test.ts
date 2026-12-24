@@ -213,10 +213,11 @@ describe('what her team asks her (ADR 0207)', () => {
     expect(codeOf(await ask('first', 'Tu as des tatouages ?', fanA))).toBe(
       'creator_questions_closed_conflict',
     );
-    const settings = { dailyMax: 2, lateAfterHours: 3 };
+    const settings = { dailyMax: 2, lateAfterHours: 3, waitingPhrases: ['Devine un peu'] };
     for (const who of ['manager', 'first', 'nora'] as const)
       expect((await call('PUT', `${base()}/settings`, who, settings)).statusCode).toBe(403);
     expect((await call('PUT', `${base()}/settings`, 'owner', settings)).statusCode).toBe(204);
+    expect((await team('first')).waitingPhrases).toEqual(['Devine un peu']);
     expect((await team('first')).open).toBe(true);
   });
 

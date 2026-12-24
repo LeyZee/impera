@@ -1,0 +1,311 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TeamAsksCard } from '../agency/TeamAsksCard';
+import { HerKnownPage } from '../her/HerKnownPage';
+import { HerQuestionsPage } from '../her/HerQuestionsPage';
+import { AskHerDrawer } from '../team/AskHerDrawer';
+import { HerAnswer } from '../team/HerAnswer';
+
+import { agency, CONVERSATION, CREATOR, hers, team, teamQuestion, uuid } from './fixtures';
+
+interface Sent {
+  readonly method: string;
+  readonly url: string;
+  readonly body: unknown;
+}
+let sent: Sent[] = [];
+
+/** Reads answer by the start of their address; a gesture is kept, then answered `status`. */
+function serve(reads: Readonly<Record<string, unknown>>, status = 200, refusal: unknown = null): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method !== undefined && init.method !== 'GET') {
+        const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
+        sent.push({ method: init.method, url, body });
+        return Promise.resolve(Response.json(refusal, { status }));
+      }
+      const key = Object.keys(reads).find((start) => url.startsWith(start));
+      return Promise.resolve(
+        key === undefined ? new Response('null', { status: 404 }) : Response.json(reads[key]),
+      );
+    }),
+  );
+}
+
+function show(Screen: () => JSX.Element | null): void {
+  const root = createRootRoute({ component: Outlet });
+  const to = (path: string, component: () => JSX.Element | null) =>
+    createRoute({ getParentRoute: () => root, path, component });
+  const router = createRouter({
+    routeTree: root.addChildren([
+      to('/', Screen),
+      to('/aujourdhui', () => null),
+      to('/aujourdhui/ce-que-ton-equipe-sait', () => null),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+const press = (name: string | RegExp): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+const type = (field: HTMLElement, value: string): void => {
+  fireEvent.change(field, { target: { value } });
+};
+
+beforeEach(() => {
+  sent = [];
+  vi.stubGlobal('scrollTo', vi.fn());
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const TEAM = `/v1/creators/${CREATOR}/questions`;
+const drawer = (lastFanLine: string | null = null): void => {
+  show(() => (
+    <AskHerDrawer
+      creatorId={CREATOR}
+      creatorName="Demo"
+      conversationId={CONVERSATION}
+      lastFanLine={lastFanLine}
+      onClose={vi.fn()}
+    />
+  ));
+};
+
+describe('« Demander », the chatter’s', () => {
+  it('searches first, and sends the question only when nothing answers it', async () => {
+    serve({ [TEAM]: team() });
+    drawer();
+    type(await screen.findByRole('textbox'), 'tu as des tatouages');
+    expect(screen.getByText('On ne le sait pas encore')).toBeTruthy();
+    press('Poser la question à Demo');
+    press('Envoyer à Demo');
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      url: TEAM,
+      body: { question: 'Tu as des tatouages ?', conversationId: CONVERSATION },
+    });
+  });
+
+  it('searches what the fan just asked in one touch', async () => {
+    serve({ [TEAM]: team() });
+    drawer('T’as des tatouages ?');
+    fireEvent.click(await screen.findByRole('button', { name: /T’as des tatouages/u }));
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('T’as des tatouages ?');
+  });
+
+  it('copies what is for the fans, never what is for the team', async () => {
+    serve({
+      [TEAM]: team({
+        questions: [
+          teamQuestion(1, { state: 'answered', answer: 'Deux vagues', audience: 'fans' }),
+          teamQuestion(2, {
+            question: 'Tu as un rendez-vous ?',
+            state: 'answered',
+            answer: 'Le dentiste jeudi',
+            audience: 'team',
+          }),
+        ],
+      }),
+    });
+    drawer();
+    type(await screen.findByRole('textbox'), 'tatouages');
+    expect(screen.getByRole('button', { name: 'Copier' })).toBeTruthy();
+    type(screen.getByRole('textbox'), 'dentiste');
+    expect(screen.queryByRole('button', { name: 'Copier' })).toBeNull();
+    expect(screen.getByText('Pour l’équipe, ne le dis pas au fan')).toBeTruthy();
+  });
+
+  it('offers no question on a subject she closed, nor before the agency opened them', async () => {
+    serve({
+      [TEAM]: team({
+        open: false,
+        questions: [teamQuestion(1, { question: 'Ma famille', state: 'refused' })],
+      }),
+    });
+    drawer();
+    type(await screen.findByRole('textbox'), 'sa famille');
+    expect(screen.getByText('Elle n’en parle pas')).toBeTruthy();
+    type(screen.getByRole('textbox'), 'pointure');
+    expect(screen.getByText(/L’agence n’a pas encore ouvert les questions/u)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Poser la question/u })).toBeNull();
+  });
+});
+
+describe('her answer, in the conversation', () => {
+  const story = {
+    questionId: uuid(1),
+    askedBy: 'Chatteur Un',
+    askedAt: '2026-12-20T10:00:00.000Z',
+    fanSaid: 'T’as des tatouages ?',
+    toldSince: 'Devine un peu',
+    saidAt: null,
+  };
+
+  it('comes with what happened to whoever took the fan over, and leaves once he is told', async () => {
+    serve({
+      [TEAM]: team({
+        questions: [
+          teamQuestion(1, { mine: false, state: 'answered', answer: 'Deux vagues', audience: 'fans' }),
+        ],
+        stories: [story],
+      }),
+    });
+    show(() => <HerAnswer creatorId={CREATOR} creatorName="Demo" conversationId={CONVERSATION} />);
+    expect(await screen.findByText('Deux vagues')).toBeTruthy();
+    expect(screen.getByText('« T’as des tatouages ? »')).toBeTruthy();
+    expect(screen.getByText('« Devine un peu »')).toBeTruthy();
+    press('Je lui ai dit');
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { method: 'POST', url: `${TEAM}/${uuid(1)}/said`, body: { conversationId: CONVERSATION } },
+      ]);
+    });
+  });
+
+  it('is nothing while she has not answered', async () => {
+    serve({ [TEAM]: team({ questions: [teamQuestion(1)], stories: [story] }) });
+    show(() => (
+      <>
+        <p>là</p>
+        <HerAnswer creatorId={CREATOR} creatorName="Demo" conversationId={CONVERSATION} />
+      </>
+    ));
+    await screen.findByText('là');
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});
+
+const HERS = '/v1/creator-space/questions';
+describe('hers, one question at a time', () => {
+  it('answers, says no after a word, and is told what it changed', async () => {
+    serve({ [HERS]: hers() });
+    show(HerQuestionsPage);
+    expect(await screen.findByRole('heading', { name: 'Tu as des tatouages ?' })).toBeTruthy();
+    expect(screen.getByText('3 fans te l’ont demandé')).toBeTruthy();
+    type(screen.getByRole('textbox', { name: 'Ta réponse' }), 'Deux vagues');
+    fireEvent.click(screen.getByRole('radio', { name: 'L’équipe seulement' }));
+    press('Envoyer');
+    expect(await screen.findByRole('heading', { name: 'Tu fumes ?' })).toBeTruthy();
+    expect(sent[0]).toEqual({
+      method: 'POST',
+      url: `${HERS}/${uuid(1)}/answer`,
+      body: { answer: 'Deux vagues', audience: 'team', lasts: 'always', correctsSheet: false },
+    });
+    // Nothing leaves before she confirms: a refusal closes the subject for good.
+    press('Je préfère ne pas répondre');
+    expect(sent).toHaveLength(1);
+    press('D’accord');
+    expect(await screen.findByRole('heading', { name: 'C’est fait, merci' })).toBeTruthy();
+    expect(sent[1]?.url).toBe(`${HERS}/${uuid(2)}/refuse`);
+    expect(screen.getByText(/ont servi 12 fois/u)).toBeTruthy();
+  });
+
+  it('keeps what she wrote when the server refuses', async () => {
+    serve({ [HERS]: hers() }, 503);
+    show(HerQuestionsPage);
+    type(await screen.findByRole('textbox', { name: 'Ta réponse' }), 'Deux vagues');
+    press('Envoyer');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Deux vagues');
+  });
+
+  it('lets her choose her moments and reopen a subject', async () => {
+    serve({ [HERS]: hers() });
+    show(HerKnownPage);
+    fireEvent.click(await screen.findByRole('button', { name: /Tes moments/u }));
+    press('Enlever le moment 2');
+    press('Enregistrer');
+    await waitFor(() => {
+      expect(sent[0]).toEqual({ method: 'PUT', url: `${HERS}/moments`, body: { moments: [720] } });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    press('Ma famille');
+    press('Rouvrir le sujet');
+    await waitFor(() => {
+      expect(sent[1]?.url).toBe(`${HERS}/${uuid(4)}/reopen`);
+    });
+  });
+});
+
+const AGENCY = '/v1/creator-questions/agency';
+describe('the agency’s card', () => {
+  it('says nothing leaves until the owner has set it', async () => {
+    serve({
+      [AGENCY]: {
+        creators: [agency({ settings: { dailyMax: null, lateAfterHours: null, waitingPhrases: [] } })],
+      },
+    });
+    show(() => <TeamAsksCard creatorId={CREATOR} isOwner />);
+    expect(await screen.findByText(/ne reçoit rien tant que tu n’as pas réglé/u)).toBeTruthy();
+    press('Régler');
+    const dialog = within(screen.getByRole('dialog'));
+    type(dialog.getByRole('textbox', { name: /Questions par jour/u }), '4');
+    type(dialog.getByRole('textbox', { name: /le chatteur peut dire/u }), 'Devine un peu\n\nPatience');
+    fireEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(sent[0]).toEqual({
+        method: 'PUT',
+        url: `${TEAM}/settings`,
+        body: { dailyMax: 4, lateAfterHours: null, waitingPhrases: ['Devine un peu', 'Patience'] },
+      });
+    });
+  });
+
+  const toSettle = {
+    id: uuid(5),
+    question: 'Tu fumes ?',
+    askedBy: 'Chatteur Un',
+    askedAt: '2026-12-20T10:00:00.000Z',
+    fans: 1,
+    sheetSays: 'Tabac : jamais',
+    answer: 'En soirée',
+    refused: false,
+  };
+
+  it('settles her answer against her sheet', async () => {
+    serve({ [AGENCY]: { creators: [agency({ toSettle: [toSettle] })] } });
+    show(() => <TeamAsksCard creatorId={CREATOR} isOwner />);
+    fireEvent.click(await screen.findByRole('button', { name: /Tu fumes/u }));
+    press('Garder sa réponse');
+    await waitFor(() => {
+      expect(sent[0]).toMatchObject({ url: `${TEAM}/${uuid(5)}/settle`, body: { keep: 'answer' } });
+    });
+  });
+
+  it('gives a manager the words and no gesture', async () => {
+    serve({ [AGENCY]: { creators: [agency({ toSettle: [toSettle] })] } });
+    show(() => <TeamAsksCard creatorId={CREATOR} isOwner={false} />);
+    expect(await screen.findByText('Tu fumes ?')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

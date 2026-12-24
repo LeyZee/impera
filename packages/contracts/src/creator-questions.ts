@@ -13,6 +13,9 @@ export const QUESTION_MAX = 140;
 export const QUESTION_ANSWER_MAX = 300;
 /** The line of her sheet the chatter had under the eyes when he asked all the same. */
 export const QUESTION_SHEET_MAX = 200;
+/** « En attendant, dis-lui »: a line a chatter copies while she has not answered, written by the agency. */
+export const WAITING_PHRASE_MAX = 120;
+export const WAITING_PHRASES_MAX = 5;
 /** How many moments of the day she may choose. */
 export const QUESTION_MOMENTS_MAX = 3;
 /** « Vrai cette semaine »: how long such an answer stays true, in days. */
@@ -115,6 +118,13 @@ export function searchHer<T extends { readonly text: string; readonly also?: str
     .map(({ entry }) => entry);
 }
 
+/** A question falls under a subject she closed when it holds every word of it: « ta sœur » closes « Ta sœur a quel âge ? ». */
+export function underClosed(question: string, closed: string): boolean {
+  const asked = subjectWords(question);
+  const words = subjectWords(closed);
+  return words.length > 0 && words.every((word) => asked.some((one) => sameWord(word, one)));
+}
+
 /* ---- What her team reads and sends ---- */
 
 /** A question as a chatter reads it. An answer that her sheet contradicts stays `waiting` until the owner settles it. */
@@ -157,6 +167,8 @@ export const TeamQuestionsSchema = z.strictObject({
   open: z.boolean(),
   /** When a question asked now would reach her; `null` when she has chosen no moment. */
   nextReadAt: z.iso.datetime().nullable(),
+  /** What he may tell a fan meanwhile, in the agency's words; empty until the owner writes some. */
+  waitingPhrases: z.array(z.string()),
   questions: z.array(TeamQuestionSchema),
   /** The conversations whose fan waits for an answer she gave. */
   answeredFor: z.array(ConversationIdSchema),
@@ -257,8 +269,13 @@ export const QuestionSettingsSchema = z.strictObject({
   dailyMax: z.number().int().min(1).max(20).nullable(),
   /** The agency hears of a question she left unanswered this long after it reached her. */
   lateAfterHours: z.number().int().min(1).max(168).nullable(),
+  waitingPhrases: z.array(z.string()),
 });
 export type QuestionSettings = z.infer<typeof QuestionSettingsSchema>;
+/** `PUT /v1/creators/:creatorId/questions/settings` */
+export const QuestionSettingsBodySchema = QuestionSettingsSchema.extend({
+  waitingPhrases: z.array(oneLine(WAITING_PHRASE_MAX)).max(WAITING_PHRASES_MAX),
+});
 
 export const AgencyQuestionSchema = z.strictObject({
   id: QuestionIdSchema,
