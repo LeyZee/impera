@@ -51,7 +51,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/media': 10,
   // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
   // accounts, across creators, a half-hour window, read only.
-  'modules/notifications': 4,
+  // +1 (EQ-12, audit du 24/12/2026): what the team did in the last half hour and who is told of it, across creators and
+  // members, read only: who, when and what kind, never a word anyone wrote nor an amount.
+  'modules/notifications': 5,
   'modules/payroll': 10,
   // The agent reads the agency's active base style (ADR 0173) out of any session: one row, read only, no creator's data.
   'modules/persona': 1,
@@ -134,6 +136,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * then 288 with the same job reading which paid cams have a fan out of reach (Charles 18/12/2026), the pause itself
  * written under her tenant (+1), then 295 with our scripts created at the platform (ADR 0161 § 13), a job over every
  * creator that writes what the platform answered (+7), then 307 with her Instagram account read only (INS-01), three
- * tables closed to the app role (+12).
+ * tables closed to the app role (+12), then 308 with what the team is told on its phones (EQ-12, audit du 24/12/2026), a
+ * job over every creator and member by nature, read only (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 307;
+export const SERVICE_ROLE_TOTAL_AT_START = 308;

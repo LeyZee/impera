@@ -10,6 +10,7 @@ import type {
 
 import type { CreatorNotice } from './creator-notices';
 import type { NotificationDecision } from './policy';
+import type { TeamNotice } from './team-notices';
 
 /** The server's current VAPID key pair (CR-01): made once, sealed in base, never typed by anyone (ADR 0016). */
 export interface ServerKey {
@@ -114,4 +115,9 @@ export interface CreatorNoticeSource {
    * content still open, propositions of the agency still undecided, weeks validated. Each with her zone and accounts.
    */
   between(from: Date, to: Date): Promise<readonly CreatorNotice[]>;
+}
+
+export interface TeamNoticeSource {
+  /** What the team and its creators did between `from` and `to`, read by the job's role, with who is told of each. */
+  between(from: Date, to: Date): Promise<readonly TeamNotice[]>;
 }
