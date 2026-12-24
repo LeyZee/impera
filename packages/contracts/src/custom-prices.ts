@@ -111,7 +111,8 @@ const DelayMinutesSchema = z.number().int().min(0).max(CUSTOM_DELAY_MINUTES_MAX)
  * proposed nor booked by the code. `deliveryDays` to deliver a made order, `answerHours` for her to answer a
  * request, `camReschedules` how often a cam the fan missed is put off (never refunded, Charles 06/12/2026).
  * `camReminderMinutes` before a paid cam starts, she is told on her phone (Charles, « ok maquette rappel cam »,
- * 18/12/2026); empty, no reminder. Missing from a grid saved before it: empty.
+ * 18/12/2026); empty, no reminder. `camHoldMinutes` after her yes to a ticket's cam, its hour is kept for that fan
+ * while he has not paid; empty, it is kept until the hour itself. Missing from a grid saved before them: empty.
  */
 export const CustomOrderDelaysSchema = z
   .object({
@@ -122,6 +123,7 @@ export const CustomOrderDelaysSchema = z
     answerHours: z.number().int().min(1).max(CUSTOM_ANSWER_HOURS_MAX).nullable(),
     camReschedules: z.number().int().min(0).max(CUSTOM_RESCHEDULES_MAX).nullable(),
     camReminderMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
+    camHoldMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
   })
   .strict();
 export type CustomOrderDelays = z.infer<typeof CustomOrderDelaysSchema>;
@@ -135,6 +137,7 @@ export const emptyCustomOrderDelays = (): CustomOrderDelays => ({
   answerHours: null,
   camReschedules: null,
   camReminderMinutes: null,
+  camHoldMinutes: null,
 });
 
 /** A supplement's id: `sup_` and eight lowercase hex digits, drawn once by the screen and never reused. */

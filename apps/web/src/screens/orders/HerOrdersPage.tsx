@@ -194,6 +194,7 @@ const SAID = {
 } as const;
 
 const ANSWER_ERRORS = {
+  hour: 'Cette heure n’est plus libre.',
   already: 'Cette demande a déjà eu sa réponse : la liste est à jour.',
   failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
 } as const;

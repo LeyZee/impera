@@ -94,7 +94,7 @@ export interface CustomOrdersDeps {
   /** The owner's gate on the routes. */
   readonly requireRole: RequireRole;
   /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`); her cam delays are read here, from her grid. */
-  readonly camAgenda: Omit<CamAgenda, 'delays'>;
+  readonly camAgenda: Omit<CamAgenda, 'delays' | 'holdMinutes'>;
   /** Her limits one by one, as her team reads them that day: a ticket is read against them again when it is sent. */
   readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
   /** The first moment she chose after `at` (`creator-questions`); `null` while she chose none. */
@@ -111,6 +111,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
   const camAgenda: CamAgenda = {
     ...deps.camAgenda,
     delays: async (creatorId) => camDelaysOf((await gridOf(creatorId))?.delays ?? null),
+    holdMinutes: async (creatorId) => (await gridOf(creatorId))?.delays.camHoldMinutes ?? null,
   };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
@@ -157,7 +158,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
         const [delays, kept] = await Promise.all([
           camAgenda.delays(creatorId),
           withTenant(deps.db, creatorId, (tx) =>
-            agreedHour(tx, camAgenda, creatorId, startsAt, cam.minutes, now),
+            agreedHour(tx, camAgenda, creatorId, startsAt, cam.minutes, now, cam.orderId),
           ),
         ]);
         const soonMs = (delays?.soonMinutes ?? 0) * 60_000;
@@ -173,7 +174,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
         {
           room: (ask) => camAgenda.room(creatorId, ask),
           absence: (at) => camAgenda.absence(creatorId, at),
-          booked: () => withTenant(deps.db, creatorId, (tx) => bookedCams(tx, creatorId, now)),
+          booked: () => withTenant(deps.db, creatorId, (tx) => bookedCams(tx, camAgenda, creatorId, now)),
         },
         cam.minutes,
         now,

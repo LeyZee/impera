@@ -4,6 +4,7 @@ import {
   bookedAsBusy,
   agreedCamAt,
   camDelaysOf,
+  heldCam,
   camSlotOf,
   needsCamSlot,
   type CamDelays,
@@ -91,6 +92,7 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       answerHours: null,
       camReschedules: null,
       camReminderMinutes: null,
+      camHoldMinutes: null,
     };
     expect(camDelaysOf(typed)).toEqual(DELAYS);
     expect(camDelaysOf({ ...typed, camNoticeMinutes: null })).toBeNull();
@@ -165,5 +167,25 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
     expect(needsCamSlot('call')).toBe(true);
     expect(needsCamSlot('video')).toBe(false);
     expect(needsCamSlot(null)).toBe(false);
+  });
+});
+
+describe('heldCam', () => {
+  const agreed = {
+    startsAt: new Date('2030-03-04T21:00:00Z'),
+    minutes: 60,
+    decidedAt: new Date('2030-03-04T12:00:00Z'),
+  };
+  const kept = { startsAt: agreed.startsAt, endsAt: new Date('2030-03-04T22:00:00Z') };
+
+  it('keeps the hour of her yes for the time the agency typed, no longer', () => {
+    expect(heldCam(agreed, 37, new Date('2030-03-04T12:36:00Z'))).toEqual(kept);
+    expect(heldCam(agreed, 37, new Date('2030-03-04T12:37:00Z'))).toBeNull();
+  });
+
+  it('keeps it until the hour itself while nothing is typed, never past it', () => {
+    expect(heldCam(agreed, null, new Date('2030-03-04T20:59:00Z'))).toEqual(kept);
+    expect(heldCam(agreed, null, agreed.startsAt)).toBeNull();
+    expect(heldCam(agreed, 5000, agreed.startsAt)).toBeNull();
   });
 });

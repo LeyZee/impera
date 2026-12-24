@@ -164,6 +164,14 @@ export const DELAY_FIELDS: readonly {
     max: CUSTOM_DELAY_MINUTES_MAX,
   },
   {
+    key: 'camHoldMinutes',
+    label: 'Temps pour payer une cam',
+    hint: 'Après son oui, l’heure est gardée au fan ce temps-là. Vide : jusqu’à l’heure de la cam.',
+    unit: 'min',
+    min: 1,
+    max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
     key: 'camReminderMinutes',
     label: 'Rappel avant la cam',
     hint: 'Elle est prévenue ce temps avant le début d’une cam payée. Vide : pas de rappel.',
@@ -239,6 +247,7 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       answerHours: text(grid.delays.answerHours),
       camReschedules: text(grid.delays.camReschedules),
       camReminderMinutes: text(grid.delays.camReminderMinutes),
+      camHoldMinutes: text(grid.delays.camHoldMinutes),
     },
     askHim: grid.askHim,
   };
@@ -320,6 +329,7 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     answerHours: null,
     camReschedules: null,
     camReminderMinutes: null,
+    camHoldMinutes: null,
   };
   for (const field of DELAY_FIELDS) {
     const value = wholeOf(draft.delays[field.key], field.min, field.max);

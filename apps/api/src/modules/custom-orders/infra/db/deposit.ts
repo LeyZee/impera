@@ -130,15 +130,16 @@ async function refundExists(tx: Transaction, accountId: string, platformSaleId: 
 async function told(
   tx: Transaction,
   creatorId: CreatorId,
-  type: 'custom_order_deposit_recognized' | 'custom_order_deposit_refunded',
+  type: 'custom_order_deposit_recognized' | 'custom_order_deposit_refunded' | 'custom_order_held',
   orderId: string,
   correlationId: string,
 ): Promise<void> {
+  const order = { orderId: CustomOrderIdSchema.parse(orderId) };
   await tx.insert(domainEvents).values({
     id: newId(EventIdSchema),
     creatorId,
     type,
-    payload: EVENT_PAYLOADS[type].parse({ orderId: CustomOrderIdSchema.parse(orderId) }),
+    payload: EVENT_PAYLOADS[type].parse(type === 'custom_order_held' ? { ...order, why: 'no_slot' } : order),
     actor: 'system',
     correlationId,
   });
@@ -184,7 +185,7 @@ async function onRefund(
  * `custom_orders.deposit`: his tip, read in the register, is the deposit of his one order she said yes to when it
  * came after her yes, in euros, and covers what she asks (ADR 0159 § 5). Then, under her RLS and in one transaction:
  * the order moves to « Acompte reçu », a call or a video call takes its slot in her dispos cam (none: a person fixes
- * the hour), the audit says the code did it, and the agency is told. One tip pays one order (`deposit_sale_id`
+ * the hour, and is told so when a ticket had agreed one), the audit says the code did it, and the agency is told. One tip pays one order (`deposit_sale_id`
  * unique); a replay finds it taken and does nothing.
  */
 export async function readDeposit(
@@ -251,9 +252,18 @@ export async function readDeposit(
     if (line.grossMinor < order.depositMinor) return 'too_low';
 
     const format = CustomFormatSchema.nullable().parse(order.format);
+    const agreed = ticketHour(order.ticket);
     const cam =
       needsCamSlot(format) && order.minutes !== null
-        ? await bookCam(tx, agenda, payload.creatorId, order.minutes, now, ticketHour(order.ticket))
+        ? await bookCam(
+            tx,
+            agenda,
+            payload.creatorId,
+            CustomOrderIdSchema.parse(order.id),
+            order.minutes,
+            now,
+            agreed,
+          )
         : {};
     await tx
       .update(customOrders)
@@ -275,6 +285,9 @@ export async function readDeposit(
       },
     });
     await told(tx, payload.creatorId, 'custom_order_deposit_recognized', order.id, payload.correlationId);
+    // He paid for an hour that is past or gone: never silent, a person agrees on another one with him.
+    if (agreed !== null && !('camStartsAt' in cam))
+      await told(tx, payload.creatorId, 'custom_order_held', order.id, payload.correlationId);
     return 'recognized';
   });
 }

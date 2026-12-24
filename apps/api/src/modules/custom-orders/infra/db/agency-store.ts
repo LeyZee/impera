@@ -35,6 +35,7 @@ import {
 import {
   agreedCamAt,
   camSlotOf,
+  heldCam,
   needsCamSlot,
   unreachable,
   type CamDelays,
@@ -182,6 +183,8 @@ export interface CamAgenda {
   ) => Promise<{ readonly timeZone: string; readonly parts: readonly CamInterval[] }>;
   /** Her cam delays as Charles typed them; null while one is empty, and then no cam is booked by the code. */
   readonly delays: (creatorId: CreatorId) => Promise<CamDelays | null>;
+  /** How long her yes keeps its hour for a fan who has not paid; null while Charles typed none. */
+  readonly holdMinutes: (creatorId: CreatorId) => Promise<number | null>;
 }
 
 /** The cams booked with her, paid and not cancelled, that meet `[from, to)`: what her agenda shows. */
@@ -210,14 +213,41 @@ export async function bookedCamsBetween(
   );
 }
 
-/** The cams booked with her and still to happen or happening: what a new one never falls on. */
+/**
+ * The cams a new one never falls on: those booked with her and still to happen or happening, and the hours her yes
+ * keeps for a fan who has not paid yet.
+ */
 export async function bookedCams(
   tx: Transaction,
+  agenda: Pick<CamAgenda, 'holdMinutes'>,
   creatorId: CreatorId,
   now: Date,
   /** The order being moved: never in the way of itself. */
   except?: CustomOrderId,
 ): Promise<{ startsAt: Date; endsAt: Date }[]> {
+  const others = except === undefined ? undefined : sql`${customOrders.id} <> ${except}`;
+  const holdMinutes = await agenda.holdMinutes(creatorId);
+  const promised = await tx
+    .select({
+      ticket: customOrders.ticket,
+      minutes: customOrders.minutes,
+      decidedAt: customOrders.decidedAt,
+    })
+    .from(customOrders)
+    .where(
+      and(
+        eq(customOrders.creatorId, creatorId),
+        eq(customOrders.state, 'creator_yes'),
+        sql`${customOrders.ticket} is not null`,
+        others,
+      ),
+    );
+  const held = promised.flatMap(({ ticket, minutes, decidedAt }) => {
+    const hour = ticketHour(ticket);
+    if (hour === null || minutes === null || decidedAt === null) return [];
+    const kept = heldCam({ startsAt: new Date(hour), minutes, decidedAt }, holdMinutes, now);
+    return kept === null ? [] : [kept];
+  });
   const rows = await tx
     .select({ startsAt: customOrders.camStartsAt, endsAt: customOrders.camEndsAt })
     .from(customOrders)
@@ -226,12 +256,13 @@ export async function bookedCams(
         eq(customOrders.creatorId, creatorId),
         eq(customOrders.state, 'deposit_paid'),
         sql`${customOrders.camEndsAt} > ${now}`,
-        except === undefined ? undefined : sql`${customOrders.id} <> ${except}`,
+        others,
       ),
     );
-  return rows.flatMap((row) =>
+  const booked = rows.flatMap((row) =>
     row.startsAt === null || row.endsAt === null ? [] : [{ startsAt: row.startsAt, endsAt: row.endsAt }],
   );
+  return [...booked, ...held];
 }
 
 /** One cam placed at a time for her, until the transaction ends. */
@@ -251,7 +282,7 @@ export const agreedHour = (
   agreedCamAt(
     {
       absence: (day) => agenda.absence(creatorId, day),
-      booked: () => bookedCams(tx, creatorId, now, except),
+      booked: () => bookedCams(tx, agenda, creatorId, now, except),
     },
     new Date(startsAt),
     minutes,
@@ -272,6 +303,8 @@ export async function bookCam(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,
+  /** The order it is for: the hour her yes keeps for him is no obstacle to him. */
+  orderId: CustomOrderId,
   minutes: number,
   now: Date,
   /** The hour a ticket already agreed with him (ADR 0208): that one or none, never another behind his back. */
@@ -279,14 +312,14 @@ export async function bookCam(
 ): Promise<{ camStartsAt: Date; camEndsAt: Date } | Record<string, never>> {
   await lockCams(tx, creatorId);
   if (agreed !== null) {
-    const kept = await agreedHour(tx, agenda, creatorId, agreed, minutes, now);
+    const kept = await agreedHour(tx, agenda, creatorId, agreed, minutes, now, orderId);
     return 'refused' in kept ? {} : { camStartsAt: kept.cam.startsAt, camEndsAt: kept.cam.endsAt };
   }
   const slot = await camSlotOf(
     {
       room: (ask) => agenda.room(creatorId, ask),
       absence: (at) => agenda.absence(creatorId, at),
-      booked: () => bookedCams(tx, creatorId, now),
+      booked: () => bookedCams(tx, agenda, creatorId, now, orderId),
     },
     minutes,
     now,
@@ -320,7 +353,7 @@ export async function moveOrder(
   const format = CustomFormatSchema.nullable().parse(before.format);
   const cam =
     to === 'deposit_paid' && needsCamSlot(format) && before.minutes !== null
-      ? await bookCam(tx, agenda, creatorId, before.minutes, at, ticketHour(before.ticket))
+      ? await bookCam(tx, agenda, creatorId, orderId, before.minutes, at, ticketHour(before.ticket))
       : {};
   await tx
     .update(customOrders)
@@ -359,11 +392,20 @@ export async function decideOrder(
   const format = CustomFormatSchema.nullable().parse(current.format);
   const ticket = CustomTicketSchema.safeParse(current.ticket);
   let moved: { ticket: CustomTicket } | Record<string, never> = {};
-  // « Une autre heure »: her yes is to that one, and it holds as his did (ADR 0208).
-  if (body.startsAt !== undefined && ticket.success && ticketStart(ticket.data) !== null) {
-    const agreed = await agreedHour(tx, agenda, creatorId, body.startsAt, current.minutes, new Date());
+  // Her yes is to one hour, his or « Une autre heure »: it is kept for him while he pays, so it must be free now. Two
+  // answers of hers at once wait for each other: no two fans are ever told yes for the same hour (ADR 0208).
+  const hour = ticket.success ? (body.startsAt ?? ticketStart(ticket.data)) : null;
+  if (
+    ticket.success &&
+    hour !== null &&
+    ticketStart(ticket.data) !== null &&
+    current.state === 'awaiting_creator'
+  ) {
+    await lockCams(tx, creatorId);
+    const agreed = await agreedHour(tx, agenda, creatorId, hour, current.minutes, new Date(), orderId);
     if ('refused' in agreed) return { kind: 'cam_refused', why: agreed.refused };
-    moved = { ticket: { ...ticket.data, herStartsAt: agreed.cam.startsAt.toISOString() } };
+    if (body.startsAt !== undefined)
+      moved = { ticket: { ...ticket.data, herStartsAt: agreed.cam.startsAt.toISOString() } };
   }
   return moveOrder(
     tx,

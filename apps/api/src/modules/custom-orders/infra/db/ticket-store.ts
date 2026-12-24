@@ -159,7 +159,7 @@ export async function openSlots(
 ): Promise<TicketSlots & { readonly timeZone: string }> {
   const delays = await agenda.delays(creatorId);
   if (delays === null) return { set: false, days: [], timeZone: 'Europe/Paris' };
-  const booked = await read((tx) => bookedCams(tx, creatorId, now));
+  const booked = await read((tx) => bookedCams(tx, agenda, creatorId, now));
   const { timeZone, parts } = await agenda.openings(creatorId, {
     from: new Date(now.getTime() + delays.noticeMinutes * MINUTE_MS),
     busy: bookedAsBusy(booked, delays.marginMinutes),

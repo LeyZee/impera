@@ -27,7 +27,8 @@ Un mot qui touche une de ses limites bloque l'envoi. Le chatteur l'enlève, ou d
 
 ### 4. Elle décide
 
-- Oui à son prix, non, ou oui à une autre heure. L'heure est à lui une fois qu'il a payé ; prise entre-temps, aucune autre n'est posée à sa place, l'agence reprend.
+- Oui à son prix, non, ou oui à une autre heure. Son oui garde l'heure à ce fan le temps qu'il paie : elle n'est plus proposée à personne, et un deuxième oui à la même heure est refusé (`custom_order_cam_time_conflict`). La durée est un réglage de l'agence (`camHoldMinutes`) ; vide, l'heure est gardée jusqu'à l'heure de la cam. Une fois payée, elle est à lui.
+- Il paie trop tard, quand l'heure est passée ou reprise : son paiement est reconnu, aucune autre heure n'est posée à sa place, et l'agence est prévenue (`custom_order_held`, `no_slot`) pour en convenir avec lui. Rien n'est remboursé ni écrit au fan tout seul.
 - « Il me manque une info » pose une question à celui qui tient le fan, sans dire ni oui ni non.
 - Aucun prix n'est annoncé au fan avant son oui, et l'écran le rappelle.
 

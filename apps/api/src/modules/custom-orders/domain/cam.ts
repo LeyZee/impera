@@ -59,6 +59,24 @@ export function bookedAsBusy(booked: readonly CamInterval[], marginMinutes: numb
 }
 
 /**
+ * The hour her yes keeps for a fan who has not paid yet (ADR 0208), so that nobody else is promised it: `holdMinutes`
+ * from her yes as Charles types it, or until the hour itself while it is empty. Null once nothing is kept any more.
+ */
+export function heldCam(
+  agreed: { readonly startsAt: Date; readonly minutes: number; readonly decidedAt: Date },
+  holdMinutes: number | null,
+  now: Date,
+): CamInterval | null {
+  if (agreed.startsAt <= now) return null;
+  if (holdMinutes !== null && agreed.decidedAt.getTime() + holdMinutes * MINUTE_MS <= now.getTime())
+    return null;
+  return {
+    startsAt: agreed.startsAt,
+    endsAt: new Date(agreed.startsAt.getTime() + agreed.minutes * MINUTE_MS),
+  };
+}
+
+/**
  * A fan she is no longer pushed towards: his age in real doubt or a « Bloquer et signaler » decided (a weak signal
  * alone keeps the cam, Charles 10/12/2026), or « Ne plus lui écrire ». Unreadable flags count (fail closed).
  */

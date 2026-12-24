@@ -7,12 +7,16 @@ import {
   CreatorCustomOrdersSchema,
   CreatorIdSchema,
   CustomOrderViewSchema,
+  CustomTicketSchema,
   emptyCustomPriceGrid,
+  EVENT_PAYLOADS,
+  EventIdSchema,
   FanIdSchema,
   MessageIdSchema,
   MyTicketsSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   ShiftIdSchema,
   TeamMemberIdSchema,
   TeamTicketSchema,
@@ -558,5 +562,114 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
     expect((await call('GET', `${base}/mine`, 'off')).statusCode).toBe(403);
     now = new Date(at('17:10'));
     expect((await team('second', conversationId)).tickets[0]?.cam?.startsAt).toBe(at('22:15'));
+  });
+
+  it('never lets two fans pay for the same hour, and tells the agency of one who paid too late', async () => {
+    const tip = async (fanId: FanId, grossMinor: number) => {
+      const [paying] = await test.admin.db.select().from(schema.fans).where(eq(schema.fans.id, fanId));
+      const id = newId(SalesLineIdSchema);
+      const paidAt = new Date(Date.now() + 1000);
+      const platformFanId = paying?.platformFanId ?? '';
+      await test.admin.db.insert(schema.platformSales).values({
+        id,
+        creatorId: nora,
+        platformAccountId: account,
+        platform: 'reveal',
+        platformSaleId: `sale-${id}`,
+        event: 'sale',
+        saleType: 'tip',
+        status: 'paid',
+        occurredAt: paidAt,
+        platformModelId: 'model',
+        platformFanId,
+        currency: 'EUR',
+        grossInclVatMinor: grossMinor,
+        grossExclVatMinor: grossMinor,
+        netMinor: grossMinor,
+        agencyMinor: 0,
+        creatorMinor: grossMinor,
+        position: `position-${id}`,
+        inputsHash: `hash-${id}`,
+      });
+      return app.modules.customOrders.deposit(
+        {
+          creatorId: nora,
+          platformAccountId: account,
+          platformFanId,
+          saleId: id,
+          platformSaleId: `sale-${id}`,
+          event: 'sale',
+          grossInclVatMinor: grossMinor,
+          currency: 'EUR',
+          occurredAt: paidAt.toISOString(),
+          correlationId: newId(EventIdSchema),
+        },
+        new Date(),
+      );
+    };
+    const held = async (id: string) =>
+      (await test.admin.db.select().from(schema.domainEvents))
+        .filter((row) => row.type === 'custom_order_held')
+        .map((row) => EVENT_PAYLOADS.custom_order_held.parse(row.payload))
+        .filter((payload) => payload.orderId === id)
+        .map((payload) => payload.why);
+    const yes = (id: string) => her(id, 'decision', { decision: 'yes', priceMinor: 5000 });
+    // A dispo cam of its own, the evening after: the other one is full by now.
+    now = new Date(at('17:00'));
+    const DAY = 24 * 60 * MINUTE;
+    await test.admin.db.insert(schema.creatorAvailabilities).values({
+      id: newId(AvailabilityIdSchema),
+      creatorId: nora,
+      kind: 'once',
+      startsAt: new Date(Date.parse(at('18:00')) + DAY),
+      endsAt: new Date(Date.parse(at('22:00')) + DAY),
+      opensTo: 'cam',
+      createdBy: users.get('owner') ?? '',
+    });
+    const free = async () => (await slots(60)).days.flatMap((day) => day.starts);
+    const hour = (await free())[0];
+    if (hour === undefined) throw new Error('no free hour');
+    const [one, two, three] = [await fan(), await fan(), await fan()];
+    const [first, second] = [
+      await sent(one.conversationId, cam(hour)),
+      await sent(two.conversationId, cam(hour)),
+    ];
+
+    // Two answers at once: one yes keeps the hour, the other is asked for another hour.
+    const answers = await Promise.all([yes(first.id), yes(second.id)]);
+    expect(answers.map((answer) => answer.statusCode).sort()).toEqual([200, 409]);
+    const refused = answers.find((answer) => answer.statusCode === 409);
+    if (refused !== undefined) expect(codeOf(refused)).toBe('custom_order_cam_time_conflict');
+    const firstWon = answers[0].statusCode === 200;
+    const won = firstWon ? { ...one, id: first.id } : { ...two, id: second.id };
+    const other = firstWon ? { ...two, id: second.id } : { ...one, id: first.id };
+    expect((await hers()).find((order) => order.id === other.id)?.step).toBe('decide');
+
+    // Promised, not paid yet: offered to nobody, and his own payment still finds it.
+    expect(await free()).not.toContain(hour);
+    expect(codeOf(await call('POST', base, 'first', bodyOf(three.conversationId, cam(hour))))).toBe(
+      'ticket_slot_conflict',
+    );
+    expect(await tip(won.fanId, 5000)).toBe('recognized');
+    expect((await hers()).find((order) => order.id === won.id)?.cam?.startsAt).toBe(hour);
+    expect(await held(won.id)).toEqual([]);
+
+    // The other one's hour is past when he pays: his order is paid, without an hour, and the agency is told once.
+    const later = (await free())[0];
+    if (later === undefined) throw new Error('no second free hour');
+    expect(
+      (await her(other.id, 'decision', { decision: 'yes', priceMinor: 5000, startsAt: later })).statusCode,
+    ).toBe(200);
+    const [row] = await ordersOf(other.fanId);
+    const ticket = CustomTicketSchema.parse(row?.ticket);
+    await test.admin.db
+      .update(schema.customOrders)
+      .set({ ticket: { ...ticket, herStartsAt: new Date(Date.now() - 60 * MINUTE).toISOString() } })
+      .where(eq(schema.customOrders.fanId, other.fanId));
+    expect(await tip(other.fanId, 5000)).toBe('recognized');
+    expect(await team('first', other.conversationId)).toMatchObject({
+      tickets: [{ id: other.id, state: 'deposit_paid', cam: null }],
+    });
+    expect(await held(other.id)).toEqual(['no_slot']);
   });
 });

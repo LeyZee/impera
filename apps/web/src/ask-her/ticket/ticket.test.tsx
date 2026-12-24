@@ -348,6 +348,18 @@ describe('a ticket, hers', () => {
     expect(await screen.findByRole('heading', { name: 'Quelle heure t’arrange ?' })).toBeTruthy();
   });
 
+  it('says so when another yes of hers took the hour meanwhile', async () => {
+    serve(
+      tickets(),
+      { error: { code: 'custom_order_cam_time_conflict', message: 'taken', details: {}, requestId: 'r1' } },
+      409,
+    );
+    hers();
+    press('Oui, à 50 €');
+    expect(await screen.findByText('Cette heure n’est plus libre. Choisis-en une autre.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'C’est noté' })).toBeNull();
+  });
+
   it('asks for what she misses before she answers', async () => {
     serve(tickets());
     hers();

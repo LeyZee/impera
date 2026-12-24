@@ -38,6 +38,12 @@ import { UrgentTag } from '@/shell/WaitLine';
 const STEP_MINOR = 500;
 const LEAST_MINOR = 100;
 
+const REFUSED: Readonly<Record<AnswerRefused['kind'], string>> = {
+  already: 'Cette demande a déjà eu sa réponse.',
+  hour: 'Cette heure n’est plus libre. Choisis-en une autre.',
+  failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
+};
+
 type Said =
   { readonly kind: 'yes' } | { readonly kind: 'no' } | { readonly kind: 'asked'; readonly question: string };
 
@@ -97,13 +103,7 @@ export function TicketDecision({
       onAnswered();
       setSaid(done);
     } catch (error) {
-      setFailed(
-        error instanceof AnswerRefused && error.kind === 'already'
-          ? view === 'hour'
-            ? 'Tu as déjà quelque chose à cette heure-là. Choisis-en une autre.'
-            : 'Cette demande a déjà eu sa réponse.'
-          : 'Ta réponse n’est pas partie. Réessaie dans un instant.',
-      );
+      setFailed(REFUSED[error instanceof AnswerRefused ? error.kind : 'failed']);
     } finally {
       setBusy(false);
       await client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
