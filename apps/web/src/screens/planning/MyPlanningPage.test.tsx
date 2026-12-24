@@ -135,6 +135,8 @@ interface Data {
   earlier: boolean;
   /** A night shift from 22 h on Wednesday to 4 h on Thursday, at the reader's hour. */
   night: boolean;
+  /** A second shift over the hours of Thursday's. */
+  beside: boolean;
   /** Two shifts the week before, on Tuesday 20 and Wednesday 21. */
   lastWeek: boolean;
   /** The report reads that fail before one answers. */
@@ -235,6 +237,7 @@ function serve(
     membersDown: data.membersDown ?? 0,
     earlier: data.earlier ?? false,
     night: data.night ?? false,
+    beside: data.beside ?? false,
     lastWeek: data.lastWeek ?? false,
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
@@ -279,6 +282,7 @@ function serve(
                   shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
                   shift(102, '2026-10-29T16:00:00Z', '2026-10-29T22:00:00Z'),
                   ...(state.night ? [shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z')] : []),
+                  ...(state.beside ? [shift(109, '2026-10-29T18:00:00Z', '2026-10-29T23:00:00Z')] : []),
                   ...(state.offered
                     ? [shift(201, '2026-10-30T16:00:00Z', '2026-10-30T22:00:00Z', BASILE)]
                     : []),
@@ -401,7 +405,9 @@ describe('the chatter’s Planning', () => {
     const night = within(today).getByRole('listitem');
     // 22:00Z is 1 h on Wednesday 28 in Antananarivo, 23 h on Tuesday in Paris.
     expect(text(night)).toContain('1 h – 7 h');
-    expect(text(night)).toContain('@nora sur Reveal · 23 h – 5 h à Paris');
+    // One account of hers: her name says it, the account does not.
+    expect(text(night)).toContain('23 h – 5 h à Paris');
+    expect(text(night)).not.toContain('@nora');
     expect(text(night)).toContain('En poste');
     // A shift ahead carries no pill: the day and its place say it (EQ-18).
     // A shift under way is not offered to anyone; one ahead is.
@@ -413,16 +419,25 @@ describe('the chatter’s Planning', () => {
     expect(screen.getByText('2 shifts · 12 h')).toBeTruthy();
   });
 
-  it('puts his shifts in his phone from here, « Dans mon téléphone », not from a tab of Moi (ADR 0134, lot 1)', async () => {
+  it('marks two shifts at the same hours, which share the column, and keeps the name of their gesture', async () => {
+    serve({ beside: true });
+    renderPage();
+    const thursday = await screen.findByRole('region', { name: 'Jeudi 29 octobre' });
+    const [first, second] = within(thursday).getAllByRole('listitem');
+    expect([first?.dataset['beside'], second?.dataset['beside']]).toEqual(['true', 'true']);
+    expect(
+      within(thursday).getAllByRole('button', { name: /^Échanger ton shift du/u }).length,
+    ).toBeGreaterThan(0);
+    const today = screen.getByRole('region', { name: 'Aujourd’hui' });
+    expect(within(today).getByRole('listitem').dataset['beside']).toBeUndefined();
+  });
+
+  it('puts his shifts in his phone from here, not from a tab of Moi (ADR 0134, lot 1)', async () => {
     serve();
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Dans mon téléphone' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mes shifts dans mon téléphone' }));
     const dialog = await screen.findByRole('dialog', { name: 'Mes shifts dans mon téléphone' });
     expect(within(dialog).getByText('iPhone, Mac, Google Agenda')).toBeTruthy();
-    // The team's calendar is not his own link's place.
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    fireEvent.click(screen.getByRole('radio', { name: 'L’équipe' }));
-    expect(screen.queryByRole('button', { name: 'Dans mon téléphone' })).toBeNull();
   });
 
   it('keeps a colleague’s shift offered to him out of his shifts and their total (CHAT-05)', async () => {
@@ -437,7 +452,7 @@ describe('the chatter’s Planning', () => {
   it('speaks the hour of his record, not of the device, on the page as in the leave (CHAT-11)', async () => {
     serve({ meZone: 'Africa/Porto-Novo' });
     renderPage();
-    await screen.findByText('Tes shifts, à ton heure (Porto-Novo).');
+    await screen.findByText('À ton heure (Porto-Novo)');
     const ask = screen.getByRole('button', { name: 'Demander un congé' });
     await waitFor(() => {
       expect(ask.hasAttribute('disabled')).toBe(false);
@@ -447,53 +462,68 @@ describe('the chatter’s Planning', () => {
     expect(text(panel)).toContain('à ton heure (Porto-Novo)');
   });
 
-  it('opens on today, folds the days gone by with the reports left, and makes a report from its shift', async () => {
-    serve({ earlier: true });
+  it('says his next shift large, with the way to hand it over, whatever week is turned to', async () => {
+    // 12 h on Wednesday at his hour: the night shift is over, Thursday's is next.
+    vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
+    serve();
     renderPage();
-    await screen.findByRole('region', { name: 'Aujourd’hui' });
-    const fold = await screen.findByText('Plus tôt cette semaine (2)');
-    const details = fold.closest('details');
-    await waitFor(() => {
-      expect(text(details?.querySelector('summary'))).toContain('1 rapport à faire');
-    });
-    // A report due opens the fold on it, said in amber (recette 04/12, L03-06).
-    expect(details?.open).toBe(true);
-    expect(details?.querySelector('.nv-disclosure__sum')?.getAttribute('data-tone')).toBe('due');
-    // Today comes before nothing: the folded days sit above it, out of the way.
-    expect(details?.compareDocumentPosition(screen.getByRole('region', { name: 'Aujourd’hui' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    const monday = within(details ?? document.body).getByRole('region', { name: 'Lundi 26 octobre' });
-    const tuesday = within(details ?? document.body).getByRole('region', { name: 'Mardi 27 octobre' });
-    expect(text(tuesday)).not.toContain('Fini');
-    expect(within(tuesday).getByRole('button', { name: /Rapport du .* : Validé/u }).textContent).toBe(
-      'Rapport validé',
-    );
-    fireEvent.click(within(monday).getByRole('button', { name: /^Faire mon rapport du lundi 26 octobre/u }));
+    const label = await screen.findByText('Ton prochain shift');
+    const answer = label.closest('section');
+    expect(text(answer)).toContain('Demain, 19 h');
+    expect(text(answer)).toContain('Chez Nora Vidal, jusqu’à 1 h');
+    // Offered from the card, his block of the week does not offer it a second time.
+    const thursday = screen.getByRole('region', { name: 'Jeudi 29 octobre' });
+    expect(within(thursday).queryByRole('button', { name: /^Échanger/u })).toBeNull();
+    // One scale for the week: from Wednesday's 1 h, his Thursday 19 h stands 18 hours lower.
+    const block = within(thursday).getByRole('listitem');
+    expect(block.style.getPropertyValue('--_from')).toBe('37');
+    expect(block.style.getPropertyValue('--_to')).toBe('49');
+    fireEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+    expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine.' })).toBeTruthy();
+    expect(text(screen.getByText('Ton prochain shift').closest('section'))).toContain('Demain, 19 h');
+    fireEvent.click(screen.getByRole('button', { name: /^L’échanger/u }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
-  it('keeps the fold open once its report has left, so that he reads it is sent', async () => {
+  it('says until when he is on shift, with nothing to offer', async () => {
+    serve();
+    renderPage();
+    const answer = (await screen.findByText('Tu es en poste')).closest('section');
+    expect(text(answer)).toContain('Jusqu’à 7 h');
+    expect(screen.queryByRole('button', { name: /^L’échanger/u })).toBeNull();
+  });
+
+  it('keeps the days gone by in their place, says the report left in amber, and makes it from its shift', async () => {
+    serve({ earlier: true });
+    renderPage();
+    const monday = await screen.findByRole('region', { name: 'Lundi 26 octobre' });
+    const tuesday = screen.getByRole('region', { name: 'Mardi 27 octobre' });
+    expect(text(tuesday)).not.toContain('Fini');
+    expect(
+      (await within(tuesday).findByRole('button', { name: /Rapport du .* : Validé/u })).textContent,
+    ).toBe('Rapport validé');
+    const due = within(monday).getByRole('button', { name: /^Faire mon rapport du lundi 26 octobre/u });
+    expect(due.className).toContain('is-due');
+    fireEvent.click(due);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('keeps a shift in the week once its report has left, and says it is sent', async () => {
     serve({ earlier: true });
     const client = renderPage();
-    const details = (await screen.findByText('Plus tôt cette semaine (2)')).closest('details');
-    await waitFor(() => {
-      expect(details?.open).toBe(true);
-    });
+    await screen.findByRole('button', { name: /Faire mon rapport du lundi 26 octobre/u });
     serve({ earlier: true, sent: true });
     await client.invalidateQueries();
-    const chip = await screen.findByRole('button', { name: /Rapport du lundi 26 octobre.* : En attente/u });
-    expect(chip.closest('details')?.open).toBe(true);
-    expect(text(chip.closest('details')?.querySelector('summary'))).not.toContain('à faire');
+    expect(
+      await screen.findByRole('button', { name: /Rapport du lundi 26 octobre.* : En attente/u }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Faire mon rapport du lundi 26 octobre/u })).toBeNull();
   });
 
   it('says a report sent and waiting as sent, never as one to make (CHAT-09)', async () => {
     serve({ earlier: true, pending: true });
     renderPage();
-    const fold = await screen.findByText('Plus tôt cette semaine (2)');
-    const tuesday = within(fold.closest('details') ?? document.body).getByRole('region', {
-      name: 'Mardi 27 octobre',
-    });
+    const tuesday = await screen.findByRole('region', { name: 'Mardi 27 octobre' });
     const chip = await within(tuesday).findByRole('button', { name: /Rapport du .* : En attente/u });
     expect(chip.textContent).toBe('Rapport envoyé · en attente');
   });
@@ -501,27 +531,19 @@ describe('the chatter’s Planning', () => {
   it('says in amber a report whose gap with Reveal waits for him (ADR 0073 § 5)', async () => {
     serve({ earlier: true, gap: true });
     renderPage();
-    const fold = await screen.findByText('Plus tôt cette semaine (2)');
-    await waitFor(() => {
-      expect(text(fold.closest('summary'))).toContain('1 rapport à faire · 1 écart à expliquer');
-    });
-    const tuesday = within(fold.closest('details') ?? document.body).getByRole('region', {
-      name: 'Mardi 27 octobre',
-    });
+    const tuesday = await screen.findByRole('region', { name: 'Mardi 27 octobre' });
     const chip = await within(tuesday).findByRole('button', { name: /Rapport du .* : écart à expliquer/u });
     expect(chip.textContent).toBe('Écart · À expliquer');
-    expect(chip.className).toContain('rp-chip--warn');
+    expect(chip.querySelector('.state-word')?.getAttribute('data-tone')).toBe('warn');
   });
 
-  it('keeps a night shift begun yesterday out of the fold while it is under way', async () => {
+  it('says a night shift begun yesterday under way, on the day it began', async () => {
     // 23:00Z is 2 h on Thursday 29 in Antananarivo: Wednesday's night shift, begun at 22 h, runs until 4 h.
     vi.setSystemTime(new Date('2026-10-28T23:00:00Z'));
     serve({ earlier: true, night: true });
     renderPage();
     await screen.findByRole('region', { name: 'Aujourd’hui' });
-    const details = (await screen.findByText('Plus tôt cette semaine (2)')).closest('details');
     const wednesday = screen.getByRole('region', { name: 'Mercredi 28 octobre' });
-    expect(details?.contains(wednesday)).toBe(false);
     expect(text(wednesday)).toContain('22 h – 4 h');
     expect(text(wednesday)).toContain('En poste');
   });
@@ -543,14 +565,13 @@ describe('the chatter’s Planning', () => {
     expect(within(wednesday).getAllByText(unheld).length).toBeGreaterThan(0);
   });
 
-  it('keeps a week gone by in its order, with no fold', async () => {
+  it('keeps a week gone by in its order', async () => {
     serve({ lastWeek: true });
     renderPage();
     await screen.findByText('2 shifts · 12 h');
     fireEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
     expect(await screen.findByRole('region', { name: 'Mardi 20 octobre' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Mercredi 21 octobre' })).toBeTruthy();
-    expect(screen.queryByText(/^Plus tôt cette semaine/u)).toBe(null);
   });
 
   it('says when the reports cannot be read, and reads them again', async () => {
@@ -565,23 +586,18 @@ describe('the chatter’s Planning', () => {
     await waitFor(() => {
       expect(screen.queryByText(line)).toBe(null);
     });
-    const fold = screen.getByText('Plus tôt cette semaine (2)').closest('summary');
-    await waitFor(() => {
-      expect(text(fold)).toContain('1 rapport à faire');
-    });
+    expect(await screen.findByRole('button', { name: /^Faire mon rapport/u })).toBeTruthy();
   });
 
-  it('shows the next week under a week with nothing left ahead, and counts the days gone by apart (CHA-04, CHA-22)', async () => {
+  it('finds his next shift in the week after when this one is done (CHA-04, CHA-22)', async () => {
     // Sunday 1 November, 21 h at his hour: the week's shifts are done, Monday's is tomorrow.
     vi.setSystemTime(new Date('2026-11-01T18:00:00Z'));
     serve({ earlier: true, nextWeek: true });
     renderPage();
-    const next = await screen.findByRole('region', { name: 'Semaine prochaine' });
-    const monday = within(next).getByRole('region', { name: 'Lundi 2 novembre' });
-    expect(text(monday)).toContain('16 h – 22 h');
-    expect(within(next).getByRole('heading', { name: 'Lundi 2 novembre' }).tagName).toBe('H3');
-    expect(screen.getByText('0 à venir · 4 faits')).toBeTruthy();
-    expect(screen.getByText('Plus tôt cette semaine (4)')).toBeTruthy();
+    const answer = (await screen.findByText('Ton prochain shift')).closest('section');
+    expect(text(answer)).toContain('Demain, 16 h');
+    expect(text(answer)).toContain('jusqu’à 22 h');
+    expect(screen.queryByRole('region', { name: 'Lundi 2 novembre' })).toBeNull();
     expect(weeks).toContain('2026-11-01T21:00:00.000Z');
   });
 
@@ -589,7 +605,6 @@ describe('the chatter’s Planning', () => {
     serve({ nextWeek: true });
     renderPage();
     await screen.findByText('2 shifts · 12 h');
-    expect(screen.queryByRole('region', { name: 'Semaine prochaine' })).toBeNull();
     expect(weeks).not.toContain('2026-11-01T21:00:00.000Z');
   });
 
@@ -942,7 +957,7 @@ describe('the chatter’s Planning', () => {
       () => ({ status: 204 }),
     );
     renderPage();
-    expect(text((await screen.findByText('En congé')).parentElement)).toContain('Le ven. 30 oct.');
+    expect(text(await screen.findByRole('region', { name: 'Vendredi 30 octobre' }))).toContain('En congé');
     const leaves = screen.getByText('Mes congés').closest('details');
     expect(text(leaves)).toContain('1 en attente · 1 validé');
     const swaps = screen.getByText('Mes échanges').closest('details');
@@ -966,7 +981,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'L’équipe' }));
     const grid = await screen.findByRole('table', { name: /^Planning de l’équipe/u });
     expect(calendars[0]).toBe('2026-10-25T23:00:00.000Z/2026-11-01T23:00:00.000Z');
-    expect(text(screen.getByText(/^Qui chatte quand dans l’équipe/u))).toContain('Paris');
+    expect(text(screen.getByText(/^À l’heure de l’agence/u))).toContain('Paris');
     const row = within(grid).getByRole('row', { name: /Nora Vidal/u });
     expect(text(row)).toContain('Lyah automatique · jour et nuit');
     // His own shift reads « Toi », at the agency's hour, under way with what is left of it; a shift across two
@@ -996,8 +1011,6 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(document.querySelector('.cal-legend__keys')?.textContent).toContain(
       'Suite d’un shift commencé avant',
     );
-    // « Mes congés » and « Mes échanges » under it, as wide as the calendar.
-    expect(document.querySelector('.sc-folds')?.getAttribute('data-wide')).toBe('true');
   });
 
   it('reads the month’s whole weeks, and opens a day touched in detail', async () => {

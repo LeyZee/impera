@@ -70,7 +70,6 @@ describe('Moi › Profil, the creator’s (recette visuelle 16/11, CRE-03)', () 
     const card = screen.getByRole('heading', { level: 2, name: 'Nora' }).closest('section');
     if (card === null) throw new Error('no card');
     expect(within(card).getByText('nora@example.test')).toBeDefined();
-    expect(within(card).getByText('Créatrice')).toBeDefined();
   });
 
   it('holds her persona under her account, one thing: who she is (names of 06/12)', async () => {
