@@ -29,6 +29,8 @@ export type PrepareOutcome =
   | 'no_persona'
   /** The day's AI budget is spent: the session comes back at the next run. */
   | 'budget'
+  /** No model could be reached, nothing was billed: the session comes back at a next run. */
+  | 'unavailable'
   /** The session may not go out by itself: the owners were told. */
   | 'unfit'
   /** The model failed or the guards refused twice: asked again later, once. */
@@ -82,9 +84,10 @@ export async function prepareNext(
   // Counted before it is paid: a run that dies on the way never asks the same session without end.
   await deps.book.noteTries(creatorId, session.dropId, before + 1, now);
   const written = await write(deps, persona, creatorId, session, chosen, standing.previousTexts);
-  if (written === 'budget') {
+  // An outage is not her session's fault: counted, two of them would leave it to be done by hand for good.
+  if (written === 'budget' || written === 'unavailable') {
     await deps.book.noteTries(creatorId, session.dropId, before, now);
-    return 'budget';
+    return written;
   }
   if (written === 'refused') {
     if (isGivenUp({ tries: before + 1, triedAt: now })) await giveUp();
@@ -96,7 +99,10 @@ export async function prepareNext(
 }
 
 type Written =
-  { readonly texts: ReleaseTexts; readonly mechanics: WritingRequest['mechanics'] } | 'budget' | 'refused';
+  | { readonly texts: ReleaseTexts; readonly mechanics: WritingRequest['mechanics'] }
+  | 'budget'
+  | 'unavailable'
+  | 'refused';
 
 /** The texts of one release, with one rewrite when the guards refuse the first ones. */
 async function write(
@@ -129,7 +135,9 @@ async function write(
   for (let call = 0; call < 2; call += 1) {
     const answer = await deps.writer.write({ ...request, refusedBy });
     if (answer === 'budget') return 'budget';
-    if (answer === 'failed') return 'refused';
+    // The first answer was paid: the try stays counted when its rewrite finds nobody.
+    if (answer === 'unavailable' && call === 0) return 'unavailable';
+    if (answer === 'failed' || answer === 'unavailable') return 'refused';
     refusedBy = textRefusals(answer, {
       storyMechanic: request.mechanics.story,
       postMechanic: request.mechanics.post,

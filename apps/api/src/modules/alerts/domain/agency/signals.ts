@@ -29,13 +29,13 @@ type AgencyTopic = 'urgent' | 'important' | 'info';
 export type Signal =
   | {
       /**
-       * A fan whose age is in doubt (ADR 0178): a strong suspicion Impera cut by itself (`strong`), a weak signal
-       * Lyah answers neutral after (`weak`, Charles 10/12/2026), or a manager's
+       * A fan whose age is in doubt (ADR 0178): a strong suspicion Impera cut by itself (`strong`), a
+       * chatter who asks for a lift (`lift_requested`), or a manager's
        * decision the owners are told of (« Bloquer et signaler », or a doubt or a strong suspicion lifted). Never the
        * fan, never his words.
        */
       readonly kind: 'minor_case';
-      readonly what: 'strong' | 'weak' | 'reported_by_manager' | 'lifted_by_manager';
+      readonly what: 'strong' | 'lift_requested' | 'reported_by_manager' | 'lifted_by_manager';
       readonly lifted: 'doubt' | 'strong' | null;
       readonly conversationId: ConversationId | null;
     }

@@ -209,6 +209,7 @@ function renderPage(
   selfScope = false,
   nothingListed?: string,
   only: string | null = null,
+  agency = false,
 ): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
@@ -229,6 +230,7 @@ function renderPage(
           only={only}
           selfScope={selfScope}
           nothingListed={nothingListed}
+          agency={agency}
         />
       );
     },
@@ -1895,6 +1897,30 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     renderPage();
     const pill = await screen.findByText('Âge contesté', { selector: '.nv-convo__side .nv-status' });
     expect(pill.className).toContain('tr-status--danger');
+  });
+
+  it('says « À l’arrêt », never since when he waits, on the agency’s line of a fan nobody writes to (ADR 0178 § 8)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: {
+          items: [
+            conversation('1', {
+              state: 'human',
+              ageMuted: true,
+              ageState: 'doubt',
+              lastInboundAt: '2026-10-22T10:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    renderPage('/suivi', true, true, false, undefined, null, true);
+    expect((await screen.findByText('À l’arrêt', { selector: '.tr-line__when' })).className).not.toContain(
+      'tr-line__when--bad',
+    );
+    expect(screen.getByText('âge à vérifier', { selector: '.tr-line__says' })).toBeDefined();
   });
 
   it('says in the reader that nobody will answer him, and offers to take the hand (CHAT-25, PRO-03)', async () => {
