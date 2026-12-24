@@ -58,7 +58,6 @@ function world(count: number) {
   };
   const job = createReadByKeyJob({
     store: {
-      listReadable: () => Promise.resolve([account]),
       readable: () => Promise.resolve(account),
       storedConversations: () => Promise.resolve([]),
       recordProof: () => Promise.resolve(),

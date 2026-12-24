@@ -1,5 +1,5 @@
 import { PlatformArrivalSchema, type ExternalMedia } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withAdmin, withTenant, type Database } from '@impera/db';
+import { and, eq, inArray, schema, sql, withTenant, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import type { KeyReadStore } from '../../application/read-by-key';
@@ -39,32 +39,21 @@ function toReadable(row: { account: typeof accounts.$inferSelect; platformModelI
   };
 }
 
-export function createKeyReadStore(db: Database, adminDb: Database): KeyReadStore {
-  const listReadable = (only?: { readonly creatorId: string; readonly platformAccountId: string }) =>
-    // The links are the agency's (`sales_feed_models` has no tenant): read with the owner role, bounded by the ids.
-    withAdmin(adminDb, async (tx) => {
-      const rows = await tx
-        .select(columns)
-        .from(accounts)
-        .innerJoin(
-          links,
-          and(eq(links.platformAccountId, accounts.id), eq(links.platform, accounts.platform)),
-        )
-        .innerJoin(schema.creators, eq(schema.creators.id, accounts.creatorId))
-        .where(
-          and(
-            readable,
-            only === undefined
-              ? undefined
-              : and(eq(accounts.id, only.platformAccountId), eq(accounts.creatorId, only.creatorId)),
-          ),
-        );
-      return rows.map(toReadable);
-    });
-
+export function createKeyReadStore(db: Database): KeyReadStore {
   return {
-    listReadable: () => listReadable(),
-    readable: async (payload) => (await listReadable(payload))[0] ?? null,
+    readable: ({ creatorId, platformAccountId }) =>
+      withTenant(db, creatorId, async (tx) => {
+        const [row] = await tx
+          .select(columns)
+          .from(accounts)
+          .innerJoin(
+            links,
+            and(eq(links.platformAccountId, accounts.id), eq(links.platform, accounts.platform)),
+          )
+          .innerJoin(schema.creators, eq(schema.creators.id, accounts.creatorId))
+          .where(and(eq(accounts.id, platformAccountId), readable));
+        return row === undefined ? null : toReadable(row);
+      }),
 
     storedConversations: (account) =>
       withTenant(db, account.creatorId, async (tx) => {

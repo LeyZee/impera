@@ -133,7 +133,7 @@ describe('reading by the agency key', () => {
     const fanId = newId(FanIdSchema);
     const { db } = test.admin;
     await db.execute(sql`delete from sales_feed_models`);
-    await db.execute(sql`update platform_accounts set session_owner = null`);
+    await db.execute(sql`update platform_accounts set session_owner = null, session_state = 'none'`);
     await db.execute(sql`delete from graphile_worker._private_jobs`);
     await db
       .insert(schema.creators)

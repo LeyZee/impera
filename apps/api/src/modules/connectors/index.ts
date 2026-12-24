@@ -566,7 +566,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     now: () => clock.now(),
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
-  const keyReads = createKeyReadStore(deps.db, deps.adminDb);
+  const keyReads = createKeyReadStore(deps.db);
   const vaultStore = createDrizzleVaultStore(deps.db);
   const vaultReads = createVaultReads(vaultStore);
   const askVaultSync = createAskVaultSync({
@@ -600,7 +600,6 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         accounts,
         jobs: accountJobQueue,
         resolver,
-        keyReadable: () => keyReads.listReadable(),
         clock,
         ...(deps.random === undefined ? {} : { random: deps.random }),
       }),

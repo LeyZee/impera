@@ -1,4 +1,4 @@
-import type { AccountJobs, AccountStore, Clock, ConnectorAccount, JobLogger } from '../domain/ports';
+import type { AccountJobs, AccountStore, Clock, JobLogger } from '../domain/ports';
 import { isPaused, nextPollAt } from '../domain/rhythm';
 
 import type { ConnectorResolver } from './resolver';
@@ -14,8 +14,6 @@ export function createDispatchJob(deps: {
   readonly accounts: AccountStore;
   readonly jobs: AccountJobs;
   readonly resolver: ConnectorResolver;
-  /** The accounts whose session is expired and that the agency key reads meanwhile (ADR 0050). */
-  readonly keyReadable: () => Promise<readonly ConnectorAccount[]>;
   readonly clock: Clock;
   readonly random?: () => number;
 }) {
@@ -23,7 +21,10 @@ export function createDispatchJob(deps: {
   return async (logger: JobLogger): Promise<void> => {
     const now = deps.clock.now();
     const correlationId = `dispatch:${now.toISOString()}`;
-    const accounts = await deps.accounts.listPollable(deps.resolver.platforms);
+    const all = await deps.accounts.listPollable(deps.resolver.platforms, { expiredToo: true });
+    // Its session expired: the agency key reads it meanwhile (ADR 0050), the job says whether it may.
+    const expired = all.filter((account) => account.sessionState === 'expired');
+    const accounts = all.filter((account) => account.sessionState !== 'expired');
     const reconcile = now.getUTCMinutes() % RECONCILE_EVERY_MINUTES === 0;
     let polls = 0;
     for (const account of accounts) {
@@ -36,8 +37,7 @@ export function createDispatchJob(deps: {
       polls += 1;
       if (reconcile) await deps.jobs.enqueueReconcile(account, correlationId);
     }
-    const byKey = await deps.keyReadable();
-    for (const account of byKey) await deps.jobs.enqueueKeyRead(account, correlationId);
-    logger.info({ accounts: accounts.length, polls, reconcile, byKey: byKey.length }, 'dispatch: done');
+    for (const account of expired) await deps.jobs.enqueueKeyRead(account, correlationId);
+    logger.info({ accounts: accounts.length, polls, reconcile, expired: expired.length }, 'dispatch: done');
   };
 }

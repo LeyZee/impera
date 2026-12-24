@@ -151,7 +151,7 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
   };
 
   return {
-    listPollable: (platforms) =>
+    listPollable: (platforms, options) =>
       withAdmin(adminDb, async (tx) => {
         if (platforms.length === 0) return [];
         const rows = await tx
@@ -159,7 +159,13 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
           .from(schema.platformAccounts)
           .where(
             and(
-              sql`${schema.platformAccounts.sessionState} in ${POLLABLE_STATES}`,
+              // One read for the dispatcher: the expired ones the key may read come with the others.
+              options?.expiredToo === true
+                ? sql`(${schema.platformAccounts.sessionState} in ${POLLABLE_STATES}
+                    or (${schema.platformAccounts.sessionState} = 'expired' and exists (
+                      select 1 from creators c
+                      where c.id = ${schema.platformAccounts.creatorId} and c.archived_at is null)))`
+                : sql`${schema.platformAccounts.sessionState} in ${POLLABLE_STATES}`,
               sql`${schema.platformAccounts.platform} in ${platforms}`,
             ),
           );

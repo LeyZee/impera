@@ -22,8 +22,7 @@ const RETRY_AFTER_REFUSAL_MS = 3_600_000;
 const FIRST_READ_LOOKBACK_MS = 24 * 3_600_000;
 
 export interface KeyReadStore {
-  /** The accounts the key may read, all creators (owner role); one creator's account by its id. */
-  listReadable(): Promise<readonly KeyReadAccount[]>;
+  /** The account when the key may read it now, under her tenant. */
   readable(
     payload: Pick<JobPayload<'connector.read_by_key'>, 'creatorId' | 'platformAccountId'>,
   ): Promise<KeyReadAccount | null>;

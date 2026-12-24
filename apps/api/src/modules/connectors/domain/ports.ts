@@ -92,7 +92,11 @@ type SessionMeta = EventMeta & { readonly userId: string | null; readonly trigge
 /** `platform_accounts` and the account-level events. Tenant methods run under RLS. */
 export interface AccountStore {
   /** Every account the dispatcher may poll, all creators (owner role). */
-  listPollable(platforms: readonly Platform[]): Promise<ConnectorAccount[]>;
+  listPollable(
+    platforms: readonly Platform[],
+    /** With those whose session is expired, for the key's reading (ADR 0050): never polled. */
+    options?: { readonly expiredToo: boolean },
+  ): Promise<ConnectorAccount[]>;
   /** Unscoped lookup of an account's creator and platform, for the extension's route (owner role). */
   creatorOf(
     id: PlatformAccountId,
