@@ -9,6 +9,7 @@ import {
   nextWelcome,
   percent,
   stepsOf,
+  trialRuns,
   trialWords,
   wroteShare,
   type Step,
@@ -19,6 +20,7 @@ import { Card } from '@/screens/dashboard/agency/Overview';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Answer, Shares } from '@/shell/answer/Answer';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 import '@/screens/dashboard/agency/owner.css';
 import '@/shell/wait-line.css';
@@ -72,7 +74,7 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
           key={view.slot}
           creatorId={creatorId}
           view={view}
-          trialRuns={arrival.trial !== null && arrival.trial.verdict === null}
+          inTrial={trialRuns(arrival)}
           onClose={() => {
             setSlot(null);
           }}
@@ -93,6 +95,8 @@ function Rate({ arrival }: { arrival: FanArrival }): JSX.Element {
           : `Aucun nouvel abonné ${daysWords(rate)}.`}
       </Empty>
     );
+  const note = (part: number): string =>
+    `${percent(Math.round((part / rate.arrived) * 100))}, ${daysWords(rate)}`;
   return (
     <Answer
       label={`Nouveaux abonnés qui écrivent en moins de ${String(hours)}\u00a0h`}
@@ -102,17 +106,25 @@ function Rate({ arrival }: { arrival: FanArrival }): JSX.Element {
           label="Ce que font les nouveaux abonnés"
           told={fansWords}
           parts={[
-            { key: 'wrote', label: 'Écrivent', value: rate.wrote, colour: 'var(--nv-ink)' },
+            {
+              key: 'wrote',
+              label: 'Écrivent',
+              value: rate.wrote,
+              colour: 'var(--nv-ink)',
+              note: note(rate.wrote),
+            },
             {
               key: 'touched',
               label: 'Touchent une phrase, puis rien',
               value: rate.touched,
+              note: note(rate.touched),
               colour: 'var(--nv-ink-faint)',
             },
             {
               key: 'silent',
               label: 'Ne disent rien',
               value: rate.silent,
+              note: note(rate.silent),
               colour: 'color-mix(in srgb, var(--nv-ink-faint) 50%, transparent)',
             },
           ]}
@@ -137,6 +149,7 @@ function Trial({
   onOpen: (slot: ArrivalSlot) => void;
 }): JSX.Element {
   const [ideas, setIdeas] = useState(false);
+  const tip = useFloatingTip();
   const words = trialWords(trial, hours);
   return (
     <Card title={words.title}>
@@ -150,7 +163,13 @@ function Trial({
               </span>
               <span
                 className="nv-meter arr-duel__bar"
-                aria-hidden="true"
+                role="img"
+                tabIndex={0}
+                aria-label={`${side.label}, ${side.days} : ${side.wrote} sur ${side.arrived}`}
+                {...tip.bind(
+                  { title: side.label, text: `${side.wrote} sur ${side.arrived} écrivent, ${side.days}` },
+                  { above: true },
+                )}
                 style={{
                   '--_w': `${String(side.points ?? 0)}%`,
                   '--_c': index === words.sides.length - 1 ? 'var(--nv-ink)' : 'var(--nv-ink-faint)',
@@ -180,6 +199,7 @@ function Trial({
           </button>
         ) : null}
       </div>
+      {tip.element}
       {ideas ? (
         <Ideas
           changed={trial.changed}
@@ -259,7 +279,7 @@ function Way({
         next === null ? undefined : (
           <button
             type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
+            className="nv-btn nv-btn--plain nv-btn--sm arr-add"
             onClick={() => {
               onOpen(next);
             }}
@@ -291,7 +311,7 @@ function Way({
                 <span className="wl-detail arr-step__text">{step.text}</span>
               </span>
               <End end={step.end} />
-              <Icon name="next" className="wl-go" />
+              <Icon name="next" className="arr-go" />
             </button>
           </li>
         ))}

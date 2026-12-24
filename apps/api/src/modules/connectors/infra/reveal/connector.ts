@@ -916,7 +916,14 @@ export class RevealApiConnector implements PlatformConnector {
               .map((opener) => automationPattern(opener.fanText))
               .filter((pattern) => pattern !== null)
           : [],
-        welcomes: [model.welcomeMessage, ...told]
+        // The automatic reply to an opener greets a new fan as the welcome does: nobody wrote it either.
+        welcomes: [
+          model.welcomeMessage,
+          ...told,
+          ...(hello.enabled && hello.autoReplyEnabled
+            ? hello.openers.flatMap((opener) => opener.replyText ?? [])
+            : []),
+        ]
           .map(automationPattern)
           .filter((pattern) => pattern !== null),
         expirationReminder: automationPattern(model.expirationReminderMessage),

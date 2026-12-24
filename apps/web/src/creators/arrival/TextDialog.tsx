@@ -2,6 +2,7 @@ import {
   ARRIVAL_OPENERS_MAX,
   ARRIVAL_TEXT_MAX,
   type ArrivalMedia,
+  type ArrivalSlot,
   type ArrivalSlotView,
   type CreatorId,
 } from '@impera/contracts';
@@ -10,6 +11,7 @@ import { useId, useState, type JSX } from 'react';
 
 import { arrivalKey, saveArrivalTexts } from './api';
 import {
+  ANSWER_HIM,
   dateWords,
   draftOf,
   isWelcome,
@@ -17,11 +19,14 @@ import {
   pasteBodies,
   readDraft,
   receivedOf,
+  restartsTrial,
+  sameDraft,
   slotTitle,
   type DelayUnit,
   type TextDraft,
 } from './model';
 
+import { useGrowingArea } from '@/lib/growing-area';
 import { ViewChoice } from '@/scheduling/ViewChoice';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
@@ -40,6 +45,15 @@ const UNITS: readonly { readonly value: DelayUnit; readonly label: string }[] = 
   { value: 'minutes', label: 'minutes' },
   { value: 'hours', label: 'heures' },
 ];
+
+/** Where it is pasted on Reveal. */
+const WHERE: Readonly<Record<ArrivalSlot, string>> = {
+  profile: 'Dans Reveal\u00a0: la description de son profil.',
+  openers: 'Dans Reveal\u00a0: Automatisations, puis Messages d’accroche.',
+  welcome_1: 'Dans Reveal\u00a0: Automatisations, puis Message de bienvenue.',
+  welcome_2: 'Dans Reveal\u00a0: Automatisations, puis Message de bienvenue.',
+  welcome_3: 'Dans Reveal\u00a0: Automatisations, puis Message de bienvenue.',
+};
 
 /** How Impera knows this text: read on Reveal, or the agency's word. */
 function knownWords(view: ArrivalSlotView): string | null {
@@ -62,12 +76,12 @@ function knownWords(view: ArrivalSlotView): string | null {
 export function TextDialog({
   creatorId,
   view,
-  trialRuns,
+  inTrial,
   onClose,
 }: {
   creatorId: CreatorId;
   view: ArrivalSlotView;
-  trialRuns: boolean;
+  inTrial: boolean;
   onClose: () => void;
 }): JSX.Element {
   const id = useId();
@@ -87,7 +101,7 @@ export function TextDialog({
   const filled = draft.texts.some((text) => text.trim() !== '');
   // A second or third message he receives today, emptied: the gesture takes it out.
   const takesOut = !filled && welcome && slot !== 'welcome_1' && received !== null;
-  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf({ ...view, toPaste: null }));
+  const changed = !sameDraft(draft, draftOf({ ...view, toPaste: null }));
 
   const save = async (pasted: boolean): Promise<void> => {
     if (busy) return;
@@ -118,7 +132,11 @@ export function TextDialog({
 
   return (
     <Dialog
-      title={slot === 'openers' ? openersTitle(draft.texts.length) : slotTitle(slot)}
+      title={
+        slot === 'openers'
+          ? openersTitle(Math.max(1, draft.texts.filter((text) => text.trim() !== '').length))
+          : slotTitle(slot)
+      }
       {...(known === null ? {} : { lead: known })}
       busy={busy}
       onClose={onClose}
@@ -190,19 +208,22 @@ export function TextDialog({
             <p className="tm-hint">Seulement s’il n’a rien écrit. %NAME% met son prénom.</p>
           </>
         ) : slot === 'openers' ? (
-          <p className="tm-hint">S’il en touche une, il ne reçoit pas la suite{'\u00a0'}: réponds-lui.</p>
+          <p className="tm-hint">
+            S’il en touche une, il ne reçoit pas la suite{'\u00a0'}: {ANSWER_HIM}.
+          </p>
         ) : null}
-        {trialRuns && changed ? (
+        {inTrial && changed && restartsTrial(view, draft) ? (
           <p className="arr-warn" role="status">
             Si tu colles ce changement, l’essai repart de zéro.
           </p>
         ) : null}
         {failed ? (
           <p className="tm-warn nv-swap" role="alert">
-            Le serveur ne répond pas. Réessaie dans un instant.
+            Rien n’est enregistré : le serveur n’a pas répondu. Réessaie dans un instant.
           </p>
         ) : null}
-        <div className="tm-dialog__foot arr-foot">
+        <p className="tm-hint">{WHERE[slot]}</p>
+        <div className="tm-dialog__foot">
           {takesOut ? null : (
             <button
               type="button"
@@ -218,7 +239,7 @@ export function TextDialog({
           <button
             type="submit"
             className="nv-btn nv-btn--neon"
-            disabled={busy || (!changed && view.toPaste === null && view.inPlace !== null)}
+            disabled={busy || (!changed && view.toPaste === null && received !== null)}
             aria-busy={busy}
           >
             {busy ? 'Enregistrement…' : takesOut ? 'C’est retiré de Reveal' : 'C’est collé'}
@@ -244,28 +265,19 @@ function Texts({
   return (
     <div className="arr-texts">
       {draft.texts.map((text, index) => {
+        // The lines have no id of their own, and are only added at the end.
         const field = `${id}-${String(index)}`;
         return (
-          // The lines have no id of their own, and are only added at the end.
-          <div key={field} className="nv-field">
-            <span className="arr-texts__head">
-              <label className="nv-field__label" htmlFor={field}>
-                {several ? `Phrase ${String(index + 1)}` : 'Son texte'}
-              </label>
-              <Copy text={text} field={field} />
-            </span>
-            <textarea
-              id={field}
-              className="nv-field__control arr-text"
-              data-several={several}
-              maxLength={ARRIVAL_TEXT_MAX}
-              value={text}
-              aria-invalid={wrong !== null}
-              onChange={(event) => {
-                onChange(draft.texts.map((one, at) => (at === index ? event.target.value : one)));
-              }}
-            />
-          </div>
+          <OneText
+            key={field}
+            field={field}
+            label={several ? `Phrase ${String(index + 1)}` : 'Son texte'}
+            text={text}
+            wrong={wrong !== null}
+            onChange={(next) => {
+              onChange(draft.texts.map((one, at) => (at === index ? next : one)));
+            }}
+          />
         );
       })}
       {wrong === null ? null : (
@@ -284,6 +296,43 @@ function Texts({
           Ajouter une phrase
         </button>
       ) : null}
+    </div>
+  );
+}
+
+function OneText({
+  field,
+  label,
+  text,
+  wrong,
+  onChange,
+}: {
+  field: string;
+  label: string;
+  text: string;
+  wrong: boolean;
+  onChange: (text: string) => void;
+}): JSX.Element {
+  const area = useGrowingArea(text);
+  return (
+    <div className="nv-field">
+      <span className="arr-texts__head">
+        <label className="nv-field__label" htmlFor={field}>
+          {label}
+        </label>
+        <Copy text={text} field={field} />
+      </span>
+      <textarea
+        ref={area}
+        id={field}
+        className="nv-field__control grow-area"
+        maxLength={ARRIVAL_TEXT_MAX}
+        value={text}
+        aria-invalid={wrong}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
     </div>
   );
 }

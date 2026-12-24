@@ -586,6 +586,18 @@ describe('RevealApiConnector: her automations (ADR 0110)', () => {
     expect([first, second, third].map((m) => originOfId(m.id))).toEqual(['welcome', 'welcome', undefined]);
   });
 
+  it('marks the automatic reply to an opener too: nobody wrote it', async () => {
+    const fake = world();
+    const state = fake.state();
+    state.model.hooks = ['Hello toi'];
+    state.model.hookReply = 'Ah te voilà %NAME%';
+    const reply = state.messages.find((m) => m.conversationId === 'conv_01' && m.direction === 'out');
+    if (reply === undefined) throw new Error('the default world has her messages in conv_01');
+    reply.content = 'Ah te voilà Max';
+    const all = await connect(fake).fetchMessages(fan('conv_01'), {});
+    expect(all.find((m) => m.ref.id === reply.id)?.origin).toBe('welcome');
+  });
+
   it('reads the messages without marks when her automations cannot be read, and asks again 5 min later', async () => {
     const fake = world();
     fake.state().model.hooks = ['Hello toi'];

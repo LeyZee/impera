@@ -39,7 +39,7 @@ describe('« L’arrivée d’un fan »', () => {
     show(arrivalOf({ welcome_1: { seen } }));
     expect(await screen.findByText('30 %')).toBeDefined();
     expect(screen.getByText('60 sur 200, du 30 novembre au 13 décembre')).toBeDefined();
-    expect(screen.getByText(/30 sur 40 ont eu une réponse/u)).toBeDefined();
+    expect(screen.getByText(/On a répondu à 30 des 40/u)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /Premier message/u }));
     expect(within(screen.getByRole('dialog')).getByText('Vu dans Reveal')).toBeDefined();
   });
@@ -83,10 +83,12 @@ describe('« L’arrivée d’un fan »', () => {
     const sent = show(arrivalOf({ welcome_1: { seen } }), null);
     fireEvent.click(await screen.findByRole('button', { name: /Premier message/u }));
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Coller plus tard' }).disabled).toBe(true);
+    // Read on Reveal and unchanged: nothing to say.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'C’est collé' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Autre chose' } });
     fireEvent.click(screen.getByRole('button', { name: 'Coller plus tard' }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toContain('ne répond pas');
+      expect(screen.getByRole('alert').textContent).toContain('Rien n’est enregistré');
     });
     expect(sent).toMatchObject([{ texts: ['Autre chose'], pasted: false }]);
   });

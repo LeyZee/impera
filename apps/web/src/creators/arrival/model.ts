@@ -140,13 +140,15 @@ export interface Step {
     | null;
 }
 
-/** « 2 sur 5 ont eu une réponse », for those who tapped an opener and wrote nothing since. */
+/** Whether somebody answered those who tapped an opener and wrote nothing since; the AI counts, an automation does not. */
 export function answeredWords(rate: ArrivalRate | null): string | null {
   if (rate === null || rate.touched === 0) return null;
   const { touched, touchedAnswered } = rate;
   if (touched === 1)
-    return touchedAnswered === 1 ? 'Le seul à l’avoir fait a eu une réponse' : 'Un fan attend encore';
-  return `${String(touchedAnswered)}\u00a0sur\u00a0${String(touched)} ont eu une réponse`;
+    return touchedAnswered === 1
+      ? 'On a répondu au seul qui n’a rien écrit d’autre'
+      : 'Le seul qui n’a rien écrit d’autre attend encore';
+  return `On a répondu à ${String(touchedAnswered)} des ${String(touched)} qui n’ont rien écrit d’autre`;
 }
 
 /** What he receives, in order; a second or third message nobody wrote is not a step. */
@@ -161,7 +163,7 @@ export function stepsOf(arrival: FanArrival): readonly Step[] {
     const count = slot === 'profile' ? 0 : (arrival.rate?.wroteAfter[slot] ?? 0);
     const openers =
       slot === 'openers'
-        ? [`Il en touche une\u00a0: la suite ne part pas, réponds-lui`, answeredWords(arrival.rate)]
+        ? [`Il en touche une\u00a0: la suite ne part pas, ${ANSWER_HIM}`, answeredWords(arrival.rate)]
             .filter((one) => one !== null)
             .join('. ')
         : null;
@@ -191,15 +193,21 @@ export function stepsOf(arrival: FanArrival): readonly Step[] {
   });
 }
 
+/** Never cut at its hyphen (word joiners around it). */
+export const ANSWER_HIM = 'réponds\u2060-\u2060lui';
+
 const COUNTS = ['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'];
 export const openersTitle = (count: number): string =>
   `${COUNTS[count] ?? String(count)} phrase${count > 1 ? 's' : ''} au choix`;
 
-/** The next message she can add to her welcome; `null`, she has the three. */
+/** The next message she can add to her welcome; `null`, she has the three, or a trial runs: nothing else changes. */
 export const nextWelcome = (arrival: FanArrival): ArrivalSlot | null => {
+  if (trialRuns(arrival)) return null;
   const taken = new Set(stepsOf(arrival).map((step) => step.slot));
   return WELCOMES.find((slot) => !taken.has(slot)) ?? null;
 };
+
+export const trialRuns = ({ trial }: FanArrival): boolean => trial !== null && trial.verdict === null;
 
 /** The one thing to do before a trial runs: the second message, for those who say nothing. */
 export function firstThing(arrival: FanArrival): {
@@ -232,6 +240,8 @@ export interface TrialSide {
   readonly days: string;
   /** `null`, no complete day yet. */
   readonly points: number | null;
+  readonly wrote: string;
+  readonly arrived: string;
 }
 
 export interface TrialWords {
@@ -260,6 +270,8 @@ export function trialWords(trial: ArrivalTrial, hours: number): TrialWords {
     label,
     days: daysWords(rate),
     points: wroteShare(rate),
+    wrote: String(rate.wrote),
+    arrived: String(rate.arrived),
   });
   const sides = [
     ...(before === null ? [] : [side(alike ? 'Avant' : welcomeWords(trial.mediaBefore), before)]),
@@ -374,6 +386,25 @@ export function readDraft(slot: ArrivalSlot, draft: TextDraft): DraftRead {
     };
   return { kind: 'ok', content };
 }
+
+/**
+ * Whether pasting it would be a change to the server, which starts the trial again: the first time a text is told over
+ * the same one on Reveal, or over nothing known, only says what was there already.
+ */
+export function restartsTrial(view: ArrivalSlotView, draft: TextDraft): boolean {
+  const { inPlace, seen, slot } = view;
+  if (inPlace !== null) return !sameDraft(draft, draftOf({ ...view, toPaste: null }));
+  if (slot === 'welcome_2' || slot === 'welcome_3') return true;
+  return seen !== null && seen.texts.length > 0 && !sameTexts(seen.texts, draft.texts);
+}
+
+/** The same form: nothing to save. */
+export const sameDraft = (a: TextDraft, b: TextDraft): boolean =>
+  sameTexts(a.texts, b.texts) &&
+  a.media === b.media &&
+  a.mediaSeconds === b.mediaSeconds &&
+  a.delay === b.delay &&
+  a.delayUnit === b.delayUnit;
 
 /**
  * What « C'est collé » sends. Told for the first time over a text Reveal already sent, the old one is told first: the

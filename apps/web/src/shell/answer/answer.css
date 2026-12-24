@@ -148,7 +148,7 @@
     padding: var(--nv-plate-pad);
   }
   .shares__word {
-    min-height: 44px;
+    min-height: var(--shares-word, 44px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

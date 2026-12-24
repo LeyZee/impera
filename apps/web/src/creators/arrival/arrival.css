@@ -59,8 +59,17 @@
   font-weight: 600;
 }
 
-.arr-way {
-  margin-block: calc(-1 * var(--nv-space-3));
+.arr .arr-way {
+  margin-block: calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-4));
+}
+/* One right edge: the words of the button and the point of each chevron end where the hairlines do. */
+.arr .arr-add {
+  margin-inline-end: calc(-1 * var(--nv-space-3));
+}
+.arr-go {
+  flex: none;
+  color: var(--nv-ink-faint);
+  translate: 6px;
 }
 .arr-way .arr-step {
   align-items: flex-start;
@@ -79,15 +88,15 @@
 .arr-step__media {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-inline-start: 10px;
+  gap: var(--nv-space-2);
+  margin-inline-start: var(--nv-space-3);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   vertical-align: -3px;
 }
 .arr-step__text {
   display: block;
-  max-width: 62ch;
+  max-width: 80ch;
   overflow-wrap: anywhere;
 }
 .arr-step__end {
@@ -132,13 +141,6 @@
 .arr-texts__add {
   justify-self: start;
 }
-.nv-field .arr-text {
-  min-height: 104px;
-  resize: vertical;
-}
-.nv-field .arr-text[data-several='true'] {
-  min-height: 68px;
-}
 .arr-fields {
   display: grid;
   gap: var(--nv-space-3);
@@ -168,8 +170,8 @@
   }
   .arr-way .arr-step {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px var(--nv-space-3);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px var(--nv-space-2);
   }
   .arr-step__when {
     width: auto;
@@ -178,7 +180,10 @@
     grid-row: 2;
     grid-column: 1 / -1;
   }
-  .arr-way .arr-step .wl-go {
-    display: none;
+  .arr-go {
+    align-self: center;
+  }
+  .arr {
+    --shares-word: 32px;
   }
 }

@@ -12,12 +12,24 @@ import {
   pasteBodies,
   readDraft,
   receivedOf,
+  restartsTrial,
   stepsOf,
   trialWords,
   wroteShare,
 } from './model';
 
 const seen = (texts: string[], at = '2026-12-20T10:00:00.000Z') => ({ texts, delaySeconds: null, at });
+
+const running: ArrivalTrial = {
+  changed: 'welcome_2',
+  mediaBefore: ['video'],
+  mediaAfter: ['video', 'voice'],
+  before: rateOf(),
+  after: rateOf({ from: '2026-12-15', to: '2026-12-28', wrote: 80, silent: 80 }),
+  lastDay: '2026-12-28',
+  answerOn: '2026-12-31',
+  verdict: null,
+};
 
 describe('its figures in words', () => {
   it('says a share, days and a delay', () => {
@@ -29,7 +41,7 @@ describe('its figures in words', () => {
     expect(delayWords(90)).toBe('90\u00a0secondes après');
     expect(delayWords(3_600)).toBe('1\u00a0heure après');
     expect(delayWords(null)).toBeNull();
-    expect(answeredWords(rateOf())).toBe('30\u00a0sur\u00a040 ont eu une réponse');
+    expect(answeredWords(rateOf())).toBe('On a répondu à 30 des 40 qui n’ont rien écrit d’autre');
     expect(answeredWords(rateOf({ touched: 0, touchedAnswered: 0 }))).toBeNull();
   });
 });
@@ -70,6 +82,8 @@ describe('what he receives', () => {
       { slot: 'welcome_2', when: '4\u00a0heures après', text: 'Encore là ?', end: { kind: 'paste' } },
     ]);
     expect(nextWelcome(arrival)).toBe('welcome_3');
+    // Nothing else changes while a trial runs.
+    expect(nextWelcome({ ...arrival, trial: running })).toBeNull();
     expect(firstThing(arrival)?.gesture).toBe('Le coller');
     expect(firstThing(arrivalOf())?.gesture).toBe('Le préparer');
     expect(firstThing(arrivalOf({}, { rate: null }))).toBeNull();
@@ -77,17 +91,7 @@ describe('what he receives', () => {
 });
 
 describe('the trial in words', () => {
-  const trial = (more: Partial<ArrivalTrial>): ArrivalTrial => ({
-    changed: 'welcome_2',
-    mediaBefore: ['video'],
-    mediaAfter: ['video', 'voice'],
-    before: rateOf(),
-    after: rateOf({ from: '2026-12-15', to: '2026-12-28', wrote: 80, silent: 80 }),
-    lastDay: '2026-12-28',
-    answerOn: '2026-12-31',
-    verdict: null,
-    ...more,
-  });
+  const trial = (more: Partial<ArrivalTrial>): ArrivalTrial => ({ ...running, ...more });
 
   it('never concludes while it runs', () => {
     const words = trialWords(trial({}), 48);
@@ -151,6 +155,17 @@ describe('the form of one text', () => {
     expect(draftOf({ ...view, seen: seen(['Lu']), toPaste: textOf('profile') }).texts).toEqual([
       'Bienvenue toi',
     ]);
+  });
+
+  it('starts the trial again for a real change only, never for what was there already', () => {
+    const [, , first, second] = arrivalOf({ welcome_1: { seen: seen(['Lu']) } }).slots;
+    if (first === undefined || second === undefined) throw new Error('no slot');
+    expect(restartsTrial(first, { ...draftOf(first), media: 'video' })).toBe(false);
+    expect(restartsTrial(first, { ...draftOf(first), texts: ['Autre'] })).toBe(true);
+    expect(restartsTrial(second, draft)).toBe(true);
+    const told = { ...first, inPlace: textOf('welcome_1') };
+    expect(restartsTrial(told, draftOf(told))).toBe(false);
+    expect(restartsTrial(told, { ...draftOf(told), delay: '2' })).toBe(true);
   });
 
   it('tells the text Reveal already sent before the first change of it, so the trial starts', () => {
