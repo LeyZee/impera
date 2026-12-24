@@ -21,7 +21,7 @@ import {
 } from './model';
 import './her-orders.css';
 
-import { detailLines } from '@/creators/custom-orders/model';
+import { detailLines, pieceOf } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
 import { clockAt, dayOf, dayWordOf, readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
@@ -439,10 +439,21 @@ function OrderDetail({
           </p>
           {order.drop.ready ? (
             <p className="ho-muted">Une erreur ? Dis-le à l’agence, elle te la redemandera.</p>
-          ) : null}
+          ) : (
+            // A send cut on the way is taken up again from her Contenu, never a dead end here.
+            <Link to="/contenu" className="nv-btn nv-btn--plain nv-btn--sm">
+              Suivre l’envoi
+            </Link>
+          )}
         </>
       ) : madeToDo ? (
         <>
+          {order.redo === null ? null : (
+            <div className="nv-note nv-note--warn">
+              <p className="nv-note__title">À refaire</p>
+              <p>{order.redo}</p>
+            </div>
+          )}
           {late ? (
             <p className="nv-note nv-note--warn" role="alert">
               Le délai de livraison est passé : dépose-la dès que tu peux.
@@ -489,7 +500,7 @@ function OrderDetail({
                   onDeposit(order.id);
                 }}
               >
-                {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
+                Déposer la {pieceOf(order).toLowerCase()}
               </button>
               {order.lateTold || late ? null : (
                 <button

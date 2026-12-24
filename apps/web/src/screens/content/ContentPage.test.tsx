@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import {
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
+  CustomOrderIdSchema,
   ScriptStructureIdSchema,
   ScriptStructureVersionIdSchema,
 } from '@impera/contracts';
@@ -490,6 +492,67 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     show();
     expect(await screen.findByRole('heading', { name: 'En route' })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'À tourner' })).toBeNull();
+  });
+
+  it('opens on a fan’s order, bound to it, and says when it no longer waits', async () => {
+    const orderId = CustomOrderIdSchema.parse('0192f3a0-0000-7000-8000-000000000003');
+    const order = {
+      id: orderId,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 3,
+      details: { what: 'Un message inventé' },
+      suggestedMinor: null,
+      priceMinor: 5000,
+      depositMinor: 2500,
+      fanSpentMinor: 0,
+      instagram: null,
+      answerBy: null,
+      cam: null,
+      deliverBy: null,
+      lateTold: false,
+      createdAt: '2026-11-04T10:00:00.000Z',
+      updatedAt: '2026-11-04T10:00:00.000Z',
+    };
+    const calls = serve(
+      { requests: [], drops: [] },
+      {
+        'GET /v1/creator-space/custom-orders': () => Response.json({ orders: [order] }),
+        'POST /v1/creator-space/drops': () =>
+          Response.json(
+            {
+              error: {
+                code: CONTENT_DROP_ORDER_UNPROCESSABLE,
+                message: 'Refusée',
+                details: {},
+                requestId: 'req-test',
+              },
+            },
+            { status: 422 },
+          ),
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} orderId={orderId} />
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Pour Léo' });
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_1.HEIC', 'heic')]);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
+    expect(await within(dialog).findByText(/^Cette commande n’attend plus rien/u)).toBeDefined();
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      category: 'custom_order',
+      customOrderId: orderId,
+      readyVideoId: null,
+    });
   });
 
   it('keeps the files in the order she sets: numbered, moved up or down, sent in that order', async () => {

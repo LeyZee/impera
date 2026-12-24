@@ -23,8 +23,10 @@ import {
   camLine,
   detailLines,
   headlineOf,
+  isArrived,
   isCam,
   isCamPaused,
+  isToMake,
   leftToAskMinor,
   pieceOf,
   priceLine,
@@ -87,7 +89,7 @@ export function OrderCard({
     ...(unnamed === 0 ? [] : [unnamed === 1 ? '1 supplément' : `${String(unnamed)} suppléments`]),
   ];
 
-  const arrived = order.drop?.ready === true && order.state === 'deposit_paid';
+  const arrived = isArrived(order);
   const money =
     price === null ? (
       <p className="cso-quote">{quoteLine(order)}</p>
@@ -133,7 +135,7 @@ export function OrderCard({
         <CamTime creatorId={creatorId} order={order} zone={zone} />
       ) : null}
 
-      {order.drop === null || order.state !== 'deposit_paid' ? null : (
+      {order.drop === null || !isToMake(order) ? null : (
         <p className="cso-arrived">
           <Icon name="done" />
           <span>{arrivedLine(order, order.drop, zone, dayOf(new Date(), zone))}</span>
@@ -190,7 +192,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
   const [redoing, setRedoing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const actions = actionsOf(order);
-  const arrived = order.drop?.ready === true && order.state === 'deposit_paid';
+  const arrived = isArrived(order);
   if (actions.length === 0) return null;
 
   const run = async (gesture: () => Promise<unknown>): Promise<void> => {

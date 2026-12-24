@@ -4,7 +4,7 @@ import { DROP_CATEGORY_LABELS } from '@impera/contracts';
 import { clockOf } from '@/scheduling/time';
 import { camTitleOf, ownTimed, type DayPlan } from '@/screens/agenda/model';
 import { dueOf, type ToShoot } from '@/screens/content/model';
-import { beforeWords, dueWords, isLate, titleOf, waitsOnHer } from '@/screens/orders/model';
+import { beforeWords, isLate, makeWords, titleOf, waitsOnHer } from '@/screens/orders/model';
 
 /*
  * « Pour toi » on her Aujourd'hui (maquettes validées par Charles les 22 et 23/12): one list for all that waits on her today,
@@ -47,7 +47,7 @@ function orderLine(order: CreatorCustomOrder, zone: string, now: Date): TodoLine
       ? 'Il attend ta réponse'
       : `À répondre ${beforeWords(by, zone, now)}`
     : order.cam === null
-      ? (dueWords(order, zone, now) ?? 'Payé, à faire')
+      ? makeWords(order, zone, now)
       : 'La cam est passée : dis si elle a eu lieu';
   return {
     key: order.id,

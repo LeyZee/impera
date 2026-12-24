@@ -218,9 +218,17 @@ export function leftToAskMinor(
   return left > 0 ? left : null;
 }
 
-/** « La vidéo », « La photo »: what she makes for him. */
-export const pieceOf = (order: Pick<CustomOrderView, 'format'>): 'Photo' | 'Vidéo' =>
-  order.format === 'photo' ? 'Photo' : 'Vidéo';
+/** « Photo », « Note », « Vidéo »: what she makes for him. */
+export const pieceOf = (order: Pick<CustomOrderView, 'format'>): 'Photo' | 'Note' | 'Vidéo' =>
+  order.format === 'photo' ? 'Photo' : order.format === 'rating' ? 'Note' : 'Vidéo';
+
+/** Hers to make now: paid, or paid at its delivery from her yes on. */
+export const isToMake = (order: Pick<CustomOrderView, 'state' | 'depositMinor'>): boolean =>
+  order.state === 'deposit_paid' || (order.state === 'creator_yes' && order.depositMinor === null);
+
+/** What she made for it has arrived: the agency sends it to him. */
+export const isArrived = (order: Pick<CustomOrderView, 'state' | 'depositMinor' | 'drop'>): boolean =>
+  isToMake(order) && order.drop?.ready === true;
 
 /** A call or a video call: it takes her live, in one of her dispos cam (ADR 0159 § 5). */
 export const isCam = (order: Pick<CustomOrderView, 'format'>): boolean =>

@@ -13,6 +13,7 @@ import {
   type ContentDropFile,
   type ContentRequest,
   type DropCategory,
+  type StockDropCategory,
   type DropMediaKind,
   type DropMime,
   type DropState,
@@ -48,6 +49,7 @@ export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   voice_beep: '📞',
   voice_real: '🎙️',
   sale_video: '🔒',
+  custom_order: '💬',
 };
 
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
@@ -66,6 +68,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'Un vocal de 30 s au plus : «\u00a0laisse-moi un message après le bip\u00a0»',
   voice_real: 'Un ou deux vocaux de 30 s au plus : la preuve que tu es bien réelle',
   sale_video: 'Une vidéo de 10 min au plus, hors scripts, vendue à part',
+  custom_order: 'Ce qu’un fan t’a commandé, pour lui seul',
 };
 
 /**
@@ -75,7 +78,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
  */
 export const DROP_OUTPUTS: readonly {
   readonly name: string;
-  readonly categories: readonly DropCategory[];
+  readonly categories: readonly StockDropCategory[];
 }[] = [
   {
     name: 'Reveal',
@@ -350,6 +353,7 @@ const OUT_WHERE: Readonly<Record<ContentDrop['category'], string>> = {
   voice_beep: 'dans Reveal',
   voice_real: 'dans Reveal',
   sale_video: 'dans Reveal',
+  custom_order: 'envoyé au fan',
 };
 
 /** How a drop's state reads (ADR 0055 § 6). */

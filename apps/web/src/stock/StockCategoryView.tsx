@@ -1,4 +1,4 @@
-import type { ContentStock, DropCategory, StockMedium } from '@impera/contracts';
+import type { ContentStock, StockDropCategory, StockMedium } from '@impera/contracts';
 import { useMemo, useState, type JSX, type KeyboardEvent } from 'react';
 
 import { StockViewer } from './StockViewer';
@@ -25,12 +25,12 @@ import { Empty } from '@/shell/states';
 
 /** What a view of media shows: one category, or every description that waits for a look. */
 export type StockOpened =
-  { readonly kind: 'category'; readonly category: DropCategory } | { readonly kind: 'to_validate' };
+  { readonly kind: 'category'; readonly category: StockDropCategory } | { readonly kind: 'to_validate' };
 
 const WEEK = 7 * 86_400_000;
 
 /** What fills an empty category, for the reader. */
-function arrivesWith(category: DropCategory | null, her: boolean): string {
+function arrivesWith(category: StockDropCategory | null, her: boolean): string {
   if (category === 'script') return `${her ? 'Tes' : 'Ses'} réponses aux demandes de l’agence arrivent ici.`;
   return `Ce ${her ? 'que tu déposes' : 'qu’elle dépose'} dans Contenu arrive ici.`;
 }

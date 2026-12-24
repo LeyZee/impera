@@ -34,6 +34,7 @@ import {
 } from '@impera/db';
 
 import { deliverByOf, todoSince } from '../../domain/delivery';
+import type { OrderAnswer } from '../../domain/ports';
 
 import {
   decideOrder,
@@ -42,6 +43,7 @@ import {
   viewOf as agencyViewOf,
   type CamAgenda,
   type CustomOrderMove,
+  type OrderDrops,
 } from './agency-store';
 
 const { auditLog, customOrders, domainEvents, fans, platformSales } = schema;
@@ -141,7 +143,7 @@ async function rows(tx: Transaction, creatorId: CreatorId, now: Date, orderId?: 
 type Row = Awaited<ReturnType<typeof rows>>[number];
 
 /** A row as her app reads it: his Instagram only once a cam is paid in full, nothing of the agency's. */
-function viewOf(row: Row, delays: ShownDelays): CreatorCustomOrder {
+function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined): CreatorCustomOrder {
   const state = CustomOrderStateSchema.parse(row.state);
   const answerHours = delays?.answerHours ?? null;
   const format = CustomFormatSchema.safeParse(row.format);
@@ -182,6 +184,8 @@ function viewOf(row: Row, delays: ShownDelays): CreatorCustomOrder {
         : { startsAt: row.camStartsAt.toISOString(), endsAt: row.camEndsAt.toISOString() },
     deliverBy: deliverBy?.toISOString() ?? null,
     lateTold: row.lateTold,
+    drop: answer?.drop ?? null,
+    redo: answer?.redo ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
@@ -259,6 +263,43 @@ async function cameOrNot(
   return { kind: 'moved', order: agencyViewOf(after) };
 }
 
+/** A made order that is hers to do now, as its row says it. */
+function madeToDo(row: {
+  readonly state: string;
+  readonly format: string | null;
+  readonly depositMinor: number | null;
+  readonly decidedAt: Date | null;
+  readonly updatedAt: Date;
+}): boolean {
+  const format = CustomFormatSchema.safeParse(row.format);
+  return (
+    todoSince({
+      ...row,
+      state: CustomOrderStateSchema.parse(row.state),
+      format: format.success ? format.data : null,
+    }) !== null
+  );
+}
+
+/** Whether her drop may answer this order now (`content-drops` asks it): one of hers, made, to do. */
+export async function isMadeToDo(
+  tx: Transaction,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({
+      state: customOrders.state,
+      format: customOrders.format,
+      depositMinor: customOrders.depositMinor,
+      decidedAt: customOrders.decidedAt,
+      updatedAt: customOrders.updatedAt,
+    })
+    .from(customOrders)
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+  return row !== undefined && madeToDo(row);
+}
+
 /**
  * « Je n'y arriverai pas à temps » (maquette « Commandes de fans » v4, § 3): a made order of hers to do (not a cam,
  * paid, or from her yes when paid at delivery). The agency is told once (`custom_order_late`, index unique per
@@ -283,9 +324,7 @@ async function tellLate(
     .for('update');
   if (before === undefined) return { kind: 'not_found' };
   const state = CustomOrderStateSchema.parse(before.state);
-  const format = CustomFormatSchema.safeParse(before.format);
-  if (todoSince({ ...before, state, format: format.success ? format.data : null }) === null)
-    return { kind: 'refused', state };
+  if (!madeToDo(before)) return { kind: 'refused', state };
   const told = await tx
     .insert(domainEvents)
     .values({
@@ -325,20 +364,33 @@ export function createCreatorOrderStore(
   db: Database,
   agenda: CamAgenda,
   gridOf: (creatorId: CreatorId) => Promise<CustomPriceGrid | null>,
+  drops: OrderDrops,
 ): CreatorOrderStore {
   const delaysOf = async (creatorId: CreatorId): Promise<ShownDelays> =>
     (await gridOf(creatorId))?.delays ?? null;
+  /** Her orders with what she dropped for each: the drops have their own module, asked once for all of them. */
+  const shown = async (
+    creatorId: CreatorId,
+    found: readonly Row[],
+    delays: ShownDelays,
+  ): Promise<CreatorCustomOrder[]> => {
+    const answers = await drops.answers(
+      creatorId,
+      found.map((row) => CustomOrderIdSchema.parse(row.id)),
+    );
+    return found.map((row) => viewOf(row, delays, answers.get(CustomOrderIdSchema.parse(row.id))));
+  };
   return {
     list: async (userId, now) => {
       const creatorId = await creatorOf(db, userId);
       const delays = await delaysOf(creatorId);
       const found = await withTenant(db, creatorId, (tx) => rows(tx, creatorId, now));
-      return found.map((row) => viewOf(row, delays));
+      return shown(creatorId, found, delays);
     },
     decide: async (userId, ip, orderId, body, now) => {
       const creatorId = await creatorOf(db, userId);
       const delays = await delaysOf(creatorId);
-      return withTenant(db, creatorId, async (tx) => {
+      const { move, row } = await withTenant(db, creatorId, async (tx) => {
         const move = await decideOrder(
           tx,
           agenda,
@@ -349,13 +401,15 @@ export function createCreatorOrderStore(
           { by: 'creator' },
         );
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
-        return { move, order: row === undefined ? null : viewOf(row, delays) };
+        return { move, row };
       });
+      const [order] = row === undefined ? [] : await shown(creatorId, [row], delays);
+      return { move, order: order ?? null };
     },
     camOutcome: async (userId, ip, orderId, body, now) => {
       const creatorId = await creatorOf(db, userId);
       const grid = await gridOf(creatorId);
-      return withTenant(db, creatorId, async (tx) => {
+      const { move, row } = await withTenant(db, creatorId, async (tx) => {
         const move = await cameOrNot(
           tx,
           agenda,
@@ -367,17 +421,21 @@ export function createCreatorOrderStore(
           now,
         );
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
-        return { move, order: row === undefined ? null : viewOf(row, grid?.delays ?? null) };
+        return { move, row };
       });
+      const [order] = row === undefined ? [] : await shown(creatorId, [row], grid?.delays ?? null);
+      return { move, order: order ?? null };
     },
     late: async (userId, ip, orderId, now) => {
       const creatorId = await creatorOf(db, userId);
       const delays = await delaysOf(creatorId);
-      return withTenant(db, creatorId, async (tx) => {
+      const { move, row } = await withTenant(db, creatorId, async (tx) => {
         const move = await tellLate(tx, creatorId, orderId, { userId, ip });
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
-        return { move, order: row === undefined ? null : viewOf(row, delays) };
+        return { move, row };
       });
+      const [order] = row === undefined ? [] : await shown(creatorId, [row], delays);
+      return { move, order: order ?? null };
     },
   };
 }

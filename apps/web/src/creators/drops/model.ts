@@ -31,6 +31,8 @@ export const OUT_LABELS: Readonly<Record<OutCategory, string>> = {
   voice_beep: 'Rangé dans Reveal',
   voice_real: 'Rangé dans Reveal',
   sale_video: 'Rangé dans Reveal',
+  // Never pressed here: it goes out with its order (« Marquer envoyée »).
+  custom_order: 'Envoyée au fan',
 };
 
 /** Where it goes out, as its confirmation asks it. */
@@ -47,10 +49,15 @@ export const OUT_PLACES: Readonly<Record<OutCategory, string>> = {
   voice_beep: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
   voice_real: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
   sale_video: 'rangé dans Reveal, dans le dossier des vidéos à vendre',
+  custom_order: 'envoyé au fan',
 };
 
-/** `redoing`: a medium of it was asked again, its archive waits for hers (`redo_pending` on the server). */
-export type DropStanding = 'checking' | 'blocked' | 'redoing' | 'too_large' | 'to_publish' | 'out';
+/**
+ * `redoing`: a medium of it was asked again, its archive waits for hers (`redo_pending` on the server). `for_order`: it
+ * answers one fan's order, and goes out from there.
+ */
+export type DropStanding =
+  'checking' | 'blocked' | 'redoing' | 'too_large' | 'to_publish' | 'for_order' | 'out';
 
 export interface HerDropRow {
   readonly dropId: ContentDropId;
@@ -102,7 +109,9 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
                 ? 'checking'
                 : bytes > SCRIPT_EXPORT_MAX_BYTES
                   ? 'too_large'
-                  : 'to_publish';
+                  : category === 'custom_order'
+                    ? 'for_order'
+                    : 'to_publish';
       return [
         {
           dropId: drop.id,

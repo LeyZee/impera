@@ -297,7 +297,7 @@
   flex: none;
 }
 .rq-stock__lead {
-  font-size: 17px;
+  font-size: var(--nv-text-headline);
   line-height: 24px;
   font-weight: 600;
 }

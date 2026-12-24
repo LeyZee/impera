@@ -1,4 +1,5 @@
 import {
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
@@ -38,6 +39,7 @@ import {
 } from './model';
 
 import { detailLines } from '@/creators/custom-orders/model';
+import { HER_ORDERS_KEY } from '@/screens/orders/api';
 import { whatOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 
@@ -77,6 +79,10 @@ export const requestGoneSentence = (category: DropCategory): string =>
     ? 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Rien n’est parti.'
     : 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Tu peux l’envoyer quand même comme contenu libre, depuis sa tuile.';
 
+/** The fan's order no longer waits for this drop: answered already, or closed by the agency meanwhile. */
+const ORDER_GONE =
+  'Cette commande n’attend plus rien : elle est déjà déposée ou l’agence l’a fermée. Rien n’est parti.';
+
 /** Not a refusal the server explained, nor a network failure: the send did not go. */
 const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 
@@ -113,7 +119,7 @@ export function DropSheet({
   // The drop's id is drawn once: a tap replayed after a cut answers the same drop.
   const [dropId] = useState(() => ContentDropIdSchema.parse(crypto.randomUUID()));
   // A video to sell carries its type, chosen among the owner's lines: the AI prices it in that line's range.
-  const typed = category === 'sale_video' && order === null;
+  const typed = category === 'sale_video';
   const readyTypes = useReadyVideoTypes(typed);
   const [readyVideoId, setReadyVideoId] = useState<ReadyVideoId | null>(null);
   // No type to give (none yet, or not read): nothing to pick, so no gallery to open.
@@ -197,6 +203,7 @@ export function DropSheet({
       sentence: said === '' ? null : said,
       requestId: request?.id ?? null,
       readyVideoId: typed ? readyVideoId : null,
+      customOrderId: order?.id ?? null,
       files,
     })
       .then((drop) => {
@@ -217,6 +224,9 @@ export function DropSheet({
           setFailed(requestGoneSentence(category));
           // Her list reads the request as it is now: its card leaves « À tourner ».
           void client.invalidateQueries({ queryKey: CONTENT_KEY });
+        } else if (error instanceof Refused && error.code === CONTENT_DROP_ORDER_UNPROCESSABLE) {
+          setFailed(ORDER_GONE);
+          void client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
         } else {
           setFailed(NOT_SENT);
         }

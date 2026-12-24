@@ -168,7 +168,7 @@ export function ContentPage({
   useEffect(() => {
     if (order === undefined || openedOrder.current === order.id) return;
     openedOrder.current = order.id;
-    setOpened({ category: 'sale_video', request: null, order });
+    setOpened({ category: 'custom_order', request: null, order });
   }, [order]);
   const closeSheet = (): void => {
     setOpened(null);

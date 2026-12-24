@@ -7,7 +7,7 @@ import { Segment } from '../persona/fields';
 
 import { OrderCard } from './OrderCard';
 import { CUSTOM_ORDERS_ERRORS, customOrdersErrorKind, useCustomOrders, type CustomOrdersScope } from './api';
-import { awaitsCamTime, isCamPaused, STATE_TONES } from './model';
+import { awaitsCamTime, isArrived, isCamPaused, STATE_TONES } from './model';
 import './custom-orders.css';
 
 /**
@@ -113,9 +113,7 @@ function headline(
     return untimed === 1
       ? '1 cam payée attend son heure'
       : `${String(untimed)} cams payées attendent leur heure`;
-  const toSend = orders.filter(
-    (order) => order.state === 'deposit_paid' && order.drop?.ready === true,
-  ).length;
+  const toSend = orders.filter(isArrived).length;
   if (toSend > 0)
     return toSend === 1 ? '1 commande à envoyer au fan' : `${String(toSend)} commandes à envoyer aux fans`;
   const paused = orders.filter(isCamPaused).length;

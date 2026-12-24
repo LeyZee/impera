@@ -202,7 +202,6 @@ export function customDepositMinor(format: CustomFormat | null, priceMinor: numb
 export const CustomOrderCamSchema = z.object({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime() });
 export type CustomOrderCam = z.infer<typeof CustomOrderCamSchema>;
 
-/** His order as the agency reads it: the card, her answer and price, and where it stands up to delivery. */
 /** Her drop that answers a paid order: arrived (`ready`), or still going up from her phone. */
 export const CustomOrderDropSchema = z.object({
   id: ContentDropIdSchema,
@@ -211,6 +210,7 @@ export const CustomOrderDropSchema = z.object({
 });
 export type CustomOrderDrop = z.infer<typeof CustomOrderDropSchema>;
 
+/** His order as the agency reads it: the card, her answer and price, and where it stands up to delivery. */
 export const CustomOrderViewSchema = z.object({
   id: CustomOrderIdSchema,
   fanId: FanIdSchema,
@@ -365,6 +365,8 @@ export const CreatorCustomOrderSchema = z.object({
   lateTold: z.boolean(),
   /** What she dropped for it: hers is done, the agency's is to send it; `null` before, or for a cam. */
   drop: CustomOrderDropSchema.nullable().default(null),
+  /** Why it is hers to make again while nothing answers it: the agency's sentence, or that nothing could be kept. */
+  redo: z.string().nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

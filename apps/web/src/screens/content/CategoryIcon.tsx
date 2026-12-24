@@ -43,7 +43,7 @@ export function CategoryIcon({
       style={kind === undefined ? undefined : colorVars([kind], colors)}
       aria-hidden="true"
     >
-      <Icon name={STOCK_ICONS[category]} />
+      <Icon name={category === 'custom_order' ? 'message' : STOCK_ICONS[category]} />
     </span>
   );
 }

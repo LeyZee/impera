@@ -37,6 +37,7 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     deliverBy: null,
     lateTold: false,
     drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -77,6 +78,9 @@ describe('her fans’ orders, as her app says them', () => {
   });
 
   it('says on each row what she must keep in mind', () => {
+    expect(rowLine(order({ step: 'todo', state: 'deposit_paid', redo: 'Un mot' }), ZONE, NOW)).toBe(
+      'À refaire : l’agence t’a laissé un mot',
+    );
     expect(rowLine(order({ format: 'call' }), ZONE, NOW)).toBe('L’heure se fixe quand il paie');
     expect(
       rowLine(

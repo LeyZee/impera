@@ -69,7 +69,7 @@
   position: absolute;
   inset-block: 0;
   left: 0;
-  border-radius: 3px;
+  border-radius: var(--nv-radius-xs);
 }
 .rs-step__bar > i {
   width: calc(var(--rs-sent) * 100%);

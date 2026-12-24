@@ -1,6 +1,9 @@
 import type { CreatorId } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
+
+import { creatorsSearch } from '../search';
 
 import { PICTURE_STARTS, RedoDialog } from './RedoDialog';
 import { confirmOut, dropArchiveHref, redoDrop } from './api';
@@ -111,7 +114,11 @@ export function DropsSection({
           title="Tout refaire ?"
           starts={PICTURE_STARTS}
           lead={`${redoing.label} · déposé le ${dayLabel(redoing.sentAt, timezone)}`}
-          text={`${creatorName} voit ta phrase sur sa carte, et ce qu’on lui avait demandé revient dans «\u00a0À tourner\u00a0».`}
+          text={
+            redoing.category === 'custom_order'
+              ? `${creatorName} lit ta phrase et la commande repasse «\u00a0À faire\u00a0» chez elle.`
+              : `${creatorName} voit ta phrase sur sa carte, et ce qu’on lui avait demandé revient dans «\u00a0À tourner\u00a0».`
+          }
           warning="Tous ses fichiers de ce dépôt partent dans l’heure. Télécharge l’archive avant si tu veux les garder."
           creatorId={creatorId}
           onSend={(sentence) => redoDrop(creatorId, redoing.dropId, sentence)}
@@ -139,6 +146,8 @@ function stateOf(row: HerDropRow): {
       return { label: 'Archive impossible', tone: 'warn' };
     case 'redoing':
       return { label: 'À refaire', tone: 'warn' };
+    case 'for_order':
+      return { label: 'Pour une commande', tone: 'todo' };
     case 'to_publish':
       return { label: 'À publier', tone: 'todo' };
   }
@@ -164,7 +173,8 @@ function DropCard({
   const id = useId();
   const state = stateOf(row);
   const [reviewing, setReviewing] = useState(false);
-  const settled = row.standing === 'to_publish' || row.standing === 'out';
+  const forOrder = row.category === 'custom_order';
+  const settled = row.standing === 'to_publish' || row.standing === 'for_order' || row.standing === 'out';
   const holds = row.photos + row.videos + row.vocals > 0;
   return (
     <li
@@ -214,6 +224,14 @@ function DropCard({
         <p className="sx-note" data-tone="warn">
           {redoingLine(row.redoing)}
         </p>
+      ) : row.standing === 'for_order' ? (
+        <p className="sx-note">
+          Envoie-la au fan dans Reveal, puis « Marquer envoyée » sur{' '}
+          <Link to="/creatrices" search={creatorsSearch('custom', creatorId)}>
+            sa commande
+          </Link>
+          .
+        </p>
       ) : null}
       <div className="sx-actions">
         {/* Out, it is in Reveal already: nothing to ask again of her from here (trou 7 du 21/11). First, the
@@ -234,7 +252,13 @@ function DropCard({
               setReviewing((open) => !open);
             }}
           >
-            {reviewing ? 'Fermer les descriptions' : 'Relire les descriptions'}
+            {forOrder
+              ? reviewing
+                ? 'Fermer les médias'
+                : 'Voir les médias'
+              : reviewing
+                ? 'Fermer les descriptions'
+                : 'Relire les descriptions'}
           </button>
         ) : null}
         {settled ? (
@@ -246,7 +270,7 @@ function DropCard({
             >
               {row.exportedAt === null ? 'Télécharger l’archive' : 'Télécharger à nouveau'}
             </a>
-            {row.exportedAt === null ? (
+            {row.exportedAt === null && !forOrder ? (
               <button
                 type="button"
                 className={`nv-btn nv-btn--sm ${leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
@@ -260,7 +284,7 @@ function DropCard({
       </div>
       {reviewing && holds ? (
         <div id={`${id}-review`}>
-          <ScriptReview creatorId={creatorId} dropId={row.dropId} code={row.label} />
+          <ScriptReview creatorId={creatorId} dropId={row.dropId} code={row.label} forOneFan={forOrder} />
         </div>
       ) : null}
     </li>

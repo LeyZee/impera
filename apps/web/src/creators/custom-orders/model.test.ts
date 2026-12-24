@@ -7,8 +7,10 @@ import {
   stateLabelOf,
   detailLines,
   headlineOf,
+  isArrived,
   leftToAskMinor,
   priceLine,
+  pieceOf,
   proposedMinor,
   stepsOf,
 } from './model';
@@ -47,6 +49,22 @@ describe('a custom order as the screens say it', () => {
     const paid = order({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 });
     expect(actionsOf(paid).some((action) => action.kind === 'undo')).toBe(false);
     expect(actionsOf({ ...paid, depositByTip: true }).some((action) => action.kind === 'undo')).toBe(true);
+  });
+
+  it('is to send once what she made arrived, paid before or at its delivery', () => {
+    const drop = { id: '0192f3a0-0000-7000-8000-0000000000d1', at: '2026-11-22T10:00:00.000Z', ready: true };
+    const arrived = (over: Partial<CustomOrderView>): boolean =>
+      isArrived(CustomOrderViewSchema.parse({ ...order(over), drop }));
+    expect(arrived({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 })).toBe(true);
+    expect(arrived({ state: 'creator_yes', format: 'photo', priceMinor: 2000 })).toBe(true);
+    // Its payment taken back: he pays first.
+    expect(arrived({ state: 'creator_yes', priceMinor: 5000, depositMinor: 2500 })).toBe(false);
+    expect(arrived({ state: 'delivered', priceMinor: 5000, depositMinor: 2500 })).toBe(false);
+    expect((['photo', 'rating', 'video'] as const).map((format) => pieceOf({ format }))).toEqual([
+      'Photo',
+      'Note',
+      'Vidéo',
+    ]);
   });
 
   it('a video waits on her: card done, then her yes, the deposit and delivery', () => {

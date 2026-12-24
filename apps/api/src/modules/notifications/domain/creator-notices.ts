@@ -23,7 +23,13 @@ export type CreatorNoticeSubject =
   /** He paid what she said yes to (audit du 24/12/2026): it is hers to do now. */
   | { readonly kind: 'order_paid'; readonly orderId: string }
   /** « À refaire » on her drop, whole or some of its files: once per drop and day, however many files. */
-  | { readonly kind: 'drop_redo'; readonly dropId: string; readonly day: string }
+  | {
+      readonly kind: 'drop_redo';
+      readonly dropId: string;
+      readonly day: string;
+      /** What a fan ordered: the agency's sentence is on his order, not in Contenu. */
+      readonly isOrder: boolean;
+    }
   /**
    * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
    * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
@@ -146,7 +152,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         url: ORDERS_SCREEN,
       };
     case 'drop_redo':
-      // The agency's words stay in the app, under the drop itself.
+      // The agency's words stay in the app, under the drop itself, or on the fan's order it answers.
+      if (subject.isOrder)
+        return {
+          title: 'Une commande est à refaire',
+          body: 'L’agence t’a laissé un mot dans Commandes de fans.',
+          url: ORDERS_SCREEN,
+        };
       return {
         title: 'Un contenu est à refaire',
         body: 'L’agence t’a laissé un mot dans Contenu.',

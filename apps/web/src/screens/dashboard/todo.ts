@@ -19,7 +19,7 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
-import { awaitsCamTime, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
+import { awaitsCamTime, isArrived, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
 import { euros } from '@/creators/custom-prices/model';
 import { sharesOffRate } from '@/creators/rate/model';
 import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
@@ -439,9 +439,7 @@ export function orderDropItems(
   }[],
 ): TodoItem[] {
   return lists.flatMap(({ creatorId, name, orders }) => {
-    const arrived = (orders ?? []).filter(
-      (order) => order.state === 'deposit_paid' && order.drop?.ready === true,
-    );
+    const arrived = (orders ?? []).filter(isArrived);
     const [first] = arrived;
     if (first === undefined) return [];
     const left = leftToAskMinor(first);

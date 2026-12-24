@@ -133,6 +133,12 @@ export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): st
   return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
+/** A made order of hers to do, in a line: late first, then why it is to make again, else its time left. */
+export function makeWords(order: CreatorCustomOrder, zone: string, now: Date): string {
+  if (order.redo !== null && !isLate(order, now)) return 'À refaire : l’agence t’a laissé un mot';
+  return dueWords(order, zone, now) ?? 'Payé, à faire';
+}
+
 /** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
 export function camWords(instant: string, zone: string, now: Date): string {
   const word = dayWordOf(instant, zone, dayOf(now, zone));
@@ -187,7 +193,7 @@ export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): str
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
     if (order.drop !== null)
       return order.drop.ready ? 'Déposée, l’agence la lui envoie' : 'En route vers l’agence';
-    return dueWords(order, zone, now) ?? 'Payé, à faire';
+    return makeWords(order, zone, now);
   }
   return order.state === 'delivered'
     ? order.drop === null

@@ -22,11 +22,13 @@ import { contentStockOf } from './application/stock';
 import { summarizeScript, type SummarizeOutcome } from './application/summarize';
 import { makeThumbnail, pictureOf, type PictureAsk, type ThumbnailOutcome } from './application/thumbnail';
 import { NO_STORAGE, receiveFile } from './application/uploads';
+import type { OrderAnswer } from './domain/drops';
 import type {
   AskedScript,
   DropDescriber,
   DropStorage,
   IdeaContentRequest,
+  OrderTakesDrop,
   ReadyVideoLines,
   ScriptContentRequest,
   ScriptVersions,
@@ -42,12 +44,17 @@ import {
   createDrizzleCreatorDescriptionReview,
   createDrizzleDescriptionReview,
 } from './infra/db/description-review-store';
+import { orderAnswers } from './infra/db/order-drops';
 import { releasableSessions, withdrawnAmong, type ReleasableSession } from './infra/db/releasable';
 import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/reserved-media';
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
 import { createDrizzleScriptSummaryStore } from './infra/db/script-summary-store';
 import { createDrizzleStockStore, type RhythmIn } from './infra/db/stock-store';
+/** @public What answers a fan's order, for the orders' own module. */
+export type { OrderAnswer } from './domain/drops';
+/** @public « Marquer envoyée » on a fan's order: its drop is out with it, in the caller's transaction. */
+export { orderDropSentIn } from './infra/db/store';
 /** @public Why a media of hers may not go out on Reveal, for a release (ADR 0205 § 5), for the composition root. */
 export { outgoingMediaRefusalIn } from './infra/db/store';
 export { giftsInStockUnscoped } from './infra/db/stock-store';
@@ -60,6 +67,7 @@ import {
   lastScriptRequestFor,
   requestFromIdea,
   requestScript,
+  type DropSources,
 } from './infra/db/store';
 import { createDrizzleThumbnailQueue } from './infra/db/thumbnail-queue';
 import { createContentDropRoutes, type RequireRole } from './infra/http/routes';
@@ -123,6 +131,11 @@ export interface ContentDropsModule {
    * when the drop is not hers, no longer live, or holds no described medium.
    */
   describedDrop(creatorId: string, dropId: string): Promise<DescribedDrop | null>;
+  /** What she dropped for each of these fans' orders (audit des workflows, 24/12); an order without a word is absent. */
+  readonly orderAnswers: (
+    creatorId: string,
+    orderIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, OrderAnswer>>;
   /**
    * Her sessions that may go out on Reveal, the oldest first, and which of these drops left her content (ADR 0205 § 4
    * and § 7), for the releases through the composition root.
@@ -219,6 +232,8 @@ export interface ContentDropsDeps {
    * Without it, none is offered and no video to sell is dropped.
    */
   readonly readyVideos?: ReadyVideoLines;
+  /** Whether a fan's order waits for her drop (custom orders). Without it, none does. */
+  readonly orderTakesDrop?: OrderTakesDrop;
   /** Her rhythm, read in the stock's own transaction (audit du 03/12): what her coffre asks. Without it, nothing. */
   readonly rhythmIn?: RhythmIn;
   /** Tests only: another storage than the bucket's (a fake, or a bucket reached another way). */
@@ -238,7 +253,11 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
   const receipt = { storage, receipts, cleaner, scratchDir, room: createScratchRoom(scratchDir) };
   const summaries = createDrizzleScriptSummaryStore(deps.db);
   const thumbnails = createDrizzleThumbnailQueue(deps.db, deps.adminDb);
-  const agency = createDrizzleAgencyContentStore(deps.db, deps.readyVideos);
+  const sources: DropSources = {
+    readyVideos: deps.readyVideos ?? (() => Promise.resolve([])),
+    orderTakesDrop: deps.orderTakesDrop ?? (() => Promise.resolve(false)),
+  };
+  const agency = createDrizzleAgencyContentStore(deps.db, sources);
   const scriptReads = { store: agency, versions: deps.scriptVersions };
   const stockStore = createDrizzleStockStore(deps.db, deps.readyVideos, deps.rhythmIn);
   return {
@@ -247,7 +266,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
     routes: async (app) => {
       await app.register(
         createContentDropRoutes(
-          createDrizzleCreatorContentStore(deps.db, deps.readyVideos),
+          createDrizzleCreatorContentStore(deps.db, sources),
           agency,
           storage,
           { store: createDrizzleScriptDropStore(deps.db, deps.adminDb), versions: deps.scriptVersions },
@@ -350,6 +369,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
         { storage: storage === NO_STORAGE ? null : storage, thumbnailer: createThumbnailer(), scratchDir },
         ask,
       ),
+    orderAnswers: (creatorId, orderIds) => orderAnswers(deps.db, creatorId, orderIds),
     releasable: {
       sessions: (creatorId) => releasableSessions(deps.db, creatorId),
       withdrawnAmong: (creatorId, dropIds) => withdrawnAmong(deps.db, creatorId, dropIds),

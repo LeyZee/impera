@@ -37,7 +37,7 @@ import {
   type CamDelays,
   type CamSlotPorts,
 } from '../../domain/cam';
-import type { CustomPriceActor } from '../../domain/ports';
+import type { CustomPriceActor, OrderAnswer } from '../../domain/ports';
 
 type SQL = ReturnType<typeof sql>;
 
@@ -161,6 +161,17 @@ export async function one(
     true,
   );
   return row;
+}
+
+/** Her drops that answer the orders (audit des workflows, 24/12): kept by `content-drops`, asked here, never read. */
+export interface OrderDrops {
+  /** What answers each of these orders of hers; an order nothing answers is absent. */
+  answers(
+    creatorId: CreatorId,
+    orderIds: readonly CustomOrderId[],
+  ): Promise<ReadonlyMap<CustomOrderId, OrderAnswer>>;
+  /** The order's drop is out with it, in the transaction that delivers it. */
+  sentIn(tx: Transaction, actor: CustomPriceActor, orderId: CustomOrderId, now: Date): Promise<void>;
 }
 
 /** Where her cams are looked for: her dispos cam and her absence, read by the modules that own them. */
@@ -327,7 +338,30 @@ export async function decideOrder(
   );
 }
 
-export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAgenda): CustomOrderAgencyStore {
+export function createDrizzleCustomOrderAgencyStore(
+  db: Database,
+  agenda: CamAgenda,
+  drops: OrderDrops,
+): CustomOrderAgencyStore {
+  /** What she dropped beside each order, read after the orders: the drops have their own module and their own reader. */
+  const withDrops = async (
+    creatorId: CreatorId,
+    orders: readonly CustomOrderView[],
+  ): Promise<CustomOrderView[]> => {
+    const answers = await drops.answers(
+      creatorId,
+      orders.map((order) => order.id),
+    );
+    return orders.map((order) => ({ ...order, drop: answers.get(order.id)?.drop ?? null }));
+  };
+  const moved = async (
+    creatorId: CreatorId,
+    move: CustomOrderMove | null,
+  ): Promise<CustomOrderMove | null> => {
+    if (move?.kind !== 'moved') return move;
+    const [order] = await withDrops(creatorId, [move.order]);
+    return order === undefined ? move : { kind: 'moved', order };
+  };
   /** `fn` under her RLS when the actor may: `read` the owner or an active manager who follows her; else the owner. */
   const as = <T>(
     creatorId: CreatorId,
@@ -346,8 +380,8 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
     });
 
   return {
-    list: (creatorId, scope, actor) =>
-      as(creatorId, actor, 'read', async (tx) => {
+    list: async (creatorId, scope, actor) => {
+      const orders = await as(creatorId, actor, 'read', async (tx) => {
         const rows = await select(
           tx,
           scope === 'active'
@@ -359,14 +393,23 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
           false,
         );
         return rows.map(viewOf);
-      }),
+      });
+      return orders === null ? null : withDrops(creatorId, orders);
+    },
 
     decide: (creatorId, orderId, body, actor) =>
       as(creatorId, actor, 'answer', (tx) => decideOrder(tx, agenda, creatorId, orderId, body, actor)),
 
-    advance: (creatorId, orderId, body, actor) =>
-      as(creatorId, actor, 'answer', (tx) =>
-        moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {}),
+    advance: async (creatorId, orderId, body, actor) =>
+      moved(
+        creatorId,
+        await as(creatorId, actor, 'answer', async (tx) => {
+          const move = await moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {});
+          // « Marquer envoyée »: what she dropped for it is out too, both or neither.
+          if (move.kind === 'moved' && body.to === 'delivered')
+            await drops.sentIn(tx, actor, orderId, new Date());
+          return move;
+        }),
       ),
 
     agreeCamTime: (creatorId, orderId, body, actor) =>
