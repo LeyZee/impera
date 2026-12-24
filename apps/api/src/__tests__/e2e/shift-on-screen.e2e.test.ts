@@ -102,7 +102,9 @@ describe('a shift, played on the screens', () => {
       await page.getByRole('button', { name: /^Faire mon rapport/u }).click();
       await page.getByLabel('Ce que tu as généré').fill('120');
       await page.getByRole('button', { name: 'Envoyer mon rapport' }).click();
-      await shows(page.getByText('Rapport envoyé'));
+      // In the page, not in view: once midnight has passed in Paris, the shift is of a past day, whose fold closes when
+      // no report is left to file.
+      await page.getByText('Rapport envoyé').first().waitFor({ state: 'attached', timeout: SOON });
     });
     await as('manager', '/equipe/rapports', async (page) => {
       await shows(page.getByText('120,00 €'));
