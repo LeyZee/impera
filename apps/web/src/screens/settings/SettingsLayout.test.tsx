@@ -29,7 +29,7 @@ beforeEach(() => {
       disconnect = vi.fn();
     },
   );
-  // A computer's width: the groups in tabs, the group's list beside the section open.
+  // A computer's width: the list beside the section open.
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -67,7 +67,7 @@ async function settingsTabs(user: Me, at = '/reglages/modeles-ia'): Promise<stri
   const nav = await screen.findByRole('navigation', { name: 'Réglages' });
   return within(nav)
     .getAllByRole('link')
-    .map((link) => link.textContent);
+    .map((link) => link.querySelector('.rgl-list__label')?.textContent ?? '');
 }
 
 describe('Réglages’ list', () => {
@@ -121,27 +121,14 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
     ]);
   });
 
-  it('puts the groups in tabs on a computer, the open one’s sections in a list beside the one on screen', async () => {
-    expect(await settingsTabs(owner, '/reglages/regles-de-paie')).toEqual([
-      'Connexions',
-      'IA',
-      'Argent',
-      'Protection',
-    ]);
+  it('keeps the same list on a computer, beside the section on screen: one level, no tabs', async () => {
+    expect(await settingsTabs(owner, '/reglages/regles-de-paie')).toHaveLength(9);
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Réglages');
-    const tabs = screen.getByRole('navigation', { name: 'Réglages' });
-    expect(within(tabs).getByRole('link', { current: 'page' }).textContent).toBe('Argent');
-    // A tab opens on its group's first section; every address keeps its words.
-    expect(within(tabs).getByRole('link', { name: 'Protection' }).getAttribute('href')).toBe(
-      '/reglages/alertes',
+    const list = screen.getByRole('navigation', { name: 'Réglages' });
+    expect(within(list).getByRole('link', { current: 'page' }).getAttribute('href')).toBe(
+      '/reglages/regles-de-paie',
     );
-    const list = screen.getByRole('navigation', { name: 'Argent' });
-    expect(
-      within(list)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Règles de paie', 'Facturation']);
-    expect(within(list).getByRole('link', { current: 'page' }).textContent).toBe('Règles de paie');
+    expect(document.querySelector('.nv-page__tabs')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Règles de paie' })).toBeDefined();
   });
 
@@ -217,31 +204,27 @@ describe('Réglages › Plateformes, the creators found and not imported yet (CR
     );
   };
 
-  it('counts them on the tab, said in words to a screen reader', async () => {
+  it('says them under Plateformes, in amber, from any section', async () => {
     serveNewModels(() => answer({ total: 3, byPlatform: [{ platform: 'reveal', count: 3 }] }));
-    // From another group: its tab says it, and the list does once the group is open.
     await settingsTabs(owner);
-    const nav = screen.getByRole('navigation', { name: 'Réglages' });
-    const onGroup = await within(nav).findByRole('link', {
-      name: 'Connexions, 3 nouvelles créatrices sur Reveal',
-    });
-    expect(within(onGroup).getByText('3')).toBeDefined();
-    cleanup();
-    await settingsTabs(owner, '/reglages/ventes');
-    const tab = await within(screen.getByRole('navigation', { name: 'Connexions' })).findByRole('link', {
+    const line = await screen.findByRole('link', {
       name: 'Plateformes, 3 nouvelles créatrices sur Reveal',
     });
-    expect(within(tab).getByText('3').getAttribute('title')).toBe('3 nouvelles créatrices sur Reveal');
+    expect(within(line).getByText('3 nouvelles créatrices sur Reveal').getAttribute('data-tone')).toBe(
+      'warn',
+    );
   });
 
-  it('shows the tab bare when none waits or the count cannot be read', async () => {
+  it('says what the section holds when none waits or the count cannot be read', async () => {
     onPhone();
-    serveNewModels(() => answer({ total: 0, byPlatform: [] }));
-    expect(await settingsTabs(owner)).toContain('Plateformes');
-    cleanup();
-    serveNewModels(() => answer({ error: { code: 'internal', message: 'Erreur' } }, 500));
-    const tabs = await settingsTabs(owner);
-    expect(tabs).toContain('Plateformes');
-    expect(tabs.some((tab) => tab.includes('nouvelle'))).toBe(false);
+    for (const reply of [
+      () => answer({ total: 0, byPlatform: [] }),
+      () => answer({ error: { code: 'internal', message: 'Erreur' } }, 500),
+    ]) {
+      serveNewModels(reply);
+      await settingsTabs(owner);
+      expect(screen.getByRole('link', { name: 'Plateformes, Les ventes, les comptes' })).toBeDefined();
+      cleanup();
+    }
   });
 });

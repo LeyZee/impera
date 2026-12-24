@@ -102,7 +102,8 @@ export function creatorToJudge(
 
 /**
  * The counts by guard for Lyah › Aperçu: the codes most cut first, the dumb share said where the owner judged some.
- * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again.
+ * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again. A cut's own kind
+ * listed among its codes (« Passée à un humain ») is no cause: it is said only when no cause of that kind is known.
  */
 export interface CutCodeLine {
   readonly code: string;
@@ -114,7 +115,9 @@ export interface CutCodeLine {
 
 export function cutCodeLines(byCode: readonly LyahCutCount[], max = 8): CutCodeLine[] {
   const merged = new Map<string, CutCodeLine>();
+  const caused = new Set(byCode.filter((one) => one.code !== one.kind).map((one) => one.kind));
   for (const one of byCode) {
+    if (one.code === one.kind && caused.has(one.kind)) continue;
     const label = cutCodeLabel(one.code);
     const known = merged.get(label);
     merged.set(label, {

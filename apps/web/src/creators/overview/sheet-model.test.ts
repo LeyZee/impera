@@ -58,7 +58,7 @@ describe('« À traiter » on her Aperçu', () => {
       ['session', true, 'Session Reveal expirée'],
       ['fans', true, '5 fans sans réponse'],
       ['requests', false, expect.stringMatching(/ en retard$/u)],
-      ['copy', false, '1 script à copier dans Reveal'],
+      ['copy', false, '1 script attend pour Reveal'],
       ['objective', false, 'Pas d’objectif ce mois-ci'],
     ]);
     expect(lines[1]?.detail).toBe('Le premier attend depuis 4 h');
@@ -87,7 +87,7 @@ describe('« À traiter » on her Aperçu', () => {
   it('says one line about her scripts: to copy, else none, else the last one', () => {
     const key = (over: Partial<Waiting>) => todos(over).map((line) => [line.key, line.title]);
     expect(key({ scripts: { toCopy: 2, ready: 0 }, lyahWithoutScripts: true })).toEqual([
-      ['copy', '2 scripts à copier dans Reveal'],
+      ['copy', '2 scripts attendent pour Reveal'],
     ]);
     expect(key({ scripts: { toCopy: 0, ready: 0 }, lyahWithoutScripts: true })).toEqual([
       ['scripts', 'Aucun script prêt'],
@@ -157,7 +157,7 @@ describe('the summaries of Semaine’s folded parts', () => {
   it('says what waits in each, nothing while it is read', () => {
     expect(requestsState(undefined, '2026-12-12')).toBeNull();
     expect(requestsState({ open: 0, next: null }, '2026-12-12')).toEqual({
-      text: 'Rien d’ouvert',
+      text: 'Rien en attente',
       warn: false,
     });
     expect(
@@ -165,7 +165,7 @@ describe('the summaries of Semaine’s folded parts', () => {
         { open: 2, next: { category: 'feed_video', dueOn: '2026-12-10', late: true } },
         '2026-12-12',
       ),
-    ).toEqual({ text: '2 ouvertes, la première en retard', warn: true });
+    ).toEqual({ text: '2 en attente, la première en retard', warn: true });
     expect(ideasSum(undefined)).toBeNull();
     expect(ideasSum({ day: '2026-12-12', items: [] })).toEqual({ text: 'Aucune à valider', warn: false });
   });

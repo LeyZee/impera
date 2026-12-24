@@ -567,7 +567,7 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     expect(screen.queryByRole('region', { name: 'Mise en route de la créatrice' })).toBeNull();
     // Structures and her made-to-measure prices are the owner's; a manager reads her orders and the envies.
     router.history.push(`/creatrices?onglet=contenu&vue=scripts&creatrice=${ANNA.id}`);
-    expect(await screen.findByRole('link', { name: /^À recopier dans Reveal/u })).toBeDefined();
+    expect(await screen.findByRole('link', { name: /^Vers Reveal/u })).toBeDefined();
     expect(screen.queryByRole('link', { name: /^Structures de l’agence/u })).toBeNull();
     router.history.push(`/creatrices?onglet=contenu&vue=a-copier&creatrice=${ANNA.id}`);
     await screen.findByText('Scripts envoyés par Anna');
@@ -644,7 +644,7 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
     expect(screen.queryByRole('heading', { level: 1, name: 'Structures de script' })).toBeNull();
   });
 
-  it('opens in « Scripts » a script picked in « À copier dans Reveal », and forgets it once « Scripts » is left', async () => {
+  it('opens in « Scripts » a script picked in « Vers Reveal », and forgets it once « Scripts » is left', async () => {
     await serve([ANNA]);
     const served = vi.mocked(fetch).getMockImplementation();
     vi.stubGlobal(
@@ -658,7 +658,7 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
       ),
     );
     const router = renderAt(owner, `/creatrices?onglet=contenu&vue=a-copier&creatrice=${ANNA.id}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir le script' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
     await waitFor(() => {
       // The script open is in the address: a reload lands on it, a step back on the list (PRO1-06).
       expect(router.state.location.search).toEqual({

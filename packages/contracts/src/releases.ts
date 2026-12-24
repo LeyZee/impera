@@ -1,0 +1,186 @@
+import { z } from 'zod';
+
+import { ContentDropIdSchema, CreatorIdSchema, ReleaseIdSchema } from './ids';
+
+/*
+ * A release (« sortie », ADR 0205): a session of hers that goes out on Reveal as a story, a post and a Mass DM. One
+ * yes for the three, any of them may be set aside. Impera sends nothing: a person schedules each part in Reveal's own
+ * tool, then says so here. « Scheduled » and « online » are what a person said, never what Impera checked.
+ */
+
+/** The parts of a release, in the order they go out. */
+export const RELEASE_PARTS = ['story', 'post', 'mass_dm'] as const;
+export const ReleasePartKindSchema = z.enum(RELEASE_PARTS);
+export type ReleasePartKind = z.infer<typeof ReleasePartKindSchema>;
+
+/**
+ * Who the release is for (ADR 0205 § 5). `fans`: the post for her subscribers, the Mass DM to subscribers past and
+ * present. `everyone`: a public post, and a trial Mass DM to visitors who never subscribed. The story is always public.
+ */
+export const RELEASE_AUDIENCES = ['fans', 'everyone'] as const;
+export const ReleaseAudienceSchema = z.enum(RELEASE_AUDIENCES);
+export type ReleaseAudience = z.infer<typeof ReleaseAudienceSchema>;
+
+/**
+ * Where a part stands. `to_review`: nobody said yes yet; `set_aside`: left out by the agency; `approved`: to schedule
+ * by hand; `scheduled`, `online`, `not_online`: what a person said of it; `removal_due`: it must be deleted in Reveal;
+ * `removed`: out of the release, deleted by hand if it had been scheduled.
+ */
+export const RELEASE_PART_STATES = [
+  'to_review',
+  'set_aside',
+  'approved',
+  'scheduled',
+  'online',
+  'not_online',
+  'removal_due',
+  'removed',
+] as const;
+export const ReleasePartStateSchema = z.enum(RELEASE_PART_STATES);
+export type ReleasePartState = z.infer<typeof ReleasePartStateSchema>;
+
+/** Why a part must be deleted, or was: she took it back, or the post it announces did not go out. */
+export const RELEASE_REMOVAL_REASONS = ['withdrawn', 'post_not_online'] as const;
+export const ReleaseRemovalReasonSchema = z.enum(RELEASE_REMOVAL_REASONS);
+export type ReleaseRemovalReason = z.infer<typeof ReleaseRemovalReasonSchema>;
+
+/** The most characters a part's text holds, and the sentence Lyah reads of the release. */
+export const RELEASE_TEXT_MAX = 500;
+export const ReleaseTextSchema = z.string().trim().min(1).max(RELEASE_TEXT_MAX);
+export const RELEASE_TITLE_MAX = 60;
+export const RELEASE_CONTEXT_MAX = 400;
+
+/** What a part goes out with: her drop, whole when `fileId` is null. */
+export const ReleaseMediaSchema = z.strictObject({
+  dropId: ContentDropIdSchema,
+  fileId: z.uuid().nullable(),
+});
+export type ReleaseMedia = z.infer<typeof ReleaseMediaSchema>;
+
+const partShape = {
+  kind: ReleasePartKindSchema,
+  at: z.iso.datetime(),
+  text: ReleaseTextSchema,
+  media: ReleaseMediaSchema,
+};
+
+const readPart = {
+  ...partShape,
+  state: ReleasePartStateSchema,
+  /** Its hour passed and nobody said whether it is online (ADR 0205 § 2). */
+  unconfirmed: z.boolean(),
+  removalReason: ReleaseRemovalReasonSchema.nullable(),
+  /** Said online before it had to be deleted: it is out there now, not merely about to go. */
+  wasOnline: z.boolean(),
+  /** She took it back while it was in Reveal, and a person said it is deleted there. */
+  deletedInReveal: z.boolean(),
+  /** Her own words for it, waiting for the agency; null otherwise. */
+  herWords: ReleaseTextSchema.nullable(),
+};
+
+/** A part as the agency reads it. */
+export const ReleasePartSchema = z.strictObject({
+  ...readPart,
+  /** Who last said where it stands in Reveal; null while nobody did. */
+  said: z.strictObject({ byName: z.string().min(1), byYou: z.boolean(), at: z.iso.datetime() }).nullable(),
+});
+export type ReleasePart = z.infer<typeof ReleasePartSchema>;
+
+export const ReleaseSchema = z.strictObject({
+  id: ReleaseIdSchema,
+  creatorId: CreatorIdSchema,
+  creatorName: z.string().min(1),
+  /** What the screens call it: « la robe rouge ». */
+  title: z.string().trim().min(1).max(RELEASE_TITLE_MAX),
+  audience: ReleaseAudienceSchema,
+  /** Her calendar day of departure. */
+  day: z.iso.date(),
+  /** What Lyah may say of it, once a part is online. */
+  context: z.string().trim().min(1).max(RELEASE_CONTEXT_MAX),
+  /** One to three parts, in the order of `RELEASE_PARTS`. */
+  parts: z.array(ReleasePartSchema).min(1).max(RELEASE_PARTS.length),
+});
+export type Release = z.infer<typeof ReleaseSchema>;
+
+/** `GET /v1/releases`: the agency's, over the creators in the reader's reach, the one that asks a gesture first on top. */
+export const ReleasesSchema = z.strictObject({ releases: z.array(ReleaseSchema) });
+export type Releases = z.infer<typeof ReleasesSchema>;
+
+/** A part as she reads it: what the agency says of it, never who. */
+export const HerReleasePartSchema = z.strictObject(readPart);
+export type HerReleasePart = z.infer<typeof HerReleasePartSchema>;
+
+/** Hers (`GET /v1/creator-space/releases`): nothing of what Lyah is told. */
+export const HerReleaseSchema = z.strictObject({
+  id: ReleaseIdSchema,
+  title: ReleaseSchema.shape.title,
+  audience: ReleaseAudienceSchema,
+  day: z.iso.date(),
+  parts: z.array(HerReleasePartSchema).min(1).max(RELEASE_PARTS.length),
+});
+export type HerRelease = z.infer<typeof HerReleaseSchema>;
+export const HerReleasesSchema = z.strictObject({ releases: z.array(HerReleaseSchema) });
+export type HerReleases = z.infer<typeof HerReleasesSchema>;
+
+export const ReleaseParamsSchema = z.strictObject({ creatorId: CreatorIdSchema, id: ReleaseIdSchema });
+export const ReleasePartParamsSchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  id: ReleaseIdSchema,
+  part: ReleasePartKindSchema,
+});
+export const HerReleasePartParamsSchema = z.strictObject({
+  id: ReleaseIdSchema,
+  part: ReleasePartKindSchema,
+});
+
+/** `POST /v1/creators/:creatorId/releases/:id/approve`: the parts that go out; the others are set aside, all of them when none is named. */
+export const ApproveReleaseBodySchema = z.strictObject({
+  parts: z
+    .array(ReleasePartKindSchema)
+    .max(RELEASE_PARTS.length)
+    .refine((parts) => new Set(parts).size === parts.length, { message: 'each part once' }),
+});
+export type ApproveReleaseBody = z.infer<typeof ApproveReleaseBodySchema>;
+
+/** `PATCH /v1/creators/:creatorId/releases/:id`: what Lyah may say of it. */
+export const EditReleaseBodySchema = z.strictObject({
+  context: z.string().trim().min(1).max(RELEASE_CONTEXT_MAX),
+});
+export type EditReleaseBody = z.infer<typeof EditReleaseBodySchema>;
+
+/** `PATCH …/parts/:part`: its text, its hour, or both. A text written also answers her own words. */
+export const EditReleasePartBodySchema = z
+  .strictObject({ text: ReleaseTextSchema.optional(), at: z.iso.datetime().optional() })
+  .refine((body) => body.text !== undefined || body.at !== undefined, { message: 'a text or an hour' });
+export type EditReleasePartBody = z.infer<typeof EditReleasePartBodySchema>;
+
+/**
+ * `POST …/parts/:part/say`: what a person did or saw in Reveal. `scheduled`: programmed there; `online`,
+ * `not_online`: seen, or not, once its hour passed; `removed`: deleted there.
+ */
+export const RELEASE_SAYINGS = ['scheduled', 'online', 'not_online', 'removed'] as const;
+export const ReleaseSayingSchema = z.enum(RELEASE_SAYINGS);
+export type ReleaseSaying = z.infer<typeof ReleaseSayingSchema>;
+export const SayReleasePartBodySchema = z.strictObject({ said: ReleaseSayingSchema });
+export type SayReleasePartBody = z.infer<typeof SayReleasePartBodySchema>;
+
+/** `POST /v1/creator-space/releases/:id/parts/:part/words`: how she would say it. */
+export const HerWordsBodySchema = z.strictObject({ text: ReleaseTextSchema });
+export type HerWordsBody = z.infer<typeof HerWordsBodySchema>;
+
+/** What the code that prepares a release gives (ADR 0205 § 1); prepared twice from one drop, it is written once. */
+export const NewReleaseSchema = z
+  .strictObject({
+    creatorId: CreatorIdSchema,
+    /** The drop it comes from: one release per drop. */
+    sourceDropId: ContentDropIdSchema,
+    title: z.string().trim().min(1).max(RELEASE_TITLE_MAX),
+    audience: ReleaseAudienceSchema,
+    day: z.iso.date(),
+    context: z.string().trim().min(1).max(RELEASE_CONTEXT_MAX),
+    parts: z.array(z.strictObject(partShape)).min(1).max(RELEASE_PARTS.length),
+  })
+  .refine((release) => new Set(release.parts.map((part) => part.kind)).size === release.parts.length, {
+    message: 'each part once',
+  });
+export type NewRelease = z.infer<typeof NewReleaseSchema>;

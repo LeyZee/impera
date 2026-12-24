@@ -8,6 +8,9 @@ import {
   type CustomOrderId,
   type DropCategory,
   type Me,
+  ReleaseIdSchema,
+  ReleasePartKindSchema,
+  type ReleasePartKind,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
 import {
@@ -83,6 +86,8 @@ import { MyPlanningPage, type MyPlanningSearch } from './screens/planning/MyPlan
 import { PublicationsPage } from './screens/publications/PublicationsPage';
 import { TodayPage as PublicationsTodayPage } from './screens/publications/TodayPage';
 import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
+import { ReleasePage, type ReleaseHome } from './screens/releases/ReleasePage';
+import { SchedulePage } from './screens/releases/SchedulePage';
 import { CreatorSalesPage } from './screens/sales/CreatorSalesPage';
 import { parseSalesSearch } from './screens/sales/view';
 import {
@@ -856,6 +861,56 @@ const publicationsWeek = createRoute({
       <PublicationsWeekPage
         week={semaine ?? null}
         onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
+      />
+    );
+  },
+});
+/**
+ * A release (ADR 0205): the owner and an active manager alone, off the rail since a manager has no Diffusion. An
+ * address that names none leads back to where it is entered from.
+ */
+const releaseHomeOf = (user: Me): ReleaseHome => (user.role === 'owner' ? '/publications/a-faire' : '/');
+const release = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sorties/$releaseId',
+  beforeLoad: ({ context, params }) => {
+    const allowed = scopesCreators(context.user);
+    if (allowed && ReleaseIdSchema.safeParse(params.releaseId).success) return;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: allowed ? releaseHomeOf(context.user) : railOf(context.user).home,
+      replace: true,
+      ...(allowed ? {} : { state: { notice: NOT_YOURS } }),
+    });
+  },
+});
+const releaseIndex = createRoute({
+  getParentRoute: () => release,
+  path: '/',
+  component: function OneReleasePage() {
+    const { user } = rootRoute.useRouteContext();
+    const { releaseId } = release.useParams();
+    return <ReleasePage releaseId={ReleaseIdSchema.parse(releaseId)} home={releaseHomeOf(user)} />;
+  },
+});
+const releaseSchedule = createRoute({
+  getParentRoute: () => release,
+  path: '/programmer',
+  validateSearch: (search: Record<string, unknown>): { readonly etape?: ReleasePartKind } => {
+    const step = ReleasePartKindSchema.safeParse(search['etape']);
+    return step.success ? { etape: step.data } : {};
+  },
+  component: function ReleaseSchedule() {
+    const { user } = rootRoute.useRouteContext();
+    const { releaseId } = release.useParams();
+    const { etape } = releaseSchedule.useSearch();
+    const navigate = releaseSchedule.useNavigate();
+    return (
+      <SchedulePage
+        releaseId={ReleaseIdSchema.parse(releaseId)}
+        home={releaseHomeOf(user)}
+        step={etape ?? null}
+        onStep={(step) => void navigate({ search: step === null ? {} : { etape: step }, replace: true })}
       />
     );
   },
@@ -1710,6 +1765,7 @@ const routeTree = rootRoute.addChildren([
   myPlanning,
   publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek, traffic]),
   publicationsTry,
+  release.addChildren([releaseIndex, releaseSchedule]),
   team.addChildren([
     teamIndex,
     teamPlanning,

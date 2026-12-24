@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { usePreparedScripts } from '../scripts/prepared/api';
+import { awaitingReveal, isPlaying } from '../scripts/prepared/creation';
 import { creatorsSearch } from '../search';
 
 import { HerMonth, NoSaleYet } from './HerMonth';
@@ -102,8 +103,8 @@ export function ApercuSheet({
       scripts.data === undefined
         ? null
         : {
-            toCopy: scripts.data.filter((one) => one.state === 'ready_to_copy').length,
-            ready: scripts.data.filter((one) => one.state === 'matched').length,
+            toCopy: awaitingReveal(scripts.data, now).length,
+            ready: scripts.data.filter((one) => one.state === 'matched' || isPlaying(one.creation)).length,
           },
     lyahWithoutScripts: lyah?.kind === 'no_scripts',
     noObjective: isOwner && data?.objectives?.objectiveMinor === null,

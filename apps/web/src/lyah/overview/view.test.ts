@@ -1,7 +1,9 @@
+import { CreatorIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   bestNightWord,
+  cutsWord,
   healthLine,
   keptWord,
   nightParts,
@@ -21,6 +23,28 @@ describe('Lyah › Aperçu, the words', () => {
     expect(plain(ratioText(36.8))).toBe('37 € pour 1 €');
     expect(plain(ratioText(0.4))).toBe('0,4 € pour 1 €');
     expect(ratioText(null)).toBe('rien dépensé');
+  });
+
+  it('counts the cuts themselves, and says when there are more than listed', () => {
+    const cut = {
+      kind: 'handoff',
+      id: '0199f2a0-0000-7000-8000-00000000000a',
+      creatorId: CreatorIdSchema.parse('0199f2a0-0000-7000-8000-000000000001'),
+      conversationId: null,
+      fanId: null,
+      at: '2026-12-24T10:00:00.000Z',
+      codes: ['persona_inactive', 'handoff'],
+      fanText: null,
+      verdict: null,
+    } as const;
+    const cuts = [{ ...cut, codes: [...cut.codes] }];
+    expect(cutsWord(undefined)).toBeNull();
+    expect(cutsWord({ cuts: [], truncated: false })).toBeNull();
+    // One cut, two codes: still one.
+    expect(plain(cutsWord({ cuts, truncated: false }) ?? '')).toBe('1 coupure sur la période');
+    expect(plain(cutsWord({ cuts: [...cuts, ...cuts], truncated: true }) ?? '')).toBe(
+      'Plus de 2 coupures sur la période',
+    );
   });
 
   it('stacks a night as its cost hatched at the foot, the rest of the sales above', () => {

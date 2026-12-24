@@ -113,7 +113,9 @@ export function nothingToReadLine(view: PublicationsToday): string {
 
 /** The networks not wired yet, said in one line under the screen: never an empty block per network. */
 export function notWiredLine(networks: PublicationsToday['networks']): string | null {
-  const names = networks.filter((one) => !one.wired).map((one) => NETWORK_NAME[one.network]);
+  const names = networks
+    .filter((one) => !one.wired && one.network !== 'reveal')
+    .map((one) => NETWORK_NAME[one.network]);
   if (names.length === 0) return null;
   if (names.length === 1) return `${names[0] ?? ''} arrive ici dès que sa publication est branchée.`;
   return `${names.slice(0, -1).join(', ')} et ${names.at(-1) ?? ''} arrivent ici dès que leur publication est branchée.`;

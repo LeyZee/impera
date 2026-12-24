@@ -89,12 +89,15 @@ let view: LyahOverview;
 let cards: unknown[];
 /** Her cuts by code (`GET /v1/lyah/cuts`, ADR 0193 § 2); none by default. */
 let byCode: unknown[];
+/** The cuts themselves, of the same read. */
+let cuts: unknown[];
 
 beforeEach(() => {
   asked = [];
   view = VIEW;
   cards = [];
   byCode = [];
+  cuts = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
@@ -105,7 +108,7 @@ beforeEach(() => {
         return json({
           from: '2026-12-01T17:00:00.000Z',
           to: '2026-12-02T05:00:00.000Z',
-          cuts: [],
+          cuts,
           truncated: false,
           byCode,
         });
@@ -267,9 +270,21 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
       { kind: 'care', code: 'self_harm', cuts: 1, dumb: 0, right: 0 },
       { kind: 'handoff', code: 'self_harm', cuts: 1, dumb: 1, right: 0 },
     ];
+    // Five cuts for seven counts: one cut may carry several codes, and is said once in the total.
+    cuts = [1, 2, 3, 4, 5].map((n) => ({
+      kind: 'handoff',
+      id: `0199f2a0-0000-7000-8000-00000000000${String(n)}`,
+      creatorId: '0199f2a0-0000-7000-8000-0000000000aa',
+      conversationId: null,
+      fanId: null,
+      at: '2026-12-01T20:00:00.000Z',
+      codes: ['minor', 'self_harm'],
+      fanText: null,
+      verdict: null,
+    }));
     renderPage();
     const fold = await open('Ses coupures');
-    expect(within(fold).getByText('7 coupures sur la période')).toBeTruthy();
+    expect(within(fold).getByText('5 coupures sur la période')).toBeTruthy();
     await within(fold).findByText('Mineur possible');
     const items = within(fold)
       .getAllByRole('listitem')

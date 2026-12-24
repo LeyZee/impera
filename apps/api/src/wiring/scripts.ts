@@ -22,7 +22,12 @@ import {
 } from '../modules/agent';
 import { PlatformReadUnavailable, salesFeedTimeZone, type ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
-import { scriptBuyersForJob, scriptRunsForTeam, wishFansForTeam } from '../modules/conversations';
+import {
+  scriptBuyersForJob,
+  scriptRunGoingOn,
+  scriptRunsForTeam,
+  wishFansForTeam,
+} from '../modules/conversations';
 import type { PersonaModule } from '../modules/persona';
 import {
   createFanWishRoutes,
@@ -32,7 +37,8 @@ import {
   type ScriptsModule,
 } from '../modules/scripts';
 
-import { agentScriptViewOf } from './agent-scripts';
+import { agentScriptViewOf, familyOfScript } from './agent-scripts';
+import { createScriptsAtPlatform } from './scripts-at-platform';
 import type { Routes, Shared, TasksOf } from './shared';
 
 type AskedScriptRow = Awaited<ReturnType<ContentDropsModule['scriptRequests']['last']>>;
@@ -53,10 +59,12 @@ export function wireScripts(
     readonly persona: PersonaModule;
     readonly contentDrops: ContentDropsModule;
     /** The platform's scripts of an account (fiche vault-sync, `platformReads`), for the import (ADR 0099 § 1 time 2). */
-    readonly connectors: Pick<ConnectorsModule, 'platformReads'>;
+    readonly connectors: Pick<ConnectorsModule, 'platformReads' | 'scriptsWriterOf'>;
     readonly cardFontsDir: string;
     /** The voice that writes a branch's texts (« Écrire les textes », ADR 0100). */
     readonly textsVoice: Pick<LlmGateway, 'writeScriptTexts'>;
+    /** `REVEAL_SCRIPT_CREATION` is on: scripts may be created and taken away at Reveal. */
+    readonly creationOpen: boolean;
     /** Tests only: another clock than the server's. */
     readonly now?: () => Date;
   },
@@ -77,6 +85,7 @@ export function wireScripts(
     const { accounts, buyers: found } = await scriptBuyersForJob(shared.db, creatorId, since);
     const buyers = activeDays === null ? [] : found;
     const catalogues = new Map<string, AgentScriptView[]>();
+    const families = new Map<string, string>();
     let synchronised = 0;
     for (const account of accounts) {
       const scripts = await module.forJobs.accountScripts(creatorId, PlatformAccountIdSchema.parse(account));
@@ -85,6 +94,8 @@ export function wireScripts(
         account,
         scripts.flatMap((script) => agentScriptViewOf(script) ?? []),
       );
+      // A version replaced at the platform leaves her catalogue: what ran of it still spends the one after it.
+      for (const script of scripts) families.set(script.ref, familyOfScript(script) ?? script.ref);
     }
     if (synchronised === 0) return null;
     // Her languages, in her order (ADR 0168); none known (no active persona): her scripts in any language count.
@@ -94,7 +105,7 @@ export function wireScripts(
       const language = LanguageSchema.safeParse(buyer.language);
       // A buyer of no known language is counted in her first language (French without one), as the agent answers him.
       const stock = fanScriptStock(catalogues.get(buyer.platformAccountId) ?? [], {
-        played: new Set(buyer.played),
+        played: new Set(buyer.played.flatMap((ref) => [ref, families.get(ref) ?? ref])),
         language: language.success ? language.data : (spoken[0] ?? 'french'),
       });
       return stock < floor;
@@ -111,7 +122,9 @@ export function wireScripts(
     db: shared.db,
     adminDb: shared.adminDb,
     requireRole: shared.requireRole,
+    ...(deps.now === undefined ? {} : { now: deps.now }),
     cardFontsDir: deps.cardFontsDir,
+    creationOpen: deps.creationOpen,
     scriptTexts: {
       personaOf: async (creatorId) => {
         const active = await deps.persona.versions.active(creatorId);
@@ -153,6 +166,8 @@ export function wireScripts(
       dayZone: salesFeedTimeZone,
       // Her runs, for the performance of her scripts (ADR 0129, sous-lot 4c): read by the team, under her RLS.
       runsSince: (creatorId, userId, since) => scriptRunsForTeam(shared.db, creatorId, userId, since),
+      creation: createScriptsAtPlatform(deps.connectors),
+      runGoingOn: (creatorId, scriptRef, since) => scriptRunGoingOn(shared.db, creatorId, scriptRef, since),
     },
   });
   const now = deps.now ?? (() => new Date());
@@ -222,6 +237,21 @@ export function wireScripts(
             { platformAccountId: payload.platformAccountId, ...run },
             'scripts: the native scripts imported',
           );
+        },
+      ),
+      'scripts.settle_creations': defineTask(
+        'scripts.settle_creations',
+        JOB_PAYLOADS['scripts.settle_creations'],
+        shared.logger,
+        async (_payload, context) => {
+          const run = await module.jobs.settleCreations((creationId, error) => {
+            context.logger.warn(
+              { err: error, creationId },
+              'scripts: a creation at Reveal could not be settled',
+            );
+          });
+          if (run.tried + run.failed > 0)
+            context.logger.info(run, 'scripts: the creations at Reveal looked after');
         },
       ),
     },

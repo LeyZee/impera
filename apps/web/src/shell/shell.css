@@ -1449,7 +1449,7 @@
   --_page-width: var(--nv-page-narrow);
 }
 /* On a narrow page a card's title is a step under its group's, as in Réglages. */
-.nv-page[data-width='narrow'] .nv-panel__head .nv-h2 {
+.nv-page[data-width='narrow'] :is(.nv-panel__head, .set-card__head) .nv-h2 {
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
   letter-spacing: var(--nv-text-headline-tracking);
@@ -1598,7 +1598,7 @@
 }
 .nv-panel__head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-4);
 }
@@ -2280,6 +2280,34 @@
   align-content: start;
   gap: var(--nv-space-4);
 }
+/* What to do, beside what may go wrong: one column until there is room for two. */
+.nv-help-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+@media (min-width: 1100px) {
+  .nv-help-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.nv-help-ext__install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
+}
+.nv-help-folds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nv-help-folds p {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.nv-help-folds p + p {
+  margin-top: var(--nv-space-2);
+}
 /* Side by side, the two browsers' cards end on the same line (avis Design du 27/11). */
 .nv-help-install__cards {
   display: grid;
@@ -2332,6 +2360,7 @@
   margin-top: -2px;
 }
 .nv-help-install__now {
+  display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -2341,6 +2370,9 @@
 .nv-help-install__now p,
 .nv-help-install__done p {
   margin: 0;
+}
+.nv-help-install__done p + p {
+  margin-top: var(--nv-space-2);
 }
 /* An extension on an old address: this CRM's address in full, to copy, then the popup's words to put it in. */
 .nv-ext-recovery {
@@ -2367,17 +2399,11 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* /aide/extension (ADR 0067): what the extension offers today, in tiles that answer the pointer. */
+/* /aide/extension (ADR 0067): what the extension offers today, said under the picture of it. */
 .nv-help-ext__intro {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--nv-space-6);
-}
-@media (max-width: 720px) {
-  .nv-help-ext__intro {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-5);
 }
 /* The popup as it opens, in the page's theme: one picture of the real thing says more than a sentence. */
 .nv-help-ext__shot {
@@ -2404,19 +2430,19 @@
   padding: 0;
   list-style: none;
   display: grid;
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
 .nv-help-ext__offer {
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+  gap: var(--nv-space-1);
+  margin: 0;
   color: var(--nv-ink-muted);
+}
+.nv-help-ext__offer a {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .nv-help-ext__offer strong {
   font-size: var(--nv-text-body);
@@ -2430,30 +2456,29 @@
   }
 }
 
-/* /notifications (CR-01): this device, then when it rings. */
+/* /notifications (CR-01): what came, and beside it what rings. */
 .nv-notif {
   display: grid;
   align-content: start;
+  align-items: start;
   gap: var(--nv-space-4);
 }
-.nv-notif__device {
-  display: grid;
-  gap: 14px;
+@media (min-width: 1100px) {
+  .nv-notif {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
-.nv-notif__state {
-  margin: 0;
-  color: var(--nv-ink);
+.nv-notif .nv-stepper .nv-btn {
+  width: 44px;
+  height: 44px;
 }
-.nv-notif__state[data-state='reading'] {
-  color: var(--nv-ink-faint);
+.nv-notif .nv-stepper output {
+  min-width: 40px;
 }
-.nv-notif__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.nv-notif__actions:empty {
-  display: none;
+.nv-notif .nv-stepper output[data-empty] {
+  font-size: var(--nv-text-body);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
 }
 .nv-notif__note {
   margin: 0;
@@ -2483,8 +2508,7 @@ label.nv-notif__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  gap: var(--nv-space-3);
 }
 .nv-notif__error {
   flex-basis: 100%;
@@ -2492,39 +2516,9 @@ label.nv-notif__row {
   color: var(--nv-warning);
   font-size: 14px;
 }
-.nv-notif__end {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-}
-/* « De » and « à » take one width, so that on a phone, where « à 08:00 » goes under, both hours line up (EXT-06). */
-.nv-notif__hours > .nv-notif__hint:first-child,
-.nv-notif__end > .nv-notif__hint:first-child {
-  min-width: 1.4em;
-}
 .nv-notif__hours .nv-field__control {
   width: 5.5em;
   text-align: center;
-}
-.nv-notif__stepper {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.nv-notif__stepper .nv-btn {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  justify-content: center;
-  font-size: 18px;
-}
-.nv-notif__stepper output {
-  min-width: 2ch;
-  text-align: center;
-  font-size: 18px;
-  color: var(--nv-ink);
 }
 .nv-notif__save {
   display: flex;
@@ -2533,6 +2527,8 @@ label.nv-notif__row {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
 }
 @media (prefers-reduced-motion: reduce) {
   .nv-blurrable {
@@ -2726,134 +2722,24 @@ label.nv-notif__row {
   stroke-dasharray: 3 3;
 }
 
-/* « Tes notifications » (trou 9 du 21/11): how many first, a bar of the six families, then each line by day. */
-.nv-inbox [data-family='money'] {
-  --nv-inbox-hue: var(--nv-sale);
-}
-.nv-inbox [data-family='day'] {
-  --nv-inbox-hue: var(--nv-series-1);
-}
-.nv-inbox [data-family='team'] {
-  --nv-inbox-hue: var(--nv-series-2);
-}
-.nv-inbox [data-family='alert'] {
-  --nv-inbox-hue: var(--nv-series-3);
-}
-/* The agency's in the agent's violet (Design, #1317): a meaning token, far from the sales' gold, never a status. */
-.nv-inbox [data-family='agency'] {
-  --nv-inbox-hue: var(--nv-mean-lyah);
-}
-.nv-inbox [data-family='safety'] {
-  --nv-inbox-hue: var(--nv-danger);
-}
-/* An urgent line takes the urgency's red, whatever its family. */
-.nv-inbox [data-family][data-urgent] {
-  --nv-inbox-hue: var(--nv-danger);
-}
-.nv-inbox__head {
-  display: grid;
-  gap: 12px;
-}
-.nv-inbox__answer {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-}
-.nv-inbox__big {
-  font-size: var(--nv-text-title-1);
-  line-height: var(--nv-text-title-1-leading);
-  letter-spacing: var(--nv-text-title-1-tracking);
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.nv-inbox__small {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-body);
-}
-.nv-inbox__bar {
-  display: flex;
-  gap: 3px;
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--nv-fill-track);
-}
-.nv-inbox__seg {
-  flex-basis: 0;
-  min-width: 6px;
-  background: var(--nv-inbox-hue);
-  transform-origin: left center;
-  animation: nv-inbox-grow var(--nv-dur-slow) var(--nv-ease-out) backwards;
-  animation-delay: calc(var(--nv-i, 0) * 70ms);
-  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
-}
-@keyframes nv-inbox-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-.nv-inbox__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.nv-inbox__key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px 4px 8px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink-muted);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition:
-    background var(--nv-dur-fast) var(--nv-ease-out),
-    color var(--nv-dur-fast) var(--nv-ease-out),
-    opacity var(--nv-dur-fast) var(--nv-ease-out);
-}
-.nv-inbox__key[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--nv-inbox-hue) 22%, transparent);
-  color: var(--nv-ink);
-}
+/* The last days' notifications (trou 9 du 21/11): each line by day, its family's icon in grey, red when it is urgent. */
 .nv-inbox__icon {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 22px;
-  height: 22px;
-  color: var(--nv-inbox-hue);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nv-inbox-hue) 55%, transparent));
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink-muted);
+}
+.nv-inbox__item[data-urgent] .nv-inbox__icon {
+  background: color-mix(in srgb, var(--nv-danger) 14%, transparent);
+  color: var(--nv-danger);
 }
 .nv-inbox__icon .nav-icon {
   width: 18px;
   height: 18px;
-}
-.nv-inbox__item .nv-inbox__icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--nv-inbox-hue) 14%, transparent);
-}
-/* One family lit (legend hovered, touched or focused): the others step back, bar and lines alike. */
-.nv-inbox__body[data-lit] .nv-inbox__seg,
-.nv-inbox__body[data-lit] .nv-inbox__key,
-.nv-inbox__body[data-lit] .nv-inbox__item {
-  opacity: 0.32;
-}
-.nv-inbox__body[data-lit='money'] [data-family='money'],
-.nv-inbox__body[data-lit='day'] [data-family='day'],
-.nv-inbox__body[data-lit='team'] [data-family='team'],
-.nv-inbox__body[data-lit='alert'] [data-family='alert'],
-.nv-inbox__body[data-lit='agency'] [data-family='agency'],
-.nv-inbox__body[data-lit='safety'] [data-family='safety'] {
-  opacity: 1;
 }
 .nv-inbox__list {
   display: grid;
@@ -2902,11 +2788,8 @@ label.nv-notif__row {
   line-clamp: 2;
 }
 .nv-inbox__tag {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
-  font-size: 12px;
+  font-size: var(--nv-text-footnote);
 }
 /* The same notification said once (audit UI du 21/12, A2): how many times, the newest's time on the right. */
 .nv-inbox__count {
@@ -2932,7 +2815,6 @@ label.nv-notif__row {
   transform: translateX(3px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .nv-inbox__seg,
   .nv-inbox__list li {
     animation: none;
   }
@@ -2940,17 +2822,6 @@ label.nv-notif__row {
     transform: none;
   }
 }
-/* The eyebrow sits right above the answer, no empty line between (avis Design du 21/11). */
-.nv-inbox > .nv-panel__head {
-  padding-bottom: 0;
-}
-.nv-inbox .nv-inbox__head {
-  padding-top: var(--nv-space-2, 8px);
-}
-.nv-inbox__big {
-  text-wrap: balance;
-}
-
 /* The screen's guides (demande de Charles du 21/11; Nuit pro, audit du 21/12): a « ? » at the end of the title's row,
    after the screen's own buttons, on a phone too; pressed, the guides open under the header, each folded. */
 .nv-page__help.nv-btn {

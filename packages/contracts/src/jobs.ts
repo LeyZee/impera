@@ -131,6 +131,7 @@ export const JOB_NAMES = [
   'instagram_captions.propose',
   'scripts.ask_scripts',
   'scripts.import_platform_scripts',
+  'scripts.settle_creations',
   'providers.check_credentials',
   'connector.read_sales',
   'connector.check_sales',
@@ -237,6 +238,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'content_drops.thumbnail_backlog': 'Rattrapage des vignettes',
   'scripts.ask_scripts': 'Demandes de scripts',
   'scripts.import_platform_scripts': 'Import des scripts Reveal',
+  'scripts.settle_creations': 'Scripts créés dans Reveal',
   'providers.check_credentials': 'Vérification des clés des services',
   'connector.read_sales': 'Lecture des ventes Reveal',
   'connector.check_sales': 'Contrôle des ventes Reveal',
@@ -788,6 +790,11 @@ export const JOB_PAYLOADS = {
     platformAccountId: PlatformAccountIdSchema,
     correlationId: z.string().min(1),
   }),
+  /**
+   * Every other minute (ADR 0161 § 13): a creation at Reveal whose answer was lost is looked for, then asked again only
+   * when it is not there; a script taken back is deleted there once no fan is in the middle of it. Replayable.
+   */
+  'scripts.settle_creations': z.object({}),
   'providers.check_credentials': z.object({}),
   /**
    * Each minute (crontab, ADR 0050 § 3): every connected sales feed reads its register after the stored cursor, the
@@ -989,6 +996,8 @@ export const JOB_MAX_ATTEMPTS = {
   'scripts.ask_scripts': 1,
   // A platform that did not answer: a few tries; a failed read changes nothing for the account.
   'scripts.import_platform_scripts': 3,
+  // Every other minute: the next run is the retry.
+  'scripts.settle_creations': 1,
   'providers.check_credentials': 1,
   // Each minute: the next run is the retry, from the cursor the last committed read left.
   'connector.read_sales': 1,
@@ -1088,5 +1097,6 @@ export const TenantJobSchema = z.enum([
   'telegram_channel',
   'creator_decisions',
   'ask_scripts',
+  'releases',
 ]);
 export type TenantJob = z.infer<typeof TenantJobSchema>;
