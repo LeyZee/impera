@@ -465,6 +465,8 @@ describe('the names that write to the fans (ADR 0170 § 7, « OK maquette », 23
     const list = await screen.findByRole('list', { name: 'Noms à relier' });
     expect(within(list).getByText('Nom A')).toBeTruthy();
     expect(screen.getByText('1 nom, 1 compte')).toBeTruthy();
+    // Nora is to invite: nothing can be ticked, so no button asks for it.
+    expect(screen.queryByRole('button', { name: /^Coche un compte|^Relier le/u })).toBeNull();
     const tab = await screen.findByRole('link', { name: /^Comptes Reveal/u });
     await waitFor(() => {
       expect(tab.textContent).toContain('1 nom à relier');

@@ -38,7 +38,7 @@ export function mergeNames(lists: readonly (readonly SenderLabelRow[])[], platfo
   return [...byName.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 }
 
-/** « 214 messages, le dernier hier ». */
+/** « 214 messages, le dernier hier », « le 11 décembre »: the year only when it is another. */
 export function namesLine(name: WritingName, zone: string, now: Date): string {
   const day = dayOf(name.lastAt, zone);
   const ago = daysFrom(day, dayOf(now, zone));
@@ -50,7 +50,7 @@ export function namesLine(name: WritingName, zone: string, now: Date): string {
         ? 'hier'
         : ago < 7
           ? (long.split(' ')[0] ?? long)
-          : `le ${fullDay(day)}`;
+          : `le ${fullDay(day).replace(` ${dayOf(now, zone).slice(0, 4)}`, '')}`;
   if (name.messages === 1) return `1 message, ${last}`;
   return `${String(name.messages)} messages, le dernier ${last}`;
 }

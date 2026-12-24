@@ -1001,6 +1001,18 @@
 .sf-imp.rv-linked {
   grid-template-columns: 22px 40px minmax(0, 1fr) minmax(0, 260px) 168px;
 }
+/* Not one box in the list: no empty column before the faces, that line up with the names' above. */
+@media (min-width: 640px) {
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 260px) 168px;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row > .rv-tick-space {
+    display: none;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rv-own > .sf-imp__who {
+    grid-column: 2 / -1;
+  }
+}
 @media (max-width: 639px) {
   .sf-imp.rva-row {
     grid-template-columns: auto auto minmax(0, 1fr) auto;

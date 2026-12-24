@@ -20,7 +20,7 @@
 }
 .rvp-body {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   gap: var(--nv-space-5) var(--nv-space-8);
 }
 .rvp-quote {
@@ -66,6 +66,7 @@
 .rvp-told .rvp-earned {
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
 }
 .rvp-told .rvp-edit {
   justify-self: start;
@@ -79,10 +80,9 @@
 .rvp-foot .rvp-see {
   margin-inline: calc(-1 * var(--nv-space-3)) auto;
 }
-.rvp-area {
-  resize: none;
-  field-sizing: content;
-  overflow: hidden;
+/* One message per line, three at most: three lines to start, so that it reads as a list. */
+.nv-field__control.rvp-lines {
+  min-height: calc(3lh + 22px);
 }
 @media (max-width: 639px) {
   .rvp-body {

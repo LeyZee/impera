@@ -110,7 +110,7 @@ describe('« Mon bilan » (ADR 0170 §§ 26 to 30)', () => {
     expect(screen.getByText('Rappel ferme')).toBeTruthy();
     expect(screen.getByText('2e fois en deux semaines')).toBeTruthy();
     expect(screen.getAllByText('Comment tu aurais pu la mener')).toHaveLength(2);
-    expect(screen.getByText(/\+ 40,00\s€/u)).toBeTruthy();
+    expect(screen.getByText(/\+40,00\s€/u)).toBeTruthy();
     await waitFor(() => {
       expect(fetcher).toHaveBeenCalledWith(
         `/v1/team/review/shifts/${SHIFT}/seen`,

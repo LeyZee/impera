@@ -212,7 +212,7 @@ describe('« Avant de l’envoyer » (ADR 0170 §§ 49 to 52)', () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Sa plus belle vente du shift' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ne pas envoyer' })).toBeTruthy();
-    expect(screen.getByText(/^\+ 23/u)).toBeTruthy();
+    expect(screen.getByText(/^\+23,00/u)).toBeTruthy();
   });
 
   it('is no card at all when nothing waits', async () => {

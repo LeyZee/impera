@@ -48,7 +48,8 @@ describe('the names on the messages (ADR 0170 § 7)', () => {
     };
     expect(say(214, '2026-12-22T10:00:00Z')).toBe('214 messages, le dernier hier');
     expect(say(36, '2026-12-20T10:00:00Z')).toBe('36 messages, le dernier dimanche');
-    expect(say(2, '2026-12-01T10:00:00Z')).toBe('2 messages, le dernier le 1er décembre 2026');
+    expect(say(2, '2026-12-01T10:00:00Z')).toBe('2 messages, le dernier le 1er décembre');
+    expect(say(2, '2025-12-01T10:00:00Z')).toBe('2 messages, le dernier le 1er décembre 2025');
     expect(say(1, '2026-12-23T10:00:00Z')).toBe('1 message, aujourd’hui');
   });
 });

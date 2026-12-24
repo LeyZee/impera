@@ -189,6 +189,8 @@ export function RevealPage({
   // A ticked bot sits in the closed fold: the count says it, so the button's number never surprises.
   const foldedIds = new Set(folded.map((row) => row.chatter.platformChatterId));
   const tickedFolded = items.filter((item) => foldedIds.has(item.platformChatterId)).length;
+  // Every account waits for an invitation: nothing to tick, so no button to tick for.
+  const canTick = confirmable.some((row) => linkOf(editOf(row).choice) !== null);
   const isBusy = busy !== null;
   // Nothing left of the accounts to link: the names may still wait alone.
   const accountsDone =
@@ -364,7 +366,7 @@ export function RevealPage({
                       : accountsLine(accounts)
               }
               action={
-                accountsDone ? null : (
+                accountsDone || !canTick ? null : (
                   <button
                     type="button"
                     className="nv-btn nv-btn--neon"
@@ -398,7 +400,10 @@ export function RevealPage({
         )}
 
         {toName.length === 0 ? null : (
-          <Section title="Ils écrivent aux fans" lede="Sans toi, rien n’est relu.">
+          <Section
+            title="Ils écrivent aux fans"
+            lede="Tant qu’un nom n’est pas relié, ses messages ne sont pas relus."
+          >
             <NameList names={toName} team={team} label="Noms à relier" gestures={gestures} />
           </Section>
         )}
@@ -434,7 +439,7 @@ export function RevealPage({
             {/* Already linked, nothing waits: folded, but for a removal, that is said and shown. */}
             {linked.length === 0 ? null : (
               <Fold
-                title="Déjà reliés"
+                title="Comptes reliés"
                 open={data.removalCount > 0}
                 sum={
                   data.removalCount > 0 ? (

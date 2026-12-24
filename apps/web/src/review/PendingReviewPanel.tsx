@@ -10,7 +10,7 @@ import './pending.css';
 
 import { useCreators } from '@/creators/api';
 import { useAppHold, type HoldResult } from '@/reports/Hold';
-import { amountText } from '@/reports/model';
+import { signedAmountText } from '@/reports/model';
 import { Avatar } from '@/shell/Avatar';
 import { Panel } from '@/shell/layout';
 import { Failure } from '@/shell/states';
@@ -211,12 +211,14 @@ function Told({ point, onEdit }: { point: QueuedRemark; onEdit: () => void }): J
       <dl className="rvp-told">
         <div>
           <dt>{remark.memberName} lira</dt>
-          <dd>« Il a acheté ce que tu lui as envoyé. »</dd>
+          <dd>« Il a acheté ce que tu lui as proposé. »</dd>
         </div>
         {remark.earned === null ? null : (
           <div>
             <dt>Rapporté</dt>
-            <dd className="rvp-earned nv-num">+ {amountText(remark.earned.minor, remark.earned.currency)}</dd>
+            <dd className="rvp-earned nv-num">
+              {signedAmountText(remark.earned.minor, remark.earned.currency)}
+            </dd>
           </div>
         )}
       </dl>

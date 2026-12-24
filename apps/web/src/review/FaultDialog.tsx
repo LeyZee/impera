@@ -101,10 +101,10 @@ export function FaultDialog({
           <textarea
             id={`${id}-feeling`}
             ref={feelingArea}
-            className="nv-field__control rvp-area"
+            className="nv-field__control grow-area"
             rows={2}
             maxLength={FAULT_FEELING_MAX}
-            placeholder="Ex. : il croit que tu ne te souviens pas de lui"
+            placeholder="Ex. : il se sent oublié"
             value={feeling}
             disabled={busy}
             data-autofocus
@@ -120,8 +120,8 @@ export function FaultDialog({
           <textarea
             id={`${id}-other`}
             ref={otherArea}
-            className="nv-field__control rvp-area"
-            rows={2}
+            className="nv-field__control grow-area rvp-lines"
+            rows={3}
             placeholder="Ex. : j’en ai une que tu n’as jamais vue"
             value={other}
             disabled={busy}
