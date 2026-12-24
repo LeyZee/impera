@@ -42,6 +42,7 @@ async function read<T>(url: string, parse: (json: unknown) => T): Promise<T> {
 export function useTeamQuestions(
   creatorId: CreatorId,
   conversationId: ConversationId | null,
+  enabled = true,
 ): UseQueryResult<TeamQuestions> {
   return useQuery({
     queryKey: [...TEAM_KEY, creatorId, conversationId],
@@ -50,6 +51,7 @@ export function useTeamQuestions(
         `/v1/creators/${creatorId}/questions${conversationId === null ? '' : `?conversationId=${encodeURIComponent(conversationId)}`}`,
         (json) => TeamQuestionsSchema.parse(json),
       ),
+    enabled,
     retry: 1,
     refetchInterval: 60_000,
   });

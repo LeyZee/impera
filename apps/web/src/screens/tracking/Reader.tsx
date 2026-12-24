@@ -40,6 +40,7 @@ import { bringIntoView, useEndInView } from './scroll';
 import { useThreeColumns } from './useThreeColumns';
 import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
 
+import { useAskHer } from '@/ask-her/team/useAskHer';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { initialOf } from '@/lib/utils';
 import { LyahName } from '@/shell/LyahName';
@@ -338,7 +339,16 @@ function Loaded({
   // His sheet: its own column on a wide screen (Charles, 08/11), else over the conversation when asked for.
   const beside = useThreeColumns();
   const [asked, setAsked] = useState(false);
-  const sheetOver = asked && !beside;
+  // « Demander » takes the place of his sheet while it is open (maquette validée par Charles le 24/12).
+  const her = useAskHer({
+    creatorId,
+    conversationId: detail.id,
+    enabled: canDecide,
+    lastFanLine: lastFanLineOf(read),
+  });
+  const closeAsk = her.close;
+  const askOver = her.open && !beside;
+  const sheetOver = asked && !beside && !askOver;
   const sheetRef = useRef<HTMLButtonElement>(null);
   const closeSheet = (): void => {
     setAsked(false);
@@ -346,16 +356,18 @@ function Loaded({
     requestAnimationFrame(() => sheetRef.current?.focus());
   };
   useEffect(() => {
-    if (!sheetOver) return undefined;
+    if (!sheetOver && !askOver) return undefined;
     const onKey = (event: KeyboardEvent): void => {
       const writing = event.target instanceof HTMLElement && event.target.matches('input, textarea');
-      if (event.key === 'Escape' && !writing && !event.defaultPrevented) closeSheet();
+      if (event.key !== 'Escape' || writing || event.defaultPrevented) return;
+      if (askOver) closeAsk();
+      else closeSheet();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [sheetOver]);
+  }, [sheetOver, askOver, closeAsk]);
   const card = useFanCard(creatorId, detail.fanId, canDecide);
   const toCheck = card.data === undefined ? 0 : toCheckCount(card.data.fields);
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
@@ -600,7 +612,11 @@ function Loaded({
     );
 
   const reader = (
-    <section className="tr-reader" aria-label="Conversation" data-under={sheetOver ? 'true' : undefined}>
+    <section
+      className="tr-reader"
+      aria-label="Conversation"
+      data-under={sheetOver || askOver ? 'true' : undefined}
+    >
       <div className="tr-reader__top">
         <header className="tr-reader__head">
           <button
@@ -647,6 +663,7 @@ function Loaded({
             </span>
           </span>
           {canDecide && !isHuman && !fanWaits && !muted ? aiSwitch : null}
+          {her.button}
           {beside ? null : (
             <button
               ref={sheetRef}
@@ -809,6 +826,8 @@ function Loaded({
           <div ref={endRef} />
         </div>
       </div>
+      {/* Nobody writes to him while his age waits: her words wait too. */}
+      {silent ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
       {foot === null ? null : (
         <div className="tr-reader__foot" ref={draftRef}>
@@ -820,8 +839,19 @@ function Loaded({
   return (
     <>
       {reader}
+      {her.drawer !== null ? (
+        <aside className="tr-aside" data-over={askOver ? 'true' : undefined}>
+          {her.drawer}
+        </aside>
+      ) : null}
       {beside || sheetOver ? (
-        <aside className="tr-aside" aria-label="Le fan" data-over={sheetOver ? 'true' : undefined}>
+        // Hidden, not closed, while « Demander » has its place: a note being written waits there.
+        <aside
+          className="tr-aside"
+          aria-label="Le fan"
+          hidden={her.open}
+          data-over={sheetOver ? 'true' : undefined}
+        >
           <FanSheet
             creatorId={creatorId}
             fanId={detail.fanId}
@@ -839,6 +869,18 @@ function Loaded({
       ) : null}
     </>
   );
+}
+
+/** The fan's last words, while nobody has answered them. */
+function lastFanLineOf({ messages }: ConversationRead): string | null {
+  const last = messages.reduce<ConversationRead['messages'][number] | null>(
+    (one, message) =>
+      one === null || Date.parse(message.platformCreatedAt) >= Date.parse(one.platformCreatedAt)
+        ? message
+        : one,
+    null,
+  );
+  return last?.direction !== 'inbound' || last.text.trim() === '' ? null : last.text;
 }
 
 /** What to do now, in one shape: what it is, a sentence when it adds something, the gestures. */

@@ -15,6 +15,7 @@ import {
   type FanCardOther,
   type FanFlags,
   type FanSales,
+  type TeamQuestions,
 } from '@impera/contracts';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -31,6 +32,7 @@ import { TrackingPage } from './TrackingPage';
 import { THREE_COLUMNS } from './useThreeColumns';
 import { parseTrackingSearch } from './view';
 
+import { team, teamQuestion } from '@/ask-her/__tests__/fixtures';
 import { apiDashboard } from '@/test/fakes';
 
 /* Invented creators and fans: no real data. */
@@ -118,6 +120,8 @@ function serve(routes: {
   card?: FanCardEntry[];
   /** What the team or the AI noted outside the card's fields. */
   others?: FanCardOther[];
+  /** What the team asked her (`/questions`, ADR 0207); refused, as off shift, when not given. */
+  questions?: TeamQuestions;
   /** What he buys (`/sales`); `null`, as for a fragile fan, when not given. */
   sales?: FanSales;
   /** What happened to the conversation, newest first; none when not given. */
@@ -165,6 +169,8 @@ function serve(routes: {
         reply = routes.flagsRefused === true ? { status: 403 } : flagsView(routes.flags?.before);
       } else if (path === '/v1/creators') {
         reply = typeof routes.creators === 'function' ? routes.creators() : routes.creators;
+      } else if (path.endsWith('/questions')) {
+        reply = routes.questions === undefined ? { status: 403 } : { status: 200, body: routes.questions };
       } else if (path === '/v1/conversations/stop') {
         reply =
           routes.stopped === 'down'
@@ -1726,6 +1732,84 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     renderPage(OPEN);
     const refused = await screen.findByText('Il ne veut pas');
     expect(refused.closest('li')?.textContent).toContain('les surnoms');
+  });
+});
+
+describe('« Demander à Léa » in the conversation (ADR 0207)', () => {
+  const ANSWERED = teamQuestion(7, {
+    state: 'answered',
+    answer: 'Une petite vague',
+    audience: 'fans',
+    answeredAt: '2026-10-16T12:00:00.000Z',
+  });
+  const read = {
+    ...ONE,
+    conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+    detail: (): Reply => ({ status: 200, body: waiting() }),
+  };
+  const asked = team({
+    questions: [ANSWERED],
+    stories: [
+      {
+        questionId: ANSWERED.id,
+        askedBy: 'Chatteur Un',
+        askedAt: ANSWERED.askedAt,
+        fanSaid: null,
+        toldSince: null,
+        saidAt: null,
+      },
+    ],
+  });
+
+  it('takes the place of his sheet, ready to type in, and gives it back with the focus', async () => {
+    wide();
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    const button = await screen.findByRole('button', { name: 'Demander à Léa' });
+    expect(screen.getByRole('complementary', { name: 'Le fan' })).toBeDefined();
+    fireEvent.click(button);
+    const drawer = screen.getByRole('region', { name: 'Demander à Léa' });
+    expect(document.activeElement).toBe(within(drawer).getByRole('textbox'));
+    expect(screen.queryByRole('complementary', { name: 'Le fan' })).toBeNull();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Fermer' }));
+    expect(screen.getByRole('complementary', { name: 'Le fan' })).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it('opens over the conversation on a narrower screen, and Escape closes it', async () => {
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander à Léa' }));
+    expect(document.querySelector('.tr-aside[data-over] .ah')).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+  });
+
+  it('says at the foot what she answered for this fan, and the button opens on it', async () => {
+    wide();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN);
+    const button = await screen.findByRole('button', { name: 'Demander à Léa, elle a répondu' });
+    expect(document.querySelector('.ah-answer')?.textContent).toContain('Une petite vague');
+    fireEvent.click(button);
+    expect(
+      within(screen.getByRole('region', { name: 'Demander à Léa' })).getByText('Une petite vague'),
+    ).toBeDefined();
+  });
+
+  it('offers nothing to whoever may not read what she said', async () => {
+    serve(read);
+    renderPage(OPEN);
+    await screen.findByRole('button', { name: /^Sa fiche/u });
+    expect(screen.queryByRole('button', { name: /^Demander à/u })).toBeNull();
+    cleanup();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN, false);
+    await screen.findByRole('button', { name: /^Sa fiche/u });
+    expect(screen.queryByRole('button', { name: /^Demander à/u })).toBeNull();
+    expect(document.querySelector('.ah-answer')).toBeNull();
   });
 });
 

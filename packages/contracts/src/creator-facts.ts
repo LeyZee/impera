@@ -1,14 +1,20 @@
 import {
-  LANGUAGE_LABELS_FR,
-  LANGUAGES,
   searchHer,
   underClosed,
-  type ChatterPersonaSheet,
+  type QuestionStory,
   type TeamQuestion,
-} from '@impera/contracts';
+  type TeamQuestions,
+} from './creator-questions';
+import { LANGUAGE_LABELS_FR, LANGUAGES } from './persona';
+import type { ChatterPersonaSheet } from './persona-api';
+
+/**
+ * What is known of her, searched the same way in the CRM's drawer and in the copilot's panel (ADR 0207): her chatter
+ * sheet, then what she answered. Pure, no model.
+ */
 
 /** One thing known of her: a line of her sheet, or something she answered. */
-export interface Fact {
+export interface HerFact {
   readonly key: string;
   readonly label: string;
   readonly value: string;
@@ -18,10 +24,10 @@ export interface Fact {
   readonly said?: { readonly id: string; readonly audience: 'fans' | 'team'; readonly at: string };
 }
 
-export interface FactGroup {
+export interface HerFactGroup {
   readonly key: string;
   readonly title: string;
-  readonly facts: readonly Fact[];
+  readonly facts: readonly HerFact[];
 }
 
 type Answers = Readonly<Record<string, string | number | readonly string[] | null>>;
@@ -125,7 +131,7 @@ function wordsOf(key: string, value: Answers[string] | undefined): string | null
   return words === '' ? null : words;
 }
 
-const group = (key: string, title: string, lines: readonly Line[], answers: Answers): FactGroup => ({
+const group = (key: string, title: string, lines: readonly Line[], answers: Answers): HerFactGroup => ({
   key,
   title,
   facts: lines.flatMap(([line, label, also]) => {
@@ -140,13 +146,13 @@ type SheetAnswers = Readonly<Record<keyof ChatterPersonaSheet, Answers>>;
 /**
  * Her chatter sheet (ADR 0153), her limits first, with what she told the agency she no longer does (newer than it); an empty group is left out, never shown as a hole.
  */
-export function sheetGroups(
+export function herSheetGroups(
   sheet: SheetAnswers | null,
   noLonger: readonly { readonly id: string; readonly what: string }[] = [],
-): FactGroup[] {
-  const told = noLonger.map(({ id, what }): Fact => ({ key: id, label: 'Ne fait plus', value: what }));
+): HerFactGroup[] {
+  const told = noLonger.map(({ id, what }): HerFact => ({ key: id, label: 'Ne fait plus', value: what }));
   const limits = sheet === null ? [] : group('limits', '', LIMITS, sheet.limits).facts;
-  const first: FactGroup = { key: 'limits', title: 'Ses limites', facts: [...told, ...limits] };
+  const first: HerFactGroup = { key: 'limits', title: 'Ses limites', facts: [...told, ...limits] };
   if (sheet === null) return told.length === 0 ? [] : [first];
   return [
     first,
@@ -160,9 +166,9 @@ export function sheetGroups(
 }
 
 /** What she answered, the last first. */
-export const saidFacts = (questions: readonly TeamQuestion[]): Fact[] =>
+export const herSaidFacts = (questions: readonly TeamQuestion[]): HerFact[] =>
   questions
-    .flatMap((question): Fact[] =>
+    .flatMap((question): HerFact[] =>
       question.state !== 'answered' || question.answer === null || question.audience === null
         ? []
         : [
@@ -181,19 +187,19 @@ export const saidFacts = (questions: readonly TeamQuestion[]): Fact[] =>
     .sort((a, b) => (b.said?.at ?? '').localeCompare(a.said?.at ?? ''));
 
 /** What a search answers: a subject she closed alone, a question already waiting, or what is known, closest first. */
-export type Found =
+export type FoundOfHer =
   | { readonly kind: 'closed'; readonly subject: string }
   | { readonly kind: 'waiting'; readonly question: TeamQuestion }
   | {
       readonly kind: 'known';
-      readonly facts: readonly { readonly fact: Fact; readonly group: string | null }[];
+      readonly facts: readonly { readonly fact: HerFact; readonly group: string | null }[];
     };
 
 export function findHer(
   query: string,
-  groups: readonly FactGroup[],
+  groups: readonly HerFactGroup[],
   questions: readonly TeamQuestion[],
-): Found {
+): FoundOfHer {
   const closed = questions.filter((one) => one.state === 'refused');
   // « son ex » finds the closed « Ton ex, ta famille » as « Tu parles encore à ton ex ? » does.
   const shut =
@@ -204,7 +210,7 @@ export function findHer(
       1,
     )[0]?.one;
   const entries = [
-    ...saidFacts(questions).map((fact) => ({ fact, group: null })),
+    ...herSaidFacts(questions).map((fact) => ({ fact, group: null })),
     ...groups.flatMap(({ title, facts }) => facts.map((fact) => ({ fact, group: title }))),
   ].map((entry) => ({
     ...entry,
@@ -229,3 +235,32 @@ export function asQuestion(query: string): string {
   const text = query.trim().replace(/\s*\?+$/u, '');
   return text === '' ? '' : `${text.charAt(0).toUpperCase()}${text.slice(1)} ?`;
 }
+
+/** « de Lina », « d’Anna ». */
+export const ofName = (name: string): string =>
+  /^[aeiouyàâäéèêëîïôöùûüh]/iu.test(name) ? `d’${name}` : `de ${name}`;
+
+/** What she answered for a conversation's fan and nobody told him yet, the oldest first. */
+export const answersToTell = ({
+  questions,
+  stories,
+}: Pick<TeamQuestions, 'questions' | 'stories'>): {
+  readonly story: QuestionStory;
+  readonly question: TeamQuestion;
+}[] =>
+  stories
+    .filter((story) => story.saidAt === null)
+    .flatMap((story) => {
+      const question = questions.find((one) => one.id === story.questionId);
+      return question === undefined || question.state === 'waiting' ? [] : [{ story, question }];
+    })
+    .sort((a, b) => a.story.askedAt.localeCompare(b.story.askedAt));
+
+/** Why a gesture on a question did nothing, by the server's code. */
+export const QUESTION_REFUSED_FR: Readonly<Record<string, string>> = {
+  creator_questions_closed_conflict: 'L’agence n’a pas encore ouvert les questions.',
+  creator_question_subject_conflict: 'Elle n’en parle pas. Change de sujet.',
+  creator_question_moved_conflict: 'Ça a changé entre-temps. Regarde où ça en est.',
+  creator_question_not_found: 'Cette question n’est plus là.',
+  creator_question_shift_forbidden: 'Ses réponses s’ouvrent pendant ton shift.',
+};

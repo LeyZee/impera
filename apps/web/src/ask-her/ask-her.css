@@ -329,6 +329,19 @@ button.ah-row {
 .ah-open {
   gap: var(--nv-space-2);
   flex: none;
+  max-width: 14rem;
+}
+.ah-open__words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On a phone her face says who: the fan's name keeps its room. */
+@media (max-width: 720px) {
+  .ah-open__who {
+    display: none;
+  }
 }
 .ah-open__dot {
   width: 8px;

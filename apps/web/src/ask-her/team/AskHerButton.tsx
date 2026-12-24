@@ -34,7 +34,9 @@ export function AskHerButton({
       onClick={onToggle}
     >
       <Avatar kind="creator" name={creatorName} tint={tint} size={20} />
-      Demander à {creatorName}
+      <span className="ah-open__words">
+        Demander<span className="ah-open__who"> à {creatorName}</span>
+      </span>
       {answered ? <span className="ah-open__dot" aria-hidden="true" /> : null}
     </button>
   );

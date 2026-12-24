@@ -1219,8 +1219,9 @@
 .tr-layout .tr-reader__who {
   gap: 0;
 }
-/* A banner of the conversation (his age, his care, the stop) keeps the thread's margins. */
-.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+/* A banner of the conversation (his age, his care, the stop) keeps the thread's margins; her answer is a strip from
+ * edge to edge, as the foot under it. */
+.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, .ah-answer) {
   margin: var(--nv-space-3) 24px 0;
 }
 .tr-layout .tr-reader__body {
@@ -1273,7 +1274,7 @@
     min-height: 6.5rem;
     padding: var(--nv-space-3) 20px;
   }
-  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, .ah-answer) {
     margin-inline: 20px;
   }
   .tr-layout .tr-reader__foot {
@@ -1354,6 +1355,7 @@
     display: none;
   }
   .tr-layout .tr-reader__head > .nv-btn {
+    flex: none;
     min-width: 44px;
     min-height: 44px;
   }
@@ -1428,6 +1430,9 @@
   letter-spacing: -0.01em;
 }
 
+.tr-layout > .tr-aside[hidden] {
+  display: none;
+}
 /* Over the conversation, where the screen has no room beside it. */
 .tr-layout {
   position: relative;

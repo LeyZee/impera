@@ -1,8 +1,15 @@
 import {
+  asQuestion,
+  findHer,
+  herSaidFacts,
+  herSheetGroups,
+  ofName,
   QUESTION_MAX,
   QUESTION_SHEET_MAX,
   type ConversationId,
   type CreatorId,
+  type HerFact,
+  type HerFactGroup,
   type TeamQuestion,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,9 +17,9 @@ import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { KeepIt } from '../KeepIt';
 import { askHer, readTeamAgain, tellSaid, useTeamQuestions, withdrawQuestion } from '../api';
-import { asQuestion, findHer, saidFacts, sheetGroups, type Fact, type FactGroup } from '../facts';
-import { agoWords, failureWords, momentWords, ofName, whenRead } from '../words';
+import { agoWords, failureWords, momentWords, whenRead } from '../words';
 
+import { CopyHerAnswer } from './CopyHerAnswer';
 import { CopyWords } from './CopyWords';
 import { FactLine } from './FactLine';
 import '../ask-her.css';
@@ -42,6 +49,7 @@ export function AskHerDrawer({
   conversationId,
   lastFanLine = null,
   opened = null,
+  takesFocus = false,
   onClose,
 }: {
   creatorId: CreatorId;
@@ -52,6 +60,8 @@ export function AskHerDrawer({
   lastFanLine?: string | null;
   /** The question it opens on. */
   opened?: string | null;
+  /** Opened in the page rather than in a dialog: it takes the focus itself. */
+  takesFocus?: boolean;
   onClose: () => void;
 }): JSX.Element {
   const [view, setView] = useState<View>(opened === null ? HOME : { at: 'question', id: opened });
@@ -61,14 +71,22 @@ export function AskHerDrawer({
   const read = useTeamQuestions(creatorId, conversationId);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  // A view that opens takes the focus on its title, never on the first opening: the host decides there.
+  const root = useRef<HTMLDivElement>(null);
+  // A view that opens takes the focus on its title. The first one is ready to type in, except under a finger, where
+  // the keyboard would cover what is already known; without `takesFocus`, the host decides.
   useEffect(() => {
     if (moved.current) heading.current?.focus({ preventScroll: true });
+    else if (takesFocus) {
+      const field = window.matchMedia('(pointer: coarse)').matches
+        ? null
+        : root.current?.querySelector('input');
+      (field ?? heading.current)?.focus({ preventScroll: true });
+    }
     moved.current = true;
-  }, [view.at]);
+  }, [view.at, takesFocus]);
 
   const shell = (title: string, back: boolean, children: ReactNode): JSX.Element => (
-    <div className="ah" role="region" aria-label={`Demander à ${creatorName}`}>
+    <div ref={root} className="ah" role="region" aria-label={`Demander à ${creatorName}`}>
       <header className="ah__head">
         {back ? (
           <button
@@ -109,7 +127,7 @@ export function AskHerDrawer({
     );
 
   const { questions, open, nextReadAt, waitingPhrases } = read.data;
-  const groups = sheetGroups(sheet.data?.sheet ?? null, limits.data?.stops);
+  const groups = herSheetGroups(sheet.data?.sheet ?? null, limits.data?.stops);
 
   if (view.at === 'ask')
     return shell(
@@ -178,7 +196,7 @@ export function AskHerDrawer({
 }
 
 /** The line of her sheet he had under the eyes, as it goes with his question. */
-const lineOf = (fact: Fact): string => `${fact.label} : ${fact.value}`.slice(0, QUESTION_SHEET_MAX);
+const lineOf = (fact: HerFact): string => `${fact.label} : ${fact.value}`.slice(0, QUESTION_SHEET_MAX);
 
 function Home({
   creatorId,
@@ -200,7 +218,7 @@ function Home({
   creatorName: string;
   query: string;
   onQuery: (query: string) => void;
-  groups: readonly FactGroup[];
+  groups: readonly HerFactGroup[];
   sheetDown: boolean;
   questions: readonly TeamQuestion[];
   /** The questions asked for this fan. */
@@ -224,7 +242,7 @@ function Home({
     };
   }, [alone]);
   const asked = questions.filter((one) => here.includes(one.id));
-  const said = saidFacts(questions);
+  const said = herSaidFacts(questions);
   return (
     <div className="ah__body">
       <label className="ah-search nv-field__control">
@@ -336,7 +354,7 @@ function Home({
   );
 }
 
-function Group({ group, open }: { group: FactGroup; open: boolean }): JSX.Element {
+function Group({ group, open }: { group: HerFactGroup; open: boolean }): JSX.Element {
   return (
     <details className="nv-disclosure nv-disclosure--flush ah-group" data-key={group.key} open={open}>
       <summary>
@@ -375,7 +393,7 @@ function Results({
   creatorId: CreatorId;
   creatorName: string;
   query: string;
-  groups: readonly FactGroup[];
+  groups: readonly HerFactGroup[];
   questions: readonly TeamQuestion[];
   open: boolean;
   alone: boolean;
@@ -596,6 +614,7 @@ function QuestionView({
   const client = useQueryClient();
   const now = useNow();
   const [failed, setFailed] = useState<string | null>(null);
+  const words = useRef<HTMLParagraphElement>(null);
   // Asked for no fan: read here, it leaves « Tes demandes ». In a conversation, the answer's own block says so.
   const read = alone ? (
     <footer className="ah__foot">
@@ -630,8 +649,16 @@ function QuestionView({
         <div className="ah__body">
           <section>
             <p className="ah-muted">{question.question}</p>
-            <p className="ah-big">{question.answer}</p>
-            {question.audience === 'team' ? <KeepIt /> : null}
+            <p className="ah-big" ref={words}>
+              {question.answer}
+            </p>
+            {question.audience === 'team' ? (
+              <KeepIt />
+            ) : (
+              <div className="ah-answer__acts">
+                <CopyHerAnswer creatorId={creatorId} question={question} shown={words} />
+              </div>
+            )}
           </section>
           <p className="ah-muted">Gardé avec sa fiche. Personne ne le lui redemandera.</p>
         </div>

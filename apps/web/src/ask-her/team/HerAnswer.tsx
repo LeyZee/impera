@@ -1,17 +1,22 @@
-import type { ConversationId, CreatorId, QuestionStory, TeamQuestion } from '@impera/contracts';
+import {
+  answersToTell,
+  type ConversationId,
+  type CreatorId,
+  type QuestionStory,
+  type TeamQuestion,
+} from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type JSX } from 'react';
 
 import { KeepIt } from '../KeepIt';
-import { readTeamAgain, tellSaid, tellUsed, useTeamQuestions } from '../api';
+import { readTeamAgain, tellSaid, useTeamQuestions } from '../api';
 import { agoWords, failureWords } from '../words';
 
-import { COPIED_WORDS, useCopy } from './CopyWords';
+import { CopyHerAnswer } from './CopyHerAnswer';
 import '../ask-her.css';
 
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { Icon } from '@/shell/Icon';
 
 /**
  * Her answer at the foot of the conversation whose fan waits for it, until he is told: whoever holds the fan now reads
@@ -28,15 +33,7 @@ export function HerAnswer({
 }): JSX.Element | null {
   const read = useTeamQuestions(creatorId, conversationId);
   if (read.data === undefined) return null;
-  const { questions, stories } = read.data;
-  const waiting = stories
-    .filter((story) => story.saidAt === null)
-    .flatMap((story) => {
-      const question = questions.find((one) => one.id === story.questionId);
-      return question === undefined || question.state === 'waiting' ? [] : [{ story, question }];
-    })
-    .sort((a, b) => a.story.askedAt.localeCompare(b.story.askedAt));
-  const [first] = waiting;
+  const [first] = answersToTell(read.data);
   if (first === undefined) return null;
   return (
     <Answer
@@ -66,7 +63,6 @@ function Answer({
   const client = useQueryClient();
   const now = useNow();
   const words = useRef<HTMLParagraphElement>(null);
-  const { state, copy } = useCopy(question.answer ?? '', words);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const refused = question.state === 'refused';
@@ -117,20 +113,7 @@ function Answer({
         </dl>
       )}
       <div className="ah-answer__acts">
-        {toFans ? (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            aria-live="polite"
-            onClick={() => {
-              void copy();
-              void tellUsed(creatorId, question.id);
-            }}
-          >
-            <Icon name={state === 'copied' ? 'ok' : 'copy'} />
-            {state === 'idle' ? 'Copier sa réponse' : COPIED_WORDS[state]}
-          </button>
-        ) : null}
+        {toFans ? <CopyHerAnswer creatorId={creatorId} question={question} shown={words} /> : null}
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm"

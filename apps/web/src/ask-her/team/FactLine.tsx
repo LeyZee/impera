@@ -1,9 +1,8 @@
-import { sameWord, subjectWords, type CreatorId } from '@impera/contracts';
+import { sameWord, subjectWords, type CreatorId, type HerFact } from '@impera/contracts';
 import { useRef, type JSX } from 'react';
 
 import { KeepIt } from '../KeepIt';
 import { tellUsed } from '../api';
-import type { Fact } from '../facts';
 import { agoWords } from '../words';
 
 import { COPIED_WORDS, useCopy } from './CopyWords';
@@ -41,7 +40,7 @@ export function FactLine({
 }: {
   creatorId: CreatorId;
   creatorName: string;
-  fact: Fact;
+  fact: HerFact;
   group: string | null;
   query: string;
   now: Date;

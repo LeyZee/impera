@@ -1,7 +1,7 @@
-import type { TeamQuestion } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { asQuestion, findHer, saidFacts, sheetGroups, type FactGroup } from '../facts';
+import { asQuestion, findHer, herSaidFacts, herSheetGroups, type HerFactGroup } from './creator-facts';
+import type { TeamQuestion } from './creator-questions';
 
 const question = (id: string, over: Partial<TeamQuestion>): TeamQuestion => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
@@ -18,7 +18,7 @@ const question = (id: string, over: Partial<TeamQuestion>): TeamQuestion => ({
   ...over,
 });
 
-const GROUPS: readonly FactGroup[] = [
+const GROUPS: readonly HerFactGroup[] = [
   {
     key: 'limits',
     title: 'Ses limites',
@@ -42,13 +42,15 @@ describe('what is known of her', () => {
       writing: { pet_names: [] },
       intimate: {},
     };
-    expect(sheetGroups(sheet).map(({ title, facts }) => [title, facts.map(({ value }) => value)])).toEqual([
-      ['Ses limites', ['Rencontre']],
-      ['Elle', ['Demo', '27 ans']],
-      ['Son physique', ['1,68 m']],
-    ]);
-    expect(sheetGroups(null)).toEqual([]);
-    expect(sheetGroups(sheet, [{ id: 'a', what: 'Cam du soir' }])[0]?.facts[0]).toEqual({
+    expect(herSheetGroups(sheet).map(({ title, facts }) => [title, facts.map(({ value }) => value)])).toEqual(
+      [
+        ['Ses limites', ['Rencontre']],
+        ['Elle', ['Demo', '27 ans']],
+        ['Son physique', ['1,68 m']],
+      ],
+    );
+    expect(herSheetGroups(null)).toEqual([]);
+    expect(herSheetGroups(sheet, [{ id: 'a', what: 'Cam du soir' }])[0]?.facts[0]).toEqual({
       key: 'a',
       label: 'Ne fait plus',
       value: 'Cam du soir',
@@ -56,7 +58,7 @@ describe('what is known of her', () => {
   });
 
   it('keeps what she answered, the last first, never what waits', () => {
-    const facts = saidFacts([
+    const facts = herSaidFacts([
       question('1', {}),
       question('2', { question: 'Ton plat ?', answer: 'Une soupe', answeredAt: '2026-12-22T10:00:00.000Z' }),
       question('3', { state: 'waiting', answer: null, audience: null }),
