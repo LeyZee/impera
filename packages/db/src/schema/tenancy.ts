@@ -111,6 +111,12 @@ export const platformAccounts = pgTable(
      */
     profileBio: text('profile_bio'),
     profileBioReadAt: timestampTz('profile_bio_read_at'),
+    /**
+     * What the platform sends a new subscriber by itself, as read with her bio (contracts `CreatorProfile.arrival`):
+     * « Vu dans Reveal » on her page « L'arrivée d'un fan ». A failed read keeps the last one. `null` until read.
+     */
+    arrivalSeen: jsonb('arrival_seen'),
+    arrivalSeenAt: timestampTz('arrival_seen_at'),
     /** Circuit breaker (connectors.md): failed polls in a row, and until when the account stays quiet. */
     consecutiveErrors: integer('consecutive_errors').notNull().default(0),
     pausedUntil: timestampTz('paused_until'),
