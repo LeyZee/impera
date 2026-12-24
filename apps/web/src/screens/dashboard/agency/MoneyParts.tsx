@@ -14,17 +14,14 @@ export const againstOf = (insights: AgencyInsights): string => {
   return `par rapport ${name.startsWith('le ') ? `au ${name.slice(3)}` : `à ${name}`}`;
 };
 
-/** Where the money comes from: the sales' kinds in their fixed order and colours; how many sales, at rest. */
-export function MoneyFrom({ insights }: { insights: AgencyInsights }): JSX.Element {
+/** Where the money comes from: the sales' kinds in their fixed order and colours, those with a sale. */
+export function fromParts(insights: Pick<AgencyInsights, 'kinds'>, compared: boolean): MoneyPart[] {
   const slices = ringSlices(insights.kinds).filter((slice) => slice.cents > 0);
-  const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
-  if (total <= 0) return <p className="ins-empty">Aucune vente sur la période.</p>;
   const shares = sharesOf(
     slices.map((slice) => slice.cents),
-    total,
+    slices.reduce((sum, slice) => sum + slice.cents, 0),
   );
-  const compared = comparable(insights);
-  const parts = slices.map((slice, i): MoneyPart => ({
+  return slices.map((slice, i) => ({
     key: slice.key,
     label: slice.label,
     cents: slice.cents,
@@ -33,6 +30,12 @@ export function MoneyFrom({ insights }: { insights: AgencyInsights }): JSX.Eleme
     previousCents: compared ? slice.previousCents : null,
     ...(slice.key === 'other' ? { note: OTHER_KINDS_NOTE } : {}),
   }));
+}
+
+/** The same as a ring; how many sales, at rest. */
+export function MoneyFrom({ insights }: { insights: AgencyInsights }): JSX.Element {
+  const parts = fromParts(insights, comparable(insights));
+  if (parts.length === 0) return <p className="ins-empty">Aucune vente sur la période.</p>;
   const { revenueMinor, sales } = insights.totals.current;
   return (
     <MoneyDonut

@@ -5,7 +5,9 @@ import {
   capsuleOf,
   countLine,
   boughtWords,
+  answerGroupOf,
   paidLines,
+  sharedOut,
   shortWhen,
   shownStates,
   waitOf,
@@ -46,17 +48,29 @@ describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
   });
 });
 
+describe('a fan whose age stops everyone (ADR 0178 § 8)', () => {
+  it('is stopped, neither waiting nor answered; a weak signal still waits for his answer', () => {
+    const line = { waitingSince: null, holder: 'human', hold: null, touched: false } as const;
+    expect(waitOf({ ...line, states: ['age_disputed'] }, NOW)).toEqual({ text: 'À l’arrêt', tone: 'calm' });
+    expect(waitOf({ ...line, states: ['age_doubt'] }, NOW).text).toBe('À l’arrêt');
+    expect(waitOf({ ...line, states: [] }, NOW).text).toBe('Répondu');
+    const hint = { waitingSince: ago(12), holder: 'agent', hold: null, touched: false } as const;
+    expect(waitOf({ ...hint, states: ['age_hint'] }, NOW)).toEqual({ text: '12\u00a0min', tone: 'warn' });
+  });
+});
+
 describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
   const states: FanListState[] = [];
   const base: Pick<
     FanListItem,
-    'holder' | 'holderName' | 'hold' | 'waitingSince' | 'states' | 'conversationId'
+    'holder' | 'holderName' | 'hold' | 'waitingSince' | 'states' | 'conversationId' | 'touched'
   > = {
     holder: 'agent',
     holderName: null,
     hold: null,
     waitingSince: null,
     states,
+    touched: false,
     conversationId: ConversationIdSchema.parse('0192f3a0-0000-7000-8000-0000000000d1'),
   };
 
@@ -105,6 +119,21 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
         NOW,
       ).tone,
     ).toBe('warn');
+  });
+
+  it('puts who touched a phrase with those nobody answers, whoever is said to be on it (24/12)', () => {
+    const waits = { ...base, waitingSince: ago(22), holder: 'copilot' as const };
+    expect(answerGroupOf(waits, NOW)).toBe('lyah');
+    expect(answerGroupOf({ ...waits, touched: true }, NOW)).toBe('nobody');
+  });
+
+  it('shares a group out by creator, the most first, unless the screen says whose they are', () => {
+    const of = (ids: string) => ids.split(' ').map((creatorId) => ({ creatorId }));
+    const name = (id: string) => ({ a: 'Lina', b: 'Maya' })[id] ?? id;
+    expect(sharedOut(of('a b b'), name, false)).toBe('2 chez Maya, 1 chez Lina');
+    expect(sharedOut(of('a a'), name, false)).toBe('2 chez Lina');
+    expect(sharedOut(of('a a'), name, true)).toBe('2');
+    expect(sharedOut(of('a b c d'), name, false)).toBe('4');
   });
 
   it('says his last purchase and the scripts he bought', () => {

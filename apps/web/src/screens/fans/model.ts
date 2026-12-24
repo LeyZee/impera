@@ -1,5 +1,6 @@
 import type {
   AgencyPeriod,
+  CreatorId,
   FanListFilter,
   FanListItem,
   FanListSort,
@@ -18,6 +19,7 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
     never_paid: 'N’ont jamais payé',
     unanswered: 'Sans réponse',
     no_ai: 'Sans Lyah',
+    age_check: 'Âge à vérifier',
   };
   return labels[filter];
 }
@@ -31,6 +33,7 @@ export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
   never_paid: 'Tous ses fans ont déjà payé.',
   unanswered: 'Personne n’attend de réponse.',
   no_ai: 'Lyah répond à tous ses fans.',
+  age_check: 'Aucun âge à vérifier.',
 };
 
 export const SORT_LABELS: Readonly<Record<FanListSort, string>> = {
@@ -51,10 +54,16 @@ export const STATE_WORDS: Readonly<
   Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
+  age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
+  age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
+
+/** Nobody writes to him because of his age: never for a weak signal alone (ADR 0178 § 7). */
+const ageStops = (item: Pick<FanListItem, 'states'>): boolean =>
+  item.states.includes('age_disputed') || item.states.includes('age_doubt');
 
 /** Two states at most on a line, the urgent first; the others counted (« +2 »). */
 export function shownStates(states: readonly FanListState[]): {
@@ -142,12 +151,16 @@ export function whoLine(
  * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
  */
 export function waitOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
+  // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
+  if (ageStops(item)) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
+  // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
-    item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
+    item.touched ||
+    (item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code'));
   return { text: since(item.waitingSince, now), tone: forgotten ? 'bad' : 'warn' };
 }
 
@@ -183,13 +196,13 @@ export type Capsule = 'on' | 'off' | 'locked' | 'none';
 export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
   if (item.conversationId === null || item.holder === 'none') return 'none';
   if (item.holder !== 'human') return 'on';
-  if (item.hold?.by === 'code' || item.states.includes('age_disputed')) return 'locked';
+  if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
   return 'off';
 }
 
 /** Why a capsule is locked, as its tip says it. */
 export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return item.states.includes('age_disputed')
+  return ageStops(item)
     ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
     : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }
@@ -229,7 +242,7 @@ export const ANSWER_GROUPS: readonly {
 ];
 
 export function answerGroupOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched' | 'conversationId'>,
   now: Date,
   /** The conversations where Lyah's answer waits for a yes. */
   ready: ReadonlySet<string> = new Set(),
@@ -238,4 +251,28 @@ export function answerGroupOf(
   if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
   if (waitOf(item, now).tone === 'bad') return 'nobody';
   return item.holder === 'human' ? 'human' : 'lyah';
+}
+
+/** What « À répondre » is narrowed to: one creator, and those who only touched a ready-made phrase. */
+export interface AnswerView {
+  readonly creatorId: CreatorId | null;
+  readonly touched: boolean;
+}
+
+/** The creators a title names one by one; past it, the figure alone. */
+const NAMED_MAX = 3;
+
+/** « 12 chez Lina, 10 chez Maya », the most first; « 12 » when the screen already says whose, or they are too many. */
+export function sharedOut(
+  items: readonly { readonly creatorId: string }[],
+  nameOf: (creatorId: string) => string,
+  said: boolean,
+): string {
+  const by = new Map<string, number>();
+  for (const { creatorId } of items) by.set(creatorId, (by.get(creatorId) ?? 0) + 1);
+  if (said || by.size > NAMED_MAX) return String(items.length);
+  return [...by]
+    .toSorted(([, a], [, b]) => b - a)
+    .map(([creatorId, count]) => `${String(count)} chez ${nameOf(creatorId)}`)
+    .join(', ');
 }

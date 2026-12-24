@@ -120,6 +120,66 @@ describe('what the card says and asks', () => {
     ).toBe('Elle est déjà en ligne');
   });
 
+  it('says the session is gone when the agency took it out, never that she did', () => {
+    const gone: Partial<ReleasePart> = { state: 'removal_due', removalReason: 'media_gone', said: MARC };
+    expect(words({ story: gone })).toEqual({
+      title: 'Supprime la story dans Reveal',
+      detail:
+        'La séance n’est plus dans les dépôts de Lina. Marc l’avait déjà programmée. Si personne ne supprime, elle sort demain à 12 h 30',
+      tone: 'urgent',
+    });
+    const removed: Partial<ReleasePart> = { state: 'removed', removalReason: 'media_gone' };
+    expect(words(all(removed))).toEqual({
+      title: 'La robe rouge',
+      detail: 'La séance n’est plus dans les dépôts de Lina',
+      tone: null,
+    });
+    expect(words(all({ ...removed, removalReason: 'withdrawn' })).detail).toBe(
+      'Lina a retiré la story, le post et le Mass DM',
+    );
+  });
+
+  it('says under each part who took it back, her only when she did (recette 24/12)', () => {
+    const under = (removalReason: ReleasePart['removalReason']) => {
+      const view = release(all({ state: 'removed', removalReason }));
+      return view.parts.map((part) => statusOf(view, part, NOW)?.text);
+    };
+    expect(under('withdrawn')).toEqual(['Retirée par Lina', 'Retiré par Lina', 'Retiré par Lina']);
+    expect(under('media_gone')).toEqual([
+      'Retirée avec la séance',
+      'Retiré avec la séance',
+      'Retiré avec la séance',
+    ]);
+    expect(under('post_not_online')[2]).toBe('Retiré, le post n’est pas sorti');
+  });
+
+  it('lets the session speak as soon as the agency took one part out, whatever she took back before', () => {
+    const hers: Partial<ReleasePart> = { removalReason: 'withdrawn', said: MARC };
+    const agencys: Partial<ReleasePart> = { removalReason: 'media_gone', said: MARC };
+    const mixed = (state: ReleasePart['state']): States => ({
+      story: { ...hers, state },
+      post: { ...agencys, state },
+      mass_dm: { ...agencys, state },
+    });
+    const due = words(mixed('removal_due'));
+    expect(due.title).toBe('Supprime la story, le post et le Mass DM dans Reveal');
+    expect(due.detail).toContain('La séance n’est plus dans les dépôts de Lina');
+    expect(words(mixed('removed')).detail).toBe('La séance n’est plus dans les dépôts de Lina');
+  });
+
+  it('never says she took back a message stopped because its post is not out', () => {
+    expect(
+      words({
+        story: { state: 'removal_due', removalReason: 'withdrawn', said: MARC },
+        post: { state: 'not_online', said: MARC, at: YESTERDAY_20H },
+        mass_dm: { state: 'removal_due', removalReason: 'post_not_online', said: MARC },
+      }).title,
+    ).toBe('Lina a retiré la story');
+    expect(words(all({ state: 'removed', removalReason: 'post_not_online' })).detail).toBe(
+      'Tout est écarté, rien ne sort',
+    );
+  });
+
   it('stops the message that announces a post nobody sees, then asks another evening', () => {
     const missed: Partial<ReleasePart> = { state: 'not_online', said: YOU, at: YESTERDAY_20H };
     const story: Partial<ReleasePart> = { state: 'online', said: YOU };

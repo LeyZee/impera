@@ -21,10 +21,19 @@ export function SoldCard(): JSX.Element | null {
     slices.map((slice) => slice.cents),
     total,
   );
+  const waiting =
+    untyped === 0
+      ? ''
+      : untyped === 1
+        ? 'Une vente attend encore son type.'
+        : `${String(untyped)} ventes attendent encore leur type.`;
   return (
     <Card title="Ce que tu as vendu">
       {slices.length === 0 ? (
-        <p className="td-none">Tes ventes s’affichent ici dès qu’elles sont relevées.</p>
+        // Sales read whose type is not known yet are read all the same: never « not read » (recette 24/12).
+        <p className="td-none">
+          {waiting === '' ? 'Tes ventes s’affichent ici dès qu’elles sont relevées.' : waiting}
+        </p>
       ) : (
         <MoneyDonut
           title="Ce que tu as vendu"
@@ -43,13 +52,7 @@ export function SoldCard(): JSX.Element | null {
           }}
           against=""
           format={(cents) => roundAmountText(cents, currency)}
-          rest={
-            untyped === 0
-              ? ''
-              : untyped === 1
-                ? 'Une vente attend encore son type.'
-                : `${String(untyped)} ventes attendent encore leur type.`
-          }
+          rest={waiting}
         />
       )}
     </Card>

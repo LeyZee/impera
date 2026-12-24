@@ -426,7 +426,7 @@ export function RevealPage({
         {known.length === 0 ? null : (
           <Section
             title={known.length === 1 ? '1 compte reconnu' : `${String(known.length)} comptes reconnus`}
-            lede="Impera propose à qui ils sont : garde coché ce qui est juste."
+            lede="Impera propose à qui ils sont : garde coché ce qui est juste. Un compte à lui seul par personne : si Lyah écrit depuis le même, ses messages comptent dans les chiffres du chatteur."
           >
             <ul className="sf-import__list" aria-label={`Comptes de ${name} reconnus`}>
               {known.map(toConfirmRow)}

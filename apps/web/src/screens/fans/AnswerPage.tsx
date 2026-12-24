@@ -1,4 +1,9 @@
-import type { CreatorId, CreatorSummary, FanWaitingItem } from '@impera/contracts';
+import {
+  FAN_WAITING_PER_CREATOR_MAX,
+  type CreatorId,
+  type CreatorSummary,
+  type FanWaitingItem,
+} from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
@@ -14,14 +19,17 @@ import {
   capsuleOf,
   countLine,
   lockWhy,
+  sharedOut,
   shownStates,
   waitOf,
   whoLine,
+  type AnswerView,
 } from './model';
 import { AiCapsule, CutIslands, nameOf, useAiSwitch, useNow } from './parts';
 
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
+import { ViewChoice } from '@/scheduling/ViewChoice';
 import { Reader } from '@/screens/tracking/Reader';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import '@/screens/tracking/tracking.css';
@@ -50,6 +58,8 @@ export function AnswerPage({
   canAddCreator,
   opened,
   onOpen,
+  view,
+  onView,
 }: {
   nav: ReactNode;
   canAddCreator: boolean;
@@ -59,6 +69,9 @@ export function AnswerPage({
    */
   opened?: Open | null;
   onOpen?: (open: Open | null) => void;
+  /** What the list is narrowed to, when the address holds it, with the way to change it; else the page keeps it. */
+  view?: AnswerView;
+  onView?: (view: AnswerView) => void;
 }): JSX.Element {
   const waiting = useWaiting();
   const creators = useCreators();
@@ -67,8 +80,16 @@ export function AnswerPage({
   const [own, setOwn] = useState<Open | null>(null);
   const open = opened === undefined ? own : opened;
   const setOpen = onOpen ?? setOwn;
+  const [ownView, setOwnView] = useState<AnswerView>(EVERYONE);
+  const { creatorId: only, touched } = view ?? ownView;
+  const setView = onView ?? setOwnView;
   const page = waiting.data;
-  const items = byUrgency(page?.items ?? [], now);
+  const items = byUrgency(
+    (page?.items ?? []).filter(
+      (item) => (only === null || item.creatorId === only) && (!touched || item.touched),
+    ),
+    now,
+  );
   const creatorOf = (creatorId: string): Creator =>
     creators.data?.find((one) => one.id === creatorId) ?? { displayName: 'Sa créatrice', tint: null };
   // Lyah wrote and waits for a yes: these are one click from their answer.
@@ -78,7 +99,18 @@ export function AnswerPage({
       .filter((todo) => todo.kind === 'awaiting_approval')
       .map((todo) => todo.conversationId),
   );
-  const waitingCount = page?.counts.unanswered ?? 0;
+  const counts = only === null ? page?.counts : page?.perCreator.find((one) => one.creatorId === only);
+  const everyone = counts?.unanswered ?? 0;
+  const touchedCount = counts?.touched ?? 0;
+  const waitingCount = touched ? touchedCount : everyone;
+  const listedWaiting = items.filter((item) => item.waitingSince !== null).length;
+  const onlyName = only === null ? null : creatorOf(only).displayName;
+  // Whose they are, when they are all hers and the screen does not say it yet.
+  const [oneOf, ...others] = new Set(items.map((item) => item.creatorId));
+  const allHers =
+    onlyName === null && (creators.data?.length ?? 0) > 1 && oneOf !== undefined && others.length === 0
+      ? creatorOf(oneOf).displayName
+      : null;
   const groups = ANSWER_GROUPS.map((group) => ({
     ...group,
     items: items.filter((item) => answerGroupOf(item, now, ready) === group.key),
@@ -97,6 +129,36 @@ export function AnswerPage({
 
   const list = (
     <Panel className="fa-panel ans-list">
+      {page === undefined || (only === null && !touched && touchedCount === 0) ? null : (
+        <div className="ans-bar">
+          {onlyName === null ? null : (
+            <button
+              type="button"
+              className="nv-chip"
+              aria-label={`Chez ${onlyName} : voir toutes les créatrices`}
+              onClick={() => {
+                setView({ creatorId: null, touched });
+              }}
+            >
+              Chez {onlyName}
+              <Icon name="close" size={16} />
+            </button>
+          )}
+          {!touched && touchedCount === 0 ? null : (
+            <ViewChoice
+              label="Qui montrer"
+              options={[
+                { id: 'all', label: `Tous ${String(everyone)}` },
+                { id: 'touched', label: `Phrase touchée ${String(touchedCount)}` },
+              ]}
+              value={touched ? 'touched' : 'all'}
+              onChange={(id) => {
+                setView({ creatorId: only, touched: id === 'touched' });
+              }}
+            />
+          )}
+        </div>
+      )}
       {failure === null ? null : (
         <p className="fa-failure" role="alert">
           {failure}
@@ -126,6 +188,8 @@ export function AnswerPage({
           <Group
             key={group.key}
             title={group.title}
+            bare={touched}
+            onlyName={onlyName}
             says={group.says}
             urgent={group.key === 'nobody'}
             items={group.items}
@@ -139,6 +203,18 @@ export function AnswerPage({
           />
         ))
       )}
+      {page !== undefined && items.length === 0 ? (
+        <p className="fa-empty">
+          {touched
+            ? 'Tous ceux qui ont touché une phrase ont leur réponse.'
+            : 'Tous ses fans ont leur réponse.'}
+        </p>
+      ) : null}
+      {listedWaiting < waitingCount ? (
+        <p className="ans-bound">
+          {`Les ${String(FAN_WAITING_PER_CREATOR_MAX)} qui attendent depuis le plus longtemps${only === null && (creators.data?.length ?? 0) > 1 ? ' chez chaque créatrice' : ''}. Les autres viennent ensuite.`}
+        </p>
+      ) : null}
     </Panel>
   );
 
@@ -162,7 +238,7 @@ export function AnswerPage({
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )
-      ) : page !== undefined && groups.length === 0 ? (
+      ) : page !== undefined && groups.length === 0 && only === null && !touched ? (
         <Empty
           plate
           icon={<Icon name="done" size={20} />}
@@ -179,27 +255,38 @@ export function AnswerPage({
             <div className="ans-top">
               <Answer
                 role="status"
-                label={waitingCount === 0 ? 'Personne n’attend' : 'Attendent une réponse'}
+                label={
+                  // Nobody among those who touched a phrase is not nobody: the others may still wait.
+                  `${touched ? 'Ont touché une phrase et attendent' : waitingCount === 0 ? 'Personne n’attend' : 'Attendent une réponse'}${onlyName === null ? '' : ` chez ${onlyName}`}`
+                }
                 value={countLine(waitingCount)}
                 beside={
-                  <Shares
-                    label="Qui s’en occupe"
-                    told={(fans) => `${String(fans)} ${fans === 1 ? 'fan' : 'fans'}`}
-                    parts={groups
-                      .filter((group) => group.key !== 'calm')
-                      .map((group) => ({
-                        key: group.key,
-                        label: group.title,
-                        value: group.items.length,
-                        // Alone, her violet is whole; quieter only beside the answers that are ready.
-                        colour:
-                          group.key === 'lyah' && !groups.some((one) => one.key === 'ready')
-                            ? 'var(--nv-mean-lyah)'
-                            : group.colour,
-                      }))}
-                  />
+                  touched ? undefined : (
+                    <Shares
+                      label="Qui s’en occupe"
+                      told={(fans) => `${String(fans)} ${fans === 1 ? 'fan' : 'fans'}`}
+                      parts={groups
+                        .filter((group) => group.key !== 'calm')
+                        .map((group) => ({
+                          key: group.key,
+                          label: group.title,
+                          value: group.items.length,
+                          // Alone, her violet is whole; quieter only beside the answers that are ready.
+                          colour:
+                            group.key === 'lyah' && !groups.some((one) => one.key === 'ready')
+                              ? 'var(--nv-mean-lyah)'
+                              : group.colour,
+                        }))}
+                    />
+                  )
                 }
-              />
+              >
+                {!touched || waitingCount === 0
+                  ? null
+                  : allHers === null
+                    ? 'Le plus long d’abord'
+                    : `Tous chez ${allHers}, le plus long d’abord`}
+              </Answer>
             </div>
           )}
           <div className="tr-layout ans-layout">
@@ -247,9 +334,14 @@ type Creator = Pick<CreatorSummary, 'displayName' | 'tint'>;
 /** The lines a group shows before « Voir les N autres ». */
 const GROUP_SHOWN = 5;
 
+/** Everyone who waits, across every creator followed. */
+const EVERYONE: AnswerView = { creatorId: null, touched: false };
+
 /** Those a same hand takes care of: the most pressing first, the rest behind one line. */
 function Group({
   title,
+  bare,
+  onlyName,
   says,
   urgent,
   items,
@@ -259,6 +351,10 @@ function Group({
   onOpen,
 }: {
   title: string;
+  /** The screen already says who they are: no title, nor what they wait for, on each line. */
+  bare: boolean;
+  /** The creator the page is narrowed to, named above. */
+  onlyName: string | null;
   says: string;
   urgent: boolean;
   items: readonly FanWaitingItem[];
@@ -269,20 +365,25 @@ function Group({
 }): JSX.Element {
   const [all, setAll] = useState(false);
   const hers = new Set(items.map((item) => item.creatorId));
-  const only = hers.size === 1 && items[0] !== undefined ? creatorOf(items[0].creatorId).displayName : null;
+  // One creator for all of them, which the title or the page says once.
+  const one = hers.size === 1;
+  const shared = sharedOut(items, (creatorId) => creatorOf(creatorId).displayName, onlyName !== null);
   // One more is shown rather than hidden alone; the one open is never behind the fold.
   const openAt = items.findIndex((item) => item.conversationId !== null && item.conversationId === openId);
   const whole = all || items.length <= GROUP_SHOWN + 1 || openAt >= GROUP_SHOWN;
   const lines = whole ? items : items.slice(0, GROUP_SHOWN);
   return (
     <section className="ans-group" aria-label={title}>
-      <h2 className="nv-eyebrow ans-group__title">
-        <b>{title}</b>
-        <span className="ans-group__count nv-num">
-          {items.length}
-          {only === null ? '' : ` chez ${only}`}
-        </span>
-      </h2>
+      {bare ? null : (
+        <h2 className="nv-eyebrow ans-group__title">
+          <b>{title}</b>
+          <span
+            className={`ans-group__count nv-num${hers.size > 1 && shared.includes(',') ? ' ans-group__count--long' : ''}`}
+          >
+            {shared}
+          </span>
+        </h2>
+      )}
       <ul className="nv-list ans-rows">
         {lines.map((item) => {
           const creator = creatorOf(item.creatorId);
@@ -291,7 +392,7 @@ function Group({
           const { shown } = shownStates(item.states);
           const under =
             shown.map((state) => STATE_WORDS[state].label).join(', ') ||
-            whoShort(item, now, only === null ? creator : null);
+            whoShort(item, now, one ? null : creator);
           const row = (
             <>
               <Avatar kind="creator" name={creator.displayName} tint={creator.tint ?? null} size={32} />
@@ -301,9 +402,11 @@ function Group({
               </span>
               <span className="nv-convo__side ans-row__side">
                 <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
-                  {item.waitingSince === null ? 'Répondu' : wait.text}
+                  {wait.text}
                 </b>
-                {item.waitingSince === null ? null : <span className="ans-row__says">{says}</span>}
+                {item.waitingSince === null || bare ? null : (
+                  <span className="ans-row__says">{item.touched ? 'phrase touchée' : says}</span>
+                )}
               </span>
             </>
           );

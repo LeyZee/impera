@@ -1,8 +1,10 @@
 import {
   HerReleaseSchema,
+  ReleaseDaysSchema,
   ReleaseSchema,
   type HerRelease,
   type Release,
+  type ReleaseDays,
   type ReleasePart,
   type ReleasePartKind,
 } from '@impera/contracts';
@@ -95,3 +97,15 @@ export function hers(states: Partial<Record<ReleasePartKind, Partial<ReleasePart
     ),
   });
 }
+
+/** Her days, chosen, a session ready for Saturday, unless said otherwise. */
+export const daysOf = (extra: Partial<ReleaseDays> = {}): ReleaseDays =>
+  ReleaseDaysSchema.parse({
+    creatorId: LINA,
+    creatorName: 'Lina',
+    timeZone: ZONE,
+    settings: { days: [2, 6], storyMinute: 750, postMinute: 1200, massDmMinute: 1230 },
+    next: { day: '2027-03-13', lacks: null },
+    prepared: false,
+    ...extra,
+  });

@@ -99,6 +99,18 @@ describe('SourcesView', () => {
     expect(opened).toHaveBeenCalledWith('instagram');
   });
 
+  it('says why a boost waits when its amount cannot be read, not while its cents are typed (recette 24/12)', async () => {
+    serve(MONTH);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Noter un boost' }));
+    const dialog = await screen.findByRole('dialog');
+    const paid = within(dialog).getByLabelText(/^Payé/u);
+    fireEvent.change(paid, { target: { value: '12,' } });
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    fireEvent.change(paid, { target: { value: 'douze' } });
+    expect(within(dialog).getByRole('alert').textContent).toContain('Un montant en euros');
+  });
+
   it('asks for the hours when they are missing, and it is then the only neon button', async () => {
     serve({ ...MONTH, answer: { state: 'hours_missing', sources: ['telegram'] } });
     show();

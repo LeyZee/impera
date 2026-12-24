@@ -253,14 +253,18 @@ export function netPerFan(links: readonly SourceLink[]): number | null {
   return perFan(netOf(placed), sum(placed.map((link) => link.newSubscribers)));
 }
 
-/** All her new subscribers over the days, and those no placed link explains. Null when no day was read. */
+/**
+ * All her new subscribers over the days, and those no placed link explains. Null when no day was read. A day the
+ * platform's own count misses leaves it under the fans of her links: the total is never below them (recette 24/12).
+ */
 export function totalFans(
   days: readonly SubscriberDay[],
   sources: readonly FanSource[],
 ): { readonly total: number; readonly unlinked: number } | null {
   if (days.length === 0) return null;
-  const total = sum(days.map((day) => day.newSubscribers));
-  return { total, unlinked: Math.max(0, total - sum(sources.map((one) => one.fans))) };
+  const linked = sum(sources.map((one) => one.fans));
+  const total = Math.max(linked, sum(days.map((day) => day.newSubscribers)));
+  return { total, unlinked: total - linked };
 }
 
 /** How many same days of the week before a boost it is compared with. */
