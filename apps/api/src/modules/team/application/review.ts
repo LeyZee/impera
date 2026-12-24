@@ -117,8 +117,13 @@ export function createReviewService(deps: {
     return memberId;
   }
 
-  async function shiftRemarks(creatorId: CreatorId, shiftId: ShiftId, memberId: TeamMemberId) {
-    const all = await deps.remarks.remarksFor({ creatorId, shiftId });
+  async function shiftRemarks(
+    userId: UserId,
+    creatorId: CreatorId,
+    shiftId: ShiftId,
+    memberId: TeamMemberId,
+  ) {
+    const all = await deps.remarks.remarksFor({ userId, creatorId, shiftId });
     return all.filter((r) => r.chatterId === memberId);
   }
 
@@ -129,9 +134,10 @@ export function createReviewService(deps: {
   return {
     async myShiftReview(userId, creatorId, shiftId) {
       const memberId = await myShift(userId, creatorId, shiftId);
-      const remarks = await shiftRemarks(creatorId, shiftId, memberId);
+      const remarks = await shiftRemarks(userId, creatorId, shiftId, memberId);
       const codes = codesOf(remarks);
       const history = await deps.remarks.remarksOfChatter({
+        userId,
         creatorId,
         chatterId: memberId,
         since: new Date(now().getTime() - REPEAT_WINDOW_MS),
@@ -206,7 +212,7 @@ export function createReviewService(deps: {
 
     async markSeen(userId, creatorId, shiftId) {
       const memberId = await myShift(userId, creatorId, shiftId);
-      const remarks = await shiftRemarks(creatorId, shiftId, memberId);
+      const remarks = await shiftRemarks(userId, creatorId, shiftId, memberId);
       const rows = remarks.flatMap((r) =>
         r.faultCode === null ? [] : [{ faultCode: r.faultCode, remarkId: r.id }],
       );
@@ -215,7 +221,11 @@ export function createReviewService(deps: {
 
     async contest(actor, remarkId, body) {
       const memberId = await mine(actor.userId, body.creatorId);
-      const remark = await deps.remarks.remark({ creatorId: body.creatorId, remarkId });
+      const remark = await deps.remarks.remark({
+        userId: actor.userId,
+        creatorId: body.creatorId,
+        remarkId,
+      });
       if (remark?.chatterId !== memberId) throw new ReviewRemarkNotFound();
       await deps.store.contest(body.creatorId, actor.userId, memberId, remarkId, body.reason);
     },

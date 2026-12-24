@@ -132,6 +132,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
  */
 const CLOSED: readonly string[] = [
+  'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
   'creator_revenue_objectives',
