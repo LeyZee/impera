@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent as Reac
 
 import { CreditDialog, EntriesList } from './CreditDialog';
 import { Forecast, forecastEur, monthName, shareText, Verdict } from './Forecast';
+import { simulatedMonth, Simulator, SIMULATOR_TRAFFIC } from './Simulator';
 import { useAiUsage } from './api';
 import {
   axisEur,
@@ -570,6 +571,20 @@ function Split({
   );
 }
 
+/** The fold's figure, closed (short: the phone has its title beside it): one creator at the simulator's default traffic with today's model and every line. */
+function simulatorSum(usage: AiUsage): string {
+  const { simulator } = usage;
+  const current = simulator?.models.find((m) => m.current);
+  if (simulator === null || current === undefined) return 'après deux semaines de conversations';
+  const month = simulatedMonth(
+    simulator,
+    current,
+    SIMULATOR_TRAFFIC[1],
+    new Set(['media', 'telegram', 'instagram']),
+  );
+  return `${forecastEur(month.totalEur)} par mois`;
+}
+
 /** Lyah › Coût: the owner's alone (the route sends anyone else to the Playground). */
 export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } = {}): JSX.Element {
   const query = useAiUsage();
@@ -624,6 +639,9 @@ export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } 
           }
         >
           <Forecast forecast={usage.forecast} days={usage.days} today={usage.today.day} tip={tip} />
+        </Fold>
+        <Fold title="Combien coûte une créatrice" sum={simulatorSum(usage)}>
+          <Simulator simulator={usage.simulator} forecast={usage.forecast} capEur={usage.today.capEur} />
         </Fold>
         <Fold
           title="Jour par jour, par service"

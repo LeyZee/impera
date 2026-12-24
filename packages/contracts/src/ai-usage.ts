@@ -304,6 +304,32 @@ export const AiForecastSchema = z.strictObject({
 });
 export type AiForecast = z.infer<typeof AiForecastSchema>;
 
+/** Days of chatting the « Combien coûte une créatrice » reads its tokens over. */
+export const AI_SIMULATOR_DAYS = 14;
+
+/**
+ * « Combien coûte une créatrice » (Lyah › Coût, maquette du moniteur validée le 06/12): the tokens the chatting really
+ * used over `AI_SIMULATOR_DAYS` days, priced at each model of the catalog, per conversation-day; and what her other
+ * lines cost a creator a month. The screen multiplies by the traffic chosen: no figure of the method is in it.
+ */
+export const AiSimulatorSchema = z.strictObject({
+  /** Conversation-days the tokens are over: one conversation with at least one chatting call on one day. */
+  conversationDays: count,
+  models: z.array(
+    z.strictObject({
+      provider: z.string().min(1),
+      model: z.string().min(1),
+      label: z.string().min(1),
+      /** The chatting's own model today. */
+      current: z.boolean(),
+      eurPerConversationDay: eur,
+    }),
+  ),
+  /** Next month's realistic of each other line, shared out among the creators who cost something. */
+  perCreatorMonthEur: z.strictObject({ media: eur, telegram: eur, instagram: eur }),
+});
+export type AiSimulator = z.infer<typeof AiSimulatorSchema>;
+
 export const AiUsageCapStateSchema = z.enum(['ok', 'alert', 'reached']);
 export type AiUsageCapState = z.infer<typeof AiUsageCapStateSchema>;
 
@@ -360,6 +386,8 @@ export const AiUsageSchema = z.strictObject({
   voice: AiUsageVoiceSchema.nullable(),
   /** What the AI will cost this month and next (ADR 0091 § 8); null before a first full day with a call. */
   forecast: AiForecastSchema.nullable(),
+  /** « Combien coûte une créatrice »; null while no chatting call was read over its days. */
+  simulator: AiSimulatorSchema.nullable(),
 });
 export type AiUsage = z.infer<typeof AiUsageSchema>;
 

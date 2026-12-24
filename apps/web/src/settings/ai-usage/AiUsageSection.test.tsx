@@ -233,7 +233,9 @@ describe('Lyah › Coût (ADR 0091)', () => {
     expect(screen.getByText(/^Novembre finira de .* pour 7.820.€ de ventes prévues/u)).toBeTruthy();
     expect(screen.getByRole('img', { name: /Par usage, en décembre : Chatting Reveal 85.%/u })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Chatting Reveal/u })).toBeTruthy();
-    expect(screen.getByText('Chatting Reveal')).toBeTruthy();
+    const forecast = document.querySelector<HTMLElement>('.cia-fc');
+    if (forecast === null) throw new Error('no forecast');
+    expect(within(forecast).getByText('Chatting Reveal')).toBeTruthy();
     expect(screen.getByText('Créatrice A')).toBeTruthy();
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Régler le plafond' })).toBeNull();
@@ -301,5 +303,36 @@ describe('Lyah › Coût (ADR 0091)', () => {
     expect(
       await screen.findByText(/Le prévisionnel apparaît après une première journée complète/u),
     ).toBeTruthy();
+  });
+
+  it('prices one creator’s month at the traffic and the model chosen, with the lines switched on (maquette du 06/12)', async () => {
+    serve();
+    renderPage();
+    expect(await screen.findAllByText(/^374.€ par mois$/u)).toHaveLength(2);
+    const hero = (): string => document.querySelector('.cia-sim-hero')?.textContent ?? '';
+    expect(hero()).toMatch(/374.€ par mois/u);
+    expect(hero()).toMatch(/4.% de ce que vend une créatrice en moyenne/u);
+    expect(hero()).toMatch(/place pour 2 créatrices/u);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modèle C' }));
+    expect(hero()).toMatch(/^59.€ par mois/u);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modèle A (actuel)' }));
+    fireEvent.click(screen.getByRole('button', { name: '80' }));
+    expect(hero()).toMatch(/974.€ par mois/u);
+    expect(hero()).toMatch(/Au-dessus du plafond/u);
+
+    fireEvent.click(screen.getByRole('button', { name: '30' }));
+    const instagram = document.querySelectorAll<HTMLElement>('.cia-sim-switches [role="switch"]')[2];
+    if (instagram === undefined) throw new Error('no Instagram switch');
+    fireEvent.click(instagram);
+    expect(hero()).toMatch(/368.€ par mois/u);
+  });
+
+  it('waits for conversations before pricing a creator', async () => {
+    serve({ read: () => ({ status: 200, body: usageFixture({ simulator: null }) }) });
+    renderPage();
+    expect(await screen.findByText('après deux semaines de conversations')).toBeTruthy();
+    expect(screen.getByText(/Le calcul apparaît après des conversations tenues par Lyah/u)).toBeTruthy();
   });
 });

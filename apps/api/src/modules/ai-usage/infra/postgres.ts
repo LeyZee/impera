@@ -50,6 +50,8 @@ const ForecastReadSchema = z.object({
   creator_id: z.uuid().nullable(),
   amount: z.coerce.number(),
   conversations: z.coerce.number().int().nonnegative(),
+  input_tokens: z.coerce.number().nonnegative(),
+  output_tokens: z.coerce.number().nonnegative(),
   name: z.string().nullable(),
 });
 
@@ -102,7 +104,7 @@ export function createPostgresUsageReader(adminDb: Database): UsageReader {
       const result = await adminDb.execute(sql`
         with lined as (
           select to_char(created_at at time zone ${timeZone}, 'YYYY-MM-DD') as day, creator_id, conversation_id,
-                 ${billedUsd} as usd,
+                 ${billedUsd} as usd, input_tokens, output_tokens,
                  case when purpose in ('trend_watch', 'instagram_comment', 'instagram_caption') then 'instagram'
                       when purpose in ('media', 'script_writer') then 'media'
                       when purpose = 'telegram' then 'telegram'
@@ -112,12 +114,13 @@ export function createPostgresUsageReader(adminDb: Database): UsageReader {
           from llm_calls where created_at >= ${from.toISOString()}::timestamptz),
         calls as (
           select 'call' as kind, day, line, creator_id, sum(usd) as amount,
-                 count(distinct conversation_id) filter (where line = 'chatting') as conversations
+                 count(distinct conversation_id) filter (where line = 'chatting') as conversations,
+                 coalesce(sum(input_tokens), 0) as input_tokens, coalesce(sum(output_tokens), 0) as output_tokens
           from lined group by 2, 3, 4),
         sold as (
           select 'sale' as kind, to_char(occurred_at at time zone ${timeZone}, 'YYYY-MM-DD') as day, null as line,
                  creator_id, sum(case when event = 'refund' then -net_minor else net_minor end)::numeric / 100 as amount,
-                 0 as conversations
+                 0 as conversations, 0 as input_tokens, 0 as output_tokens
           from platform_sales
           where occurred_at >= ${from.toISOString()}::timestamptz and currency = 'EUR'
           group by 2, 4)
@@ -138,6 +141,8 @@ export function createPostgresUsageReader(adminDb: Database): UsageReader {
                   creatorId: row.creator_id,
                   usd: Math.max(0, row.amount),
                   conversations: row.conversations,
+                  inputTokens: row.input_tokens,
+                  outputTokens: row.output_tokens,
                 },
               ]
             : [],

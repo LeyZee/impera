@@ -75,6 +75,7 @@ const usage = AiUsageSchema.parse({
   credits: [],
   voice: null,
   forecast: null,
+  simulator: null,
 });
 
 const noStats: StatsReader = { agencyInsights: () => Promise.reject(new Error('not read here')) };
