@@ -6,74 +6,22 @@
 .me-cards__seg {
   width: 260px;
 }
-/* Moi › Profil (recette 05/11, CHAT-30). */
-.me-profile {
-  display: flex;
-  flex-direction: column;
+/* Moi › Profil, the creator's: who she is, then her rubrics under it. */
+.me-her {
+  display: grid;
   gap: var(--nv-space-4);
+  align-items: start;
 }
-/* The facts start where the panel's title does, on a phone as on a computer. */
-.me-profile .tm-facts > div {
-  padding-inline: var(--nv-space-6);
-}
-/* Moi › Profil, the creator's (recette visuelle 16/11, CRE-03): her facts on the panel's inset, then her other
-   screens, one line each, 44 px or more to the finger. */
-.me-her__facts {
-  padding: 0 var(--nv-plate-pad) var(--nv-plate-pad);
-}
-.me-her__links {
-  margin: 0;
-  padding: 0 var(--nv-space-2) var(--nv-space-2);
-  list-style: none;
-}
-.me-her__links > li + li {
-  border-top: 1px solid var(--nv-hairline);
-}
-.me-her__link {
+.me-her__who {
   display: flex;
   align-items: center;
-  gap: var(--nv-space-3);
-  min-height: 52px;
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-control);
-  color: var(--nv-ink);
-  text-decoration: none;
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
+  gap: var(--nv-space-4);
 }
-.me-her__link:hover {
-  background-color: var(--nv-plate-hover);
-}
-.me-her__link:active {
-  transform: scale(0.985);
-  transition-duration: var(--nv-dur-instant);
-}
-.me-her__link:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-}
-.me-her__text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--nv-space-1);
+.me-her__who > div {
   min-width: 0;
 }
-.me-her__text b {
-  font-weight: 600;
-}
-.me-her__text span {
+.me-her__mail {
+  margin: 0;
+  overflow-wrap: anywhere;
   color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.me-her__chevron {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-inline-end: var(--nv-space-1);
-  border-right: 1.75px solid var(--nv-ink-faint);
-  border-bottom: 1.75px solid var(--nv-ink-faint);
-  transform: rotate(-45deg);
 }
