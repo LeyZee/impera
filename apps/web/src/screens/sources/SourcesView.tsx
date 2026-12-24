@@ -59,6 +59,9 @@ type Window =
 const delta = (change: FanChanges[keyof FanChanges]): ReactNode =>
   change === null ? null : <em data-up={change > 0 ? '' : undefined}>{deltaText(change)}</em>;
 
+/** Whole at every step of the count: a number of fans never shows decimals on its way (recette 24/12). */
+const wholeNumber = (value: number): string => frNumber(Math.round(value));
+
 function headsView(
   read: FanSourcesRead,
   heads: ReturnType<typeof headsOf>,
@@ -69,7 +72,7 @@ function headsView(
   return [
     {
       label: 'Visitent ses pages',
-      value: figure(heads.visits, frNumber),
+      value: figure(heads.visits, wholeNumber),
       note:
         heads.visits === null ? (
           'pas encore lues'
@@ -81,10 +84,10 @@ function headsView(
           </>
         ),
     },
-    { label: 'Arrivent sur Reveal', value: figure(heads.arrived, frNumber), note: delta(changes.arrived) },
+    { label: 'Arrivent sur Reveal', value: figure(heads.arrived, wholeNumber), note: delta(changes.arrived) },
     {
       label: 'Deviennent fans',
-      value: figure(heads.fans, frNumber),
+      value: figure(heads.fans, wholeNumber),
       note:
         unlinkedFans !== null && unlinkedFans > 0
           ? `dont ${frNumber(unlinkedFans)} sans lien`

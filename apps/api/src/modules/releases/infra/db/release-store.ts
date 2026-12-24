@@ -44,6 +44,7 @@ import {
   assertEditable,
   assertRewordable,
   byPartOrder,
+  bySoonestOut,
   goesOutInPublic,
   isUnconfirmed,
   say,
@@ -305,11 +306,12 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
           await tx.execute(sql`select set_config('app.creator_id', ${creator.id}, true)`);
           releases.push(...(await releasesOf(tx, creator.id, { shownAt: now })));
         }
+        const soonest = bySoonestOut(now);
         return releases
           .sort(
             (a, b) =>
               urgencyOf(a.parts, now) - urgencyOf(b.parts, now) ||
-              a.day.localeCompare(b.day) ||
+              soonest(a.parts, b.parts) ||
               a.id.localeCompare(b.id),
           )
           .map((release) => toAgency(release, actor.userId, now));
@@ -384,11 +386,12 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
 export function createHerReleases(db: Database): HerReleasesStore {
   return {
     list: (userId, now) =>
-      withCreatorAccount(db, userId, async (tx, creatorId) =>
-        (await releasesOf(tx, creatorId, { shownAt: now }))
-          .sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id))
-          .map((release) => toHer(release, now)),
-      ),
+      withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const soonest = bySoonestOut(now);
+        return (await releasesOf(tx, creatorId, { shownAt: now }))
+          .sort((a, b) => soonest(a.parts, b.parts) || a.id.localeCompare(b.id))
+          .map((release) => toHer(release, now));
+      }),
 
     withdraw: (actor, id, kind, now) =>
       withCreatorAccount(db, actor.userId, async (tx, creatorId) => {

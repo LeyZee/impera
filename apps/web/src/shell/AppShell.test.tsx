@@ -171,6 +171,30 @@ describe('the rail of each role', () => {
     expect(within(sub).getByRole('link', { name: 'Membres' }).getAttribute('href')).toBe('/equipe/membres');
   });
 
+  it('reads another page of a section from its top, and leaves a filter where it is (recette 24/12)', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const router = renderApp(owner, '/equipe/membres');
+    const stage = await screen.findByRole('main');
+    stage.scrollTop = 300;
+    router.history.push('/equipe/planning');
+    await waitFor(() => {
+      expect(stage.scrollTop).toBe(0);
+    });
+    expect(screen.getByRole('main')).toBe(stage);
+    stage.scrollTop = 200;
+    router.history.push('/equipe/planning?autre=1');
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toContain('autre');
+    });
+    expect(stage.scrollTop).toBe(200);
+  });
+
   it('sends a chatter who opens Réglages back to his first tab, and shows him only his own', async () => {
     const router = renderApp(chatter, '/reglages');
     await waitFor(() => {
@@ -484,6 +508,27 @@ describe('« Plus » on the phone', () => {
     expect(more.getAttribute('data-current')).toBe('true');
     expect(screen.getByTitle('Créatrices').getAttribute('data-phone')).toBe('more');
     expect(screen.getByTitle('Suivi').getAttribute('data-phone')).toBe('bar');
+  });
+
+  // The creator selector can come in between the lens's placing and the observer's first report (recette 24/12).
+  it('puts its lens back on the lit tab at the first report already, when the head grew before it', async () => {
+    let report = (): void => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(told: () => void) {
+          report = told;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    renderRail('/creatrices');
+    const tab = await screen.findByTitle('Créatrices');
+    const lens = document.querySelector<HTMLElement>('.nv-rail__lens');
+    Object.defineProperty(tab, 'offsetTop', { configurable: true, value: 238 });
+    report();
+    expect(lens?.style.transform).toBe('translateY(238px)');
   });
 
   it('opens a modal sheet on the current tab, keeps Tab inside, and gives the focus back on Escape', async () => {

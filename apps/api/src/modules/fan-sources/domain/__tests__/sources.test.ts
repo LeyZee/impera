@@ -99,7 +99,11 @@ describe('the fans no link explains', () => {
   });
 
   it('is never below zero, and unknown when no day was read', () => {
-    expect(read({ subscribers: [{ day: '2030-06-28', newSubscribers: 3 }] }).unlinkedFans).toBe(0);
+    // Her links alone brought 30: the total never says fewer.
+    expect(read({ subscribers: [{ day: '2030-06-28', newSubscribers: 3 }] })).toMatchObject({
+      totalFans: 30,
+      unlinkedFans: 0,
+    });
     expect(read({ subscribers: [] })).toMatchObject({ totalFans: null, unlinkedFans: null });
   });
 });

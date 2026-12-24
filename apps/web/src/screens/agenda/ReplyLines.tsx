@@ -5,6 +5,7 @@ import { repliesOn } from './replies';
 
 import { initialOf } from '@/lib/utils';
 import { addDays, longDay } from '@/scheduling/time';
+import { useNow } from '@/scheduling/useNow';
 
 /** « Aujourd’hui », « Demain », « samedi 26 décembre »: the day above its people. */
 function dayWords(day: string, today: string): string {
@@ -19,7 +20,8 @@ const DAYS_SHOWN = 3;
 
 /**
  * « Qui répond à tes fans » (CR-05 c3): the people of her accounts, day by day, a name and its hours each, nothing else
- * of them. A card of her week that she can fold away on this device; none when nobody is planned.
+ * of them. Today only names who answers now or later: a shift over since last night would read as tonight's. A card of
+ * her week that she can fold away on this device; none when nobody is planned.
  */
 export function RepliesCard({
   shifts,
@@ -36,8 +38,10 @@ export function RepliesCard({
   onHide: () => void;
 }): JSX.Element | null {
   const id = useId();
+  const now = useNow().getTime();
+  const ahead = shifts.filter((shift) => Date.parse(shift.endsAt) > now);
   const planned = days
-    .map((day) => ({ day, lines: repliesOn(shifts, day, zone) }))
+    .map((day) => ({ day, lines: repliesOn(day === today ? ahead : shifts, day, zone) }))
     .filter((one) => one.lines.length > 0)
     .slice(0, DAYS_SHOWN);
   if (planned.length === 0) return null;
