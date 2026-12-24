@@ -24,6 +24,7 @@ import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createWriteMemoryJob } from './application/jobs/write-memory';
 import { createNudgeDecisions } from './application/nudge-decisions';
+import { followUpsUnlessJudged } from './application/one-ladder';
 import { createConversationReads, type ConversationReads } from './application/reads';
 import { cardReadPlan } from './domain/card-read-window';
 import type {
@@ -269,6 +270,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
     ...(deps.customOrders !== undefined && { customOrders: deps.customOrders }),
   });
   const clock = deps.clock ?? systemClock;
+  const followUps = deps.followUps === undefined ? undefined : followUpsUnlessJudged(deps.followUps, uow);
   const cardRead = cardReadPlan(deps.fanCardFullRead === true);
   const commands = createConversationCommands({
     uow,
@@ -348,7 +350,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         sender: deps.sender,
-        ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
+        ...(followUps === undefined ? {} : { followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
         ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),
       }),
@@ -423,7 +425,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         fans: deps.fans,
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
-        ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
+        ...(followUps === undefined ? {} : { followUps }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
       afterSale: createAfterSaleJob({
@@ -464,7 +466,6 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         everyCreator: deps.everyCreator ?? (() => Promise.resolve([])),
         judges: deps.nudgeJudge !== undefined && deps.composer !== undefined,
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
-        ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.cardRereadRoom === undefined ? {} : { room: deps.cardRereadRoom }),
       }),
       nudge:
@@ -482,7 +483,6 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               composer: deps.composer,
               room: deps.cardRereadRoom ?? (() => false),
               ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
-              ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
             }),
     },
   };

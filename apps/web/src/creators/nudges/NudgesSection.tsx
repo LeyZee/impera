@@ -212,7 +212,7 @@ function NudgesForm({
   return (
     <div className="nu-page">
       {held ? (
-        <section className="nv-plate nv-plate--pad nu-alert" role="status">
+        <section className="nv-plate nv-plate--pad nu-alert nu-alert--held" role="status">
           <Icon name="warning" />
           <p>Lyah est coupée chez {creatorName}. Aucune relance ne part.</p>
         </section>
@@ -452,7 +452,7 @@ function Group({
     <div className="nu-group" role="group" aria-label={title}>
       <div className="nu-line" data-open={shown || undefined}>
         <div className="nu-line__words">
-          <p className="nu-line__name">{title}</p>
+          <p className="nu-line__name nu-group__title">{title}</p>
           {shown ? null : <p className="nu-line__hint">{summary}</p>}
         </div>
         {stuck ? null : (

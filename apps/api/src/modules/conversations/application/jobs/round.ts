@@ -13,7 +13,6 @@ import { byTierThenDate, nudgeRoom } from '../../domain/nudge';
 import type {
   Clock,
   EventMeta,
-  FollowUpPlan,
   HerHours,
   JobLogger,
   ReplyHours,
@@ -36,7 +35,6 @@ export interface RoundDeps {
   readonly clock: Clock;
   readonly everyCreator: () => Promise<readonly CreatorId[]>;
   readonly replyHours?: ReplyHours;
-  readonly followUps?: FollowUpPlan;
   /** Whether the day's AI spend leaves room for nudges; absent, none is judged. */
   readonly room?: () => boolean;
   /** Whether nudges can be judged and written at all (a judge and a composer are wired). */
@@ -51,7 +49,7 @@ export interface RoundDeps {
  * as many as the day, the team and the AI budget allow. Both rules are the owner's and absent by default: nothing runs.
  * A creator who cannot be read does not stop the others.
  */
-export function createRoundJob({ uow, clock, everyCreator, replyHours, followUps, room, judges }: RoundDeps) {
+export function createRoundJob({ uow, clock, everyCreator, replyHours, room, judges }: RoundDeps) {
   /** Puts one fan back in her queue; `false` when he no longer waits or nothing may be written now. */
   async function answer(creatorId: CreatorId, fan: WaitingFan, index: number, meta: EventMeta) {
     return uow.inTenant(creatorId, async (tx) => {
@@ -100,13 +98,12 @@ export function createRoundJob({ uow, clock, everyCreator, replyHours, followUps
     const { at: now } = meta;
     const timeZone = her?.timeZone ?? DEFAULT_TIME_ZONE;
     if (!judges || room?.() !== true) return 0;
-    const followUpHours = (await followUps?.delaysHours(creatorId)) ?? [];
     const dayStart = herDayStart(now, timeZone);
     return uow.inTenant(creatorId, async (tx) => {
       const places = nudgeRoom(setting, await tx.round.nudgeLoad(dayStart));
       if (places === 0) return 0;
       const due = (await tx.round.nudgeable(now, dayStart)).flatMap((fan) => {
-        const chance = chanceOf(fan, { now, dayStart, setting, spacedOnly: false, followUpHours });
+        const chance = chanceOf(fan, { now, dayStart, setting, spacedOnly: false });
         return chance.open ? [{ fan, tier: fan.tier, at: chance.dueAt }] : [];
       });
       const chosen = due.sort(byTierThenDate((item) => item)).slice(0, places);

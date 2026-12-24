@@ -189,8 +189,22 @@ export function LyahTab({
           held={held}
           onDirty={markNudges}
         />
-        <p className="ly-saved">Sa relance courte s’enregistre avec sa persona, en nouvelle version.</p>
-        <div className="nv-plate ps-panel">{blocks.followUps}</div>
+        <section className="nv-plate ps-panel ly-short" aria-labelledby="ly-short-title">
+          <h3 className="nv-h3" id="ly-short-title">
+            Sa relance courte
+          </h3>
+          {/* One ladder (ADR 0208 § 3): the server drops her fixed hours while Lyah picks the moment. */}
+          {outreach.data?.nudges?.enabled === true ? (
+            <p className="ly-saved">Remplacée par « Ses relances ». Elle revient si tu les éteins.</p>
+          ) : (
+            <>
+              <p className="ly-saved">
+                À heures fixes après son dernier message. S’enregistre avec sa persona, en nouvelle version.
+              </p>
+              {blocks.followUps}
+            </>
+          )}
+        </section>
       </Group>
       <Group current={current} id="lyah-ecrit">
         <div className="nv-plate ps-panel">{blocks.behavior}</div>

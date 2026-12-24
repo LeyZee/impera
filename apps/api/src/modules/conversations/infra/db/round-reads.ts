@@ -61,7 +61,6 @@ const NudgeRowsSchema = z.array(
     flags: z.unknown(),
     care: z.boolean(),
     last_inbound_at: instant,
-    stored_inbound_at: instant,
     last_outbound_at: instant.nullable(),
     last_mass_at: instant.nullable(),
     nudged: z.array(instant),
@@ -151,7 +150,7 @@ export function bindRound(tx: Transaction, creatorId: CreatorId): RoundReads {
       const result = await tx.execute(sql`
         with ${paidTables(creatorId)}, ${massTexts(creatorId, lately(now))}
         select c.id, c.fan_id, f.flags, c.care_since is not null as care, li.at as last_inbound_at,
-               c.last_inbound_at as stored_inbound_at, lo.at as last_outbound_at, lm.at as last_mass_at,
+               lo.at as last_outbound_at, lm.at as last_mass_at,
                coalesce(n.sent, '[]'::json) as nudged, j.at as judged_at, j.until as judged_until,
                k.kind as last_kind, ${paidColumns},
                exists (select 1 from messages u where u.conversation_id = c.id and u.author = 'fan' and u.text <> ''
@@ -198,7 +197,6 @@ export function bindRound(tx: Transaction, creatorId: CreatorId): RoundReads {
             now,
           ),
           lastInboundAt: row.last_inbound_at,
-          storedInboundAt: row.stored_inbound_at,
           lastOutboundAt: row.last_outbound_at,
           lastMassAt: row.last_mass_at,
           nudgedAt: row.nudged,

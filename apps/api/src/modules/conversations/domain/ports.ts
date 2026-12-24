@@ -610,8 +610,6 @@ export interface NudgeableFan {
   readonly careOpen: boolean;
   readonly tier: FanTier | null;
   readonly lastInboundAt: Date;
-  /** The same message as the conversation counts it (when it reached us): what her follow-ups count from. */
-  readonly storedInboundAt: Date;
   readonly lastOutboundAt: Date | null;
   readonly lastMassAt: Date | null;
   readonly nudgedAt: readonly Date[];

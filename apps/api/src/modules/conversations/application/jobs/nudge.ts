@@ -16,7 +16,6 @@ import type {
   DraftComposer,
   EventMeta,
   FanDirectory,
-  FollowUpPlan,
   JobLogger,
   NudgeJudge,
   ReplyHours,
@@ -40,7 +39,6 @@ export interface NudgeDeps {
   readonly fanMemory?: boolean;
   readonly judge: NudgeJudge;
   readonly composer: DraftComposer;
-  readonly followUps?: FollowUpPlan;
   readonly replyHours?: ReplyHours;
   /** Whether the day's AI spend leaves room, read again before each judgment. */
   readonly room: () => boolean;
@@ -55,7 +53,7 @@ export interface NudgeDeps {
  * fan is no emergency.
  */
 export function createNudgeJob(deps: NudgeDeps) {
-  const { uow, clock, fans, judge, composer, followUps, replyHours, room } = deps;
+  const { uow, clock, fans, judge, composer, replyHours, room } = deps;
   return async (payload: JobPayload<'conversation.nudge'>, logger: JobLogger): Promise<void> => {
     const { creatorId, conversationId } = payload;
     const stop = (why: string) => {
@@ -68,7 +66,6 @@ export function createNudgeJob(deps: NudgeDeps) {
     }
     const her = (await replyHours?.of(creatorId)) ?? null;
     const timeZone = her?.timeZone ?? DEFAULT_TIME_ZONE;
-    const followUpHours = (await followUps?.delaysHours(creatorId)) ?? [];
     const metaAt = (at: Date): EventMeta => ({ actor: 'system', correlationId: payload.correlationId, at });
 
     /** The conversation as long as she may write first to him, read under its lock; `null` otherwise. */
@@ -91,7 +88,6 @@ export function createNudgeJob(deps: NudgeDeps) {
         dayStart,
         setting,
         spacedOnly: timeWaster !== null,
-        followUpHours,
       });
       if (!chance.open) return stop(chance.why);
       const farewell = farewellNotBefore(conversation.fanAvailability, conversation.lastInboundAt);

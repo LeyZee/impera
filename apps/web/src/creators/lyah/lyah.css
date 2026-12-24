@@ -97,3 +97,15 @@
   padding-top: var(--nv-space-2);
   border-top: 1px solid var(--nv-hairline);
 }
+
+/* Her short follow-up: the head of the cards above it, its fields right under. */
+.ly-short {
+  gap: var(--nv-space-1);
+  padding-top: var(--nv-plate-pad);
+}
+.ly-short > .nv-h3 {
+  margin: 0;
+}
+.ly-short .ps-block:first-child {
+  padding-top: 0;
+}

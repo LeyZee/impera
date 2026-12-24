@@ -1,4 +1,5 @@
 import {
+  JOB_PAYLOADS,
   CreatorIdSchema,
   DraftIdSchema,
   newId,
@@ -202,7 +203,9 @@ describe('conversation.round and conversation.nudge', () => {
   }
 
   /** Her jobs of that name, soonest first. */
-  async function jobs(task: 'conversation.respond' | 'conversation.nudge' | 'fans.read_card') {
+  async function jobs(
+    task: 'conversation.respond' | 'conversation.nudge' | 'conversation.follow_up' | 'fans.read_card',
+  ) {
     const result = await test.admin.db.execute(
       sql`select j.key, j.run_at, j.payload from graphile_worker._private_jobs j
            where j.key like ${`${task}:%`} and j.payload->>'creatorId' = ${creatorId} order by j.run_at, j.id`,
@@ -545,13 +548,45 @@ describe('conversation.round and conversation.nudge', () => {
       expect(judged).toEqual([]);
     });
 
-    it('lets her follow-ups go first, and reads a card that is behind before judging', async () => {
+    it('takes the place of her follow-ups at fixed hours, one already scheduled included', async () => {
+      await set({ ...nudging(), nudges: { ...NUDGES, enabled: false } });
+      followUpHours = [9];
+      const id = await atRest('a');
+      await message('a', 'Tu fais quoi ?');
+      await conversations.jobs.respond({ creatorId, conversationId: id, correlationId: 'test' }, NO_LOG);
+      await approve(id);
+      const scheduled = await jobs('conversation.follow_up');
+      expect(scheduled.map((job) => job.id)).toEqual([id]);
+
+      await set(nudging());
+      clock.advance(9);
+      const written = composed.length;
+      await conversations.jobs.followUp(
+        JOB_PAYLOADS['conversation.follow_up'].parse(scheduled[0]?.payload),
+        NO_LOG,
+      );
+      expect(composed).toHaveLength(written);
+      expect(await events(id, 'follow_up_cancelled')).toHaveLength(1);
+
+      await clearJobs();
+      // And no fixed hour is scheduled while she judges.
+      await message('a', 'Tu dors ?');
+      await conversations.jobs.respond({ creatorId, conversationId: id, correlationId: 'test' }, NO_LOG);
+      await approve(id);
+      expect(await jobs('conversation.follow_up')).toEqual([]);
+    });
+
+    it('looks at a silent fan whose fixed hour is still ahead', async () => {
+      await set(nudging());
+      followUpHours = [9];
+      const id = await atRest('a');
+      await round();
+      expect((await jobs('conversation.nudge')).map((job) => job.id)).toEqual([id]);
+    });
+
+    it('reads a card that is behind before judging', async () => {
       await set(nudging());
       const id = await atRest('a');
-      followUpHours = [9];
-      await round();
-      expect(await jobs('conversation.nudge')).toEqual([]);
-      followUpHours = [];
       await test.admin.db
         .update(schema.conversations)
         .set({ cardReadThrough: null })

@@ -27,6 +27,13 @@
   flex: none;
 }
 
+/* On a computer, her state stays in sight above, with the gesture that brings her back. */
+@media (min-width: 821px) {
+  .nu-alert--held {
+    display: none;
+  }
+}
+
 /* One setting a line, a hairline between two. */
 .nu-line {
   display: flex;
@@ -69,8 +76,15 @@
 .nu-cost {
   border-top: 1px solid var(--nv-hairline);
 }
+/* Open, a group's name is a title over its lines: heavier, with more air above it than under. */
 .nu-line[data-open] {
-  padding-bottom: 0;
+  min-height: 0;
+  padding-block: var(--nv-space-6) 0;
+}
+.nu-line[data-open] .nu-group__title {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
 }
 .nu-cost {
   padding-top: var(--nv-space-3);

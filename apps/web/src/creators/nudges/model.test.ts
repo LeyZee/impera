@@ -106,7 +106,7 @@ describe('Relances, what is typed and what is saved', () => {
     expect(stateWords(read(SET), true).state).toBe('En pause');
     expect(
       stateWords(read({ ...SET, nudges: SET.nudges && { ...SET.nudges, enabled: false } }), false).state,
-    ).toBe('Éteintes');
+    ).toBe('Elle ne choisit pas le moment');
   });
 });
 

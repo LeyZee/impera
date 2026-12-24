@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { CreatorIdSchema } from '@impera/contracts';
+import { CreatorIdSchema, type OutreachSetting } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,27 @@ const SUMMARY = {
   createdAt: '2026-10-28T08:00:00.000Z',
 };
 
+/** Her nudges on, invented numbers; `null`, the server does not answer. */
+const JUDGED: OutreachSetting = {
+  waitingRound: { maxWaitDays: 6, maxPerRound: 11 },
+  nudges: {
+    enabled: true,
+    quietHours: { whale: 13, very_good: 17, good: 19, payer: 59, new: null },
+    maxPerDay: 1,
+    secondAfterHours: null,
+    unansweredWaitHours: 31,
+    unansweredBeforeSpacing: 3,
+    spacedDays: [5, 9],
+    afterMassMessageHours: 4,
+    maxPerDayAllFans: 34,
+    maxAwaiting: 12,
+    validHours: 8,
+  },
+};
+let outreach: OutreachSetting | null = null;
+
 beforeEach(async () => {
+  outreach = null;
   const persona = await parsePersonaYaml(demoYaml);
   vi.stubGlobal(
     'matchMedia',
@@ -35,7 +55,9 @@ beforeEach(async () => {
               latest: { summary: SUMMARY, persona, draft: persona, moved: [] },
               versions: [SUMMARY],
             })
-          : new Response('{}', { status: 404 }),
+          : url.endsWith('/outreach') && outreach !== null
+            ? Response.json(outreach)
+            : new Response('{}', { status: 404 }),
       ),
     ),
   );
@@ -106,5 +128,22 @@ describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
     expect(screen.getByRole<HTMLInputElement>('switch', { name: /Découper ses messages/u }).checked).toBe(
       !before,
     );
+  });
+
+  it('folds her follow-up at fixed hours while she picks the moment, and gives it back once off', async () => {
+    outreach = JUDGED;
+    show();
+    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    pick('Relances');
+    expect(await screen.findByText(/^Remplacée par « Ses relances »/u)).toBeDefined();
+    expect(screen.queryByRole('switch', { name: /Relancer un fan/u })).toBeNull();
+    cleanup();
+
+    outreach = { ...JUDGED, nudges: null };
+    show();
+    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    pick('Relances');
+    expect(await screen.findByRole('switch', { name: /Relancer un fan/u })).toBeDefined();
+    expect(screen.queryByText(/^Remplacée par/u)).toBeNull();
   });
 });

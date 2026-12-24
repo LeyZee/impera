@@ -377,6 +377,6 @@ export function stateWords(
 ): { readonly state?: string; readonly warn?: boolean } {
   if (read.data === undefined) return read.failed ? { state: 'Réglages illisibles', warn: true } : {};
   if (read.data.nudges === null) return { state: 'À régler' };
-  if (!read.data.nudges.enabled) return { state: 'Éteintes' };
+  if (!read.data.nudges.enabled) return { state: 'Elle ne choisit pas le moment' };
   return { state: held ? 'En pause' : 'Elle choisit le moment' };
 }

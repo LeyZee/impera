@@ -51,6 +51,10 @@
     bottom: calc(var(--nv-above-tabbar) + var(--nv-space-2));
     padding-left: var(--nv-space-3);
   }
+  /* The settings scroll right under it: opaque, or their words mix with its own (Design, 24/12). */
+  .nv-stage .nv-glass.nv-glass--float.cr-savebar:not(.nv-float) {
+    background: var(--nv-surface-raised);
+  }
   /* Inside the round capsule, its buttons are round too: a 6 px corner would graze the curve (Design, 18/12). */
   .cr-savebar .nv-btn {
     border-radius: var(--nv-radius-full);
