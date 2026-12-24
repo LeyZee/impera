@@ -73,7 +73,7 @@ export function EarningsPage(): JSX.Element {
   return (
     <Page>
       <PageHeader
-        title="Chiffres"
+        title="Gains"
         tabs={<FiguresNav />}
         controls={
           <div className="vt-earn__bar">

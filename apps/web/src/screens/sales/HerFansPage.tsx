@@ -45,7 +45,7 @@ export function HerFansPage({
 
   return (
     <Page className={selected === null ? 'vt-page' : 'vt-page vt-page--reading'}>
-      <PageHeader title="Chiffres" tabs={<FiguresNav />} />
+      <PageHeader title="Gains" tabs={<FiguresNav />} />
       {silent ? (
         <Failure
           onRetry={() => {

@@ -36,6 +36,7 @@ import {
   sheetsFor,
 } from './creators/search';
 import { HelpPage } from './help/HelpPage';
+import { pageChange, pageChangesPlay } from './her-phone/transition';
 import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
@@ -1864,6 +1865,8 @@ const buildRouter = (context: RouterContext, history?: RouterHistory) =>
     defaultNotFoundComponent: NotFoundPage,
     // A screen that throws says so in French, the rail kept, never the router's « Something went wrong! » (CHT-06).
     defaultErrorComponent: ErrorPage,
+    // A creator's phone slides from one page to the next; every other screen changes at once (maquette du 24/12).
+    ...(pageChangesPlay() ? { defaultViewTransition: { types: pageChange } } : {}),
     ...(history === undefined ? {} : { history }),
   });
 

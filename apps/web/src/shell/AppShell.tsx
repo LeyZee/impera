@@ -42,6 +42,9 @@ import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
+import { HerDrop } from '@/her-phone/HerDrop';
+import { HerWord } from '@/her-phone/HerWord';
+import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
 import { useOnline } from '@/pwa/online';
@@ -135,6 +138,14 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
       (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
+  // A creator's phone has its own sheets, corners and page changes (maquette du 24/12): the windows on the body too.
+  const hers = rail.kind === 'creator';
+  useLayoutEffect(() => {
+    markHerApp(hers);
+    return () => {
+      markHerApp(false);
+    };
+  }, [hers]);
 
   // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12). Laid before the
   // screen's own effects: a screen that knows more (a creator's sheet, NAV-06) says it after, and is not overwritten.
@@ -269,6 +280,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
               </p>
             ) : null}
           </div>
+          {hers ? <HerWord /> : null}
           <RewardOwedNotice user={user} pathname={pathname} />
           <p className="nv-notice-region" role="status">
             {said === null ? null : (
@@ -453,6 +465,8 @@ export function RailNav({
   }, [current]);
 
   const { chosen: scoped } = useCreatorScope();
+  const phone = usePhone();
+  const herPhone = phone && rail.kind === 'creator';
   const playIcon = (event: { readonly currentTarget: Element }): void => {
     const icon = event.currentTarget.querySelector('svg');
     if (icon !== null) playOnce(icon, 'is-playing');
@@ -538,7 +552,8 @@ export function RailNav({
                 <span className="nv-rail__gap" aria-hidden="true" />
               )
             ) : null}
-            {link(item)}
+            {/* On her phone Contenu is the « + » of the bar: she drops from any page (maquette du 24/12). */}
+            {herPhone && item.to === '/contenu' ? <HerDrop /> : link(item)}
           </Fragment>
         );
       })}

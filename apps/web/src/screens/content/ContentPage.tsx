@@ -876,7 +876,8 @@ function FileLine({
   );
 }
 
-function RefuseDialog({
+/** « Je ne peux pas », on her Contenu as on her phone's « + ». */
+export function RefuseDialog({
   request,
   onClose,
   onRefused,

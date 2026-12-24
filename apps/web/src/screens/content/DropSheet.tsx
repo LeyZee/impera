@@ -17,7 +17,7 @@ import {
 } from '@impera/contracts';
 import { prefersReducedMotion } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState, type JSX } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Thumb } from './Thumb';
 import { CONTENT_KEY, Refused, createDrop, useReadyVideoTypes } from './api';
@@ -111,12 +111,15 @@ export function DropSheet({
   category,
   request,
   purpose = null,
+  record,
   onClose,
   onDropped,
 }: {
   category: DropCategory;
   request: ContentRequest | null;
   purpose?: DropPurpose | null;
+  /** Another way to give a file than her gallery (her voice, recorded on her phone): it joins the list like the rest. */
+  record?: ((add: (file: File) => void) => ReactNode) | undefined;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
@@ -317,10 +320,19 @@ export function DropSheet({
             add(picked);
           }}
         />
+        {record === undefined || chosen.length > 0
+          ? null
+          : record((file) => {
+              add([file]);
+            })}
         {untypable ? null : (
           <button
             type="button"
-            className={chosen.length === 0 ? 'nv-btn nv-btn--neon ct-pick' : 'nv-btn nv-btn--soft ct-pick'}
+            className={
+              chosen.length === 0 && record === undefined
+                ? 'nv-btn nv-btn--neon ct-pick'
+                : 'nv-btn nv-btn--soft ct-pick'
+            }
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
@@ -329,7 +341,9 @@ export function DropSheet({
                 ? purpose.pick
                 : 'Changer de fichier'
               : chosen.length === 0
-                ? 'Choisir dans ma galerie'
+                ? record === undefined
+                  ? 'Choisir dans ma galerie'
+                  : 'Choisir un vocal déjà enregistré'
                 : 'Ajouter des fichiers'}
           </button>
         )}
