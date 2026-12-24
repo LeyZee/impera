@@ -8,7 +8,7 @@
   gap: var(--nv-space-6);
 }
 /* Alone on its page, a card keeps its own height: the page's row would stretch it down the screen. */
-.nv-page > .rl-card,
+.nv-page > .rl-page,
 .nv-page > .rl-guided {
   align-self: start;
 }
@@ -232,6 +232,102 @@
   grid-column: 2 / 4;
 }
 
+/* ── Her days ── */
+.rl-page {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.rl-days {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.rl-days > h2 {
+  margin: 0;
+}
+.rl-day {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.rl-day[data-listed] {
+  position: relative;
+  padding: var(--nv-space-3) 0;
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.rl-day[data-listed]:last-child {
+  border: 0;
+}
+.rl-day__words {
+  flex: 1;
+  min-width: 0;
+}
+.rl-day__words strong {
+  font-weight: 600;
+}
+.rl-day__words strong[data-tone='warn'],
+.rl-verdict[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rl-day__words p {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.rl-day__change .nv-icon {
+  display: none;
+}
+.rl-days__more {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--nv-target-min);
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.rl-days__more:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.rl-days__more[aria-expanded='true'] .nv-icon {
+  rotate: 180deg;
+}
+@media (hover: hover) {
+  .rl-days__more:hover {
+    background: var(--nv-select);
+    color: var(--nv-ink);
+  }
+}
+.rl-hours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nv-space-3);
+  margin-top: var(--nv-space-2);
+}
+.rl-hours__one {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.rl-hours__one > span {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rl-hours__one input {
+  width: 100%;
+  text-align: center;
+}
+.rl-verdict {
+  margin: 0 0 var(--nv-space-1);
+}
+
 /* ── Retoucher ── */
 .rl-edit {
   display: grid;
@@ -418,6 +514,45 @@
 }
 
 @media (max-width: 720px) {
+  .rl-day {
+    flex-wrap: wrap;
+  }
+  .rl-day__words {
+    flex-basis: 60%;
+  }
+  .rl-day > .nv-btn {
+    width: 100%;
+  }
+  /* In a list the whole row opens her days, and « Demander une séance » stays under its words, above it. */
+  .rl-day[data-listed] {
+    padding-inline-end: var(--nv-space-8);
+    align-items: flex-start;
+  }
+  .rl-day[data-listed] .rl-day__words {
+    flex-basis: calc(100% - 36px - var(--nv-space-4));
+  }
+  .rl-day[data-listed] .rl-day__change {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    justify-content: flex-end;
+  }
+  .rl-day[data-listed] .rl-day__change span {
+    display: none;
+  }
+  .rl-day[data-listed] .rl-day__change .nv-icon {
+    display: block;
+  }
+  .rl-day[data-listed] .rl-day__ask {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    margin-inline-start: calc(36px + var(--nv-space-4));
+  }
   .rl-head__words {
     flex-basis: 200px;
   }

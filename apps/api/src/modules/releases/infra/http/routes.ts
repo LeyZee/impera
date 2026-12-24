@@ -7,14 +7,15 @@ import {
   HerReleaseSchema,
   HerReleasesSchema,
   HerWordsBodySchema,
+  ReleaseDaysListSchema,
   ReleaseParamsSchema,
   ReleasePartParamsSchema,
   ReleaseSchema,
   ReleaseSettingsParamsSchema,
-  ReleaseSettingsReadSchema,
   ReleaseSettingsSchema,
   ReleasesSchema,
   SayReleasePartBodySchema,
+  type ReleaseDays,
   type UserRole,
 } from '@impera/contracts';
 import { NotACreatorAccount } from '@impera/db';
@@ -34,7 +35,9 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 export interface ReleaseRoutesDeps {
   readonly agency: AgencyReleases;
   readonly hers: HerReleasesStore;
-  readonly settings: ReleaseSettingsStore;
+  readonly settings: Pick<ReleaseSettingsStore, 'write'>;
+  /** Her days as the screens read them, for each creator in this person's reach. */
+  readonly days: (actor: ReleaseActor, now: Date) => Promise<ReleaseDays[]>;
   readonly requireRole: RequireRole;
   readonly clock: () => Date;
 }
@@ -66,7 +69,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
  * sends anything to Reveal.
  */
 export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsyncZod {
-  const { agency, hers, settings, clock } = deps;
+  const { agency, hers, settings, days, clock } = deps;
   return (app) => {
     // A chatter and a manager share the `operator` role: the store tells them apart.
     const agencyOnly = { preValidation: deps.requireRole('owner', 'operator') };
@@ -164,14 +167,9 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
 
     // When Impera prepares them (§ 7): the owner enters it, her manager reads it.
     app.get(
-      '/creators/:creatorId/release-settings',
-      {
-        ...agencyOnly,
-        schema: { params: ReleaseSettingsParamsSchema, response: { 200: ReleaseSettingsReadSchema } },
-      },
-      async (request) => ({
-        settings: await settings.read(actorOf(request), request.params.creatorId),
-      }),
+      '/release-days',
+      { ...agencyOnly, schema: { response: { 200: ReleaseDaysListSchema } } },
+      async (request) => ({ creators: await days(actorOf(request), clock()) }),
     );
 
     app.put(
@@ -181,12 +179,10 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
         schema: {
           params: ReleaseSettingsParamsSchema,
           body: ReleaseSettingsSchema,
-          response: { 200: ReleaseSettingsReadSchema },
+          response: { 200: ReleaseSettingsSchema },
         },
       },
-      async (request) => ({
-        settings: await settings.write(actorOf(request), request.params.creatorId, request.body),
-      }),
+      (request) => settings.write(actorOf(request), request.params.creatorId, request.body),
     );
 
     app.get(
