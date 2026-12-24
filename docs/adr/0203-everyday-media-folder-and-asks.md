@@ -13,8 +13,8 @@ Un fan parle d'une photo précise : elle avec son animal, elle qui dessine. Lyah
 1. **Un sujet du quotidien** est une chose habillée et ordinaire que l'on voit sur une photo ou une vidéo d'elle (« en train de dessiner »). Il appartient à une créatrice, il porte un nom court et une sorte (photo ou vidéo). Le nu et le sexy restent aux scripts et au sur-mesure.
 2. **Deux déclencheurs, lus par le cerveau et décidés par le code** : le fan demande ce média, ou le sujet revient dans la discussion et une photo d'elle servirait, même s'il ne demande rien. Le cerveau choisit un sujet connu ou en nomme un nouveau ; il ne décide de rien d'autre.
 3. **Le code refuse** un nom trop long, qui contient un contact ou un lien, un mot intime ou un terme interdit de sa fiche. Rien n'est noté pour un fan en soin, dont les ventes sont gelées ou dont l'âge est en doute, ni sur un message qui porte un risque.
-4. **Une demande par sujet, jamais une par fan.** Un fan compte une fois par sujet. Le même sujet, écrit autrement (majuscules, accents, article), est le même.
-5. **Elle répond oui ou non**, dans son compte. Un non est définitif tant qu'elle ne revient pas dessus : on ne redemande pas, même si d'autres fans en parlent. Elle est prévenue une fois par sujet, avec la sorte « Une demande de l'agence » qu'elle peut couper, et un texte générique : ni sujet, ni fan.
+4. **Une demande par sujet, jamais une par fan.** Un fan compte une fois par sujet. Le même sujet, écrit autrement (majuscules, accents, article), est le même. Deux bornes techniques, dans le code, limitent les sujets nouveaux : par fan, et au total en attente de sa réponse. Un sujet déjà connu continue de compter ses fans.
+5. **Elle répond oui ou non**, dans son compte. Un non est définitif tant qu'elle ne revient pas dessus : on ne redemande pas, même si d'autres fans en parlent. Elle est prévenue une fois par sujet, avec la sorte « Une demande de l'agence » qu'elle peut couper, et un texte générique : ni sujet, ni fan. Cette notification ne sonne qu'une fois l'écran qui montre la demande en place (`createCreatorNoticeSource`).
 6. **Les demandes partent même quand les envois sont éteints** (Charles, 24/12) : elle prépare son dossier.
 7. **Lyah ne dit jamais qu'un média existe ou arrive** tant que le code ne lui en donne pas un. **Seule exception à la règle du 17/10** (Charles, carte du 24/12) : une photo ou une vidéo de ce dossier, habillée et dont la description est validée, part hors script, offerte, dans les limites que le propriétaire saisit. L'envoi est un lot à part, éteint au départ.
 8. **Elle ne voit pas quels fans** : un nombre seulement. L'agence voit les fans, comme dans la boîte de réception.
@@ -32,5 +32,5 @@ Un fan parle d'une photo précise : elle avec son animal, elle qui dessine. Lyah
 
 ## Conséquences
 
-- Trois tables en FORCE RLS : `everyday_subjects`, `everyday_mentions` (fermée à la créatrice) et `everyday_settings` (écrite par le propriétaire seul, fermée aux chatteurs).
+- Trois tables en FORCE RLS : `everyday_subjects`, `everyday_mentions` (fermée à la créatrice et aux chatteurs, lue par le propriétaire et le manager de sa liste) et `everyday_settings` (écrite par le propriétaire seul, fermée aux chatteurs).
 - La consigne du cerveau gagne une case, vide quand rien n'est branché (évaluations, playground) : une passe d'évaluation est nécessaire avant la fusion.

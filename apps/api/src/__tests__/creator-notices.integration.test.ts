@@ -221,7 +221,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
   });
 
   it('reads the last half hour: her open requests, the agency’s propositions, her week validated, a fan’s order to answer, her cam coming, with her accounts', async () => {
-    const notices = await createCreatorNoticeSource(test.service.db).between(
+    const notices = await createCreatorNoticeSource(test.service.db, { everydaySubjects: true }).between(
       at('2026-11-27T10:30:00Z'),
       at('2026-11-27T11:00:00Z'),
     );
@@ -238,6 +238,15 @@ describe('creator notices (trou 9 du 21/11)', () => {
       expect(notice.timeZone).toBe('Europe/Paris');
       expect(notice.accounts).toEqual([noraPhone, noraTablet].sort());
     }
+  });
+
+  it('rings no everyday subject while her screen does not show them (ADR 0203)', async () => {
+    const notices = await createCreatorNoticeSource(test.service.db).between(
+      at('2026-11-27T10:30:00Z'),
+      at('2026-11-27T11:00:00Z'),
+    );
+    expect(notices.map((notice) => notice.subject.kind)).not.toContain('everyday_subject');
+    expect(notices).not.toEqual([]);
   });
 
   it('reads nothing outside the window', async () => {

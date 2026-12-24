@@ -1,5 +1,5 @@
 {
-  "id": "37d4612e-f412-41de-a9ee-7d5679aa0ba4",
+  "id": "03d8edd8-d8b8-4f97-81ff-ab3906e7f9c4",
   "prevId": "05caf321-f169-4a39-88a0-97b2c8a6e795",
   "version": "7",
   "dialect": "postgresql",
@@ -25295,6 +25295,13 @@
           "for": "ALL",
           "to": ["public"],
           "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "team_reach": {
+          "name": "team_reach",
+          "as": "RESTRICTIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') is null or nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"everyday_mentions\".\"creator_id\" = any(u.creator_ids)))"
         }
       },
       "checkConstraints": {},

@@ -30,6 +30,17 @@ export function labelKeyOf(label: string): string {
   return (key === '' ? label.trim().toLowerCase() : key).slice(0, EVERYDAY_LABEL_MAX).trim();
 }
 
+/** The new subjects one fan's words open at most over `OPENING_WINDOW_DAYS`: technical bounds, one ask is one ring on her phone. */
+export const OPENED_BY_FAN_MAX = 3;
+export const OPENING_WINDOW_DAYS = 7;
+/** The subjects waiting for her answer at most, all fans together: beyond, none opens until she answers some. */
+export const WAITING_MAX = 30;
+
+/** Whether a turn may open one more subject. One she already has is never concerned: it keeps counting its fans. */
+export function mayOpen(open: { readonly byFan: number; readonly waiting: number }): boolean {
+  return open.byFan < OPENED_BY_FAN_MAX && open.waiting < WAITING_MAX;
+}
+
 /** Her lists: what waits for her first, then what she will make, then her noes; the latest spoken of first. */
 const RANK: Readonly<Record<EverydaySubjectState, number>> = { asked: 0, accepted: 1, declined: 2 };
 export function inHerOrder<

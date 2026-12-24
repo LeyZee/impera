@@ -26,7 +26,11 @@ function mutedFan(flags: unknown): boolean {
   return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
 }
 
-export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSource {
+export function createCreatorNoticeSource(
+  adminDb: Database,
+  /** Whether an everyday subject rings: off until her screen shows it (ADR 0203), or the notice would lead to nothing. */
+  rings: { readonly everydaySubjects: boolean } = { everydaySubjects: false },
+): CreatorNoticeSource {
   const requests = schema.contentRequests;
   const suggestions = schema.creatorSuggestions;
   const weeks = schema.creatorWeeks;
@@ -113,6 +117,7 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
           .where(
             and(
               open,
+              sql`${rings.everydaySubjects}::boolean`,
               eq(everyday.state, 'asked'),
               sql`${everyday.createdAt} > ${after}::timestamptz and ${everyday.createdAt} <= ${until}::timestamptz`,
             ),

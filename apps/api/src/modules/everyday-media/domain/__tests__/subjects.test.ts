@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { inHerOrder, labelKeyOf } from '../subjects';
+import { inHerOrder, labelKeyOf, mayOpen, OPENED_BY_FAN_MAX, WAITING_MAX } from '../subjects';
 
 describe('an everyday subject (ADR 0203)', () => {
   it('is the same said another way: case, accents, small words before', () => {
@@ -13,6 +13,12 @@ describe('an everyday subject (ADR 0203)', () => {
   it('keeps a name made of small words only, and two different subjects apart', () => {
     expect(labelKeyOf('toi')).toBe('toi');
     expect(labelKeyOf('le chien')).not.toBe(labelKeyOf('le chat'));
+  });
+
+  it('opens a few a fan, and none more once too many wait for her', () => {
+    expect(mayOpen({ byFan: OPENED_BY_FAN_MAX - 1, waiting: WAITING_MAX - 1 })).toBe(true);
+    expect(mayOpen({ byFan: OPENED_BY_FAN_MAX, waiting: 0 })).toBe(false);
+    expect(mayOpen({ byFan: 0, waiting: WAITING_MAX })).toBe(false);
   });
 
   it('lists what waits for her first, her noes last, the latest first', () => {

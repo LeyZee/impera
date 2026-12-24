@@ -35,6 +35,15 @@ function checkedAddress(url: string, bounds: UploadBounds): URL | null {
   return bounds.hosts.includes(parsed.hostname) ? parsed : null;
 }
 
+/** The name the storage keeps the file under: the address's path. One that cannot be read fails before a byte leaves. */
+function keyOf(target: URL): string {
+  try {
+    return decodeURIComponent(target.pathname.slice(1));
+  } catch {
+    throw new UploadError('failed');
+  }
+}
+
 /**
  * One `PUT` of a file on the address the platform signed for it (ADR 0203 § 10): a host of the platform's named in full,
  * resolving to public addresses only, connected to the address checked, nothing of the session sent, no redirect
@@ -48,6 +57,7 @@ export async function putPresignedFile(
 ): Promise<string> {
   const target = checkedAddress(url, bounds);
   if (target === null || transport.put === undefined) throw new UploadError('host_refused');
+  const key = keyOf(target);
   let status: number;
   try {
     const addresses = await transport.lookup(target.hostname);
@@ -59,5 +69,5 @@ export async function putPresignedFile(
     throw error instanceof UploadError ? error : new UploadError('failed');
   }
   if (status < 200 || status >= 300) throw new UploadError('failed');
-  return decodeURIComponent(target.pathname.slice(1));
+  return key;
 }

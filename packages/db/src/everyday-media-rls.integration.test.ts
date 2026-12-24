@@ -4,6 +4,7 @@ import {
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
+  TeamMemberIdSchema,
   UserIdSchema,
 } from '@impera/contracts';
 import { eq } from 'drizzle-orm';
@@ -33,6 +34,8 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
   const inesUser = newId(UserIdSchema);
   const owner = newId(UserIdSchema);
   const chatter = newId(UserIdSchema);
+  const manager = newId(UserIdSchema);
+  const stranger = newId(UserIdSchema);
   const fan = newId(FanIdSchema);
   const subject = newId(EverydaySubjectIdSchema);
   const at = new Date('2026-12-20T20:00:00.000Z');
@@ -63,13 +66,28 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
           creatorIds: [creatorId],
         });
       }
-      for (const [id, role] of [
-        [owner, 'owner'],
-        [chatter, 'operator'],
-      ] as const)
+      for (const [id, role, creatorId, teamRole] of [
+        [owner, 'owner', nora, null],
+        [chatter, 'operator', nora, 'chatter'],
+        [manager, 'operator', nora, 'manager'],
+        [stranger, 'operator', ines, 'manager'],
+      ] as const) {
         await tx
           .insert(s.user)
-          .values({ id, name: 'Test', email: `${id}@example.test`, role, creatorIds: [nora] });
+          .values({ id, name: 'Test', email: `${id}@example.test`, role, creatorIds: [creatorId] });
+        if (teamRole === null) continue;
+        await tx.insert(s.teamMembers).values({
+          id: newId(TeamMemberIdSchema),
+          userId: id,
+          teamRole,
+          firstName: 'Prénom',
+          lastName: 'Inventé',
+          displayName: `Membre ${id}`,
+          country: 'BJ',
+          timeZone: 'Africa/Porto-Novo',
+          joinedOn: '2026-10-01',
+        });
+      }
       const account = newId(PlatformAccountIdSchema);
       await tx
         .insert(s.platformAccounts)
@@ -137,6 +155,16 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
       );
     expect(await failure(answered(inesUser))).toMatch(/row-level security/u);
     expect(await failure(answered(noraUser))).toBe('no error');
+  });
+
+  it('who spoke is read by the owner and by a manager of hers, by nobody else of the team', async () => {
+    const read = async (userId: string) =>
+      (await withTenantMember(test.app.db, nora, userId, (tx) => tx.select().from(s.everydayMentions)))
+        .length;
+    expect(await read(owner)).toBe(1);
+    expect(await read(manager)).toBe(1);
+    expect(await read(stranger)).toBe(0);
+    expect(await read(chatter)).toBe(0);
   });
 
   it('whether Lyah sends is the owner’s to write, the turn’s and hers to read, no chatter’s', async () => {

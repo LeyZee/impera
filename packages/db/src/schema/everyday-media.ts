@@ -95,7 +95,10 @@ export const everydaySubjects = pgTable(
   ],
 );
 
-/** Who spoke of a subject, once each, and when first: the agency's to read, never hers. */
+/**
+ * Who spoke of a subject, once each, and when first: the agent's turn (no scope set), the owner, and a manager for the
+ * creators of his own list. Never a chatter's, never hers.
+ */
 export const everydayMentions = pgTable(
   'everyday_mentions',
   {
@@ -119,6 +122,11 @@ export const everydayMentions = pgTable(
     index('everyday_mentions_fan_idx').on(t.fanId),
     tenantPolicy(t.creatorId),
     closedToCreator(),
+    pgPolicy('team_reach', {
+      as: 'restrictive',
+      for: 'select',
+      using: sql`${currentScope} is null or ${currentScope} = 'owner' or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids)))`,
+    }),
   ],
 );
 

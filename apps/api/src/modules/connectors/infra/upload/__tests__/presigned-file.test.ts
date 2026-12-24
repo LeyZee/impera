@@ -47,6 +47,14 @@ describe('putPresignedFile', () => {
     expect(puts).toEqual([]);
   });
 
+  it('fails on a path it cannot read, before a byte leaves', async () => {
+    const { carried, puts } = transport();
+    await expect(
+      putPresignedFile(carried, 'https://files.example.test/pending/%E0%A4%A', FILE, BOUNDS),
+    ).rejects.toMatchObject({ reason: 'failed' });
+    expect(puts).toEqual([]);
+  });
+
   it('refuses a host that resolves inside our own network', async () => {
     const { carried, puts } = transport({ address: '10.0.0.8' });
     await expect(putPresignedFile(carried, GOOD, FILE, BOUNDS)).rejects.toMatchObject({

@@ -29,7 +29,13 @@ import {
 
 import { EverydayForbidden, EverydaySubjectNotFound } from '../../domain/errors';
 import { sendingOf } from '../../domain/sending';
-import { inHerOrder, labelKeyOf, type EverydayWish } from '../../domain/subjects';
+import {
+  inHerOrder,
+  labelKeyOf,
+  mayOpen,
+  OPENING_WINDOW_DAYS,
+  type EverydayWish,
+} from '../../domain/subjects';
 
 import { settingsIn } from './settings-store';
 
@@ -98,10 +104,46 @@ async function subjectsIn(
   return inHerOrder(rows.map((row) => subjectOf(row, folder)));
 }
 
-/** The wish's subject: hers by its id, or the one of that name, opened when none is. `null` for another creator's. */
+/** What this fan opened lately, and what waits for her. The one who opened a subject spoke of it at its very first hour. */
+async function openedIn(
+  tx: Transaction,
+  creatorId: CreatorId,
+  fanId: FanId,
+  at: Date,
+): Promise<{ readonly byFan: number; readonly waiting: number }> {
+  const since = new Date(at.getTime() - OPENING_WINDOW_DAYS * 86_400_000);
+  const byFan = await tx
+    .select({ id: everydaySubjects.id })
+    .from(everydaySubjects)
+    .innerJoin(
+      everydayMentions,
+      and(
+        eq(everydayMentions.subjectId, everydaySubjects.id),
+        eq(everydayMentions.at, everydaySubjects.createdAt),
+      ),
+    )
+    .where(
+      and(
+        eq(everydaySubjects.creatorId, creatorId),
+        eq(everydayMentions.fanId, fanId),
+        sql`${everydaySubjects.createdAt} > ${since.toISOString()}::timestamptz`,
+      ),
+    );
+  const waiting = await tx.$count(
+    everydaySubjects,
+    and(eq(everydaySubjects.creatorId, creatorId), eq(everydaySubjects.state, 'asked')),
+  );
+  return { byFan: byFan.length, waiting };
+}
+
+/**
+ * The wish's subject: hers by its id, or the one of that name, opened when none is and one more may (`mayOpen`). `null`
+ * for another creator's, and when nothing more opens.
+ */
 async function subjectFor(
   tx: Transaction,
   creatorId: CreatorId,
+  fanId: FanId,
   wish: EverydayWish,
   at: Date,
 ): Promise<string | null> {
@@ -113,6 +155,15 @@ async function subjectFor(
     return row?.id ?? null;
   }
   const labelKey = labelKeyOf(wish.label);
+  const ofThatName = async () => {
+    const [row] = await tx
+      .select({ id: everydaySubjects.id })
+      .from(everydaySubjects)
+      .where(and(eq(everydaySubjects.creatorId, creatorId), eq(everydaySubjects.labelKey, labelKey)));
+    return row?.id ?? null;
+  };
+  const known = await ofThatName();
+  if (known !== null || !mayOpen(await openedIn(tx, creatorId, fanId, at))) return known;
   await tx
     .insert(everydaySubjects)
     .values({
@@ -125,11 +176,8 @@ async function subjectFor(
       createdAt: at,
     })
     .onConflictDoNothing({ target: [everydaySubjects.creatorId, everydaySubjects.labelKey] });
-  const [row] = await tx
-    .select({ id: everydaySubjects.id })
-    .from(everydaySubjects)
-    .where(and(eq(everydaySubjects.creatorId, creatorId), eq(everydaySubjects.labelKey, labelKey)));
-  return row?.id ?? null;
+  // Read again: another fan's turn may have opened it meanwhile.
+  return ofThatName();
 }
 
 const turnStore: EverydayTurnStore = {
@@ -143,7 +191,7 @@ const turnStore: EverydayTurnStore = {
     return rows.map((row) => ({ id: EverydaySubjectIdSchema.parse(row.id), label: row.label }));
   },
   note: async (tx, { creatorId, fanId, wish, at }) => {
-    const subjectId = await subjectFor(tx, creatorId, wish, at);
+    const subjectId = await subjectFor(tx, creatorId, fanId, wish, at);
     if (subjectId === null) return;
     const first = await tx
       .insert(everydayMentions)

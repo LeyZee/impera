@@ -28,6 +28,7 @@ import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
 import { everydayForFan } from '../modules/content-drops/infra/db/everyday-folder';
 import type { DraftComposer } from '../modules/conversations';
+import { OPENED_BY_FAN_MAX, WAITING_MAX } from '../modules/everyday-media/domain/subjects';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
@@ -421,12 +422,48 @@ describe('her everyday subjects, from a message to her answer', () => {
     expect(await offers()).toEqual([]);
   });
 
+  it('opens a few subjects a fan, and none more once too many wait; one she has keeps counting', async () => {
+    const labels = async (state?: string) =>
+      (await hers()).filter((one) => state === undefined || one.state === state).map((one) => one.label);
+    const names = ['jongler', 'le piano', 'la poterie', 'le jardinage', 'le tricot'];
+    for (const label of names) await speaks('fan-d', { label, medium: 'photo' });
+    expect((await labels()).filter((label) => names.includes(label)).toSorted()).toEqual(
+      names.slice(0, OPENED_BY_FAN_MAX).toSorted(),
+    );
+    // Another fan is not held by him, and speaking of one she has still counts.
+    await speaks('fan-e', { label: 'le tricot', medium: 'photo' });
+    await speaks('fan-d', { label: 'le tricot', medium: 'photo' });
+    expect((await hers()).find((one) => one.label === 'le tricot')?.fans).toBe(2);
+
+    const at = new Date('2026-12-01T10:00:00.000Z');
+    const waiting = await labels('asked');
+    await test.admin.db.insert(schema.everydaySubjects).values(
+      Array.from({ length: WAITING_MAX - waiting.length }, (_, index) => ({
+        id: newId(EverydaySubjectIdSchema),
+        creatorId: nora,
+        label: `inventé ${String(index)}`,
+        labelKey: `invente ${String(index)}`,
+        medium: 'photo',
+        lastMentionAt: at,
+        createdAt: at,
+      })),
+    );
+    await speaks('fan-f', { label: 'la voile', medium: 'photo' });
+    expect(await labels()).not.toContain('la voile');
+    const [answered] = (await hers()).filter((one) => one.state === 'asked');
+    expect((await answer(answered?.id ?? '', 'declined')).statusCode).toBe(200);
+    await speaks('fan-f', { label: 'la voile', medium: 'photo' });
+    expect(await labels('asked')).toContain('la voile');
+  });
+
   it('shows her team who spoke of it: the owner and a manager of hers, nobody else', async () => {
     const url = `/v1/creators/${nora}/everyday-subjects`;
     for (const who of ['owner', 'manager'] as const) {
       const response = await call('GET', url, who);
       expect(response.statusCode).toBe(200);
-      const subject = TeamEverydaySubjectsSchema.parse(response.json()).subjects.find((one) => one.fans > 0);
+      const subject = TeamEverydaySubjectsSchema.parse(response.json()).subjects.find(
+        (one) => one.label === 'en train de dessiner',
+      );
       expect(subject?.mentions.map((mention) => mention.fanName)).toEqual(['fan-c', 'fan-b', 'fan-a']);
     }
     for (const who of ['stranger', 'chatter', 'nora'] as const)
