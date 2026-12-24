@@ -257,11 +257,15 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
           .where(byId(id));
       }),
 
-    recordProfileBio: (creatorId, id, bio, at) =>
+    recordProfile: (creatorId, id, { bio, arrival }, at) =>
       withTenant(db, creatorId, async (tx) => {
         await tx
           .update(schema.platformAccounts)
-          .set({ profileBio: bio, profileBioReadAt: at })
+          .set({
+            profileBio: bio,
+            profileBioReadAt: at,
+            ...(arrival === undefined ? {} : { arrivalSeen: arrival, arrivalSeenAt: at }),
+          })
           .where(byId(id));
       }),
 

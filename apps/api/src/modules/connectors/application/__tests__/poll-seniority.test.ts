@@ -70,7 +70,7 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
       firstRead.push(at);
       return Promise.resolve();
     },
-    recordProfileBio: () => Promise.resolve(),
+    recordProfile: () => Promise.resolve(),
     profileBioOf: unused,
     recordFailure: () => Promise.resolve(),
     setSessionState: () => Promise.resolve(),
