@@ -25,6 +25,7 @@ import {
 } from './model';
 import { Avatar, StatusWord } from './parts';
 
+import { ChatterWorkCard } from '@/chatter-work/ChatterWorkCard';
 import { localTime } from '@/creators/persona/model';
 import { countryFlag, countryName } from '@/lib/country';
 import { useGrowingArea } from '@/lib/growing-area';
@@ -180,6 +181,14 @@ export function MemberSheet({
       {seesSetup && !gone && (canManage || member.teamRole === 'chatter') ? (
         <MemberSetupBlock memberId={member.id} />
       ) : null}
+
+      {/* What Reveal counted of his work (ADR 0092, avenant du 24/12/2026): not of oneself, nor of another manager. */}
+      {gone || isSelf || reserved ? null : (
+        <ChatterWorkCard
+          subject={{ kind: 'member', id: member.id, name: member.displayName, owner: canManage }}
+          creators={creators}
+        />
+      )}
 
       <div className="nv-plate tm-card tm-lines">
         {/* Where his work is: the record is not a dead end (EQ-11). */}
