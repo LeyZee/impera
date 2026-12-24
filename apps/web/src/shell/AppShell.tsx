@@ -789,9 +789,7 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
       {open ? (
         <div className="nv-user__menu nv-glass nv-glass--thick" id="nv-user-menu">
           <AppearanceChoice />
-          {account.agent ? (
-            <LyahMascotToggle variant="menu" className="nv-btn nv-btn--plain nv-btn--sm" />
-          ) : null}
+          {account.agent ? <LyahMascotToggle className="nv-btn nv-btn--plain nv-btn--sm" /> : null}
           <Link
             to={account.security}
             className="nv-btn nv-btn--plain nv-btn--sm"

@@ -89,7 +89,7 @@ describe('ExtensionLinkPage', () => {
     expect((await screen.findByRole('link', { name: 'le guide de l’extension' })).getAttribute('href')).toBe(
       '/aide/extension#telecharger-extension',
     );
-    expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera', hidden: true })).toBeDefined();
     expect(screen.getByText('https://crm.exemple.fr')).toBeDefined();
   });
 

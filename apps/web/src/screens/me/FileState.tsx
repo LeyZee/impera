@@ -36,7 +36,7 @@ export function FileState({
   const missing = needs.filter((need) => need.waitsOn !== null);
   return (
     <Answer
-      label={self ? 'Pour que tes factures partent' : 'Pour que ses factures partent'}
+      label={self ? 'Pour être payé' : 'Pour que ses factures partent'}
       value={
         missing.length === 0
           ? 'Tout est prêt'
@@ -47,8 +47,8 @@ export function FileState({
           <ul className="cf-needs" aria-label="Ce qui manque">
             {missing.map((need) => (
               <li key={need.key}>
-                {/* His identity is his to fill: the owner has no card to be led to until it is. */}
-                {need.part === 'identity' && need.waitsOn === 'contractor' && !self ? (
+                {/* A line leads somewhere only where its reader has something to do. */}
+                {(need.waitsOn === 'contractor') !== self ? (
                   <p className="cf-need">{lineOf(need, self, name)}</p>
                 ) : (
                   <button

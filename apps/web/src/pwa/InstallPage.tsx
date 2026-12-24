@@ -44,7 +44,7 @@ export function InstallPage(): JSX.Element {
   const order: readonly Exclude<Platform, 'other'>[] =
     platform === 'android' ? ['android', 'ios'] : ['ios', 'android'];
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         eyebrow={<OffRailBack />}
         title="Installer Impera"
@@ -87,10 +87,19 @@ export function InstallPage(): JSX.Element {
             </Panel>
           ))}
         </div>
-        <p className="nv-help-install__note">
-          Sur iPhone, les notifications ne marchent que dans l’application installée : c’est une règle
-          d’Apple.
-        </p>
+        <Panel title="Si ça coince">
+          <PanelSection className="nv-help-install__done">
+            <p>
+              {
+                'Tu ne vois pas «\u00a0Sur l’écran d’accueil\u00a0»\u00a0? Tu es sans doute dans une autre application\u00a0: ouvre Safari.'
+              }
+            </p>
+            <p>
+              Sur iPhone, les notifications ne marchent que dans l’application installée : c’est une règle
+              d’Apple.
+            </p>
+          </PanelSection>
+        </Panel>
       </div>
     </Page>
   );
