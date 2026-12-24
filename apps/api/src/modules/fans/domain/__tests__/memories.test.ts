@@ -108,6 +108,22 @@ describe('the memory the brain wrote, checked by code (ADR 0198 § 3.2, § 3.4)'
     expect(kept?.dropped).toBe(3);
   });
 
+  it('keeps what only they share on either one’s message, for weeks and without a date (Charles 23/12/2026)', () => {
+    const kept = check({
+      threads: [
+        { kind: 'shared', text: 'Il l’appelle sa petite sorcière', message: 1, dueOn: null },
+        { kind: 'shared', text: 'Leur blague sur son GPS', message: 2, dueOn: '2026-12-14' },
+        { kind: 'shared', text: 'Un message qui n’existe pas', message: 9, dueOn: null },
+      ],
+    });
+    expect(kept?.threads.map((thread) => [thread.text, thread.sourceMessageId, thread.dueOn])).toEqual([
+      ['Il l’appelle sa petite sorcière', message(1), null],
+      ['Leur blague sur son GPS', message(2), null],
+    ]);
+    expect(kept?.threads[0]?.expiresAt).toEqual(new Date(EVENING.getTime() + FAN_MEMORY.sharedDays * DAY));
+    expect(kept?.dropped).toBe(1);
+  });
+
   it('keeps the same thread once', () => {
     const kept = check({
       threads: [
@@ -194,6 +210,21 @@ describe('what she reads of him before answering (ADR 0198 § 4.1)', () => {
 
   it('gives nothing when there is nothing of him yet', () => {
     expect(memoryLines([], [], NOW)).toEqual([]);
+  });
+
+  it('gives what only they share after his threads, without crowding them out', () => {
+    const toTakeUp = Array.from({ length: FAN_MEMORY.openThreadsInContext }, (_, n) => thread(n));
+    const shared = Array.from({ length: FAN_MEMORY.sharedInContext + 2 }, (_, n) =>
+      thread(n + 10, { kind: 'shared', text: `Blague ${String(n)}` }),
+    );
+    const lines = memoryLines([], [...shared, ...toTakeUp], NOW);
+    expect(lines.filter((line) => line.startsWith('À reprendre'))).toHaveLength(
+      FAN_MEMORY.openThreadsInContext,
+    );
+    expect(lines.filter((line) => line.startsWith('Entre vous : Blague'))).toHaveLength(
+      FAN_MEMORY.sharedInContext,
+    );
+    expect(lines.at(-1)).toBe('Entre vous : Blague 4');
   });
 
   it('never gives more threads than she can take', () => {
