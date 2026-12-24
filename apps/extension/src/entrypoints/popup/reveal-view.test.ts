@@ -123,7 +123,7 @@ describe('the copilot card on a Reveal tab', () => {
     card.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(actions.link).toHaveBeenCalledWith('code');
     const go = card.querySelector<HTMLButtonElement>('.pp-link--go');
-    expect(go?.textContent).toBe('Ouvrir Sécurité');
+    expect(go?.textContent).toBe('Trouver le code');
     expect(go?.querySelector('svg')).not.toBeNull();
     go?.click();
     expect(actions.openSecurity).toHaveBeenCalledOnce();
@@ -421,6 +421,21 @@ describe('before a session leaves (demande de Sécurité)', () => {
 
   it('puts the focus on « Envoyer » when the model is the one of last time', () => {
     expect(confirm('same').card?.querySelector('[data-autofocus]')?.textContent).toBe('Envoyer la session');
+  });
+
+  // Recette du 23/12: the CRM knew the model from the sales feed, and a first sync skipped its warning.
+  it('stays a first sync when the CRM knows the model but never had a session', () => {
+    const never: RevealAccounts = {
+      state: 'ok',
+      accounts: [LUNE, { ...SOLEIL, sessionState: 'none' }, BRUME],
+    };
+    const { card } = sync(never, {
+      confirm: { accountId: ACCOUNT_B, modelId: 'model-essai-7', seen: 'same' },
+    });
+    expect(card?.textContent).toContain('Première synchro de ce compte');
+    expect(card?.textContent).not.toContain('dernière synchro');
+    expect(card?.querySelector('.nv-note--warn')?.textContent).toContain('Ce compte deviendra celui de Lyah');
+    expect(card?.querySelector('[data-autofocus]')?.textContent).toBe('Annuler');
   });
 });
 

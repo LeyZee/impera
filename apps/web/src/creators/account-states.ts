@@ -66,7 +66,11 @@ export function accountStates({
           ? { state: 'À régler', warn: true }
           : { state: 'Règle en place' },
     alerts:
-      alerts === undefined ? {} : { state: `${String(heard)} actives sur ${String(alerts.alerts.length)}` },
+      alerts === undefined
+        ? {}
+        : {
+            state: `${String(heard)} ${heard > 1 ? 'actives' : 'active'} sur ${String(alerts.alerts.length)}`,
+          },
     telegram:
       telegram === undefined
         ? {}

@@ -31,6 +31,7 @@ import {
   refusalText,
   SOURCE_LABELS,
   startablePeriods,
+  vatText,
 } from '@/reports/model';
 import '@/reports/reports.css';
 import { accountLine, platformName } from '@/scheduling/model';
@@ -212,7 +213,7 @@ function AccountRules({
           {accountLine(entry.account)}
           {vatGap === null ? null : (
             <span className="rp-account__gap" role="status">
-              {`${platform} lit ${percentText(vatGap.read)} de TVA, tes règles disent ${percentText(vatGap.rules)}. La paie prend celle de ${platform} : corrige-les.`}
+              {`${platform} lit ${vatText(vatGap.read)} de TVA, tes règles disent ${percentText(vatGap.rules)}. La paie prend celle de ${platform} : corrige-les.`}
             </span>
           )}
           {entry.checkedPeriod === null ? null : (

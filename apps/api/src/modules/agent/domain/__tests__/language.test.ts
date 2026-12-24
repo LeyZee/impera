@@ -35,6 +35,16 @@ describe('detectLanguage', () => {
     expect(detectLanguage('ah ciao bella toi, tu es trop mignonne ce soir avec ta robe')).toBe('french');
   });
 
+  it('reads French elisions as their words: a plain French answer is French (évals du 23/12)', () => {
+    expect(detectLanguage('Ah te revoilà, j’allais finir par t’oublier')).toBe('french');
+    expect(detectLanguage("Ah te revoilà, j'allais finir par t'oublier 😏 Raconte, t'étais passé où ?")).toBe(
+      'french',
+    );
+    expect(detectLanguage('qu’est-ce que t’as fait aujourd’hui, j’ai pensé à toi')).toBe('french');
+    expect(detectLanguage('ti amo tanto, c’è una cosa che voglio dirti stasera')).toBe('italian');
+    expect(detectLanguage("I don't know what you're doing tonight, can't wait")).toBe('english');
+  });
+
   it('reads a long message in no language it knows as unknown', () => {
     expect(
       detectLanguage(

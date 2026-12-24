@@ -245,7 +245,8 @@ export interface StockHeadline {
  */
 export const paceSet = (stock: ContentStock): boolean => stock.categories.some((one) => one.mode !== 'bonus');
 
-export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
+/** `isOwner`: the rhythm is his to set, its button stands beside the words; anyone else reads whose it is. */
+export function headlineOf(stock: ContentStock, now: Date, isOwner: boolean): StockHeadline {
   const opened = platformsOf(stock).filter((one) => one.open);
   const open = new Set(opened.flatMap((one) => one.categories.map((category) => category.category)));
   const platforms = opened.filter((one) => one.days !== null);
@@ -260,7 +261,7 @@ export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
       : '';
     return {
       title: 'Aucun rythme réglé',
-      lead: `Le propriétaire le règle dans Semaine : sans lui, rien ne dit ce qui manque.${empty}${look}`,
+      lead: `${isOwner ? 'Sans rythme, rien ne dit ce qui manque.' : 'Le propriétaire le règle dans Semaine : sans lui, rien ne dit ce qui manque.'}${empty}${look}`,
       tone: 'warn',
     };
   }

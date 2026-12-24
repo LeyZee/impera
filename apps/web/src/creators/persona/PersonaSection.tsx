@@ -8,6 +8,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 
 import { SaveBar, useOnScreen } from '../SaveBar';
+import { useSaveTone } from '../save-tone';
 import { useSection, type SectionOnScreen } from '../sections/Sections';
 
 import { CorrectionsPanel } from './CorrectionsPanel';
@@ -842,6 +843,7 @@ function Head({
   onImport: (file: File) => void;
   onShow: (field: string) => void;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const name = nicknameOf(draft);
   const fileRef = useRef<HTMLInputElement>(null);
   const first = issues[0];
@@ -958,7 +960,7 @@ function Head({
           {canActivate ? (
             <button
               type="button"
-              className="nv-btn nv-btn--neon ps-pop"
+              className={`nv-btn ${saveTone} ps-pop`}
               disabled={saving}
               title="Elle devient sa version active, à la place de la précédente."
               onClick={onActivate}
@@ -970,7 +972,7 @@ function Head({
           {readOnly || !saves ? null : (
             <button
               type="button"
-              className="nv-btn nv-btn--neon"
+              className={`nv-btn ${saveTone}`}
               disabled={blocked !== null || saving}
               title={blocked ?? undefined}
               aria-describedby="ps-save-note"

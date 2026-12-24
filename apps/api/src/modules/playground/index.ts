@@ -151,6 +151,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly bank?: VoiceBankStore;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), as her real drafts write: compared here first. */
   readonly naturalForm?: boolean;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: boolean;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
   readonly ageTwoLevels?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
@@ -211,6 +213,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
         }),
       ...(bank !== undefined && { bank }),
       ...(deps.naturalForm === true && { naturalForm: true }),
+      ...(deps.voiceLeads === true && { voiceLeads: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
@@ -302,6 +305,8 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly bank?: VoiceBankStore;
   readonly baseStyleOf?: BaseStyleSource;
   readonly naturalForm?: boolean;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: boolean;
   readonly ageTwoLevels?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }

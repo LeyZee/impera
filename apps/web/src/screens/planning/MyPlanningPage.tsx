@@ -557,6 +557,10 @@ function Week({
   ]
     .filter((part) => part !== null)
     .join(' · ');
+  // Opened on a report to make, the fold stays open on that week: sending it never hides the line that says it left.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const week = days[0] ?? null;
+  if (foldSum !== '' && openedOn !== week) setOpenedOn(week);
   // A day under « Semaine prochaine » is a level below it.
   const daySection = (
     { day, shifts }: { day: string; shifts: Shift[] },
@@ -632,7 +636,10 @@ function Week({
       {leaves}
       {earlier.length === 0 ? null : (
         // A report due is the page's one action: the fold opens on it, said in the amber of « À faire » (L03-06).
-        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier" open={foldSum !== ''}>
+        <details
+          className="nv-disclosure nv-plate sc-fold sc-mine__earlier"
+          open={foldSum !== '' || openedOn === week}
+        >
           <summary>
             <span className="nv-disclosure__title">Plus tôt cette semaine ({earlierCount})</span>
             {foldSum === '' ? null : (

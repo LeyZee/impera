@@ -103,7 +103,7 @@ function Overview({
   onOpen: (opened: StockOpened) => void;
   children?: ReactNode;
 }): JSX.Element {
-  const headline = headlineOf(stock, now);
+  const headline = headlineOf(stock, now, isOwner);
   const figures = figuresOf(stock, now);
   const paced = paceSet(stock);
   const platforms = platformsOf(stock).filter((one) => one.categories.length > 0);

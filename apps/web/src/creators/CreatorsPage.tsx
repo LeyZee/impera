@@ -293,6 +293,7 @@ export function CreatorsPage({
       <LyahTab
         key={current.id}
         head={<LyahNow creator={current} user={user} state={lyah} />}
+        headCalls={lyah?.kind === 'no_scripts'}
         creatorId={current.id}
         creatorName={current.displayName}
         timezone={current.timezone}

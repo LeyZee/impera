@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { duplicatesLine, herDrops, holdsLine, summaryLine } from './model';
+import { duplicatesLine, herDrops, holdsLine, redoingLine, summaryLine } from './model';
 
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 
@@ -8,6 +8,16 @@ import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 const content = (drops: ReturnType<typeof dropOf>[]) => ({ requests: [requestOf()], drops, redone: [] });
 
 describe('Créatrices › Contenu (recette créatrice 1)', () => {
+  it('waits for a medium asked again, then for the one she sent in its place, before it is to publish', () => {
+    const redo = { sentence: 'Trop sombre', at: '2026-11-10T10:00:00.000Z' };
+    const asked = dropOf({ files: [fileOf(), fileOf({ redo })] });
+    const [row] = herDrops(content([asked]));
+    expect([row?.standing, row?.redoing]).toEqual(['redoing', 1]);
+    const replaced = dropOf({ files: [fileOf(), fileOf({ state: 'awaiting' })] });
+    expect(herDrops(content([replaced]))[0]?.standing).toBe('checking');
+    expect(redoingLine(2)).toBe('2 médias sont à refaire : l’archive revient dès qu’elle les a remplacés.');
+  });
+
   it('lists her drops but her scripts and the withdrawn ones, the latest first, each where it stands', () => {
     const seance = dropOf({
       category: 'feed_shoot',

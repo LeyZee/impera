@@ -78,6 +78,32 @@ describe('troubleOf', () => {
     expect(plain(two?.text ?? '')).toBe('Rien n’est parti pour le post Telegram de Léa de 9 h.');
   });
 
+  it('says a failure while another publication waits for a read soon, and counts several', () => {
+    const soon: PublicationsToday['verdict'] = {
+      tone: 'urgent',
+      reason: 'leaves_soon_unread',
+      focusId: null,
+      toReview: 1,
+    };
+    const skipped = { ...failed, id: 'telegram:skipped', state: 'skipped' as const, reason: null };
+    const one = troubleOf(view({ verdict: soon, today: [skipped, failed] }), ZONE);
+    expect([one?.tone, plain(one?.text ?? '')]).toEqual([
+      'danger',
+      'Le post Telegram de Léa de 9 h n’a pas pu partir.',
+    ]);
+    expect(troubleOf(view({ verdict: soon, today: [skipped] }), ZONE)?.tone).toBe('warn');
+    const other = { ...failed, id: 'telegram:other' };
+    expect(troubleOf(view({ verdict: soon, today: [failed, other] }), ZONE)).toEqual({
+      tone: 'danger',
+      text: '2 publications n’ont pas pu partir aujourd’hui.',
+      reason: 'Telegram a refusé le message',
+    });
+    expect(
+      troubleOf(view({ verdict: soon, today: [failed, { ...other, reason: 'Session expirée' }] }), ZONE)
+        ?.reason,
+    ).toBeNull();
+  });
+
   it('still says it when the post is not in the list, and nothing when all went out', () => {
     expect(troubleOf(view({ verdict: verdictOf('failed', null) }), ZONE)?.text).toBe(
       'Une publication n’a pas pu partir aujourd’hui.',
