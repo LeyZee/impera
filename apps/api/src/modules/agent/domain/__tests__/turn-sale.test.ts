@@ -250,6 +250,45 @@ describe('the moves after a sale', () => {
     expect(saleMovesOf({ ...facts, brief }, { ...NO_LEADS, trapped: true }).waitingStep).toBeUndefined();
   });
 
+  describe('a payment that blocks and that he does not mention', () => {
+    const ignoring: ScriptTurn = {
+      ...WAIT_TURN,
+      moved: { run: { ...WAITING, ignoredMessages: 1 }, events: [] },
+    };
+    const stuck = { ...facts, brief: READ, scripts: ignoring };
+
+    it('asks a fan who never bought if it opens for him, before a second message counts as a no', () => {
+      const moves = saleMovesOf(stuck, NO_LEADS);
+      expect(moves.checksOpening).toBe(true);
+      expect(moves.refusal).toBeNull();
+      expect(moves.waitingStep).toBeUndefined();
+    });
+
+    it('asks nothing when he answers the step, asks for help himself, or already bought from her', () => {
+      expect(saleMovesOf({ ...stuck, scripts: WAIT_TURN }, NO_LEADS).checksOpening).toBe(false);
+      expect(
+        saleMovesOf({ ...stuck, brief: { ...READ, intent: 'payment_help' } }, NO_LEADS).checksOpening,
+      ).toBe(false);
+      const saleTrouble = { seen: { paymentHelpAt: null, complaintAt: null }, hasBought: true };
+      expect(saleMovesOf({ ...stuck, saleTrouble }, NO_LEADS).checksOpening).toBe(false);
+    });
+
+    it('asks once: never when he already wrote since the step went', () => {
+      const history = [{ from: 'fan' as const, text: 'attends deux minutes', at: NOW }];
+      expect(saleMovesOf({ ...stuck, history }, NO_LEADS).checksOpening).toBe(false);
+    });
+
+    it('never asks a fan nobody may sell to, in care, on a trap, nor when she steers him back', () => {
+      for (const lead of ['care', 'trapped', 'steersBack'] as const)
+        expect(saleMovesOf(stuck, { ...NO_LEADS, [lead]: true }).checksOpening).toBe(false);
+      const frozen: OfferInput = {
+        ...OFFER,
+        flags: { ...OFFER.flags, salesFrozen: { reason: 'distress', since: NOW.toISOString() } },
+      };
+      expect(saleMovesOf({ ...stuck, offer: frozen }, NO_LEADS).checksOpening).toBe(false);
+    });
+  });
+
   it('answers a complaint about what he bought', () => {
     const moves = saleMovesOf(
       {

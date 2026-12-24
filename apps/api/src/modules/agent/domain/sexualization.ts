@@ -48,6 +48,11 @@ export interface SexualizationContext {
    * follows him if he goes there. Absent, no pause.
    */
   readonly afterPurchase?: boolean;
+  /**
+   * He already flirts, alone and free tonight (`readyTonightOf`): she opens it herself without waiting for her delay
+   * (Charles 24/12). Every other condition holds. Absent, not ready: her delay decides.
+   */
+  readonly readyTonight?: boolean;
 }
 
 export type SexualizationDecision =
@@ -70,7 +75,7 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
   if (
     !context.ageConfirmed ||
     context.noExplicit ||
-    hours < limits.initiateAfterHours ||
+    (hours < limits.initiateAfterHours && context.readyTonight !== true) ||
     context.desire < limits.minDesireToOpen ||
     context.triedThisEvening === true ||
     (context.light !== undefined && context.light !== 'green') ||

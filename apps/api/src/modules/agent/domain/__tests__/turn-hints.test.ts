@@ -110,6 +110,7 @@ const PLAIN: TurnHintFacts = {
   asking: false,
   paced: [],
   reminds: false,
+  checksOpening: false,
   meeting: undefined,
   insulted: false,
   afterInsult: false,

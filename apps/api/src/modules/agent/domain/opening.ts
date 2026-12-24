@@ -103,6 +103,25 @@ export function warmAnswerOf(
   );
 }
 
+/**
+ * He is hot enough for her to open before her delay (Charles 24/12, « s'il est vraiment chaud »): he flirts in his own
+ * message (a suggestive emoji or a question back is not enough), and said he is alone and free. Once he dodged her, no
+ * early try again, whatever the day: her delay decides.
+ */
+export function readyTonightOf(facts: {
+  readonly brief: Parameters<typeof warmAnswerOf>[0];
+  /** His availability after this message (`readAvailability`); absent, unknown. */
+  readonly availability: FanAvailabilityRecord['state'] | undefined;
+  /** Her last switch with him, after this message (`OpeningReply.kept`). */
+  readonly last: OpeningRecord | null;
+}): boolean {
+  return (
+    warmAnswerOf(facts.brief, undefined) &&
+    facts.availability === 'confirmed' &&
+    (facts.last?.dodgedAt ?? null) === null
+  );
+}
+
 export interface OpeningReply {
   /** The record after his message: a dodge or his following stamped, the day's try closed. */
   readonly kept: OpeningRecord | null;

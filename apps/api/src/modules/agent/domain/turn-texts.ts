@@ -579,7 +579,11 @@ export const leverHint = (lever: FlirtLever): string =>
 
 /** He asks how to pay for her step waiting (ADR 0156 § 4): she helps him plainly, the price in the voice's block. */
 export const PAYMENT_HELP_HINT =
-  'il veut ouvrir ce qu’elle lui a envoyé et ne sait pas comment : elle l’aide simplement et gentiment, avec le prix exact du bloc, sans le presser ni rien proposer d’autre';
+  'il veut ouvrir ce qu’elle lui a envoyé et ne sait pas comment : elle l’aide simplement et gentiment, avec le prix exact du bloc et le geste (sous l’aperçu, il appuie sur le bouton « Débloquer pour » suivi du prix ; une fois payé, tout s’ouvre au même endroit, dans la conversation), sans le presser ni rien proposer d’autre ; elle n’invente aucun autre bouton ni réglage, et s’il dit que ça ne marche pas, elle lui demande ce qui s’affiche chez lui';
+
+/** He wrote of something else right after her paid step: it may not open for him, and he does not say so. */
+export const CHECKS_OPENING_HINT =
+  'elle répond d’abord à ce qu’il dit, puis, en une petite phrase simple, elle lui demande si ce qu’elle lui a envoyé s’ouvre bien chez lui ; une vraie question pour l’aider, sans prix, sans insister, sans reproche ni supposer qu’il n’en veut pas';
 
 /** What he paid for, as she sees it: never a price, never the word « achat ». */
 export const AFTERCARE_WHAT: Readonly<Record<AfterSaleType, string>> = {

@@ -18,12 +18,12 @@ import {
   type SaleTroubleOutcome,
   type SaleTroubleSeen,
 } from './sale-trouble';
-import { scriptStepsHeld, type ScriptRun } from './script-run';
+import { paidWaiting, scriptStepsHeld, type ScriptRun } from './script-run';
 import type { ScriptTurn } from './script-turn';
 import { wantsMadeForHim } from './sexting-moves';
 import type { Situation } from './situation';
 import type { TurnReading } from './turn-briefs';
-import { herAnswersSince, type HistoryTurn } from './turn-history';
+import { herAnswersSince, hisMessagesAt, type HistoryTurn } from './turn-history';
 import { waitingStepOf, type OfferInput, type ScriptsInput, type WaitingStep } from './turn-scripts';
 
 /**
@@ -104,6 +104,8 @@ export interface SaleMoves {
   readonly saleTrouble: SaleTroubleOutcome | undefined;
   /** The step waiting he asks how to open, as the voice reads it; absent once a human answers his trouble. */
   readonly waitingStep: WaitingStep | undefined;
+  /** He writes of something else, her paid step just sent: before it counts as a no, she asks if it opens for him. */
+  readonly checksOpening: boolean;
   /** He complains about what he bought, and she answers it. */
   readonly complaint: boolean;
 }
@@ -150,10 +152,10 @@ export function saleMovesOf(
     objectionReply === undefined &&
     !leads.trapped &&
     !leads.steersBack;
-  // He asks how to pay for her step waiting: the voice sees its exact price and what it holds (ADR 0156 § 4). Every
-  // stop of a sale holds: no help to buy for a fan nobody may sell to.
-  const waitingStepFound =
-    brief?.intent !== 'payment_help' ||
+  // The step waiting for him, when she may speak of it. Every stop of a sale holds: no help to buy for a fan nobody may
+  // sell to.
+  const openStep =
+    brief === undefined ||
     care ||
     scripts === undefined ||
     scriptsIn === undefined ||
@@ -171,6 +173,15 @@ export function saleMovesOf(
     leads.trapped
       ? undefined
       : waitingStepOf(scripts, scriptsIn.catalogue, scriptsIn.latest?.scriptRef ?? null);
+  // He asks how to pay for it: the voice sees its exact price and what it holds (ADR 0156 § 4).
+  const waitingStepFound = brief?.intent === 'payment_help' ? openStep : undefined;
+  const checksOpening =
+    openStep !== undefined &&
+    waitingStepFound === undefined &&
+    objectionReply === undefined &&
+    !leads.steersBack &&
+    facts.saleTrouble?.hasBought !== true &&
+    maybeStuck(scripts?.moved?.run, facts.history);
   const troubleSeen = facts.saleTrouble?.seen ?? NO_SALE_TROUBLE;
   const saleTrouble: SaleTroubleOutcome | undefined =
     waitingStepFound !== undefined
@@ -187,7 +198,18 @@ export function saleMovesOf(
   // Still stuck after her help: a human answers, she does not explain the same thing twice.
   const waitingStep = saleTrouble?.kind === 'handoff' ? undefined : waitingStepFound;
   const complaint = saleTrouble?.kind === 'answer' && saleTrouble.trouble === 'purchase_complaint';
-  return { refusal, reminds, saleTrouble, waitingStep, complaint };
+  return { refusal, reminds, saleTrouble, waitingStep, checksOpening, complaint };
+}
+
+/**
+ * A payment that blocks and that he does not mention looks like a step he ignores, and a second ignored message is a
+ * refusal (`applyScriptRunEvent`). His first message since the step went, when it is about something else, is the one
+ * moment she asks. Only to a fan who never bought from her (read by the caller): one who did knows how to pay.
+ */
+function maybeStuck(run: ScriptRun | undefined, history: readonly HistoryTurn[]): boolean {
+  if (run?.ignoredMessages !== 1) return false;
+  const waiting = paidWaiting(run);
+  return waiting !== undefined && !hisMessagesAt(history).some((at) => at >= waiting.sentAt);
 }
 
 /** When he last bought a paid step of this run, `null` when he bought none: the purchase, never the offer. */
