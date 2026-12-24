@@ -1,6 +1,6 @@
 # 0203. Les photos du quotidien : un dossier par sujet, et la créatrice prévenue de ce qui manque
 
-Statut : proposed (numéro provisoire, à confirmer par Bilan ; demande de Charles à la voix le 23/12/2026, « ok maquette » le 24/12/2026)
+Statut : proposed (demande de Charles à la voix le 23/12/2026, « ok maquette » le 24/12/2026)
 Date : 2026-12-24
 Précise : ADR 0021 (gardes), 0055 (catégories de dépôt), 0150 § 16 ter (ce qui sonne chez elle), 0163 (coffre). Amende la décision du 17/10 (ADR 0018 : le bot n'envoie jamais de média libre) par une seule exception, § 7.
 

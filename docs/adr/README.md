@@ -208,4 +208,4 @@ Date : AAAA-MM-JJ
 | 0200 | Une seule page par créatrice (l'Aperçu de sa fiche), et un Dashboard à part pour le manager | proposed (précise 0078, 0134 § 3, 0149, 0188 ; numéro provisoire) |
 | 0201 | Compter les écrans que le propriétaire ouvre, pour décider quoi cacher : un écran, un jour, un nombre, lus par lui seul | proposed (numéro provisoire) |
 | 0202 | Le point du matin du propriétaire : hier en une carte, un seul geste, éteint au départ | proposed (précise 0078, 0194 ; numéro provisoire) |
-| 0203 | Les photos du quotidien : le sujet relevé dans la discussion, demandé une seule fois à la créatrice, et la seule exception à « aucun média libre » | proposed (amende 0018 ; numéro provisoire) |
+| 0203 | Les photos du quotidien : le sujet relevé dans la discussion, demandé une seule fois à la créatrice, et la seule exception à « aucun média libre » | proposed (amende 0018) |
