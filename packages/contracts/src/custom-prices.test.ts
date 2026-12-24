@@ -154,10 +154,10 @@ describe('the videos already shot (ADR 0159 § C)', () => {
     // The reminder before a cam came later (18/12/2026): a grid saved without it reads it empty; 0 is no reminder.
     const beforeTheReminder: Partial<CustomOrderDelays> = emptyCustomOrderDelays();
     delete beforeTheReminder.camReminderMinutes;
-    delete beforeTheReminder.camHoldMinutes;
+    delete beforeTheReminder.payMinutes;
     expect(StoredCustomPriceGridSchema.parse({ ...grid(), delays: beforeTheReminder }).delays).toMatchObject({
       camReminderMinutes: null,
-      camHoldMinutes: null,
+      payMinutes: null,
     });
     expect(
       CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, camReminderMinutes: 0 } })

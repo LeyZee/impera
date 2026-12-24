@@ -111,7 +111,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
   const camAgenda: CamAgenda = {
     ...deps.camAgenda,
     delays: async (creatorId) => camDelaysOf((await gridOf(creatorId))?.delays ?? null),
-    holdMinutes: async (creatorId) => (await gridOf(creatorId))?.delays.camHoldMinutes ?? null,
+    holdMinutes: async (creatorId) => (await gridOf(creatorId))?.delays.payMinutes ?? null,
   };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
