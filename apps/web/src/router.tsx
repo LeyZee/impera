@@ -21,7 +21,7 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, type JSX } from 'react';
+import { useCallback, useEffect, useEffectEvent, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
 import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
@@ -36,7 +36,12 @@ import {
   sheetsFor,
 } from './creators/search';
 import { HelpPage } from './help/HelpPage';
+import { HerContents } from './her-phone/contents/HerContents';
+import { HerGains } from './her-phone/gains/HerGains';
+import { usePhone } from './her-phone/phone';
 import { pageChange, pageChangesPlay } from './her-phone/transition';
+import { HerDayPage } from './her-phone/week/HerDayPage';
+import { HerWeek } from './her-phone/week/HerWeek';
 import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
@@ -48,10 +53,6 @@ import { CreatorRewardRevealGate } from './rewards/CreatorRewardRevealGate';
 import { playsTheGame } from './rewards/api';
 import { myPlanningSearch, teamPlanningSearch } from './scheduling/calendar';
 import { myAwayOf } from './scheduling/model';
-import { HerDayPage } from './her-phone/week/HerDayPage';
-import { HerWeek } from './her-phone/week/HerWeek';
-import { HerGains } from './her-phone/gains/HerGains';
-import { usePhone } from './her-phone/phone';
 import { AgendaPage } from './screens/agenda/AgendaPage';
 import { parseAgendaSearch, viewOf, vueOf } from './screens/agenda/search';
 import { ContentPage } from './screens/content/ContentPage';
@@ -762,14 +763,20 @@ const content = createRoute({
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
     const { demande, depot } = content.useSearch();
+    const phone = usePhone();
+    const forget = useCallback(() => void navigate({ to: '/contenu', replace: true }), [navigate]);
     return (
       <>
-        <ContentPage
-          onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
-          asked={demande ?? null}
-          tile={depot ?? null}
-          onAsked={() => void navigate({ to: '/contenu', replace: true })}
-        />
+        {phone ? (
+          <HerContents asked={demande ?? null} tile={depot ?? null} onAsked={forget} />
+        ) : (
+          <ContentPage
+            onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
+            asked={demande ?? null}
+            tile={depot ?? null}
+            onAsked={forget}
+          />
+        )}
         <CreatorRewardRevealGate user={user} />
       </>
     );
@@ -783,6 +790,8 @@ const contentStock = createRoute({
   component: function ContentStock() {
     const { categorie } = contentStock.useSearch();
     const navigate = contentStock.useNavigate();
+    const phone = usePhone();
+    if (phone && categorie === undefined) return <HerContents first="stock" />;
     return (
       <MyStockPage
         opened={

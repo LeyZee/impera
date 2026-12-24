@@ -172,7 +172,7 @@ function Shown({
         <Row
           icon="sales"
           title="Tes ventes"
-          end={counts}
+          end={counts?.split(' · ')[0] ?? null}
           onOpen={() => {
             setOpen('sales');
           }}

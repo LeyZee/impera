@@ -547,7 +547,7 @@ function StartedScriptCard({
   );
 }
 
-function DropCard({
+export function DropCard({
   drop,
   sends,
   landed,

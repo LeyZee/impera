@@ -20,6 +20,7 @@ import {
   type StockFilter,
 } from './model';
 
+import { useHerApp } from '@/her-phone/app-context';
 import { Meter } from '@/shell/figures/figures';
 import { Empty } from '@/shell/states';
 
@@ -57,6 +58,8 @@ export function StockCategoryView({
 }): JSX.Element {
   const [filter, setFilter] = useState<StockFilter>(opened.kind === 'to_validate' ? 'to_validate' : 'all');
   const [viewing, setViewing] = useState<number | null>(null);
+  // Her phone's page has its own way back.
+  const app = useHerApp();
   const all = useMemo(
     () =>
       opened.kind === 'category'
@@ -89,9 +92,11 @@ export function StockCategoryView({
 
   return (
     <section className="st-cat nv-swap" style={{ '--st-c': colour }} aria-labelledby="st-cat-title">
-      <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-back" onClick={onBack}>
-        ← {her ? 'Mon coffre' : 'Coffre Impera'}
-      </button>
+      {app ? null : (
+        <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-back" onClick={onBack}>
+          ← {her ? 'Mon coffre' : 'Coffre Impera'}
+        </button>
+      )}
       <header className="st-cat__head">
         <span className="st-cat__swatch" aria-hidden="true" />
         <div className="st-cat__titles">
@@ -109,38 +114,43 @@ export function StockCategoryView({
 
       <ul className="st-figures">
         {/* On a phone they are the filter (recette MOD-10): each presses on, and off at a second tap. */}
-        {figures.map(([label, value, target]) => (
-          <li key={label}>
-            <button
-              type="button"
-              className="nv-tile st-figure"
-              aria-pressed={target === null ? undefined : filter === target}
-              data-tone={label === 'À valider' && value > 0 && !her ? 'warn' : undefined}
-              disabled={target === null}
-              onClick={() => {
-                if (target !== null) setFilter(filter === target ? 'all' : target);
-              }}
-            >
-              <span className="nv-tile__label">{label}</span>
-              <span className="nv-tile__value nv-num">{value}</span>
-            </button>
-          </li>
-        ))}
+        {/* On her phone, a figure at zero says nothing. */}
+        {figures
+          .filter(([, value]) => !app || value > 0)
+          .map(([label, value, target]) => (
+            <li key={label}>
+              <button
+                type="button"
+                className="nv-tile st-figure"
+                aria-pressed={target === null ? undefined : filter === target}
+                data-tone={label === 'À valider' && value > 0 && !her ? 'warn' : undefined}
+                disabled={target === null}
+                onClick={() => {
+                  if (target !== null) setFilter(filter === target ? 'all' : target);
+                }}
+              >
+                <span className="nv-tile__label">{label}</span>
+                <span className="nv-tile__value nv-num">{value}</span>
+              </button>
+            </li>
+          ))}
       </ul>
 
       <div className="st-toolbar">
         <FilterBar value={filter} onChange={setFilter} />
-        <div className="st-key" aria-hidden="true">
-          <span className="st-key__item" data-desc="validated">
-            {DESCRIPTION_LABELS.validated}
-          </span>
-          <span className="st-key__item" data-desc="to_validate">
-            {DESCRIPTION_LABELS.to_validate}
-          </span>
-          <span className="st-key__item" data-desc="pending">
-            {DESCRIPTION_LABELS.pending}
-          </span>
-        </div>
+        {app ? null : (
+          <div className="st-key" aria-hidden="true">
+            <span className="st-key__item" data-desc="validated">
+              {DESCRIPTION_LABELS.validated}
+            </span>
+            <span className="st-key__item" data-desc="to_validate">
+              {DESCRIPTION_LABELS.to_validate}
+            </span>
+            <span className="st-key__item" data-desc="pending">
+              {DESCRIPTION_LABELS.pending}
+            </span>
+          </div>
+        )}
       </div>
 
       {groups.length === 0 ? (

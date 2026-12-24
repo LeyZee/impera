@@ -40,7 +40,7 @@ export function watchOwnSwipe(): void {
   window.addEventListener(
     'popstate',
     (event) => {
-      alreadyPlayed = 'hasUAVisualTransition' in event && event.hasUAVisualTransition === true;
+      alreadyPlayed = 'hasUAVisualTransition' in event && event.hasUAVisualTransition;
     },
     true,
   );

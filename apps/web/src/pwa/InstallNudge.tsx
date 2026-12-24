@@ -4,7 +4,9 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type JSX } fro
 import {
   addRefusal,
   canPromptInstall,
+  dismissNudge,
   isInstalled,
+  isNudgeDismissed,
   isStandalone,
   onInstallPrompt,
   platformOf,
@@ -14,9 +16,6 @@ import {
 } from './install';
 
 const INSTALL_GUIDE = '/aide/installer';
-
-/** Dismissed for this opening of the app (module state: a reload or a new opening offers it again). */
-let dismissedThisOpening = false;
 
 const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/u, '') : path);
 
@@ -35,7 +34,7 @@ export function InstallNudge({ home }: { home: string }): JSX.Element | null {
       standalone: isStandalone(),
       installed: isInstalled(),
       refusals: readRefusals(),
-      dismissedThisOpening,
+      dismissedThisOpening: isNudgeDismissed(),
     });
   });
   const canPrompt = useSyncExternalStore(onInstallPrompt, canPromptInstall, () => false);
@@ -67,7 +66,7 @@ export function InstallNudge({ home }: { home: string }): JSX.Element | null {
   }, [visible]);
   if (!visible) return null;
   const hide = (): void => {
-    dismissedThisOpening = true;
+    dismissNudge();
     setShown(false);
   };
   return (

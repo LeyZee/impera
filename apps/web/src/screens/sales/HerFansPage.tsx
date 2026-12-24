@@ -69,7 +69,7 @@ export function HerFansPage({
                 <SkeletonCard lines={5} />
               </Skeleton>
             ) : (
-              <Panel className="nv-enter" title="Tes fans">
+              <Panel className="nv-enter" title={phone ? undefined : 'Tes fans'}>
                 <PanelSection>
                   {list.length === 0 ? (
                     <Empty icon={<Icon name="fans" size={20} />} title="Aucun fan pour l’instant.">

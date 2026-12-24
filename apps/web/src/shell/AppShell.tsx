@@ -45,6 +45,7 @@ import { GuidesBesideProvider } from '@/help/beside';
 import { HerDrop } from '@/her-phone/HerDrop';
 import { HerSheets } from '@/her-phone/HerSheets';
 import { HerWord } from '@/her-phone/HerWord';
+import { HerAppContext } from '@/her-phone/app-context';
 import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
@@ -141,6 +142,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   const shown = useRef(current);
   // A creator's phone has its own sheets, corners and page changes (maquette du 24/12): the windows on the body too.
   const hers = rail.kind === 'creator';
+  const herPhone = usePhone() && hers;
   useLayoutEffect(() => {
     markHerApp(hers);
     return () => {
@@ -221,79 +223,82 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
   // takes the reader back to it (EQ-03).
   return (
-    <HoldProvider>
-      <ReopenProvider>
-        <div className="nv-app">
-          <a className="nv-skip" href="#contenu">
-            Aller au contenu
-          </a>
-          <div className="nv-ambient" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <RailNav
-            rail={rail}
-            current={lit}
-            onSignOut={onSignOut}
-            account={account}
-            head={
-              scopesCreators(user) || goto ? (
-                <>
-                  {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
-                  {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
-                </>
-              ) : undefined
-            }
-            creatorSheet={creatorSheet}
-          >
-            <UserMenu account={account} onSignOut={onSignOut} />
-          </RailNav>
-          <GuidesBesideProvider user={user} pathname={pathname}>
-            <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
-              <Stage
-                key={current ?? 'none'}
-                pathname={pathname}
-                stage={main}
-                scoped={scopesCreators(user)}
-                home={rail.home}
-                user={user}
-                goto={goto ? pages : null}
-              />
-            </SectionTitleProvider>
-          </GuidesBesideProvider>
-          {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
-              already knows. */}
-          <div className="nv-offline-region" role="status">
-            {offline ? (
-              <p className="nv-offline nv-glass nv-glass--thick">
-                <span className="nv-dot nv-tone--warn" aria-hidden="true" />
-                {user.role === 'creator' ? (
+    <HerAppContext value={herPhone}>
+      <HoldProvider>
+        <ReopenProvider>
+          <div className="nv-app">
+            <a className="nv-skip" href="#contenu">
+              Aller au contenu
+            </a>
+            <div className="nv-ambient" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <RailNav
+              rail={rail}
+              // On her phone Contenu is « + », and her contents are in Moi: their page lights it, as her notifications.
+              current={herPhone && (lit === '/contenu' || lit === '/notifications') ? '/moi' : lit}
+              onSignOut={onSignOut}
+              account={account}
+              head={
+                scopesCreators(user) || goto ? (
                   <>
-                    <span>Hors ligne : ta semaine reste consultable.</span>
-                    <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
-                      Ouvrir ma semaine
-                    </Link>
+                    {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
+                    {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
                   </>
-                ) : (
-                  <span>Hors ligne : Impera revient dès que le réseau revient.</span>
-                )}
-              </p>
-            ) : null}
+                ) : undefined
+              }
+              creatorSheet={creatorSheet}
+            >
+              <UserMenu account={account} onSignOut={onSignOut} />
+            </RailNav>
+            <GuidesBesideProvider user={user} pathname={pathname}>
+              <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
+                <Stage
+                  key={current ?? 'none'}
+                  pathname={pathname}
+                  stage={main}
+                  scoped={scopesCreators(user)}
+                  home={rail.home}
+                  user={user}
+                  goto={goto ? pages : null}
+                />
+              </SectionTitleProvider>
+            </GuidesBesideProvider>
+            {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
+              already knows. */}
+            <div className="nv-offline-region" role="status">
+              {offline ? (
+                <p className="nv-offline nv-glass nv-glass--thick">
+                  <span className="nv-dot nv-tone--warn" aria-hidden="true" />
+                  {user.role === 'creator' ? (
+                    <>
+                      <span>Hors ligne : ta semaine reste consultable.</span>
+                      <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
+                        Ouvrir ma semaine
+                      </Link>
+                    </>
+                  ) : (
+                    <span>Hors ligne : Impera revient dès que le réseau revient.</span>
+                  )}
+                </p>
+              ) : null}
+            </div>
+            {hers ? <HerSheets /> : null}
+            {hers ? <HerWord /> : null}
+            <RewardOwedNotice user={user} pathname={pathname} />
+            <p className="nv-notice-region" role="status">
+              {said === null ? null : (
+                <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
+                  {said.text}
+                </span>
+              )}
+            </p>
           </div>
-          {hers ? <HerSheets /> : null}
-          {hers ? <HerWord /> : null}
-          <RewardOwedNotice user={user} pathname={pathname} />
-          <p className="nv-notice-region" role="status">
-            {said === null ? null : (
-              <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
-                {said.text}
-              </span>
-            )}
-          </p>
-        </div>
-      </ReopenProvider>
-    </HoldProvider>
+        </ReopenProvider>
+      </HoldProvider>
+    </HerAppContext>
   );
 }
 

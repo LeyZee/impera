@@ -2,6 +2,7 @@ import { Link, useCanGoBack, useRouter, type LinkProps } from '@tanstack/react-r
 import type { JSX, ReactNode } from 'react';
 
 import { SwipeLine } from './SwipeLine';
+import type { HerTab } from './pages';
 
 import { Icon } from '@/shell/Icon';
 import type { IconName } from '@/shell/icons';
@@ -22,13 +23,7 @@ export function HerHead({ title, action }: { title: string; action?: ReactNode }
 }
 
 /** The head of a page opened over another: the way back, then its name. `to`: where back leads when she came by a link. */
-export function HerBackHead({
-  title,
-  to,
-}: {
-  title: string;
-  to: '/aujourdhui' | '/semaine' | '/chiffres' | '/moi' | '/contenu' | '/notifications';
-}): JSX.Element {
+export function HerBackHead({ title, to }: { title: ReactNode; to: HerTab }): JSX.Element {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   return (
