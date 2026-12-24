@@ -57,9 +57,11 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
       <Rate arrival={arrival} />
       {touched === null ? (
         waiting.isError ? (
-          <Failure inline onRetry={() => void waiting.refetch()}>
-            Les fans qui attendent n’ont pas pu être lus : réessaie dans un instant.
-          </Failure>
+          <Failure
+            inline
+            title="Les fans qui attendent n’ont pas pu être lus"
+            onRetry={() => void waiting.refetch()}
+          />
         ) : null
       ) : touched === 0 ? null : (
         <section className="nv-plate arr-first">

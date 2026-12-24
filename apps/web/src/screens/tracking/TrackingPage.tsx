@@ -464,10 +464,10 @@ export function TrackingPage({
                           <section key={group.hand} className="tr-group" aria-label={HAND_TITLES[group.hand]}>
                             <h3 className="nv-eyebrow tr-group__title">
                               {HAND_TITLES[group.hand]}
-                              {group.hand === 'yours' ? (
+                              {group.hand === 'yours' || group.hand === 'touched' ? (
                                 <span className="tr-group__count">{group.lines.length}</span>
                               ) : null}
-                              {shared === null ? null : <span>{lowerFirst(shared)}</span>}
+                              {shared === null ? null : <span>{shared}</span>}
                             </h3>
                             <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
                               {nowFirst(group.lines, nowConversation).map(

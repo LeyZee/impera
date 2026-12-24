@@ -47,7 +47,7 @@ import {
 } from './view';
 
 import { useCreatorsOverview } from '@/creators/overview/api';
-import { initialOf } from '@/lib/utils';
+import { frenchSpaces, initialOf } from '@/lib/utils';
 import { RESPONDER_LABELS } from '@/lyah/overview/view';
 import { OpenReveal } from '@/shell/OpenReveal';
 import { Empty, Failure, Skeleton } from '@/shell/states';
@@ -458,9 +458,10 @@ function Loaded({
                 </span>
               </span>
               {/* Who answers him now, one word read as Lyah › Aperçu reads it (audit des workflows, point 8). */}
-              {situation.label === 'Personne ne répond' &&
-              responder === 'nobody' &&
-              ageBadge === null ? null : (
+              {(touched && !muted) ||
+              (situation.label === 'Personne ne répond' &&
+                responder === 'nobody' &&
+                ageBadge === null) ? null : (
                 <span
                   className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
                   data-who={responder}
@@ -632,7 +633,7 @@ function Loaded({
                       <em>Média</em>
                     ) : null
                   ) : (
-                    <span className="tr-text">{item.text}</span>
+                    <span className="tr-text">{frenchSpaces(item.text)}</span>
                   )}
                   {item.media.map((media, index) => (
                     <span key={index} className="tr-media">

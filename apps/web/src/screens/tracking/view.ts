@@ -129,6 +129,12 @@ export function withCare(situation: Situation, care: boolean): Situation {
   return { hand: 'care', label: 'Mode soin', pill: 'tr-status--care' };
 }
 
+/** The states that agree with how many they are, as a title says them after its count: « À toi 4 réponses prêtes ». */
+const MANY_LABELS: Readonly<Record<string, string>> = {
+  [STATE_LABELS.awaiting_approval]: 'réponses prêtes',
+  [STATE_LABELS.error]: 'pas partis',
+};
+
 /**
  * The state every line of a group says alike, said once by the group's title instead (PIL-10: « Un humain répond » on
  * thirty lines): the label when two lines or more all say it, null when one differs.
@@ -136,7 +142,8 @@ export function withCare(situation: Situation, care: boolean): Situation {
 export function sharedLabel(labels: readonly string[]): string | null {
   const [first] = labels;
   if (first === undefined || labels.length < 2) return null;
-  return labels.every((label) => label === first) ? first : null;
+  if (!labels.every((label) => label === first)) return null;
+  return MANY_LABELS[first] ?? `${first.charAt(0).toLowerCase()}${first.slice(1)}`;
 }
 
 /** Those who touched a phrase, who waits longest first, as « À répondre » lists them; the others stay as they came. */
