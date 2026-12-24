@@ -207,7 +207,7 @@ function Earnings({ read, today }: { read: CreatorEarnings; today: string }): JS
 }
 
 /** « 86 € de plus qu'octobre au même jour »: only for the month under way, whose month before is read too. */
-function useAgainst(read: CreatorEarnings, today: string): string | null {
+export function useAgainst(read: CreatorEarnings, today: string): string | null {
   const months = read.period === 'month' && read.latest;
   const previous = useCreatorEarnings('month', months ? addDays(read.from, -1) : null);
   if (!months || previous.data === undefined || previous.isPlaceholderData) return null;
@@ -244,7 +244,7 @@ function DayColumns({ read, today }: { read: CreatorEarnings; today: string }): 
 }
 
 /** Jour, Quinzaine, Mois: one choice, the arrows walking it as a radio group. */
-function PeriodChoice({
+export function PeriodChoice({
   period,
   onPick,
 }: {
@@ -295,7 +295,7 @@ function PeriodChoice({
   );
 }
 
-const PATH_COLOURS: Readonly<Record<PathPart, string>> = {
+export const PATH_COLOURS: Readonly<Record<PathPart, string>> = {
   vat: 'var(--nv-series-other)',
   platform: 'color-mix(in oklab, var(--nv-series-other) 50%, var(--nv-plate))',
   agency: 'var(--nv-money-agency)',
@@ -349,7 +349,7 @@ function Path({ total, several }: { total: CreatorEarningsTotal; several: boolea
 const FIRST_LINES = 8;
 
 /** Each sale of the period, the newest first: when, what, the fan when Impera knows him, what he paid and her part. */
-function Lines({ earnings }: { earnings: CreatorEarnings }): JSX.Element {
+export function Lines({ earnings }: { earnings: CreatorEarnings }): JSX.Element {
   const [all, setAll] = useState(false);
   if (earnings.lines.length === 0) {
     return <Empty icon={<Icon name="money" size={20} />} title="Aucune vente sur cette période." />;

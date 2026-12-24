@@ -42,6 +42,19 @@ function keep<T>(first: T): Kept<T> {
   };
 }
 
+/** A window of hers opened from any page: writing to the agency, an absence, what she no longer does. */
+export type HerSheet = 'agency' | 'absence' | 'limits';
+
+const sheet = keep<HerSheet | null>(null);
+export const openSheet = (next: HerSheet): void => {
+  sheet.write(next);
+};
+export const closeSheet = (): void => {
+  sheet.write(null);
+};
+export const useHerSheet = (): HerSheet | null =>
+  useSyncExternalStore(sheet.subscribe, sheet.read, () => null);
+
 const ask = keep<DropAsk | null>(null);
 const passing = keep<Passing | null>(null);
 

@@ -43,6 +43,7 @@ import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from
 import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
 import { HerDrop } from '@/her-phone/HerDrop';
+import { HerSheets } from '@/her-phone/HerSheets';
 import { HerWord } from '@/her-phone/HerWord';
 import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
@@ -280,6 +281,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
               </p>
             ) : null}
           </div>
+          {hers ? <HerSheets /> : null}
           {hers ? <HerWord /> : null}
           <RewardOwedNotice user={user} pathname={pathname} />
           <p className="nv-notice-region" role="status">
@@ -505,7 +507,8 @@ export function RailNav({
       ) : (
         <span className="nv-rail__label">{item.label}</span>
       )}
-      <RailCount section={item.to} kind={rail.kind} />
+      {/* On her phone the bell stands on Aujourd'hui: its news are not counted a second time on Moi. */}
+      {herPhone && item.to === '/moi' ? null : <RailCount section={item.to} kind={rail.kind} />}
       {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
   );

@@ -53,8 +53,7 @@ export function HerDrop(): JSX.Element {
   // Read here for the dot alone: something of hers is late or for today.
   const content = useContent().data;
   const today = dayOf(useNow(), readerZone());
-  const due =
-    content === undefined ? 0 : dueNow(toShoot(content.requests, content.drops), today).length;
+  const due = content === undefined ? 0 : dueNow(toShoot(content.requests, content.drops), today).length;
   const [sent, setSent] = useState<ContentDrop | null>(null);
   useSendsHeld();
   return (
@@ -328,9 +327,7 @@ function Sent({ drop, onClose }: { drop: ContentDrop; onClose: () => void }): JS
   const percent = Math.floor(share * 100);
   return (
     <Dialog
-      title={
-        state === 'done' ? 'C’est arrivé' : state === 'cut' ? 'L’envoi s’est arrêté' : 'Ça part'
-      }
+      title={state === 'done' ? 'C’est arrivé' : state === 'cut' ? 'L’envoi s’est arrêté' : 'Ça part'}
       className="hp-sheet"
       onClose={onClose}
     >

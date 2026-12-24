@@ -48,6 +48,10 @@ import { CreatorRewardRevealGate } from './rewards/CreatorRewardRevealGate';
 import { playsTheGame } from './rewards/api';
 import { myPlanningSearch, teamPlanningSearch } from './scheduling/calendar';
 import { myAwayOf } from './scheduling/model';
+import { HerDayPage } from './her-phone/week/HerDayPage';
+import { HerWeek } from './her-phone/week/HerWeek';
+import { HerGains } from './her-phone/gains/HerGains';
+import { usePhone } from './her-phone/phone';
 import { AgendaPage } from './screens/agenda/AgendaPage';
 import { parseAgendaSearch, viewOf, vueOf } from './screens/agenda/search';
 import { ContentPage } from './screens/content/ContentPage';
@@ -615,7 +619,8 @@ const today = createRoute({
 });
 /**
  * Agenda, the creator's alone (CR-05, ADR 0042 § 8): her day (`?jour=`), her week (`?vue=semaine`) or her month
- * (`?vue=mois`). Any other account is sent home by the root, as this section is not on its rail.
+ * (`?vue=mois`); on her phone, her
+ * week in one view, and a day hour by hour (`?vue=jour`). Any other account is sent home by the root, as this section is not on its rail.
  */
 const agenda = createRoute({
   getParentRoute: () => rootRoute,
@@ -624,32 +629,39 @@ const agenda = createRoute({
   component: function Agenda() {
     const { user } = rootRoute.useRouteContext();
     const search = agenda.useSearch();
+    const phone = usePhone();
     const navigate = agenda.useNavigate();
     return (
       <>
         <CreatorRewardRevealGate user={user} />
-        <AgendaPage
-          day={search.jour ?? null}
-          view={viewOf(search)}
-          orders={<HerOrdersEntry />}
-          onDay={(day) =>
-            void navigate({
-              search: ({ vue }) => ({
-                ...(day === null ? {} : { jour: day }),
-                ...(vue === undefined ? {} : { vue }),
-              }),
-              replace: true,
-            })
-          }
-          onView={(view) =>
-            void navigate({
-              search: ({ jour }) => ({
-                ...(jour === undefined ? {} : { jour }),
-                ...vueOf(view),
-              }),
-            })
-          }
-        />
+        {!phone ? (
+          <AgendaPage
+            day={search.jour ?? null}
+            view={viewOf(search)}
+            orders={<HerOrdersEntry />}
+            onDay={(day) =>
+              void navigate({
+                search: ({ vue }) => ({
+                  ...(day === null ? {} : { jour: day }),
+                  ...(vue === undefined ? {} : { vue }),
+                }),
+                replace: true,
+              })
+            }
+            onView={(view) =>
+              void navigate({
+                search: ({ jour }) => ({
+                  ...(jour === undefined ? {} : { jour }),
+                  ...vueOf(view),
+                }),
+              })
+            }
+          />
+        ) : search.vue === 'jour' ? (
+          <HerDayPage day={search.jour ?? null} />
+        ) : (
+          <HerWeek day={search.jour ?? null} />
+        )}
       </>
     );
   },
@@ -691,7 +703,9 @@ const sales = createRoute({
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({ to: '/chiffres/fans', search, replace: true });
   },
-  component: EarningsPage,
+  component: function Gains() {
+    return usePhone() ? <HerGains /> : <EarningsPage />;
+  },
 });
 const herFans = createRoute({
   getParentRoute: () => rootRoute,

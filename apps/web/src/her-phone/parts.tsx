@@ -1,6 +1,8 @@
 import { Link, useCanGoBack, useRouter, type LinkProps } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
 
+import { SwipeLine } from './SwipeLine';
+
 import { Icon } from '@/shell/Icon';
 import type { IconName } from '@/shell/icons';
 
@@ -70,6 +72,8 @@ export function Row({
   warn = false,
   end,
   beside,
+  done = false,
+  onPushed,
   link,
   onOpen,
 }: {
@@ -83,6 +87,10 @@ export function Row({
   end?: ReactNode;
   /** A button of its own at the row's end, outside what the row opens. */
   beside?: ReactNode;
+  /** Done already: said quieter. */
+  done?: boolean;
+  /** Pushed to the right: ticked. */
+  onPushed?: (() => void) | undefined;
 } & Gesture): JSX.Element {
   const opens = link !== undefined || onOpen !== undefined;
   const inside = (
@@ -105,8 +113,8 @@ export function Row({
       {opens && beside === undefined ? <Icon name="next" className="hp-row__go" /> : null}
     </>
   );
-  return (
-    <li className="hp-row">
+  const line = (
+    <>
       {link !== undefined ? (
         <Link {...link} className="hp-row__open">
           {inside}
@@ -119,6 +127,11 @@ export function Row({
         <span className="hp-row__open hp-row__open--still">{inside}</span>
       )}
       {beside === undefined ? null : <span className="hp-row__beside">{beside}</span>}
+    </>
+  );
+  return (
+    <li className="hp-row" data-done={done || undefined}>
+      {onPushed === undefined ? line : <SwipeLine onDone={onPushed}>{line}</SwipeLine>}
     </li>
   );
 }

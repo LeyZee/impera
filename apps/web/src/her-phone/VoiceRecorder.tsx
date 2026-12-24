@@ -75,7 +75,9 @@ export function VoiceRecorder({ onRecorded }: { onRecorded: (file: File) => void
 
   return (
     <div className="hp-voice">
-      <span className="hp-voice__time nv-num">{seconds === null || seconds === 0 ? '0:00' : clockOf(seconds * 1_000)}</span>
+      <span className="hp-voice__time nv-num">
+        {seconds === null || seconds === 0 ? '0:00' : clockOf(seconds * 1_000)}
+      </span>
       <button
         type="button"
         className="hp-voice__mic"
