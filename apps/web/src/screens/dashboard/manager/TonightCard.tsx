@@ -1,7 +1,7 @@
 import type { Calendar, CreatorSummary } from '@impera/contracts';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Fragment, useState, type CSSProperties, type JSX } from 'react';
+import { Fragment, type CSSProperties, type JSX } from 'react';
 
 import {
   hourMarks,
@@ -23,24 +23,23 @@ import { ShiftPanel } from '@/screens/team/ShiftPanel';
 import { useMembers } from '@/screens/team/api';
 import { openStart } from '@/screens/team/model';
 import { useAiOutage } from '@/screens/tracking/outage';
+import { Avatar } from '@/shell/Avatar';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /**
- * Who answers the fans, now and on the next créneau: the answer in the title, « Trouver quelqu'un » while nobody does,
- * one row per creator under the hours. The line of the present is the page's one light (« Le canal »).
+ * Who answers the fans, now and on the next créneau: the answer in the title, one row per creator under the hours. To
+ * fill a hole is the first thing of « À toi », just under. The line of the present is the page's one light.
  */
 export function TonightCard({
   calendar,
-  range,
   creators,
   now,
 }: {
   calendar: UseQueryResult<Calendar>;
-  range: { readonly from: string; readonly to: string };
   creators: readonly CreatorSummary[];
   now: Date;
 }): JSX.Element | null {
-  const [filling, setFilling] = useState<Hole | null>(null);
   const onDuty = useOnDuty(true).data;
   const lyah = useLyah(creators, now);
   const data = calendar.data;
@@ -61,8 +60,7 @@ export function TonightCard({
   const tonight = tonightOf(data, now);
   // Nobody to plan yet: no title that would say all is covered.
   if (tonight.rows.length === 0) return null;
-  const hole = tonight.holes[0];
-  const words = tonightWords({ tonight, onDuty, lyah, now, zone });
+  const words = tonightWords({ onDuty, lyah, zone });
   return (
     <section className="nv-plate mg-card mg-tonight" aria-labelledby="mg-tonight">
       <header className="mg-tonight__head">
@@ -74,31 +72,9 @@ export function TonightCard({
             <span className="mg-tonight__answer">{tonightTitle(tonight, zone)}</span>
           </h2>
         </div>
-        {hole === undefined ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon mg-tonight__find"
-            onClick={() => {
-              setFilling(hole);
-            }}
-          >
-            Trouver quelqu’un
-          </button>
-        )}
+        {words === '' ? null : <p className="mg-tonight__facts nv-num">{words}</p>}
       </header>
-      <Timeline tonight={tonight} zone={zone} now={now} />
-      {words === '' ? null : <p className="mg-note nv-num">{words}</p>}
-      {filling === null ? null : (
-        <Fill
-          hole={filling}
-          range={range}
-          zone={zone}
-          now={now}
-          onClose={() => {
-            setFilling(null);
-          }}
-        />
-      )}
+      <Timeline tonight={tonight} creators={creators} zone={zone} now={now} />
     </section>
   );
 }
@@ -122,7 +98,29 @@ function useLyah(creators: readonly CreatorSummary[], now: Date): 'proposes' | '
 
 const share = (value: number): string => `${value.toFixed(3)}%`;
 
-function Timeline({ tonight, zone, now }: { tonight: Tonight; zone: string; now: Date }): JSX.Element {
+/** « MU » for « Manager Un »: what a bar too short for a name says. */
+const initials = (name: string): string =>
+  name
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toLocaleUpperCase('fr'))
+    .join('');
+
+const whoOf = (stretch: Stretch): string =>
+  stretch.kind === 'held' ? stretch.who.join(', ') : stretch.kind === 'lyah' ? 'Lyah seule' : 'Personne';
+
+function Timeline({
+  tonight,
+  creators,
+  zone,
+  now,
+}: {
+  tonight: Tonight;
+  creators: readonly CreatorSummary[];
+  zone: string;
+  now: Date;
+}): JSX.Element {
+  const tip = useFloatingTip();
   const at = (stretch: Stretch): CSSProperties => {
     const from = placeOf(stretch.from, tonight);
     return { '--_from': share(from), '--_width': share(placeOf(stretch.to, tonight) - from) };
@@ -141,21 +139,37 @@ function Timeline({ tonight, zone, now }: { tonight: Tonight; zone: string; now:
       <ul className="mg-line__rows">
         {tonight.rows.map((row) => (
           <li key={row.creatorId} className="mg-line__row">
-            <span className="mg-line__name" title={row.name}>
-              {row.name}
+            <span className="mg-line__name">
+              <Avatar
+                kind="creator"
+                name={row.name}
+                size={28}
+                tint={creators.find((one) => one.id === row.creatorId)?.tint ?? null}
+              />
+              <span>{row.name}</span>
             </span>
             <span className="mg-line__track" aria-hidden="true">
               {row.stretches.map((stretch) => (
                 <Fragment key={stretch.from.getTime()}>
                   <span className="mg-bar" data-kind={stretch.kind} style={at(stretch)} />
-                  <span className="mg-says" data-kind={stretch.kind} style={at(stretch)}>
-                    <span className="mg-says__who">
-                      {stretch.kind === 'held'
-                        ? stretch.who.join(', ')
-                        : stretch.kind === 'lyah'
-                          ? 'Lyah seule'
-                          : 'Personne'}
-                    </span>
+                  <span
+                    className="mg-says"
+                    data-kind={stretch.kind}
+                    style={at(stretch)}
+                    {...tip.bind(
+                      {
+                        title: `${row.name}, ${clockAt(stretch.from, zone)} à ${clockAt(stretch.to, zone)}`,
+                        text: stretch.kind === 'hole' ? 'Personne ne répond' : whoOf(stretch),
+                      },
+                      { above: true },
+                    )}
+                  >
+                    <span className="mg-says__who">{whoOf(stretch)}</span>
+                    {stretch.kind === 'held' ? (
+                      <span className="mg-says__who mg-says__who--short">
+                        {stretch.who.map(initials).join(', ')}
+                      </span>
+                    ) : null}
                   </span>
                 </Fragment>
               ))}
@@ -167,12 +181,13 @@ function Timeline({ tonight, zone, now }: { tonight: Tonight; zone: string; now:
       <span className="mg-line__now" aria-hidden="true">
         <i />
       </span>
+      {tip.element}
     </div>
   );
 }
 
 /** « Pourvoir un shift », opened on the hole: her account, its day and what is left of its hours. */
-function Fill({
+export function Fill({
   hole,
   range,
   zone,

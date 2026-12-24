@@ -28,11 +28,19 @@ export const restWords = (count: number): string =>
 export function FirstThing({
   things,
   empty,
+  title = 'À toi',
+  aside,
+  children,
 }: {
   /** The urgent first. */
   things: readonly Thing[];
   /** What the card says when nothing waits. */
   empty: string;
+  title?: string;
+  /** At the title's right: her days in a row. */
+  aside?: ReactNode;
+  /** A read that failed, said above the first thing. */
+  children?: ReactNode;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const [lead, ...others] = things;
@@ -42,14 +50,16 @@ export function FirstThing({
     <section className="nv-plate inb" aria-labelledby="first-title">
       <header className="inb__head">
         <h2 className="nv-h3" id="first-title">
-          À toi
+          {title}
         </h2>
         {lead?.urgent === true ? (
           <span className="inb__when" data-level="urgent">
             Urgent
           </span>
         ) : null}
+        {aside}
       </header>
+      {children}
       <div className="inb__lead">
         {lead === undefined ? (
           <p className="inb__lead-title">{empty}</p>
