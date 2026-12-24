@@ -60,6 +60,7 @@ import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './mod
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
+import type { EverydayMediaModule } from './modules/everyday-media';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -110,6 +111,7 @@ import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireEverydayMedia } from './wiring/everyday-media';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -150,6 +152,8 @@ interface Modules {
   readonly creatorTasks: CreatorTasksModule;
   /** Her drops and her coffre (ADR 0044, ADR 0163): its reads, for the owner's weekly review and the tests. */
   readonly contentDrops: ContentDropsModule;
+  /** Her everyday folder (ADR 0203): the photos Lyah may send, called by the tests. */
+  readonly everydayMedia: EverydayMediaModule;
   /** Her week (ADR 0140): its job, called by the tests at a Sunday evening of their choosing. */
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
@@ -469,6 +473,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
   const creatorLimits = wireCreatorLimits(shared);
+  const everydayMedia = wireEverydayMedia(shared, { drops: () => contentDrops.module });
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
   const customOrders = wireCustomOrders(shared, {
@@ -621,6 +626,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     media,
     answersAhead: options.answersAhead ?? options.composer === undefined,
     customOrders: customOrders.module,
+    everydayMedia: everydayMedia.module,
     copilot: {
       // The copilot panel writes with the person's extension link (ADR 0086 § 8), read as a session would read him:
       // his creators and his shift's at each gesture (ADR 0025).
@@ -724,6 +730,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     fans: fans.module,
     persona: persona.module,
     contentDrops: contentDrops.module,
+    everydayMedia: everydayMedia.module,
     team: team.module,
     scheduling: scheduling.module,
     scripts: scripts.module,
@@ -997,6 +1004,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...screenUsage.routes,
       ...creatorMessages.routes,
       ...customOrders.routes,
+      ...everydayMedia.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
       weeklyReview.module.routes,

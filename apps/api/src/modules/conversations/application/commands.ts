@@ -681,7 +681,7 @@ export function createConversationCommands({
             text: message.text,
           })),
           care: conversation.careSince !== null,
-          hasMedia: draft.scriptStep?.hasMedia === true,
+          hasMedia: draft.scriptStep?.hasMedia === true || draft.everydayMedium !== undefined,
           // What a second look cleared holds only for her bubbles as written: a changed word is read whole (avenant
           // du 10/12/2026 à l'ADR 0193).
           ...(cleared !== undefined && { cleared }),

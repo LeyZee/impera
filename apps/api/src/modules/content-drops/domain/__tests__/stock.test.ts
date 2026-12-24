@@ -55,7 +55,8 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
   });
 
   it('has a rule and a place on screen for every category', () => {
-    expect([...STOCK_ORDER].sort()).toEqual([...DROP_CATEGORIES].sort());
+    // Her everyday photos are read by subject, on their own card (ADR 0203).
+    expect([...STOCK_ORDER, 'everyday'].sort()).toEqual([...DROP_CATEGORIES].sort());
     for (const category of DROP_CATEGORIES) expect(STOCK_RULES[category]).toBeDefined();
   });
 

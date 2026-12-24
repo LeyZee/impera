@@ -11,8 +11,9 @@ import {
   PlatformSchema,
 } from './enums';
 import { EventBodySchema } from './events';
+import { EverydayMediumSchema } from './everyday-media';
 import { GuardCodeSchema } from './guards';
-import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema } from './ids';
+import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MediaAssetIdSchema, MessageIdSchema } from './ids';
 import { CurrencySchema } from './money';
 
 /** DTOs of `/v1/conversations` (api.md): what the dashboard's inbox reads. Dates are ISO strings. */
@@ -129,6 +130,11 @@ export const DraftViewSchema = z.object({
    * optional so that a view written before it still reads.
    */
   scriptStep: DraftScriptStepViewSchema.nullable().exactOptional(),
+  /** The photo or video of her everyday folder that leaves before its bubbles (ADR 0203 § 7); `null` when none does. */
+  everydayMedium: z
+    .strictObject({ mediaAssetId: MediaAssetIdSchema, kind: EverydayMediumSchema, shows: z.string() })
+    .nullable()
+    .exactOptional(),
 });
 export type DraftView = z.infer<typeof DraftViewSchema>;
 

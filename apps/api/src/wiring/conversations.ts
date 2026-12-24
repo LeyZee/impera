@@ -10,6 +10,7 @@ import {
   type ConversationsModule,
 } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
+import type { EverydayMediaModule } from '../modules/everyday-media';
 import type { FansModule } from '../modules/fans';
 import type { PersonaModule } from '../modules/persona';
 
@@ -47,6 +48,8 @@ export function wireConversations(
     readonly answersAhead: boolean;
     /** His custom orders, kept for the agent's turn (ADR 0159 § A). */
     readonly customOrders: CustomOrdersModule;
+    /** Her everyday subjects, noted in the agent's turn (ADR 0203). */
+    readonly everydayMedia: EverydayMediaModule;
     /** The copilot panel's doors (ADR 0086): the person an extension link names, every creator for the owner. */
     readonly copilot: NonNullable<ConversationsDeps['copilot']>;
     /** The day's room for the weekly re-read of the fan cards (ADR 0085 § 7, amendement du 21/11). */
@@ -94,6 +97,9 @@ export function wireConversations(
     mediaDescriptions: deps.media.descriptions,
     copilot: deps.copilot,
     customOrders: deps.customOrders.orders,
+    everydayMedia: deps.everydayMedia.turn,
+    // What of her everyday folder leaves with an answer, by the owner's settings (ADR 0203 § 9).
+    everydayPhotos: deps.everydayMedia.photos,
   });
   return {
     module,

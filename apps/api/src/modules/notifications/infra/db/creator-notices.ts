@@ -1,6 +1,7 @@
 import {
   ageMutedOf,
   CUSTOM_DELAY_MINUTES_MAX,
+  EverydayMediumSchema,
   FanFlagsSchema,
   StoredCustomPriceGridSchema,
 } from '@impera/contracts';
@@ -25,11 +26,16 @@ function mutedFan(flags: unknown): boolean {
   return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
 }
 
-export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSource {
+export function createCreatorNoticeSource(
+  adminDb: Database,
+  /** Whether an everyday subject rings: off until her screen shows it (ADR 0203), or the notice would lead to nothing. */
+  rings: { readonly everydaySubjects: boolean } = { everydaySubjects: false },
+): CreatorNoticeSource {
   const requests = schema.contentRequests;
   const suggestions = schema.creatorSuggestions;
   const weeks = schema.creatorWeeks;
   const orders = schema.customOrders;
+  const everyday = schema.everydaySubjects;
   const creators = schema.creators;
   return {
     between: (from, to) =>
@@ -97,6 +103,26 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             ),
           )
           .orderBy(orders.updatedAt, orders.id);
+
+        // A new everyday subject of hers (ADR 0203), still without her answer: it rings the once, more fans or not.
+        const wished = await tx
+          .select({
+            id: everyday.id,
+            creatorId: everyday.creatorId,
+            medium: everyday.medium,
+            timeZone: creators.timezone,
+          })
+          .from(everyday)
+          .innerJoin(creators, eq(creators.id, everyday.creatorId))
+          .where(
+            and(
+              open,
+              sql`${rings.everydaySubjects}::boolean`,
+              eq(everyday.state, 'asked'),
+              sql`${everyday.createdAt} > ${after}::timestamptz and ${everyday.createdAt} <= ${until}::timestamptz`,
+            ),
+          )
+          .orderBy(everyday.createdAt, everyday.id);
 
         // Her paid cams about to start (« Rappel avant la cam », 18/12/2026): a slot booked with his payment, starting
         // after the window and at most the longest reminder away; her minutes are read from her grid in force.
@@ -176,6 +202,15 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             creatorId: row.creatorId,
             timeZone: row.timeZone,
             subject: { kind: 'fan_order' as const, orderId: row.id },
+          })),
+          ...wished.map((row) => ({
+            creatorId: row.creatorId,
+            timeZone: row.timeZone,
+            subject: {
+              kind: 'everyday_subject' as const,
+              subjectId: row.id,
+              medium: EverydayMediumSchema.parse(row.medium),
+            },
           })),
           ...reminded.map((row) => ({
             creatorId: row.creatorId,

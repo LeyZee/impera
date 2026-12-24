@@ -288,6 +288,10 @@ export type McpGrantId = z.infer<typeof McpGrantIdSchema>;
 export const CustomOrderIdSchema = uuid.brand<'CustomOrderId'>();
 export type CustomOrderId = z.infer<typeof CustomOrderIdSchema>;
 
+/** An everyday subject of hers (`everyday_subjects`, ADR 0203). */
+export const EverydaySubjectIdSchema = uuid.brand<'EverydaySubjectId'>();
+export type EverydaySubjectId = z.infer<typeof EverydaySubjectIdSchema>;
+
 /** A member's departure (`team_member_departures`, ADR 0166). */
 export const MemberDepartureIdSchema = uuid.brand<'MemberDepartureId'>();
 export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;

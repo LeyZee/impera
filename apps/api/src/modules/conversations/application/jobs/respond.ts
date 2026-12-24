@@ -25,10 +25,13 @@ import type {
   DraftScriptStep,
   DraftVoice,
   EventMeta,
+  EverydayPhoto,
+  EverydayPhotos,
   FanDirectory,
   HoldReason,
   JobLogger,
   HerHours,
+  OutboundSender,
   ReplyHours,
   StoredScriptRun,
   Transaction,
@@ -63,6 +66,14 @@ export interface RespondDeps {
   readonly fanMemory?: boolean;
   /** The engine; without it the draft stays empty and the operator writes it (P0-05 behaviour). */
   readonly composer?: DraftComposer;
+  /**
+   * Her everyday photos (ADR 0203 § 9), and whether his account's connector takes a file: both, or nothing is offered
+   * and she never says one is there.
+   */
+  readonly everydayPhotos?: {
+    readonly photos: Pick<EverydayPhotos, 'offersFor'>;
+    readonly sender: Pick<OutboundSender, 'sendsFiles'>;
+  };
   /** Her hours (P3-14); without them she is always open, as before. */
   readonly replyHours?: ReplyHours;
 }
@@ -544,6 +555,28 @@ async function scriptAbandonOf(
   };
 }
 
+/** What of her everyday folder he may receive now; unreadable, none: she answers him without a photo. */
+async function photosFor(
+  { photos, sender }: NonNullable<RespondDeps['everydayPhotos']>,
+  conversation: Conversation,
+  hasBought: boolean,
+  now: Date,
+  logger: JobLogger,
+): Promise<readonly EverydayPhoto[]> {
+  try {
+    const { creatorId, fanId } = conversation;
+    const offers = await photos.offersFor({ creatorId, fanId, hasBought, now });
+    if (offers.length === 0) return [];
+    return (await sender.sendsFiles?.(conversation)) === true ? offers : [];
+  } catch (error) {
+    logger.warn(
+      { err: error instanceof Error ? error.name : 'unknown' },
+      'respond: everyday photos unreadable, none offered',
+    );
+    return [];
+  }
+}
+
 /**
  * `conversation.respond`, after the debounce (message-flow.md §1). Three steps, so that no lock is held while the
  * engine thinks (seconds): read the gates and the context; compose outside any transaction; re-lock and write,
@@ -558,6 +591,7 @@ export function createRespondJob({
   fans,
   composer,
   replyHours,
+  everydayPhotos,
   wait: pause,
   fanMemory = false,
 }: RespondDeps) {
@@ -592,6 +626,7 @@ export function createRespondJob({
         scriptAbandon: await scriptAbandonOf(tx, conversation.id, scriptRun),
         // His custom order kept by its module (ADR 0159 § A.2); undefined when no store is wired.
         openCustomOrder: await tx.customOrders?.open(conversation.fanId),
+        everydaySubjects: await tx.everydayMedia?.known(),
         paidCams: (await tx.customOrders?.paidCams(conversation.fanId)) ?? [],
         lastInbound: lastInboundKey(conversation),
         flags: await tx.gate.fanFlags(conversation),
@@ -663,6 +698,10 @@ export function createRespondJob({
     const memories = fanMemory
       ? await fans.memoryLines(read.conversation.creatorId, read.conversation.fanId, now)
       : [];
+    const photos =
+      everydayPhotos === undefined || wait?.group === 'treated'
+        ? []
+        : await photosFor(everydayPhotos, read.conversation, waitRead.spentMinor > 0, now, logger);
     const input: ComposeInput = {
       creatorId: read.conversation.creatorId,
       conversationId: read.conversation.id,
@@ -702,6 +741,8 @@ export function createRespondJob({
       }),
       ...(read.sales.customOrderOpen && { customOrderOpen: true }),
       ...(read.openCustomOrder !== undefined && { openCustomOrder: read.openCustomOrder }),
+      ...(read.everydaySubjects !== undefined && { everydaySubjects: read.everydaySubjects }),
+      ...(photos.length > 0 && { everydayPhotos: photos }),
       ...(read.paidCams.length > 0 && { paidCams: read.paidCams }),
       ...(read.sales.usedObjectionReplies.length > 0 && {
         usedObjectionReplies: read.sales.usedObjectionReplies,
@@ -838,6 +879,9 @@ export function createRespondJob({
           at: meta.at,
         });
       }
+      // What he would like to see of her (ADR 0203), whatever the answer becomes: she is asked once per subject.
+      if (result.everydayWish !== undefined)
+        await tx.everydayMedia?.note({ fanId: conversation.fanId, wish: result.everydayWish, at: meta.at });
       // No script left for him where one would open (ADR 0150 § 9): said once, until a script starts again for him.
       if (result.scriptsExhausted === true && !(await tx.events.scriptsExhaustedSaid(conversation.id))) {
         conversation = await appendEvent(
@@ -931,6 +975,7 @@ export function createRespondJob({
           ...(result.personaVersionId !== undefined && { personaVersionId: result.personaVersionId }),
           facts: readProposedFacts(result.factsProposed ?? [], source, now),
           ...(scripted.step !== undefined && { scriptStep: scripted.step }),
+          ...(result.everydayMedium !== undefined && { everydayMedium: result.everydayMedium }),
           ...(result.copilot !== undefined && { copilot: result.copilot }),
           // Her French for the team (ADR 0168 § 9): kept beside the draft, never in what is sent nor in its key.
           ...(result.translation !== undefined && { translation: result.translation }),

@@ -1,10 +1,10 @@
-import type { NotificationKind, PushMessage } from '@impera/contracts';
+import type { EverydayMedium, NotificationKind, PushMessage } from '@impera/contracts';
 
 /**
- * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Five things ring:
+ * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. What rings:
  * a request for content (the agency's, the stock's or a trend idea's), a script the cadence asks, a proposition of the
- * agency for her agenda, her week validated by the owner, ready for her to accept, and a fan's order or cam waiting for
- * her answer (audit des workflows du 06/12, point 1). Each one is told once per
+ * agency for her agenda, her week validated by the owner, ready for her to accept, a fan's order or cam waiting for
+ * her answer (audit des workflows du 06/12, point 1), and an everyday photo fans would like (ADR 0203). Each one is told once per
  * account (its object key), on the sort she may turn off. The lock screen says what to do and by when, never what the
  * request says: its words stay in the app.
  */
@@ -24,6 +24,8 @@ export type CreatorNoticeSubject =
    * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
    */
   | { readonly kind: 'cam_reminder'; readonly orderId: string; readonly startsAt: string }
+  /** An everyday photo or video fans would like of her (ADR 0203): once per subject, whatever the number of fans. */
+  | { readonly kind: 'everyday_subject'; readonly subjectId: string; readonly medium: EverydayMedium }
   | {
       readonly kind: 'week';
       /** Her Monday (`YYYY-MM-DD`). */
@@ -98,6 +100,8 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `week:${subject.week}`;
     case 'fan_order':
       return `fan_order:${subject.orderId}`;
+    case 'everyday_subject':
+      return `everyday_subject:${subject.subjectId}`;
     case 'cam_reminder':
       return `cam_reminder:${subject.orderId}:${subject.startsAt}`;
   }
@@ -129,6 +133,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         title: 'Une commande d’un fan t’attend',
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
         url: ORDERS_SCREEN,
+      };
+    case 'everyday_subject':
+      // Generic too: the subject comes from a fan's words, it stays in the app.
+      return {
+        title: subject.medium === 'video' ? 'Une vidéo de toi serait utile' : 'Une photo de toi serait utile',
+        body: 'Des fans en ont parlé. Ouvre Contenu pour voir laquelle.',
+        url: CONTENT_SCREEN,
       };
     case 'cam_reminder':
       // Generic too: neither his name, nor the hour, nor an amount; the hour is in the app, at the top of her orders.

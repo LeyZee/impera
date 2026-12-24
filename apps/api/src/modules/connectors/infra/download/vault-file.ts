@@ -2,7 +2,14 @@ import { createDecipheriv } from 'node:crypto';
 import { open, rm, type FileHandle } from 'node:fs/promises';
 import { isIP } from 'node:net';
 
-import { isPrivateAddress, pinnedGet, systemLookup, type Lookup, type Pinned } from '../avatar/fetch-avatar';
+import {
+  isPrivateAddress,
+  pinnedGet,
+  pinnedPut,
+  systemLookup,
+  type Lookup,
+  type Pinned,
+} from '../avatar/fetch-avatar';
 
 import { HlsUnsupported, parseHlsPlaylist, variantForDescription } from './hls-playlist';
 
@@ -19,12 +26,20 @@ export interface FileTransport {
     pinned: Pinned,
     headers?: Readonly<Record<string, string>>,
   ) => Promise<Response>;
+  /** One `PUT` of a local file on a signed address (ADR 0203 § 10), under the same checks; answers the status. */
+  readonly put?: (
+    url: string,
+    signal: AbortSignal,
+    pinned: Pinned,
+    file: { readonly path: string; readonly mime: string; readonly bytes: number },
+  ) => Promise<number>;
 }
 
 export const SYSTEM_FILE_TRANSPORT: FileTransport = {
   lookup: systemLookup,
   get: (url, signal, pinned, headers) =>
     pinnedGet(url, { signal, ...(headers === undefined ? {} : { headers }) }, pinned),
+  put: pinnedPut,
 };
 
 /** Why no file: the link is no longer signed (`expired`), the media is gone, or the download broke a bound. */

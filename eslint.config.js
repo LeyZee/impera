@@ -52,6 +52,8 @@ const MODULE_DEPENDENCIES = {
   'redirect-links': [],
   // ADR 0159: custom orders, first lot her grid of custom prices; a leaf.
   'custom-orders': [],
+  // ADR 0203: her everyday subjects, what fans would like to see of her; a leaf.
+  'everyday-media': [],
   // INS-04, ADR 0122: the comments under her Instagram posts. Lot a: pure rules and its port; imports no module.
   'instagram-comments': [],
   // CR-05: her agenda reads her days and her wall-clock time with the scheduling helpers (`scheduling/pure.ts`).

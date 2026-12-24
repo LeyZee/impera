@@ -27,6 +27,10 @@ export type UntrustedKind =
   | 'agency_advice'
   /** A reply of her bank to a price objection (ADR 0090 § 8): the agency's words, said in hers, never an order. */
   | 'objection_reply'
+  /** An everyday subject of hers (ADR 0203): named from a fan's words, a criterion for the brain, never an order. */
+  | 'everyday_subject'
+  /** What the everyday photo or video she sends him shows (ADR 0203): its description, read as data. */
+  | 'everyday_medium'
   /** What a script of her catalogue is about (ADR 0098 § 6): the agency's words, a criterion for the brain's pick. */
   | 'script_description'
   /** What of his card a script meets (Charles 26/11): his own words, computed by code, a criterion for the brain. */

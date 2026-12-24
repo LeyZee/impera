@@ -29,6 +29,8 @@ import type { TimeWasterLevel } from '../domain/attention';
 import type { ScriptStart } from '../domain/availability';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import type { DesireMeasure, DesireReading, DesireState } from '../domain/desire';
+import type { EverydayPhoto } from '../domain/everyday-offer';
+import type { EverydayWish, KnownEverydaySubject } from '../domain/everyday-wish';
 import type { GuardSettings, GuardViolation } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer, MeetingReason } from '../domain/meeting';
@@ -226,6 +228,10 @@ export interface ComposeTurnInput {
     /** His cams paid and still to give (Charles 23/12): their hour is told again when he asks. Absent: none read. */
     readonly paidCams?: readonly PaidCamTime[];
   };
+  /** Her everyday subjects (ADR 0203), for the brain to recognise one; absent, it reads none. */
+  readonly everydaySubjects?: readonly KnownEverydaySubject[];
+  /** What of her everyday folder this fan may receive now (ADR 0203 § 9); absent or empty, nothing leaves. */
+  readonly everydayPhotos?: readonly EverydayPhoto[];
   /** Her replies to a price objection (ADR 0090 § B), and those he already received: never twice. */
   readonly objections?: {
     readonly bank: ObjectionReplies;
@@ -298,6 +304,10 @@ export interface ComposedTurn {
   readonly droppedNotes?: readonly string[];
   readonly brief?: Brief;
   readonly briefFailure?: LlmFailure;
+  /** An everyday subject he asks to see or speaks of (ADR 0203), for the everyday-media module to keep. */
+  readonly everydayWish?: EverydayWish;
+  /** The photo or video of her everyday folder that leaves with this answer (ADR 0203 § 7). */
+  readonly everydayPhoto?: EverydayPhoto;
   /** What the cursor decided for this answer; absent when the brain did not read the moment. */
   readonly sexualization?: SexualizationDecision;
   /** His desire score after this message, only when it changed: the worker writes it (P3-12). */

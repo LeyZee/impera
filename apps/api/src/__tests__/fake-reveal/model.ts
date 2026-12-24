@@ -233,6 +233,8 @@ export const OBSERVED_ON: Record<EndpointName, string> = {
 export const REVEAL_EXPECTED_CAPABILITIES = {
   unreadWithoutOpen: true,
   sendMedia: true,
+  // The hosts of its upload addresses were not observed: closed until they are (ADR 0203 § 10).
+  mediaUpload: false,
   transactions: true,
   markRead: true,
   typing: true,

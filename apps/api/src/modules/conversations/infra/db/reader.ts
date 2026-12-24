@@ -277,6 +277,7 @@ export function scriptStepView(
 }
 
 function draftView(draft: DraftRow, names: ReadonlyMap<string, StepNames>): DraftView {
+  const { scriptStep, everydayMedium } = toDraft(draft);
   return {
     id: DraftIdSchema.parse(draft.id),
     status: DraftStatusSchema.parse(draft.status),
@@ -284,7 +285,8 @@ function draftView(draft: DraftRow, names: ReadonlyMap<string, StepNames>): Draf
     finalBubbles: draft.finalBubbles,
     createdAt: draft.createdAt.toISOString(),
     retried: retriedOf(draft.guardTrace),
-    scriptStep: scriptStepView(toDraft(draft).scriptStep, names),
+    scriptStep: scriptStepView(scriptStep, names),
+    everydayMedium: everydayMedium ?? null,
   };
 }
 

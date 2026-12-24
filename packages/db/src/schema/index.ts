@@ -38,6 +38,7 @@ export * from './scheduling';
 export * from './redirect-links';
 export * from './custom-orders';
 export * from './custom-prices';
+export * from './everyday-media';
 export * from './scripts';
 export * from './supervision';
 export * from './system';

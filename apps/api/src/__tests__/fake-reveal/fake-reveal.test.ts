@@ -277,7 +277,7 @@ describe('FakeReveal: sending (E1, E2, E3, E7)', () => {
     const target = new URL(link.text);
     const put = await f.app.inject({ method: 'PUT', url: target.pathname, payload: Buffer.from('ID3') });
     expect(put.statusCode).toBe(200);
-    const key = target.pathname.replace('/upload/', '');
+    const key = target.pathname.slice(1);
     await send(f, 'conv_02', {
       message: { content: '', isUnread: true },
       mediaIds: [],
@@ -532,6 +532,7 @@ it('declares the capabilities a Reveal connector can claim', () => {
   expect(REVEAL_EXPECTED_CAPABILITIES).toEqual({
     unreadWithoutOpen: true,
     sendMedia: true,
+    mediaUpload: false,
     transactions: true,
     markRead: true,
     typing: true,

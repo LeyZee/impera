@@ -9,11 +9,13 @@ import {
   DomainError,
   DraftStatusSchema,
   EventBodySchema,
+  EverydayMediumSchema,
   FactCategorySchema,
   FanAvailabilityRecordSchema,
   FactKindSchema,
   FanIdSchema,
   GuardCodeSchema,
+  MediaAssetIdSchema,
   MessageIdSchema,
   PlatformAccountIdSchema,
   UserIdSchema,
@@ -26,7 +28,14 @@ import {
 import { sql, type schema } from '@impera/db';
 import { z } from 'zod';
 
-import type { Conversation, Draft, DraftFact, DraftScriptStep, StoredEvent } from '../../domain/ports';
+import type {
+  Conversation,
+  Draft,
+  DraftEverydayMedium,
+  DraftFact,
+  DraftScriptStep,
+  StoredEvent,
+} from '../../domain/ports';
 
 /** Rows read back from Postgres are validated like any other boundary (CLAUDE.md rule 6). */
 
@@ -107,18 +116,36 @@ const StoredCopilotTraceSchema = z.object({ copilot: CopilotTraceSchema });
 /** Her French for the team beside the draft (ADR 0168 § 9), read on its own: one that does not read is none. */
 const StoredTranslationSchema = z.object({ translation: DraftTranslationSchema });
 
+/** The photo of her everyday folder (ADR 0203 § 7), read on its own: one that does not read is never sent. */
+const StoredEverydaySchema = z.object({
+  everydayMedium: z.strictObject({
+    mediaAssetId: MediaAssetIdSchema,
+    kind: EverydayMediumSchema,
+    shows: z.string(),
+  }),
+});
+
+function readEverydayMedium(trace: unknown): DraftEverydayMedium | undefined {
+  const parsed = StoredEverydaySchema.safeParse(trace);
+  return parsed.success ? parsed.data.everydayMedium : undefined;
+}
+
 export function toStoredPolicyTrace(trace: {
+  readonly everydayMedium?: DraftEverydayMedium | undefined;
   readonly scriptStep?: DraftScriptStep | undefined;
   readonly copilot?: CopilotTrace | undefined;
   readonly translation?: DraftTranslation | undefined;
 }): z.infer<typeof StoredPolicyTraceSchema> & {
   readonly copilot?: CopilotTrace;
   readonly translation?: DraftTranslation;
+  readonly everydayMedium?: DraftEverydayMedium;
 } {
   const translation =
     trace.translation === undefined ? undefined : DraftTranslationSchema.safeParse(trace.translation);
   return {
     ...StoredPolicyTraceSchema.parse({ scriptStep: trace.scriptStep }),
+    ...(trace.everydayMedium !== undefined &&
+      StoredEverydaySchema.parse({ everydayMedium: trace.everydayMedium })),
     ...(trace.copilot !== undefined && { copilot: CopilotTraceSchema.parse(trace.copilot) }),
     // A translation that does not read is dropped, never the draft (ADR 0168 § 9).
     ...(translation?.success === true && { translation: translation.data }),
@@ -157,6 +184,7 @@ export function clearedOf(guardTrace: unknown): readonly GuardCode[] {
 
 export function toDraft(row: typeof schema.drafts.$inferSelect): Draft {
   const cleared = clearedOf(row.guardTrace);
+  const everydayMedium = readEverydayMedium(row.policyTrace);
   return {
     id: DraftIdSchema.parse(row.id),
     conversationId: ConversationIdSchema.parse(row.conversationId),
@@ -168,6 +196,7 @@ export function toDraft(row: typeof schema.drafts.$inferSelect): Draft {
     placedBy: row.placedBy === null ? null : UserIdSchema.parse(row.placedBy),
     facts: readFacts(row.brief),
     scriptStep: readScriptStep(row.policyTrace),
+    ...(everydayMedium !== undefined && { everydayMedium }),
     ...(cleared.length > 0 && { cleared }),
   };
 }

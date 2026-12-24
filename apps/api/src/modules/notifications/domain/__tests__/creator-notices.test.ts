@@ -20,6 +20,7 @@ const SCRIPT: CreatorNoticeSubject = { ...REQUEST, requestId: 'r-2', script: tru
 const PROPOSITION: CreatorNoticeSubject = { kind: 'proposition', suggestionId: 's-1' };
 const WEEK: CreatorNoticeSubject = { kind: 'week', week: '2026-11-30' };
 const ORDER: CreatorNoticeSubject = { kind: 'fan_order', orderId: 'o-1' };
+const EVERYDAY: CreatorNoticeSubject = { kind: 'everyday_subject', subjectId: 'q-1', medium: 'photo' };
 const CAM: CreatorNoticeSubject = {
   kind: 'cam_reminder',
   orderId: 'o-2',
@@ -45,6 +46,19 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
       'week:2026-11-30',
       'fan_order:o-1',
     ]);
+  });
+
+  it('rings an everyday photo fans would like once per subject, without its words (ADR 0203)', () => {
+    expect(creatorNoticeKind(EVERYDAY)).toBe('agency_request');
+    expect(creatorNoticeKey(EVERYDAY)).toBe('everyday_subject:q-1');
+    expect(creatorNoticeMessage(EVERYDAY)).toEqual({
+      title: 'Une photo de toi serait utile',
+      body: 'Des fans en ont parlé. Ouvre Contenu pour voir laquelle.',
+      url: '/contenu',
+    });
+    expect(creatorNoticeMessage({ ...EVERYDAY, medium: 'video' }).title).toBe(
+      'Une vidéo de toi serait utile',
+    );
   });
 
   it('says what to do and by when, on the screen where she does it', () => {

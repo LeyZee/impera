@@ -753,6 +753,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
       ? `a réglé le rythme de ${c.creator(c.entityId)}`
       : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
   ),
+  // ADR 0203: whether Lyah may send her everyday photos, and how many. The numbers stay out of the journal.
+  'everyday_settings.update': action('agent', z.object({ enabled: z.boolean() }), (d, c) =>
+    d.enabled
+      ? `a réglé l’envoi des photos du quotidien de ${c.creator(c.entityId)}`
+      : `a coupé l’envoi des photos du quotidien de ${c.creator(c.entityId)}`,
+  ),
   // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
   'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>
     d.set

@@ -37,6 +37,20 @@ function readFingerprintOf(item: MessageItem, scriptRef: string | null): string 
   });
 }
 
+/** Stands for a file put on Reveal in an attempt's fingerprint: Reveal names the media only once the message exists. */
+export const uploadedMediaOf = (kind: string): string => `upload:${kind}`;
+
+/** The fingerprint of a message that carries one uploaded file and nothing else; `null` for any other. */
+function uploadFingerprintOf(item: MessageItem): string | null {
+  const [only, ...others] = item.medias;
+  if (only === undefined || others.length > 0 || item.bundleWithMedias != null) return null;
+  return fingerprintOf({
+    text: item.message.content,
+    scriptRef: null,
+    mediaIds: [uploadedMediaOf(only.type)],
+  });
+}
+
 /** A clock between us and Reveal may drift: a message dated this much before the attempt can still be it. */
 const CLOCK_SKEW_MS = 60_000;
 
@@ -55,5 +69,8 @@ export function isSendOf(
   if (context.botDisplayName !== null && item.authorMessage.displayName !== context.botDisplayName)
     return false;
   if (Date.parse(item.message.createdAt) < attempt.startedAt.getTime() - CLOCK_SKEW_MS) return false;
-  return readFingerprintOf(item, attempt.scriptRef) === attempt.fingerprint;
+  return (
+    readFingerprintOf(item, attempt.scriptRef) === attempt.fingerprint ||
+    uploadFingerprintOf(item) === attempt.fingerprint
+  );
 }

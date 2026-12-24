@@ -32,6 +32,7 @@ import type {
   Clock,
   DraftComposer,
   DraftVoice,
+  EverydayPhotos,
   FanDirectory,
   FollowUpPlan,
   JobLogger,
@@ -53,7 +54,11 @@ import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
 import { createDrizzleConversationReader } from './infra/db/reader';
 import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
-import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
+import {
+  createDrizzleUnitOfWork,
+  type CustomOrderStorePort,
+  type EverydayStorePort,
+} from './infra/db/unit-of-work';
 import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
@@ -231,6 +236,10 @@ export interface ConversationsDeps {
    * agent answers a custom request as before (ADR 0090 § A).
    */
   readonly customOrders?: CustomOrderStorePort;
+  /** Her everyday subjects kept by the `everyday-media` module (ADR 0203), in the turn's transactions; without it, none is read. */
+  readonly everydayMedia?: EverydayStorePort;
+  /** Her everyday photos and what each fan may receive (ADR 0203 § 9); without it, none ever leaves. */
+  readonly everydayPhotos?: EverydayPhotos;
   readonly clock?: Clock;
   /**
    * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
@@ -248,6 +257,7 @@ const systemClock: Clock = { now: () => new Date() };
 export function createConversationsModule(deps: ConversationsDeps): ConversationsModule {
   const uow = createDrizzleUnitOfWork(deps.db, {
     ...(deps.customOrders !== undefined && { customOrders: deps.customOrders }),
+    ...(deps.everydayMedia !== undefined && { everydayMedia: deps.everydayMedia }),
   });
   const clock = deps.clock ?? systemClock;
   const cardRead = cardReadPlan(deps.fanCardFullRead === true);
@@ -315,6 +325,9 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        ...(deps.everydayPhotos === undefined
+          ? {}
+          : { everydayPhotos: { photos: deps.everydayPhotos, sender: deps.sender } }),
         ...(deps.answerAhead === undefined ? {} : { wait: deps.answerAhead }),
       }),
       send: createSendJob({
@@ -324,6 +337,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
         ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),
+        ...(deps.everydayPhotos === undefined ? {} : { everydayPhotos: deps.everydayPhotos }),
       }),
       recordFacts: createRecordFactsJob({ uow, clock, fans: deps.fans }),
       readCard:

@@ -30,6 +30,7 @@ export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
   // Non-breaking spaces inside the quotes: the closing one never falls alone on a line (Design, 27/11).
   voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'Vidéos à vendre',
+  everyday: 'Quotidien',
   instagram_post: 'Photos Insta',
   instagram_reel: 'Reels Insta',
   instagram_story: 'Stories Insta',
@@ -47,6 +48,7 @@ export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'Sa vraie voix, « laisse-moi un message après le bip », pour le fan qui la croit un robot.',
   voice_real: 'Des vocaux « je suis bien réelle », la preuve quand le doute reste.',
   sale_video: 'Des vidéos de côté, vendues hors scripts au prix de la grille.',
+  everyday: 'Sa vie de tous les jours, habillée, offerte pour rendre une conversation vivante.',
   instagram_post: 'Les posts photo du compte Instagram.',
   instagram_reel: 'Des Reels d’essai, pour aller chercher de nouveaux abonnés.',
   instagram_story: 'Les stories du compte, dont celles avec l’appel vers Reveal.',
@@ -68,6 +70,7 @@ export const HER_USES: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'Ta vraie voix, « laisse-moi un message après le bip », pour le fan qui doute que ce soit toi.',
   voice_real: 'Des vocaux « je suis bien réelle », la preuve quand le doute reste.',
   sale_video: 'Des vidéos de côté, vendues hors scripts au prix de ta grille.',
+  everyday: 'Ta vie de tous les jours, habillée, offerte pour rendre une conversation vivante.',
   telegram_post: 'En bonus : ta vidéo du feed part déjà le soir sur Telegram.',
 };
 
@@ -96,6 +99,8 @@ export const STOCK_COLOURS: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'var(--nv-content-12)',
   voice_real: 'var(--nv-content-13)',
   sale_video: 'var(--nv-content-11)',
+  // Offered as the gifts are, and read by subject on its own card: never beside them in one figure.
+  everyday: 'var(--nv-content-6)',
   instagram_post: 'var(--nv-content-7)',
   instagram_reel: 'var(--nv-content-8)',
   instagram_story: 'var(--nv-content-9)',
@@ -118,6 +123,7 @@ const UNIT_WORDS: Readonly<Record<DropCategory, readonly [string, string]>> = {
   voice_beep: ['vocal', 'vocaux'],
   voice_real: ['vocal', 'vocaux'],
   sale_video: ['vidéo', 'vidéos'],
+  everyday: ['photo', 'photos'],
   instagram_post: ['photo', 'photos'],
   instagram_reel: ['Reel', 'Reels'],
   instagram_story: ['story', 'stories'],

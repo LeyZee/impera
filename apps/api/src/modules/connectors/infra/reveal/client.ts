@@ -63,6 +63,9 @@ type ReadEndpoint = {
   [N in RevealEndpointName]: (typeof REVEAL_ENDPOINTS)[N]['method'] extends 'GET' ? N : never;
 }[RevealEndpointName];
 
+/** The one route that answers plain text. */
+type TextEndpoint = 'media.uploadUrl';
+
 type WriteEndpoint = Exclude<RevealEndpointName, ReadEndpoint>;
 
 export interface RevealClient {
@@ -76,6 +79,8 @@ export interface RevealClient {
     id: string,
     query?: readonly (readonly [string, string])[],
   ): Promise<z.output<S>>;
+  /** One read of a route that answers plain text (`media.uploadUrl`), not JSON; never logged, an address is signed. */
+  getText(route: TextEndpoint, query: readonly (readonly [string, string])[]): Promise<string>;
   /**
    * One write of `route` (its method from `REVEAL_ENDPOINTS`), with `body` as JSON when given. No retry here: a write
    * whose answer is lost is checked by its caller (`verifySent`), never sent again blind.
@@ -224,13 +229,13 @@ export function createRevealClient(options: RevealClientOptions): RevealClient {
   };
   let notBefore = 0;
 
-  async function call<S extends z.ZodType>(
+  /** One call, its limits kept and its failures named: the answer as it came. */
+  async function answerOf(
     route: RevealEndpointName,
-    shape: S,
     id: string,
     query: readonly (readonly [string, string])[],
     body: object | undefined,
-  ): Promise<z.output<S>> {
+  ): Promise<string> {
     const search = new URLSearchParams();
     for (const [name, value] of query) search.append(name, value);
     const endpoint = REVEAL_ENDPOINTS[route];
@@ -267,11 +272,29 @@ export function createRevealClient(options: RevealClientOptions): RevealClient {
         response.headers.get('retry-after'),
       );
     }
+    return text;
+  }
+
+  async function call<S extends z.ZodType>(
+    route: RevealEndpointName,
+    shape: S,
+    id: string,
+    query: readonly (readonly [string, string])[],
+    body: object | undefined,
+  ): Promise<z.output<S>> {
+    const text = await answerOf(route, id, query, body);
     return parseAnswer(route, shape, text, options.onUnknownFields ?? (() => undefined));
   }
 
   return {
     get: (route, shape, id, query = []) => call(route, shape, id, query, undefined),
+    getText: async (route, query) => {
+      const read = REVEAL_ENDPOINTS[route].shape.safeParse(
+        (await answerOf(route, '', query, undefined)).trim(),
+      );
+      if (!read.success) throw new ConnectorError('fatal', `shape_changed: ${route} (empty)`);
+      return read.data;
+    },
     write: (route, shape, id, body) => call(route, shape, id, [], body),
   };
 }

@@ -319,6 +319,8 @@ export type FetchedMedia = z.infer<typeof FetchedMediaSchema>;
 export const ConnectorCapabilitiesSchema = z.object({
   unreadWithoutOpen: z.boolean(),
   sendMedia: z.boolean(),
+  /** `sendFile`: a photo or a video of hers put on the platform, then sent (ADR 0203 § 10). */
+  mediaUpload: z.boolean(),
   transactions: z.boolean(),
   markRead: z.boolean(),
   typing: z.boolean(),

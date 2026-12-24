@@ -1,11 +1,13 @@
 import {
   DomainError,
+  jobKeyFor,
   MessageIdSchema,
   newId,
   queueNameFor,
   type DraftStatus,
   type JobPayload,
   type MessageAuthor,
+  type MessageId,
   type SendResult,
 } from '@impera/contracts';
 
@@ -15,8 +17,10 @@ import type {
   Conversation,
   Draft,
   EventMeta,
+  EverydayPhotos,
   FollowUpPlan,
   JobLogger,
+  OutboundFile,
   OutboundSender,
   ScriptTextsPlan,
   Transaction,
@@ -29,6 +33,7 @@ import {
   AGE_MUTED_REASON,
   ageMuted,
   bubbleIdempotencyKey,
+  everydayIdempotencyKey,
   canSend,
   fanAwaitsAnswer,
   stepCutBy,
@@ -50,6 +55,8 @@ export interface SendDeps {
    * it, none is queued.
    */
   readonly scriptTexts?: ScriptTextsPlan;
+  /** Her everyday photos (ADR 0203 § 7): the file of the one a draft carries, and the note that it left. */
+  readonly everydayPhotos?: Pick<EverydayPhotos, 'fileFor' | 'noteSent'>;
 }
 
 interface Sendable {
@@ -58,6 +65,8 @@ interface Sendable {
 }
 
 const SENDABLE: readonly DraftStatus[] = ['approved', 'edited'];
+/** Why a draft expired when the everyday photo it carries may no longer leave (ADR 0203 § 7). */
+const PHOTO_GONE_REASON = 'La photo du quotidien ne peut plus partir';
 /** Reveal sells in euros: a step's price is in cents (ADR 0098 § 5). */
 const STEP_CURRENCY = 'EUR';
 
@@ -67,7 +76,15 @@ const STEP_CURRENCY = 'EUR';
  * fan message or a takeover since the approval expires the draft and stops the send. A retry resumes after the
  * bubbles already recorded; an unknown outcome is checked with `verifySent` before trying again.
  */
-export function createSendJob({ uow, clock, sender, followUps, typing, scriptTexts }: SendDeps) {
+export function createSendJob({
+  uow,
+  clock,
+  sender,
+  followUps,
+  typing,
+  scriptTexts,
+  everydayPhotos,
+}: SendDeps) {
   const meta = (payload: JobPayload<'conversation.send'>): EventMeta => ({
     actor: 'system',
     correlationId: payload.correlationId,
@@ -144,6 +161,49 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     );
     await setDraftStatus(tx, draft, 'expired', { decidedBy: null, at: at.at });
     return true;
+  }
+
+  /**
+   * The photo a draft carries may no longer leave (she took it back, the owner turned it off): her words would speak of
+   * a photo he never gets, so nothing leaves, and she answers him again without it.
+   */
+  async function expireWithoutPhoto(payload: JobPayload<'conversation.send'>): Promise<void> {
+    await uow.inTenant(payload.creatorId, async (tx) => {
+      const sendable = await lockSendable(tx, payload);
+      if (sendable === null) return;
+      const { conversation, draft } = sendable;
+      const at = meta(payload);
+      const waiting = fanAwaitsAnswer(conversation);
+      await appendEvent(
+        tx,
+        conversation,
+        {
+          type: 'draft_expired',
+          payload: {
+            draftId: draft.id,
+            status: 'expired',
+            reason: PHOTO_GONE_REASON,
+            ...(waiting && { leavesFanWaiting: true }),
+          },
+        },
+        at,
+      );
+      await setDraftStatus(tx, draft, 'expired', { decidedBy: null, at: at.at });
+      if (!waiting) return;
+      await tx.jobs.enqueue(
+        'conversation.respond',
+        {
+          creatorId: payload.creatorId,
+          conversationId: conversation.id,
+          correlationId: payload.correlationId,
+        },
+        {
+          queueName: queueNameFor(conversation.id),
+          jobKey: jobKeyFor('conversation.respond', conversation.id),
+          runAt: at.at,
+        },
+      );
+    });
   }
 
   /** The persona's delays, or none: a follow-up missed is better than a send that fails after it went out. */
@@ -228,6 +288,16 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   };
 
+  async function sendPhoto(
+    conversation: Conversation,
+    file: OutboundFile | null,
+    idempotencyKey: string,
+  ): Promise<SendResult> {
+    if (file === null || sender.sendFile === undefined)
+      throw new SendRefused('everyday_photo_unsendable', 'La photo du quotidien ne peut pas partir');
+    return sender.sendFile(conversation, file, idempotencyKey);
+  }
+
   async function sendDraft(
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
@@ -250,13 +320,46 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
 
     // The step of her script decided with the draft leaves last, once the bubbles that bring it are out (ADR 0098).
     const step = start.draft.scriptStep;
-    const total = bubbles.length + (step === null ? 0 : 1);
+    // An everyday photo leaves first (ADR 0203 § 7): her words speak of it, so none leaves without it.
+    const photo = start.draft.everydayMedium;
+    const before = photo === undefined ? 0 : 1;
+    const total = before + bubbles.length + (step === null ? 0 : 1);
+    const { fanId } = start.conversation;
+    let file: OutboundFile | null = null;
+    if (photo !== undefined && start.alreadySent === 0) {
+      const { mediaAssetId } = photo;
+      file = (await everydayPhotos?.fileFor({ creatorId: payload.creatorId, fanId, mediaAssetId })) ?? null;
+      if (file === null) {
+        await expireWithoutPhoto(payload);
+        logger.info({ draftId: payload.draftId }, 'send: everyday photo no longer there, draft expired');
+        return;
+      }
+    }
+    const notePhoto = async (messageId: MessageId | null, sentAt: Date): Promise<void> => {
+      if (photo === undefined) return;
+      await everydayPhotos?.noteSent({
+        creatorId: payload.creatorId,
+        fanId,
+        conversationId: payload.conversationId,
+        mediaAssetId: photo.mediaAssetId,
+        messageId,
+        sentAt,
+      });
+    };
+    // A retry after the photo left: counted again, in case the first attempt died before it was.
+    if (start.alreadySent > 0) await notePhoto(null, clock.now());
 
     for (let index = start.alreadySent; index < total; index += 1) {
-      const isStep = step !== null && index === bubbles.length;
-      const idempotencyKey = isStep ? step.idempotencyKey : bubbleIdempotencyKey(payload.draftId, index);
-      const text = isStep ? '' : (bubbles[index] ?? '');
-      const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
+      const bubble = index - before;
+      const isPhoto = bubble < 0;
+      const isStep = step !== null && bubble === bubbles.length;
+      const idempotencyKey = isStep
+        ? step.idempotencyKey
+        : isPhoto
+          ? everydayIdempotencyKey(payload.draftId)
+          : bubbleIdempotencyKey(payload.draftId, bubble);
+      const text = isStep || isPhoto ? '' : (bubbles[bubble] ?? '');
+      const pause = index > 0 && !isStep ? (typingMs[bubble] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
@@ -295,7 +398,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
               { amountMinor: step.priceMinor, currency: STEP_CURRENCY },
               idempotencyKey,
             )
-          : await sender.sendText(conversation, text, idempotencyKey);
+          : isPhoto
+            ? await sendPhoto(conversation, file, idempotencyKey)
+            : await sender.sendText(conversation, text, idempotencyKey);
       } catch (error) {
         failure = error;
         // The platform may have taken it before the error: ask before counting it as failed. A refused send never left.
@@ -341,9 +446,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       }
 
       const sent = result;
-      await uow.inTenant(payload.creatorId, async (tx) => {
+      const messageId = newId(MessageIdSchema);
+      const recorded = await uow.inTenant(payload.creatorId, async (tx) => {
         const conversationNow = await lockConversation(tx, payload.conversationId);
-        const messageId = newId(MessageIdSchema);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
           conversationId: conversationNow.id,
@@ -360,7 +465,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
           draftId: payload.draftId,
           platformMedia: [],
         });
-        if (!isNew) return;
+        if (!isNew) return false;
         await appendEvent(
           tx,
           conversationNow,
@@ -376,7 +481,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
           },
           meta(payload),
         );
+        return true;
       });
+      if (isPhoto) await notePhoto(recorded ? messageId : null, new Date(sent.sentAt));
     }
 
     // Read before the lock, like the engine: the persona lives in another module.

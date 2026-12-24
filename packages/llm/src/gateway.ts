@@ -30,6 +30,7 @@ import {
   judgeSituationBlock,
   notesBlock,
   customOrderBlock,
+  everydayBlock,
   profileBioBlock,
   agencyStyleBlock,
   examplePairsBlock,
@@ -236,6 +237,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         alerts: alertsBlock(input.alerts ?? []),
         scripts: scriptsBlock(input.scripts ?? [], input.scriptStepWaiting === true),
         custom_order: customOrderBlock(input.customOrder),
+        everyday: everydayBlock(input.everydaySubjects),
         fan_notes: notesBlock(input.fanNotes, input.fanMemories),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         canary,
@@ -273,6 +275,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.bubbleChars,
           input.naturalForm,
           input.speaksFreely === true,
+          input.everydayMedium,
         ),
         canary,
       });

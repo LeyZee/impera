@@ -8,6 +8,7 @@ import {
   MediaAssetIdSchema,
   MediaDescriptionIdSchema,
   ScriptDropSummaryIdSchema,
+  EverydaySubjectIdSchema,
 } from './ids';
 import { DescriptionReviewReasonSchema } from './media';
 import {
@@ -44,6 +45,8 @@ export const DROP_CATEGORIES = [
   'voice_real',
   // Videos kept aside to sell, out of every script (Charles, 21/11): priced by the grid, never offered.
   'sale_video',
+  // Her everyday photos and short videos, dressed (ADR 0203): one medium a drop, under one of her subjects, offered.
+  'everyday',
 ] as const;
 export const DropCategorySchema = z.enum(DROP_CATEGORIES);
 export type DropCategory = z.infer<typeof DropCategorySchema>;
@@ -51,9 +54,10 @@ export type DropCategory = z.infer<typeof DropCategorySchema>;
 /**
  * The categories an idea or a shoot suggestion may ask (ADR 0060 § 4): every drop category but `script`. A script is
  * asked with a structure of the library and its frozen version (ADR 0056), chosen by the team: an idea, written by the
- * model or corrected by the agency, never asks one, and neither does a shoot the agency suggests by hand.
+ * model or corrected by the agency, never asks one, and neither does a shoot the agency suggests by hand. An everyday
+ * photo is asked by its subject (ADR 0203), never by its category.
  */
-export const IdeaDropCategorySchema = DropCategorySchema.exclude(['script']);
+export const IdeaDropCategorySchema = DropCategorySchema.exclude(['script', 'everyday']);
 export type IdeaDropCategory = z.infer<typeof IdeaDropCategorySchema>;
 
 /**
@@ -98,6 +102,7 @@ export const DROP_CATEGORY_LABELS: Readonly<Record<DropCategory, string>> = {
   // Non-breaking spaces inside the quotes: the closing one never falls alone on a line (Design, 27/11).
   voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'Vidéos à vendre',
+  everyday: 'Quotidien',
 };
 
 export const DROP_MEDIA_KINDS = ['image', 'video', 'audio'] as const;
@@ -216,6 +221,14 @@ export const DROP_FORMAT_RULES: Readonly<Record<DropCategory, DropFormatRule>> =
     maxVideoSeconds: 600,
     maxAudioSeconds: null,
     maxFiles: 10,
+  },
+  // One medium a drop: she takes one back without the others (Design, 23/12).
+  everyday: {
+    kinds: ['image', 'video'],
+    vertical: false,
+    maxVideoSeconds: 60,
+    maxAudioSeconds: null,
+    maxFiles: 1,
   },
   // Short on purpose (ADR 0163 § 2): an attention, never a script step.
   whale_gift: {
@@ -468,6 +481,11 @@ export const CreateContentDropBodySchema = z.strictObject({
    * of that category alone; any other category takes none (422 `content_drop_ready_video_unprocessable`).
    */
   readyVideoId: ReadyVideoIdSchema.nullable().default(null),
+  /**
+   * What her everyday photo shows (`everyday`, ADR 0203): one of her subjects. Asked of that category alone; any other
+   * takes none (422 `content_drop_everyday_unprocessable`).
+   */
+  everydaySubjectId: EverydaySubjectIdSchema.nullable().default(null),
   files: z.array(DeclaredDropFileSchema).min(1).max(60),
 });
 export type CreateContentDropBody = z.infer<typeof CreateContentDropBodySchema>;
@@ -603,7 +621,7 @@ export type ContentRequest = z.infer<typeof ContentRequestSchema>;
 export const CreateContentRequestBodySchema = z
   .strictObject({
     id: ContentRequestIdSchema,
-    category: DropCategorySchema,
+    category: DropCategorySchema.exclude(['everyday']),
     dueOn: z.iso.date(),
     reason: ContentRequestReasonSchema,
     structureId: ScriptStructureIdSchema.nullable().default(null),
@@ -665,6 +683,8 @@ export const CONTENT_DROP_SCRIPT_UNPROCESSABLE = 'content_drop_script_unprocessa
 export const CONTENT_DROP_REQUEST_UNPROCESSABLE = 'content_drop_request_unprocessable';
 /** A video to sell without a type still offered, or a type given to another category (ADR 0163 § 7). */
 export const CONTENT_DROP_READY_VIDEO_UNPROCESSABLE = 'content_drop_ready_video_unprocessable';
+/** An everyday photo without one of her subjects, or a subject given to another category (ADR 0203). */
+export const CONTENT_DROP_EVERYDAY_UNPROCESSABLE = 'content_drop_everyday_unprocessable';
 export const CONTENT_DROP_SETTLED_CONFLICT = 'content_drop_settled_conflict';
 export const CONTENT_DROP_FORBIDDEN = 'content_drop_forbidden';
 /** The slot named is not one of her script's (SC-02 lot b). */

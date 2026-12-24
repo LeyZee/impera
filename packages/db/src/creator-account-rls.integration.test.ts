@@ -193,6 +193,12 @@ const CREATOR_DECISIONS: Readonly<
   conversation_events: 'closed',
   // His custom orders (ADR 0159 § A): her yes comes with the next lot; until then she reads nothing of them.
   custom_orders: 'closed',
+  everyday_subjects: {
+    exception:
+      'she answers what fans would like to see of her and names a subject of her own (ADR 0203): restrictive policies hold her to that',
+  },
+  // Who spoke of a subject is her team's to read: she sees how many (ADR 0203 § 8).
+  everyday_mentions: 'closed',
   llm_calls: 'closed',
   calibration_ratings: 'closed',
   blind_tests: 'closed',
