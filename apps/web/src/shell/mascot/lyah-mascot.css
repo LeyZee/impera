@@ -551,22 +551,6 @@
   bottom: 0;
   outline: 2px solid var(--nv-surface-raised);
 }
-.lyah-mascot--preview {
-  width: 72px;
-  height: 72px;
-}
-.lyah-mascot-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-4);
-}
-.lyah-mascot-choice__switch {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
 /* Red when the pill is red (Reveal cut, no model answers), amber otherwise, as the pill's own dot. */
 .lyah-mascot__badge circle:first-of-type {
   fill: var(--nv-warning);

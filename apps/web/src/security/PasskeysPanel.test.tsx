@@ -184,7 +184,7 @@ describe('Clés d’accès in Sécurité (ADR 0053 § 5)', () => {
       return Promise.resolve('ok');
     });
     render(<SecuritySection />);
-    expect(await screen.findByText(/^Aucune clé\. Ajoute/u)).toBeTruthy();
+    expect(await screen.findByText(/^Aucune\. Avec .* d’un geste/u)).toBeTruthy();
     const add = screen.getByRole('button', { name: /^Ajouter / });
     fireEvent.click(add);
 
@@ -196,7 +196,7 @@ describe('Clés d’accès in Sécurité (ADR 0053 § 5)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
 
-    expect(await screen.findByText(/^C’est confirmé\. Touche « Ajouter /u)).toBeTruthy();
+    expect(await screen.findByText(/^C’est confirmé\. Touche « Ajouter »/u)).toBeTruthy();
     expect(browser.startRegistration).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^Ajouter / }));
     expect(
@@ -255,9 +255,9 @@ describe('Clés d’accès in Sécurité (ADR 0053 § 5)', () => {
     expect(owner?.textContent).toContain('1 clé d’accès');
     expect(team?.textContent).toContain('2 clés d’accès');
     // His own keys are removed above, one by one.
-    expect(within(owner ?? document.body).queryByRole('button', { name: /clés d’accès/u })).toBeNull();
+    expect(within(owner ?? document.body).queryByRole('button', { name: /ses clés/u })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer toutes les clés d’accès de Noé' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer ses clés à Noé' }));
     const prompt = within(team ?? document.body);
     fireEvent.change(await prompt.findByLabelText('Mot de passe'), { target: { value: 'un mot de passe' } });
     fireEvent.change(prompt.getByLabelText('Code à 6 chiffres ou de secours'), {

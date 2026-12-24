@@ -61,6 +61,8 @@ const MODULE_DEPENDENCIES = {
   'creator-week': ['scheduling', 'creator-tasks'],
   // Charles, 21/11: her absences and what she no longer does, told by her; reads her day with the scheduling helpers.
   'creator-limits': ['scheduling'],
+  // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
+  'fan-arrival': ['scheduling'],
   'creator-messages': [],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],

@@ -4,67 +4,36 @@
  * its alert, red once it is reached.
  */
 
-.aib-card {
-  padding: var(--nv-plate-pad);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-4);
-}
-.aib-card__head {
-  display: flex;
-  gap: var(--nv-space-4);
-  align-items: center;
-  flex-wrap: wrap;
-}
-.aib-card__text {
-  flex: 1 1 240px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-
-.aib-figures {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--nv-space-3);
-}
-.aib-figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  padding: var(--nv-space-4) var(--nv-space-4);
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
-.aib-figure dt {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.aib-figure dd {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
+.aib-cap {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-title-3);
   font-weight: 600;
-  letter-spacing: -0.02em;
 }
-.aib-figure__note {
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
+/* Today's share of the cap: ink, amber near it, red once reached. */
+.aib-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-track);
 }
-
-.aib-today {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
+.aib-bar > span {
+  display: block;
+  width: var(--_w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nv-ink);
+  transition: width var(--nv-dur-slow) var(--nv-ease-out);
 }
-.aib-today[data-tone='warn'] {
-  color: var(--nv-warning);
+.aib-bar[data-state='alert'] > span {
+  background: var(--nv-warning);
 }
-.aib-today[data-tone='bad'] {
-  color: var(--nv-danger);
-  font-weight: 600;
+.aib-bar[data-state='reached'] > span {
+  background: var(--nv-danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .aib-bar > span {
+    transition: none;
+  }
 }
 
 .aib-amount__box {

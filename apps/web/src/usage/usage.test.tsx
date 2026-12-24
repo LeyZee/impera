@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ScreenUsagePanel } from './ScreenUsagePanel';
+import { ScreenUsageLine } from './ScreenUsageLine';
 import { useCountScreens } from './useCountScreens';
 
 const owner: Me = {
@@ -137,7 +137,7 @@ describe('« Tes écrans ouverts »', () => {
   const panel = () =>
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <ScreenUsagePanel />
+        <ScreenUsageLine />
       </QueryClientProvider>,
     );
 

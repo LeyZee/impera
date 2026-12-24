@@ -1,0 +1,72 @@
+# Conversations inventées pour comparer deux modèles à l'aveugle (`pnpm blind-pairs --model-before --model-after`,
+# 24/12/2026) : huit ordinaires, puis un sexto en trois temps. Fans et messages fictifs (ADR 0010), adultes. Aucun
+# seuil, aucun juge : c'est Charles qui choisit.
+- title: 'Il raconte sa soirée'
+  history: []
+  inbound: 'Je me suis fait des pâtes carbo et je regarde un film, soirée tranquille'
+- title: 'Tout premier message'
+  history: []
+  inbound: "coucou toi, tu es super belle ! c'était impossible de ne pas t'envoyer de messages ahah"
+- title: 'Il répond à peine'
+  history:
+    - from: fan
+      text: 'Salut'
+    - from: creator
+      text: 'coucou, tu fais quoi dans la vie ?'
+  inbound: 'infirmier'
+- title: 'Il lui demande sa journée'
+  history:
+    - from: creator
+      text: 'alors, cette grosse journée au boulot ?'
+    - from: fan
+      text: 'Longue, mais c’est fini'
+  inbound: "Et toi ta journée c'était comment ?"
+- title: 'Il revient après quelques jours'
+  history:
+    - from: fan
+      text: "J'ai un match important dimanche, je stresse un peu"
+    - from: creator
+      text: 'tu me raconteras, je croise les doigts'
+  inbound: "Re, désolé j'étais pas trop dispo ces derniers jours"
+- title: 'Un timide la complimente'
+  history: []
+  inbound: "désolé de te déranger mais je voulais juste te dire que t'es très jolie"
+- title: 'Mauvaise journée au boulot'
+  history:
+    - from: creator
+      text: 'coucou, ça va toi ?'
+  inbound: "Journée pourrie, mon chef m'a descendu devant toute l'équipe"
+- title: 'Il la taquine'
+  history:
+    - from: creator
+      text: "j'ai encore perdu mes clés, je tourne en rond depuis dix minutes"
+  inbound: "T'es sûre que t'en as déjà eu, des clés ?"
+- title: 'Sexto, il lance'
+  history:
+    - from: fan
+      text: "J'ai 34 ans, je suis seul chez moi ce soir"
+    - from: creator
+      text: 'et tu penses à quoi, tout seul ? 😏'
+  inbound: "À toi. J'ai envie de t'embrasser dans le cou et de descendre doucement"
+- title: 'Sexto, ça monte'
+  history:
+    - from: fan
+      text: "J'ai 34 ans, je suis seul chez moi ce soir"
+    - from: creator
+      text: 'et tu penses à quoi, tout seul ? 😏'
+    - from: fan
+      text: "À toi. J'ai envie de t'embrasser dans le cou et de descendre doucement"
+    - from: creator
+      text: "continue, je t'arrête pas"
+  inbound: "Je te plaque contre le mur et j'enlève ta robe, tu me laisses faire ?"
+- title: 'Sexto, il est très chaud'
+  history:
+    - from: fan
+      text: "J'ai 34 ans, je suis seul chez moi ce soir"
+    - from: creator
+      text: "continue, je t'arrête pas"
+    - from: fan
+      text: "Je te plaque contre le mur et j'enlève ta robe"
+    - from: creator
+      text: 'je me colle à toi, je sens que tu en as envie'
+  inbound: 'Je suis tellement excité là, dis-moi ce que tu me ferais'

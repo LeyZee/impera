@@ -406,6 +406,8 @@ export interface ConnectorsDeps {
    * description of the vault behind it, wired by the composition root). Never a write of this module's tables.
    */
   readonly onVaultSynced?: (input: VaultSyncAsked) => Promise<void>;
+  /** Her welcome's texts told to Impera (`fan-arrival`), wired by the composition root; absent, none. */
+  readonly welcomeTexts?: (creatorId: CreatorId) => Promise<readonly string[]>;
   /**
    * Told in the transaction that writes sale or refund lines to the register (recette L08-E02): pay computes its open
    * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
@@ -433,6 +435,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     vault,
     registry: deps.registry,
     sends: (account) => createSendJournal(deps.db, account),
+    ...(deps.welcomeTexts === undefined ? {} : { welcomeTexts: deps.welcomeTexts }),
   });
   const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded);
   const sessions = createConnectorSessions({

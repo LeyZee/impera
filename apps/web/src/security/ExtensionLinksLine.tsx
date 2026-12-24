@@ -13,13 +13,13 @@ import { ago } from './view';
 import { withFirstOfMonth } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { CopyButton } from '@/shell/CopyButton';
-import { Panel, PanelSection } from '@/shell/layout';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 /** Three browsers at most (`EXTENSION_LINKS_LIVE_MAX` on the server). */
 export const EXTENSION_LINKS_MAX = 3;
 
 /**
- * The panel's title is its answer, how many browsers are linked; the gesture keeps « Relier l’extension » (avis Design
+ * The line's answer is how many browsers are linked; the gesture keeps « Relier l’extension » (avis Design
  * du 27/11: the same words were said three times, the state in small).
  */
 export function linksTitle(links: readonly ExtensionLink[] | null): string {
@@ -32,8 +32,6 @@ export function linksTitle(links: readonly ExtensionLink[] | null): string {
 /** « 21 novembre », « 1er décembre »: the long day of the rest of the app, never « 21/11/2026 » (recette CHAT-12). */
 const LINKED_ON = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 const linkedOnText = (at: string): string => withFirstOfMonth(LINKED_ON.formatToParts(new Date(at)));
-
-const MUTED = 'text-sm text-[var(--nv-ink-muted)]';
 
 const failureOf = (error: unknown): string =>
   error instanceof ExtensionLinkError ? error.message : LINK_FAILURES.failed;
@@ -58,7 +56,7 @@ export function labelProblem(label: string): string | null {
  * whole team links: a chatter's copilot gestures count by it (recette du 16/11, EXT-02); `watches` adds the Instagram
  * watch to what the link is for.
  */
-export function ExtensionLinksPanel({ watches }: { readonly watches: boolean }): JSX.Element {
+export function ExtensionLinksLine({ watches }: { readonly watches: boolean }): JSX.Element {
   const [links, setLinks] = useState<readonly ExtensionLink[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<'idle' | 'naming'>('idle');
@@ -138,92 +136,98 @@ export function ExtensionLinksPanel({ watches }: { readonly watches: boolean }):
   const full = links !== null && links.length >= EXTENSION_LINKS_MAX;
 
   return (
-    <Panel title={linksTitle(links)} eyebrow="Extension Impera">
-      <PanelSection>
-        <p className={MUTED}>
-          {watches
-            ? 'Relie chaque navigateur où l’extension Impera est installée : tes gestes du copilote comptent alors à ton nom, et pendant que tu regardes Instagram, elle relève les posts qui marchent pour les idées du matin.'
-            : 'Relie chaque navigateur où l’extension Impera est installée : tes gestes du copilote comptent alors à ton nom.'}{' '}
-          {String(EXTENSION_LINKS_MAX)} au plus.
-        </p>
-        {loadError !== null ? (
-          <p className="text-sm text-[var(--nv-warning)]" role="alert">
-            {loadError}
-          </p>
-        ) : links === null ? (
-          <p className={MUTED}>Chargement…</p>
-        ) : links.length === 0 ? null : (
-          <ul
-            className="mt-2 flex flex-col divide-y divide-[var(--nv-hairline)]"
-            aria-label="Navigateurs reliés"
-          >
-            {links.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{item.label}</p>
-                  <p className="text-xs text-[var(--nv-ink-muted)]">
-                    Relié le {linkedOnText(item.createdAt)} ·{' '}
-                    {item.lastUsedAt === null
-                      ? 'rien reçu encore'
-                      : `dernier envoi ${ago(item.lastUsedAt, now)}`}
-                  </p>
-                </div>
-                {confirming === item.id ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm">Délier ce navigateur&nbsp;?</span>
-                    <button
-                      type="button"
-                      className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
-                      disabled={busy}
-                      onClick={() => void unlink(item)}
-                    >
-                      {busy ? 'Déliaison…' : 'Délier'}
-                    </button>
+    <SettingLine
+      name="Relier l’extension"
+      tone={links === null ? 'warn' : 'quiet'}
+      value={
+        links !== null
+          ? linksTitle(links)
+          : loadError === null
+            ? undefined
+            : 'Les navigateurs reliés ne s’affichent pas'
+      }
+      hint={
+        full
+          ? `${String(EXTENSION_LINKS_MAX)} navigateurs sont reliés : délies-en un pour en relier un autre.`
+          : watches
+            ? 'Tes gestes du copilote comptent à ton nom, et elle relève les posts Instagram qui marchent pour les idées du matin.'
+            : 'Tes gestes du copilote comptent à ton nom.'
+      }
+      below={
+        <div className="flex flex-col gap-3 empty:hidden">
+          {loadError === null ? null : (
+            <p className="text-sm text-[var(--nv-warning)]" role="alert">
+              {loadError}
+            </p>
+          )}
+          {links === null || links.length === 0 ? null : (
+            <ul
+              className="flex flex-col divide-y divide-[var(--nv-hairline)]"
+              aria-label="Navigateurs reliés"
+            >
+              {links.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{item.label}</p>
+                    <p className="text-xs text-[var(--nv-ink-muted)]">
+                      Relié le {linkedOnText(item.createdAt)} ·{' '}
+                      {item.lastUsedAt === null
+                        ? 'rien reçu encore'
+                        : `dernier envoi ${ago(item.lastUsedAt, now)}`}
+                    </p>
+                  </div>
+                  {confirming === item.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm">Délier ce navigateur&nbsp;?</span>
+                      <button
+                        type="button"
+                        className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
+                        disabled={busy}
+                        onClick={() => void unlink(item)}
+                      >
+                        {busy ? 'Déliaison…' : 'Délier'}
+                      </button>
+                      <button
+                        type="button"
+                        className="nv-btn nv-btn--plain nv-btn--sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setConfirming(null);
+                        }}
+                      >
+                        Garder
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       type="button"
                       className="nv-btn nv-btn--plain nv-btn--sm"
                       disabled={busy}
                       onClick={() => {
-                        setConfirming(null);
+                        setConfirming(item.id);
+                        setError(null);
+                        setNotice(null);
                       }}
                     >
-                      Garder
+                      Délier
                     </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--plain nv-btn--sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setConfirming(item.id);
-                      setError(null);
-                      setNotice(null);
-                    }}
-                  >
-                    Délier
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </PanelSection>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {created === null ? null : (
+            <CreatedCode
+              created={created}
+              onDone={() => {
+                setCreated(null);
+              }}
+            />
+          )}
 
-      {created === null ? null : (
-        <CreatedCode
-          created={created}
-          onDone={() => {
-            setCreated(null);
-          }}
-        />
-      )}
-
-      {links === null || loadError !== null ? null : (
-        <PanelSection>
           {step === 'naming' ? (
             <>
               <form
@@ -302,32 +306,30 @@ export function ExtensionLinksPanel({ watches }: { readonly watches: boolean }):
                 />
               ) : null}
             </>
-          ) : full ? (
-            <p className={MUTED}>
-              {String(EXTENSION_LINKS_MAX)} navigateurs sont reliés&nbsp;: délies-en un pour en relier un
-              autre.
-            </p>
-          ) : (
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm self-start"
-              onClick={() => {
-                setLabel(suggestedLabel(navigator.userAgent));
-                setStep('naming');
-                setError(null);
-                setNotice(null);
-              }}
-            >
-              {/* The guide's and the welcome's word (recette navigation du 27/11, CH-01). */}
-              Relier l’extension
-            </button>
-          )}
+          ) : null}
           <p className="text-sm empty:hidden" aria-live="polite">
             {error === null ? notice : <span className="text-[var(--nv-warning)]">{error}</span>}
           </p>
-        </PanelSection>
+        </div>
+      }
+    >
+      {links === null || loadError !== null || full || step === 'naming' ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          // The line's name is the guide's and the welcome's word (recette navigation du 27/11, CH-01).
+          aria-label="Relier l’extension"
+          onClick={() => {
+            setLabel(suggestedLabel(navigator.userAgent));
+            setStep('naming');
+            setError(null);
+            setNotice(null);
+          }}
+        >
+          Relier
+        </button>
       )}
-    </Panel>
+    </SettingLine>
   );
 }
 
@@ -341,7 +343,8 @@ function CreatedCode({
 }): JSX.Element {
   const shown = useRef<HTMLElement>(null);
   return (
-    <PanelSection label={`Code pour ${created.label}`}>
+    <div className="flex flex-col gap-3" role="group" aria-label={`Code pour ${created.label}`}>
+      <h3 className="nv-h3">Code pour {created.label}</h3>
       <p className="text-sm">
         Dans ce navigateur, ouvre Reveal, clique l’icône Impera et colle ce code dans la carte
         «&nbsp;Copilote&nbsp;», puis «&nbsp;Relier&nbsp;». Il ne sera plus affiché&nbsp;: perdu, relie ce
@@ -360,6 +363,6 @@ function CreatedCode({
           C’est collé
         </button>
       </div>
-    </PanelSection>
+    </div>
   );
 }

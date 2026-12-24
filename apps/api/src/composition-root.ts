@@ -112,6 +112,7 @@ import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireFanArrival } from './wiring/fan-arrival';
 import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
@@ -410,12 +411,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
 
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
+  const fanArrival = wireFanArrival(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
+    // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
+    welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
     onVaultSyncAsked: (input) => scripts.module.askImport(input),
     // The description of the vault's media still without a file, queued behind each sync that went through (ADR 0113).
@@ -1009,6 +1013,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...trends.routes,
       ...redirectLinks.routes,
       ...creatorLimits.routes,
+      ...fanArrival.routes,
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,

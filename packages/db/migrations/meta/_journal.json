@@ -1902,7 +1902,14 @@
     {
       "idx": 271,
       "version": "7",
-      "when": 1798117656695,
+      "when": 1798117137266,
+      "tag": "0345_fan_arrival",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1798122603075,
       "tag": "0349_fan_sources",
       "breakpoints": true
     }

@@ -121,7 +121,7 @@ export function SignInPage({
           onSubmit={(event) => void submit(event)}
         >
           <PublicBrand page="Connexion" />
-          <h1 className="sr-only">Connexion</h1>
+          <h1 className="text-xl font-semibold">Connexion</h1>
           {/* Said first, before the fields it is about: what just went well, until the first try. */}
           {done === null ? null : (
             <p role="status" className="nv-enter flex items-start gap-4 text-sm">
