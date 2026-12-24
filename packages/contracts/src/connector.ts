@@ -35,6 +35,8 @@ export const ConversationSnapshotSchema = z.object({
    * Impera first read the account was followed by people first. Absent: the platform does not say.
    */
   startedAt: z.iso.datetime().optional(),
+  /** The team's note about the fan (« Note client »), empty when it was emptied. Absent: this read does not say. */
+  note: z.string().optional(),
 });
 export type ConversationSnapshot = z.infer<typeof ConversationSnapshotSchema>;
 

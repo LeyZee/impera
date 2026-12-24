@@ -45,7 +45,7 @@ Date : AAAA-MM-JJ
 | 0015 | Design system partagé dans `packages/design-system` | accepted |
 | 0016 | Clés des fournisseurs IA saisies dans le dashboard, chiffrées en base | accepted |
 | 0017 | Vision : Gemini en natif, bascule sur Grok en images clés | accepted |
-| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres) |
+| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres ; § 1 amendé le 25/12 : la note client est copiée et lue par l'agent) |
 | 0019 | Deux taux (au playground, en réel) et la règle qui ouvre le mode Automatique | accepted |
 | 0020 | Notifications Telegram : bots, groupes et routage gérés depuis le CRM | superseded par 0176 |
 | 0021 | Rester en personnage est fixé dans le code, sans réglage | accepted |

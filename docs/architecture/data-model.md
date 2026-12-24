@@ -52,6 +52,9 @@ fan_memories    id, creator_id, fan_id, conversation_id, from_message_id, throug
 fan_threads     id, creator_id, fan_id, memory_id, source_message_id, kind (his_life|her_promise), text, due_on date,
                 expires_at, closed_at, closed_by_memory_id, created_at
                 (un sujet à reprendre ; fermé par un souvenir suivant ou expiré, jamais modifié autrement ; ADR 0198)
+fan_platform_notes  fan_id (PK), creator_id, text, changed_at
+                (copie de la note que l'équipe écrit sur la plateforme ; remplacée, jamais modifiée ici ; fermée au compte
+                de la créatrice ; purgée avec les faits ; ADR 0018, avenant du 25/12/2026)
 ```
 
 `fans.flags` suit `FanFlagsSchema` (contracts, clés fermées ; chaque changement est un événement `fan_flag_set` ou `fan_flag_cleared` qui porte tout le jeu de drapeaux après le changement, son auteur étant l'acteur de l'événement, un humain ou la politique) : `ageConfirmedAt`, `salesFrozen` (`reason` : `money_trouble`, `spending_limit`, `distress`, `operator` ; `since`), `spendingLimitMinor`, `fragile`, `noExplicit`, `doNotContact`. Les slots KYC sont les clés `KycSlotSchema` (lignes du canevas de notes de Reveal) ; un slot est rempli par un fait actif de même clé.
