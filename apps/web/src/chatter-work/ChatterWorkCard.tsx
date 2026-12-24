@@ -218,7 +218,9 @@ function Figures({
   const wrote = subject.kind === 'self' ? 'tu as écrit' : `${subject.name} a écrit`;
   const buyersChange = shareChangeText(period.buyersChange);
   const ppvChange = shareChangeText(period.ppvChange);
-  const buyersWas = period.buyersChange.kind === 'change' ? period.buyersChange.before : null;
+  // « Comme avant » says it: the same percent is not written a second time.
+  const buyersWas =
+    period.buyersChange.kind === 'change' && period.buyersChange.by !== 0 ? period.buyersChange.before : null;
   const lines = 1 + (period.reply.kind === 'hidden' ? 0 : 1) + (messages === null ? 0 : 1);
   return (
     <>
