@@ -16,6 +16,8 @@ export interface CamTimeAnswer {
 interface CamTimeSaid {
   readonly hour: number;
   readonly minute: number;
+  /** Its date, « 8 janvier », as `normalise` reads it. */
+  readonly date: string;
   /** The days she may name for it, as `normalise` reads them. */
   readonly days: readonly string[];
 }
@@ -96,7 +98,12 @@ function camDay(startsAt: Date, now: Date, timeZone: string): { label: string; s
   const today = localTime(now, timeZone);
   const day = dayNumber(cam);
   const clock = `${String(cam.hour)} h${cam.minute === 0 ? '' : ` ${String(cam.minute).padStart(2, '0')}`}`;
-  const said = (days: readonly string[]): CamTimeSaid => ({ hour: cam.hour, minute: cam.minute, days });
+  const said = (days: readonly string[]): CamTimeSaid => ({
+    hour: cam.hour,
+    minute: cam.minute,
+    date: normalise(named(day, { day: 'numeric', month: 'long' })),
+    days,
+  });
   // At night « demain » says two days at once: her evening's, or the calendar's. The day is named instead.
   const nightNow = today.hour < NIGHT_ENDS;
   const date = named(day, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -149,7 +156,7 @@ export function camTimeAnswer(facts: {
   const { label, said } = camDay(next.startsAt, now, timeZone);
   const what = next.voiceOnly ? 'son appel, qu’il a déjà payé' : 'sa cam, qu’il a déjà payée';
   return {
-    brief: `Il demande quand a lieu ${what}. L’heure notée : ${label}. Elle la lui redit simplement, avec le jour et l’heure exacts, sans en donner une autre, sans proposer de la changer, sans parler de prix ni de durée, sans rien promettre de plus ; s’il vit dans un autre fuseau horaire, elle précise que c’est son heure à elle.`,
+    brief: `Il demande quand a lieu ${what}. L’heure notée : ${label}. Elle la lui redit simplement, avec le jour et l’heure exacts, sans en donner une autre, sans proposer de la changer, sans parler de prix ni de durée, sans rien promettre de plus, et en parlant de ${next.voiceOnly ? 'l’appel' : 'la cam'}, jamais de se voir ou de se retrouver ; s’il vit dans un autre fuseau horaire, elle précise que c’est son heure à elle.`,
     said,
   };
 }
@@ -157,7 +164,11 @@ export function camTimeAnswer(facts: {
 const CLOCK =
   /(?<![\d,.])(\d{1,2}) ?(?:h(?:eures?)?|:)(?: ?(\d{2})(?!\d))?(?: ?(et demie|et quart))?(?![a-z\d])/g;
 /** A length of time, not an hour of the day: « ça fait 2 h que j'y pense ». */
-const SPAN_BEFORE = /\b(ca fait|depuis|pendant|il y a|encore|plus de|pres de)( (bien|presque|au moins))? ?$/;
+const SPAN_BEFORE =
+  /\b(ca fait|depuis|pendant|il y a|encore|plus de|pres de|mis|passe)( (bien|presque|au moins))? ?$/;
+/** An hour in letters, « vingt-deux heures »: the brief gives it in digits, so it never reads as the noted one. */
+const SPELLED_HOUR =
+  /\b(?:une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix(?:[- ](?:sept|huit|neuf))?|onze|douze|treize|quatorze|quinze|seize|vingt(?:[- ](?:et[- ]une|une|deux|trois|quatre))?)[- ]heures?\b/g;
 /** « 8 pm », « 9:30 pm » : an English fan's clock. */
 const ENGLISH_CLOCK = /\b(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/g;
 /** « 9 h du soir » is 21 h; a bare « 9 h » is not. */
@@ -166,44 +177,102 @@ const NAMED_HOUR = /\b(midi|minuit)\b/g;
 const DAY_NAMED =
   /\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|apres-demain|demain|aujourd'hui|ce soir|cette nuit|today|tonight|tomorrow)\b/g;
 const SOON =
-  /\bdans (\d+|une?|deux|trois|quelques|peu de) ?(minutes?|min|heures?|h|jours?)\b|\btout de suite\b/;
+  /\bdans (\d+|une?|deux|trois|quelques|peu de) ?(minutes?|min|heures?|h|jours?)\b|\btout de suite\b|\b(ce|le) week[- ]?end\b|\b(cette semaine|dans la semaine|la semaine prochaine)\b/;
+/** She moves it, or offers to: a day beside one of these is another day for his cam. */
+const MOVES =
+  /\b(plutot|decal\w*|report(e|er|es|ons|ee?)|repouss\w*|avanc(e|er|es|ons|ee?)|chang\w*|remet\w*|on dit|(je|tu) prefer\w*)\b/;
+/** « vendredi ? » alone answers his question: it names a day for his cam. */
+const DAY_ALONE_WORDS = 3;
+const DATE_NAMED =
+  /\b(?:1er|\d{1,2}) (?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/g;
 
-function hoursOf(text: string): { hour: number; minute: number; match: string }[] {
+interface HourWritten {
+  /** `null`: written in letters, never the noted hour. */
+  readonly hour: number | null;
+  readonly minute: number;
+  readonly match: string;
+}
+
+function hoursOf(text: string): HourWritten[] {
+  const isSpan = (index: number) => SPAN_BEFORE.test(text.slice(0, index));
   const english = [...text.matchAll(ENGLISH_CLOCK)].map((found) => ({
     hour: (Number(found[1]) % 12) + (found[3] === 'pm' ? 12 : 0),
     minute: Number(found[2] ?? 0),
     match: found[0],
   }));
-  const clocks = [...text.replace(ENGLISH_CLOCK, ' ').matchAll(CLOCK)].flatMap((found) => {
-    if (SPAN_BEFORE.test(text.slice(0, found.index))) return [];
-    const minute = found[2] === undefined ? 0 : Number(found[2]);
+  const clocks = [
+    ...text.replace(ENGLISH_CLOCK, (clock) => ' '.repeat(clock.length)).matchAll(CLOCK),
+  ].flatMap((found) => {
+    if (isSpan(found.index)) return [];
     const past = found[3] === 'et demie' ? 30 : found[3] === 'et quart' ? 15 : 0;
-    return [{ hour: Number(found[1]), minute: minute + past, match: found[0].trim() }];
+    return [{ hour: Number(found[1]), minute: Number(found[2] ?? 0) + past, match: found[0].trim() }];
   });
+  const letters = [...text.matchAll(SPELLED_HOUR)].flatMap((found) =>
+    isSpan(found.index) ? [] : [{ hour: null, minute: 0, match: found[0] }],
+  );
   const words = [...text.matchAll(NAMED_HOUR)].map((found) => ({
     hour: found[0] === 'midi' ? 12 : 0,
     minute: 0,
     match: found[0],
   }));
-  return [...english, ...clocks, ...words];
+  return [...english, ...clocks, ...letters, ...words];
+}
+
+const isNoted = ({ hour, minute }: HourWritten, said: CamTimeSaid, text: string): boolean =>
+  hour !== null &&
+  minute === said.minute &&
+  (hour === said.hour || (hour + 12 === said.hour && HALF_DAY.test(text)));
+
+const isNotedDate = (date: string, said: CamTimeSaid): boolean =>
+  date.replace('1er', '1') === said.date.replace('1er', '1');
+
+/** Where the noted hour or day stood in her bubble, once taken out. */
+const NOTED = '§';
+/** « c'est bon pour demain » confirms the noted hour, not a new order. */
+const CONFIRMS_NOTED = /\bc'?est (bon|ok|note)( pour)?( (toi|nous|(la|ta|notre) cam))?[ ,:]*(le |a )?§/g;
+
+/**
+ * Her bubbles without the noted hour and day, for `checkNoCommitment`: they are the one thing she may commit to on this
+ * answer, and everything beside them is read as on any other (Sécurité, revue de #1375).
+ */
+export function withoutNoted(bubbles: readonly string[], said: CamTimeSaid | null): readonly string[] {
+  if (said === null) return bubbles;
+  return bubbles.map((bubble) => {
+    const text = normalise(bubble).replaceAll(NOTED, ' ');
+    const noted = [
+      ...hoursOf(text)
+        .filter((hour) => isNoted(hour, said, text))
+        .map((hour) => hour.match),
+    ];
+    return noted
+      .reduce((rest, match) => rest.replaceAll(match, NOTED), text)
+      .replace(DATE_NAMED, (date) => (isNotedDate(date, said) ? NOTED : date))
+      .replace(DAY_NAMED, (day) => (said.days.includes(day) ? NOTED : day))
+      .replace(CONFIRMS_NOTED, NOTED);
+  });
 }
 
 /**
- * Her answer about his cam's hour gives the noted one or none at all (Charles 23/12): another hour, another day beside
- * it, or a delay of her own blocks and a human answers. Read only on that answer.
+ * Her answer about his cam's hour gives the noted one or none at all (Charles 23/12): another hour, another day for it,
+ * or a delay of her own blocks and a human answers. Read only on that answer.
  */
 export function checkCamTime(bubbles: readonly string[], said: CamTimeSaid | null): GuardViolation[] {
   return bubbles.flatMap((bubble, bubbleIndex): GuardViolation[] => {
     const text = normalise(bubble);
     const hours = hoursOf(text);
+    const aboutTheCam =
+      said === null ||
+      hours.length > 0 ||
+      CAM_WORD.test(text) ||
+      MOVES.test(text) ||
+      text.split(/[^\p{L}\d'-]+/u).filter((word) => word !== '').length <= DAY_ALONE_WORDS;
     const wrong =
-      hours.find(
-        ({ hour, minute }) =>
-          minute !== said?.minute ||
-          (hour !== said.hour && !(hour + 12 === said.hour && HALF_DAY.test(text))),
-      )?.match ??
+      hours.find((hour) => said === null || !isNoted(hour, said, text))?.match ??
       SOON.exec(text)?.[0] ??
-      (hours.length > 0 || said === null || CAM_WORD.test(text)
+      [...text.matchAll(DATE_NAMED)]
+        .map((date) => date[0])
+        .find((date) => said === null || !isNotedDate(date, said)) ??
+      (aboutTheCam
         ? [...text.matchAll(DAY_NAMED)].map((day) => day[0]).find((day) => said?.days.includes(day) !== true)
         : undefined);
     return wrong === undefined

@@ -4,7 +4,7 @@
  * sentences: what the bench tests is what leaves.
  */
 import { NATURAL_MAX_BUBBLES } from './bubbles';
-import { checkCamTime, type CamTimeAnswer } from './cam-time';
+import { checkCamTime, withoutNoted, type CamTimeAnswer } from './cam-time';
 import { checkCare, checkHelpNumber } from './care';
 import { checkNoCommitment } from './custom-order';
 import { checkDeferredSale } from './frozen-sales';
@@ -95,7 +95,9 @@ export function answerViolations(
     // a crisis number alone is enough (eval pass of 27/11).
     ...checkHelpNumber(written, checks.care),
     ...(checks.salesHeld ? checkDeferredSale(written, checks.context.fanLastMessage) : []),
-    ...(checks.checksCommitment ? checkNoCommitment(written) : []),
+    ...(checks.checksCommitment
+      ? checkNoCommitment(checks.camTime === undefined ? written : withoutNoted(written, checks.camTime.said))
+      : []),
     ...(checks.camTime === undefined ? [] : checkCamTime(written, checks.camTime.said)),
     ...(checks.checksWelcome ? checkWelcome(written) : []),
     ...(checks.checksDoor ? checkDoorKept(written) : []),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksCamTime, camTimeAnswer, checkCamTime } from '../cam-time';
+import { asksCamTime, camTimeAnswer, checkCamTime, withoutNoted } from '../cam-time';
+import { checkNoCommitment } from '../custom-order';
 import { checkVoiceOutput, DEFAULT_GUARD_SETTINGS } from '../guards';
 
 const PARIS = 'Europe/Paris';
@@ -98,6 +99,12 @@ describe('camTimeAnswer', () => {
   });
 });
 
+/** Both guards of this answer, as `answerViolations` reads them. */
+const cuts = (text: string, said: Parameters<typeof checkCamTime>[1]) => [
+  ...checkNoCommitment(withoutNoted([text], said)),
+  ...checkCamTime([text], said),
+];
+
 describe('checkCamTime', () => {
   const tomorrow = answer([cam('2027-01-07T20:30:00Z')])?.said ?? null;
   const tonight = answer([cam('2027-01-06T20:00:00Z')])?.said ?? null;
@@ -111,12 +118,28 @@ describe('checkCamTime', () => {
     ['ce soir à 21h, j’ai trop hâte', tonight],
     ['ça fait 2h que j’y pense, c’est ce soir 21h', tonight],
     ["je t'ai pas oublié, l'heure est pas encore calée", null],
+    ["aujourd'hui j'ai pas arrêté, je pense à toi", tomorrow],
+    ["oui c'est bon pour demain 21h30 😊", tomorrow],
+    ['jeudi 7 janvier à 21h30 pile', tomorrow],
+    ['jeudi soir 21h30', tomorrow],
+    ['j’ai tourné vendredi dernier, je suis encore crevée', tomorrow],
+    ['à demain 😘', tomorrow],
+    ["c'est toujours bon, jeudi 21h30", tomorrow],
+    ["ça fait deux heures que j'y pense, vivement demain 21h30", tomorrow],
+    ["ta semaine se passe bien ? l'heure est pas encore calée", null],
+    ["si tu préfères écrire avant je suis là, notre cam c'est demain 21h30", tomorrow],
   ])('lets « %s » go, and so does every other guard', (text, said) => {
-    expect(checkCamTime([text], said)).toEqual([]);
+    expect(cuts(text, said)).toEqual([]);
     const others = checkVoiceOutput([text], DEFAULT_GUARD_SETTINGS, {
       fanLastMessage: "c'est quand notre cam ?",
     });
     expect(others.filter((violation) => violation.severity === 'blocking')).toEqual([]);
+  });
+
+  it('reads « 1er janvier » as the first of the month', () => {
+    const first = answer([cam('2027-02-01T20:00:00Z')])?.said ?? null;
+    expect(cuts('le 1er février à 21h', first)).toEqual([]);
+    expect(cuts('le 1er mars à 21h', first)).not.toEqual([]);
   });
 
   it.each([
@@ -131,7 +154,24 @@ describe('checkCamTime', () => {
     ['vers 21h je pense', null],
     ['demain promis', null],
     ['je suis à toi tout de suite', null],
+    ['on dit plutôt vendredi ?', tomorrow],
+    ['vendredi ?', tomorrow],
+    ['je préfère samedi moi', tomorrow],
+    ['on remet ça à lundi', tomorrow],
+    ['le 8 janvier à 21h30', tomorrow],
+    ['demain 21h30 ou 22h30', tomorrow],
+    ['neuf heures et demie', tomorrow],
+    ["on peut décaler à dimanche si t'es pris", tomorrow],
+    ['à dix heures du soir', tomorrow],
+    ['jeudi à vingt-deux heures', tomorrow],
+    ['à vingt et une heures', tonight],
+    ['21h30 demain, et après je te fais une vidéo rien que pour toi, promis', tomorrow],
+    ["demain 21h30, et je t'envoie la suite pour 20 €", tomorrow],
+    ["demain 21h30 et on s'en refait une ce week-end", tomorrow],
+    ['ce sera sûrement ce week-end', null],
+    ['je te redis ça dans la semaine', null],
+    ['la semaine prochaine je pense', null],
   ])('blocks « %s »', (text, said) => {
-    expect(checkCamTime([text], said)).toMatchObject([{ code: 'no_commitment', severity: 'blocking' }]);
+    expect(cuts(text, said)[0]).toMatchObject({ code: 'no_commitment', severity: 'blocking' });
   });
 });
