@@ -28,7 +28,7 @@ export type MessageSender =
   | { readonly kind: 'chatter'; readonly memberId: TeamMemberId; readonly mass: 'unknown' }
   | {
       readonly kind: 'unattributed';
-      readonly reason: 'no_label' | 'unknown_label' | 'ambiguous_label';
+      readonly reason: 'no_label' | 'unknown_label' | 'ambiguous_label' | 'set_aside';
       readonly mass: 'unknown';
     };
 
@@ -47,11 +47,12 @@ export type LabelLinks = readonly SenderLabelTarget[];
 
 /**
  * What the owner's links make of a name: exactly one link names its author; none, or several (two members, or a member
- * and the agent), leave it unattributed. The same link posed twice is one link (the table keeps it once).
+ * and the agent), leave it unattributed. The same link posed twice is one link (the table keeps it once). A name set aside names nobody: it is unattributed, and any other link of it wins.
  */
 export function attributionOf(links: LabelLinks): SenderLabelAttribution {
-  const [only, ...others] = links;
-  if (only === undefined) return { kind: 'unattributed', reason: 'unknown_label' };
+  const [only, ...others] = links.flatMap((link) => (link.kind === 'none' ? [] : [link]));
+  if (only === undefined)
+    return { kind: 'unattributed', reason: links.length > 0 ? 'set_aside' : 'unknown_label' };
   if (others.length > 0) return { kind: 'unattributed', reason: 'ambiguous_label' };
   return only.kind === 'agent' ? { kind: 'agent' } : { kind: 'chatter', memberId: only.memberId };
 }

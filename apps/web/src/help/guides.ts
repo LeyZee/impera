@@ -1487,7 +1487,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'l’icône Impera sur ton écran d’accueil.',
           },
           {
-            do: 'Ouvre Impera depuis l’icône, Moi › Compte, « Régler mes notifications », « Activer les notifications ».',
+            do: 'Ouvre Impera depuis l’icône, Moi › Compte, ligne Notifications, « Régler », puis « Activer les notifications ».',
             see: 'une notification de test.',
           },
         ],

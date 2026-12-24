@@ -95,7 +95,10 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
       </label>
       {guides.length === 0 && questions.length === 0 ? (
         <div className="nv-plate nv-plate--pad" role="status">
-          <Empty title="Aucun guide ne parle de ça.">Essaie un autre mot, ou demande à l’agence.</Empty>
+          <Empty title="Aucun guide ne parle de ça.">
+            {/* The owner is the agency: nobody above him to ask. */}
+            {audience === 'owner' ? 'Essaie un autre mot.' : 'Essaie un autre mot, ou demande à l’agence.'}
+          </Empty>
         </div>
       ) : (
         <div className="hp__cards" data-search={searching ? '' : undefined}>

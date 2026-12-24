@@ -12,6 +12,7 @@ import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
 
 import { CloseDialog } from './CloseDialog';
 import { HeldSalesPanel } from './HeldSalesPanel';
+import { NextPayoutCard } from './NextPayoutCard';
 import { PayNav } from './PayNav';
 import { PayPrerequisiteNote } from './PayPrerequisiteNote';
 import { SaleClaimsPanel } from './SaleClaimsPanel';
@@ -525,6 +526,13 @@ function PeriodView({
           missing={missing}
           action={action}
         />
+        {/* The money that comes in, beside the one that goes out: only while the period shown is now's or the last. */}
+        {owner &&
+        data.window !== null &&
+        current !== null &&
+        (data.period === current || data.period === previousPeriod(current)) ? (
+          <NextPayoutCard zone={data.window.timeZone} />
+        ) : null}
         <div className="py-cols" data-beside={seen === undefined ? undefined : 'true'}>
           <Panel
             className="py-statements nv-enter"
