@@ -618,6 +618,8 @@ export const platformTrackingLinks = pgTable(
     newSubscribers: integer('new_subscribers').notNull(),
     paidSubscribers: integer('paid_subscribers').notNull(),
     revenueInclVat: integer('revenue_incl_vat').notNull(),
+    /** Without VAT nor the platform's commission (agency plus creator); `null` when the platform did not give it. */
+    revenueNet: integer('revenue_net'),
     placement: enumText('placement'),
     readAt: timestampTz('read_at').notNull(),
   },
@@ -636,6 +638,7 @@ export const platformTrackingLinks = pgTable(
       'platform_tracking_links_counts_check',
       sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.paidSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
     ),
+    check('platform_tracking_links_net_check', sql`${t.revenueNet} >= 0`),
     pgPolicy('tracking_links_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
@@ -665,6 +668,8 @@ export const platformTrackingLinkDays = pgTable(
     clicks: integer('clicks').notNull(),
     newSubscribers: integer('new_subscribers').notNull(),
     revenueInclVat: integer('revenue_incl_vat').notNull(),
+    /** Without VAT nor the platform's commission (agency plus creator); `null` when the platform did not give it. */
+    revenueNet: integer('revenue_net'),
     readAt: timestampTz('read_at').notNull(),
   },
   (t) => [
@@ -684,6 +689,7 @@ export const platformTrackingLinkDays = pgTable(
       'platform_tracking_link_days_counts_check',
       sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
     ),
+    check('platform_tracking_link_days_net_check', sql`${t.revenueNet} >= 0`),
     pgPolicy('tracking_link_days_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),

@@ -115,6 +115,11 @@ export interface FakeCrm {
   /** The count of messages per chatter does not finish in time: `null` on every line of the call. */
   setCountTimeout(on: boolean): void;
   /**
+   * How the tracking links carry `netRevenue`: `given` in cents (documented since
+   * 2026-12-24), `absent` as before, or in another shape (`odd`), its real answer not having been seen.
+   */
+  setNetRevenue(as: 'given' | 'absent' | 'odd'): void;
+  /**
    * The statistics are computed from the register from now on, as Reveal does (a sale on its day in Europe/Paris, a
    * refund taken off its sale's day), instead of the fixed day the other tests read.
    */
@@ -470,6 +475,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   let models: readonly FakeModel[] = DEFAULT_MODELS;
   let chatters: readonly FakeChatter[] = DEFAULT_CHATTERS;
   let counter = 1000;
+  let netRevenue: 'given' | 'absent' | 'odd' = 'given';
 
   const inScope = (modelId: string): boolean => scope === null || scope.includes(modelId);
 
@@ -910,6 +916,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     return start > end ? [] : daysBetween(start, end).map((date) => trackingDay(link, date));
   };
 
+  const netRevenueOf = (cents: number) =>
+    netRevenue === 'absent' ? {} : { netRevenue: netRevenue === 'given' ? cents : `${String(cents)} EUR` };
+
   app.get('/v1/tracking-links', (request, reply) => {
     const parsed = z.object({ modelId: z.string().optional() }).safeParse(request.query);
     if (!parsed.success) return bad(reply, 'invalid_query');
@@ -938,6 +947,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
           freeSubscribers: newSubscribers - paidSubscribers,
           paidSubscribers,
           revenueTtc: total((day) => day.revenueTtc),
+          ...netRevenueOf(total((day) => day.netRevenue)),
         };
       }),
     };
@@ -978,6 +988,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             clicks: day.clicks,
             newSubscribers: day.newSubscribers,
             revenueTtc: day.revenueTtc,
+            ...netRevenueOf(day.netRevenue),
           })),
       ),
     };
@@ -1234,6 +1245,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     },
     setNightlyDone(done) {
       state.nightlyDone = done;
+    },
+    setNetRevenue(as) {
+      netRevenue = as;
     },
     setCountTimeout(on) {
       state.countTimeout = on;

@@ -115,3 +115,7 @@ Négatives, à surveiller :
 - **Un outil tiers de programmation** : un fournisseur de plus qui verrait les médias, quand l'API officielle suffit (comme l'ADR 0057).
 - **Un robot qui commente sous les posts des autres** : interdit par les règles de X et refusé par l'API ; le § 5 ter le remplace par des propositions qu'un humain poste.
 - **Une adresse dans chaque post** pour pousser vers Reveal : remplacée par l'appel du § 5 bis, sous les seuls posts qui décollent.
+
+## Avenant du 24/12/2026 : le revenu net d'un lien de suivi
+
+Reveal donne maintenant, pour un lien et pour chacun de ses jours, le net : la part de l'agence plus celle de la créatrice, sans TVA ni commission. Il est gardé à côté du chiffre TTC, sous les mêmes droits (§ 6 : le propriétaire seul). Un net que Reveal ne donne pas reste vide, jamais zéro, et n'empêche pas la lecture du reste. Comme le TTC, il ne retire pas les remboursements.

@@ -60,15 +60,25 @@ export interface TrackingDay {
   readonly newSubscribers: number;
   readonly paidSubscribers: number;
   readonly revenueTtc: number;
+  /** Invented share of the amount: what is left without VAT nor commission. */
+  readonly netRevenue: number;
 }
 
 /** One day of a link; a quiet day (nothing happened) is left out of the daily route, as Reveal does. */
 export function trackingDay(link: FakeTrackingLink, date: string): TrackingDay {
   const clicks = drawn(`${link.trackingLinkId}|${date}`, 70) - 10;
-  if (clicks <= 0) return { date, clicks: 0, newSubscribers: 0, paidSubscribers: 0, revenueTtc: 0 };
+  if (clicks <= 0)
+    return { date, clicks: 0, newSubscribers: 0, paidSubscribers: 0, revenueTtc: 0, netRevenue: 0 };
   const newSubscribers = drawn(`${date}|${link.trackingCode}`, 5);
   const paidSubscribers = Math.floor(newSubscribers / 3);
-  return { date, clicks, newSubscribers, paidSubscribers, revenueTtc: paidSubscribers * 999 };
+  return {
+    date,
+    clicks,
+    newSubscribers,
+    paidSubscribers,
+    revenueTtc: paidSubscribers * 999,
+    netRevenue: paidSubscribers * 600,
+  };
 }
 
 /** The days from `from` to `to` inclusive, as `YYYY-MM-DD`. */

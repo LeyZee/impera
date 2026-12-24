@@ -1,28 +1,18 @@
 import {
-  ageMutedOf,
   CreatorIdSchema,
   CustomFormatSchema,
   CustomOrderIdSchema,
   CustomOrderStateSchema,
   EVENT_PAYLOADS,
   EventIdSchema,
-  FanFlagsSchema,
   newId,
   StoredCustomPriceGridSchema,
 } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, withTenant, type Database } from '@impera/db';
 
+import { unreachable } from '../../domain/cam';
 import { isOverdue } from '../../domain/delivery';
 import { unansweredOrders } from '../../domain/unanswered';
-
-/**
- * A fan she is no longer pushed towards: his age in real doubt or a « Bloquer et signaler » decided (a weak signal
- * alone keeps the cam, Charles 10/12/2026), or « Ne plus lui écrire ». Unreadable flags count (fail closed).
- */
-function unreachable(flags: unknown): boolean {
-  const read = FanFlagsSchema.safeParse(flags);
-  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
-}
 
 /**
  * A paid cam still to come with such a fan is paused (Charles 18/12/2026, « Mettre en pause, tu décides »): its slot

@@ -53,7 +53,8 @@ const CursorSchema = z.object({
  * The sales a declared report is compared with (ADR 0073), read in the caller's transaction through the connectors'
  * `index.ts`: under the actor's policies for a screen (the shift's creator entered), as the admin role for the
  * automatic check's job. A sale is the member's by the owner's link of its platform chatter (ADR 0050 § 5); it counts
- * when it happened in the window, and its refunds come off whenever they were recorded. Nothing here decides a gap:
+ * when it happened in the window, and its refunds come off whenever they were recorded. A Mass DM's sale is
+ * no shift's, whoever created the campaign (ADR 0050 § 6). Nothing here decides a gap:
  * the planning does (`scheduling`).
  */
 export const salesFeedReadsForReports = {
@@ -92,6 +93,7 @@ export const salesFeedReadsForReports = {
         ) r on true
        where l.platform_account_id = ${query.platformAccountId}
          and l.event = 'sale'
+         and l.sale_type <> 'mass_dm'
          and l.currency = ${query.currency}
          and l.occurred_at >= ${query.from}
          and l.occurred_at < ${query.to}`);

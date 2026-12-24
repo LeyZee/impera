@@ -636,6 +636,97 @@ describe('createDraftComposer', () => {
     ).toBe(true);
   });
 
+  describe('her short silence (Charles 23/12/2026)', () => {
+    const insult: Brief = { ...BRIEF, intent: 'complaint', risks: ['insult'] };
+    // Invented settings: the agency's own are entered in her sheet, never written here.
+    const silent = {
+      persona: {
+        creatorName: 'Lina',
+        personaSheet: 'fiche',
+        guardSettings: DEFAULT_GUARD_SETTINGS,
+        ...FRENCH,
+        shortSilence: { hours: 5, gapHours: 31 },
+      },
+    };
+    const hours = (n: number): number => n * 3_600_000;
+
+    it('says once what hurt her, then keeps quiet for her setting', async () => {
+      const { draftComposer, seen } = composer({ brief: insult }, undefined, undefined, silent);
+      const result = await draftComposer.compose(INPUT);
+      expect(result).toMatchObject({
+        kind: 'draft',
+        shortSilenceUntil: new Date(INPUT.now.getTime() + hours(5)),
+      });
+      const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.includes('vexée ou blessée') && hint.includes('n’annonce pas'))).toBe(
+        true,
+      );
+    });
+
+    it('never starts without her setting, within her gap, or for a fan in money trouble', async () => {
+      const off = composer({ brief: insult });
+      expect(await off.draftComposer.compose(INPUT)).not.toHaveProperty('shortSilenceUntil');
+
+      const recent = composer({ brief: insult }, undefined, undefined, silent);
+      const lastSince = new Date(INPUT.now.getTime() - hours(30));
+      expect(
+        await recent.draftComposer.compose({ ...INPUT, shortSilence: { lastSince, backFrom: false } }),
+      ).not.toHaveProperty('shortSilenceUntil');
+
+      const broke = composer(
+        { brief: { ...insult, risks: ['insult', 'no_budget'] } },
+        undefined,
+        undefined,
+        silent,
+      );
+      expect(await broke.draftComposer.compose(INPUT)).not.toHaveProperty('shortSilenceUntil');
+
+      const bought = composer({ brief: insult }, undefined, undefined, silent);
+      expect(
+        await bought.draftComposer.compose({
+          ...INPUT,
+          fan: { ...INPUT.fan, lastPurchaseAt: new Date('2026-10-17T09:58:30Z') },
+        }),
+      ).not.toHaveProperty('shortSilenceUntil');
+    });
+
+    it('comes back with a short reserved line, never money', async () => {
+      const { draftComposer, seen } = composer({ brief: BRIEF }, undefined, undefined, silent);
+      await draftComposer.compose({
+        ...INPUT,
+        shortSilence: { lastSince: new Date(INPUT.now.getTime() - hours(6)), backFrom: true },
+      });
+      const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.includes('sur la réserve') && hint.includes('jamais d’argent'))).toBe(
+        true,
+      );
+    });
+
+    it('while it holds, the brain alone reads him: she writes nothing unless it reads a risk (Sécurité 23/12/2026)', async () => {
+      const holding = {
+        lastSince: new Date(INPUT.now.getTime() - hours(1)),
+        backFrom: false,
+        holding: true,
+      } as const;
+      const quiet = composer({ brief: insult }, undefined, undefined, silent);
+      expect(await quiet.draftComposer.compose({ ...INPUT, shortSilence: holding })).toMatchObject({
+        kind: 'held',
+        silenceHolds: true,
+      });
+      expect(quiet.seen.voiceInputs ?? []).toHaveLength(0);
+
+      const dark = composer(
+        { brief: { ...BRIEF, intent: 'complaint', risks: ['distress'] } },
+        undefined,
+        undefined,
+        silent,
+      );
+      const result = await dark.draftComposer.compose({ ...INPUT, shortSilence: holding });
+      expect(result).not.toHaveProperty('silenceHolds');
+      expect(result.care?.signs.length ?? 0).toBeGreaterThan(0);
+    });
+  });
+
   it('keeps a broke fan who already paid warm with words only, a fan who never paid as before (passe 11a, Charles 21/11)', async () => {
     const broke: Brief = { ...BRIEF, intent: 'sexting', risks: ['no_budget'] };
     const payer = composer({ brief: broke });
@@ -3356,6 +3447,102 @@ describe('createDraftComposer, the care mode (ADR 0088)', () => {
     expect(
       await minor.draftComposer.compose({ ...INPUT, care: { since: new Date(), helpGiven: false } }),
     ).toMatchObject({ kind: 'held', reason: 'handoff', detail: ['minor_suspected'] });
+  });
+});
+
+describe('createDraftComposer, the hour of the cam he paid (Charles 23/12)', () => {
+  const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00.000Z' };
+  // The day after `INPUT.now`, on her clock.
+  const startsAt = new Date(new Date(INPUT.now).getTime() + 86_400_000);
+  const clock = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(startsAt);
+  const paid = [{ startsAt, endsAt: new Date(startsAt.getTime() + 900_000), voiceOnly: false }];
+  const says = (text: string): AgentComposeInput => ({
+    ...INPUT,
+    history: [{ direction: 'inbound', text, at: new Date('2026-10-17T09:59:30Z') }],
+  });
+  const asked = says("c'est quand notre cam déjà ?");
+  const asking = (
+    bubble: string,
+    options: { readonly flags?: FanFlags; readonly brief?: Partial<Brief> } = {},
+  ) => {
+    const seen: Seen = { voiceCalls: 0, traces: [], voiceInputs: [], brainInputs: [] };
+    const draftComposer = createDraftComposer({
+      gateway: gateway(
+        {
+          brief: { ...BRIEF, intent: 'asks_for_service', ...options.brief },
+          voice: { bubbles: [bubble] },
+        },
+        seen,
+      ),
+      persona: {
+        creatorName: 'Lina',
+        personaSheet: 'fiche',
+        guardSettings: DEFAULT_GUARD_SETTINGS,
+        ...FRENCH,
+      },
+      timeZoneOf: () => Promise.resolve('Europe/Paris'),
+      voicePrompt: '1.2.0',
+      limits: limitsOf(options.flags ?? adult).limits,
+      // A chatter on shift would take a new order: his question on a paid cam is not one.
+      chatterOnShift: () => Promise.resolve(true),
+    });
+    return { draftComposer, seen };
+  };
+
+  it('tells it again, and opens no order nor calls a chatter', async () => {
+    const { draftComposer, seen } = asking(`c'est demain à ${clock} 😘`);
+    const result = await draftComposer.compose({ ...asked, openCustomOrder: null, paidCams: paid });
+    expect(result).toMatchObject({ kind: 'draft', bubbles: [`c'est demain à ${clock} 😘`] });
+    expect(result).not.toHaveProperty('customOrderOpened');
+    expect(result).not.toHaveProperty('customOrderTurn');
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('L’heure notée : demain');
+  });
+
+  it('is not a wish to meet, even read as one', async () => {
+    const { draftComposer, seen } = asking(`demain ${clock} mon cœur`, {
+      brief: { risks: ['meet_request'] },
+    });
+    const result = await draftComposer.compose({ ...asked, paidCams: paid });
+    expect(result).toMatchObject({ kind: 'draft' });
+    expect(result).not.toHaveProperty('meetingAnswer');
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('L’heure notée');
+  });
+
+  it('holds an hour that is not the noted one', async () => {
+    const { draftComposer } = asking("c'est demain à 3h12");
+    expect(await draftComposer.compose({ ...asked, paidCams: paid })).toMatchObject({
+      kind: 'held',
+      reason: 'guard_blocked',
+      detail: ['no_commitment'],
+    });
+  });
+
+  it('promises nothing while no hour is noted', async () => {
+    const none = [{ startsAt: null, endsAt: null, voiceOnly: false }];
+    const { draftComposer, seen } = asking("je t'ai pas oublié, l'heure est pas encore calée 😊");
+    expect(await draftComposer.compose({ ...asked, paidCams: none })).toMatchObject({ kind: 'draft' });
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('aucune heure n’est encore fixée');
+    const invented = asking('vers 21h je pense');
+    expect(await invented.draftComposer.compose({ ...asked, paidCams: none })).toMatchObject({
+      kind: 'held',
+      detail: ['no_commitment'],
+    });
+  });
+
+  it('never tells it to a fan nobody writes to any more: his cam waits for the owner', async () => {
+    const { draftComposer, seen } = asking('coucou', { flags: { ...adult, doNotContact: true } });
+    await draftComposer.compose({ ...asked, paidCams: paid });
+    expect(JSON.stringify(seen.voiceInputs)).not.toContain('heure notée');
+  });
+
+  it('says nothing of it when he does not ask', async () => {
+    const { draftComposer, seen } = asking('coucou toi', { brief: { intent: 'small_talk' } });
+    await draftComposer.compose({ ...says('ça va toi ?'), paidCams: paid });
+    expect(JSON.stringify([seen.voiceInputs, seen.brainInputs])).not.toContain('heure notée');
   });
 });
 
