@@ -2,6 +2,7 @@ import {
   DROP_CATEGORY_LABELS,
   SCRIPT_EXPORT_MAX_BYTES,
   type ContentDrop,
+  type ContentDropFile,
   type ContentDropId,
   type CreatorContent,
   type DropCategory,
@@ -48,7 +49,8 @@ export const OUT_PLACES: Readonly<Record<OutCategory, string>> = {
   sale_video: 'rangé dans Reveal, dans le dossier des vidéos à vendre',
 };
 
-export type DropStanding = 'checking' | 'blocked' | 'too_large' | 'to_publish' | 'out';
+/** `redoing`: a medium of it was asked again, its archive waits for hers (`redo_pending` on the server). */
+export type DropStanding = 'checking' | 'blocked' | 'redoing' | 'too_large' | 'to_publish' | 'out';
 
 export interface HerDropRow {
   readonly dropId: ContentDropId;
@@ -68,10 +70,15 @@ export interface HerDropRow {
   readonly originalsUntil: string | null;
   /** Its files she had already sent in another drop (recette L08-B05): the same medium, not a new one. */
   readonly duplicates: number;
+  /** Its media the agency asked again, not replaced yet. */
+  readonly redoing: number;
 }
 
 const SETTLED: ReadonlySet<ContentDrop['state']> = new Set(['ready', 'scheduled', 'published']);
 const AFTER_EXPORT_MS = 30 * 86_400_000;
+
+/** Sent in place of a medium asked again and not checked yet: the archive would miss it. */
+const isOnItsWay = (file: ContentDropFile): boolean => file.state === 'awaiting' || file.state === 'received';
 
 const isOut = (category: DropCategory): category is OutCategory => category !== 'script';
 
@@ -83,16 +90,19 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
       if (!isOut(category) || drop.state === 'withdrawn') return [];
       const kept = drop.files.filter((file) => file.state === 'kept' || file.state === 'duplicate');
       const bytes = kept.reduce((total, file) => total + file.bytes, 0);
+      const redoing = drop.files.filter((file) => file.redo !== null).length;
       const standing: DropStanding =
         drop.exportedAt !== null
           ? 'out'
           : drop.state === 'blocked'
             ? 'blocked'
-            : !SETTLED.has(drop.state)
-              ? 'checking'
-              : bytes > SCRIPT_EXPORT_MAX_BYTES
-                ? 'too_large'
-                : 'to_publish';
+            : redoing > 0
+              ? 'redoing'
+              : !SETTLED.has(drop.state) || drop.files.some(isOnItsWay)
+                ? 'checking'
+                : bytes > SCRIPT_EXPORT_MAX_BYTES
+                  ? 'too_large'
+                  : 'to_publish';
       return [
         {
           dropId: drop.id,
@@ -108,6 +118,7 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
           blockedReason: drop.blockedReason,
           exportedAt: drop.exportedAt,
           duplicates: kept.filter((file) => file.state === 'duplicate').length,
+          redoing,
           originalsUntil:
             drop.exportedAt === null
               ? null
@@ -143,6 +154,12 @@ export function holdsLine(row: Pick<HerDropRow, 'photos' | 'videos' | 'vocals' |
       : `${String(Math.max(1, Math.round(row.bytes / 1_000_000)))}\u00a0Mo`;
   return parts.length === 0 ? 'Aucun média gardé' : [...parts, weight].join(' · ');
 }
+
+/** What a drop waits for while one of its media is asked again. */
+export const redoingLine = (count: number): string =>
+  count === 1
+    ? 'Un média est à refaire : l’archive revient dès qu’elle l’a remplacé.'
+    : `${String(count)} médias sont à refaire : l’archive revient dès qu’elle les a remplacés.`;
 
 /** « Déjà reçu » on a drop that holds files she had already sent (recette L08-B05); `null` when none. */
 export function duplicatesLine(

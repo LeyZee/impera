@@ -13,7 +13,11 @@ const { messages, platformAccounts, senderLabelLinks, teamMembers } = schema;
 /** The most names one reading lists, the most recent first: a bound of the reading, not a rule. */
 const LABELS_READ_MAX = 500;
 
-function targetOf(row: { readonly kind: string; readonly memberId: string | null }): SenderLabelTarget {
+/** What a link of the owner's says. */
+export function targetOf(row: {
+  readonly kind: string;
+  readonly memberId: string | null;
+}): SenderLabelTarget {
   if (row.kind === 'agent') return { kind: 'agent' };
   return { kind: 'member', memberId: TeamMemberIdSchema.parse(row.memberId) };
 }

@@ -1,0 +1,159 @@
+/* How a screen opens: its answer once, large, in ink (docs/design/nuit-pro.md, « La réponse d'abord »). */
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--nv-space-4) var(--nv-space-8);
+  padding: var(--nv-space-6) var(--nv-plate-pad);
+}
+.answer__label,
+.answer__text {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  text-wrap: pretty;
+}
+.answer__value {
+  margin: 4px 0 0;
+  font-size: var(--nv-text-answer);
+  line-height: var(--nv-text-answer-leading);
+  letter-spacing: var(--nv-text-answer-tracking);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.answer__text {
+  margin-top: var(--nv-space-2);
+}
+.answer__text b {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.answer__beside,
+.answer__say {
+  min-width: 0;
+}
+.answer__action .nv-btn {
+  width: 100%;
+}
+@media (min-width: 800px) {
+  .answer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .answer:has(> .answer__beside) {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+  }
+  .answer__beside + .answer__action {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .answer__action .nv-btn {
+    width: auto;
+  }
+}
+
+@media (min-width: 1180px) {
+  /* Room for the three: the gesture stays on the answer's line. */
+  .answer:has(> .answer__beside + .answer__action) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(200px, 1fr) auto;
+  }
+  .answer__beside + .answer__action {
+    grid-column: auto;
+  }
+}
+
+/* A whole and its parts on one bar. */
+.shares {
+  display: grid;
+  gap: var(--nv-space-2);
+  min-width: 0;
+}
+.shares__bar {
+  display: flex;
+  gap: var(--nv-space-1);
+  height: 12px;
+}
+.shares__part {
+  flex: 0 1 0;
+  min-width: 6px;
+  border-radius: var(--nv-radius-full);
+  background: var(--_c);
+  transform-origin: center;
+  transition:
+    opacity var(--nv-dur-base) var(--nv-ease-out),
+    transform var(--nv-dur-base) var(--nv-ease-spring);
+  animation: shares-in var(--nv-dur-data) var(--nv-ease-out) both;
+}
+.shares.is-lit .shares__part {
+  opacity: 0.35;
+}
+.shares.is-lit .shares__part.is-on {
+  opacity: 1;
+  transform: scaleY(1.35);
+}
+@keyframes shares-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px -8px);
+  }
+}
+.shares__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--nv-space-1);
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.shares__word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  text-align: start;
+  cursor: default;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.shares__word b {
+  color: var(--nv-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shares__word.is-on {
+  background: var(--nv-select);
+  color: var(--nv-ink);
+}
+.shares__word:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.shares__key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--nv-radius-full);
+  background: var(--_c);
+}
+@media (max-width: 720px) {
+  .answer {
+    padding: var(--nv-plate-pad);
+  }
+  .shares__word {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shares__part {
+    animation: none;
+    transition: none;
+  }
+}

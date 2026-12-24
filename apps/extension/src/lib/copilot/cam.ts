@@ -7,9 +7,9 @@ import type { CopilotCam } from '@impera/contracts';
  */
 
 const KIND_WORDS = {
-  talk: 'Visio pour parler',
-  dressed: 'Visio habillée',
-  sexual: 'Visio sexuelle',
+  talk: 'Cam pour parler',
+  dressed: 'Cam habillée',
+  sexual: 'Cam sexuelle',
 } as const satisfies Record<NonNullable<CopilotCam['camKind']>, string>;
 
 /** Its kind; a call without video is an « Appel », as in Sur mesure. */

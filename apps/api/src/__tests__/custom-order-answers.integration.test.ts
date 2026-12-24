@@ -19,7 +19,7 @@ import {
   type CustomOrderReading,
   type OpenCustomOrder,
 } from '@impera/contracts';
-import { eq, schema, withAdmin, withTenant } from '@impera/db';
+import { and, eq, schema, withAdmin, withTenant } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -330,6 +330,102 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       { startsAt: at(0), endsAt: at(30), fanName: 'Basile' },
       { startsAt: at(40), endsAt: at(70), fanName: 'Basile' },
     ]);
+  });
+
+  it('« heure convenue »: the owner sets a paid cam where no dispo had room, moves it, and is told why not', async () => {
+    const id = await cardReady(CAM);
+    const time = (body: object, who: keyof typeof cookies = 'owner', creator = nora, order = id) =>
+      call('POST', `${creator}/custom-orders/${order}/cam-time`, who, body);
+    const minute = 60_000;
+    const start = Math.ceil(Date.now() / minute) * minute + 10 * 24 * 60 * minute;
+    const at = (minutes: number): string => new Date(start + minutes * minute).toISOString();
+    // No hour before her yes nor before he paid.
+    expect((await time({ startsAt: at(0) })).json()).toMatchObject({
+      error: { code: 'custom_order_move_conflict' },
+    });
+    await call('POST', `${nora}/custom-orders/${id}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    expect((await time({ startsAt: at(0) })).statusCode).toBe(409);
+    await call('POST', `${nora}/custom-orders/${id}/advance`, 'owner', { to: 'deposit_paid' });
+    // Whatever room the tests above left in her dispos: as when none had any.
+    await test.admin.db
+      .update(schema.customOrders)
+      .set({ camStartsAt: null, camEndsAt: null })
+      .where(eq(schema.customOrders.id, id));
+
+    for (const who of ['manager', 'chatter', 'nora'] as const)
+      expect((await time({ startsAt: at(0) }, who)).statusCode).toBe(403);
+    expect((await time({ startsAt: at(0) }, 'owner', ines)).statusCode).toBe(404);
+    expect((await time({ startsAt: 'demain soir' })).statusCode).toBe(400);
+    expect((await time({ startsAt: new Date(Date.now() - minute).toISOString() })).json()).toMatchObject({
+      error: { code: 'custom_order_cam_time_conflict', details: { why: 'past' } },
+    });
+
+    const set = await time({ startsAt: at(0) });
+    expect(set.statusCode).toBe(200);
+    expect(CustomOrderViewSchema.parse(set.json())).toMatchObject({
+      state: 'deposit_paid',
+      cam: { startsAt: at(0), endsAt: at(30) },
+    });
+    // Moved by a quarter of an hour: its own slot is never in its way.
+    expect(CustomOrderViewSchema.parse((await time({ startsAt: at(15) })).json()).cam).toEqual({
+      startsAt: at(15),
+      endsAt: at(45),
+    });
+
+    // Another paid cam of hers never falls on it.
+    const other = await cardReady(CAM);
+    await call('POST', `${nora}/custom-orders/${other}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    await call('POST', `${nora}/custom-orders/${other}/advance`, 'owner', { to: 'deposit_paid' });
+    expect((await time({ startsAt: at(0) }, 'owner', nora, other)).json()).toMatchObject({
+      error: { details: { why: 'taken' } },
+    });
+
+    // Her agenda and her own list show the hour, and the audit says who, never when.
+    const day = new Date(start).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    const next = new Date(start + 24 * 60 * minute).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    const agenda = await server.inject({
+      method: 'GET',
+      url: `/v1/creator-space/agenda?from=${day}&to=${next}`,
+      headers: { cookie: cookies.nora, origin: DASHBOARD_ORIGIN },
+    });
+    expect(CreatorAgendaSchema.parse(agenda.json()).cams).toContainEqual({
+      startsAt: at(15),
+      endsAt: at(45),
+      fanName: 'Basile',
+    });
+    const audit = await test.admin.db
+      .select({ details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.action, 'custom_order.cam_time'), eq(schema.auditLog.entityId, id)));
+    expect(audit.map((row) => row.details)).toEqual(
+      expect.arrayContaining([{ moved: false }, { moved: true }]),
+    );
+
+    // Nobody writes to him any more: the cam is paused, no hour is agreed (Charles 18/12/2026).
+    const [paid] = await test.admin.db
+      .select({ fanId: schema.customOrders.fanId })
+      .from(schema.customOrders)
+      .where(eq(schema.customOrders.id, id));
+    const flagged = (flags: object) =>
+      test.admin.db
+        .update(schema.fans)
+        .set({ flags })
+        .where(eq(schema.fans.id, paid?.fanId ?? ''));
+    await flagged({ doNotContact: true });
+    expect((await time({ startsAt: at(120) })).json()).toMatchObject({
+      error: { details: { why: 'paused' } },
+    });
+    const list = CustomOrderListSchema.parse((await call('GET', `${nora}/custom-orders`, 'owner')).json());
+    expect(list.orders.find((order) => order.id === id)?.paused).toBe(true);
+    await flagged({});
+    for (const order of [id, other])
+      await call('POST', `${nora}/custom-orders/${order}/advance`, 'owner', { to: 'cancelled' });
   });
 
   it('her no closes the order; a price out of bounds is refused', async () => {

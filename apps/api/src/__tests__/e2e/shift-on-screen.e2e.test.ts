@@ -90,6 +90,7 @@ describe('a shift, played on the screens', () => {
     await world.fanWrites('Luc', 'Coucou');
     const before = await drafts();
     await as('manager', '/suivi', async (page) => {
+      await page.getByRole('button', { name: 'Luc : ouvrir sa conversation' }).click();
       await page.getByRole('switch', { name: /^Lyah répond à Luc/u }).click();
       await shows(page.getByRole('switch', { name: /Luc/u, checked: false }));
     });
@@ -102,12 +103,24 @@ describe('a shift, played on the screens', () => {
       await page.getByRole('button', { name: /^Faire mon rapport/u }).click();
       await page.getByLabel('Ce que tu as généré').fill('120');
       await page.getByRole('button', { name: 'Envoyer mon rapport' }).click();
-      await shows(page.getByText('Rapport envoyé'));
+      // At night in Paris, the whole shift was yesterday: its report sent, « Plus tôt cette semaine » folds it, a moment
+      // after its line changed. Only a closed fold is clicked, and it is looked at again until the line shows.
+      const sent = page.getByText('Rapport envoyé').first();
+      const closed = page.locator('details:not([open]) > summary', { hasText: 'Plus tôt cette semaine' });
+      await expect
+        .poll(
+          async () => {
+            if (await closed.isVisible()) await closed.click();
+            return sent.isVisible();
+          },
+          { timeout: SOON },
+        )
+        .toBe(true);
     });
     await as('manager', '/equipe/rapports', async (page) => {
       await shows(page.getByText('120,00 €'));
-      await page.getByRole('button', { name: /^Tout valider/u }).click();
-      await shows(page.getByText('Rien à valider'));
+      await page.getByRole('button', { name: 'Valider', exact: true }).click();
+      await shows(page.getByText('Un rapport arrive ici à la fin de chaque shift.'));
     });
     const [report] = await world.team.test.admin.db.select().from(schema.shiftReports);
     expect(report).toMatchObject({ amountMinor: 12_000, status: 'validated' });

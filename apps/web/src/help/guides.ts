@@ -388,14 +388,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         steps: [
           {
             do: 'Paie › Quinzaine.',
-            see: 'le relevé de chaque membre, calculé.',
+            see: 'ce qu’il y a à verser, puis le relevé de chaque membre.',
           },
           {
             do: 'Primes et malus : une prime, un ajustement, toujours avec un motif.',
             see: 'la ligne ajoutée au relevé.',
           },
           {
-            do: '« Valider les relevés ».',
+            do: '« Valider », sur les relevés cochés.',
             see: 'chaque relevé validé ; les factures émises au nom de chaque membre.',
           },
           {
@@ -933,11 +933,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         minutes: '1 min',
         steps: [
           {
-            do: 'Équipe › Annonces, « Nouvelle annonce ».',
+            do: 'Équipe › Annonces, « Écrire à l’équipe ».',
             see: 'le champ et le choix des destinataires.',
           },
           {
-            do: 'Toute l’équipe, ou les membres d’une créatrice.',
+            do: 'Tout le monde, ou les membres d’une créatrice.',
             see: 'l’annonce en haut de leur Aujourd’hui jusqu’à ce qu’ils la lisent.',
           },
         ],
@@ -1142,6 +1142,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         rule: [
           'Ce que tu envoies dans les 15 minutes compte comme le brouillon : tel quel, il est validé ; changé, il est corrigé avec ton texte ; rien d’envoyé, il expire.',
+          'Brouillon refusé : réponds toi-même au fan, et Lyah te propose à nouveau à son message suivant.',
           'En vert, on propose l’étape et le prix choisis par Impera, jamais un autre.',
           'Une cam payée de ce fan : la carte « Cam payée » dit quand, et son Insta (ou « à lui demander »).',
         ],

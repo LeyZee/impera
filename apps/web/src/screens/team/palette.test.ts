@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { MEMBER_PALETTE, shadeOf } from './palette';
+import { AUTOMATIC_SHADES, MEMBER_PALETTE, shadeOf } from './palette';
 
 /**
  * The palette against the design system's own tokens, in both themes: lisible on the raised surface, and far, in hue,
@@ -64,6 +64,15 @@ function apart(x: number, y: number): number {
   const d = Math.abs(x - y) % 360;
   return Math.min(d, 360 - d);
 }
+
+describe('AUTOMATIC_SHADES', () => {
+  it.each(Object.entries(THEMES))('reads at 3:1 at least on both surfaces, in %s', (_, theme) => {
+    for (const hex of AUTOMATIC_SHADES) {
+      expect(contrast(hex, token(theme, 'nv-surface-raised')), hex).toBeGreaterThanOrEqual(3);
+      expect(contrast(hex, token(theme, 'nv-abyss')), hex).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
 
 describe('MEMBER_PALETTE', () => {
   it('holds twelve distinct shades, each with a name, written as the contract keeps them', () => {

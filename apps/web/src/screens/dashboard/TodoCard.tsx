@@ -13,6 +13,7 @@ import {
   agencyShareItems,
   departureRevealItem,
   aiSessionItems,
+  camTimeItems,
   copyWaitItems,
   firstPayoutItem,
   lateItems,
@@ -28,6 +29,7 @@ import {
 
 import { usePendingDocuments } from '@/contractors/api';
 import { creatorsQuery } from '@/creators/api';
+import { customOrdersQueryKey, fetchCustomOrders } from '@/creators/custom-orders/api';
 import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
 import { fetchPreparedScripts, preparedKey } from '@/creators/scripts/prepared/api';
 import { creatorsSearch } from '@/creators/search';
@@ -88,6 +90,25 @@ export function useTodoLines(
         })),
       )
     : [];
+  // Her paid cams with no hour agreed yet (Charles, 23/12): the owner's, who alone notes it.
+  const orders = useQueries({
+    queries: (forOwner ? (creators.data ?? []) : []).map((creator) => ({
+      queryKey: [...customOrdersQueryKey(creator.id), 'active'],
+      queryFn: () => fetchCustomOrders(creator.id, 'active'),
+      retry: 1,
+    })),
+  });
+  const cams = forOwner
+    ? camTimeItems(
+        (creators.data ?? []).map((creator, index) => ({
+          creatorId: creator.id,
+          name: creator.displayName,
+          zone: creator.timezone,
+          orders: orders[index]?.data,
+        })),
+        now,
+      )
+    : [];
   // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
@@ -136,6 +157,7 @@ export function useTodoLines(
         : []),
     ],
     copies,
+    cams,
   );
   return { items, written };
 }
