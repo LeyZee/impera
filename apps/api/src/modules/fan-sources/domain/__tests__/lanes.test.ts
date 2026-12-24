@@ -14,7 +14,7 @@ const counted = (one: RedirectTrail, day: string, visits: number, clicks: number
   clicks,
 });
 
-describe('the way from a post to the money (ADR 0207 § 8)', () => {
+describe('the way from a post to the money (ADR 0206 § 8)', () => {
   it('keeps apart the places that have a tracking link of their own', () => {
     const bio = trail('a', EARLY);
     const story = trail('b', EARLY, { placement: 'story_daily' });

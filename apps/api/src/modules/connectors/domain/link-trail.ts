@@ -1,7 +1,7 @@
 import type { LinkRef, RedirectTrailEnd, TrackingLinkKey } from '@impera/contracts';
 
 /**
- * Where a redirect link ends up (ADR 0207 § 7), pure. A page of the redirect service often leads to another link of the
+ * Where a redirect link ends up (ADR 0206 § 7), pure. A page of the redirect service often leads to another link of the
  * same service, which leads to the platform: the chain is followed to addresses outside the service. The addresses
  * stay in memory; what is kept is the tracking link reached, or the kind of place.
  */

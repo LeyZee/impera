@@ -58,7 +58,7 @@ export const CREATOR_GONE =
 /**
  * The tabs of a creator's sheet, in their order (navigation du 06/12, « ok maquette fiche » du 12/12): how she is in
  * five seconds, her fans, Lyah, what she delivered and what there is to sell, her week, her persona, her account. Her
- * links are in Diffusion › Liens (`/publications/liens`).
+ * links are in Diffusion › Sources (`/publications/liens`).
  */
 export const CREATOR_TABS = ['overview', 'fans', 'ai', 'content', 'week', 'persona', 'account'] as const;
 export type CreatorTabName = (typeof CREATOR_TABS)[number];

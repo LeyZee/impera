@@ -1297,7 +1297,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/suivi/conversations', 'Messages', 'Toutes', 'wide', owner],
     ['/suivi/alertes', 'Messages', 'Alertes', 'wide', owner],
     ['/lyah/playground', 'Lyah', 'Playground', 'wide', owner],
-    ['/publications/liens', 'Diffusion', 'Liens', 'wide', owner],
+    ['/publications/liens', 'Diffusion', 'Sources', 'wide', owner],
     ['/equipe/planning', 'Équipe', 'Planning', 'wide', owner],
     ['/equipe/rapports', 'Équipe', 'Rapports', 'wide', owner],
     ['/equipe/membres', 'Équipe', 'Membres', 'wide', owner],

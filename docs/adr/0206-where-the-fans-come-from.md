@@ -1,6 +1,6 @@
-# 0207. Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout
+# 0206. Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout
 
-Statut : proposed (numéro provisoire, à confirmer par Bilan ; « OK maquette », Charles, 24/12/2026, 1 h 06 heure de Paris ; § 7 demandé par Charles le 24/12/2026, 12 h 34 à 12 h 43)
+Statut : proposed (« OK maquette », Charles, 24/12/2026, 1 h 06 heure de Paris ; § 7 demandé par Charles le 24/12/2026, 12 h 34 à 12 h 43)
 Date : 2026-12-24
 Précise : l'ADR 0177 § 6 (liens de suivi), l'ADR 0120 §§ 3 et 5 (service de redirection, entonnoir), l'ADR 0121 §§ 2 et 4 (un lien de suivi par endroit), les ADR 0134 et 0149 (menu : l'onglet Liens devient Sources).
 

@@ -197,7 +197,7 @@ describe('documentTitle', () => {
   it('titles the screens of Lyah and Diffusion by their sub-tab (recette NAV-01)', () => {
     expect(documentTitle('/lyah/playground', '/lyah')).toBe('Playground · Lyah · Impera');
     expect(documentTitle('/lyah/a-relire', '/lyah')).toBe('À relire · Lyah · Impera');
-    expect(documentTitle('/publications/liens', '/publications')).toBe('Liens · Diffusion · Impera');
+    expect(documentTitle('/publications/liens', '/publications')).toBe('Sources · Diffusion · Impera');
   });
 
   it('titles a creator’s sheet by its tab and her name, the list by Créatrices alone (recette NAV-06)', () => {

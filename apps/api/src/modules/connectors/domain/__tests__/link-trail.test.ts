@@ -17,7 +17,7 @@ const tracking = ['a', 'b'].map((id) => ({
   url: `https://reveal.example/elle/${id}`,
 }));
 
-describe('where a redirect link leads (ADR 0207 § 7)', () => {
+describe('where a redirect link leads (ADR 0206 § 7)', () => {
   it('reads one address however it is written, and keeps the case of its path', () => {
     for (const written of [
       'https://www.Liens.example/Abc/',

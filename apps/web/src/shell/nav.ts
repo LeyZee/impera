@@ -237,7 +237,7 @@ const SCREENS = {
   '/contenu/coffre': 'Mon coffre',
   '/publications/a-faire': 'À publier',
   '/publications/semaine': 'Calendrier',
-  '/publications/liens': 'Liens',
+  '/publications/liens': 'Sources',
   '/publications/essayer': 'Essayer un post',
   '/creatrices/structures': 'Structures',
   // The agency's Messages open on « À répondre »; its conversations are « Toutes » (noms validés le 06/12). A chatter's

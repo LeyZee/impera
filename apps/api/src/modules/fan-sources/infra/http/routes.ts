@@ -43,7 +43,7 @@ const SpanQuery = z.object({
 });
 
 /**
- * `/v1/creators/:creatorId/fan-sources…` (ADR 0207): the owner's alone, one creator at a time. A write answers
+ * `/v1/creators/:creatorId/fan-sources…` (ADR 0206): the owner's alone, one creator at a time. A write answers
  * nothing: the screen reads the whole again, every figure may have moved.
  */
 export function createFanSourcesRoutes(deps: {

@@ -56,7 +56,7 @@ const writeOf = (draft: Draft) => ({
 });
 
 /**
- * Diffusion › Liens (INS-03, ADR 0121 § 1): her clicks first, then her redirect links, the most clicked on top; a row
+ * Diffusion › Sources (INS-03, ADR 0121 § 1): her clicks first, then her redirect links, the most clicked on top; a row
  * opens the link. A link is never removed: it is switched off. One that has no place yet is « à renseigner »: she does
  * not see it and nothing is counted on it.
  */
@@ -122,7 +122,8 @@ export function LinksSection({
   const add = (
     <button
       type="button"
-      className="nv-btn nv-btn--neon"
+      // The page's one plain button stands above, on what is to settle: this one is it only where she has no link.
+      className={`nv-btn ${links.length === 0 ? 'nv-btn--neon' : 'nv-btn--soft'}`}
       onClick={() => {
         setEditing('new');
       }}

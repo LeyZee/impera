@@ -24,7 +24,7 @@ import {
 } from './sources';
 
 /**
- * The whole way from a post to the money (ADR 0207 § 8), pure. A visitor is counted once: her visits at the first link
+ * The whole way from a post to the money (ADR 0206 § 8), pure. A visitor is counted once: her visits at the first link
  * of hers, her clicks at the last one. Nothing is split: what cannot be told apart stays one lane.
  */
 
@@ -42,6 +42,9 @@ const SOURCE_OF: Readonly<Record<LinkPlacement, TrackingLinkPlacement>> = {
 
 /** A link opens a lane unless another of hers sends it its visitors. A link without a place opens none. */
 const opens = (trail: RedirectTrail): boolean => !trail.fed && trail.placement !== null;
+
+/** Whoever clicks in her channel came to it from another of her pages, or long ago: she visits none for the first time. */
+const enters = (trail: RedirectTrail): boolean => opens(trail) && trail.placement !== 'telegram_channel';
 
 const placesOf = (trails: readonly RedirectTrail[]): LinkPlacement[] =>
   [...new Set(trails.flatMap(({ placement, fed }) => (placement === null || fed ? [] : [placement])))].sort();
@@ -173,7 +176,7 @@ export function fanDays(
   facts: Omit<LaneFacts, 'from'> & { readonly subscribers: readonly SubscriberDay[] },
 ): FanDay[] {
   const sourceOf = new Map(facts.links.map((link) => [keyOf(link), link.placement]));
-  const placeOf = new Map(facts.trails.filter(opens).map((trail) => [trail.id, trail.placement]));
+  const placeOf = new Map(facts.trails.filter(enters).map((trail) => [trail.id, trail.placement]));
   const linkDays = groupedBy(facts.linkDays, (day) => day.day);
   const visitDays = groupedBy(facts.redirectDays, (day) => day.day);
   const subscribers = groupedBy(facts.subscribers, (day) => day.day);
@@ -224,7 +227,7 @@ export function fanChanges(
   const placed = new Set(facts.links.filter((link) => link.placement !== null).map(keyOf));
   const its = facts.linkDays.filter((day) => placed.has(keyOf(day)));
   const linksRead = facts.firstLinkDay !== null && facts.firstLinkDay <= before;
-  const first = facts.trails.filter(opens);
+  const first = facts.trails.filter(enters);
   const ids = new Set(first.map((trail) => trail.id));
   const visits = facts.redirectDays.filter((day) => ids.has(day.id));
   const visitsRead =

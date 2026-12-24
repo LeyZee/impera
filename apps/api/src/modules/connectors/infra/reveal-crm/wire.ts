@@ -161,7 +161,7 @@ export const RevealTrackingLinksSchema = z.object({
       trackingLinkId: text,
       modelId: text,
       name: z.string(),
-      /** Its public address: what a redirect link leads to (ADR 0207 § 7). Without it the rest is still read. */
+      /** Its public address: what a redirect link leads to (ADR 0206 § 7). Without it the rest is still read. */
       url: z.url().nullable().optional().catch(null),
       createdAt: z.iso.datetime({ offset: true }),
       clicks: cents,

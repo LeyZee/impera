@@ -4,7 +4,7 @@ import { spanOf, subscriberRange, type FanSourceFacts } from '../read';
 
 import { boost, link, linkDay, read, TODAY } from './facts';
 
-describe('the span (ADR 0207 § 2)', () => {
+describe('the span (ADR 0206 § 2)', () => {
   it('counts today, and is cut to the first day her links were read', () => {
     expect(spanOf({ days: 7, today: TODAY }, '2030-01-01')).toEqual({
       days: 7,

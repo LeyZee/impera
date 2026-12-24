@@ -2666,6 +2666,11 @@
   border-radius: var(--nv-radius-full);
   background: var(--_c);
 }
+/* Hatched where nobody knows where it comes from, as its part of the column. */
+.nv-key[data-hatched] {
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, var(--_c) 0 2px, transparent 2px 4px);
+}
 .nv-keys {
   display: flex;
   flex-wrap: wrap;
@@ -2843,13 +2848,15 @@
    average) at `--_y`; `--hatched` says a part is of another nature than the plain one (forecast, covered, under
    way). The plot is 220px high with a 52px axis, 180px and 40px on a phone. */
 .nv-cols {
+  /* Under the plot: the labels, and with `data-marked` the line of marks over them. */
+  --_foot: 22px;
   position: relative;
   height: var(--nv-cols-height, 220px);
   padding-left: 52px;
 }
 .nv-cols__grid {
   position: absolute;
-  inset: 0 0 22px 52px;
+  inset: 0 0 var(--_foot) 52px;
   pointer-events: none;
 }
 .nv-cols__grid span {
@@ -2969,6 +2976,24 @@
     transform: scaleY(0);
   }
 }
+.nv-cols[data-marked] {
+  --_foot: 48px;
+}
+.nv-col__below {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 26px;
+  padding-bottom: 4px;
+  color: var(--nv-ink);
+}
+.nv-col__below svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
 .nv-col__label {
   height: 22px;
   padding-top: 6px;
@@ -2990,7 +3015,7 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  bottom: calc(22px + (100% - 22px) * var(--_t, 0) + 4px);
+  bottom: calc(var(--_foot) + (100% - var(--_foot)) * var(--_t, 0) + 4px);
   transform: translateX(-50%);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
@@ -3012,6 +3037,14 @@
   }
   .nv-cols__grid {
     left: 40px;
+  }
+  /* One mark a day where a month's columns are a few pixels wide: the tip says the others. */
+  .nv-col__below > * + * {
+    display: none;
+  }
+  .nv-col__below svg {
+    width: 10px;
+    height: 10px;
   }
 }
 

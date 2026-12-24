@@ -54,7 +54,7 @@ const within = (
   sql`${hours.hour} >= ${range.from}::date::timestamp at time zone ${timeZone} and ${hours.hour} < (${range.to}::date + 1)::timestamp at time zone ${timeZone}`;
 
 /**
- * Where her redirect links lead (ADR 0207 § 7), in the caller's `withTenantMember` of the creator: read under the
+ * Where her redirect links lead (ADR 0206 § 7), in the caller's `withTenantMember` of the creator: read under the
  * team's policies, written by the hourly job alone.
  */
 export const redirectTrailReads = {

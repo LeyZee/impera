@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { visibilityBonus, visibilityDays } from '../visibility';
 
 /** Reveal's own public rule (docs/reference/reveal-platform-guide.md, F85). */
-describe('what the platform gives for the fans she brings (ADR 0207 § 5)', () => {
+describe('what the platform gives for the fans she brings (ADR 0206 § 5)', () => {
   it.each([
     [0, 0, 10, 10],
     [9, 0, 1, 10],

@@ -587,7 +587,7 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     }
   });
 
-  it('sends her links to Diffusion › Liens, the creator kept', async () => {
+  it('sends her links to Diffusion › Sources, the creator kept', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?onglet=liens&creatrice=${ANNA.id}`);
     await waitFor(() => {
@@ -708,7 +708,7 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
     await serve([ANNA]);
     renderAt(owner, `/trafic?creatrice=${ANNA.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Diffusion' })).toBeDefined();
-    expect(await screen.findByRole('region', { name: 'Liens' })).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Sources' })).toBeDefined();
     // Her links, and the selector left where it was (A1, 27/11).
     expect(localStorage.getItem('impera.creator-scope')).toBeNull();
 

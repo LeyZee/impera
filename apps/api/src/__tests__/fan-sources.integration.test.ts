@@ -28,10 +28,10 @@ import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 
 /**
- * « D'où viennent les fans » (ADR 0207) through the real app: what the owner reads and notes, and that nobody else
+ * « D'où viennent les fans » (ADR 0206) through the real app: what the owner reads and notes, and that nobody else
  * does. People, links, amounts and settings are invented (ADR 0010).
  */
-describe('fan sources (ADR 0207)', () => {
+describe('fan sources (ADR 0206)', () => {
   let test: TestDb;
   let app: App;
   let server: Server;

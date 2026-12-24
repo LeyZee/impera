@@ -28,11 +28,17 @@ export const restWords = (count: number): string =>
 export function FirstThing({
   things,
   empty,
+  title = 'À toi',
+  quiet = false,
 }: {
   /** The urgent first. */
   things: readonly Thing[];
   /** What the card says when nothing waits. */
   empty: string;
+  /** Its own words where the page is not about the reader's own day (« À régler d’abord »). */
+  title?: string;
+  /** The page's one plain button is elsewhere: this one steps back. */
+  quiet?: boolean;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const [lead, ...others] = things;
@@ -42,7 +48,7 @@ export function FirstThing({
     <section className="nv-plate inb" aria-labelledby="first-title">
       <header className="inb__head">
         <h2 className="nv-h3" id="first-title">
-          À toi
+          {title}
         </h2>
         {lead?.urgent === true ? (
           <span className="inb__when" data-level="urgent">
@@ -62,7 +68,7 @@ export function FirstThing({
             {lead.wrap === null
               ? null
               : lead.wrap(
-                  'nv-btn nv-btn--neon inb__lead-act',
+                  `nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'} inb__lead-act`,
                   <>
                     {lead.gesture}
                     <Icon name="next" />

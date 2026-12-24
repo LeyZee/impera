@@ -1,4 +1,4 @@
-# Module `fan-sources` : d'où viennent les fans d'une créatrice (ADR 0207)
+# Module `fan-sources` : d'où viennent les fans d'une créatrice (ADR 0206)
 
 Fans et net par source, ce que rapporte une heure passée, le bonus de visibilité estimé, les boosts, et où mène chaque lien de redirection.
 
