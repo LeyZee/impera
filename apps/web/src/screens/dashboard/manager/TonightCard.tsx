@@ -123,7 +123,14 @@ function Timeline({
   const tip = useFloatingTip();
   const at = (stretch: Stretch): CSSProperties => {
     const from = placeOf(stretch.from, tonight);
-    return { '--_from': share(from), '--_width': share(placeOf(stretch.to, tonight) - from) };
+    const width = placeOf(stretch.to, tonight) - from;
+    // How far into the stretch the present stands, in hundredths: its words step to the line's right rather than under it.
+    const into = ((placeOf(now, tonight) - from) / width) * 100;
+    return {
+      '--_from': share(from),
+      '--_width': share(width),
+      ...(into >= 0 && into < 100 ? { '--_into': into.toFixed(2) } : {}),
+    };
   };
   const said = (stretch: Stretch): string =>
     `${stretch.kind === 'held' ? stretch.who.join(' et ') : stretch.kind === 'lyah' ? 'Lyah seule' : 'personne'} de ${clockAt(stretch.from, zone)} à ${clockAt(stretch.to, zone)}`;
@@ -155,6 +162,7 @@ function Timeline({
                   <span
                     className="mg-says"
                     data-kind={stretch.kind}
+                    data-now={stretch.from <= now && now < stretch.to ? '' : undefined}
                     style={at(stretch)}
                     {...tip.bind(
                       {
@@ -173,6 +181,10 @@ function Timeline({
                   </span>
                 </Fragment>
               ))}
+              {/* On a phone the names stand between the rows: the line is drawn in each row's blocks alone. */}
+              <span className="mg-line__now mg-line__now--row">
+                <i />
+              </span>
             </span>
             <span className="sr-only">{row.stretches.map(said).join(', ')}</span>
           </li>

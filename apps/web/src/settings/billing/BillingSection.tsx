@@ -111,7 +111,6 @@ function Setup({ onStart }: { onStart: () => void }): JSX.Element {
   return (
     <>
       <Answer
-        label="Facturation"
         value="Aucune facture ne part"
         action={
           <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
@@ -147,7 +146,6 @@ function Cards({
     <>
       {isReady(settings) ? null : (
         <Answer
-          label="Facturation"
           value="Aucune facture ne part"
           action={
             <button

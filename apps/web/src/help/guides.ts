@@ -491,7 +491,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Ton agent répond à « fais-moi le point du jour » avec les vrais chiffres, le planning et les brouillons en attente, sans que tu ouvres chaque écran.',
         steps: [
           {
-            do: 'Réglages › Assistants connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, active seulement ce qu’il doit lire et faire.',
+            do: 'Réglages › Assistants connectés : « Connecter un assistant », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, active seulement ce qu’il doit lire et faire.',
             see: 'les interrupteurs activés, en vert, rien n’est activé d’avance.',
           },
           {
@@ -499,12 +499,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'le jeton et la ligne pour Claude Code, montrés une seule fois.',
           },
           {
-            do: 'Copie la « Commande pour Claude Code », colle-la dans un terminal de ton PC, puis ouvre Claude Code et demande-lui le point du jour. Un logiciel (Clairière…) prend plutôt l’« Adresse du serveur » et le « Jeton de l’agent ».',
-            see: 'ton agent dans la liste, avec « dernier appel il y a … ».',
+            do: 'Copie la « Commande pour Claude Code », colle-la dans un terminal de ton PC, puis ouvre Claude Code et demande-lui le point du jour. Un logiciel (Clairière…) prend plutôt l’« Adresse du serveur » et le « Jeton de l’assistant ».',
+            see: 'ton assistant dans la liste, avec « dernier appel il y a … ».',
           },
         ],
         rule: [
-          'Un agent lit ce que tu actives. Il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
+          'Un assistant lit ce que tu actives. Il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
           'Si l’étape « Ce qu’il peut faire » est là, il peut aussi freiner Lyah, refuser un brouillon ou proposer une tâche. Relancer Lyah ou lever une limite se fait à la main. S’il s’emballe, Impera le suspend et te prévient.',
           'Aucun montant par chatteur ni aucune part ne sort, quoi que tu actives.',
           'Impera est en ligne : quiconque a le jeton lit ce que tu as activé, d’où qu’il soit. Garde-le comme un mot de passe.',

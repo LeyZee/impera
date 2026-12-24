@@ -68,6 +68,7 @@ export function MyCommission({
   return (
     <section className="cnl-hero" aria-label="Ta commission">
       <Quay
+        phone="bleed"
         label={`Ta commission ${periodLine(period)} : ${format(read.totalMinor)}`}
         steps={read.steps}
         before={null}

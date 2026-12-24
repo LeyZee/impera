@@ -22,7 +22,6 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: center;
   gap: var(--nv-space-3);
 }
 .inb__lead-row {

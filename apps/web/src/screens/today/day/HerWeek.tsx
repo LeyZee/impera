@@ -60,7 +60,7 @@ export function HerWeek({ today }: { today: string }): JSX.Element | null {
               className="hrd-week__ring"
               share={done / total}
               label={`${String(done)} sur ${String(total)} cette semaine`}
-              colour="var(--nv-money-creator)"
+              colour="var(--nv-ink)"
               full={done === total}
             >
               <b>{done}</b>

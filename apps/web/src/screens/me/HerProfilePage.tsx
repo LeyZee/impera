@@ -5,7 +5,7 @@ import { MeNav } from './MeNav';
 import './me.css';
 
 import { HerPersona } from '@/creators/MyPersonaPage';
-import { initialOf } from '@/lib/utils';
+import { Avatar } from '@/shell/Avatar';
 import { Page, PageHeader } from '@/shell/layout';
 
 /**
@@ -18,9 +18,7 @@ export function HerProfilePage({ user }: { user: Me }): JSX.Element {
       <PageHeader eyebrow="Moi" title="Profil" tabs={<MeNav creator />} />
       <div className="me-her">
         <section className="nv-plate nv-plate--pad me-her__who nv-enter" aria-label="Qui tu es dans Impera">
-          <span className="nv-avatar me-her__face" aria-hidden="true">
-            {initialOf(user.name)}
-          </span>
+          <Avatar kind="creator" name={user.name} size={56} />
           <div>
             <h2 className="nv-h2">{user.name}</h2>
             <p className="me-her__mail">{user.email}</p>

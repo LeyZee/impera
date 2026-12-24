@@ -74,6 +74,9 @@
 }
 
 /* Who answers: the ring, then the fans nobody answers and the way to them. */
+.lyo-who__none {
+  font-weight: 500;
+}
 .lyo-who__foot {
   display: flex;
   align-items: center;

@@ -20,8 +20,8 @@ export function Answer({
   name,
   stale = false,
 }: {
-  /** What the figure is (« À verser à l'équipe »). */
-  label: ReactNode;
+  /** What the figure is (« À verser à l'équipe »); left out where the answer is a sentence that says it. */
+  label?: ReactNode;
   /** The answer: a figure with its unit, or a few words. */
   value: ReactNode;
   /** One line under it, only when it changes what to do. */
@@ -40,7 +40,7 @@ export function Answer({
   return (
     <section className="nv-plate answer" aria-label={name} data-stale={stale ? 'true' : undefined}>
       <div className="answer__say" role={role}>
-        <p className="answer__label">{label}</p>
+        {label === undefined ? null : <p className="answer__label">{label}</p>}
         <p className="answer__value nv-num">{value}</p>
         {children === undefined || children === null ? null : <p className="answer__text">{children}</p>}
       </div>

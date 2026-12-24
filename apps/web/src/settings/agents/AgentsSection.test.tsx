@@ -87,7 +87,7 @@ afterEach(() => {
 
 describe('the rules of the screen', () => {
   it('asks for a name of 40 characters at most', () => {
-    expect(labelProblem('  ')).toBe('Donne un nom à cet agent.');
+    expect(labelProblem('  ')).toBe('Donne un nom à cet assistant.');
     expect(labelProblem('x'.repeat(41))).toBe('40 caractères au plus.');
     expect(labelProblem('Claude du PC')).toBeNull();
   });
@@ -115,8 +115,8 @@ describe('the rules of the screen', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
-    expect(screen.getByLabelText('Nom de l’agent').getAttribute('maxlength')).toBe('40');
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
+    expect(screen.getByLabelText('Nom de l’assistant').getAttribute('maxlength')).toBe('40');
   });
 
   it('tells a live access from a revoked or an expired one', () => {
@@ -149,7 +149,7 @@ describe('the rules of the screen', () => {
   });
 });
 
-describe('Réglages › Agents connectés', () => {
+describe('Réglages › Assistants connectés', () => {
   it('says the simulated fans run and write nothing, for one creator only', async () => {
     expect(summarySentence('Claude du PC', ['read:status', 'run:fan_sim'], 'Lune', 7)).toBe(
       'Claude du PC lira «\u00a0Chiffres et état\u00a0» et pourra lancer des fans simulés, pour Lune, pendant 7 jours. Il n’écrira rien vers un fan ni dans ses données.',
@@ -162,7 +162,7 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     fireEvent.click(screen.getByRole('switch', { name: /Fans simulés/u }));
     expect(screen.getByText(/ne tournent que pour une créatrice/u)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(true);
@@ -177,7 +177,7 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     expect(screen.queryByText('Ce qu’il peut faire')).toBeNull();
     expect(screen.queryByRole('switch', { name: /Freiner Lyah/u })).toBeNull();
   });
@@ -189,10 +189,10 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     const create = () => screen.getByRole('button', { name: 'Créer le jeton' });
     for (const one of screen.getAllByRole('switch')) expect(one.matches(':checked')).toBe(false);
-    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Veilleur' } });
+    fireEvent.change(screen.getByLabelText('Nom de l’assistant'), { target: { value: 'Veilleur' } });
     fireEvent.click(screen.getByRole('switch', { name: /^Freiner Lyah/u }));
     expect(screen.getByText(/n’agit que pour une créatrice/u)).toBeTruthy();
     expect(create().hasAttribute('disabled')).toBe(true);
@@ -213,7 +213,7 @@ describe('Réglages › Agents connectés', () => {
     expect(create().hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('switch', { name: /^Proposer une tâche/u }));
     fireEvent.click(create());
-    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(await screen.findByLabelText('Jeton de l’assistant')).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
       creatorId: id(2),
       capabilities: ['write:brakes', 'read:conversation_content'],
@@ -236,7 +236,7 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    const live = await screen.findByRole('list', { name: 'Agents connectés' });
+    const live = await screen.findByRole('list', { name: 'Assistants connectés' });
     expect(within(live).getByText(/Suspendu par Impera/u)).toBeTruthy();
     const does = within(live).getByRole('group', { name: 'Peut faire' });
     expect(within(does).getByText(/Freiner Lyah/u)).toBeTruthy();
@@ -250,15 +250,15 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    const live = await screen.findByRole('list', { name: 'Agents connectés' });
+    const live = await screen.findByRole('list', { name: 'Assistants connectés' });
     expect(within(live).getByText('Claude du PC')).toBeTruthy();
     const reads = within(live).getByRole('group', { name: 'Peut lire' });
     expect(reads.textContent).toContain('Chiffres et état');
     expect(reads.textContent).toContain('Ventes');
     expect(within(live).queryByRole('group', { name: 'Peut faire' })).toBeNull();
-    expect(screen.queryByRole('list', { name: 'Agents révoqués ou expirés' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Assistants révoqués ou expirés' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Voir les révoqués ou expirés (1)' }));
-    const past = screen.getByRole('list', { name: 'Agents révoqués ou expirés' });
+    const past = screen.getByRole('list', { name: 'Assistants révoqués ou expirés' });
     expect(within(past).getByText(/Essai · révoqué le/u)).toBeTruthy();
   });
 
@@ -269,13 +269,13 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     fireEvent.click(screen.getByRole('radio', { name: /^Comptabilité/u }));
     expect(screen.getByLabelText('Résumé').textContent).toBe(
       'Comptabilité lira «\u00a0Ventes\u00a0» et «\u00a0Chiffres et état\u00a0», pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
-    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(await screen.findByLabelText('Jeton de l’assistant')).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       label: 'Comptabilité',
       creatorId: null,
@@ -291,17 +291,17 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     const switches = screen.getAllByRole('switch');
     expect(
       switches.every((one) => one.getAttribute('aria-checked') !== 'true' && !one.matches(':checked')),
     ).toBe(true);
-    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Clairière' } });
+    fireEvent.change(screen.getByLabelText('Nom de l’assistant'), { target: { value: 'Clairière' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     expect(await screen.findByText('Active au moins un droit.')).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: /^Ventes/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
-    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(await screen.findByLabelText('Jeton de l’assistant')).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       label: 'Clairière',
       creatorId: null,
@@ -317,7 +317,7 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
     expect(screen.queryByRole('note')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: /^Messages et brouillons/u }));
     expect(screen.getByRole('note').textContent).toContain(
@@ -332,14 +332,14 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
-    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Claude du PC' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
+    fireEvent.change(screen.getByLabelText('Nom de l’assistant'), { target: { value: 'Claude du PC' } });
     fireEvent.click(screen.getByRole('switch', { name: /^Chiffres et état/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     expect(
       await screen.findByText('Pour créer ce jeton, confirme ton mot de passe et ton code.'),
     ).toBeTruthy();
-    expect(screen.queryByLabelText('Jeton de l’agent')).toBeNull();
+    expect(screen.queryByLabelText('Jeton de l’assistant')).toBeNull();
   });
 
   it('creates the token once the password and the code are confirmed (recette L08-D01)', async () => {
@@ -356,8 +356,8 @@ describe('Réglages › Agents connectés', () => {
       'GET /v1/creators': [CREATORS],
     });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
-    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Claude du PC' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un assistant' }));
+    fireEvent.change(screen.getByLabelText('Nom de l’assistant'), { target: { value: 'Claude du PC' } });
     fireEvent.click(screen.getByRole('switch', { name: /^Chiffres et état/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
     const confirm = await screen.findByRole('button', { name: 'Confirmer' });
@@ -369,7 +369,7 @@ describe('Réglages › Agents connectés', () => {
       target: { value: '123456' },
     });
     fireEvent.click(confirm);
-    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(await screen.findByLabelText('Jeton de l’assistant')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
       GRANTS,
       '/v1/auth/reauthenticate',

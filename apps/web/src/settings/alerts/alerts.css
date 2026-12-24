@@ -284,3 +284,17 @@
   flex: none;
   width: 96px;
 }
+/* « Par créatrice » opens the list under its line: its chevron says so, and turns once it is open. */
+.ps-each__chev {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+[aria-expanded='true'] > .ps-each__chev {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-each__chev {
+    transition: none;
+  }
+}

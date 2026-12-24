@@ -454,6 +454,13 @@ describe('the chatter’s Planning', () => {
     const answer = label.closest('section');
     expect(text(answer)).toContain('Demain, 19 h');
     expect(text(answer)).toContain('Chez Nora Vidal, jusqu’à 1 h');
+    // Offered from the card, his block of the week does not offer it a second time.
+    const thursday = screen.getByRole('region', { name: 'Jeudi 29 octobre' });
+    expect(within(thursday).queryByRole('button', { name: /^Échanger/u })).toBeNull();
+    // One scale for the week: from Wednesday's 1 h, his Thursday 19 h stands 18 hours lower.
+    const block = within(thursday).getByRole('listitem');
+    expect(block.style.getPropertyValue('--_from')).toBe('37');
+    expect(block.style.getPropertyValue('--_to')).toBe('49');
     fireEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
     expect(await screen.findByRole('heading', { name: 'Aucun shift cette semaine.' })).toBeTruthy();
     expect(text(screen.getByText('Ton prochain shift').closest('section'))).toContain('Demain, 19 h');

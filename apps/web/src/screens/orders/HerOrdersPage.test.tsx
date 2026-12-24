@@ -2,9 +2,18 @@
 import { CustomOrderIdSchema, type CreatorCustomOrder, type CustomOrderId } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HerOrdersPage } from './HerOrdersPage';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 /* Invented fans, prices and hours, never a real creator's (ADR 0010). */
 const NOW = new Date('2030-03-04T18:00:00.000Z');
@@ -106,6 +115,12 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
     await waitFor(() => {
       expect(posts).toHaveLength(1);
     });
+  });
+
+  it('leads back to Semaine from its eyebrow', () => {
+    serve();
+    show(null);
+    expect(screen.getByRole('link', { name: 'Semaine' }).getAttribute('href')).toBe('/agenda');
   });
 
   it('says in one sentence that nothing was asked yet', async () => {

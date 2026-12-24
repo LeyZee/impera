@@ -1,9 +1,9 @@
 import type { StockCategory } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { STOCK_ICONS, STOCK_NAMES, fillOf, ringSub } from './model';
+import { STOCK_NAMES, fillOf, ringSub } from './model';
 
-import { Icon } from '@/shell/Icon';
+import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { Ring } from '@/shell/figures/figures';
 
 import './stock.css';
@@ -29,7 +29,7 @@ export function HerRing({
         {ringValue(category)}
       </Ring>
       <span className="st-use__name">
-        <Icon name={STOCK_ICONS[category.category]} />
+        <CategoryIcon category={category.category} size="bare" />
         {STOCK_NAMES[category.category]}
       </span>
       <span className="st-use__sub nv-num">{sub}</span>

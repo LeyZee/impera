@@ -140,7 +140,7 @@ export function DayView({
         <section className="ag-sec">
           <div className="ag-sec__head">
             <h2 className="nv-h2">Programme</h2>
-            <span className="ag-count">{timedCount(plan)}</span>
+            {timedCount(plan) === '' ? null : <span className="ag-count">{timedCount(plan)}</span>}
           </div>
           {proposed.length === 0 ? null : (
             <p className="ag-proposed-note">
@@ -165,11 +165,11 @@ export function DayView({
   );
 }
 
-/** « 2 tâches à heure », her own: one carried from yesterday is counted on its first day, as in the ring. */
+/** « 2 tâches à heure », her own, nothing when the free times below say it: one carried from yesterday is counted on its first day, as in the ring. */
 function timedCount(plan: DayPlan): string {
   const own = ownTimed(plan).length;
   if (own > 0) return `${String(own)} ${own > 1 ? 'tâches' : 'tâche'} à heure`;
-  return plan.timed.length === 0 ? 'libre' : '';
+  return '';
 }
 
 /** The seven days of her week, a dot per thing planned; ← and → move a day, Début and Fin to the ends. */

@@ -6,7 +6,7 @@
 .me-cards__seg {
   width: 260px;
 }
-/* Moi › Profil, the creator's: who she is, then her rubrics beside it on a computer. */
+/* Moi › Profil, the creator's: who she is, then her rubrics under it. */
 .me-her {
   display: grid;
   gap: var(--nv-space-4);
@@ -20,19 +20,8 @@
 .me-her__who > div {
   min-width: 0;
 }
-.me-her__face {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  font-size: var(--nv-text-title-2);
-}
 .me-her__mail {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--nv-ink-muted);
-}
-@media (min-width: 1024px) {
-  .me-her {
-    grid-template-columns: 320px minmax(0, 1fr);
-  }
 }

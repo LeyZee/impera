@@ -45,7 +45,8 @@ export function sellerParts(insights: AgencyInsights): readonly MoneyPart[] {
     parts.push({
       key: 'nobody',
       label: 'Sans vendeur',
-      colour: 'var(--nv-fill-track)',
+      // Opaque: a see-through grey read darker on the ring's track than on its key.
+      colour: 'color-mix(in srgb, var(--nv-ink) 16%, var(--nv-void))',
       cents: nobody,
       before: sum(rest, 'previousRevenueMinor'),
     });

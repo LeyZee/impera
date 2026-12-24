@@ -162,6 +162,13 @@
   }
 }
 
+/* On a phone, what they are like together comes before a list that can be long. */
+@media (max-width: 899px) {
+  .vt-side--all:not(:has(> .nv-empty-plate)) {
+    order: -1;
+  }
+}
+
 /* From 900 px, the list and the conversation side by side; the thread scrolls on its own and opens at its end. */
 @media (min-width: 900px) {
   .vt-cols {

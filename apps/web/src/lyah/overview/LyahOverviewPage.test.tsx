@@ -175,7 +175,7 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Ce qu’elle a vendu cette nuit' })).toBeTruthy();
     expect(asked).toEqual(['/v1/lyah/overview?period=week']);
-    expect(screen.getByText('3 € d’IA').parentElement?.textContent).toMatch(/soit 39\s€ gagnés/u);
+    expect(screen.getByText('3 € d’IA').parentElement?.textContent).not.toMatch(/gagnés|remboursés/u);
     expect(screen.getByText('6 conversations')).toBeTruthy();
     expect(screen.getByRole('img', { name: /^Ventes de Lyah cumulées, cette nuit : 42/u })).toBeTruthy();
   });
@@ -202,7 +202,8 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
         .map((line) => plain(line.textContent)),
     ).toEqual(['Lyah seule343 %', 'Lyah propose114 %', 'Un chatteur114 %', 'Personne229 %']);
     expect(within(who).getByText('7')).toBeTruthy();
-    expect(within(who).getByText('2 fans sans personne').getAttribute('data-tone')).toBe('danger');
+    // In ink: red is for an urgency, and nothing here says that one is.
+    expect(within(who).getByText('2 fans sans personne').tagName).toBe('STRONG');
     expect(within(who).getByRole('link', { name: 'Ouvrir Messages' }).getAttribute('href')).toBe('/suivi');
   });
 
@@ -265,6 +266,13 @@ describe('Lyah › Aperçu (« ok maquette », 22/12)', () => {
     const responds = within(lights).getAllByRole('listitem')[0];
     expect(plain(responds?.textContent ?? '')).toBe('Répondne répond à personne');
     expect(responds?.querySelector('.nv-dot')?.className).toContain('nv-tone--warn');
+    // The ring tells the same: the conversations left to her have nobody.
+    const who = screen.getByRole('region', { name: 'Qui répond maintenant' });
+    expect(
+      within(who)
+        .getAllByRole('listitem')
+        .map((line) => plain(line.textContent)),
+    ).toEqual(['Un chatteur114 %', 'Personne686 %']);
     const creators = await open('Par créatrice');
     expect(await within(creators).findAllByText('En attente de scripts')).toHaveLength(2);
     expect(within(creators).queryByText('personne n’attend Lyah')).toBeNull();

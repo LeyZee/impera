@@ -36,9 +36,9 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
-/* The shift's gauge in the series colour, never the neon (Design, 21/11). */
+/* The shift's gauge in ink: time gone is no series, and the neon is the curve's alone (Design, 24/12). */
 .td-gauge.nv-gauge {
-  --_g: var(--nv-series-2);
+  --_g: var(--nv-ink);
 }
 
 /* « Elle, en trois lignes »: her limits and her voice, inside his shift. */

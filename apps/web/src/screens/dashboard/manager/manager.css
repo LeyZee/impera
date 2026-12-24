@@ -136,6 +136,19 @@ section.mg-tonight {
 .mg-says[data-kind='held'] {
   --_under: var(--nv-fill-track);
 }
+/*
+ * The present stands in this stretch: where its words would meet the line, they start at its right, when they fit
+ * there. The two products are switches: past the words or without room, they fall to the usual start.
+ */
+.mg-says[data-now] > .mg-says__who {
+  --_line: calc(var(--_into) * 1cqw);
+  --_words: 88px;
+  margin-inline-start: clamp(
+    0px,
+    min((var(--_words) - var(--_line)) * 999, (100cqw - var(--_line) - var(--_words)) * 999),
+    var(--_line)
+  );
+}
 /* Not wide enough for the whole name: its initials, the name under the hand. */
 .mg-says__who--short {
   display: none;
@@ -189,6 +202,9 @@ section.mg-tonight {
   background: var(--_core);
   box-shadow: var(--_halo);
 }
+.mg-line__now--row {
+  display: none;
+}
 [data-theme='light'] .mg-line__now {
   --_core: #d9123f;
   --_halo: 0 0 10px 1px color-mix(in srgb, var(--_glow) 35%, transparent);
@@ -221,11 +237,15 @@ section.mg-tonight {
   .mg-line__rows {
     row-gap: var(--nv-space-4);
   }
-  /* The line of the present crosses the bars, never a name. */
-  .mg-line__name {
-    position: relative;
-    z-index: 2;
-    background: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
+  /* The line of the present stays in the bars: between them stand the names. */
+  .mg-line > .mg-line__now {
+    display: none;
+  }
+  .mg-line__now--row {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0;
   }
   .mg-line__track {
     height: 44px;

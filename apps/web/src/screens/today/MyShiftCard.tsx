@@ -125,6 +125,7 @@ export function MyShiftCard({
                 <span className="wl-title">Voir mon planning</span>
               ) : (
                 <>
+                  <span className="wl-detail">Ensuite</span>
                   <span className="wl-title nv-num">
                     {dayWordOf(next.startsAt, zone, today)}, {clockAt(next.startsAt, zone)}
                   </span>

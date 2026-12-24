@@ -1196,10 +1196,6 @@
 .py-hold {
   margin-top: var(--nv-space-2);
 }
-.py-hold__go {
-  align-self: flex-start;
-  margin-top: var(--nv-space-2);
-}
 /* The owner's way to settle a transfer that waits: a quiet link in the line, as the planning's (`sc-link`). */
 .py-hold__link {
   color: var(--nv-ink);
@@ -1816,12 +1812,23 @@
   gap: var(--nv-space-2);
 }
 
-/* « Où te verser » empty under an amount to pay (recette CH-03): the design system's amber note, its button under the
-   words. */
-.py-payout-note__text {
-  margin: 0;
+/* What keeps a member's money from leaving, said in amber words on the card, its button under them (Design, 24/12). */
+.py-say {
+  display: grid;
+  gap: var(--nv-space-1);
+  justify-items: start;
 }
-.py-payout-note__go {
-  justify-self: start;
+.py-say__title {
+  margin: 0;
+  color: var(--nv-warning);
+  font-weight: 600;
+}
+.py-say__text {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.py-say__go {
   margin-top: var(--nv-space-2);
 }

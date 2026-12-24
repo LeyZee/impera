@@ -465,11 +465,11 @@ function hasPerformance(period: PayrollPeriod, chatter: boolean): boolean {
  */
 function MyHoldNotice({ hold }: { hold: MyPayoutHold }): JSX.Element {
   return (
-    <div className="rp-notice py-hold nv-enter" data-tone="warn" role="status">
-      <p className="rp-notice__title">{hold.title}</p>
-      <p className="rp-notice__text">{hold.text}</p>
+    <div className="py-say py-hold nv-enter" role="status">
+      <p className="py-say__title">{hold.title}</p>
+      <p className="py-say__text">{hold.text}</p>
       {hold.yours ? (
-        <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-hold__go">
+        <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
           Ouvrir mon dossier
         </Link>
       ) : null}
@@ -490,10 +490,10 @@ function usePayoutEmpty(statement: CommissionStatement | undefined): boolean {
  */
 function EmptyPayoutNotice(): JSX.Element {
   return (
-    <div className="nv-note nv-note--warn py-payout-note nv-enter" role="status">
-      <p className="nv-note__title">Tu n’as pas encore dit où te verser</p>
-      <p className="py-payout-note__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
-      <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-payout-note__go">
+    <div className="py-say py-payout-note nv-enter" role="status">
+      <p className="py-say__title">Tu n’as pas encore dit où te verser</p>
+      <p className="py-say__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
+      <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
         Ouvrir mon dossier
       </Link>
     </div>
@@ -710,9 +710,9 @@ function MyBlockNotice({
 }): JSX.Element {
   const { title, text } = myBlockedText(block, hasStatement);
   return (
-    <div className="rp-notice nv-enter" data-tone="warn" role="status">
-      <p className="rp-notice__title">{title}</p>
-      <p className="rp-notice__text">{text}</p>
+    <div className="py-say nv-enter" role="status">
+      <p className="py-say__title">{title}</p>
+      <p className="py-say__text">{text}</p>
     </div>
   );
 }

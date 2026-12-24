@@ -280,8 +280,8 @@
   border-radius: 50%;
 }
 .ag-strip__day[data-today] .ag-strip__num {
-  color: var(--nv-on-neon);
-  background: var(--nv-neon-solid);
+  color: var(--nv-void);
+  background: var(--nv-ink);
 }
 .ag-strip__dots {
   display: flex;
@@ -1363,8 +1363,8 @@
   color: var(--nv-ink-faint);
 }
 .ag-month__cell[data-today] .ag-month__num {
-  color: var(--nv-on-neon);
-  background: var(--nv-neon-solid);
+  color: var(--nv-void);
+  background: var(--nv-ink);
 }
 .ag-month__cell .ag-mini {
   cursor: inherit;

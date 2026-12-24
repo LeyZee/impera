@@ -11,6 +11,7 @@ import { useNow } from '@/scheduling/useNow';
 import { useCreatorDay } from '@/screens/agenda/day-api';
 import { ContentNav } from '@/screens/content/ContentNav';
 import { useContent } from '@/screens/content/api';
+import { Icon } from '@/shell/Icon';
 import { Answer } from '@/shell/answer/Answer';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
@@ -93,6 +94,7 @@ function Mine({
     return (
       <Empty
         plate
+        icon={<Icon name="session" size={20} />}
         title="Ton coffre est vide pour l’instant."
         action={
           <Link to="/contenu" className="nv-btn nv-btn--soft">

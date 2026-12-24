@@ -496,8 +496,8 @@ describe('CommissionsPage', () => {
     const title = await screen.findByText(
       'Ton relevé n’est plus à jour : le calcul de la quinzaine est bloqué.',
     );
-    const notice = title.closest('.rp-notice');
-    expect(notice?.getAttribute('data-tone')).toBe('warn');
+    const notice = title.closest('.py-say');
+    expect(notice?.getAttribute('role')).toBe('status');
     expect(text(notice)).toBe(
       'Ton relevé n’est plus à jour : le calcul de la quinzaine est bloqué.Il manque un taux de commission dans l’équipe pour cette quinzaine. Le propriétaire est prévenu dans sa paie ; le calcul reprendra seul une fois réglé. Le montant ci-dessous est celui du dernier calcul réussi.',
     );
@@ -527,8 +527,8 @@ describe('CommissionsPage', () => {
     renderPage();
     const hero = await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
     const title = await within(hero).findByText('Ton versement attend ta facture');
-    const notice = title.closest('.rp-notice');
-    expect(notice?.getAttribute('data-tone')).toBe('warn');
+    const notice = title.closest('.py-say');
+    expect(notice?.getAttribute('role')).toBe('status');
     expect(text(notice)).toContain(
       'L’agence l’émet pour toi dès que tu acceptes ton mandat de facturation, dans Moi › Dossier.',
     );

@@ -80,6 +80,23 @@ export function responderTotal(responders: LyahOverview['responders']): number {
   return RESPONDER_ORDER.reduce((total, key) => total + responders[key], 0);
 }
 
+/**
+ * Who answers now. While she runs for no creator, the conversations left to her have nobody: the ring never says « Lyah
+ * seule » beside « ne répond à personne ».
+ */
+export function respondersNow(
+  responders: LyahOverview['responders'],
+  stopped: boolean,
+): LyahOverview['responders'] {
+  if (!stopped) return responders;
+  return {
+    lyah: 0,
+    lyah_proposes: 0,
+    chatter: responders.chatter,
+    nobody: responders.nobody + responders.lyah + responders.lyah_proposes,
+  };
+}
+
 /** « 3 fans », « 1 fan ». */
 export function fans(count: number): string {
   return `${frNumber(count)} ${count === 1 ? 'fan' : 'fans'}`;
@@ -135,7 +152,7 @@ export function neverWorked(data: Pick<LyahOverview, 'nights'>): boolean {
   return data.nights.every((night) => night.salesMinor === 0 && night.aiCostMinor === 0);
 }
 
-/** « 12 € d'IA », then what is left once it is paid; a period that cost more than it sold says so. */
+/** « 12 € d'IA », and whether her sales have not paid it back yet; what is left is a subtraction nobody asked for. */
 export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | 'aiCostMinor'>): {
   readonly cost: string;
   readonly kept: string;
@@ -145,12 +162,7 @@ export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | '
   const left = euro(summary.salesMinor) - euro(summary.aiCostMinor);
   return {
     cost: `${wholeEuros(summary.aiCostMinor)} d’IA`,
-    kept:
-      left > 0
-        ? `, soit ${wholeEuros(left)} gagnés`
-        : summary.aiCostMinor > 0
-          ? ', pas encore remboursés'
-          : '',
+    kept: left <= 0 && summary.aiCostMinor > 0 ? ', pas encore remboursés' : '',
   };
 }
 

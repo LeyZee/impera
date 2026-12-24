@@ -23,6 +23,7 @@ import {
   PERIODS,
   RESPONDER_LABELS,
   RESPONDER_ORDER,
+  respondersNow,
   ratioText,
   responderTotal,
   salesQuay,
@@ -95,7 +96,7 @@ export function LyahOverviewPage(): JSX.Element {
           <ForHer lines={lines} stopped={stopped} cuts={cuts} />
         </QuaySign>
         <div className="cnl-pair lyo-alone">
-          <Who data={data} />
+          <Who data={data} stopped />
         </div>
         <p className="lyo-quiet">Ses ventes, son coût et ses notes s’affichent dès sa première nuit.</p>
       </div>
@@ -108,7 +109,7 @@ export function LyahOverviewPage(): JSX.Element {
         <Lights data={data} stopped={stopped} />
       </div>
       <div className="cnl-pair">
-        <Who data={data} />
+        <Who data={data} stopped={stopped !== null} />
         <Handoffs data={data} />
       </div>
       <Deeper data={data} cuts={cuts} lines={lines} tip={tip} />
@@ -288,8 +289,8 @@ const WHO_COLOURS: Readonly<Record<Responder, string>> = {
 };
 
 /** Who answers the period's fans now, as one ring; nobody is the one to act on, said under it. */
-function Who({ data }: { data: LyahOverview }): JSX.Element {
-  const { responders } = data;
+function Who({ data, stopped }: { data: LyahOverview; stopped: boolean }): JSX.Element {
+  const responders = respondersNow(data.responders, stopped);
   const total = responderTotal(responders);
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-who-title">
@@ -318,7 +319,7 @@ function Who({ data }: { data: LyahOverview }): JSX.Element {
             {responders.nobody === 0 ? (
               <StateWord tone="quiet">Chacun a quelqu’un</StateWord>
             ) : (
-              <StateWord tone="danger">{fans(responders.nobody)} sans personne</StateWord>
+              <strong className="lyo-who__none">{fans(responders.nobody)} sans personne</strong>
             )}
             <Link to="/suivi" className="nv-btn nv-btn--soft nv-btn--sm">
               Ouvrir Messages

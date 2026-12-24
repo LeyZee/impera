@@ -85,13 +85,13 @@
   height: 32px;
   border-radius: var(--nv-radius-control);
   background: var(--nv-fill-soft);
-  color: var(--nv-ink-muted);
+  color: var(--wk-c, var(--nv-ink-muted));
 }
-.ct-tile .ct-kind {
+.ct-tile .ct-kind,
+.ct-kind[data-size='bare'] {
   width: auto;
   height: auto;
   background: none;
-  color: var(--nv-ink);
 }
 /* A smaller mark in a card's head and the « Publié » rows. */
 .ct-kind[data-size='sm'] {

@@ -10,6 +10,7 @@ import {
   callsLine,
   ratioText,
   responderTotal,
+  respondersNow,
   salesQuay,
   shares,
   teamWord,
@@ -66,15 +67,21 @@ describe('Lyah › Aperçu, the words', () => {
     expect(callsLine([hour(5, 1), hour(2, 0, 2)])).toBe('7 appels, dont 2 en secours');
   });
 
-  it('says what is left once the AI is paid, never a loss dressed as a gain', () => {
+  it('says what the AI cost, and only that it is not paid back yet', () => {
     const said = (salesMinor: number, aiCostMinor: number): string => {
       const word = keptWord({ salesMinor, aiCostMinor });
       return plain(word.cost + word.kept);
     };
-    expect(said(4_200, 300)).toBe('3 € d’IA, soit 39 € gagnés');
-    expect(said(7_600, 150)).toBe('2 € d’IA, soit 74 € gagnés');
+    expect(said(4_200, 300)).toBe('3 € d’IA');
+    expect(said(7_600, 150)).toBe('2 € d’IA');
     expect(said(100, 300)).toBe('3 € d’IA, pas encore remboursés');
     expect(said(0, 0)).toBe('0 € d’IA');
+  });
+
+  it('leaves her conversations to nobody while she runs for no creator', () => {
+    const now = { lyah: 9, lyah_proposes: 11, chatter: 7, nobody: 3 };
+    expect(respondersNow(now, false)).toEqual(now);
+    expect(respondersNow(now, true)).toEqual({ lyah: 0, lyah_proposes: 0, chatter: 7, nobody: 23 });
   });
 
   it('draws the sales of the period read alone, added night after night', () => {

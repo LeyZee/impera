@@ -305,6 +305,7 @@ export function MyPlanningPage({
             )}
             offers={offersOf(swaps.data, me)}
             reports={reports.list}
+            offeredAbove={next !== null && away === null ? next.id : null}
             onSwap={(shiftId) => {
               setOpen(swapOf(shiftId));
             }}

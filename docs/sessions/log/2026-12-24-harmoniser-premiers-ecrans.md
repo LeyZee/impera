@@ -7,3 +7,9 @@
 - **Fait, Lyah › Aperçu** : ce qu'elle a vendu face à la période d'avant, « À toi » nommé (« Donne-lui les scripts de… »), comment elle va, qui répond, pourquoi elle passe la main.
 - **Partout** : sans vente, la courbe est un trait fin et la carte plus basse ; la barre du téléphone laisse moins passer la page ; à 360 px, le nombre de papiers de Quinzaine n'est plus coupé ; le centre d'aide dit les écrans tels qu'ils sont.
 - **Choix** : pas de courbe des ventes sur la durée d'un shift ni d'anneau « Est-ce qu'elle plaît » : le serveur ne les mesure pas. « Personne en poste » côté créatrice, jamais « personne ne répond » : le serveur ne dit pas si Lyah tient la nuit.
+
+Retouches de Design (24/12) : au téléphone la ligne du présent reste dans les blocs de la frise du manager et « Personne »
+passe à sa droite ; anneaux et barre de shift en encre ; « Ensuite » avant le prochain shift ; la courbe du chatteur va
+d'un bord à l'autre au téléphone ; « Sans vendeur » a une seule couleur sur l'anneau et sa pastille ; six tuiles sur trois
+colonnes. Lyah : quand elle ne travaille pour aucune créatrice, l'anneau « Qui répond maintenant » compte ses conversations
+avec « Personne » (il disait « Lyah seule » à côté de « ne répond à personne ») ; « gagnés » retiré.

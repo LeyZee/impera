@@ -75,6 +75,13 @@
   padding: 0;
   list-style: none;
 }
+.my-week__rail {
+  display: none;
+}
+.my-week__away {
+  display: grid;
+  gap: var(--nv-space-2);
+}
 .my-week__leave {
   margin: 0;
   padding: var(--nv-space-3);
@@ -158,21 +165,34 @@
 }
 @media (min-width: 1024px) {
   .my-week__days {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+    /* The date, what the day says whole, then a row a half-hour that every column shares. */
+    grid-template-rows: auto auto repeat(var(--_rows), minmax(14px, auto));
     gap: 0;
+  }
+  .my-week__days[style*='--_rows: 0'] {
+    grid-template-rows: auto auto;
+  }
+  .my-week__rail {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    color: var(--nv-ink-faint);
+    font-size: var(--nv-text-caption);
+    line-height: 1;
+  }
+  .my-week__rail > span {
+    grid-row: calc(var(--_from) + 2);
   }
   .my-week__day,
   .my-week__day[data-free='true'] {
     display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
     grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    min-height: 168px;
+    gap: 0;
     padding: 0 var(--nv-space-2);
     border-left: 1px solid var(--nv-hairline);
-  }
-  .my-week__day:first-child {
-    padding-left: 0;
-    border-left: 0;
   }
   .my-week__day:last-child {
     padding-right: 0;
@@ -180,9 +200,23 @@
   .my-week__day > :not(.my-week__date) {
     grid-column: 1;
   }
-  .my-week__date {
-    grid-row: auto;
-    padding-left: var(--nv-space-3);
+  .my-week__day > .my-week__date {
+    grid-row: 1;
+    padding: 0 0 var(--nv-space-2) var(--nv-space-3);
+  }
+  .my-week__day > .my-week__away {
+    grid-row: 2;
+    padding-bottom: var(--nv-space-2);
+  }
+  .my-week__day > .my-week__list {
+    grid-row: 3 / -1;
+    grid-template-rows: subgrid;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 var(--nv-space-1);
+  }
+  .my-shift {
+    grid-row: var(--_from) / var(--_to);
+    align-content: start;
   }
   .my-week__day[data-free='true'] b {
     color: var(--nv-ink-faint);
@@ -219,11 +253,15 @@
   background: none;
   color: var(--nv-ink);
   font: inherit;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .my-plan__door > svg {
+  /* Its point on the same line as the folds' chevrons above it. */
+  margin-inline-end: calc(-1 * var(--nv-space-1));
   color: var(--nv-ink-faint);
 }
 .my-plan__door:focus-visible {
