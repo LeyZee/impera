@@ -9,7 +9,7 @@ import {
   isPerMinute,
   type CustomFormat,
 } from './custom-prices';
-import { ConversationIdSchema, CustomOrderIdSchema, FanIdSchema } from './ids';
+import { ContentDropIdSchema, ConversationIdSchema, CustomOrderIdSchema, FanIdSchema } from './ids';
 
 /**
  * A custom order as the code follows it (ADR 0159 § A): what the brain reads of his request, the details the code
@@ -203,6 +203,14 @@ export const CustomOrderCamSchema = z.object({ startsAt: z.iso.datetime(), endsA
 export type CustomOrderCam = z.infer<typeof CustomOrderCamSchema>;
 
 /** His order as the agency reads it: the card, her answer and price, and where it stands up to delivery. */
+/** Her drop that answers a paid order: arrived (`ready`), or still going up from her phone. */
+export const CustomOrderDropSchema = z.object({
+  id: ContentDropIdSchema,
+  at: z.iso.datetime(),
+  ready: z.boolean(),
+});
+export type CustomOrderDrop = z.infer<typeof CustomOrderDropSchema>;
+
 export const CustomOrderViewSchema = z.object({
   id: CustomOrderIdSchema,
   fanId: FanIdSchema,
@@ -233,6 +241,8 @@ export const CustomOrderViewSchema = z.object({
    * a deposit may be undone (`POST …/undo-deposit`).
    */
   depositByTip: z.boolean().default(false),
+  /** What she dropped for it, once it is there: the agency sends it to him; `null` before, or for a cam. */
+  drop: CustomOrderDropSchema.nullable().default(null),
 });
 export type CustomOrderView = z.infer<typeof CustomOrderViewSchema>;
 
@@ -353,6 +363,8 @@ export const CreatorCustomOrderSchema = z.object({
   deliverBy: z.iso.datetime().nullable(),
   /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
   lateTold: z.boolean(),
+  /** What she dropped for it: hers is done, the agency's is to send it; `null` before, or for a cam. */
+  drop: CustomOrderDropSchema.nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

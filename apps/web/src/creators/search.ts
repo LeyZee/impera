@@ -27,6 +27,7 @@ export interface CreatorsSearch {
     | 'impera'
     | 'scripts'
     | 'a-copier'
+    | 'resultats'
     | 'structures'
     | 'commandes'
     | 'envies'
@@ -82,6 +83,7 @@ export type CreatorSheet =
   | 'stock'
   | 'scripts'
   | 'copy'
+  | 'results'
   | 'structures'
   | 'custom'
   | 'wishes'
@@ -106,6 +108,7 @@ const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
   stock: 'content',
   scripts: 'content',
   copy: 'content',
+  results: 'content',
   structures: 'content',
   custom: 'content',
   wishes: 'content',
@@ -139,6 +142,7 @@ const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSear
   stock: 'impera',
   scripts: 'scripts',
   copy: 'a-copier',
+  results: 'resultats',
   structures: 'structures',
   custom: 'commandes',
   wishes: 'envies',
@@ -170,6 +174,7 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
   'stock',
   'scripts',
   'copy',
+  'results',
   'structures',
   'custom',
   'wishes',
@@ -207,6 +212,7 @@ export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly Creato
         'stock',
         'scripts',
         'copy',
+        'results',
         'custom',
         'wishes',
         'agenda',
@@ -230,7 +236,7 @@ const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
   apercu: ['arrivee'],
-  contenu: ['coffre', 'impera', 'scripts', 'a-copier', 'structures', 'commandes', 'envies'],
+  contenu: ['coffre', 'impera', 'scripts', 'a-copier', 'resultats', 'structures', 'commandes', 'envies'],
   semaine: ['tournage', 'idees', 'demandes'],
 };
 
@@ -269,6 +275,7 @@ const SHEET_OF_VIEW: Readonly<Record<NonNullable<CreatorsSearch['vue']>, Creator
   impera: 'stock',
   scripts: 'scripts',
   'a-copier': 'copy',
+  resultats: 'results',
   structures: 'structures',
   commandes: 'custom',
   envies: 'wishes',

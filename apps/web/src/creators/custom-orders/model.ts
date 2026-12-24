@@ -3,6 +3,7 @@ import {
   customDepositMinor,
   isPerMinute,
   type CustomDetailKey,
+  type CustomOrderDrop,
   type CustomOrderState,
   type CustomOrderView,
 } from '@impera/contracts';
@@ -152,7 +153,11 @@ export type OrderAction =
 /** What the owner can do next on it; nothing on a closed order. */
 export function actionsOf(order: CustomOrderView): OrderAction[] {
   const cancel = { kind: 'advance', to: 'cancelled', label: 'Annuler' } as const;
-  const deliver = { kind: 'advance', to: 'delivered', label: 'Livrée' } as const;
+  const deliver = {
+    kind: 'advance',
+    to: 'delivered',
+    label: order.drop?.ready === true ? 'Marquer envoyée' : 'Livrée',
+  } as const;
   switch (order.state) {
     case 'gathering':
     case 'awaiting_creator':
@@ -181,6 +186,12 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
     case 'cancelled':
       return [];
   }
+}
+
+/** « Sa vidéo est arrivée aujourd'hui à 14 h 10 »: what she dropped for this order. */
+export function arrivedLine(drop: CustomOrderDrop, zone: string, today: string): string {
+  if (!drop.ready) return 'Elle la dépose en ce moment.';
+  return `Arrivée ${dayWordOf(drop.at, zone, today).toLowerCase()} à ${clockOf(minuteOf(drop.at, zone))}. Envoie-la au fan dans Reveal.`;
 }
 
 /** A call or a video call: it takes her live, in one of her dispos cam (ADR 0159 § 5). */

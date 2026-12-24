@@ -273,3 +273,46 @@
     align-self: flex-end;
   }
 }
+
+/* Her stock under her cadence (ADR 0128 § C): one line, its three numbers once opened. */
+.rq-stock__line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+}
+.rq-stock__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.rq-stock__lead {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.rq-stock__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.rq-stock__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-1) var(--nv-space-4);
+  font-size: var(--nv-text-callout);
+}
+.rq-stock__amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rq-stock__amount > .rq-cadence__unit {
+  min-width: 7.5em;
+}
+.rq-stock__save {
+  align-self: flex-start;
+}

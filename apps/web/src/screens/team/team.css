@@ -1130,3 +1130,18 @@
 .tm-reveal-gone__tick {
   justify-self: start;
 }
+
+/* « Parti », now or later (ADR 0166 § 1): the choice, then the day and the hour side by side. */
+.tm-leave {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.tm-leave__at {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--nv-space-3);
+}
+.tm-leave__at > .tm-hint {
+  grid-column: 1 / -1;
+}

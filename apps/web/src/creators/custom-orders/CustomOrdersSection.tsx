@@ -113,6 +113,11 @@ function headline(
     return untimed === 1
       ? '1 cam payée attend son heure'
       : `${String(untimed)} cams payées attendent leur heure`;
+  const toSend = orders.filter(
+    (order) => order.state === 'deposit_paid' && order.drop?.ready === true,
+  ).length;
+  if (toSend > 0)
+    return toSend === 1 ? '1 commande à envoyer au fan' : `${String(toSend)} commandes à envoyer aux fans`;
   const paused = orders.filter(isCamPaused).length;
   if (paused > 0)
     return paused === 1 ? '1 cam payée est en pause' : `${String(paused)} cams payées sont en pause`;

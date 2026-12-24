@@ -213,3 +213,17 @@
   width: 100%;
   max-width: 34rem;
 }
+
+/* What she dropped for his order (audit des workflows, 24/12): it is there, the agency has it to send. */
+.cso-arrived {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+  font-weight: 600;
+}
+.cso-arrived svg {
+  flex: none;
+  align-self: center;
+  color: var(--nv-success);
+}

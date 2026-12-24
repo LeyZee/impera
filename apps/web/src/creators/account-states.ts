@@ -4,6 +4,7 @@ import type {
   CreatorAgencyRateList,
   CreatorAlertsView,
   TelegramChannelView,
+  TimeWasterSetting,
 } from '@impera/contracts';
 
 import { reachesNobody } from './alerts/model';
@@ -33,6 +34,7 @@ export function accountStates({
   account,
   rate,
   burned,
+  timeWaster,
   alerts,
   telegram,
   now,
@@ -41,10 +43,12 @@ export function accountStates({
   account: CreatorAccount['account'] | undefined;
   rate: CreatorAgencyRateList | undefined;
   burned: BurnedFansSettingView | undefined;
+  /** `null`: no rule, nobody is one. */
+  timeWaster: TimeWasterSetting | null | undefined;
   alerts: CreatorAlertsView | undefined;
   telegram: TelegramChannelView | undefined;
   now: Date;
-}): Readonly<Record<'access' | 'rate' | 'burned' | 'alerts' | 'telegram', AccountState>> {
+}): Readonly<Record<'access' | 'rate' | 'burned' | 'timeWaster' | 'alerts' | 'telegram', AccountState>> {
   const heard = alerts?.alerts.filter((line) => !reachesNobody(line.routes)).length ?? 0;
   return {
     access:
@@ -65,6 +69,14 @@ export function accountStates({
         : burned.setting === null
           ? { state: 'À régler', warn: true }
           : { state: 'Règle en place' },
+    timeWaster:
+      timeWaster === undefined
+        ? {}
+        : timeWaster === null
+          ? { state: 'Personne ne l’est' }
+          : timeWaster.stoppedAt === undefined
+            ? { state: 'Règle en place' }
+            : { state: 'Arrêtée seule', warn: true },
     alerts:
       alerts === undefined
         ? {}

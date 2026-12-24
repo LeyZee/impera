@@ -23,7 +23,7 @@ import './her-orders.css';
 
 import { detailLines } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
-import { readerZone } from '@/scheduling/time';
+import { clockAt, dayOf, dayWordOf, readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -43,7 +43,7 @@ export function HerOrdersPage({
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
   /** « Déposer la vidéo »: her Contenu, where she drops it. */
-  onDeposit?: () => void;
+  onDeposit?: (id: CustomOrderId) => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -184,7 +184,7 @@ function OrderDetail({
   now: Date;
   /** Back to the list, on a phone; none where the order leads the list. */
   onBack?: () => void;
-  onDeposit: () => void;
+  onDeposit: (id: CustomOrderId) => void;
 }): JSX.Element {
   const id = useId();
   const queryClient = useQueryClient();
@@ -426,6 +426,12 @@ function OrderDetail({
             </div>
           )}
         </>
+      ) : madeToDo && order.drop !== null ? (
+        <p className="nv-note" role="status">
+          {order.drop.ready
+            ? `Déposée ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)} : c’est fait pour toi, l’agence la lui envoie.`
+            : 'Elle part de ton téléphone : garde l’appli ouverte jusqu’au bout.'}
+        </p>
       ) : madeToDo ? (
         <>
           {late ? (
@@ -467,7 +473,13 @@ function OrderDetail({
             </>
           ) : (
             <div className="ho-acts">
-              <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  onDeposit(order.id);
+                }}
+              >
                 {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
               </button>
               {order.lateTold || late ? null : (
@@ -489,7 +501,9 @@ function OrderDetail({
               L’agence est prévenue : elle voit avec toi et avec le fan.
             </p>
           ) : null}
-          <p className="ho-muted ho-fine">Dépose-la dans Contenu : l’agence la récupère et la lui envoie.</p>
+          <p className="ho-muted ho-fine">
+            L’agence la reçoit avec son nom et la lui envoie : tu n’as rien d’autre à faire.
+          </p>
         </>
       ) : said !== null ? (
         <p className="nv-note" role="status">

@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { ScriptStock } from './ScriptStock';
 import { askContent, cadenceKey, cancelRequest, setCadence, useCadence } from './api';
 import {
   ASKABLE_CATEGORIES,
@@ -193,7 +194,7 @@ function CadencePlate({
     if (!valid) return;
     setBusy(true);
     setError(null);
-    const outcome = await setCadence(creatorId, value);
+    const outcome = await setCadence(creatorId, { days: value });
     setBusy(false);
     if (outcome.kind === 'ok') {
       client.setQueryData(cadenceKey(creatorId), outcome.value);
@@ -266,6 +267,7 @@ function CadencePlate({
           {note.text}
         </p>
       )}
+      <ScriptStock creatorId={creatorId} cadence={cadence.data} isOwner={isOwner} />
     </div>
   );
 }

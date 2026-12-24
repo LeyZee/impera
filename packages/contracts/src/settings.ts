@@ -89,6 +89,7 @@ export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
 export const TimeWasterInputBodySchema = z.strictObject({
   settings: TimeWasterSettingSchema.omit({ stoppedAt: true }).nullable(),
 });
+export type TimeWasterInputBody = z.infer<typeof TimeWasterInputBodySchema>;
 
 export const CreatorSettingsSchema = z.object({
   llm: z

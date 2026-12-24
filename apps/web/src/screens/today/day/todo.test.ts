@@ -23,6 +23,7 @@ function order(id: number, patch: Partial<CreatorCustomOrder>): CreatorCustomOrd
     cam: null,
     deliverBy: null,
     lateTold: false,
+    drop: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,

@@ -1,8 +1,10 @@
 import { type CreatorId, type CustomOrderView } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { euros, eurosOfMinor, minorOfEuros } from '../custom-prices/model';
+import { creatorsSearch } from '../search';
 
 import { CamTime } from './CamTime';
 import {
@@ -14,6 +16,7 @@ import {
 } from './api';
 import {
   actionsOf,
+  arrivedLine,
   camLine,
   detailLines,
   headlineOf,
@@ -30,6 +33,7 @@ import {
 
 import { dayOf } from '@/scheduling/time';
 import { ScIcon } from '@/scripts/icons';
+import { Icon } from '@/shell/Icon';
 import { Steps } from '@/shell/figures/figures';
 
 import '../custom-prices/custom-prices.css';
@@ -104,6 +108,13 @@ export function OrderCard({
         <CamTime creatorId={creatorId} order={order} zone={zone} />
       ) : null}
 
+      {order.drop === null || order.state !== 'deposit_paid' ? null : (
+        <p className="cso-arrived">
+          <Icon name="done" />
+          <span>{arrivedLine(order.drop, zone, dayOf(new Date(), zone))}</span>
+        </p>
+      )}
+
       {canAnswer && isCamPaused(order) ? (
         <p className="cso-time__hint">
           À toi de décider : rembourse-le dans Reveal puis annule ici, ou attends qu’on puisse lui réécrire
@@ -155,6 +166,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const actions = actionsOf(order);
+  const arrived = order.drop?.ready === true && order.state === 'deposit_paid';
   if (actions.length === 0) return null;
 
   const run = async (gesture: () => Promise<unknown>): Promise<void> => {
@@ -175,6 +187,15 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
 
   return (
     <div className="cso-actions">
+      {arrived ? (
+        <Link
+          to="/creatrices"
+          search={creatorsSearch('content', creatorId)}
+          className="nv-btn nv-btn--soft nv-btn--sm"
+        >
+          La voir
+        </Link>
+      ) : null}
       {actions.map((action) =>
         action.kind === 'decide' ? (
           <div key="decide" className="cso-decide">
@@ -241,7 +262,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           <button
             key={action.to}
             type="button"
-            className={`nv-btn nv-btn--sm ${action.to === 'cancelled' ? 'nv-btn--plain' : 'nv-btn--soft'}`}
+            className={`nv-btn nv-btn--sm ${action.to === 'cancelled' ? 'nv-btn--plain' : arrived ? 'nv-btn--neon' : 'nv-btn--soft'}`}
             disabled={busy}
             onClick={() => {
               void run(() => advanceCustomOrder(creatorId, order.id, { to: action.to }));

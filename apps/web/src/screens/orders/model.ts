@@ -179,6 +179,7 @@ export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): str
   if (order.step === 'todo') {
     if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
+    if (order.drop !== null) return order.drop.ready ? 'Déposée, l’agence l’envoie' : 'En route';
     return dueWords(order, zone, now) ?? 'Payé, à faire';
   }
   return order.state === 'delivered' ? 'Faite' : order.state === 'creator_no' ? 'Tu as dit non' : 'Fermée';

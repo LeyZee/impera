@@ -426,6 +426,49 @@ export function camTimeItems(
   });
 }
 
+/**
+ * What she dropped for a paid order and that its fan has not had yet (audit des workflows, 24/12): one line per creator,
+ * to her Commandes where « Envoyée au fan » closes it.
+ */
+export function orderDropItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, orders }) => {
+    const arrived = (orders ?? []).filter(
+      (order) => order.state === 'deposit_paid' && order.drop?.ready === true,
+    );
+    const [first] = arrived;
+    if (first === undefined) return [];
+    return [
+      {
+        key: `order-drop-${creatorId}`,
+        tone: 'neutral',
+        title:
+          arrived.length === 1
+            ? `Envoie à ${first.fanName} ce que ${name} a tourné pour lui`
+            : `${String(arrived.length)} commandes de ${name} à envoyer`,
+        detail: [
+          arrived.length === 1
+            ? first.depositMinor === first.priceMinor
+              ? 'Il a déjà payé.'
+              : 'Il a payé son acompte, le reste vient à la livraison.'
+            : arrived.map((order) => order.fanName).join(', '),
+        ],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
 /** Scripts named under a line of scripts that wait for Reveal, at most: the rest is on her « Vers Reveal ». */
 const COPY_NAMED = 3;
 

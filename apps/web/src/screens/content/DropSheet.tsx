@@ -10,6 +10,7 @@ import {
   type ContentDrop,
   type ContentDropFileId,
   type ContentRequest,
+  type CreatorCustomOrder,
   type DropCategory,
   type DropMime,
   type ReadyVideoId,
@@ -36,7 +37,11 @@ import {
   weightOf,
 } from './model';
 
+import { detailLines } from '@/creators/custom-orders/model';
+import { whatOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
+
+const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** A file she chose, with the type it goes up as and why it would not go, if it would not. */
 interface Chosen {
@@ -83,11 +88,14 @@ const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 export function DropSheet({
   category,
   request,
+  order = null,
   onClose,
   onDropped,
 }: {
   category: DropCategory;
   request: ContentRequest | null;
+  /** The fan's order it answers: named, never priced again, and never offered to anyone else. */
+  order?: CreatorCustomOrder | null;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
@@ -105,7 +113,7 @@ export function DropSheet({
   // The drop's id is drawn once: a tap replayed after a cut answers the same drop.
   const [dropId] = useState(() => ContentDropIdSchema.parse(crypto.randomUUID()));
   // A video to sell carries its type, chosen among the owner's lines: the AI prices it in that line's range.
-  const typed = category === 'sale_video';
+  const typed = category === 'sale_video' && order === null;
   const readyTypes = useReadyVideoTypes(typed);
   const [readyVideoId, setReadyVideoId] = useState<ReadyVideoId | null>(null);
   // No type to give (none yet, or not read): nothing to pick, so no gallery to open.
@@ -220,13 +228,29 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={DROP_CATEGORY_LABELS[category]}
-      lead={request === null ? CATEGORY_HINTS[category] : request.reason}
+      title={order === null ? DROP_CATEGORY_LABELS[category] : `Pour ${order.fanName}`}
+      lead={
+        order !== null
+          ? `${capital(whatOf(order))}. L’agence la reçoit et la lui envoie.`
+          : request === null
+            ? CATEGORY_HINTS[category]
+            : request.reason
+      }
       busy={busy}
       className="ct-sheet"
       onClose={onClose}
     >
       <div className="ct-form">
+        {order === null || detailLines(order).length === 0 ? null : (
+          <dl className="ct-order-facts">
+            {detailLines(order).map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd>{line.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {typed ? (
           <div className="nv-field">
             <span className="nv-field__label" id={`${dropId}-type`}>

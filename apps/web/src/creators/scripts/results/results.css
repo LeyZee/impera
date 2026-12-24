@@ -1,0 +1,91 @@
+/* Créatrices › Contenu › Scripts › Résultats (ADR 0129): one card per script, its paid steps as ink bars. */
+.rs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--nv-space-3) var(--nv-space-5);
+}
+.rs-head h2,
+.rs-head p,
+.rs-card h3,
+.rs-card p {
+  margin: 0;
+}
+.rs-none {
+  margin: 0;
+  padding: var(--nv-plate-pad);
+}
+.rs-list,
+.rs-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.rs-card {
+  padding: var(--nv-plate-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.rs-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-2) var(--nv-space-5);
+}
+.rs-perfan {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.rs-perfan b {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-title-2);
+}
+.rs-step {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) 12em;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+}
+.rs-step__bar {
+  height: 8px;
+  border-radius: var(--nv-radius-pill);
+  background: var(--nv-fill-soft);
+  overflow: hidden;
+}
+.rs-step__bar > i {
+  display: block;
+  height: 100%;
+  width: calc(var(--rs-w) * 100%);
+  border-radius: inherit;
+  background: var(--nv-ink-muted);
+}
+.rs-step__rate,
+.rs-step__few,
+.rs-step__weak {
+  color: var(--nv-ink-muted);
+}
+.rs-step__rate {
+  text-align: right;
+}
+.rs-step__rate b {
+  color: var(--nv-ink);
+}
+.rs-step__weak {
+  grid-column: 2 / -1;
+}
+@media (max-width: 520px) {
+  .rs-step {
+    grid-template-columns: 4.5em minmax(0, 1fr);
+  }
+  .rs-step__rate {
+    grid-column: 2;
+    text-align: left;
+  }
+}

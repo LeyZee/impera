@@ -30,6 +30,7 @@ const base = {
   cam: null,
   deliverBy: null,
   lateTold: false,
+  drop: null,
   createdAt: NOW.toISOString(),
   updatedAt: NOW.toISOString(),
 } as const;
