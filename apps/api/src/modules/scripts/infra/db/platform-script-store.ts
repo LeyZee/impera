@@ -5,6 +5,7 @@ import {
   DescriptionReviewReasonSchema,
   MediaSlotKindSchema,
   newId,
+  OUR_SCRIPT_REF_PREFIX,
   PlatformAccountIdSchema,
   PlatformSchema,
   PlatformScriptIdSchema,
@@ -16,6 +17,7 @@ import {
   ScriptIdentityIdSchema,
   type CreatorId,
   type PlatformScript,
+  type PreparedScriptContent,
 } from '@impera/contracts';
 import {
   and,
@@ -31,6 +33,7 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
+import { sameAsSent } from '../../domain/creations';
 import { readingKey, type DailyReading, type MeasuredScript } from '../../domain/performance';
 import {
   platformScriptFingerprint,
@@ -51,9 +54,10 @@ const stepMedia = schema.platformScriptStepMedia;
 const identities = schema.scriptIdentities;
 const branches = schema.platformScriptBranches;
 const daily = schema.platformScriptStepDaily;
+const creations = schema.preparedScriptCreations;
 
 /** Its steps and their media, in the platform's order: `index` is the position kept (`stepIndex`, ADR 0099 § 3). */
-async function writeSteps(
+export async function writeSteps(
   tx: Transaction,
   scriptId: string,
   creatorId: string,
@@ -303,6 +307,25 @@ async function vaultLinksOf(
   );
 }
 
+/** Our script as the agent reads it, from what its copy at the platform says. */
+function ourCopyOf(preparedScriptId: string, content: PreparedScriptContent, offered: boolean): OurCopy {
+  return {
+    preparedScriptId: PreparedScriptIdSchema.parse(preparedScriptId),
+    offered,
+    description: content.description,
+    moment: content.moment,
+    steps: content.steps.map((step) => ({
+      rhythm: step.rhythm,
+      branches: step.branches.map((branch) => ({
+        priceMinor: branch.priceMinor,
+        currency: branch.currency,
+        teaser: branch.teaser,
+        afterMedia: branch.afterMedia,
+      })),
+    })),
+  };
+}
+
 /**
  * Rows of a set of scripts, put back together in the platform's order, with their vault links, the settings of their
  * branches (ADR 0112) and their identities.
@@ -347,28 +370,40 @@ export async function storedOf(tx: Transaction, rows: readonly ScriptRow[]): Pro
     )
     // Nothing keeps two of ours from naming the same native script: the last recognised wins, always the same one.
     .orderBy(schema.preparedScripts.matchedAt, schema.preparedScripts.id);
-  const ours = new Map(
-    oursRows.map((row): [string | null, OurCopy] => {
-      const content = PreparedScriptContentSchema.parse(row.content);
-      return [
-        row.nativeId,
-        {
-          preparedScriptId: PreparedScriptIdSchema.parse(row.id),
-          description: content.description,
-          moment: content.moment,
-          steps: content.steps.map((step) => ({
-            rhythm: step.rhythm,
-            branches: step.branches.map((branch) => ({
-              priceMinor: branch.priceMinor,
-              currency: branch.currency,
-              teaser: branch.teaser,
-              afterMedia: branch.afterMedia,
-            })),
-          })),
-        },
-      ];
+  // And those created with the key (§ 13): read on what was sent, never on what the editor says since.
+  const creationRows = await tx
+    .select({
+      nativeId: scripts.id,
+      preparedId: creations.preparedScriptId,
+      sent: creations.content,
+      status: creations.status,
+      activatedAt: creations.activatedAt,
+      now: schema.preparedScripts.content,
+    })
+    .from(scripts)
+    .innerJoin(
+      creations,
+      and(
+        eq(creations.platformAccountId, scripts.platformAccountId),
+        eq(scripts.platformScriptRef, sql`${OUR_SCRIPT_REF_PREFIX} || ${creations.id}::text`),
+      ),
+    )
+    .innerJoin(schema.preparedScripts, eq(schema.preparedScripts.id, creations.preparedScriptId))
+    .where(inArray(scripts.id, ids));
+  const ours = new Map<string | null, OurCopy>([
+    ...oursRows.map((row): [string | null, OurCopy] => [
+      row.nativeId,
+      ourCopyOf(row.id, PreparedScriptContentSchema.parse(row.content), true),
+    ]),
+    ...creationRows.map((row): [string, OurCopy] => {
+      const sent = PreparedScriptContentSchema.parse(row.sent);
+      const offered =
+        row.status === 'created' &&
+        row.activatedAt !== null &&
+        sameAsSent(PreparedScriptContentSchema.parse(row.now), sent);
+      return [row.nativeId, ourCopyOf(row.preparedId, sent, offered)];
     }),
-  );
+  ]);
   const accountOf = new Map(rows.map((row) => [row.id, row.platformAccountId]));
   const mediaOf = (step: StepRow, role: 'sold' | 'preview'): StoredStepMedia[] =>
     mediaRows
@@ -519,7 +554,7 @@ export function createDrizzlePlatformScriptReadStore(
       asTeam(db, creatorId, userId, async (tx) => {
         // Her active scripts recognised as ours (ADR 0161: the native ones of another tool are not measured).
         const ours = await tx
-          .selectDistinct({
+          .select({
             id: scripts.id,
             platformAccountId: scripts.platformAccountId,
             ref: scripts.platformScriptRef,
@@ -527,12 +562,14 @@ export function createDrizzlePlatformScriptReadStore(
             moment: scripts.moment,
           })
           .from(scripts)
-          .innerJoin(schema.preparedScripts, eq(schema.preparedScripts.matchedPlatformScriptId, scripts.id))
           .where(
             and(
               eq(scripts.creatorId, creatorId),
               eq(scripts.active, true),
-              eq(schema.preparedScripts.state, 'matched'),
+              // Recognised, or created with the key (ADR 0161 § 13).
+              sql`(starts_with(${scripts.platformScriptRef}, ${OUR_SCRIPT_REF_PREFIX}) or exists (
+                select 1 from ${schema.preparedScripts} p
+                where p.matched_platform_script_id = ${scripts.id} and p.state = 'matched'))`,
             ),
           );
         const ids = ours.map((one) => one.id);

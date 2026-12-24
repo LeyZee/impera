@@ -11,33 +11,6 @@
   flex-shrink: 0;
 }
 
-.al-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--nv-space-3) 20px;
-}
-.al-head__text {
-  flex: 1 1 320px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-}
-.al-head__action {
-  flex: none;
-}
-
-.al-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  min-width: 0;
-}
-.al-group__lede {
-  margin-top: -4px;
-}
 .al-eyebrow {
   margin: 0;
 }
@@ -49,17 +22,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--nv-card-gap);
-}
-
-.al-empty {
-  padding: var(--nv-plate-pad);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-}
-.al-empty__title {
-  margin: 0;
-  font-weight: 600;
 }
 
 /* ── A line: one alert, its creators, what it does, where it goes ── */
@@ -76,12 +38,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--nv-space-3);
-}
-.al-line__text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
 }
 .al-line__name {
   margin: 0;
@@ -204,13 +160,6 @@
   overflow-wrap: anywhere;
 }
 
-.al-lock {
-  flex: none;
-}
-.al-creators {
-  margin-top: var(--nv-space-1);
-}
-
 /* ── An alert that tells nobody: said once, muted ── */
 /* The dot stays on the first line when the sentence wraps. */
 .al-quiet {
@@ -257,12 +206,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--nv-space-2);
-}
-
-@media (max-width: 520px) {
-  .al-head__action {
-    width: 100%;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -341,23 +284,17 @@
   flex: none;
   width: 96px;
 }
-/* What is still to set, in amber: its own line, never the Telegram note's. */
-.al-todo {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 6px minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 600;
-  color: var(--nv-warning);
+/* « Par créatrice » opens the list under its line: its chevron says so, and turns once it is open. */
+.ps-each__chev {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
 }
-.al-todo__dot {
-  width: 6px;
-  height: 6px;
-  align-self: start;
-  margin-top: calc((var(--nv-text-footnote-leading) - 6px) / 2);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-warning);
+[aria-expanded='true'] > .ps-each__chev {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-each__chev {
+    transition: none;
+  }
 }

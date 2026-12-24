@@ -20,6 +20,7 @@ import type {
   VaultMedia,
   VerifyResult,
 } from '@impera/contracts';
+import { isOurScriptRef } from '@impera/contracts';
 import type { z } from 'zod';
 
 import {
@@ -33,7 +34,6 @@ import {
   type UnreadableConversation,
   type VaultPreview,
 } from '../../domain/platform-connector';
-import { isOurScriptRef } from '../../domain/platform-scripts-writer';
 import type { ConnectorRegistry, ConnectorSend, SendJournal } from '../../domain/ports';
 import { SESSION_WARNING_BEFORE_MS } from '../../domain/session-life';
 import {
@@ -194,6 +194,8 @@ export interface RevealApiConnectorOptions {
    * calling Reveal. Without it, every write is refused: a send nobody records could go twice.
    */
   readonly sends?: SendJournal;
+  /** Her welcome's texts told to Impera (`fan-arrival`): Reveal gives the first message only. */
+  readonly welcomeTexts?: () => Promise<readonly string[]>;
   /**
    * How file links are reached (ADR 0113 § 2): never the session's client, no header ever sent; resolved and checked by
    * the system by default. FakeReveal's in the tests.
@@ -239,6 +241,7 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly botDisplayName: string | null;
   private readonly sends: SendJournal | null;
+  private readonly welcomeTexts: (() => Promise<readonly string[]>) | null;
   private readonly fileTransport: FileTransport;
   private readonly fileBounds: DownloadBounds;
   /** When the sends of the last minute left, for our own pace (spec § 5). */
@@ -269,6 +272,7 @@ export class RevealApiConnector implements PlatformConnector {
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.botDisplayName = options.botDisplayName ?? null;
     this.sends = options.sends ?? null;
+    this.welcomeTexts = options.welcomeTexts ?? null;
     this.fileTransport = options.fileTransport ?? SYSTEM_FILE_TRANSPORT;
     this.fileBounds = {
       hosts: options.fileHosts ?? REVEAL_FILE_HOSTS,
@@ -882,13 +886,16 @@ export class RevealApiConnector implements PlatformConnector {
         this.modelId,
       );
       const model = await client.get('models.get', REVEAL_ENDPOINTS['models.get'].shape, this.modelId);
+      const told = (await this.welcomeTexts?.()) ?? [];
       const value: Automations = {
         hooks: hello.enabled
           ? hello.openers
               .map((opener) => automationPattern(opener.fanText))
               .filter((pattern) => pattern !== null)
           : [],
-        welcome: automationPattern(model.welcomeMessage),
+        welcomes: [model.welcomeMessage, ...told]
+          .map(automationPattern)
+          .filter((pattern) => pattern !== null),
         expirationReminder: automationPattern(model.expirationReminderMessage),
       };
       this.automationsRead = { until: now + AUTOMATIONS_TTL_MS, value };
@@ -1177,6 +1184,7 @@ export function revealApiConnectors(options: {
     new RevealApiConnector({
       session: session === null ? null : parseRevealSession(session),
       sends: context.sends,
+      welcomeTexts: context.welcomeTexts,
       fetch: options.fetch,
       ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
       ...(options.now === undefined ? {} : { now: options.now }),

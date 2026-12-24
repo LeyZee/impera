@@ -1,4 +1,4 @@
-import type { WaitingToAgencyMessage } from '@impera/contracts';
+import type { ReleaseId, WaitingToAgencyMessage } from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
@@ -36,7 +36,10 @@ import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
 import { usePayRules, useReports } from '@/reports/api';
 import { useOnDuty } from '@/scheduling/api';
+import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useReleases } from '@/screens/releases/api';
+import { releaseItems } from '@/screens/releases/model';
 import { useDepartures, useMembers } from '@/screens/team/api';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
 import { useNotTakenDelay } from '@/settings/alerts/api';
@@ -109,7 +112,7 @@ export function useTodoLines(
         now,
       )
     : [];
-  // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
+  // Her scripts that wait for Reveal for more than a day (audit métier 06/12): owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
     queries: (forOwner || reviewsReports ? (copiers.data ?? []) : []).map((creator) => ({
@@ -126,6 +129,8 @@ export function useTodoLines(
     })),
     now,
   );
+  // Her releases that ask a gesture (ADR 0205): whoever handles them, owner or manager.
+  const releases = useReleases(forOwner || reviewsReports).data;
   // A member gone whose Reveal access is not ticked removed (ADR 0166 § 8): the owner's, who alone ticks it.
   const departures = useDepartures(forOwner);
   const team = useMembers(forOwner && (departures.data?.length ?? 0) > 0);
@@ -158,6 +163,7 @@ export function useTodoLines(
     ],
     copies,
     cams,
+    releaseItems(releases ?? [], readerZone(), now),
   );
   return { items, written };
 }
@@ -238,11 +244,18 @@ function TodoMembers({ item }: { item: TodoItem }): JSX.Element | null {
   );
 }
 
-/** Where a line is settled, as search and address: the creator's sheet it opens when it names one. */
-const wayOf = (item: TodoItem) =>
+/** Where a line is settled, as search and address: the creator's sheet, or the release, it opens when it names one. */
+export const wayOf = (
+  item: TodoItem,
+): {
+  readonly search?: ReturnType<typeof creatorsSearch>;
+  readonly params?: { readonly releaseId: ReleaseId };
+} =>
   item.to === '/creatrices' && item.creatorId !== undefined
     ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-    : {};
+    : item.releaseId === undefined
+      ? {}
+      : { params: { releaseId: item.releaseId } };
 
 /** The gesture of a line that leads « À toi »: a button to where it is settled, or the files it names. */
 export function TodoGesture({ item }: { item: TodoItem }): JSX.Element | null {

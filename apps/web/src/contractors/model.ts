@@ -300,7 +300,7 @@ export interface FileNeed {
   /** Whose turn it is: the contractor's, the owner's, or nobody's once it is done. */
   readonly waitsOn: 'contractor' | 'owner' | null;
   /** The part of the file where it is done. */
-  readonly part: 'identity' | 'regime' | 'texts' | 'documents';
+  readonly part: 'payout' | 'identity' | 'regime' | 'texts' | 'documents';
 }
 
 /** Everything a file needs, in its own order, done or not: what is missing is said once, at the top of the file. */

@@ -197,6 +197,27 @@ describe('SubNav', () => {
     expect(screen.getByRole('button', { name: 'Onglets précédents' })).toBeDefined();
   });
 
+  // Captures du 24/12 : at 360 px « Moi › Compte », the last tab, opened half hidden behind the end chevron.
+  it('shows the lit tab whole even when the first one is what the start chevron would cut', async () => {
+    renderNav([
+      { to: '/paie/releves', label: 'Relevés' },
+      { to: '/paie/quinzaine', label: 'Quinzaine' },
+    ]);
+    const lit = await screen.findByRole('link', { name: 'Quinzaine' });
+    const first = screen.getByRole('link', { name: 'Relevés' });
+    const nav = screen.getByRole('navigation', { name: 'Paie' });
+    Object.defineProperty(first, 'offsetLeft', { configurable: true, value: 0 });
+    Object.defineProperty(first, 'offsetWidth', { configurable: true, value: 70 });
+    Object.defineProperty(lit, 'offsetLeft', { configurable: true, value: 260 });
+    Object.defineProperty(lit, 'offsetWidth', { configurable: true, value: 60 });
+    Object.defineProperty(nav, 'clientWidth', { configurable: true, value: 300 });
+    Object.defineProperty(nav, 'scrollWidth', { configurable: true, value: 320 });
+    act(() => {
+      resized([]);
+    });
+    expect(nav.scrollLeft).toBe(20);
+  });
+
   // Captures du 14/11 : a creator's tabs are views of one address (?onglet=), so the path never changes between them.
   it('brings the lit tab into view when a view of the same screen is chosen', async () => {
     const views = (lit: string): readonly SubNavItem[] => [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRevealScripts, findCreatedScripts } from '../../modules/connectors';
+import { findCreatedScripts, revealSalesFeed } from '../../modules/connectors';
 
 import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY } from './crm';
 
@@ -21,7 +21,8 @@ const NAMES = DRAFTS.map((one) => one.name);
 
 function world() {
   const crm = createFakeCrm({ now: () => NOW });
-  const writer = createRevealScripts({ key: FAKE_CRM_KEY, fetch: crm.fetch, baseUrl: FAKE_CRM_BASE_URL });
+  const writer = revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL).scripts?.(FAKE_CRM_KEY);
+  if (writer === undefined) throw new Error('Reveal’s key creates scripts');
   const listed = async () => {
     const read = await writer.list(MODEL);
     if (!read.ok) throw new Error('list refused');
