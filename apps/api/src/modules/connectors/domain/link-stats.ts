@@ -1,12 +1,6 @@
-import type {
-  DetectedLink,
-  LinkHourReading,
-  LinkHourTotal,
-  LinkRef,
-  RedirectTrailEnd,
-} from '@impera/contracts';
+import type { DetectedLink, LinkHourReading, LinkHourTotal, LinkRef } from '@impera/contracts';
 
-import type { LinkTrail, TrackingAddress } from './link-trail';
+import type { KeptTrail, LinkTrail, TrackingAddress } from './link-trail';
 
 /**
  * The link connector (ADR 0120 § 3), pure: its read-only port, the hours kept of a reading once the robots are
@@ -71,11 +65,7 @@ export interface LinkHourStore {
   /** The addresses of her tracking links at the platform, never an amount (ADR 0207 § 7). */
   trackingAddresses(creatorId: string): Promise<readonly TrackingAddress[]>;
   /** Keeps where one of her links leads, as just read. */
-  recordTrail(
-    creatorId: string,
-    linkId: string,
-    trail: { readonly direct: boolean; readonly end: RedirectTrailEnd },
-  ): Promise<void>;
+  recordTrail(creatorId: string, linkId: string, trail: KeptTrail): Promise<void>;
   /** Keeps the hours of one link: an open hour is replaced, a closed hour is left as it is. The number written. */
   record(creatorId: string, linkId: string, hours: readonly KeptLinkHour[], readAt: Date): Promise<number>;
 }

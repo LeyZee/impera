@@ -24932,6 +24932,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "fed": {
+          "name": "fed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "relays": {
+          "name": "relays",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "leads_to": {
           "name": "leads_to",
           "type": "text",

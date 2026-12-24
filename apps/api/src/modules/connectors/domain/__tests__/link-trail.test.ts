@@ -1,7 +1,7 @@
 import { LinkRefSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { linkTrails, plainAddress, trailEnd, type ListedLink } from '../link-trail';
+import { keptTrails, linkTrails, plainAddress, trailEnd, type ListedLink } from '../link-trail';
 
 // Invented addresses (ADR 0010).
 const ref = (n: number) => LinkRefSchema.parse(`lnk_${String(n).padStart(24, '0')}`);
@@ -42,6 +42,22 @@ describe('where a redirect link leads (ADR 0207 § 7)', () => {
       ['reveal.example/elle/a'],
       ['reveal.example/elle/a'],
       [],
+    ]);
+  });
+
+  it('says which of her links come before another of hers, and which come after', () => {
+    const trails = linkTrails([
+      listed(1, 'https://liens.example/2'),
+      listed(2, 'https://liens.example/3'),
+      listed(3, 'https://reveal.example/elle/a'),
+      listed(4, 'https://liens.example/3'),
+    ]);
+    const kept = keptTrails([ref(1), ref(3), ref(9)], new Map(trails.map((one) => [one.ref, one])), tracking);
+    const end = { kind: 'tracking_link', link: { platform: 'reveal', platformLinkId: 'a' } };
+    // 2 and 4 are not hers: only what passes from one of hers to another counts. 9 is not listed any more.
+    expect([...kept]).toEqual([
+      [ref(1), { direct: false, end, fed: false, relays: true }],
+      [ref(3), { direct: false, end, fed: true, relays: false }],
     ]);
   });
 

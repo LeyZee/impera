@@ -1,4 +1,4 @@
-import type { LinkServiceFailure } from '@impera/contracts';
+import type { LinkRef, LinkServiceFailure } from '@impera/contracts';
 
 import { LinkServiceError, type LinkServiceKeyStore } from '../domain/link-service';
 import {
@@ -9,7 +9,7 @@ import {
   type LinkHourStore,
   type LinkStatsConnector,
 } from '../domain/link-stats';
-import { trailEnd, type LinkTrail } from '../domain/link-trail';
+import { keptTrails, type LinkTrail } from '../domain/link-trail';
 
 export interface LinkHoursRun {
   /** Her links read by this run. */
@@ -76,16 +76,17 @@ export async function readLinkHours(
 async function keepTrails(
   store: LinkHourStore,
   creatorId: string,
-  trails: ReadonlyMap<string, LinkTrail>,
+  trails: ReadonlyMap<LinkRef, LinkTrail>,
 ): Promise<void> {
-  const tracking = await store.trackingAddresses(creatorId);
-  for (const link of await store.attachedLinks(creatorId)) {
-    const trail = trails.get(link.ref);
-    if (trail === undefined) continue;
-    await store.recordTrail(creatorId, link.id, {
-      direct: trail.direct,
-      end: trailEnd(trail.ends, tracking),
-    });
+  const links = await store.attachedLinks(creatorId);
+  const kept = keptTrails(
+    links.map((link) => link.ref),
+    trails,
+    await store.trackingAddresses(creatorId),
+  );
+  for (const link of links) {
+    const trail = kept.get(link.ref);
+    if (trail !== undefined) await store.recordTrail(creatorId, link.id, trail);
   }
 }
 
@@ -135,7 +136,7 @@ export function createReadLinkHoursJob(deps: {
     const turn = [...creators.slice(first), ...creators.slice(0, first)];
     let outcome: LinkHoursPass['outcome'] = 'done';
     // The hours cannot wait, the service forgets them: with the trails unreadable alone, they are read all the same.
-    let trails: ReadonlyMap<string, LinkTrail> = new Map();
+    let trails: ReadonlyMap<LinkRef, LinkTrail> = new Map();
     if (turn.length > 0) {
       pass.calls += 1;
       try {

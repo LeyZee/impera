@@ -14,6 +14,8 @@ export interface RedirectTrail {
   readonly name: string;
   readonly enabled: boolean;
   readonly leadsTo: RedirectTrailEnd | null;
+  /** It sends its visitors through another link of hers, whose clicks are the ones that reach the end. */
+  readonly relays: boolean;
   /** In the zone asked for; null while nothing was read. */
   readonly firstDay: string | null;
 }
@@ -36,6 +38,7 @@ export const redirectTrailReads = {
         id: links.id,
         name: links.name,
         enabled: links.enabled,
+        relays: links.relays,
         kind: links.leadsTo,
         platform: links.trackingPlatform,
         platformLinkId: links.trackingLinkId,
@@ -45,10 +48,11 @@ export const redirectTrailReads = {
       .leftJoin(hours, eq(hours.linkId, links.id))
       .groupBy(links.id)
       .orderBy(links.name);
-    return rows.map(({ id, name, enabled, kind, platform, platformLinkId, firstDay }) => ({
+    return rows.map(({ id, name, enabled, relays, kind, platform, platformLinkId, firstDay }) => ({
       id: RedirectLinkIdSchema.parse(id),
       name,
       enabled,
+      relays: relays === true,
       leadsTo:
         kind === null
           ? null

@@ -54,6 +54,7 @@ const trail = (
     leadsTo === null
       ? { kind: 'telegram' }
       : { kind: 'tracking_link', link: { platform: 'reveal', platformLinkId: leadsTo } },
+  relays: false,
   firstDay,
   ...values,
 });
@@ -204,6 +205,19 @@ describe('the redirect links before the tracking links (ADR 0207 § 7)', () => {
       { from: '2030-06-24', clicks: 140 },
       { from: '2030-06-27', clicks: 30 },
     ]);
+  });
+
+  it('counts once a visitor who clicks on two links of hers on the way', () => {
+    const page = trail('a', '2030-06-20', { relays: true });
+    const next = trail('a', '2030-06-20');
+    const { sources } = read({
+      trails: [page, next],
+      redirectDays: [
+        { id: page.id, day: '2030-06-28', clicks: 90 },
+        { id: next.id, day: '2030-06-28', clicks: 70 },
+      ],
+    });
+    expect(sources.find((one) => one.source === 'instagram')?.redirect?.clicks).toBe(70);
   });
 
   it('says nothing for a source one of whose links has no redirect link, or one not read', () => {

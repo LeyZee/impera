@@ -211,18 +211,18 @@ describe('the hours of her redirect links, kept by the hourly reading', () => {
       );
       const ends = [`reveal.example/piste_nora`];
       const stats = new FakeLinkStats().seedTrails(
-        { ref: ref(1), direct: false, ends },
-        { ref: ref(4), direct: true, ends },
+        { ref: ref(1), direct: false, ends, through: [ref(4)] },
+        { ref: ref(4), direct: true, ends, through: [] },
       );
       await passOf(stats);
       const rows = await test.admin.db.select().from(schema.redirectLinks);
       const trailOf = (id: string) => {
         const row = rows.find((one) => one.id === id);
-        return [row?.direct, row?.leadsTo, row?.trackingLinkId];
+        return [row?.direct, row?.leadsTo, row?.trackingLinkId, row?.fed, row?.relays];
       };
-      expect(trailOf(noraStory)).toEqual([false, 'tracking_link', 'piste_nora']);
-      // The address of another creator's tracking link is nothing of hers.
-      expect(trailOf(inesStory)).toEqual([true, 'unknown', null]);
+      expect(trailOf(noraStory)).toEqual([false, 'tracking_link', 'piste_nora', false, false]);
+      // The address of another creator's tracking link is nothing of hers, nor is a chain through her links.
+      expect(trailOf(inesStory)).toEqual([true, 'unknown', null, false, false]);
     });
 
     it('goes on to the next creator when one fails on our side', async () => {

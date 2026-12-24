@@ -162,7 +162,15 @@ export function createDrizzleRedirectLinkStore(db: Database, adminDb: Database):
         ...values,
         updatedBy: actor.userId,
         ...(detached
-          ? { serviceRef: null, direct: null, leadsTo: null, trackingPlatform: null, trackingLinkId: null }
+          ? {
+              serviceRef: null,
+              direct: null,
+              fed: null,
+              relays: null,
+              leadsTo: null,
+              trackingPlatform: null,
+              trackingLinkId: null,
+            }
           : {}),
       };
       const [saved] =

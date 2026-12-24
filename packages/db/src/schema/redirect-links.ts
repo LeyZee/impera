@@ -72,6 +72,10 @@ export const redirectLinks = pgTable(
     serviceRef: text('service_ref'),
     /** It opens its destination at once: a visit is its click (ADR 0207 § 7). Null until read. */
     direct: boolean('direct'),
+    /** Another link of hers sends it its visitors: they were counted there (ADR 0207 § 7). Null until read. */
+    fed: boolean('fed'),
+    /** It sends its visitors through another link of hers, whose clicks reach the end. Null until read. */
+    relays: boolean('relays'),
     /**
      * Where it ends up, read by the hourly job at the service (ADR 0207 § 7); null until then, and again when its
      * address changes. The tracking link beside it is set for `tracking_link` alone: one, so nothing is ever split.

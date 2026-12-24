@@ -20,6 +20,8 @@ export interface LinkTrail {
   readonly direct: boolean;
   /** Every address outside the service it leads to, once each. */
   readonly ends: readonly string[];
+  /** The other links of the service it goes through on the way. */
+  readonly through: readonly LinkRef[];
 }
 
 /** One address however it is written: no scheme, `www.`, query, fragment nor trailing slash; the host in lower case. */
@@ -50,7 +52,8 @@ export function linkTrails(links: readonly ListedLink[]): LinkTrail[] {
         if (inner === undefined) ends.add(plain);
         else seen.add(inner);
       }
-    return { ref: link.ref, direct: link.direct, ends: [...ends] };
+    seen.delete(link);
+    return { ref: link.ref, direct: link.direct, ends: [...ends], through: [...seen].map(({ ref }) => ref) };
   });
 }
 
@@ -76,4 +79,36 @@ export function trailEnd(ends: readonly string[], tracking: readonly TrackingAdd
     return { kind: 'tracking_link', link: { platform: only.platform, platformLinkId: only.platformLinkId } };
   if (only !== undefined) return { kind: 'several' };
   return { kind: ends.some((end) => TELEGRAM_HOSTS.has(end.split('/')[0] ?? '')) ? 'telegram' : 'unknown' };
+}
+
+/** Where one of her links leads, and its place among hers: one visitor who goes through two of them is one visitor. */
+export interface KeptTrail {
+  readonly direct: boolean;
+  readonly end: RedirectTrailEnd;
+  /** Another link of hers sends it its visitors: they were counted there already. */
+  readonly fed: boolean;
+  /** It sends them through another link of hers: the clicks towards the end are that one's. */
+  readonly relays: boolean;
+}
+
+/** The trail to keep for each of her links (`refs`) the service listed; the links of others say nothing of hers. */
+export function keptTrails(
+  refs: readonly LinkRef[],
+  listed: ReadonlyMap<LinkRef, LinkTrail>,
+  tracking: readonly TrackingAddress[],
+): Map<LinkRef, KeptTrail> {
+  const hers = refs.flatMap((ref) => listed.get(ref) ?? []);
+  const own = new Set(hers.map(({ ref }) => ref));
+  const reached = new Set(hers.flatMap(({ through }) => through));
+  return new Map(
+    hers.map(({ ref, direct, ends, through }) => [
+      ref,
+      {
+        direct,
+        end: trailEnd(ends, tracking),
+        fed: reached.has(ref),
+        relays: through.some((next) => own.has(next)),
+      },
+    ]),
+  );
 }

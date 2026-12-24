@@ -276,9 +276,14 @@ describe('fan sources (ADR 0207)', () => {
     } as const;
     expect((await read()).redirects[0]?.leadsTo).toBeNull();
     // Written under one creator, never on another's link.
-    await store.recordTrail(ines, story, { direct: true, end: { kind: 'telegram' } });
+    await store.recordTrail(ines, story, {
+      direct: true,
+      end: { kind: 'telegram' },
+      fed: false,
+      relays: false,
+    });
     expect((await read()).redirects[0]?.leadsTo).toBeNull();
-    await store.recordTrail(nora, story, { direct: false, end: leadsTo });
+    await store.recordTrail(nora, story, { direct: false, end: leadsTo, fed: false, relays: false });
     const { redirects, sources } = await read();
     expect(redirects).toEqual([
       { id: story, name: 'Story', enabled: true, leadsTo, read: { from: yesterday, clicks: 60 } },
@@ -288,10 +293,15 @@ describe('fan sources (ADR 0207)', () => {
       ['x', null],
     ]);
     // A direct link has no button: its visits, robots left out, are its clicks.
-    await store.recordTrail(nora, story, { direct: true, end: leadsTo });
+    await store.recordTrail(nora, story, { direct: true, end: leadsTo, fed: false, relays: false });
     expect((await read()).redirects[0]?.read).toEqual({ from: yesterday, clicks: 90 });
     // Telegram stands between the two: nothing is compared.
-    await store.recordTrail(nora, story, { direct: false, end: { kind: 'telegram' } });
+    await store.recordTrail(nora, story, {
+      direct: false,
+      end: { kind: 'telegram' },
+      fed: false,
+      relays: false,
+    });
     const telegram = await read();
     expect(telegram.redirects[0]?.leadsTo).toEqual({ kind: 'telegram' });
     expect(telegram.sources.map((one) => one.redirect)).toEqual([null, null]);

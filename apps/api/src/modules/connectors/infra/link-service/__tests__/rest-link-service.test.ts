@@ -165,9 +165,9 @@ describe('the redirect service read over HTTPS', () => {
       }),
     ]);
     expect(await service.listTrails()).toEqual([
-      { ref: link(1).id, direct: false, ends: ['reveal.example/a/b'] },
-      { ref: link(2).id, direct: true, ends: ['reveal.example/a/b'] },
-      { ref: link(3).id, direct: false, ends: ['t.me/+invite', 'reveal.example/a/b'] },
+      { ref: link(1).id, direct: false, ends: ['reveal.example/a/b'], through: [link(2).id] },
+      { ref: link(2).id, direct: true, ends: ['reveal.example/a/b'], through: [] },
+      { ref: link(3).id, direct: false, ends: ['t.me/+invite', 'reveal.example/a/b'], through: [link(2).id] },
     ]);
   });
 

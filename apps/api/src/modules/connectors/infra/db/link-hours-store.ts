@@ -65,13 +65,15 @@ export function createDrizzleLinkHourStore(db: Database, adminDb: Database): Lin
         return rows.map((row) => ({ ...row, platform: PlatformSchema.parse(row.platform) }));
       }),
 
-    recordTrail: (creatorId, linkId, { direct, end }) =>
+    recordTrail: (creatorId, linkId, { direct, end, fed, relays }) =>
       withTenantJob(db, creatorId, 'link_hours', async (tx) => {
         const link = end.kind === 'tracking_link' ? end.link : null;
         await tx
           .update(redirectLinks)
           .set({
             direct,
+            fed,
+            relays,
             leadsTo: end.kind,
             trackingPlatform: link?.platform ?? null,
             trackingLinkId: link?.platformLinkId ?? null,

@@ -43,6 +43,8 @@ CREATE TABLE "fan_source_settings" (
 ALTER TABLE "fan_source_settings" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "platform_tracking_links" ADD COLUMN "url" text;--> statement-breakpoint
 ALTER TABLE "redirect_links" ADD COLUMN "direct" boolean;--> statement-breakpoint
+ALTER TABLE "redirect_links" ADD COLUMN "fed" boolean;--> statement-breakpoint
+ALTER TABLE "redirect_links" ADD COLUMN "relays" boolean;--> statement-breakpoint
 ALTER TABLE "redirect_links" ADD COLUMN "leads_to" text;--> statement-breakpoint
 ALTER TABLE "redirect_links" ADD COLUMN "tracking_platform" text;--> statement-breakpoint
 ALTER TABLE "redirect_links" ADD COLUMN "tracking_link_id" text;--> statement-breakpoint
@@ -70,4 +72,4 @@ GRANT UPDATE ("placement") ON "platform_tracking_links" TO nirvana_app;--> state
 -- The address the platform gives, rewritten with the other totals.
 GRANT UPDATE ("url") ON "platform_tracking_links" TO nirvana_app;--> statement-breakpoint
 -- Where a redirect link leads, written by the hourly job (job_trail).
-GRANT UPDATE ("direct", "leads_to", "tracking_platform", "tracking_link_id") ON "redirect_links" TO nirvana_app;
+GRANT UPDATE ("direct", "fed", "relays", "leads_to", "tracking_platform", "tracking_link_id") ON "redirect_links" TO nirvana_app;

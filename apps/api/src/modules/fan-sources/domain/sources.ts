@@ -59,6 +59,8 @@ export interface RedirectTrail {
   readonly name: string;
   readonly enabled: boolean;
   readonly leadsTo: RedirectTrailEnd | null;
+  /** It sends its visitors through another link of hers: its clicks are not those that reach the end. */
+  readonly relays: boolean;
   readonly firstDay: string | null;
 }
 
@@ -117,6 +119,7 @@ const trackingKeyOf = ({ leadsTo }: RedirectTrail): string | null =>
 /**
  * The step before the tracking links of a source (ADR 0207 § 7). Both counts over the same days, those every redirect
  * link was read on; null as soon as one tracking link has none, or one is not read: a part would pass for the whole.
+ * A link that goes through another of hers is left out: the same visitor clicks on both.
  */
 function redirectOf(
   links: readonly SourceLink[],
@@ -126,7 +129,7 @@ function redirectOf(
   const keys = new Set(links.map(keyOf));
   const its = trails.filter((trail) => {
     const key = trackingKeyOf(trail);
-    return key !== null && keys.has(key);
+    return key !== null && keys.has(key) && !trail.relays;
   });
   const led = new Set(its.map(trackingKeyOf));
   if (led.size < keys.size) return null;
