@@ -1,8 +1,7 @@
-import type { PayPeriod, ShiftReportList, ShiftReportStatus } from '@impera/contracts';
-import { Link } from '@tanstack/react-router';
+import type { PayPeriod, ShiftReport, ShiftReportList, ShiftReportStatus } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { useEstimatedCommission, useReports, useSchedulingSettings } from './api';
+import { useReports, useSchedulingSettings } from './api';
 import {
   amountText,
   ESTIMATE_LEAVES,
@@ -20,12 +19,12 @@ import {
   withoutPayEffect,
   type ShiftLine,
 } from './model';
+import './reports.css';
 
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { Icon } from '@/shell/Icon';
-import { Panel } from '@/shell/layout';
+import { Fold } from '@/shell/Fold';
 import { Failure } from '@/shell/states';
 
 /** What the member's reports read: the period running in the agency's zone, and the one before for a late report. */
@@ -58,8 +57,8 @@ export function useMyReports(now: Date): MyReports {
 }
 
 /**
- * The reports left to do, a report to make or one sent back, the oldest first; the hero's own shift is left to the
- * hero's button. Aujourd'hui lists them in « À faire » with the rest of what waits (D-03).
+ * The reports left to do, a report to make or one sent back, the oldest first; the shift under
+ * the eyes is said apart. Aujourd'hui lists them in « À toi » with the rest of what waits (D-03).
  */
 export const reportToDos = (
   list: ShiftReportList,
@@ -67,54 +66,8 @@ export const reportToDos = (
   now?: Date,
 ): ReturnType<typeof toDoOf> => toDoOf(list, now).filter((one) => one.shift.id !== heroShiftId);
 
-/**
- * Aujourd'hui's « Mes rapports » (EQ-03): the period's figures and, folded, each report of it. What is left to do is
- * in « À faire » above it (D-03).
- */
-export function MyReportsCard({
-  reports,
-  heroShiftId,
-  zone = readerZone(),
-  onOpen,
-}: {
-  reports: MyReports;
-  heroShiftId: string | null;
-  /** The clock the shifts are read on: the member's own when the screen knows it (recette EXT-10). */
-  zone?: string;
-  onOpen: (shiftId: string) => void;
-}): JSX.Element | null {
-  const { list, period } = reports;
-  const now = useNow();
-  const ofPeriod = (list?.reports ?? []).filter((one) => one.period === period);
-  // His commission, what he works for, before the gross it comes from (audit du 21/12): the server's estimate, on what
-  // he declared and nobody sent back. Without it (no rate yet, sales read by the connector) the gross alone is said.
-  const estimated = useEstimatedCommission(ofPeriod.filter((one) => one.status !== 'rejected'));
-  if (reports.isError) {
-    return (
-      <Panel className="rp-mine nv-enter" eyebrow="Mes rapports">
-        <div className="rp-sec">
-          <Failure inline onRetry={reports.refetch} />
-        </div>
-      </Panel>
-    );
-  }
-  if (list === undefined || period === null) {
-    return (
-      <Panel className="rp-mine">
-        <div className="sc-skeleton sc-skeleton--short" aria-hidden="true">
-          <i />
-          <i />
-        </div>
-      </Panel>
-    );
-  }
-  const accounts = new Map(list.accounts.map((account) => [account.id, account]));
-  const sums = periodSums(ofPeriod);
-  const lines = linesOf(list).filter((line) => line.report !== null && line.report.period === period);
-  // What is left to do lives in Aujourd'hui's « À faire »: an empty period says nothing more while a report waits there.
-  if (lines.length === 0 && sums.length === 0 && reportToDos(list, heroShiftId).length > 0) return null;
-  // The folded list is shift by shift: its summary counts the reports, a correction waiting is said on its line.
-  const made = ofPeriod.filter((one) => one.correctsId === null);
+/** « 2 validés · 1 en attente »: how the reports of the fortnight stand, on the fold's one line. */
+function standingWords(made: readonly ShiftReport[]): string {
   const paying = made.filter((one) => !withoutPayEffect(one));
   const count = (status: ShiftReportStatus): number => paying.filter((one) => one.status === status).length;
   const validated = count('validated');
@@ -122,116 +75,109 @@ export function MyReportsCard({
   const sentBack = count('rejected');
   // His fortnight switched to the sales read after he reported: his reports stay, without effect (ADR 0084 § 3).
   const without = made.length - paying.length;
+  return [
+    validated === 0 ? null : `${String(validated)} validé${validated > 1 ? 's' : ''}`,
+    waiting === 0 ? null : `${String(waiting)} en attente`,
+    sentBack === 0 ? null : `${String(sentBack)} renvoyé${sentBack > 1 ? 's' : ''}`,
+    without === 0 ? null : `${String(without)} sans effet sur la paie`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+}
 
+/**
+ * Aujourd'hui's « Mes rapports » (EQ-03), folded under the rest: the gross he declared this fortnight and each of its
+ * reports. What they bring him is the page's first figure, what is left to do is in « À toi »: neither is said twice.
+ */
+export function MyReportsFold({
+  reports,
+  zone = readerZone(),
+  onOpen,
+}: {
+  reports: MyReports;
+  /** The clock the shifts are read on: the member's own when the screen knows it (recette EXT-10). */
+  zone?: string;
+  onOpen: (shiftId: string) => void;
+}): JSX.Element | null {
+  const { list, period } = reports;
+  const now = useNow();
+  if (reports.isError)
+    return (
+      <Failure inline onRetry={reports.refetch}>
+        Tes rapports ne se chargent pas.
+      </Failure>
+    );
+  if (list === undefined || period === null) return null;
+  const ofPeriod = list.reports.filter((one) => one.period === period);
+  const lines = linesOf(list).filter((line) => line.report !== null && line.report.period === period);
+  if (lines.length === 0) return null;
+  const accounts = new Map(list.accounts.map((account) => [account.id, account]));
+  const sums = periodSums(ofPeriod);
   return (
-    <Panel
-      className="rp-mine nv-enter"
-      eyebrow={
-        <>
-          Mes rapports <span className="rp-mine__period">quinzaine {periodLine(period)}</span>
-        </>
-      }
-    >
-      <div className="rp-sec">
-        {sums.length === 0 && without > 0 ? (
+    <div className="nv-plate rp-fold">
+      <Fold
+        title={`Mes rapports, ${periodLine(period)}`}
+        sum={standingWords(ofPeriod.filter((one) => one.correctsId === null))}
+      >
+        {sums.length === 0 ? (
           <p className="rp-mine__empty">
             Cette quinzaine, ta paie suit les ventes relevées&nbsp;: tes rapports restent, sans effet sur la
             paie.
           </p>
-        ) : sums.length === 0 ? (
-          <p className="rp-mine__empty">
-            Pas encore de rapport cette quinzaine. Il se fait d’ici, à la fin de chaque shift.
-          </p>
         ) : (
           <div className="rp-figures">
-            {estimated === null ? null : (
-              <div className="rp-figures__one">
-                <span className="rp-figures__label">Ta commission estimée</span>
-                <span className="rp-figures__value nv-num">{amountText(estimated, 'EUR')}</span>
-              </div>
-            )}
             {sums.map((sum) => (
-              <div
-                key={sum.currency}
-                className="rp-figures__row"
-                data-under={estimated === null ? undefined : ''}
-              >
+              <div key={sum.currency} className="rp-figures__row">
                 {/* No report validated yet in this currency: no « Validé 0,00 $US » that reads as one at zero. */}
                 {sum.validated === 0 && sum.waiting + sum.sentBack > 0 ? null : (
-                  <div className="rp-figures__one">
-                    {/* The gross he declared, as the platform shows it: not what he earns (recette 05/11, CHAT-20). */}
-                    <span className="rp-figures__label">Brut validé</span>
-                    <span className="rp-figures__value nv-num">
-                      {amountText(sum.validatedMinor, sum.currency)}
-                    </span>
-                  </div>
+                  <Figure label="Brut validé" value={amountText(sum.validatedMinor, sum.currency)} />
                 )}
                 {sum.waiting === 0 ? null : (
-                  <div className="rp-figures__one">
-                    <span className="rp-figures__label">Brut en attente</span>
-                    <span className="rp-figures__value rp-figures__value--quiet nv-num">
-                      {amountText(sum.waitingMinor, sum.currency)}
-                    </span>
-                  </div>
+                  <Figure label="Brut en attente" value={amountText(sum.waitingMinor, sum.currency)} />
                 )}
                 {sum.sentBack === 0 ? null : (
-                  <div className="rp-figures__one">
-                    <span className="rp-figures__label">Renvoyé</span>
-                    <span className="rp-figures__value rp-figures__value--warn nv-num">
-                      {amountText(sum.sentBackMinor, sum.currency)}
-                    </span>
-                  </div>
+                  <Figure label="Renvoyé" value={amountText(sum.sentBackMinor, sum.currency)} warn />
                 )}
               </div>
             ))}
-            {/* Two amounts beside « Ma quinzaine »'s net: which is which, in one line (recette finale 12/12, RF-41). */}
+            {/* The gross he declared, as the platform shows it: not what he earns (recette 05/11, CHAT-20). */}
             <p className="rp-figures__note">
-              {estimated === null
-                ? 'Le brut que tu déclares, tel que la plateforme l’affiche. Ta commission se calcule sur le net, dans Ma quinzaine.'
-                : `Estimée sur le brut que tu déclares, ${ESTIMATE_LEAVES}.`}
+              Le brut que tu déclares, tel que la plateforme l’affiche. Ta commission est estimée dessus,{' '}
+              {ESTIMATE_LEAVES}.
             </p>
           </div>
         )}
+        <ul className="rp-lines">
+          {lines.map((line) => (
+            <MyLine
+              key={line.shift.id}
+              line={line}
+              creatorName={accounts.get(line.shift.platformAccountId)?.creatorName}
+              zone={zone}
+              now={now}
+              onOpen={onOpen}
+            />
+          ))}
+        </ul>
+      </Fold>
+    </div>
+  );
+}
 
-        {sums.length === 0 && without === 0 ? null : (
-          // The pay's own figure, from the net, is on Commissions: the estimate above never stands for it.
-          <Link to="/commissions" className="rp-mine__pay nv-hit">
-            {estimated === null ? 'Ta commission est dans Commissions' : 'Le détail est dans Commissions'}
-            <Icon name="next" size={16} />
-          </Link>
-        )}
-
-        {lines.length === 0 ? null : (
-          <details className="nv-disclosure rp-mine__all">
-            <summary>
-              <span className="nv-disclosure__title">Tous mes rapports</span>
-              <span className="nv-disclosure__sum">
-                {[
-                  validated === 0 ? null : `${String(validated)} validé${validated > 1 ? 's' : ''}`,
-                  waiting === 0 ? null : `${String(waiting)} en attente`,
-                  sentBack === 0 ? null : `${String(sentBack)} renvoyé${sentBack > 1 ? 's' : ''}`,
-                  without === 0 ? null : `${String(without)} sans effet sur la paie`,
-                ]
-                  .filter((part) => part !== null)
-                  .join(' · ')}
-              </span>
-            </summary>
-            <ul className="nv-disclosure__body rp-lines">
-              {lines.map((line) => (
-                <MyLine
-                  key={line.shift.id}
-                  line={line}
-                  creatorName={accounts.get(line.shift.platformAccountId)?.creatorName}
-                  zone={zone}
-                  now={now}
-                  onOpen={onOpen}
-                />
-              ))}
-            </ul>
-          </details>
-        )}
-      </div>
-    </Panel>
+function Figure({
+  label,
+  value,
+  warn = false,
+}: {
+  label: string;
+  value: string;
+  warn?: boolean;
+}): JSX.Element {
+  return (
+    <div className="rp-figures__one">
+      <span className="rp-figures__label">{label}</span>
+      <span className={`rp-figures__value nv-num${warn ? ' rp-figures__value--warn' : ''}`}>{value}</span>
+    </div>
   );
 }
 

@@ -11,6 +11,7 @@ import { playsTheGame, useMyTrophyCase } from './api';
 import { nextGoals, type Goal } from './progress';
 import './rewards.css';
 
+import { Ring } from '@/shell/figures/figures';
 import { Panel } from '@/shell/layout';
 
 const shifts = (count: number): string => `${String(count)} ${count > 1 ? 'shifts' : 'shift'}`;
@@ -196,6 +197,7 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
   const ranked = level !== null || nextLevel !== null;
   if (!ranked && !running && goals.length === 0) return null;
   const headless = !ranked && !running;
+  const [nearest, ...others] = goals;
   const go = (
     <span className="rw-quest__go" aria-hidden="true">
       Mes trophées
@@ -207,7 +209,7 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
   return (
     <Panel
       className="rw-quest sc-linked nv-enter"
-      eyebrow="Ma progression"
+      eyebrow={nearest === undefined ? 'Ma progression' : 'Ton prochain trophée'}
       actions={headless ? go : undefined}
     >
       <Link to="/moi/trophees" className="sc-card-link" aria-label="Voir mes trophées" />
@@ -219,6 +221,21 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
             <i key={at} style={{ left: `${String(at)}%`, '--_i': at % 7 }} />
           ))}
         </span>
+        {nearest === undefined ? null : (
+          <div className="rw-quest__first">
+            <Ring share={nearest.percent / 100} label={`${nearest.name} : ${nearest.left}`} colour="var(--rw-quest-ink)">
+              {nearest.steps === null
+                ? `${String(nearest.percent)}\u00a0%`
+                : `${String(nearest.current)}/${String(nearest.target)}`}
+            </Ring>
+            <div>
+              <p className="rw-quest__first-name">{nearest.name}</p>
+              <p className="rw-quest__first-left nv-num">
+                {nearest.steps === null && nearest.left.endsWith('%') ? 'du chemin fait' : nearest.left}
+              </p>
+            </div>
+          </div>
+        )}
         {/* Neither rank nor series: no head, « Mes trophées » goes up beside « Ma progression » (recette CHAT-11). */}
         {headless ? null : (
           <div className="rw-quest__head">
@@ -260,11 +277,11 @@ export function MyProgressCard({ user }: { user: Me }): JSX.Element | null {
             rank={nextLevel.rank}
           />
         )}
-        {goals.length === 0 ? null : (
+        {others.length === 0 ? null : (
           <div className="rw-quest__goals">
-            <p className="rw-quest__label">À ta portée</p>
+            <p className="rw-quest__label">Et après</p>
             <ul>
-              {goals.map((goal, index) => (
+              {others.map((goal, index) => (
                 <GoalRow key={goal.kind} goal={goal} index={index} />
               ))}
             </ul>
