@@ -73,8 +73,14 @@
   line-height: var(--nv-text-callout-leading);
   color: var(--nv-danger);
 }
-.ah-wide {
+/* A long name goes to the next line, never past the button. */
+.nv-btn.ah-wide {
   width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-block: var(--nv-space-2);
+  white-space: normal;
+  text-wrap: balance;
 }
 .ah-start {
   align-self: flex-start;
