@@ -160,6 +160,7 @@ export function ContentTab({
       case 'hours':
       case 'ideas':
       case 'overview':
+      case 'arrival':
       case 'persona':
       case 'profile':
       case 'rate':

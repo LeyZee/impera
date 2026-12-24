@@ -77,12 +77,22 @@ export const ArrivalTextSchema = z.strictObject({
 });
 export type ArrivalText = z.infer<typeof ArrivalTextSchema>;
 
+/** What Impera itself last read on the platform, for the openers and the first welcome message. */
+export const ArrivalSeenSchema = z.strictObject({
+  texts: z.array(z.string()),
+  delaySeconds: z.number().int().positive().nullable(),
+  at: z.iso.datetime(),
+});
+export type ArrivalSeen = z.infer<typeof ArrivalSeenSchema>;
+
 export const ArrivalSlotViewSchema = z.strictObject({
   slot: ArrivalSlotSchema,
   /** What the platform sends, by what the agency said; `null`, never told here. */
   inPlace: ArrivalTextSchema.nullable(),
   /** Written since, waiting to be pasted. */
   toPaste: ArrivalTextSchema.nullable(),
+  /** `null`, a slot the platform does not give, or nothing read yet. */
+  seen: ArrivalSeenSchema.nullable(),
 });
 export type ArrivalSlotView = z.infer<typeof ArrivalSlotViewSchema>;
 
