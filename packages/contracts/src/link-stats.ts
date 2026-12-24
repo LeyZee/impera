@@ -10,8 +10,12 @@ import { pastedSecret } from './pasted-secret';
 
 /** Where a redirect link is placed: the place attributes a click, never the visit's origin (ADR 0120 § 3). */
 export const LINK_PLACEMENTS = [
+  'bio',
   'story_highlight',
   'story_daily',
+  'x',
+  'threads',
+  'tiktok',
   'telegram_channel',
   'other_network',
 ] as const;
