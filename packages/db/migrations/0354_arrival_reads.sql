@@ -1,5 +1,5 @@
 -- « Tes premiers messages » (Charles, « ok maquette » du 24/12/2026): she rereads what goes out in her name. Additive but
--- for one policy of `arrival_texts`, narrowed from closed to her to closed to her writes. Number provisional (Bilan).
+-- for one policy of `arrival_texts`, narrowed from closed to her to closed to her writes.
 CREATE TABLE "arrival_reads" (
 	"creator_id" uuid NOT NULL,
 	"text_id" uuid NOT NULL,
