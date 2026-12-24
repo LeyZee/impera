@@ -15,8 +15,8 @@ import { Empty, Failure } from '@/shell/states';
 
 /**
  * « Scripts » (ADR 0112 § 20), standing alone: her scripts in preparation, « Nouveau script » and the editor. `opening`
- * is a script to open at once, given by the caller (from « À copier dans Reveal »); `onCopy` is called when the editor
- * sends the person to copy it. With `onScript`, the script open is the address's (`scriptId`, PRO1-06): opening one
+ * is a script to open at once, given by the caller (from « Vers Reveal »); `onCopy` is called when the editor
+ * sends the person there. With `onScript`, the script open is the address's (`scriptId`, PRO1-06): opening one
  * or going back to the list writes it, so a reload or the browser's step back lands where it was.
  */
 export function PreparedScriptsView({
@@ -131,7 +131,7 @@ export function PreparedScriptsView({
             });
           }}
           onCopy={() => {
-            // The page goes to « À copier » itself: no step back through the list in between.
+            // The page goes to « Vers Reveal » itself: no step back through the list in between.
             setHeld(null);
             onCopy();
           }}

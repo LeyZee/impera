@@ -40,6 +40,7 @@ import { tierMedals } from '@/rewards/metals';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
 import { Chevron, CountUp } from '@/screens/dashboard/parts';
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
@@ -428,10 +429,9 @@ function Hours({
   const grid = heatGrid(figures.hours.cells, currency);
   const slot = bestSlot(grid);
   return (
-    <Panel
-      className="nv-enter mf"
-      eyebrow={<Named kind="sales">Quand je vends</Named>}
-      title="Tes 8 dernières semaines"
+    <Fold
+      title="Quand je vends"
+      sum={slot !== null && figures.hours.enough ? slotWords(slot) : 'tes 8 dernières semaines'}
     >
       <div className="mf-sec">
         <p className="mf-lead">
@@ -455,7 +455,7 @@ function Hours({
         </div>
         <p className="mf-note">Heures de ton fuseau ({cityOf(figures.timeZone)}).</p>
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -478,11 +478,7 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
   const untyped = figures.kinds.untyped;
   const totalText = roundAmountText(total, currency);
   return (
-    <Panel
-      className="nv-enter mf"
-      eyebrow={<Named kind="sales">D’où vient mon argent</Named>}
-      title="Ta quinzaine par type de vente"
-    >
+    <Fold title="D’où vient mon argent" sum={'ta quinzaine par type de vente'}>
       <div className="mf-sec">
         {slices.length === 0 ? (
           <p className="mf-note">
@@ -560,7 +556,7 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
           </p>
         ) : null}
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -572,7 +568,10 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
       ? 0
       : netIn(figures.days.find((day) => day.day === figures.today)?.nets ?? [], bestDay.currency);
   return (
-    <Panel className="nv-enter mf" eyebrow="Mes records">
+    <Fold
+      title="Mes records"
+      sum={bestDay === null ? '' : `${amountText(bestDay.netMinor, bestDay.currency)} en un jour`}
+    >
       <div className="mf-sec mf-records">
         {bestDay === null ? null : (
           <div
@@ -638,7 +637,7 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
           </p>
         ) : null}
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -696,8 +695,8 @@ export function MyDaysCard(): JSX.Element | null {
 }
 
 /**
- * Commissions › « Mes records », « D'où vient mon argent » and « Quand je vends » (ADR 0104 § 5, § 6, § 8), in the column of the member's
- * performance. Each card shows only once it has something of theirs to say.
+ * Commissions › « Mes records », « D'où vient mon argent » and « Quand je vends » (ADR 0104 § 5, § 6, § 8), a line each in the card of what
+ * he comes for now and then. Each card shows only once it has something of theirs to say.
  */
 export function MyFiguresAside(): JSX.Element | null {
   const figures = useMyFigures().data;

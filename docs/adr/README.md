@@ -173,7 +173,7 @@ Date : AAAA-MM-JJ
 | 0158 | Elle a du caractère et vend comme une fille : au revoir, bouderie, lassitude, répartie, mémoire datée, rythme d'un script | accepted (précise 0135, 0128, 0156 ; amende `protectionFor` pour l'insulte) |
 | 0159 | Une demande sur mesure passe par l'accord et le prix de la créatrice ; l'IA prend la commande avec un acompte par pourboire et livre depuis un dossier rattaché au fan | accepted (remplace 0090 § A points 1 et 2 ; précise 0145, 0150, 0135, 0018, 0021, 0088) |
 | 0160 | Durée des sessions selon le rôle : le propriétaire 48 heures sans activité, la créatrice 7 jours, les autres 12 heures | accepted (amende 0046 § 6) |
-| 0161 | Seulement nos scripts : Impera prépare, Reveal reçoit, jamais l'inverse | accepted (amende 0099 §§ 1 et 5, 0098 § 6, 0112 §§ 20 et 23) |
+| 0161 | Seulement nos scripts : Impera prépare, Reveal reçoit, jamais l'inverse | accepted, §§ 9 à 13 du 24/12 : créés avec la clé (amende 0099 §§ 1 et 5, 0098 § 6, 0112 §§ 20 et 23) |
 | 0162 | Canal Telegram : la semaine est planifiée d'avance, revue à deux, et rien ne laisse de trou | accepted (précise 0080, 0136 § 5, 0140) |
 | 0163 | Coffre Impera : le stock de ce qu'elle dépose, compté par usage, décrit et relu par les trois | accepted (précise 0055, 0044, 0159, 0161) |
 | 0164 | « À décider » : une question à la fois posée à la créatrice, deux ou trois réponses, le propriétaire en secours | accepted |
@@ -210,3 +210,4 @@ Date : AAAA-MM-JJ
 | 0202 | Le point du matin du propriétaire : hier en une carte, un seul geste, éteint au départ | proposed (précise 0078, 0194 ; numéro provisoire) |
 | 0204 | Le prochain virement de Reveal est estimé depuis le registre des ventes, jamais lu | accepted (complète 0050, 0106 § 6 ; numéro provisoire) |
 | 0205 | La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main | accepted (amende 0136 § 5 et 6, 0137 § 2 ; numéro provisoire) |
+| 0206 | Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout | proposed (précise 0120 §§ 3 et 5, 0121 §§ 2 et 4, 0134, 0149, 0177 § 6 ; numéro provisoire) |

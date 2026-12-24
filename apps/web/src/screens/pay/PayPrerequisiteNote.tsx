@@ -41,12 +41,12 @@ export function PayPrerequisiteNote({
           : 'Avant la paie sur les ventes relevées'}
       </p>
       {shown.map((one) => (
-        <p key={one.platform} className="py-payout-note__text">
+        <p key={one.platform} className="py-say__text">
           {prerequisiteText(one, today, named ? platformName(one.platform) : null)}
         </p>
       ))}
       {when === 'ready' ? (
-        <Link to="/reglages/ventes" className="nv-btn nv-btn--soft nv-btn--sm py-payout-note__go">
+        <Link to="/reglages/ventes" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
           Ouvrir la vérification
         </Link>
       ) : null}

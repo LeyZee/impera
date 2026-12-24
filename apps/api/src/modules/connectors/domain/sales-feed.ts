@@ -22,6 +22,7 @@ import type {
 
 import type { ImportableCreator } from './model-import';
 import type { ModelSighting, SightingChanges } from './model-sightings';
+import type { PlatformScriptsWriter } from './platform-scripts-writer';
 import type { CheckLine } from './reliability-check';
 
 /**
@@ -113,6 +114,8 @@ export interface SalesFeedFactory {
   isPlausibleKey(key: string): boolean;
   /** Checks a delivery's signature and time against the webhook's secret before anything of it is read. */
   readDelivery(request: DeliveryRequest): DeliveryRead;
+  /** Our scripts created there with the key (ADR 0161 § 9); absent for a platform whose key creates none. */
+  readonly scripts?: (key: string) => PlatformScriptsWriter;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */

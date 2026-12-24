@@ -111,7 +111,7 @@ export const STOCK_ICONS: Readonly<Record<DropCategory, IconName>> = {
   mass_dm: 'message',
   script: 'document',
   whale_gift: 'gift',
-  voice_beep: 'voice',
+  voice_beep: 'voicemail',
   voice_real: 'voice',
   sale_video: 'forSale',
   instagram_post: 'photo',

@@ -59,6 +59,9 @@ function serve(content: object, answers: Record<string, (body: unknown) => Respo
   return calls;
 }
 
+// The page's two sub-tabs are links: read with their router in MyStockPage.test.tsx.
+vi.mock('./ContentNav', () => ({ ContentNav: () => null }));
+
 function show(): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -109,24 +112,10 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(tiles).toHaveLength(8);
     expect(tiles.some((name) => name.includes('Script'))).toBe(false);
     expect(tiles.some((name) => name.includes('Insta'))).toBe(false);
-    // Each of Reveal's tiles carries the Agenda's mark and colour of its kind, never an emoji (choice of 21/11); the
-    // kinds the Agenda has no colour for keep theirs.
-    const marks = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
-      mark.getAttribute('data-need'),
-    );
-    expect(marks.slice(0, 4)).toEqual(['feed_shoot', 'feed_video', 'reveal_story', 'mass_dm']);
-    expect(marks.slice(4)).toEqual([null, null, null, null]);
-    // Theirs sits on the same plate as the drawn marks, in neutral (Design, 27/11).
-    const plates = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
-      mark.classList.contains('wk-kind'),
-    );
-    expect(plates).toEqual(Array.from({ length: 8 }, () => true));
-    expect(document.querySelector('.ct-tile .ct-kind svg.wk-icon')).not.toBeNull();
-    expect(
-      document.querySelector<HTMLElement>('.ct-tile .ct-kind')?.style.getPropertyValue('--wk-feed_shoot'),
-    ).toBe('var(--wk-sw-rose)');
-    const reveal = [...document.querySelectorAll('.ct-tile')].slice(0, 4).map((tile) => tile.textContent);
-    expect(reveal.join(' ')).not.toMatch(/📸|🎥|✨|💌/u);
+    // Each tile carries the drawn icon of its kind, never an emoji nor a colour of its own (« ok maquette » du 23/12).
+    expect(document.querySelectorAll('.ct-tile .ct-kind svg')).toHaveLength(8);
+    const said = [...document.querySelectorAll('.ct-tile')].map((tile) => tile.textContent).join(' ');
+    expect(said).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
   it('lists her requests, the nearest first, a late one in amber', async () => {

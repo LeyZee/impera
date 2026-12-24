@@ -566,6 +566,19 @@ export function flowOf(
   return steps;
 }
 
+/** What is left of the sales at each step of `flowOf`, from 1 down: nothing to draw while the sales are not above 0. */
+export function flowLeft(line: CommissionStatementLine): readonly number[] {
+  if (line.grossEurMinor <= 0) return [];
+  const counted = countedSalesText(line) !== null;
+  return [
+    line.grossEurMinor,
+    ...(line.currency === 'EUR' ? [] : [line.grossEurMinor]),
+    ...(counted || line.vatBps === 0 ? [] : [line.exclVatMinor]),
+    ...(counted ? [] : [line.netMinor]),
+    line.commissionMinor,
+  ].map((minor) => Math.min(1, Math.max(0, minor / line.grossEurMinor)));
+}
+
 /** One step of a statement's money, every account together: from what was sold to what it earns. */
 export interface MoneyStage {
   readonly label: string;
