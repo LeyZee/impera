@@ -37,7 +37,7 @@ export const senderLabelLinks = pgTable(
   (t) => [
     unique('sender_label_links_unique').on(t.platform, t.senderLabel, t.kind, t.memberId).nullsNotDistinct(),
     enumCheck('sender_label_links', t.platform, PlatformSchema.options),
-    enumCheck('sender_label_links', t.kind, ['member', 'agent']),
+    enumCheck('sender_label_links', t.kind, ['member', 'agent', 'none']),
     check('sender_label_links_member_check', sql`(${t.kind} = 'member') = (${t.memberId} is not null)`),
     check(
       'sender_label_links_label_check',

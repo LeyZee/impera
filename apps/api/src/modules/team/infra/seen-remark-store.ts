@@ -39,7 +39,7 @@ const { chatterFaultLevels, chatterRemarks, conversations, fans, senderLabelLink
   schema;
 
 /** What a well-done point says: the fact alone, no word of the method. */
-const BOUGHT = 'Il a acheté ce que tu lui as envoyé.';
+const BOUGHT = 'Il a acheté ce que tu lui as proposé.';
 const WELL_DONE_RULE = RuleRefSchema.parse('rule.offer_bought');
 
 /** The conversations where a person sent an offer since a date, in the caller's transaction (`conversations`'). */

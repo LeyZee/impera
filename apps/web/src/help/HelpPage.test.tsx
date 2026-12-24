@@ -65,8 +65,17 @@ describe('HelpPage', () => {
     expect(screen.queryByText('Lire la fiche du fan')).toBeNull();
     fireEvent.change(search, { target: { value: 'xylophone' } });
     expect(screen.getByRole('status').textContent).toContain('Aucun guide ne parle de ça.');
+    expect(screen.getByRole('status').textContent).toContain('demande à l’agence');
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.getByText('Lire la fiche du fan')).toBeTruthy();
+  });
+
+  it('never sends the owner to his own agency when nothing answers', async () => {
+    await renderPage('owner');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Que veux-tu faire ?' }), {
+      target: { value: 'xylophone' },
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/Essaie un autre mot\.$/u);
   });
 
   it('sets French in French: a no-break space before ; : ? ! » and after «', () => {
