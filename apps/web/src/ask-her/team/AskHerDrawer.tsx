@@ -162,7 +162,7 @@ export function AskHerDrawer({
       groups={groups}
       sheetDown={sheet.isError}
       questions={questions}
-      here={read.data.stories.map((story) => story.questionId)}
+      here={conversationId === null ? [] : read.data.stories.map((story) => story.questionId)}
       open={open}
       alone={conversationId === null}
       phrases={waitingPhrases}

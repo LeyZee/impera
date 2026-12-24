@@ -330,7 +330,7 @@ describe('« Tes demandes », on his « Aujourd’hui »', () => {
     serve({ '/v1/creator-questions/mine': mine(asks) });
     show(card());
     expect(await screen.findByText('Réponse 4')).toBeTruthy();
-    const fold = screen.getByText('Les 2 autres').closest('details');
+    const fold = screen.getByText('Voir les 2 autres').closest('details');
     if (fold === null) throw new Error('no fold');
     expect(within(fold).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
     expect(within(fold).queryByText(/Réponse/)).toBeNull();

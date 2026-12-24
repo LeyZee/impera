@@ -330,6 +330,12 @@ button.ah-row {
   gap: var(--nv-space-2);
   flex: none;
 }
+.ah-open__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nv-success);
+}
 .ah-answer {
   display: grid;
   gap: var(--nv-space-2);
@@ -600,4 +606,9 @@ button.ah-row {
   height: min(640px, 80dvh);
   padding: 0;
   overflow: hidden;
+}
+.ah-mine__rest .nv-disclosure__title {
+  flex: 1;
+  color: var(--nv-ink-muted);
+  font-weight: 500;
 }

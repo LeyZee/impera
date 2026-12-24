@@ -95,7 +95,7 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
         <details className="nv-disclosure nv-disclosure--flush ah-mine__rest">
           <summary>
             <span className="nv-disclosure__title">
-              {rest.length === 1 ? 'La dernière' : `Les ${String(rest.length)} autres`}
+              {rest.length === 1 ? 'Voir la dernière' : `Voir les ${String(rest.length)} autres`}
             </span>
           </summary>
           <ul className="ah-mine__list">{rest.map(line)}</ul>
