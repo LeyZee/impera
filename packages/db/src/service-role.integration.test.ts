@@ -133,6 +133,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
+  'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
   'creator_revenue_objectives',

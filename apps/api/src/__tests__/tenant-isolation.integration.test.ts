@@ -201,8 +201,13 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'DELETE /v1/inbox/snoozes/:key':
     'a label of the signed-in account in « À toi », no creator’s row: own_rows under withMember, inbox tests (ADR 0188 § 4)',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
-  'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
-  'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/remarks/:remarkId/contest':
+    'a chatter’s own remark, another’s not found: chatter-remarks tests',
+  'POST /v1/team/review/remarks/:remarkId/ruling':
+    'a contest of a creator he manages, never his own: chatter-remarks and review store tests',
+  'POST /v1/team/review/pending/:remarkId/decision':
+    'a remark seen on the creator in the body, the owner’s only: chatter-remarks tests',
+  'PUT /v1/team/review/faults/:faultCode': 'the agency’s faults, the owner’s only: chatter-remarks tests',
   'POST /v1/team/review/periods/:reviewId/answers':
     'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
   'POST /v1/team/review/periods/:reviewId/takeaways':

@@ -193,10 +193,12 @@ function Fault({
       </div>
       <p className="rv-faint">{timeOf(card.occurredAt, zone)} · ce que tu as écrit</p>
       <Excerpt lines={card.excerpt} zone={zone} us="Toi" />
-      <div className="rv-why">
-        <p className="rv-why__label">Ce qu’il a ressenti</p>
-        <p>{card.fanFeeling}</p>
-      </div>
+      {card.fanFeeling === '' ? null : (
+        <div className="rv-why">
+          <p className="rv-why__label">Ce qu’il a ressenti</p>
+          <p>{card.fanFeeling}</p>
+        </div>
+      )}
       {card.alternative.length === 0 ? null : (
         <div className="rv-better">
           <p className="rv-better__label">Comment tu aurais pu la mener</p>
@@ -277,7 +279,7 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
           {data.wellDone.map((card) => (
             <article key={card.remarkId} className="nv-tile rv-tile nv-enter">
               <div className="rv-top">
-                <p className="rv-text">{card.fanFeeling}</p>
+                {card.fanFeeling === '' ? null : <p className="rv-text">{card.fanFeeling}</p>}
                 {card.earned === null ? null : (
                   <div className="rv-cost" data-tone="win">
                     <b className="nv-num">+ {amountText(card.earned.minor, card.earned.currency)}</b>

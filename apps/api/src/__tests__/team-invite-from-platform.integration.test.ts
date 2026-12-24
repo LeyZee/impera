@@ -98,6 +98,8 @@ describe('a member invited from a link proposal (ADR 0076 § 3)', () => {
       creatorNames: () => Promise.resolve(new Map()),
       invitationLinks: { live: () => Promise.resolve(new Map()) },
       enqueuePayRecalculation,
+      reviewOffers: () => Promise.resolve([]),
+      remarkExcerpts: () => Promise.resolve([]),
       platformRemovals: () => Promise.resolve([]),
     });
     // `connectors`' own link writes (migration 0135), as the composition root gives them to the route.

@@ -1,6 +1,6 @@
 {
-  "id": "4ad7c6eb-60b9-439f-9ac4-e093f11ce531",
-  "prevId": "338a5ae7-3c9a-4773-b232-f41c88c10ace",
+  "id": "278f830c-9fa9-4611-8448-0282d39994e4",
+  "prevId": "434d4de7-e716-4046-9a13-d19d2b4350cb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -20689,6 +20689,20 @@
           "primaryKey": false,
           "notNull": true
         },
+        "fan_feeling": {
+          "name": "fan_feeling",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "alternative": {
+          "name": "alternative",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -20753,6 +20767,14 @@
         "chatter_fault_levels_label_check": {
           "name": "chatter_fault_levels_label_check",
           "value": "char_length(\"chatter_fault_levels\".\"label\") between 1 and 200"
+        },
+        "chatter_fault_levels_feeling_check": {
+          "name": "chatter_fault_levels_feeling_check",
+          "value": "char_length(\"chatter_fault_levels\".\"fan_feeling\") <= 600"
+        },
+        "chatter_fault_levels_alternative_check": {
+          "name": "chatter_fault_levels_alternative_check",
+          "value": "coalesce(array_length(\"chatter_fault_levels\".\"alternative\", 1), 0) <= 3"
         }
       },
       "isRLSEnabled": false
@@ -20928,6 +20950,227 @@
         "chatter_remark_rulings_ruling_check": {
           "name": "chatter_remark_rulings_ruling_check",
           "value": "\"chatter_remark_rulings\".\"ruling\" in ('upheld', 'dropped')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_remarks": {
+      "name": "chatter_remarks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shift_id": {
+          "name": "shift_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fault_code": {
+          "name": "fault_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message_ids": {
+          "name": "message_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "earned_minor": {
+          "name": "earned_minor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision": {
+          "name": "decision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chatter_remarks_member_idx": {
+          "name": "chatter_remarks_member_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chatter_remarks_creator_id_creators_id_fk": {
+          "name": "chatter_remarks_creator_id_creators_id_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_remarks_member_id_team_members_id_fk": {
+          "name": "chatter_remarks_member_id_team_members_id_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "team_members",
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_remarks_conversation_id_conversations_id_fk": {
+          "name": "chatter_remarks_conversation_id_conversations_id_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "conversations",
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_remarks_fault_code_chatter_fault_levels_fault_code_fk": {
+          "name": "chatter_remarks_fault_code_chatter_fault_levels_fault_code_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "chatter_fault_levels",
+          "columnsFrom": ["fault_code"],
+          "columnsTo": ["fault_code"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_remarks_decided_by_user_id_fk": {
+          "name": "chatter_remarks_decided_by_user_id_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "user",
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_remarks_shift_creator_fk": {
+          "name": "chatter_remarks_shift_creator_fk",
+          "tableFrom": "chatter_remarks",
+          "tableTo": "shifts",
+          "columnsFrom": ["shift_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_or_mine_read": {
+          "name": "owner_or_mine_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"chatter_remarks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (\"chatter_remarks\".\"decision\" = 'sent' and exists (select 1 from team_members m where m.id = \"chatter_remarks\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))))"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"chatter_remarks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_remarks\".\"decided_by\" = nullif(current_setting('app.user_id', true), '') and \"chatter_remarks\".\"decided_at\" = now()"
+        }
+      },
+      "checkConstraints": {
+        "chatter_remarks_kind_check": {
+          "name": "chatter_remarks_kind_check",
+          "value": "\"chatter_remarks\".\"kind\" in ('fault', 'well_done')"
+        },
+        "chatter_remarks_decision_check": {
+          "name": "chatter_remarks_decision_check",
+          "value": "\"chatter_remarks\".\"decision\" in ('sent', 'withdrawn')"
+        },
+        "chatter_remarks_currency_check": {
+          "name": "chatter_remarks_currency_check",
+          "value": "\"chatter_remarks\".\"currency\" in ('EUR', 'USD')"
+        },
+        "chatter_remarks_fault_check": {
+          "name": "chatter_remarks_fault_check",
+          "value": "(\"chatter_remarks\".\"kind\" = 'well_done' and \"chatter_remarks\".\"fault_code\" is null) or (\"chatter_remarks\".\"kind\" = 'fault' and (\"chatter_remarks\".\"fault_code\" is not null or \"chatter_remarks\".\"decision\" = 'withdrawn'))"
+        },
+        "chatter_remarks_earned_check": {
+          "name": "chatter_remarks_earned_check",
+          "value": "(\"chatter_remarks\".\"earned_minor\" is null) = (\"chatter_remarks\".\"currency\" is null) and (\"chatter_remarks\".\"earned_minor\" is null or (\"chatter_remarks\".\"earned_minor\" >= 0 and \"chatter_remarks\".\"kind\" = 'well_done'))"
+        },
+        "chatter_remarks_messages_check": {
+          "name": "chatter_remarks_messages_check",
+          "value": "array_length(\"chatter_remarks\".\"message_ids\", 1) between 1 and 12"
         }
       },
       "isRLSEnabled": false
