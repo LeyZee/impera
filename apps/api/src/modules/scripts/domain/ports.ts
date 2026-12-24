@@ -14,6 +14,7 @@ import type {
   PlatformScriptId,
   PlatformScriptMoment,
   PlatformStepDiscount,
+  PreparedCreationProblem,
   PreparedScriptContent,
   PreparedScriptId,
   PreparedScriptMoment,
@@ -31,7 +32,9 @@ import type {
   ScriptStructureVersion,
 } from '@impera/contracts';
 
+import type { CreatedScript } from './assembled-scripts';
 import type { BranchSetting } from './branches';
+import type { StoredCreation } from './creations';
 import type { DailyReading, MeasuredScript, PeriodRun } from './performance';
 import type { KnownPlatformScript, PlatformScriptsPlan, StepTotals } from './platform-scripts';
 import type { PreparedVaultMedia } from './prepared-scripts';
@@ -522,6 +525,8 @@ export interface StoredPreparedScript {
   readonly updatedAt: Date;
   /** Where each media it names stands in her vault, read in the same transaction; a ref absent is not in it. */
   readonly vault: ReadonlyMap<string, PreparedVaultMedia>;
+  /** Its creations at the platform by the key (ADR 0161 § 13), the latest asked first. */
+  readonly creations: readonly StoredCreation[];
   /** « Prêt à copier » only: the account's active native scripts of its name, to say what differs; `null` otherwise. */
   readonly natives: readonly NativeScriptForMatch[] | null;
 }
@@ -627,6 +632,11 @@ export type ScriptTextsWriter = (
  */
 export interface OurCopy {
   readonly preparedScriptId: PreparedScriptId;
+  /**
+   * Whether a new fan may get it. Always, for a copy made by hand; for one created with the key (ADR 0161 § 13), only
+   * once activated, and while the script still says what was created: a fan in the middle of it goes to its end.
+   */
+  readonly offered: boolean;
   readonly description: string;
   readonly moment: PreparedScriptMoment;
   readonly steps: readonly {
@@ -649,4 +659,120 @@ interface OurBranch {
     readonly unread: string;
     readonly readNotBought: string;
   };
+}
+
+/** What the platform answers about our scripts, for one account (ADR 0161 § 13), wired by the composition root. */
+export interface ScriptsAtPlatform {
+  create(
+    platformAccountId: PlatformAccountId,
+    drafts: readonly {
+      readonly name: string;
+      readonly text: string;
+      readonly mediaRefs: readonly string[];
+      readonly priceMinor: number;
+      readonly currency: Currency;
+    }[],
+  ): Promise<
+    | { readonly kind: 'created'; readonly refs: readonly string[] }
+    /** Nothing exists: `index`, the draft refused, `null` when it does not say. */
+    | { readonly kind: 'refused'; readonly index: number | null; readonly code: string }
+    /** Nothing exists: the platform or the key did not let it happen now. */
+    | { readonly kind: 'held'; readonly problem: HeldProblem }
+    /** The answer was lost: they may exist. */
+    | { readonly kind: 'unknown' }
+  >;
+  /** After a lost answer: whether these names were created at that moment. */
+  find(
+    platformAccountId: PlatformAccountId,
+    names: readonly string[],
+    asked: { readonly at: Date; readonly knownRefs: ReadonlySet<string> },
+  ): Promise<
+    | { readonly kind: 'found'; readonly refs: readonly string[] }
+    | { readonly kind: 'absent' }
+    | { readonly kind: 'unclear' }
+    | { readonly kind: 'held'; readonly problem: HeldProblem }
+  >;
+  /** One already gone counts as removed. */
+  remove(
+    platformAccountId: PlatformAccountId,
+    ref: string,
+  ): Promise<{ readonly kind: 'removed' } | { readonly kind: 'held'; readonly problem: HeldProblem }>;
+  /** Whether the account is one the key knows. */
+  linked(platformAccountId: PlatformAccountId): Promise<boolean>;
+}
+type HeldProblem = 'unreachable' | 'missing_access' | 'unauthorized';
+
+/** Whether a fan is in the middle of a script, moved since `since` (`conversations`, wired by the composition root). */
+export type RunGoingOn = (creatorId: CreatorId, scriptRef: string, since: Date) => Promise<boolean>;
+
+type AskCreationOutcome =
+  | { readonly kind: 'asked'; readonly id: string }
+  | { readonly kind: 'stale' }
+  | { readonly kind: 'busy' }
+  | { readonly kind: 'not_found' };
+
+/** What a person does of a creation, in his transaction, under her RLS; each leaves a line in `audit_log`. */
+export interface CreationStore {
+  /** A creation of the script as it is on `basedOnRevision`, « prêt » ; `busy` when one is already on its way. */
+  ask(
+    creatorId: CreatorId,
+    id: PreparedScriptId,
+    basedOnRevision: number,
+    userId: string,
+    now: Date,
+  ): Promise<AskCreationOutcome>;
+  /**
+   * `activate` and `retire` the version in place, `stop` the one on its way; `retry`: its next try is now, by its id.
+   * `null` when there is none to move, or for a reader who may not write her scripts.
+   */
+  move(
+    creatorId: CreatorId,
+    id: PreparedScriptId,
+    to: 'activate' | 'retire' | 'stop' | 'retry',
+    userId: string,
+    now: Date,
+  ): Promise<string | null>;
+}
+
+/** A creation on its way, or on its way out, taken for one try. */
+export interface ClaimedCreation {
+  readonly id: string;
+  readonly status: 'asked' | 'retiring';
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platform: Platform;
+  readonly content: PreparedScriptContent;
+  /** This try's number: a later one takes its writes over. */
+  readonly attempt: number;
+  readonly sentAt: Date | null;
+  readonly refs: readonly string[];
+  readonly retiredAt: Date | null;
+  /** Since when the same problem holds it up. */
+  readonly problemAt: Date | null;
+}
+
+/** The tries, as the service role: what the platform answered, written on the try that asked. */
+export interface CreationTries {
+  due(now: Date): Promise<readonly string[]>;
+  /** `null` when it is no longer on its way. */
+  claim(id: string, now: Date, leaseUntil: Date): Promise<ClaimedCreation | null>;
+  /** Every id of the platform a creation of this account holds. */
+  knownRefs(platformAccountId: PlatformAccountId): Promise<ReadonlySet<string>>;
+  /** Just before the call: from here the scripts may exist. `false`: another try took over, or a person stopped it. */
+  sending(claimed: ClaimedCreation, at: Date): Promise<boolean>;
+  /** `exists: 'no'` when nothing can be there from this creation. */
+  hold(
+    claimed: ClaimedCreation,
+    problem: PreparedCreationProblem,
+    when: { readonly now: Date; readonly next: Date; readonly exists: 'maybe' | 'no' },
+  ): Promise<void>;
+  /** Its next look, nothing else said. */
+  wait(claimed: ClaimedCreation, next: Date): Promise<void>;
+  refuse(claimed: ClaimedCreation, step: number | null, code: string, now: Date): Promise<void>;
+  block(claimed: ClaimedCreation, problem: 'missing_access' | 'unauthorized', now: Date): Promise<void>;
+  /** They exist: the script is written as the import would, and the version before it goes on its way out. */
+  created(claimed: ClaimedCreation, refs: readonly string[], now: Date): Promise<void>;
+  removed(claimed: ClaimedCreation, now: Date): Promise<void>;
+  /** The scripts of an account the platform holds from us, for its import. */
+  ofAccount(platformAccountId: PlatformAccountId): Promise<readonly CreatedScript[]>;
 }

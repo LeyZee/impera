@@ -5,6 +5,7 @@ import {
   CreatorIdSchema,
   MediaSlotKindSchema,
   newId,
+  OUR_SCRIPT_REF_PREFIX,
   PlatformAccountIdSchema,
   PlatformScriptIdSchema,
   PreparedScriptContentSchema,
@@ -28,6 +29,7 @@ import { z } from 'zod';
 import type { DescribedMedia, PreparedScriptStore, StoredPreparedScript } from '../../domain/ports';
 import type { PreparedVaultMedia } from '../../domain/prepared-scripts';
 
+import { creationsOf } from './creation-store';
 import { nativesOf } from './natives';
 
 const { auditLog, mediaDescriptions, mediaPlatformRefs, platformAccounts, platformScripts, preparedScripts } =
@@ -136,12 +138,21 @@ async function vaultOf(
   );
 }
 
-/** The last import that listed a script of this account (`platform_scripts.synced_at`); `null`, never imported. */
+/**
+ * The last import that listed a script of this account (`platform_scripts.synced_at`); `null`, never imported. A script
+ * created with the key is written without any import: only one that listed it since counts.
+ */
 async function lastImportOf(tx: Transaction, platformAccountId: string): Promise<Date | null> {
   const [last] = await tx
     .select({ at: platformScripts.syncedAt })
     .from(platformScripts)
-    .where(eq(platformScripts.platformAccountId, platformAccountId))
+    .where(
+      and(
+        eq(platformScripts.platformAccountId, platformAccountId),
+        sql`(not starts_with(${platformScripts.platformScriptRef}, ${OUR_SCRIPT_REF_PREFIX})
+          or ${platformScripts.syncedAt} > ${platformScripts.createdAt})`,
+      ),
+    )
     .orderBy(sql`${platformScripts.syncedAt} desc`)
     .limit(1);
   return last?.at ?? null;
@@ -164,6 +175,7 @@ async function storedOf(tx: Transaction, row: Row): Promise<StoredPreparedScript
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     vault: await vaultOf(tx, row.platformAccountId, refsOf(content)),
+    creations: await creationsOf(tx, row.id),
     // What it is compared with while it waits to be copied: the native scripts of its name (ADR 0112 § 23).
     natives: ready ? await nativesOf(tx, row.platformAccountId, { name: content.name }) : null,
   };

@@ -25,6 +25,9 @@
 .answer__text {
   margin-top: var(--nv-space-2);
 }
+.answer[data-stale='true'] .answer__value {
+  color: var(--nv-ink-faint);
+}
 .answer__text b {
   color: var(--nv-ink);
   font-weight: 600;

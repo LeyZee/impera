@@ -238,31 +238,7 @@
 .sc-said--warn {
   color: var(--nv-warning);
 }
-.sc-away {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sc-away__one {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 36px;
-  padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  font-size: var(--nv-text-footnote);
-}
-.sc-away__one[data-status='pending'] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-warning) 34%, transparent);
-}
-.sc-away__one svg,
-.sc-onleave__icon,
-.sc-mine__swap svg {
+.sc-onleave__icon {
   flex: none;
   width: 15px;
   height: 15px;
@@ -271,67 +247,6 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.sc-away__what {
-  font-weight: 600;
-}
-.sc-away__when {
-  color: var(--nv-ink-muted);
-}
-/* A proposal waiting for its answer is a normal state, not a warning (EQ-20). */
-.sc-mine__offer {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-/* A shift he does not hold while away (L08-A06): said under it, the row quieter. */
-.sc-mine__unheld {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-.sc-mine__shift[data-unheld='true'] {
-  color: var(--nv-ink-muted);
-}
-.sc-mine__swap {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: var(--nv-target-min);
-  padding: 0 var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  font-size: var(--nv-text-footnote);
-  text-decoration: none;
-  opacity: 0.6;
-  transition:
-    opacity var(--nv-dur-fast) var(--nv-ease-out),
-    color var(--nv-dur-fast) var(--nv-ease-out),
-    background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.sc-mine__shift:hover .sc-mine__swap,
-.sc-mine__swap:focus-visible {
-  opacity: 1;
-}
-.sc-mine__swap:hover:not(:disabled) {
-  background: var(--nv-plate-hover);
-  text-decoration: none;
-}
-@media (hover: none) {
-  .sc-mine__swap {
-    opacity: 1;
-  }
-}
-.sc-folds {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  max-width: 820px;
-  margin-top: var(--nv-space-6);
-}
-.sc-folds[data-wide='true'] {
-  max-width: none;
 }
 .sc-fold {
   overflow: hidden;
@@ -474,12 +389,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
-  .sc-mine__shift[data-actions='true'] .sc-mine__swap {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-self: start;
-    margin-left: calc(var(--nv-space-2) * -1);
-  }
   /* On a phone the summary goes under the title, whole, rather than cut; the chevron stays centred on the two lines
      (recette ADR 0073). */
   .sc-fold.nv-disclosure > summary {
@@ -520,8 +429,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-option,
   .sc-card,
-  .sc-row--leave,
-  .sc-mine__swap {
+  .sc-row--leave {
     transition: none;
   }
   .sc-option:active:not(:disabled) {
