@@ -357,7 +357,7 @@ function ActivityCard({
         <span aria-hidden="true" />
         {Array.from({ length: 8 }, (_, slot) => (
           <span key={`h${String(slot)}`} className="fi-heat__hour" aria-hidden="true">
-            {slot % 2 === 0 ? `${String(slot * 3)}h` : ''}
+            {slot % 2 === 0 ? `${String(slot * 3)}\u00a0h` : ''}
           </span>
         ))}
         {DAYS_SHORT.map((day, d) => (

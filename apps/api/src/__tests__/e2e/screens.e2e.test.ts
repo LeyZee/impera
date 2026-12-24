@@ -127,6 +127,7 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
     '/contenu',
     '/contenu/coffre',
     '/chiffres',
+    '/chiffres/fans',
     '/moi/persona',
     '/moi/liens',
     ...TEAM_ME,

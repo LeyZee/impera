@@ -3,7 +3,9 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EarningsCard } from './EarningsCard';
+import { EarningsPage } from './EarningsPage';
+
+vi.mock('./FiguresNav', () => ({ FiguresNav: () => null }));
 
 /* Invented sales (ADR 0010). Paris is UTC+1 after 25/10: 12:00Z is 13 h. */
 const today = {
@@ -72,7 +74,7 @@ const today = {
       fanName: null,
     },
   ],
-  days: [],
+  days: [{ day: '2026-11-03', currency: 'EUR', creatorMinor: 2450 }],
   linesOmitted: 0,
   refundsWithoutSale: 0,
 };
@@ -87,6 +89,7 @@ const october = {
   since: '2026-09-01',
   totals: [],
   lines: [],
+  days: [],
 };
 
 function serve(): ReturnType<typeof vi.fn> {
@@ -108,7 +111,7 @@ function serve(): ReturnType<typeof vi.fn> {
 function show(): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <EarningsCard />
+      <EarningsPage />
     </QueryClientProvider>,
   );
 }
@@ -125,31 +128,30 @@ afterEach(() => {
 });
 
 describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
-  it('says her part of today in large, where her fans’ money went, and each sale with what it paid', async () => {
+  it('says her part of a day in large, where her fans’ money went, what earned hers, and each sale', async () => {
     serve();
     show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Jour' }));
+    await screen.findByText('Aujourd’hui');
     const card = (
-      await screen.findByText(/^24,50\s€$/u, { selector: '.vt-earn__part' })
+      await screen.findByText(/^24,50\s€$/u, { selector: '.answer__value' })
     ).closest<HTMLElement>('.vt-earn');
-    if (card === null) throw new Error('no card');
+    if (card === null) throw new Error('no answer');
     const plain = (text: string | null): string => (text ?? '').replace(/\s/gu, ' ');
-    expect(plain(card.textContent)).toContain('Aujourd’hui');
-    expect(plain(card.textContent)).toContain(
-      '2 ventes · 1 remboursement · estimé, période en cours · lu chez Reveal',
-    );
-    expect(plain(card.textContent)).toContain('61,3 % du net');
-    expect(plain(card.textContent)).toContain('Sur 100 € payés par tes fans, 40,83 € pour toi.');
-    const path = within(card).getByRole('region', { name: 'Où va l’argent' });
-    expect(
-      within(path)
-        .getAllByRole('term')
-        .map((term) => plain(term.textContent)),
-    ).toEqual(['Payé par tes fans', 'TVA', 'Reveal', 'Agence38,8 % du net', 'Toi61,3 % du net']);
-    expect(
-      within(path)
-        .getAllByRole('definition')
-        .map((amount) => plain(amount.textContent)),
-    ).toEqual(['60 €', '−10 €', '−10 €', '−15,50 €', '24,50 €']);
+    expect(plain(card.textContent)).toContain('2 ventes · 1 remboursement · estimé, la période court encore');
+    const words = (name: string): string[] =>
+      [...within(card).getByRole('region', { name }).querySelectorAll('li')].map((one) =>
+        plain(one.textContent),
+      );
+    expect(words('Ce que tes fans ont payé')).toEqual([
+      'Toi61,3 % du net24,50 €',
+      'Agence38,8 % du net15,50 €',
+      'Reveal10 €',
+      'TVA10 €',
+    ]);
+    expect(words('Ce qui te rapporte')).toEqual(['Messages débloqués18,50 €', 'Pourboires6 €']);
+    // A day has no days to draw.
+    expect(card.querySelector('.nv-cols')).toBeNull();
     const rows = within(card).getAllByRole('button', { expanded: false });
     expect(rows.map((row) => plain(row.textContent))).toEqual([
       '12 h 40Remboursementd’une vente du 2 nov.rendu 12 €−6 €',
@@ -169,9 +171,11 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
   it('walks to a month, then back to the month before, and comes back', async () => {
     const fetcher = serve();
     show();
-    await screen.findByText('Aujourd’hui');
-    fireEvent.click(screen.getByRole('radio', { name: 'Mois' }));
+    // It opens on the month, her days beside her part.
     await screen.findByText('novembre 2026');
+    expect(
+      screen.getByRole('group', { name: /Ta part jour par jour/u }).querySelectorAll('.nv-col'),
+    ).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Période précédente' }));
     await screen.findByText('octobre 2026');
     expect(fetcher).toHaveBeenLastCalledWith(
@@ -179,8 +183,7 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
       expect.anything(),
     );
     expect(screen.getByText('Aucune vente sur cette période.')).toBeDefined();
-    // Nothing read at Reveal for that month: the card does not claim it read there (L04-27).
-    expect(screen.queryByText(/lu chez Reveal/u)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Ce que tes fans ont payé' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir à aujourd’hui' }));
     await waitFor(() => {
       expect(screen.getByText('novembre 2026')).toBeDefined();
@@ -190,6 +193,7 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
   it('never keeps today’s figures under « Quinzaine » when the fortnight cannot be read (recette L08-E22)', async () => {
     serve();
     show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Jour' }));
     await screen.findByText('Aujourd’hui');
     // The network gone: the read of the fortnight waits, the card says so instead of today's figures.
     onlineManager.setOnline(false);

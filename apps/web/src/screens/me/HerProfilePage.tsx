@@ -4,41 +4,30 @@ import type { JSX } from 'react';
 import { MeNav } from './MeNav';
 import './me.css';
 
-import '@/screens/team/team.css';
 import { HerPersona } from '@/creators/MyPersonaPage';
 import { HerInstagramCard } from '@/settings/instagram/HerInstagramCard';
-import { Page, PageHeader, Panel } from '@/shell/layout';
+import { Avatar } from '@/shell/Avatar';
+import { Page, PageHeader } from '@/shell/layout';
 
 /**
- * Moi › Profil, the creator's (recette visuelle 16/11, CRE-03; names of 06/12): who she is in Impera, her account in a
- * few lines, then her persona, the same thing, read below it (ex Moi › Persona).
+ * Moi › Profil, the creator's (recette visuelle 16/11, CRE-03; names of 06/12): who she is in Impera, then her persona,
+ * the same thing, a rubric a line (ex Moi › Persona). What to do with an error is said in each rubric.
  */
 export function HerProfilePage({ user }: { user: Me }): JSX.Element {
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        title="Profil"
-        lead={'Une erreur\u00a0? Propose une correction dans le panneau.'}
-        tabs={<MeNav creator />}
-      />
-      <div className="me-profile">
-        <Panel className="nv-enter" title={user.name}>
-          <dl className="tm-facts me-her__facts">
-            <div>
-              <dt>Ton compte</dt>
-              <dd className="tm-mail">{user.email}</dd>
-            </div>
-            <div>
-              <dt>Dans Impera</dt>
-              <dd>Créatrice</dd>
-            </div>
-          </dl>
-        </Panel>
+    <Page>
+      <PageHeader eyebrow="Moi" title="Profil" tabs={<MeNav creator />} />
+      <div className="me-her">
+        <section className="nv-plate nv-plate--pad me-her__who nv-enter" aria-label="Qui tu es dans Impera">
+          <Avatar kind="creator" name={user.name} size={56} />
+          <div>
+            <h2 className="nv-h2">{user.name}</h2>
+            <p className="me-her__mail">{user.email}</p>
+          </div>
+        </section>
         <HerInstagramCard />
+        <HerPersona />
       </div>
-      {/* Her persona, one thing with her profile: who she is (names of 06/12, ex Moi › Persona). */}
-      <HerPersona />
     </Page>
   );
 }
