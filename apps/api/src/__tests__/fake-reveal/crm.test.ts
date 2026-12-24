@@ -317,6 +317,7 @@ describe('Reveal sales feed adapter, tracking links (ADR 0177 § 6)', () => {
       TRACKING_LINKS.map((link) => [link.trackingLinkId, link.modelId]),
     );
     for (const link of links.value) {
+      expect(link.url).toMatch(/^https:\/\/reveal\.me\//u);
       expect(link.paidSubscribers).toBeLessThanOrEqual(link.newSubscribers);
       expect(Date.parse(link.createdAt)).not.toBeNaN();
     }
