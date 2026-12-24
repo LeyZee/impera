@@ -477,6 +477,8 @@ function registeredAttribution(paid: readonly RegisteredSale[]): SaleAttribution
  * - no chatter is nobody's;
  * - a sale of a member or of the agent given in force goes to its recipient, whole or shared with its author;
  * - the agent's is nobody's otherwise;
+ * - a Mass DM's sale is nobody's by the rules, whoever Reveal says created the campaign, linked or not, on shift or not:
+ *   the platform's attribution is no commission (Charles, 24/12); only the validator gives it or counts it by hand;
  * - the validator's decision comes next: excluded, nobody's; counted, the member it was counted for, while the link
  *   still gives that member;
  * - then a chatter not linked is held; a member off shift is held, unless their PPV was unlocked after their shift
@@ -513,10 +515,11 @@ export function saleAttribution(line: SaleForPay, sales: SalesSnapshot): SaleAtt
   }
   if (author.kind === 'agent') return { kind: 'nobody' };
   if (decision?.outcome === 'exclude') return { kind: 'nobody' };
-  if (author.kind === 'unlinked') return { kind: 'held', reason: 'chatter_unlinked' };
-  if (decision?.outcome === 'count' && decision.memberId === author.memberId) {
+  if (author.kind === 'member' && decision?.outcome === 'count' && decision.memberId === author.memberId) {
     return { kind: 'member', memberId: author.memberId, linkVersion: author.linkVersion };
   }
+  if (line.saleType === 'mass_dm') return { kind: 'nobody' };
+  if (author.kind === 'unlinked') return { kind: 'held', reason: 'chatter_unlinked' };
   if (
     !onShiftAt(
       sales.shifts,
@@ -541,8 +544,8 @@ export function saleAttribution(line: SaleForPay, sales: SalesSnapshot): SaleAtt
  * decision in force: `count`, `exclude` and `give` on a line held because its member was off shift or its status is
  * unknown, `exclude` alone on any other held line (a chatter not linked, a refund never paid on this net: no deduction
  * until Charles decides, 03/11), `exclude` and `give` on a line a member is paid for but no closing counted yet
- * (wrongly given to them), `give` alone on a sale of the agent. `give` only on a sale's own line, while a member may
- * receive it (`recipientsOf`). With a decision in force: the other outcomes among those, `give` again to change the
+ * (wrongly given to them), `give` alone on a sale of the agent, `count` and `give` on a member's
+ * Mass DM, nobody's until then. `give` only on a sale's own line, while a member may receive it (`recipientsOf`). With a decision in force: the other outcomes among those, `give` again to change the
  * recipient or the share, and `withdraw`, which gives the sale back to the rules: no decision is final before a closing
  * counts the sale. Nothing on a refund whose sale a closing counted, on no chatter, or outside the platform's net.
  */
@@ -565,6 +568,8 @@ export function saleDecisionsOpen(line: SaleForPay, sales: SalesSnapshot): reado
     open = ['count', ...giving];
   } else if (undecided.kind === 'nobody' && line.author.kind === 'agent') {
     open = giving;
+  } else if (undecided.kind === 'nobody' && line.saleType === 'mass_dm' && line.author.kind === 'member') {
+    open = ['count', ...giving];
   } else {
     return [];
   }
@@ -664,7 +669,8 @@ export function salesToDecide(
 /**
  * The sales of `day`, in the agency's `timeZone`, that an open period takes and that `give` may name a member on (ADR
  * 0101 §§ 1, 2): where the validator finds a sale nobody signalled, a member's or the agent's, to give it to the member
- * who was decisive. Each comes with its decision in force and its signal, so that a sale already given reads as given;
+ * who was decisive. A member's Mass DM is there too, even with nobody to give it to: no other screen offers to count it.
+ * Each comes with its decision in force and its signal, so that a sale already given reads as given;
  * in the order of their instants. A closed period gives none.
  */
 export function salesToGive(
@@ -680,7 +686,8 @@ export function salesToGive(
     if (line.event !== 'sale' || sales.registered.has(saleKeyOf(line)) || !takes(place, line)) continue;
     if (calendarDayAt(line.occurredAt, timeZone) !== day) continue;
     const one = toDecide(line, sales, signals);
-    if (one.outcomes.includes('give')) found.push(one);
+    const uncountedMassDm = line.saleType === 'mass_dm' && one.outcomes.length > 0;
+    if (one.outcomes.includes('give') || uncountedMassDm) found.push(one);
   }
   return found.sort(
     (a, b) =>

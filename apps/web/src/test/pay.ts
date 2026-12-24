@@ -454,6 +454,7 @@ export function heldSaleOf(patch: Partial<HeldSale> = {}): HeldSale {
     platformSaleId: 'vente-1',
     event: 'sale',
     platformAccountId: NORA_REVEAL.id,
+    saleType: 'ppv',
     status: 'paid',
     occurredAt: '2026-10-28T21:00:00.000Z',
     saleOccurredAt: '2026-10-28T21:00:00.000Z',
