@@ -15,8 +15,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fanKycKey } from '../api';
-
 import { FanCard } from './FanCard';
 
 /* An invented fan and creator (ADR 0010). */
@@ -107,15 +105,14 @@ function renderCard(client = new QueryClient({ defaultOptions: { queries: { retr
   );
 }
 
-const group = async (title: string): Promise<HTMLElement> => {
-  const titles = await screen.findAllByText(title, { selector: '.tr-limits__title' });
-  const details = titles[0]?.closest('details') ?? null;
-  if (details === null) throw new Error(`No group ${title}`);
-  details.open = true;
-  return details;
-};
+/** What is known of him, in view. */
+const known = (): Promise<HTMLElement> => screen.findByRole('list', { name: 'Ce qu’on sait de lui' });
 
-const essentials = (): Promise<HTMLElement> => screen.findByRole('list', { name: 'L’essentiel' });
+/** What is not known of him, behind its line. */
+const toLearn = async (): Promise<HTMLElement> => {
+  fireEvent.click(await screen.findByRole('button', { name: /à apprendre$/u }));
+  return screen.getByRole('list', { name: 'À apprendre' });
+};
 
 const field = (within_: HTMLElement, label: RegExp): HTMLElement => {
   const row = within(within_).getByText(label).closest<HTMLElement>('.tr-card__field');
@@ -124,7 +121,7 @@ const field = (within_: HTMLElement, label: RegExp): HTMLElement => {
 };
 
 describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', () => {
-  it('shows each group folded with how full it is, and a value with where it comes from', async () => {
+  it('shows what is known with where it comes from, and folds what is not', async () => {
     view = card({
       first_name: { current: value(['Marc']), toCheck: [] },
       payday: {
@@ -136,36 +133,48 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
       },
     });
     renderCard();
-    const him = await group('Le reste sur lui');
-    // The first name shows on top among the essentials: the fold counts what it holds, and says it is the rest (Design
-    // 21/11).
-    expect(within(him).getByText('1 sur 9')).toBeTruthy();
-    const name = field(await essentials(), /^Son prénom/u);
+    const name = field(await known(), /^Son prénom/u);
     expect(within(name).getByText('Marc')).toBeTruthy();
     expect(within(name).getByText('Dit par lui, il y a 3 jours')).toBeTruthy();
-    expect(within(field(him, /^Quand il a de l’argent/u)).getByText('Deviné, il y a 3 jours')).toBeTruthy();
+    const payday = field(await known(), /^Quand il a de l’argent/u);
+    expect(within(payday).getByText('Deviné, il y a 3 jours')).toBeTruthy();
     // A guess shows his words it rests on, as his words.
-    expect(
-      within(field(him, /^Quand il a de l’argent/u)).getByText('je suis payé le 1er, on verra').tagName,
-    ).toBe('Q');
-    expect(within(field(him, /^Son métier/u)).getByText('Pas encore su')).toBeTruthy();
-    expect(within(field(him, /^Ses humeurs fréquentes/u)).getByText('Pas encore deviné')).toBeTruthy();
+    expect(within(payday).getByText('je suis payé le 1er, on verra').tagName).toBe('Q');
+    expect(screen.queryByText(/^Son métier/u)).toBeNull();
+    expect(within(field(await toLearn(), /^Son métier/u)).getByRole('button').textContent).toBe('Ajouter');
+  });
+
+  it('shows six lines known of him, the others in one gesture', async () => {
+    view = card(
+      Object.fromEntries(
+        FAN_CARD_FIELDS.filter((spec) => spec.shape === 'one')
+          .slice(0, 8)
+          .map((spec) => [spec.field, { current: value(['inventé']), toCheck: [] }]),
+      ),
+    );
+    const count = view.fields.filter((entry) => entry.current !== null).length;
+    renderCard();
+    expect(within(await known()).getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: /^Voir l/u }));
+    expect(within(await known()).getAllByRole('listitem')).toHaveLength(count);
+    fireEvent.click(screen.getByRole('button', { name: 'Voir moins' }));
+    expect(within(await known()).getAllByRole('listitem')).toHaveLength(6);
   });
 
   it('says he is an adult when a human confirmed his age and the card gives none (IA-12)', async () => {
     view = card({});
     flagsView = { fanId, flags: { ageConfirmedAt: '2026-10-23T10:00:00.000Z' }, mayConfirmDisputedAge: true };
     renderCard();
-    expect(await within(field(await essentials(), /^Son âge/u)).findByText('Majeur (confirmé)')).toBeTruthy();
+    expect(await within(field(await known(), /^Son âge/u)).findByText('Majeur (confirmé)')).toBeTruthy();
   });
 
   it('corrects a field in one gesture and shows the card the server answers', async () => {
     view = card({ location: { current: value(['Lyon']), toCheck: [] } });
     renderCard();
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
+    const row = field(await known(), /^Sa ville ou sa région/u);
     // The hint guides the writing: it waits for the field to be opened.
     expect(within(row).queryByText(/jamais une adresse/u)).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Corriger' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Corriger : Sa ville ou sa région' }));
     expect(within(row).getByText(/jamais une adresse/u)).toBeTruthy();
     const input = within(row).getByRole('textbox', { name: 'Sa ville ou sa région' });
     fireEvent.change(input, { target: { value: ' Villeurbanne ' } });
@@ -180,44 +189,49 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
     expect(within(row).getByText(/^Noté par un chatteur/u)).toBeTruthy();
   });
 
-  it('reads again what is left to learn once a case is filled, not 30 s later (recette 11/11)', async () => {
+  it('moves a line from what is left to learn to what is known once it is filled', async () => {
     view = card({});
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
-    renderCard(client);
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
+    renderCard();
+    expect(await screen.findByText('Rien encore')).toBeTruthy();
+    const row = field(await toLearn(), /^Sa ville ou sa région/u);
+    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter : Sa ville ou sa région' }));
     const input = within(row).getByRole('textbox', { name: 'Sa ville ou sa région' });
     fireEvent.change(input, { target: { value: 'Grenoble' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await within(row).findByText('Grenoble')).toBeTruthy();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: fanKycKey(creatorId, fanId) });
+    expect(await screen.findByText('Grenoble')).toBeTruthy();
+    expect(within(field(await known(), /^Sa ville/u)).getByText('Grenoble')).toBeTruthy();
+    expect(screen.queryByText('Rien encore')).toBeNull();
   });
 
   it('writes a list one item per line, and keeps the save shut on an empty field', async () => {
     view = card({});
     renderCard();
-    const her = await group('Ce qu’il aime chez elle');
-    const row = field(her, /^Les tenues qu’il aime la voir porter/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
+    const row = field(await toLearn(), /^Les tenues qu’il aime la voir porter/u);
+    fireEvent.click(within(row).getByRole('button', { name: /^Ajouter/u }));
     expect(within(row).getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
     fireEvent.change(within(row).getByRole('textbox'), { target: { value: 'lingerie noire\n\ncosplay' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(row).findByText('lingerie noire · cosplay')).toBeTruthy();
+    expect(await screen.findByText('lingerie noire · cosplay')).toBeTruthy();
     expect(puts[0]?.body).toEqual({ items: ['lingerie noire', 'cosplay'] });
   });
 
-  it('sets a closed value in one tap', async () => {
+  it('sets a closed value in one tap once opened', async () => {
     view = card({});
     renderCard();
-    const intimate = await group('Le reste, côté intime');
-    const row = field(intimate, /^L’intensité qu’il cherche/u);
+    const row = field(await toLearn(), /^L’intensité qu’il cherche/u);
+    fireEvent.click(within(row).getByRole('button', { name: /^Ajouter/u }));
+    // The gesture that opened them is gone: the keyboard lands on the choices.
+    expect(within(row).getAllByRole('radio')).toContain(document.activeElement);
     fireEvent.click(within(row).getByRole('radio', { name: 'Coquin' }));
-    await act(() => Promise.resolve());
-    expect(puts[0]?.body).toEqual({ items: ['naughty'] });
-    expect((await within(row).findByRole('radio', { name: 'Coquin' })).getAttribute('aria-checked')).toBe(
-      'true',
-    );
+    await waitFor(() => {
+      expect(puts[0]?.body).toEqual({ items: ['naughty'] });
+    });
+    const set = field(await known(), /^L’intensité qu’il cherche/u);
+    expect(within(set).getByText('Coquin')).toBeTruthy();
+    // Opened again and touched as it is, nothing is written twice.
+    fireEvent.click(within(set).getByRole('button', { name: /^Corriger/u }));
+    fireEvent.click(within(set).getByRole('radio', { name: 'Coquin' }));
+    expect(puts).toHaveLength(1);
   });
 
   it('shows what the AI read against a chatter’s note in amber, and keeps one or the other in one gesture', async () => {
@@ -228,8 +242,7 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
       },
     });
     renderCard();
-    const him = await group('Le reste sur lui');
-    expect(within(him).getByText('1 à vérifier ·')).toBeTruthy();
+    const him = await known();
     const check = within(field(him, /^Son métier/u)).getByRole('group', { name: 'Son métier : à vérifier' });
     expect(within(check).getByText(/« aide-soignant »/u)).toBeTruthy();
     fireEvent.click(within(check).getByRole('button', { name: 'Garder la note' }));
@@ -245,8 +258,8 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
       body: { error: { code: 'fan_card_value_unprocessable', message: 'x', requestId: 'r' } },
     };
     renderCard();
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
+    const row = field(await toLearn(), /^Sa ville ou sa région/u);
+    fireEvent.click(within(row).getByRole('button', { name: /^Ajouter/u }));
     fireEvent.change(within(row).getByRole('textbox'), { target: { value: '12 rue des Lilas' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Enregistrer' }));
     expect((await within(row).findByRole('alert')).textContent).toBe(
@@ -255,23 +268,32 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
     expect(within(row).getByRole('textbox')).toBeTruthy();
   });
 
-  describe('« Autres » (trou béant 17)', () => {
+  describe('what does not fit a field (trou béant 17)', () => {
     const note: FanCardOther = {
       factId: id(9),
       key: 'note_1',
       value: 'Ne jamais parler de sa femme',
-      source: 'noted',
+      source: 'inferred',
       observedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
-      notedBy: UserIdSchema.parse(id(7)),
-      notedByName: 'Léa',
+      notedBy: null,
+      notedByName: null,
     };
 
-    it('names who left a note, and « Retirer » takes it off in two steps', async () => {
+    it('leaves a note of the team to « Notes »', async () => {
+      view = {
+        ...card({}),
+        others: [{ ...note, source: 'noted', notedBy: UserIdSchema.parse(id(7)), notedByName: 'Léa' }],
+      };
+      renderCard();
+      expect(await screen.findByText('Rien encore')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Voir/u })).toBeNull();
+    });
+
+    it('« Retirer » takes a line off in two steps', async () => {
       view = { ...card({}), others: [note] };
       renderCard();
-      const others = await group('Autres');
-      const row = field(others, /^Ne jamais parler de sa femme$/u);
-      expect(within(row).getByText(/^Noté par Léa, /u)).toBeTruthy();
+      fireEvent.click(await screen.findByRole('button', { name: 'Voir une autre ligne' }));
+      const row = field(await known(), /^Ne jamais parler de sa femme$/u);
 
       fireEvent.click(within(row).getByRole('button', { name: 'Retirer' }));
       // The first click only asks: « Garder » leaves it as it was.
@@ -293,13 +315,14 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
     });
 
     it('says why a line was not retracted, and keeps it', async () => {
-      view = { ...card({}), others: [{ ...note, notedBy: null, notedByName: null, source: 'inferred' }] };
+      view = { ...card({}), others: [note] };
       answer = {
         status: 404,
         body: { error: { code: 'fan_card_other_not_found', message: 'x', details: {}, requestId: 'r' } },
       };
       renderCard();
-      const row = field(await group('Autres'), /^Ne jamais parler de sa femme$/u);
+      fireEvent.click(await screen.findByRole('button', { name: 'Voir une autre ligne' }));
+      const row = field(await known(), /^Ne jamais parler de sa femme$/u);
       expect(within(row).queryByText(/Noté par/u)).toBeNull();
       fireEvent.click(within(row).getByRole('button', { name: 'Retirer' }));
       fireEvent.click(within(row).getByRole('button', { name: 'Oui, retirer' }));

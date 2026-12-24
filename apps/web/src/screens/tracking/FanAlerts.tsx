@@ -1,0 +1,80 @@
+import type { JSX } from 'react';
+
+import { useFanFlags } from './FanLimits';
+import { FragileProposal, useFragileTodo } from './FragileProposal';
+import { FanFlagsRefused } from './api';
+import { useFanCard } from './card/api';
+import { entryOf, valueText } from './card/model';
+import { alertsOf } from './flags-model';
+
+import { Icon } from '@/shell/Icon';
+
+/**
+ * What a person must know before writing to him, above the thread and never folded (CHAT-23): what forbids in red, what
+ * changes how one writes in amber, what he said he does not want. Limits that could not be read are said, never taken
+ * for « nothing » (CHAT-03).
+ */
+export function FanAlerts({
+  creatorId,
+  fanId,
+  canDecide,
+  canSetLimits,
+  muted,
+}: {
+  creatorId: string;
+  fanId: string;
+  /** A creator reads his limits, never what is known of him (ADR 0023). */
+  canDecide: boolean;
+  canSetLimits: boolean;
+  /** « Ne lui écris pas. » already says his age right here: never two red blocks one under the other (Design, 04/12). */
+  muted: boolean;
+}): JSX.Element | null {
+  const flags = useFanFlags(creatorId, fanId);
+  const card = useFanCard(creatorId, fanId, canDecide);
+  // The AI's proposal to mark him « fragile » (ADR 0085 § 9, lot b2): never to a creator, who sees nothing of him.
+  const fragile = useFragileTodo(creatorId, fanId);
+  const proposal = canDecide ? fragile : undefined;
+  const alerts =
+    flags.data === undefined
+      ? []
+      : alertsOf(flags.data.flags).filter((alert) => !(muted && alert.age === true));
+  const refuses = card.data === undefined ? null : entryOf(card.data.fields, 'limits').current;
+  const unread =
+    flags.data !== undefined || !flags.isError
+      ? null
+      : flags.error instanceof FanFlagsRefused
+        ? {
+            label: 'Limites non lisibles',
+            text: 'Demande à ton responsable avant de lui écrire dans Reveal.',
+          }
+        : { label: 'Limites non lues', text: 'Le serveur ne répond pas.' };
+  if (alerts.length === 0 && proposal === undefined && refuses === null && unread === null) return null;
+  return (
+    <ul className="tr-alerts" aria-label="Avant de lui écrire">
+      {unread === null ? null : (
+        <li className="tr-alert tr-alert--care">
+          <Icon name="warning" />
+          <strong>{unread.label}</strong>
+          <span>{unread.text}</span>
+        </li>
+      )}
+      {alerts.map((alert) => (
+        <li key={alert.label} className={`tr-alert tr-alert--${alert.level}`}>
+          <Icon name={alert.level === 'stop' ? 'blocked' : 'warning'} />
+          <strong>{alert.label}</strong>
+          <span>{alert.text}</span>
+        </li>
+      ))}
+      {refuses === null ? null : (
+        <li className="tr-alert tr-alert--care">
+          <Icon name="blocked" />
+          <strong>Il ne veut pas</strong>
+          <span>{valueText('limits', refuses.items)}</span>
+        </li>
+      )}
+      {proposal === undefined ? null : (
+        <FragileProposal creatorId={creatorId} fanId={fanId} todo={proposal} canDecide={canSetLimits} />
+      )}
+    </ul>
+  );
+}

@@ -7,16 +7,16 @@ import {
   duration,
   fanWaits,
   groupByHand,
+  groupByTask,
+  isTodo,
   lastMessageAgo,
   mergeConversations,
   orderLines,
   outageZone,
   parseTrackingSearch,
-  sharedLabel,
   sharedMode,
   situationOf,
   statusClass,
-  subline,
   withCare,
 } from './view';
 
@@ -95,22 +95,6 @@ describe('lastMessageAgo', () => {
 });
 
 describe('subline, sharedMode and statusClass', () => {
-  it('says when he last wrote in a few words, never the mode', () => {
-    expect(subline(conversation('1'), NOW)).toEqual({ text: 'Pas encore écrit', band: null });
-    const auto = conversation('2', {
-      mode: 'auto',
-      lastInboundAt: '2026-10-17T20:55:00Z',
-      lastOutboundAt: '2026-10-17T20:56:00Z',
-    });
-    expect(subline(auto, NOW)).toEqual({ text: 'Il y a 5 min', band: null });
-    expect(
-      subline(
-        conversation('3', { lastInboundAt: '2026-10-17T20:59:40Z', lastOutboundAt: '2026-10-17T20:59:50Z' }),
-        NOW,
-      ).text,
-    ).toBe('À l’instant');
-  });
-
   it('finds the mode all lines share, or none', () => {
     const line = (mode: 'copilot' | 'auto') => ({
       conversation: conversation('1', { mode }),
@@ -231,12 +215,27 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
   });
 });
 
-describe('sharedLabel (PIL-10)', () => {
-  it('names the state every line says, from two lines up', () => {
-    expect(sharedLabel(['Un humain répond', 'Un humain répond'])).toBe('Un humain répond');
-    expect(sharedLabel(['Un humain répond', 'Réponse prête'])).toBeNull();
-    expect(sharedLabel(['Un humain répond'])).toBeNull();
-    expect(sharedLabel([])).toBeNull();
+describe('groupByTask (écran Messages, 24/12)', () => {
+  it('puts a chatter’s fans under what he has to do, what did not leave first, and leaves empty groups out', () => {
+    const line = (id: string, patch: Partial<ConversationSummary>) => ({
+      conversation: conversation(id, patch),
+    });
+    const wrote = { lastInboundAt: '2026-10-17T20:00:00Z', lastOutboundAt: null };
+    const groups = groupByTask([
+      line('1', { state: 'idle' }),
+      line('2', { state: 'awaiting_approval', ...wrote }),
+      line('3', { state: 'error', ...wrote }),
+      line('4', { state: 'human', heldBy: 'you', ...wrote }),
+      line('5', { state: 'drafting', ...wrote }),
+    ]);
+    expect(groups.map((g) => [g.task, g.lines.map((l) => l.conversation.fanDisplayName)])).toEqual([
+      ['failed', ['Fan 3']],
+      ['ready', ['Fan 2']],
+      ['mine', ['Fan 4']],
+      ['lyah', ['Fan 5']],
+      ['quiet', ['Fan 1']],
+    ]);
+    expect(groups.filter((g) => isTodo(g.task))).toHaveLength(3);
   });
 });
 
@@ -306,15 +305,6 @@ describe('bubblesFromText', () => {
 });
 
 describe('the desire score in the list (P3-12)', () => {
-  it('ends the subline with the band in a word when it says something, never « neutre »', () => {
-    expect(subline(conversation('1', { desire: { score: 45, band: 'playful' } }), NOW)).toEqual({
-      text: 'Pas encore écrit',
-      band: '😏 joueur',
-    });
-    expect(subline(conversation('1', { desire: { score: 82, band: 'hot' } }), NOW).band).toBe('🔥 chaud');
-    expect(subline(conversation('1', { desire: { score: 12, band: 'neutral' } }), NOW).band).toBeNull();
-  });
-
   it('orders the hottest first, keeps the order of equal scores, and puts the unscored last', () => {
     const line = (id: string, score: number | null) => ({
       conversation: conversation(id, {

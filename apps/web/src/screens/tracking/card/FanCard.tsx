@@ -10,22 +10,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
 import { useFanFlags } from '../FanLimits';
-import { fanKycKey } from '../api';
+import { More } from '../sheet/More';
 
 import { FanCardRefused, fanCardKey, retractFanCardOther, setFanCardField, useFanCard } from './api';
 import {
-  CARD_GROUPS,
   CLOSED_CHOICES,
   editText,
-  entryOf,
-  essentialSpecs,
-  fieldsOf,
-  groupLine,
   isClosed,
+  isNote,
   itemsOf,
   itemsProblem,
+  sortedCard,
   sourceLine,
-  toCheckWords,
+  toLearnWords,
   valueText,
 } from './model';
 
@@ -33,11 +30,14 @@ import './fan-card.css';
 
 type Write = (field: FanCardField, body: SetFanCardFieldBody) => Promise<boolean>;
 
+/** The lines read without opening anything; one that waits for a chatter is always among them. */
+const SHOWN = 6;
+
 /**
- * What is known of him (ADR 0085, lot c), under his limits in the fan's sheet: three folded groups, each line says how
- * full it is and what waits for a chatter. A value says where it comes from and how old it is; a chatter corrects,
- * adds or clears a field in one gesture, and keeps one value or the other where the AI read something else (§ 6).
- * Never shown to a creator (ADR 0063): the sheet does not render it for her.
+ * « Ce qu'on sait de lui » (ADR 0085, lot c; « ok maquette », 24/12): only what is known, each value with where it
+ * comes from and how old it is; what is not known yet waits behind one line. A chatter corrects, adds or clears a
+ * field in one gesture, and keeps one value or the other where the AI read something else (§ 6). Never shown to a
+ * creator (ADR 0063): the sheet does not render it for her.
  */
 export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string }): JSX.Element | null {
   const card = useFanCard(creatorId, fanId, true);
@@ -47,17 +47,21 @@ export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string
     flags.data?.flags.ageConfirmedAt !== undefined && flags.data.flags.ageDisputed === undefined;
   const client = useQueryClient();
   const [pending, setPending] = useState<FanCardField | null>(null);
+  const [whole, setWhole] = useState(false);
+  const [learning, setLearning] = useState(false);
   const [refusal, setRefusal] = useState<{ field: FanCardField; message: string } | null>(null);
 
   if (card.data === undefined) {
     if (card.isPending) return null;
     return (
-      <p className="tr-learn">
-        <span className="tr-learn__title">Ce qu’on sait de lui</span>
-        <span className="tr-learn__slots">
+      <section className="fs-part" aria-labelledby="fs-known">
+        <h3 className="nv-h3 fs-title" id="fs-known">
+          Ce qu’on sait de lui
+        </h3>
+        <p className="fs-quiet">
           {card.error instanceof FanCardRefused ? 'Fiche non lisible pour toi.' : 'Le serveur ne répond pas.'}
-        </span>
-      </p>
+        </p>
+      </section>
     );
   }
   const view = card.data;
@@ -77,19 +81,21 @@ export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string
     setPending(null);
     if (change.ok) {
       client.setQueryData(fanCardKey(creatorId, fanId), change.view);
-      // What is left to learn is its own read: it follows the case just filled, not 30 s later (recette 11/11).
-      void client.invalidateQueries({ queryKey: fanKycKey(creatorId, fanId) });
       return true;
     }
     setRefusal({ field, message: change.message });
     return false;
   };
 
-  const row = (spec: FanCardFieldSpec): JSX.Element => (
+  const { known, unknown } = sortedCard(view.fields, ageConfirmed);
+  const others = view.others.filter((other) => !isNote(other));
+  const shown = known.filter(({ entry }, index) => whole || index < SHOWN || entry.toCheck.length > 0);
+  const hidden = known.length + others.length - Math.min(SHOWN, known.length);
+  const row = ({ spec, entry }: (typeof known)[number]): JSX.Element => (
     <FieldRow
       key={spec.field}
       spec={spec}
-      entry={entryOf(view.fields, spec.field)}
+      entry={entry}
       now={now}
       pending={pending !== null}
       refusal={refusal?.field === spec.field ? refusal.message : null}
@@ -99,40 +105,48 @@ export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string
   );
 
   return (
-    <>
-      {/* What a chatter needs at a glance stays unfolded on top (ADR 0086 § 10, Charles 08/11). */}
-      <ul className="tr-card__fields tr-card__essentials" aria-label="L’essentiel">
-        {essentialSpecs().map(row)}
+    <section className="fs-part" aria-labelledby="fs-known">
+      <h3 className="nv-h3 fs-title" id="fs-known">
+        Ce qu’on sait de lui
+      </h3>
+      {known.length === 0 && others.length === 0 ? <p className="fs-quiet">Rien encore</p> : null}
+      <ul className="tr-card__fields" aria-labelledby="fs-known">
+        {shown.map(row)}
+        {whole
+          ? others.map((other) => <OtherRow key={other.factId} other={other} now={now} retract={retract} />)
+          : null}
       </ul>
-      {CARD_GROUPS.map(({ group, title }) => {
-        const line = groupLine(view.fields, group);
-        return (
-          <details key={group} className="tr-limits tr-card">
-            <summary>
-              <span className="tr-limits__title">{title}</span>
-              <span className="tr-limits__sum">
-                {line.toCheck === 0 ? null : <span className="tr-warn">{toCheckWords(line.toCheck)} · </span>}
-                {line.filled}
-              </span>
-            </summary>
-            <ul className="tr-card__fields">{fieldsOf(group).map(row)}</ul>
-          </details>
-        );
-      })}
-      {view.others.length === 0 ? null : (
-        <details className="tr-limits tr-card">
-          <summary>
-            <span className="tr-limits__title">Autres</span>
-            <span className="tr-limits__sum">{String(view.others.length)}</span>
-          </summary>
-          <ul className="tr-card__fields">
-            {view.others.map((other) => (
-              <OtherRow key={other.factId} other={other} now={now} retract={retract} />
-            ))}
-          </ul>
-        </details>
+      {hidden === 0 ? null : (
+        <More
+          label={
+            whole
+              ? 'Voir moins'
+              : known.length === 0
+                ? `Voir ${hidden === 1 ? 'une autre ligne' : `${String(hidden)} autres lignes`}`
+                : hidden === 1
+                  ? 'Voir l’autre'
+                  : `Voir les ${String(hidden)} autres`
+          }
+          open={whole}
+          onToggle={() => {
+            setWhole(!whole);
+          }}
+        />
       )}
-    </>
+      {unknown.length === 0 ? null : (
+        <More
+          label={toLearnWords(unknown.length)}
+          open={learning}
+          onToggle={() => {
+            setLearning(!learning);
+          }}
+        >
+          <ul className="tr-card__fields tr-card__unknown" aria-label="À apprendre">
+            {unknown.map(row)}
+          </ul>
+        </More>
+      )}
+    </section>
   );
 }
 
@@ -162,13 +176,32 @@ function FieldRow({
     setEditing(false);
     setText('');
   };
-  const save = (): void => {
-    if (problem !== null) return;
-    void write(spec.field, { items }).then((ok) => {
+  const settle = (body: SetFanCardFieldBody): void => {
+    void write(spec.field, body).then((ok) => {
       if (ok) stop();
     });
   };
-  const closed = isClosed(spec.field);
+  const save = (): void => {
+    if (problem === null) settle({ items });
+  };
+  const clear =
+    current === null ? null : (
+      <button
+        type="button"
+        className="nv-btn nv-btn--plain nv-btn--sm"
+        disabled={pending}
+        onClick={() => {
+          settle({ clear: true });
+        }}
+      >
+        Effacer
+      </button>
+    );
+  const cancel = (
+    <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" disabled={pending} onClick={stop}>
+      Annuler
+    </button>
+  );
   // Said only when there is something to say: an empty line would push the buttons away from the field.
   const hint = problem ?? (spec.shape === 'list' ? 'Un élément par ligne.' : null);
 
@@ -180,20 +213,11 @@ function FieldRow({
           {/* The hint guides the writing: it shows once the field is opened, not on every empty line. */}
           {spec.hint === undefined || !editing ? null : <span className="tr-card__hint"> · {spec.hint}</span>}
         </span>
-        {/* An empty field holds one line: what is not known yet is said beside its name, quietly. */}
-        {current === null && !editing && !closed ? (
-          <span className="tr-card__empty">
-            {spec.field === 'age' && ageConfirmed
-              ? 'Majeur (confirmé)'
-              : spec.learning === 'observe'
-                ? 'Pas encore deviné'
-                : 'Pas encore su'}
-          </span>
-        ) : null}
-        {editing || closed ? null : (
+        {editing ? null : (
           <button
             type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
+            className="fs-link"
+            aria-label={`${current === null ? 'Ajouter' : 'Corriger'} : ${spec.label}`}
             disabled={pending}
             onClick={() => {
               setText(current === null ? '' : editText(current.items));
@@ -203,35 +227,38 @@ function FieldRow({
             {current === null ? 'Ajouter' : 'Corriger'}
           </button>
         )}
-        {closed && current !== null ? (
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            disabled={pending}
-            onClick={() => void write(spec.field, { clear: true })}
-          >
-            Effacer
-          </button>
-        ) : null}
       </div>
 
-      {isClosed(spec.field) ? (
-        <div className="tr-card__choices" role="radiogroup" aria-label={spec.label}>
-          {CLOSED_CHOICES[spec.field].map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              role="radio"
-              className="nv-chip"
-              aria-checked={current?.items[0] === choice.value}
-              disabled={pending}
-              onClick={() => {
-                if (current?.items[0] !== choice.value) void write(spec.field, { items: [choice.value] });
-              }}
-            >
-              {choice.label}
-            </button>
-          ))}
+      {!editing && current === null && spec.field === 'age' && ageConfirmed ? (
+        <p className="tr-card__value">Majeur (confirmé)</p>
+      ) : null}
+
+      {editing && isClosed(spec.field) ? (
+        <div className="tr-card__edit">
+          <div className="tr-card__choices" role="radiogroup" aria-label={spec.label}>
+            {CLOSED_CHOICES[spec.field].map((choice, index) => (
+              <button
+                key={choice.value}
+                // The gesture that opened them is gone: the keyboard lands on the first one.
+                autoFocus={index === 0}
+                type="button"
+                role="radio"
+                className="nv-chip"
+                aria-checked={current?.items[0] === choice.value}
+                disabled={pending}
+                onClick={() => {
+                  if (current?.items[0] === choice.value) stop();
+                  else settle({ items: [choice.value] });
+                }}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+          <span className="tr-limit__actions">
+            {clear}
+            {cancel}
+          </span>
         </div>
       ) : editing ? (
         <div className="tr-card__edit">
@@ -282,28 +309,8 @@ function FieldRow({
             >
               Enregistrer
             </button>
-            {current === null ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                disabled={pending}
-                onClick={() =>
-                  void write(spec.field, { clear: true }).then((ok) => {
-                    if (ok) stop();
-                  })
-                }
-              >
-                Effacer
-              </button>
-            )}
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm"
-              disabled={pending}
-              onClick={stop}
-            >
-              Annuler
-            </button>
+            {clear}
+            {cancel}
           </span>
         </div>
       ) : current === null ? null : (
@@ -408,7 +415,7 @@ function OtherRow({
         {asking ? null : (
           <button
             type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
+            className="fs-link"
             onClick={() => {
               setAsking(true);
             }}

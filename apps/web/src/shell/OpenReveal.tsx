@@ -5,7 +5,13 @@ import { Icon } from '@/shell/Icon';
 /** Reveal's own site, in another tab: a person schedules, checks and deletes there (ADR 0205 § 2). */
 const REVEAL = 'https://reveal.me/';
 
-export function OpenReveal({ lit = false }: { lit?: boolean }): JSX.Element {
+export function OpenReveal({
+  lit = false,
+  label = 'Ouvrir Reveal',
+}: {
+  lit?: boolean;
+  label?: string;
+}): JSX.Element {
   return (
     <a
       className={`nv-btn ${lit ? 'nv-btn--neon' : 'nv-btn--soft'} rl-reveal`}
@@ -13,7 +19,7 @@ export function OpenReveal({ lit = false }: { lit?: boolean }): JSX.Element {
       target="_blank"
       rel="noopener noreferrer"
     >
-      Ouvrir Reveal
+      {label}
       <Icon name="openOutside" />
     </a>
   );
