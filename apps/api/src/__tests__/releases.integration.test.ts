@@ -359,7 +359,8 @@ describe('her releases (ADR 0205)', () => {
     const settings = { days: [7, 1], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
     const read = async (who: Who) =>
       ReleaseDaysListSchema.parse((await call('GET', '/release-days', who)).json()).creators;
-    const none = { settings: null, next: null, prepared: false };
+    // The releases of the test before already wait for a yes.
+    const none = { settings: null, next: null, prepared: true };
     // By name, each with the creators in their reach alone.
     expect(await read('owner')).toMatchObject([{ creatorId: ines, ...none }, { creatorId: nora }]);
     expect((await read('manager')).map((one) => one.creatorId)).toEqual([nora]);
