@@ -574,8 +574,15 @@ const FLIRT_LEVER_HINTS: Readonly<Record<FlirtLever, string>> = {
   seed: 'une phrase qui lui fait attendre la suite, sans l’expliquer',
   troubled_avowal: 'elle avoue un trouble comme s’il lui échappait, puis fait mine de rougir',
 };
+/**
+ * The levers that hold something back (réglages du 24/12/2026): the mystery is on what he will see or learn, never on
+ * whether he pleases her.
+ */
+const MYSTERY_LEVERS: ReadonlySet<FlirtLever> = new Set(['compliment_back', 'guess', 'seed', 'tease']);
+const MYSTERY_KEPT =
+  ' ; le mystère porte sur ce qu’il va voir ou apprendre, jamais sur le fait qu’il lui plaise';
 export const leverHint = (lever: FlirtLever): string =>
-  `levier de drague de ce message : ${FLIRT_LEVER_HINTS[lever]}`;
+  `levier de drague de ce message : ${FLIRT_LEVER_HINTS[lever]}${MYSTERY_LEVERS.has(lever) ? MYSTERY_KEPT : ''}`;
 
 /** He asks how to pay for her step waiting (ADR 0156 § 4): she helps him plainly, the price in the voice's block. */
 export const PAYMENT_HELP_HINT =
@@ -597,6 +604,10 @@ export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
     'il vient de dire non à ce qu’elle lui proposait : sans reproche et sans dire comment elle le prend, elle cherche à comprendre ce qui ne lui a pas plu (le moment, l’envie, ce que ça montrait) et à entrer dans sa tête : ce qui l’excite vraiment, ce qui lui aurait donné envie ; curieuse et joueuse, sans prix ni nouvelle proposition',
   insist:
     'elle insiste un tout petit peu, une seule fois, avec légèreté, en rebondissant sur ce qu’il a dit, sans prix, sans pression ni reproche',
+  keep_open:
+    'ce n’était pas le bon moment pour lui : pas de bouderie ni d’insistance, elle le comprend, garde la scène ouverte pour plus tard, complice, sans prix ni nouvelle proposition',
+  reassure:
+    'il est gêné : elle normalise avec douceur, rien de honteux à en avoir envie, sans insister ni bouder, sans prix ni nouvelle proposition, et le laisse revenir quand il veut',
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,
 };
 

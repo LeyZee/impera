@@ -45,3 +45,14 @@ Chaque moment après une étape payante reçoit une consigne écrite par le code
 - **Laisser le cerveau écrire ces moments.** Ses mots ont déjà dérivé sur le compliment ; les règles de vente vivent dans le code.
 - **Envoyer l'aftercare seul, sans brouillon.** Aucun envoi réel sans le mot de Charles ; l'Automatique viendra après.
 - **Tout en une PR.** Trop long à relire ; un point par PR, dans l'ordre 1, 2, 3, 4, 5, 6.
+
+## Avenant du 24/12/2026 : son « pourquoi » choisit la suite
+
+Décision de Charles du 24/12/2026 (carte « Oui, les cinq », psychologie du fan) : après un refus, elle demande ce qui ne va pas, et la réponse du fan décide de ce qui suit, au lieu d'enchaîner insister puis bouder sans la lire.
+
+1. Le cerveau lit, quand il a refusé une étape payante ce soir et dit pourquoi, la raison donnée (`refusalReason`) : le prix, un doute sur le contenu, le moment, un paiement qui ne passe pas, la gêne. Rien s'il n'a rien dit. La lecture vaut pour la soirée, pas seulement pour le message qui l'a dite : le tour suivant la relit dans la conversation.
+2. Le prix ou le doute sur le contenu, ou rien de dit : l'ordre du § 3 ne change pas.
+3. Le moment : pas d'insistance ni de bouderie ; une seule réponse qui garde la scène ouverte pour plus tard (`keep_open`), puis elle le laisse revenir.
+4. La gêne : pas d'insistance ni de bouderie ; une seule réponse qui normalise avec douceur (`reassure`), puis elle le laisse revenir.
+5. Un paiement qui ne passe pas n'est pas un refus : ni insistance ni bouderie, l'aide au paiement (§ 4) s'en charge.
+6. Les leviers de drague qui retiennent quelque chose (indice, phrase qui fait attendre, compliment rendu, pique) portent le mystère sur ce qu'il va voir ou apprendre, jamais sur le fait qu'il lui plaise.

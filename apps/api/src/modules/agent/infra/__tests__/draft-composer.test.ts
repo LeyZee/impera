@@ -4951,6 +4951,21 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
       ),
     ).toBe(true);
     expect((await hintsAfter(2, ADULT)).some((hint) => hint.includes('boude un peu'))).toBe(true);
+    // His answer to her « pourquoi » says it was not the moment (avenant du 24/12/2026): no insisting, no sulking.
+    const notNow = async (count: number) => {
+      const { draftComposer, seen } = composer(
+        { brief: { ...BRIEF, refusalReason: 'moment' } },
+        undefined,
+        limitsOf(ADULT).limits,
+        deps(sent),
+      );
+      await draftComposer.compose(answers(count));
+      return seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+    };
+    const kept = await notNow(1);
+    expect(kept.some((hint) => hint.includes('garde la scène ouverte'))).toBe(true);
+    expect(kept.some((hint) => hint.includes('insiste') || hint.includes('au lieu d’insister'))).toBe(false);
+    expect((await notNow(2)).some((hint) => hint.includes('boude'))).toBe(false);
     const after = await hintsAfter(3, ADULT);
     expect(after.some((hint) => hint.includes('insiste') || hint.includes('boude'))).toBe(false);
     const fragile = await hintsAfter(1, { ...ADULT, fragile: true });

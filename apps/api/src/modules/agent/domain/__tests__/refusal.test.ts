@@ -24,6 +24,17 @@ describe('her moves after his refusal (ADR 0156 § 3)', () => {
     expect([0, 1, 2, 3, 4].map((n) => moment(n))).toEqual(['ask_why', 'insist', 'sulk', null, null]);
   });
 
+  it('lets his answer to her « pourquoi » choose what follows (avenant du 24/12/2026)', () => {
+    const after = (reason: RefusalMoment['reason']) =>
+      [0, 1, 2, 3].map((n) => moment(n, reason === undefined ? {} : { reason }));
+    expect(after('price')).toEqual(['ask_why', 'insist', 'sulk', null]);
+    expect(after('content')).toEqual(['ask_why', 'insist', 'sulk', null]);
+    expect(after(undefined)).toEqual(['ask_why', 'insist', 'sulk', null]);
+    expect(after('moment')).toEqual(['ask_why', 'keep_open', null, null]);
+    expect(after('embarrassment')).toEqual(['ask_why', 'reassure', null, null]);
+    expect(after('payment')).toEqual(['ask_why', null, null, null]);
+  });
+
   it('only asks why to a fan she may not push: sales frozen, fragile, nobody may write to, or in care', () => {
     const pushedNot: Partial<RefusalMoment>[] = [
       { flags: { fragile: true } },

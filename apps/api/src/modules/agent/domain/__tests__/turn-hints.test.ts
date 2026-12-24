@@ -412,3 +412,11 @@ describe('toneHintsOfTurn: he is annoyed with her (fan simulé, semaine 1)', () 
     expect(toneHintsOfTurn(PLAIN)).not.toContain(ANNOYED_HINT);
   });
 });
+
+describe('the mystery of her levers (réglages du 24/12/2026)', () => {
+  it('bears on what he will see, never on whether he pleases her, on the levers that hold back', () => {
+    expect(leverHint('guess')).toContain('jamais sur le fait qu’il lui plaise');
+    expect(leverHint('seed')).toContain('jamais sur le fait qu’il lui plaise');
+    expect(leverHint('moment')).not.toContain('mystère porte');
+  });
+});
