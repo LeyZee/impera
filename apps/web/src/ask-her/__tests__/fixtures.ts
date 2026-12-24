@@ -20,6 +20,7 @@ export const teamQuestion = (n: number, over: Partial<TeamQuestion> = {}): TeamQ
   state: 'waiting',
   answer: null,
   audience: null,
+  lasts: null,
   herself: false,
   askedBy: 'Chatteur Un',
   mine: true,

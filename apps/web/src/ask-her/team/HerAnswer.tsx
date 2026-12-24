@@ -47,6 +47,9 @@ export function HerAnswer({
   );
 }
 
+/** Too short a window for the story beside the messages: it waits behind who asked. */
+const SHORT = '(max-height: 799px)';
+
 function Answer({
   creatorId,
   creatorName,
@@ -63,6 +66,7 @@ function Answer({
   const client = useQueryClient();
   const now = useNow();
   const words = useRef<HTMLParagraphElement>(null);
+  const [tall] = useState(() => !window.matchMedia(SHORT).matches);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const refused = question.state === 'refused';
@@ -81,11 +85,12 @@ function Answer({
       data-strip=""
       aria-label={refused ? 'Elle n’en parle pas' : `${creatorName} a répondu`}
     >
-      <p className="ah-muted">
-        {refused ? `${creatorName} n’en parle pas` : `${creatorName} a répondu`}
-        {'. '}
-        {question.question}
-      </p>
+      <div>
+        <p className="ah-answer__who">
+          {refused ? `${creatorName} n’en parle pas` : `${creatorName} a répondu`}
+        </p>
+        <p className="ah-muted">{question.question}</p>
+      </div>
       {refused ? (
         <p className="ah-value">Change de sujet avec lui.</p>
       ) : (
@@ -94,33 +99,12 @@ function Answer({
         </p>
       )}
       {!refused && !toFans ? <KeepIt /> : null}
-      {question.mine ? null : (
-        <dl className="ah-story">
-          <div>
-            <dt>Demandé par</dt>
-            <dd>
-              {story.askedBy}, {agoWords(story.askedAt, now, readerZone())}
-            </dd>
-          </div>
-          {story.fanSaid === null ? null : (
-            <div>
-              <dt>Le fan disait</dt>
-              <dd>« {story.fanSaid} »</dd>
-            </div>
-          )}
-          {story.toldSince === null ? null : (
-            <div>
-              <dt>On lui a dit</dt>
-              <dd>« {story.toldSince} »</dd>
-            </div>
-          )}
-        </dl>
-      )}
+      {question.mine ? null : <Story story={story} open={tall} now={now} />}
       <div className="ah-answer__acts">
         {toFans ? <CopyHerAnswer creatorId={creatorId} question={question} shown={words} /> : null}
         <button
           type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm"
+          className={`nv-btn ${toFans ? 'nv-btn--plain' : 'nv-btn--soft'} nv-btn--sm`}
           disabled={busy}
           onClick={() => void done()}
         >
@@ -133,5 +117,32 @@ function Answer({
         </p>
       )}
     </section>
+  );
+}
+
+/** What happened before whoever holds the fan now: who asked, what the fan said, what he was told since. */
+function Story({ story, open, now }: { story: QuestionStory; open: boolean; now: Date }): JSX.Element {
+  const asked = `Demandé par ${story.askedBy}, ${agoWords(story.askedAt, now, readerZone())}`;
+  if (story.fanSaid === null && story.toldSince === null) return <p className="ah-muted">{asked}</p>;
+  return (
+    <details className="nv-disclosure nv-disclosure--flush ah-told" open={open}>
+      <summary>
+        <span className="nv-disclosure__title">{asked}</span>
+      </summary>
+      <dl className="nv-disclosure__body ah-story">
+        {story.fanSaid === null ? null : (
+          <div>
+            <dt>Le fan disait</dt>
+            <dd>« {story.fanSaid} »</dd>
+          </div>
+        )}
+        {story.toldSince === null ? null : (
+          <div>
+            <dt>On lui a dit</dt>
+            <dd>« {story.toldSince} »</dd>
+          </div>
+        )}
+      </dl>
+    </details>
   );
 }

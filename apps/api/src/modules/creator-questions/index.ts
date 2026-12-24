@@ -4,7 +4,7 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { tick } from './application/tick';
-import type { AwayRead, Notify, QuestionPhones } from './domain/ports';
+import type { AwayRead, Notify, QuestionPhones, SheetLines } from './domain/ports';
 import { createDrizzleAgencyQuestionStore, createDrizzleQuestionRounds } from './infra/db/agency-store';
 import { createDrizzleHerQuestionStore } from './infra/db/her-store';
 import { createDrizzleTeamQuestionStore } from './infra/db/team-store';
@@ -24,6 +24,8 @@ export interface CreatorQuestionsDeps {
   readonly allCreatorIds: () => Promise<readonly CreatorId[]>;
   /** She is away on that day (`creator-limits`): nothing is asked of her. */
   readonly away: AwayRead;
+  /** What her sheet says to her team (`persona`, `creator-limits`). */
+  readonly sheetLines: SheetLines;
   /** Whose phone rings (`creator-messages`). */
   readonly phones: QuestionPhones;
   /** The `notifications` module's `notify`; `null` while push is off. */
@@ -38,7 +40,7 @@ export function createCreatorQuestionsModule(deps: CreatorQuestionsDeps): Creato
   return {
     name: 'creator-questions',
     routes: createQuestionRoutes({
-      team: createDrizzleTeamQuestionStore(db, away),
+      team: createDrizzleTeamQuestionStore(db, away, deps.sheetLines),
       hers: createDrizzleHerQuestionStore(db, away),
       agency: createDrizzleAgencyQuestionStore(db, away),
       requireRole: deps.requireRole,

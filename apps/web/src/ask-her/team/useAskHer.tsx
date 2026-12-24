@@ -1,4 +1,4 @@
-import { answersToTell, ConversationIdSchema, CreatorIdSchema } from '@impera/contracts';
+import { ConversationIdSchema, CreatorIdSchema } from '@impera/contracts';
 import { useCallback, useRef, useState, type JSX } from 'react';
 
 import { useTeamQuestions } from '../api';
@@ -37,45 +37,40 @@ export function useAskHer({
   const read = useTeamQuestions(her, conversation, enabled);
   const creator = useCreators().data?.find((one) => one.id === creatorId);
   const button = useRef<HTMLButtonElement>(null);
-  /** The question it opens on: her answer when one waits for this fan. */
-  const [asking, setAsking] = useState<{ readonly opened: string | null } | null>(null);
+  const [open, setOpen] = useState(false);
   const close = useCallback((): void => {
-    setAsking(null);
+    setOpen(false);
     // On a phone the conversation is out of reach under it: the focus goes back once it is not.
     requestAnimationFrame(() => button.current?.focus());
   }, []);
   if (!enabled || read.data === undefined || creator === undefined)
     return { open: false, close, button: null, drawer: null, answer: null };
   const name = creator.displayName;
-  const [answered] = answersToTell(read.data);
   return {
-    open: asking !== null,
+    open,
     close,
     button: (
       <AskHerButton
         ref={button}
         creatorName={name}
         tint={creator.tint ?? null}
-        open={asking !== null}
-        answered={answered !== undefined}
+        open={open}
         onToggle={() => {
-          if (asking === null) setAsking({ opened: answered?.question.id ?? null });
-          else close();
+          if (open) close();
+          else setOpen(true);
         }}
       />
     ),
-    drawer:
-      asking === null ? null : (
-        <AskHerDrawer
-          creatorId={her}
-          creatorName={name}
-          conversationId={conversation}
-          lastFanLine={lastFanLine}
-          opened={asking.opened}
-          takesFocus
-          onClose={close}
-        />
-      ),
+    drawer: open ? (
+      <AskHerDrawer
+        creatorId={her}
+        creatorName={name}
+        conversationId={conversation}
+        lastFanLine={lastFanLine}
+        takesFocus
+        onClose={close}
+      />
+    ) : null,
     answer: <HerAnswer creatorId={her} creatorName={name} conversationId={conversation} />,
   };
 }

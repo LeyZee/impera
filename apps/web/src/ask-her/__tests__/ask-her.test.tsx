@@ -120,6 +120,32 @@ describe('« Demander », the chatter’s', () => {
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('T’as des tatouages ?');
   });
 
+  it('says how long her answer holds: only a lasting one is never asked again', async () => {
+    const answered = { state: 'answered', answer: 'Deux vagues', audience: 'fans' } as const;
+    serve({
+      [TEAM]: team({
+        questions: [
+          teamQuestion(1, { ...answered, lasts: 'week' }),
+          teamQuestion(2, { ...answered, question: 'Ton plat préféré ?', lasts: 'always' }),
+        ],
+        stories: [1, 2].map((n) => ({
+          questionId: uuid(n),
+          askedBy: 'Chatteur Un',
+          askedAt: '2026-12-20T10:00:00.000Z',
+          fanSaid: null,
+          toldSince: null,
+          saidAt: null,
+        })),
+      }),
+    });
+    drawer();
+    fireEvent.click(await screen.findByRole('button', { name: /^Tu as des tatouages/u }));
+    expect(screen.getByText('Vrai cette semaine. Ensuite, on pourra lui redemander.')).toBeTruthy();
+    press('Revenir');
+    fireEvent.click(screen.getByRole('button', { name: /^Ton plat préféré/u }));
+    expect(screen.getByText('Gardé avec sa fiche. Personne ne le lui redemandera.')).toBeTruthy();
+  });
+
   it('copies what is for the fans, never what is for the team', async () => {
     serve({
       [TEAM]: team({
@@ -179,14 +205,33 @@ describe('her answer, in the conversation', () => {
     });
     show(() => <HerAnswer creatorId={CREATOR} creatorName="Demo" conversationId={CONVERSATION} />);
     expect(await screen.findByText('Deux vagues')).toBeTruthy();
-    expect(screen.getByText('« T’as des tatouages ? »')).toBeTruthy();
-    expect(screen.getByText('« Devine un peu »')).toBeTruthy();
+    const told = screen.getByText(/^Demandé par Chatteur Un, /u).closest('details');
+    expect(told?.open).toBe(true);
+    expect(told?.textContent).toContain('« T’as des tatouages ? »');
+    expect(told?.textContent).toContain('« Devine un peu »');
     press('Je lui ai dit');
     await waitFor(() => {
       expect(sent).toEqual([
         { method: 'POST', url: `${TEAM}/${uuid(1)}/said`, body: { conversationId: CONVERSATION } },
       ]);
     });
+  });
+
+  it('leaves the messages their room in a short window: the story waits behind who asked', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-height') }));
+    serve({
+      [TEAM]: team({
+        questions: [
+          teamQuestion(1, { mine: false, state: 'answered', answer: 'Deux vagues', audience: 'team' }),
+        ],
+        stories: [story],
+      }),
+    });
+    show(() => <HerAnswer creatorId={CREATOR} creatorName="Demo" conversationId={CONVERSATION} />);
+    expect(await screen.findByText('Deux vagues')).toBeTruthy();
+    expect(screen.getByText(/^Demandé par/u).closest('details')?.open).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Copier sa réponse' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'J’ai lu' })).toBeTruthy();
   });
 
   it('is nothing while she has not answered', async () => {
@@ -228,6 +273,21 @@ describe('hers, one question at a time', () => {
     expect(await screen.findByRole('heading', { name: 'C’est fait, merci' })).toBeTruthy();
     expect(sent[1]?.url).toBe(`${HERS}/${uuid(2)}/refuse`);
     expect(screen.getByText(/ont servi 12 fois/u)).toBeTruthy();
+  });
+
+  it('says when a question put off comes back: at her moment, or tomorrow when she chose none', async () => {
+    for (const [moments, words] of [
+      [[720], 'Elle reviendra à ton prochain moment.'],
+      [[], 'Elle reviendra demain.'],
+    ] as const) {
+      const [first] = hers().toAnswer;
+      serve({ [HERS]: hers({ moments: [...moments], toAnswer: first === undefined ? [] : [first] }) });
+      show(HerQuestionsPage);
+      await screen.findByRole('heading', { name: 'Tu as des tatouages ?' });
+      press('Plus tard');
+      expect(await screen.findByText(words)).toBeTruthy();
+      cleanup();
+    }
   });
 
   it('keeps what she wrote when the server refuses', async () => {

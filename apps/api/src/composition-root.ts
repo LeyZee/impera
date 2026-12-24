@@ -505,6 +505,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const creatorQuestions = wireCreatorQuestions(shared, {
     allCreatorIds: persona.allCreatorIds,
+    persona: persona.module,
     creatorLimits: creatorLimits.module,
     creatorMessages: creatorMessages.module,
     notify: notifications.module.notify,

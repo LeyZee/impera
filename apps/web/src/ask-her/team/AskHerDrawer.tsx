@@ -5,10 +5,9 @@ import {
   herSheetGroups,
   ofName,
   QUESTION_MAX,
-  QUESTION_SHEET_MAX,
+  sheetLineOf,
   type ConversationId,
   type CreatorId,
-  type HerFact,
   type HerFactGroup,
   type TeamQuestion,
 } from '@impera/contracts';
@@ -21,7 +20,7 @@ import { agoWords, failureWords, momentWords, whenRead } from '../words';
 
 import { CopyHerAnswer } from './CopyHerAnswer';
 import { CopyWords } from './CopyWords';
-import { FactLine } from './FactLine';
+import { EachLine, FactLine } from './FactLine';
 import '../ask-her.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
@@ -177,6 +176,7 @@ export function AskHerDrawer({
       creatorName={creatorName}
       query={query}
       onQuery={setQuery}
+      onClose={onClose}
       groups={groups}
       sheetDown={sheet.isError}
       questions={questions}
@@ -195,14 +195,12 @@ export function AskHerDrawer({
   );
 }
 
-/** The line of her sheet he had under the eyes, as it goes with his question. */
-const lineOf = (fact: HerFact): string => `${fact.label} : ${fact.value}`.slice(0, QUESTION_SHEET_MAX);
-
 function Home({
   creatorId,
   creatorName,
   query,
   onQuery,
+  onClose,
   groups,
   sheetDown,
   questions,
@@ -218,6 +216,7 @@ function Home({
   creatorName: string;
   query: string;
   onQuery: (query: string) => void;
+  onClose: () => void;
   groups: readonly HerFactGroup[];
   sheetDown: boolean;
   questions: readonly TeamQuestion[];
@@ -256,6 +255,13 @@ function Home({
           maxLength={QUESTION_MAX}
           onChange={(event) => {
             onQuery(event.target.value);
+          }}
+          // The page leaves Escape to whoever is writing: here it empties the search, then closes.
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (query === '') onClose();
+            else onQuery('');
           }}
         />
         {query === '' ? null : (
@@ -319,7 +325,7 @@ function Home({
                   />
                   <span>
                     {one.question}
-                    <small data-tone={one.state === 'answered' ? 'done' : undefined}>
+                    <small data-tone={one.state === 'answered' ? 'said' : undefined}>
                       {one.state === 'waiting'
                         ? whenRead(creatorName, one.readAt, now)
                         : one.state === 'refused'
@@ -368,8 +374,8 @@ function Group({ group, open }: { group: HerFactGroup; open: boolean }): JSX.Ele
           <div key={fact.key}>
             <dt>{fact.label}</dt>
             <dd>
-              {fact.value}
-              {fact.said?.audience === 'team' ? <small>Pour l’équipe, ne le dis pas au fan</small> : null}
+              <EachLine fact={fact} />
+              {fact.said?.audience === 'team' ? <KeepIt /> : null}
             </dd>
           </div>
         ))}
@@ -426,7 +432,7 @@ function Results({
       type="button"
       className={`nv-btn ${facts.length > 0 ? 'nv-btn--soft' : 'nv-btn--neon'} ah-wide`}
       onClick={() => {
-        onAsk(text, sheetSays === null ? null : lineOf(sheetSays));
+        onAsk(text, sheetSays === null ? null : sheetLineOf(sheetSays));
       }}
     >
       {found.kind === 'waiting'
@@ -660,7 +666,11 @@ function QuestionView({
               </div>
             )}
           </section>
-          <p className="ah-muted">Gardé avec sa fiche. Personne ne le lui redemandera.</p>
+          <p className="ah-muted">
+            {question.lasts === 'week'
+              ? 'Vrai cette semaine. Ensuite, on pourra lui redemander.'
+              : 'Gardé avec sa fiche. Personne ne le lui redemandera.'}
+          </p>
         </div>
         {read}
       </>

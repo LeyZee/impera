@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { asQuestion, findHer, herSaidFacts, herSheetGroups, type HerFactGroup } from './creator-facts';
+import {
+  asQuestion,
+  findHer,
+  herSaidFacts,
+  herSheetGroups,
+  sheetLineOf,
+  type HerFactGroup,
+} from './creator-facts';
 import type { TeamQuestion } from './creator-questions';
 
 const question = (id: string, over: Partial<TeamQuestion>): TeamQuestion => ({
@@ -9,6 +16,7 @@ const question = (id: string, over: Partial<TeamQuestion>): TeamQuestion => ({
   state: 'answered',
   answer: 'Deux, une vague et une lune',
   audience: 'fans',
+  lasts: 'always',
   herself: false,
   askedBy: 'Chatteur Un',
   mine: false,
@@ -55,6 +63,24 @@ describe('what is known of her', () => {
       label: 'Ne fait plus',
       value: 'Cam du soir',
     });
+  });
+
+  it('gives her limits one by one, and her sheet’s line as the server reads it again', () => {
+    const [limits] = herSheetGroups({
+      limits: { never_do: ['Rencontre', 'Appel'], never_show: ['Son visage'] },
+      her: {},
+      physique: {},
+      preferences: {},
+      lifestyle: {},
+      writing: {},
+      intimate: {},
+    });
+    expect(limits?.facts.map(({ each }) => each)).toEqual([['Rencontre', 'Appel'], undefined]);
+    expect(limits?.facts.map(sheetLineOf)).toEqual([
+      'Ne fait jamais : Rencontre, Appel',
+      'Ne montre jamais : Son visage',
+    ]);
+    expect(sheetLineOf({ label: 'Son ton', value: `Doux\n et ${'x'.repeat(300)}` })).toHaveLength(200);
   });
 
   it('keeps what she answered, the last first, never what waits', () => {

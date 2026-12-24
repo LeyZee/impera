@@ -1740,6 +1740,7 @@ describe('« Demander à Léa » in the conversation (ADR 0207)', () => {
     state: 'answered',
     answer: 'Une petite vague',
     audience: 'fans',
+    lasts: 'always',
     answeredAt: '2026-10-16T12:00:00.000Z',
   });
   const read = {
@@ -1787,16 +1788,35 @@ describe('« Demander à Léa » in the conversation (ADR 0207)', () => {
     expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
   });
 
-  it('says at the foot what she answered for this fan, and the button opens on it', async () => {
+  it('closes with Escape beside the conversation too, once the search is empty', async () => {
+    wide();
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander à Léa' }));
+    const search = within(screen.getByRole('region', { name: 'Demander à Léa' })).getByRole<HTMLInputElement>(
+      'textbox',
+    );
+    fireEvent.change(search, { target: { value: 'sa ville' } });
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(search.value).toBe('');
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Demander à Léa' }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+  });
+
+  it('says at the foot what she answered for this fan, and the button opens the search beside it', async () => {
     wide();
     serve({ ...read, questions: asked });
     renderPage(OPEN);
-    const button = await screen.findByRole('button', { name: 'Demander à Léa, elle a répondu' });
+    const button = await screen.findByRole('button', { name: 'Demander à Léa' });
     expect(document.querySelector('.ah-answer')?.textContent).toContain('Une petite vague');
     fireEvent.click(button);
-    expect(
-      within(screen.getByRole('region', { name: 'Demander à Léa' })).getByText('Une petite vague'),
-    ).toBeDefined();
+    // Her answer is already under his eyes: the drawer is there to ask something else, and lists it.
+    const drawer = within(screen.getByRole('region', { name: 'Demander à Léa' }));
+    expect(drawer.getByRole('textbox')).toBeDefined();
+    expect(drawer.getByRole('button', { name: /Léa a répondu$/u })).toBeDefined();
   });
 
   it('offers nothing to whoever may not read what she said', async () => {

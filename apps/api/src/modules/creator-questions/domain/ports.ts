@@ -22,6 +22,9 @@ export interface Actor {
 /** She is away on `at`'s day: nothing is asked of her (`creator-limits`). */
 export type AwayRead = (creatorId: CreatorId, at: Date) => Promise<boolean>;
 
+/** The lines of her sheet as her team reads them that day (`persona`, `creator-limits`). */
+export type SheetLines = (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
+
 /** Her team's side: whoever reads her chatter sheet asks; the route has checked it before any of these. */
 export interface TeamQuestionStore {
   read(

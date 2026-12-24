@@ -1,4 +1,5 @@
 import {
+  QUESTION_SHEET_MAX,
   searchHer,
   underClosed,
   type QuestionStory,
@@ -18,6 +19,8 @@ export interface HerFact {
   readonly key: string;
   readonly label: string;
   readonly value: string;
+  /** Her limits, one by one: each reads on its own line. */
+  readonly each?: readonly string[];
   /** Words people use for it: they find it, and are never shown. */
   readonly also?: string;
   /** What she said herself, with who may hear it; absent for a line of her sheet. */
@@ -151,7 +154,13 @@ export function herSheetGroups(
   noLonger: readonly { readonly id: string; readonly what: string }[] = [],
 ): HerFactGroup[] {
   const told = noLonger.map(({ id, what }): HerFact => ({ key: id, label: 'Ne fait plus', value: what }));
-  const limits = sheet === null ? [] : group('limits', '', LIMITS, sheet.limits).facts;
+  const limits =
+    sheet === null
+      ? []
+      : group('limits', '', LIMITS, sheet.limits).facts.map((fact): HerFact => {
+          const each = sheet.limits[fact.key];
+          return Array.isArray(each) && each.length > 1 ? { ...fact, each } : fact;
+        });
   const first: HerFactGroup = { key: 'limits', title: 'Ses limites', facts: [...told, ...limits] };
   if (sheet === null) return told.length === 0 ? [] : [first];
   return [
@@ -164,6 +173,10 @@ export function herSheetGroups(
     group('intimate', 'L’intime', INTIMATE, sheet.intimate),
   ].filter(({ facts }) => facts.length > 0);
 }
+
+/** A line of her sheet as it goes with a question on it: the server keeps it only when her sheet says it too. */
+export const sheetLineOf = (fact: Pick<HerFact, 'label' | 'value'>): string =>
+  `${fact.label} : ${fact.value}`.replace(/\s+/gu, ' ').slice(0, QUESTION_SHEET_MAX).trim();
 
 /** What she answered, the last first. */
 export const herSaidFacts = (questions: readonly TeamQuestion[]): HerFact[] =>

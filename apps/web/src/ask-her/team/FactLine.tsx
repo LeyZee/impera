@@ -26,6 +26,17 @@ function Lit({ text, query }: { text: string; query: string }): JSX.Element {
   );
 }
 
+/** What a line says; her limits read one by one, never as one sentence with capitals inside. */
+export const EachLine = ({ fact, query = '' }: { fact: HerFact; query?: string }): JSX.Element => (
+  <>
+    {(fact.each ?? [fact.value]).map((line) => (
+      <span key={line} className="ah-each">
+        <Lit text={line} query={query} />
+      </span>
+    ))}
+  </>
+);
+
 /**
  * One answer of the search and where it comes from. Only her own words to her fans copy: a line of her sheet is read,
  * then said his way, and what is for the team is never one tap from a fan.
@@ -52,7 +63,7 @@ export function FactLine({
     <div className="ah-fact">
       <small>{group === null ? fact.label : `${group}, ${fact.label.toLowerCase()}`}</small>
       <p className="ah-value" ref={words}>
-        <Lit text={fact.value} query={query} />
+        <EachLine fact={fact} query={query} />
       </p>
       {said?.audience === 'team' ? <KeepIt /> : null}
       <div className="ah-fact__foot">

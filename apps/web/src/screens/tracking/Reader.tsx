@@ -347,7 +347,8 @@ function Loaded({
     lastFanLine: lastFanLineOf(read),
   });
   const closeAsk = her.close;
-  const askOver = her.open && !beside;
+  const asksHer = her.open;
+  const askOver = asksHer && !beside;
   const sheetOver = asked && !beside && !askOver;
   const sheetRef = useRef<HTMLButtonElement>(null);
   const closeSheet = (): void => {
@@ -356,18 +357,18 @@ function Loaded({
     requestAnimationFrame(() => sheetRef.current?.focus());
   };
   useEffect(() => {
-    if (!sheetOver && !askOver) return undefined;
+    if (!sheetOver && !asksHer) return undefined;
     const onKey = (event: KeyboardEvent): void => {
       const writing = event.target instanceof HTMLElement && event.target.matches('input, textarea');
       if (event.key !== 'Escape' || writing || event.defaultPrevented) return;
-      if (askOver) closeAsk();
+      if (asksHer) closeAsk();
       else closeSheet();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [sheetOver, askOver, closeAsk]);
+  }, [sheetOver, asksHer, closeAsk]);
   const card = useFanCard(creatorId, detail.fanId, canDecide);
   const toCheck = card.data === undefined ? 0 : toCheckCount(card.data.fields);
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).

@@ -7,7 +7,9 @@
 .ah-muted,
 .ah small,
 .ah-card small,
-.ah-flow small {
+.ah-flow small,
+.ah-set small,
+.ah-label small {
   margin: 0;
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
@@ -28,6 +30,10 @@
   line-height: var(--nv-text-callout-leading);
   font-weight: 600;
   color: var(--nv-ink);
+}
+.ah-label small,
+.ah-each {
+  display: block;
 }
 .ah-value {
   margin: 0;
@@ -149,8 +155,8 @@ button.ah-row {
 .ah-card [data-tone='keep'] {
   color: var(--nv-warning);
 }
-.ah [data-tone='done'] {
-  color: var(--nv-success);
+.ah [data-tone='said'] {
+  color: var(--nv-ink);
 }
 @media (hover: hover) {
   button.ah-row:hover {
@@ -225,7 +231,7 @@ button.ah-row {
   display: grid;
   flex: 1;
   align-content: start;
-  gap: var(--nv-space-6);
+  gap: var(--nv-space-8);
   min-height: 0;
   padding: var(--nv-space-4) var(--nv-space-5) var(--nv-space-6);
   overflow-y: auto;
@@ -286,10 +292,12 @@ button.ah-row {
   margin-top: var(--nv-space-1);
   padding: var(--nv-space-3) var(--nv-space-4);
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-fill-soft);
   color: var(--nv-ink);
   font: inherit;
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
   font-weight: 500;
   text-align: start;
   cursor: pointer;
@@ -349,23 +357,63 @@ button.ah-row {
     display: none;
   }
 }
-.ah-open__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--nv-success);
-}
 .ah-answer {
   display: grid;
   gap: var(--nv-space-2);
-  padding: var(--nv-space-4) var(--nv-space-5);
+  padding: var(--nv-space-4) var(--nv-space-6);
   border-top: 1px solid var(--nv-hairline);
   background: var(--nv-fill-soft);
+}
+/* The margins of the foot it stands on, at each width (tracking.css). */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .ah-answer {
+    padding-inline: var(--nv-space-5);
+  }
+}
+@media (max-width: 720px) {
+  .ah-answer {
+    padding-inline: var(--nv-space-4);
+  }
+}
+.ah-answer p {
+  margin: 0;
+}
+.ah-answer__who {
+  font-size: var(--nv-text-body);
+  line-height: 24px;
+  font-weight: 600;
+}
+/* It stands between the messages and what he writes: tighter than a fold of a page, a finger's height on a phone. */
+.ah-told > summary {
+  min-height: 32px;
+}
+.ah-told > .ah-story {
+  gap: var(--nv-space-1);
+  padding-block: 0;
+}
+@media (pointer: coarse) {
+  .ah-told > summary,
+  .ah-answer .nv-btn {
+    min-height: 44px;
+  }
+}
+.ah-told .nv-disclosure__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-callout);
+  font-weight: 400;
 }
 .ah-answer__acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--nv-space-2);
+  margin-top: var(--nv-space-3);
+}
+.ah-answer > .ah-answer__acts {
+  margin-top: var(--nv-space-2);
 }
 .ah-story {
   display: grid;
@@ -540,6 +588,10 @@ button.ah-row {
 .ah-set__field .nv-field__control {
   width: 104px;
 }
+/* The unit keeps its place where there is none: both fields stand in one column. */
+.ah-set__unit {
+  width: 12px;
+}
 
 .ah-line {
   display: flex;
@@ -551,6 +603,9 @@ button.ah-row {
   color: var(--nv-ink);
   font-weight: 500;
   text-decoration: none;
+}
+.ah-line:first-child {
+  border-top: 0;
 }
 .ah-line svg {
   color: var(--nv-ink-muted);

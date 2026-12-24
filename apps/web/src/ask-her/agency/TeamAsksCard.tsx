@@ -267,7 +267,7 @@ function SettingsForm({ hers, busy, onSave, error }: FormProps): JSX.Element {
             onChange(event.target.value.replace(/\D/gu, ''));
           }}
         />
-        {unit}
+        <span className="ah-set__unit">{unit}</span>
       </span>
     </label>
   );
@@ -276,12 +276,14 @@ function SettingsForm({ hers, busy, onSave, error }: FormProps): JSX.Element {
       {field('Questions par jour', 'Au plus. Le reste attend le lendemain', '', daily, setDaily)}
       {field('Prévenir l’agence', 'Quand elle n’a pas répondu depuis', 'h', late, setLate)}
       <label className="nv-field">
-        <span className="ah-label">En attendant, le chatteur peut dire</span>
+        <span className="ah-label">
+          En attendant, le chatteur peut dire
+          <small>Une phrase par ligne</small>
+        </span>
         <textarea
           ref={area}
           className="nv-field__control grow-area ah-area"
           rows={3}
-          placeholder="Une phrase par ligne"
           value={phrases}
           onChange={(event) => {
             setPhrases(event.target.value);

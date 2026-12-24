@@ -12,7 +12,7 @@ import {
 import { and, eq, schema, sql, withTenantMember, type Database, type Transaction } from '@impera/db';
 
 import { QuestionMoved, QuestionNotFound, QuestionsNotOpen, SubjectClosed } from '../../domain/errors';
-import type { AwayRead, TeamQuestionStore } from '../../domain/ports';
+import type { AwayRead, SheetLines, TeamQuestionStore } from '../../domain/ports';
 import { nextMoment, reachesAt, tomorrowsFirst, toAnswerNow } from '../../domain/rounds';
 
 import {
@@ -57,6 +57,7 @@ function teamViews(rows: readonly QuestionRow[], rules: Rules, away: boolean, us
       state: held ? 'waiting' : row.state === 'waiting' || row.state === 'refused' ? row.state : 'answered',
       answer: held ? null : row.answer,
       audience: held || row.answer === null ? null : row.audience === 'fans' ? 'fans' : 'team',
+      lasts: held || row.answer === null ? null : row.lasts === 'week' ? 'week' : 'always',
       herself: row.herself,
       askedBy: row.askedByName,
       mine: !row.herself && row.askedBy === userId,
@@ -122,7 +123,11 @@ async function storiesOf(
 }
 
 /** Her team's side (`withTenantMember`): the route has checked who reads her, as for her chatter sheet. */
-export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): TeamQuestionStore {
+export function createDrizzleTeamQuestionStore(
+  db: Database,
+  away: AwayRead,
+  sheetLines: SheetLines,
+): TeamQuestionStore {
   return {
     read: async (creatorId, userId, conversationId, now) => {
       const isAway = await away(creatorId, now);
@@ -166,6 +171,11 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
 
     ask: async (creatorId, userId, body, now) => {
       const isAway = await away(creatorId, now);
+      // She reads « ce que dit ta fiche » under his question: only what her sheet does say, never his browser's word.
+      const sheetSays =
+        body.sheetSays !== undefined && (await sheetLines(creatorId, now)).includes(body.sheetSays)
+          ? body.sheetSays
+          : null;
       return withTenantMember(db, creatorId, userId, async (tx) => {
         const rules = await rulesOf(tx, creatorId);
         if (rules.dailyMax === null) throw new QuestionsNotOpen();
@@ -198,7 +208,7 @@ export function createDrizzleTeamQuestionStore(db: Database, away: AwayRead): Te
             askedBy: userId,
             askedByName,
             createdAt: now,
-            sheetSays: body.sheetSays ?? null,
+            sheetSays,
             updatedAt: now,
           })
           .onConflictDoNothing();

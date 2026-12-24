@@ -48,14 +48,22 @@ export function HerQuestionsPage(): JSX.Element {
             </Skeleton>
           )
         ) : (
-          <Round round={round} served={read.data?.served ?? 0} />
+          <Round round={round} served={read.data?.served ?? 0} moments={read.data?.moments ?? []} />
         )}
       </div>
     </Page>
   );
 }
 
-function Round({ round, served }: { round: readonly HerQuestion[]; served: number }): JSX.Element {
+function Round({
+  round,
+  served,
+  moments,
+}: {
+  round: readonly HerQuestion[];
+  served: number;
+  moments: readonly number[];
+}): JSX.Element {
   const client = useQueryClient();
   const [at, setAt] = useState(0);
   const [done, setDone] = useState<readonly Done[]>([]);
@@ -81,7 +89,7 @@ function Round({ round, served }: { round: readonly HerQuestion[]; served: numbe
           {at + 1} sur {round.length}
         </span>
       </div>
-      <One key={question.id} question={question} onDone={next} />
+      <One key={question.id} question={question} chosen={moments.length > 0} onDone={next} />
     </>
   );
 }
@@ -91,9 +99,12 @@ const fansWords = (fans: number): string | null =>
 
 function One({
   question,
+  chosen,
   onDone,
 }: {
   question: HerQuestion;
+  /** She has chosen the moments she is asked at. */
+  chosen: boolean;
   onDone: (done: Done | null) => void;
 }): JSX.Element {
   const [text, setText] = useState('');
@@ -240,7 +251,7 @@ function One({
               void go(herGesture(question.id, 'later'), {
                 question: question.question,
                 words: 'Plus tard',
-                detail: 'Elle reviendra à ton prochain moment.',
+                detail: chosen ? 'Elle reviendra à ton prochain moment.' : 'Elle reviendra demain.',
               })
             }
           >

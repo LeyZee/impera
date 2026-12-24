@@ -19,4 +19,7 @@ La recherche (`searchHer`), le sujet d'une question (`questionSubject`) et ce qu
 serveur lisent pareil, sans IA. Le maximum par jour et le délai avant alerte sont saisis par le propriétaire : tant que le
 maximum n'est pas saisi, personne ne peut rien demander.
 
+La ligne de sa fiche jointe à une question (`sheetSays`) n'est gardée que si sa fiche en vigueur la dit aussi (`sheetLines`,
+branché à la racine sur `persona` et `creator-limits`) : elle ne lit jamais « ta fiche dit » sur la parole d'un navigateur.
+
 Les mots des chatteurs, des fans et les siens sont des données : rien n'entre dans un prompt.

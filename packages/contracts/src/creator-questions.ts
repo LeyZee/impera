@@ -134,6 +134,8 @@ export const TeamQuestionSchema = z.strictObject({
   state: z.enum(['waiting', 'answered', 'refused']),
   answer: z.string().nullable(),
   audience: QuestionAudienceSchema.nullable(),
+  /** How long her answer stays true; `null` until it may be read. */
+  lasts: QuestionLastsSchema.nullable(),
   /** She said it of herself: nobody asked. */
   herself: z.boolean(),
   /** Who asked first, by the name the team knows; `null` when she said it herself. */

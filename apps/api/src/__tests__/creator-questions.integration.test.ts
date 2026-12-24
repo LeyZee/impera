@@ -32,6 +32,8 @@ import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
 const MINUTE = 60_000;
+/** What her sheet says once she told the agency she no longer smokes. */
+const SAYS = 'Ne fait plus : Fumer';
 type Who = 'owner' | 'manager' | 'stranger' | 'first' | 'second' | 'off' | 'nora' | 'ines';
 
 /**
@@ -366,13 +368,23 @@ describe('what her team asks her (ADR 0207)', () => {
 
   it('holds an answer her sheet contradicts until the owner settles', async () => {
     now = new Date('2026-12-02T08:00:00Z');
-    const { id } = await asked('first', 'Tu fumes ?', fanA, { sheetSays: 'Ne fume pas' });
+    const stop = { id: randomUUID(), what: 'Fumer' };
+    expect((await call('POST', '/v1/creator-space/stops', 'nora', stop)).statusCode).toBeLessThan(300);
+    const { id } = await asked('first', 'Tu fumes ?', fanA, { sheetSays: SAYS });
+    // A line her sheet does not hold, whatever a browser sends: she never reads it as hers.
+    const forged = await asked('second', 'Tu vapotes ?', fanB, { sheetSays: 'Tabac : tous les jours' });
+    const written = await test.admin.db
+      .select({ id: schema.creatorQuestions.id, says: schema.creatorQuestions.sheetSays })
+      .from(schema.creatorQuestions);
+    expect(written.find((one) => one.id === id)?.says).toBe(SAYS);
+    expect(written.find((one) => one.id === forged.id)?.says).toBeNull();
+    await call('POST', `${base()}/${forged.id}/withdraw`, 'second');
     const answer = { answer: 'En soirée', audience: 'fans', lasts: 'always', correctsSheet: true };
     expect((await her(id, 'answer', answer)).statusCode).toBe(204);
     const held = (await team('first')).questions.find((q) => q.id === id);
-    expect(held).toMatchObject({ state: 'waiting', answer: null });
+    expect(held).toMatchObject({ state: 'waiting', answer: null, lasts: null });
     expect((await agency('owner')).find((one) => one.creatorId === nora)?.toSettle).toMatchObject([
-      { id, sheetSays: 'Ne fume pas', answer: 'En soirée' },
+      { id, sheetSays: SAYS, answer: 'En soirée' },
     ]);
     expect((await call('POST', `${base()}/${id}/used`, 'first', { id: randomUUID() })).statusCode).toBe(404);
     expect((await call('POST', `${base()}/${id}/settle`, 'manager', { keep: 'answer' })).statusCode).toBe(
@@ -395,7 +407,7 @@ describe('what her team asks her (ADR 0207)', () => {
       expect((await call('POST', '/v1/creator-space/questions', 'nora', say)).statusCode).toBe(204);
     const seen = (await team('first')).questions.filter((q) => q.herself);
     expect(seen).toMatchObject([
-      { answer: 'Je pars trois jours', audience: 'team', askedBy: null, mine: false },
+      { answer: 'Je pars trois jours', audience: 'team', lasts: 'week', askedBy: null, mine: false },
     ]);
     now = new Date('2026-12-10T08:00:00Z');
     expect((await team('first')).questions.filter((q) => q.herself)).toEqual([]);
