@@ -142,6 +142,7 @@ export function wireAgent(
       naturalForm: shared.config.NATURAL_FORM === 'on',
       // She answers an ordinary turn by herself, off by default (essai du 23/12/2026): compared blind before her fans.
       voiceLeads: shared.config.VOICE_LEADS === 'on',
+      hisState: shared.config.HIS_STATE === 'on',
       // The guards in two stages, off by default (Charles 10/12/2026): measured before her real fans.
       guardConfirm: shared.config.GUARD_CONFIRM === 'on',
       // His photos and videos seen before she answers (ADR 0199), behind her switch, off by default: off, his media

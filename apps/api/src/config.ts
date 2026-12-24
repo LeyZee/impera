@@ -167,6 +167,12 @@ const configSchema = z
      */
     VOICE_LEADS: z.enum(['on', 'off']).default('off'),
     /**
+     * His state tonight decides her gesture (avenant du 24/12/2026 à l'ADR 0156): drained by his day, no script moves
+     * and no switch; playful or tender, her tone follows; bored by the emotional, a shorter discovery through his
+     * desires. `off` (default), the brain's reading changes nothing.
+     */
+    HIS_STATE: z.enum(['on', 'off']).default('off'),
+    /**
      * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
      * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
      * nothing is written nor read, so nothing is spent before Charles turns it on.

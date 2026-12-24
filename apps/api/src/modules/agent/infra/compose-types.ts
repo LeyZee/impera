@@ -209,6 +209,11 @@ export interface ComposeTurnInput {
    */
   readonly care?: boolean | ((brief: Brief | undefined) => boolean);
   /**
+   * His state tonight decides her gesture (`HIS_STATE`, avenant du 24/12/2026 à l'ADR 0156, `hisStateOf`). Absent, the
+   * brain's reading changes nothing.
+   */
+  readonly readsHisState?: true;
+  /**
    * What a custom order of his needs (ADR 0090 § A): whether a chatter is on shift, whether one of his already waits,
    * and his limits. Absent: nobody on shift, none open, his limits unknown; she still commits to nothing.
    */

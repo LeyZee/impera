@@ -131,6 +131,7 @@ function composer(
     | 'persona'
     | 'ageTwoLevels'
     | 'guardConfirm'
+    | 'hisState'
   > = {},
 ) {
   const traces: unknown[] = [];
@@ -5177,6 +5178,46 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
     history: [{ direction: 'inbound', text, at: new Date('2026-10-17T09:59:00Z') }],
   });
   const never = () => 0.99;
+
+  describe('his state tonight (avenant du 24/12/2026 à l’ADR 0156)', () => {
+    const ready = { ...INPUT, fanAvailability: READY };
+
+    it('moves no script and says he is drained when the brain reads him drained, with HIS_STATE on', async () => {
+      const { draftComposer, seen } = composer(
+        { brief: { ...HOT, hisEvening: 'drained' } },
+        undefined,
+        limitsOf(ADULT).limits,
+        { ...deps(FAITHFUL, never), hisState: true },
+      );
+      await draftComposer.compose(ready);
+      expect(seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
+      expect(hints(seen).some((hint) => hint.startsWith('il est vidé par sa journée ce soir'))).toBe(true);
+    });
+
+    it('changes nothing when HIS_STATE is off', async () => {
+      const { draftComposer, seen } = composer(
+        { brief: { ...HOT, hisEvening: 'drained' } },
+        undefined,
+        limitsOf(ADULT).limits,
+        deps(FAITHFUL, never),
+      );
+      await draftComposer.compose(ready);
+      expect(seen.voiceInputs?.[0]?.scriptStep?.kind).toBe('paid');
+      expect(hints(seen).some((hint) => hint.startsWith('il est vidé'))).toBe(false);
+    });
+
+    it('lets a playful fan buy as before, her tone following him', async () => {
+      const { draftComposer, seen } = composer(
+        { brief: { ...HOT, hisEvening: 'playful' } },
+        undefined,
+        limitsOf(ADULT).limits,
+        { ...deps(FAITHFUL, never), hisState: true },
+      );
+      await draftComposer.compose(ready);
+      expect(seen.voiceInputs?.[0]?.scriptStep?.kind).toBe('paid');
+      expect(hints(seen).some((hint) => hint.startsWith('il est joueur ce soir'))).toBe(true);
+    });
+  });
 
   describe('the exception « au travail »', () => {
     const atWork: Brief = { ...HOT, desireSignals: ['busy_now', 'explicit_language'] };
