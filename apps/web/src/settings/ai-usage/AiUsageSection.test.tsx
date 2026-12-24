@@ -82,25 +82,49 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Réglages › Consommation IA (ADR 0091)', () => {
-  it('shows today against the cap, the month, the credits and the two rings', async () => {
+describe('Lyah › Coût (ADR 0091)', () => {
+  it('opens on the month and its days, then where the money goes, what is left and the day’s cap', async () => {
     serve();
     renderPage();
-    const meter = await screen.findByRole('meter', { name: 'Dépense du jour face au plafond' });
-    expect(meter.getAttribute('aria-valuetext')).toBe('4,20 € sur 25,00 €');
-    expect(screen.getByText(/412 appels, dont 3 en erreur/u)).toBeTruthy();
-    // Today, the month and the forecast say what the subscription paid; the cap counts it all the same.
-    expect(screen.getByText(/dont 3,60.€ couverts par l’abonnement/u)).toBeTruthy();
-    expect(screen.getByText(/dont 9,10.€ couverts par l’abonnement/u)).toBeTruthy();
-    expect(screen.getByText(/dont 64,30.€ couverts par l’abonnement/u)).toBeTruthy();
-    expect(screen.getByText('Hachuré : couvert par l’abonnement')).toBeTruthy();
-    expect(screen.getByText('Prévu fin du mois')).toBeTruthy();
-    expect(screen.getByText('Recharger bientôt')).toBeTruthy();
-    expect(screen.getByText(/Environ 3 jours au rythme actuel/u)).toBeTruthy();
-    expect(screen.getByText('Inclus dans l’abonnement')).toBeTruthy();
-    expect(screen.getByText(/Les appels passent sur le quota de ton abonnement/u)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Par modèle, 30 jours/u })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /Par usage, 30 jours : Écrire les messages 54 %/u })).toBeTruthy();
+    expect(await screen.findByText('Dépensé en novembre')).toBeTruthy();
+    expect(screen.getByRole('group', { name: /Dépense de novembre jour par jour/u })).toBeTruthy();
+    expect(screen.getByText(/9,10.€ couverts par l’abonnement/u)).toBeTruthy();
+    // One forecast for the month on the whole screen: the one the fold details, with its share of the sales.
+    expect(screen.getByText(/à la fin du mois, soit .*% des ventes prévues/u)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Où part l’argent : Écrire les messages 54 %/u })).toBeTruthy();
+
+    const services = screen.getByRole('region', { name: 'Ce qu’il reste chez chaque service' });
+    expect(within(services).getByText('environ 3 jours')).toBeTruthy();
+    expect(within(services).getByText(/Environ 3 jours au rythme actuel/u)).toBeTruthy();
+    expect(within(services).getByText('abonnement')).toBeTruthy();
+    expect(within(services).getByText(/Les appels passent sur le quota de ton abonnement/u)).toBeTruthy();
+
+    const cap = screen.getByRole('region', { name: 'Plafond du jour' });
+    expect(within(cap).getByRole('img', { name: /4,20.€ sur un plafond de 25,00.€/u })).toBeTruthy();
+    expect(within(cap).getByText(/412 appels, dont 3 en erreur/u)).toBeTruthy();
+    expect(within(cap).getByRole('link', { name: 'Changer le plafond' })).toBeTruthy();
+    // Nothing to do: no verdict.
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('opens by itself the line of a service that refuses, with what to do', async () => {
+    const base = usageFixture();
+    serve({
+      read: () => ({
+        status: 200,
+        body: usageFixture({
+          credits: base.credits.map((card) =>
+            card.mode === 'credits' ? { ...card, quotaRefusedAt: '2026-11-11T10:00:00.000Z' } : card,
+          ),
+        }),
+      }),
+    });
+    renderPage();
+    const refused = await screen.findByText('appels refusés');
+    expect(refused.closest('details')?.open).toBe(true);
+    expect(screen.getByText('abonnement').closest('details')?.open).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'J’ai rechargé' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('walks the columns with the arrows and switches to today hour by hour', async () => {
@@ -116,15 +140,15 @@ describe('Réglages › Consommation IA (ADR 0091)', () => {
   it('invites to note a first top-up when the ledger is empty', async () => {
     serve({ read: () => ({ status: 200, body: usageFixture({ credits: [], voice: null }) }) });
     renderPage();
-    expect(await screen.findByText(/Aucun crédit noté pour l’instant/u)).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'ElevenLabs' })).toBeNull();
+    expect(await screen.findByText(/Aucun solde noté/u)).toBeTruthy();
+    expect(screen.queryByText('ElevenLabs')).toBeNull();
   });
 
-  it('counts ElevenLabs in characters on its own card, and says its free offer (ADR 0091 § 7)', async () => {
+  it('counts ElevenLabs in characters on its own line, and says its free offer (ADR 0091 § 7)', async () => {
     serve({ read: () => ({ status: 200, body: usageFixture({ credits: [] }) }) });
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'ElevenLabs' })).toBeTruthy();
-    expect(screen.getByRole('meter', { name: 'Caractères du mois encore disponibles' })).toBeTruthy();
+    expect(await screen.findByText('ElevenLabs')).toBeTruthy();
+    expect(screen.getByText('75 vocaux')).toBeTruthy();
     expect(screen.getByText(/Environ 75 vocaux encore, le mois revient le 1er décembre/u)).toBeTruthy();
     expect(screen.getByText(/l’usage commercial n’y est pas autorisé/u)).toBeTruthy();
     expect(
@@ -144,7 +168,7 @@ describe('Réglages › Consommation IA (ADR 0091)', () => {
             },
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Mettre à jour les crédits' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Noter une recharge' }));
     const dialog = screen.getByRole('dialog', { name: 'Mettre à jour les crédits' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(within(dialog).getByText('Un montant comme 25 ou 25,50, sans signe.')).toBeTruthy();
@@ -182,7 +206,7 @@ describe('Réglages › Consommation IA (ADR 0091)', () => {
       }),
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Mettre à jour les crédits' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Noter une recharge' }));
     const dialog = screen.getByRole('dialog', { name: 'Mettre à jour les crédits' });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Payé par l’abonnement' }));
     expect(within(dialog).queryByLabelText('Montant rechargé')).toBeNull();
@@ -204,13 +228,9 @@ describe('Réglages › Consommation IA (ADR 0091)', () => {
   it('forecasts next month with its verdict, its curve, by line of spend and by creator (ADR 0091 § 8)', async () => {
     serve();
     renderPage();
-    expect(await screen.findByText('Lyah en novembre')).toBeTruthy();
-    expect(screen.getByText('Part de vos ventes')).toBeTruthy();
-    expect(screen.getByText('Prévu en décembre')).toBeTruthy();
+    expect(await screen.findByText('Prévu en décembre')).toBeTruthy();
     expect(screen.getByText(/de 258.€ à 393.€ selon les semaines, 3,6.% des ventes/u)).toBeTruthy();
-    expect(screen.getByText(/Tout va bien : 335.€ prévus en décembre, 3,6.% de vos ventes/u)).toBeTruthy();
-    expect(screen.getByText(/dont 171.€ déjà dépensés/u)).toBeTruthy();
-    expect(screen.getByText(/de 7.820.€ de ventes prévues en novembre/u)).toBeTruthy();
+    expect(screen.getByText(/^Novembre finira de .* pour 7.820.€ de ventes prévues/u)).toBeTruthy();
     expect(screen.getByRole('img', { name: /Par usage, en décembre : Chatting Reveal 85.%/u })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Chatting Reveal/u })).toBeTruthy();
     expect(screen.getByText('Chatting Reveal')).toBeTruthy();

@@ -1,7 +1,7 @@
 import { SuggestionIdSchema, type AgencySuggestion } from '@impera/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { followedOf, groupsOf, proposalSlotOf, suggestionBodyOf, summaryOf } from './model';
+import { followedOf, proposalSlotOf, suggestionBodyOf } from './model';
 
 /* Invented suggestions of an invented creator. */
 const ZONE = 'Europe/Paris';
@@ -81,23 +81,6 @@ describe('what became of a suggestion', () => {
     expect(
       followedOf(accepted({ when: routine, doneDays: 1, removed: true }, { when: routine }), ZONE),
     ).toEqual({ standing: 'removed', label: 'Retirée', detail: 'Faite 1 jour, puis retirée de son agenda' });
-  });
-});
-
-describe('the week at a glance', () => {
-  it('groups and counts only what there is', () => {
-    const done = accepted({ when: { kind: 'day', day: '2026-11-04' }, doneDays: 1, removed: false });
-    const items = [base, done, { ...base, state: 'declined' as const }];
-    expect(groupsOf(items)).toEqual({ waiting: [base], accepted: [done], declined: [items[2]] });
-    expect(summaryOf(items, ZONE)).toBe('3 proposées · 1 acceptée · 1 faite · 1 refusée');
-    // One standing only: the group's title counts it, no line says it twice (ADM-25).
-    expect(summaryOf([base], ZONE)).toBeNull();
-    expect(
-      summaryOf(
-        [base, { ...base, id: SuggestionIdSchema.parse('0192f3a0-0000-7000-8000-000000000102') }],
-        ZONE,
-      ),
-    ).toBeNull();
   });
 });
 

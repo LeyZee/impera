@@ -42,11 +42,11 @@ export function SetupPanel({
   return (
     <aside
       id="pg-setup"
-      className={`pg-setup nv-plate ${sheetOpen ? 'is-sheet nv-glass nv-glass--thick' : ''}`}
-      aria-label="Mise en situation"
+      className={`pg-setup nv-plate ${sheetOpen ? 'is-sheet' : ''}`}
+      aria-label="La situation"
     >
       <div className="pg-setup__h">
-        <b>Mise en situation</b>
+        <h2 className="nv-h3">La situation</h2>
         <button type="button" className="nv-close" aria-label="Fermer" onClick={onCloseSheet}>
           <span aria-hidden="true">×</span>
         </button>

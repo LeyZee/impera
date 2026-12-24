@@ -18,13 +18,6 @@
 .cso-head__title {
   margin: 0;
 }
-.cso-head__eyebrow {
-  margin: 0 0 var(--nv-space-1);
-}
-.cso-scope {
-  display: flex;
-  gap: var(--nv-space-2);
-}
 
 .cso-list {
   display: grid;

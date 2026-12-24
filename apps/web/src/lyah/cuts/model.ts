@@ -64,6 +64,21 @@ export function cutsOf(cuts: readonly LyahCut[], creatorId: string): LyahCut[] {
   return cuts.filter((cut) => cut.creatorId === creatorId);
 }
 
+/** Her cuts by cause, the commonest first: the first of a cut's codes names it, or what the code did when it has none. */
+export function cutGroups(
+  cuts: readonly LyahCut[],
+): readonly { readonly label: string; readonly cuts: readonly LyahCut[] }[] {
+  const groups = new Map<string, LyahCut[]>();
+  for (const cut of cuts) {
+    const [code] = cut.codes;
+    const label = code === undefined ? CUT_KIND_LABELS[cut.kind] : cutCodeLabel(code);
+    groups.set(label, [...(groups.get(label) ?? []), cut]);
+  }
+  return [...groups]
+    .map(([label, of]) => ({ label, cuts: of }))
+    .sort((one, other) => other.cuts.length - one.cuts.length || one.label.localeCompare(other.label, 'fr'));
+}
+
 /** What À relire lists, whatever the period read on Aperçu. */
 const JUDGED_OVER_MS = 7 * 24 * 60 * 60 * 1000;
 

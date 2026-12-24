@@ -5,18 +5,11 @@ import {
   type PersonaV2,
   type PersonaVersionSummary,
 } from '@impera/contracts';
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 
 import { SaveBar, useOnScreen } from '../SaveBar';
+import { useSaveTone } from '../save-tone';
+import { useSection, type SectionOnScreen } from '../sections/Sections';
 
 import { CorrectionsPanel } from './CorrectionsPanel';
 import { Versions } from './Versions';
@@ -27,10 +20,12 @@ import {
   fileRefusal,
   foreignFileQuestion,
   importedDraft,
+  knownLine,
   localDay,
   moveLabel,
   nicknameOf,
   NOTHING_REFUSED,
+  panelId,
   panelOf,
   panelOfCorrection,
   panelTitle,
@@ -38,6 +33,7 @@ import {
   refusedReplyIssues,
   scoped,
   scopedPaths,
+  SHEET_ON_SCREEN,
   stillRefused,
   tabOfField,
   UNREADABLE_FILE,
@@ -49,7 +45,6 @@ import {
   type Answer,
   type Draft,
   type FieldIssue,
-  type PanelKey,
   type RefusedLines,
   type TabId,
 } from './model';
@@ -69,6 +64,7 @@ import { fullDay } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
+import { Ring } from '@/shell/figures/figures';
 import { Empty, Failure } from '@/shell/states';
 import './persona.css';
 
@@ -134,8 +130,8 @@ export function PersonaSection({
   const { load, reload } = usePersona(creatorId, creatorName);
   /** Said once a save went through, until the next edit. */
   const [notice, setNotice] = useState<string | null>(null);
-  /** The panels unfolded, kept across a save for the same reason; her identity first, as at Desirali. */
-  const [open, setOpen] = useState<ReadonlySet<PanelKey>>(() => new Set<PanelKey>(['identity']));
+  /** The panel on screen, kept across a save for the same reason; her identity first, as at Desirali. */
+  const section = useSection(PANELS);
 
   if (load.kind !== 'ready') {
     return (
@@ -174,8 +170,7 @@ export function PersonaSection({
       agentLayout={agentLayout}
       onElsewhere={onElsewhere}
       onReveal={onReveal}
-      open={open}
-      onOpen={setOpen}
+      section={section}
       onDirty={onDirty}
       onChanged={onChanged}
       onEdit={() => {
@@ -193,6 +188,8 @@ export function PersonaSection({
     />
   );
 }
+
+const PANELS = SHEET_ON_SCREEN.map(({ key }) => ({ id: panelId(key), label: panelTitle(key) }));
 
 const ignore = (): void => undefined;
 
@@ -229,8 +226,7 @@ function Editor({
   agentLayout,
   onElsewhere,
   onReveal,
-  open,
-  onOpen,
+  section,
   onDirty,
   onChanged,
   onEdit,
@@ -250,8 +246,7 @@ function Editor({
   agentLayout: ((blocks: AgentBlocks) => ReactNode) | undefined;
   onElsewhere: (part: TabId) => void;
   onReveal: (section: string) => void;
-  open: ReadonlySet<PanelKey>;
-  onOpen: (open: ReadonlySet<PanelKey>) => void;
+  section: SectionOnScreen;
   onDirty: (dirty: boolean) => void;
   onChanged: (paths: readonly string[]) => void;
   onEdit: () => void;
@@ -332,16 +327,6 @@ function Editor({
     [onDirty],
   );
 
-  const openPanel = (panel: PanelKey): void => {
-    if (!open.has(panel)) onOpen(new Set([...open, panel]));
-  };
-  const toggle = (panel: PanelKey): void => {
-    const next = new Set(open);
-    if (next.has(panel)) next.delete(panel);
-    else next.add(panel);
-    onOpen(next);
-  };
-
   useEffect(() => {
     if (focusField === null) return;
     // The field whose path holds the issue: `agent.behavior.pet_names.1` is shown by `behavior.pet_names` in the
@@ -367,7 +352,7 @@ function Editor({
       control?.focus({ preventScroll: true });
     }
     setFocusField(null);
-  }, [focusField, open, agentLayout, onReveal]);
+  }, [focusField, section, agentLayout, onReveal]);
 
   const change = (next: (current: Draft) => Draft): void => {
     setDraft(next);
@@ -516,7 +501,7 @@ function Editor({
     setImported(null);
     setMoved({ moves: ready.moved, file: null });
   };
-  /** A field: its tab, its panel unfolded, then the field brought into view and focused. */
+  /** A field: its tab, its panel on screen, then the field brought into view and focused. */
   const show = (field: string): void => {
     const where = tabOfField(field);
     if (where !== tab) {
@@ -524,7 +509,7 @@ function Editor({
       return;
     }
     const panel = panelOf(field);
-    if (panel !== undefined) openPanel(panel);
+    if (panel !== undefined) section.pick(panelId(panel));
     setFocusField(field);
   };
   const headOnScreen = useOnScreen(headRef);
@@ -536,6 +521,10 @@ function Editor({
       </fieldset>
     </FormContext.Provider>
   );
+  const versions =
+    ready.source === 'api' ? (
+      <Versions versions={ready.versions} canActivate={canSave} busy={saving} onActivate={ask} />
+    ) : null;
   const versioned = (
     <>
       <Head
@@ -570,14 +559,9 @@ function Editor({
         onImport={(file) => {
           void importFile(file);
         }}
-        onShowPanel={(panel) => {
-          show(`sheet.${panel}`);
-        }}
         onShow={show}
       />
-      {ready.source === 'api' ? (
-        <Versions versions={ready.versions} canActivate={canSave} busy={saving} onActivate={ask} />
-      ) : null}
+      {tab === 'agent' ? versions : null}
       {activating === null ? null : (
         <ActivationDialog
           version={activating.version.version}
@@ -656,8 +640,7 @@ function Editor({
                 onAnswer={(panel, key, value) => {
                   change((current) => ({ ...current, sheet: withAnswer(current.sheet, panel, key, value) }));
                 }}
-                open={open}
-                onToggle={toggle}
+                section={section}
                 timezone={timezone}
                 isOwner={isOwner}
               />
@@ -668,6 +651,8 @@ function Editor({
             agentLayout(blocks)
           )}
         </div>
+        {/* Behind her sheet: going back to a version is rare. */}
+        {tab === 'sheet' ? versions : null}
         <SaveBar
           show={canSave && changed.length > 0 && !headOnScreen}
           text={
@@ -821,7 +806,6 @@ function Head({
   onReset,
   onImport,
   onShow,
-  onShowPanel,
 }: {
   /** The agent's part leaves out what is about her sheet: its completion, its moves, the import of a file. */
   part: TabId;
@@ -858,8 +842,8 @@ function Head({
   onReset: () => void;
   onImport: (file: File) => void;
   onShow: (field: string) => void;
-  onShowPanel: (panel: PanelKey) => void;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const name = nicknameOf(draft);
   const fileRef = useRef<HTMLInputElement>(null);
   const first = issues[0];
@@ -886,7 +870,11 @@ function Head({
               : { dot: 'idle', text: `${plural(changes, 'modification', 'modifications')} : ${blocked}` }
             : notice !== null
               ? { dot: 'ok', text: notice }
-              : null;
+              : ready.source === 'api' && !ready.versions.some((version) => version.isActive)
+                ? { dot: 'warn', text: 'Lyah n’écrit rien pour elle tant qu’aucune version n’est active' }
+                : null;
+  /** Something to save, or a save under way: without it no button waits, dimmed, at the head. */
+  const saves = changes > 0 || saving || blocked === null;
   const created = fullDay(ready.persona.meta.created_at);
   // What moved is said while it matters: her format-1 version not yet saved again, or a file not yet saved.
   const showMoves =
@@ -895,13 +883,24 @@ function Head({
   return (
     <div className={part === 'agent' ? 'nv-plate ps-head ps-head--line' : 'nv-plate ps-head'} ref={headRef}>
       <div className="ps-head__top">
+        {part === 'agent' ? null : (
+          <Ring
+            className="ps-head__ring"
+            share={completion.percent / 100}
+            colour="var(--nv-mean-lyah)"
+            label={`Sa fiche : ${String(completion.answered)} questions sur ${String(completion.total)} ont une réponse`}
+          >
+            {completion.percent}&nbsp;%
+          </Ring>
+        )}
         <div className="ps-head__who">
           {/* In the onglet Lyah the section names itself above: one line here, her version and its save. */}
           {part === 'agent' ? null : (
             <h2 className="nv-h2 ps-title" data-placeholder={name === '' ? 'true' : undefined}>
-              {name === '' ? 'Surnom à remplir' : name}
+              {name === '' ? 'Surnom à remplir' : `${name}, la voix que Lyah incarne`}
             </h2>
           )}
+          {part === 'agent' ? null : <p className="ps-head__known">{knownLine(draft.sheet, completion)}</p>}
           <p className="ps-head__meta">
             {/* The example's own number and date are not hers: nothing is stored yet. */}
             {ready.source === 'example' ? (
@@ -961,7 +960,7 @@ function Head({
           {canActivate ? (
             <button
               type="button"
-              className="nv-btn nv-btn--soft ps-pop"
+              className={`nv-btn ${saveTone} ps-pop`}
               disabled={saving}
               title="Elle devient sa version active, à la place de la précédente."
               onClick={onActivate}
@@ -970,10 +969,10 @@ function Head({
             </button>
           ) : null}
           {/* Read-only (a manager, a chatter): no action to offer, the state line says why (trou béant 18). */}
-          {readOnly ? null : (
+          {readOnly || !saves ? null : (
             <button
               type="button"
-              className="nv-btn nv-btn--neon"
+              className={`nv-btn ${saveTone}`}
               disabled={blocked !== null || saving}
               title={blocked ?? undefined}
               aria-describedby="ps-save-note"
@@ -1017,8 +1016,7 @@ function Head({
         </p>
       )}
       {part === 'sheet' && showMoves ? <Moves moved={moved} upcoming={upcoming} onShow={onShow} /> : null}
-      {part === 'sheet' ? <Completion completion={completion} onShowPanel={onShowPanel} /> : null}
-      {readOnly ? null : part === 'agent' ? (
+      {readOnly ? null : (
         <details className="nv-disclosure ps-head__note">
           <summary>
             <span className="nv-disclosure__title">Ce qu’enregistrer change</span>
@@ -1027,10 +1025,6 @@ function Head({
             {noteOf(ready, known, upcoming)}
           </p>
         </details>
-      ) : (
-        <p className="ps-muted" id="ps-save-note">
-          {noteOf(ready, known, upcoming)}
-        </p>
       )}
     </div>
   );
@@ -1091,65 +1085,6 @@ function Moves({
         </ul>
       </div>
     </details>
-  );
-}
-
-/**
- * How much of her sheet is answered, out of 59 (ADR 0079 § 6): the percent in ink beside a neutral gauge, on one line,
- * then the panels with questions left, each opening its place. Nothing is required but three answers: it says what is
- * missing, never that a save is blocked, and says nothing more once all is answered.
- */
-function Completion({
-  completion: { percent, answered, total, missing },
-  onShowPanel,
-}: {
-  completion: PersonaSheetCompletion;
-  onShowPanel: (panel: PanelKey) => void;
-}): JSX.Element {
-  return (
-    <div className="ps-completion">
-      <p className="ps-completion__line">
-        <span className="ps-completion__label">Complète à</span>
-        <span className="ps-completion__percent">{percent} %</span>
-        <span
-          className="nv-gauge ps-completion__gauge"
-          role="progressbar"
-          aria-label="Complétude de la fiche"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          aria-valuetext={`${String(answered)} questions sur ${String(total)}`}
-          style={{ '--nv-gauge-value': `${String(percent)}%` }}
-        >
-          <span className="nv-gauge__fill" />
-        </span>
-        <span className="ps-completion__count">
-          {answered} sur {total}
-        </span>
-      </p>
-      {missing.length === 0 ? null : (
-        <p className="ps-completion__missing">
-          <span className="ps-muted">{'À compléter\u00a0:'}</span>
-          {missing.map(({ section, left }, index) => (
-            <Fragment key={section}>
-              {/* The space between two panels is where the line may break; each keeps its comma. */}{' '}
-              <span>
-                <button
-                  type="button"
-                  className="ps-completion__block"
-                  onClick={() => {
-                    onShowPanel(section);
-                  }}
-                >
-                  {panelTitle(section)} ({left})
-                </button>
-                {index < missing.length - 1 ? ',' : null}
-              </span>
-            </Fragment>
-          ))}
-        </p>
-      )}
-    </div>
   );
 }
 

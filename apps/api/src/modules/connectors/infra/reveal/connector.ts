@@ -33,6 +33,7 @@ import {
   type UnreadableConversation,
   type VaultPreview,
 } from '../../domain/platform-connector';
+import { isOurScriptRef } from '../../domain/platform-scripts-writer';
 import type { ConnectorRegistry, ConnectorSend, SendJournal } from '../../domain/ports';
 import { SESSION_WARNING_BEFORE_MS } from '../../domain/session-life';
 import {
@@ -454,7 +455,8 @@ export class RevealApiConnector implements PlatformConnector {
    * price `scripts.list` gives must be the one validated (`expectedPrice`), or nothing is sent (`ScriptStepPriceChanged`);
    * a step with a « Tarif réduit » on it sends nothing either (`ScriptStepDiscounted`, recette 16/11), nor does a
    * priced step Reveal lists without any media (`ScriptStepMediaMissing`). The step is found
-   * by its own id in the script (`stepRef`): a branch is never found by its place (ADR 0112 § 1).
+   * by its own id in the script (`stepRef`): a branch is never found by its place (ADR 0112 § 1). A script of ours
+   * created with the key (ADR 0161 § 12) goes by the same checks, its branches being alone on Reveal.
    */
   async sendScriptStep(
     conversationRef: ExternalRef,
@@ -472,7 +474,9 @@ export class RevealApiConnector implements PlatformConnector {
       this.modelId,
     );
     const steps = await this.scriptPages([['withConversations', 'false']]);
-    const script = scriptsOf(sequences, steps, () => null).find((item) => item.ref.id === scriptRef.id);
+    // A script of ours created with the key is in no sequence: each of its branches is listed as a script by itself.
+    const listedAs = isOurScriptRef(scriptRef.id) ? stepRef.id : scriptRef.id;
+    const script = scriptsOf(sequences, steps, () => null).find((item) => item.ref.id === listedAs);
     const step = script?.steps.find((each) => each.ref.id === stepRef.id);
     if (step === undefined) throw new ConnectorError('not_found', 'scripts.list: no such script step');
     const history = sentStepsOf(await this.scriptPages([['conversationId', conversationRef.id]]));
