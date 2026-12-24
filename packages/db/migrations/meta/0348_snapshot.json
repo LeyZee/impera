@@ -1,6 +1,6 @@
 {
   "id": "c18be487-5345-4594-a343-d88811fdbdb9",
-  "prevId": "cb1dd377-b7e5-44ad-a7dc-df51e4d74980",
+  "prevId": "f836b876-2e1d-43d1-abb8-24a4e79aa310",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6513,6 +6513,164 @@
         "creator_weeks_validation_check": {
           "name": "creator_weeks_validation_check",
           "value": "(\"creator_weeks\".\"state\" = 'validated') = (\"creator_weeks\".\"validated_at\" is not null)\n        and (\"creator_weeks\".\"validated_at\" is null) = (\"creator_weeks\".\"validated_by\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.arrival_texts": {
+      "name": "arrival_texts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slot": {
+          "name": "slot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "texts": {
+          "name": "texts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media": {
+          "name": "media",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_seconds": {
+          "name": "media_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delay_seconds": {
+          "name": "delay_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pasted": {
+          "name": "pasted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "arrival_texts_creator_created_idx": {
+          "name": "arrival_texts_creator_created_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "arrival_texts_creator_id_creators_id_fk": {
+          "name": "arrival_texts_creator_id_creators_id_fk",
+          "tableFrom": "arrival_texts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "arrival_texts_created_by_user_id_fk": {
+          "name": "arrival_texts_created_by_user_id_fk",
+          "tableFrom": "arrival_texts",
+          "tableTo": "user",
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "tenant_read": {
+          "name": "tenant_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"arrival_texts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "agency_insert": {
+          "name": "agency_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"arrival_texts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"arrival_texts\".\"created_by\" = nullif(current_setting('app.user_id', true), '') and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"arrival_texts\".\"creator_id\" = any(u.creator_ids))))"
+        }
+      },
+      "checkConstraints": {
+        "arrival_texts_slot_check": {
+          "name": "arrival_texts_slot_check",
+          "value": "\"arrival_texts\".\"slot\" in ('profile', 'openers', 'welcome_1', 'welcome_2', 'welcome_3')"
+        },
+        "arrival_texts_media_check": {
+          "name": "arrival_texts_media_check",
+          "value": "\"arrival_texts\".\"media\" in ('none', 'photo', 'video', 'voice')"
+        },
+        "arrival_texts_texts_check": {
+          "name": "arrival_texts_texts_check",
+          "value": "cardinality(\"arrival_texts\".\"texts\") <= 5 and (\"arrival_texts\".\"slot\" = 'openers' or cardinality(\"arrival_texts\".\"texts\") <= 1)"
+        },
+        "arrival_texts_media_seconds_check": {
+          "name": "arrival_texts_media_seconds_check",
+          "value": "\"arrival_texts\".\"media_seconds\" between 1 and 600"
+        },
+        "arrival_texts_delay_seconds_check": {
+          "name": "arrival_texts_delay_seconds_check",
+          "value": "\"arrival_texts\".\"delay_seconds\" between 0 and 86400"
         }
       },
       "isRLSEnabled": false

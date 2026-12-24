@@ -197,16 +197,19 @@ export interface ApercuShift {
   readonly checkedInAt: string | null;
 }
 
-/** « Tout ce qu'on lui a demandé »: how many are open, amber once the first is late. */
+/**
+ * « Tout ce qu'on lui a demandé »: how many wait for her, amber once the first is late. The server counts those with
+ * nothing dropped yet, so not « ouverte »: one she is shooting is open too, and listed under « En cours » (recette 24/12).
+ */
 export function requestsState(
   requests: CreatorOverview['requests'] | undefined,
   today: string,
 ): PartState | null {
   if (requests == null) return null;
-  if (requests.open === 0) return { text: 'Rien d’ouvert', warn: false };
+  if (requests.open === 0) return { text: 'Rien en attente', warn: false };
   const late = requestOf(requests, today)?.late === true;
   return {
-    text: `${plural(requests.open, 'ouverte', 'ouvertes')}${late ? ', la première en retard' : ''}`,
+    text: `${String(requests.open)} en attente${late ? ', la première en retard' : ''}`,
     warn: late,
   };
 }

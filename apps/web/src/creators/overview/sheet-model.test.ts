@@ -157,7 +157,7 @@ describe('the summaries of Semaine’s folded parts', () => {
   it('says what waits in each, nothing while it is read', () => {
     expect(requestsState(undefined, '2026-12-12')).toBeNull();
     expect(requestsState({ open: 0, next: null }, '2026-12-12')).toEqual({
-      text: 'Rien d’ouvert',
+      text: 'Rien en attente',
       warn: false,
     });
     expect(
@@ -165,7 +165,7 @@ describe('the summaries of Semaine’s folded parts', () => {
         { open: 2, next: { category: 'feed_video', dueOn: '2026-12-10', late: true } },
         '2026-12-12',
       ),
-    ).toEqual({ text: '2 ouvertes, la première en retard', warn: true });
+    ).toEqual({ text: '2 en attente, la première en retard', warn: true });
     expect(ideasSum(undefined)).toBeNull();
     expect(ideasSum({ day: '2026-12-12', items: [] })).toEqual({ text: 'Aucune à valider', warn: false });
   });
