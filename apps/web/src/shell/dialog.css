@@ -149,18 +149,6 @@
   padding-top: var(--nv-space-2);
 }
 
-/* A form taller than the window keeps its actions in sight: the fields scroll above them. */
-.ag-scope.tm-dialog .tm-dialog__foot {
-  position: sticky;
-  /* 1px short of the glass on three sides: its rim stays drawn around the actions. */
-  bottom: calc(1px - var(--nv-space-5));
-  z-index: 1;
-  margin: 0 calc(1px - var(--nv-space-5)) calc(1px - var(--nv-space-5));
-  border-radius: 0 0 calc(var(--nv-radius-xl) - 1px) calc(var(--nv-radius-xl) - 1px);
-  padding: var(--nv-space-3) var(--nv-space-5) var(--nv-space-5);
-  background: var(--nv-surface-raised);
-}
-
 @keyframes tm-fade {
   from {
     opacity: 0;
