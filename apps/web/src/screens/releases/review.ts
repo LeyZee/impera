@@ -167,7 +167,7 @@ export function linesOf(review: ReleaseReview): ReviewLine[] {
       key: 'left',
       icon: 'fans',
       title: capital(counted(count, 'désabonné', 'désabonnés')),
-      detail: `en ${forDays(review.days)}, ${String(usual)} d’habitude`,
+      detail: `en ${forDays(review.days)}, contre ${String(usual)} d’habitude`,
       result: null,
       quiet: false,
     });

@@ -133,9 +133,6 @@ function ReviewCard({ review, focused = false }: { review: ReleaseReview; focuse
       <div className="rr-card__answer">
         <header className="rr-who">
           <Avatar kind="creator" name={review.creatorName} size={44} tint={useTint(review.creatorId)} />
-          <span className="rr-who__pic" aria-hidden="true">
-            <Icon name="photo" />
-          </span>
           <div className="rr-who__words">
             <h2 id={id} className="nv-h3" ref={heading} tabIndex={-1}>
               {title}

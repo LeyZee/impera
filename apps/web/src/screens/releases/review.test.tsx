@@ -55,7 +55,7 @@ describe('what followed a release, in words', () => {
       '9 fans | ont répondu à la story | 2 ont acheté',
       '31 fans | ont écrit après le Mass DM, dont 14 qui ne parlaient plus | 5 ont acheté',
       '6 ont fait les deux | ils comptent une seule fois',
-      '2 désabonnés | en 3 jours, 3 d’habitude',
+      '2 désabonnés | en 3 jours, contre 3 d’habitude',
     ]);
     expect(
       lines({

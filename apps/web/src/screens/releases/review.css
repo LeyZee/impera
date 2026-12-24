@@ -23,17 +23,6 @@
   gap: var(--nv-space-3);
   margin-bottom: var(--nv-space-4);
 }
-.rr-who__pic {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-inline-start: calc(-1 * var(--nv-space-1));
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink-muted);
-}
 .rr-who__words {
   min-width: 0;
 }
