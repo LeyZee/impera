@@ -11,9 +11,10 @@ import { notWiredLine, nothingToReadLine, placeOf, toReadLine, troubleOf } from 
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { DaysSection, neverSet } from '@/screens/releases/DaysSection';
 import { ReleaseSection } from '@/screens/releases/ReleaseSection';
-import { useReleases } from '@/screens/releases/api';
-import { askOf } from '@/screens/releases/model';
+import { useReleaseDays, useReleases } from '@/screens/releases/api';
+import { askOf, isCurrent } from '@/screens/releases/model';
 import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -39,10 +40,17 @@ export function TodayPage(): JSX.Element {
   const now = useNow();
   // Her releases first: they ask a hand in Reveal, where the networks' posts leave by themselves.
   const asked = releases.data?.some((release) => askOf(release, now).kind !== 'none') ?? false;
+  const days = useReleaseDays();
+  // Under the release it follows, or first while nobody chose her days; otherwise after what leaves today.
+  const early =
+    neverSet(days.data) || (releases.data?.some((release) => isCurrent(release, readerZone(), now)) ?? false);
+  const herDays = <DaysSection days={days} lit={!asked} />;
   return (
     <div className="pb-today">
       <ReleaseSection releases={releases} />
-      <NetworksToday quiet={asked} />
+      {early ? herDays : null}
+      <NetworksToday quiet={asked || neverSet(days.data)} />
+      {early ? null : herDays}
     </div>
   );
 }

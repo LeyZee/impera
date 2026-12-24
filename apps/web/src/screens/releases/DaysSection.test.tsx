@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import type { ReleaseDays } from '@impera/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { JSX } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DaysLine, DaysSection } from './DaysSection';
+import { useReleaseDays } from './api';
+import { daysOf, LINA, NOW } from './fixture';
+
+const URL = `/v1/creators/${LINA}/release-settings`;
+
+function serve(before: ReleaseDays[], after = before): unknown[] {
+  const saved: unknown[] = [];
+  let now = before;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      if (url === URL && init?.method === 'PUT' && typeof init.body === 'string') {
+        saved.push(JSON.parse(init.body));
+        now = after;
+        return Promise.resolve(new Response(init.body, { status: 200 }));
+      }
+      if (url === '/v1/release-days')
+        return Promise.resolve(new Response(JSON.stringify({ creators: now }), { status: 200 }));
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }),
+  );
+  return saved;
+}
+
+const Section = (): JSX.Element => <DaysSection days={useReleaseDays()} lit />;
+const show = (page: JSX.Element): void => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {page}
+    </QueryClientProvider>,
+  );
+};
+const button = (name: string | RegExp): Promise<HTMLElement> => screen.findByRole('button', { name });
+const type = (name: string, value: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('the days of her releases', () => {
+  it('asks for them the first time, says the cost, and saves only a whole answer', async () => {
+    const saved = serve([daysOf({ settings: null, next: null })], [daysOf()]);
+    show(<Section />);
+    fireEvent.click(await button('Choisir les jours'));
+    const save = await button('Enregistrer');
+    expect(screen.getByText(/10 centimes au plus par sortie, estimés/u)).toBeTruthy();
+    expect(save).toHaveProperty('disabled', true);
+    fireEvent.click(await button('samedi'));
+    fireEvent.click(await button('mardi'));
+    type('Heure, Story', '12h30');
+    type('Heure, Post', '20h');
+    type('Heure, Mass DM', '19h');
+    expect(screen.getByRole('status').textContent).toContain('Le Mass DM annonce le post');
+    expect(save).toHaveProperty('disabled', true);
+    type('Heure, Mass DM', '20h30');
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(saved).toEqual([daysOf().settings]);
+    });
+    expect(await screen.findByText('Prochaine sortie de Lina : samedi')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('offers to ask for the session that is missing, already chosen in the request', async () => {
+    serve([daysOf({ next: { day: '2027-03-13', lacks: 'session' } })]);
+    show(<Section />);
+    expect(await screen.findByText('Aucune séance prête pour samedi')).toBeTruthy();
+    fireEvent.click(await button('Demander une séance'));
+    expect((await screen.findByRole('dialog')).textContent).toContain('Demander un contenu');
+  });
+
+  it('is one line without a gesture for a manager, and nothing while no day is chosen', async () => {
+    serve([daysOf()]);
+    show(<DaysLine creatorId={daysOf().creatorId} />);
+    expect(await screen.findByText('Prochaine sortie de Lina : samedi')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    cleanup();
+    serve([daysOf({ settings: null, next: null })]);
+    show(<DaysLine creatorId={daysOf().creatorId} />);
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    expect(screen.queryByText(/Lina/u)).toBeNull();
+  });
+});

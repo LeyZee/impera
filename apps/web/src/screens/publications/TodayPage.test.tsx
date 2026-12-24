@@ -60,6 +60,8 @@ function serve(views: PublicationsToday[]): Call[] {
       const method = init?.method ?? 'GET';
       const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
       calls.push({ method, url, body });
+      if (url === '/v1/release-days')
+        return Promise.resolve(new Response(JSON.stringify({ creators: [] }), { status: 200 }));
       if (url === '/v1/publications') {
         const view = views[Math.min(read, views.length - 1)];
         read += 1;

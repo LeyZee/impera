@@ -387,24 +387,27 @@ function CancelDialog({
   );
 }
 
-const EMPTY = (today: string): AskDraft => ({
-  category: '',
+const EMPTY = (today: string, category: AskDraft['category']): AskDraft => ({
+  category,
   dueOn: addDays(today, 3),
   reason: '',
   structureId: '',
 });
 
-/** « Demander un contenu »: what, for when, why; opened from her week (Semaine). */
+/** « Demander un contenu »: what, for when, why; opened from her week (Semaine), or from the releases when a session is missing. */
 export function AskDialog({
   creatorId,
   creatorName,
   today,
+  category = '',
   onClose,
   onAsked,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   today: string;
+  /** What is asked, when the page it is opened from already knows it. */
+  category?: AskDraft['category'];
   onClose: () => void;
   onAsked: (notice: string) => void;
 }): JSX.Element {
@@ -413,7 +416,7 @@ export function AskDialog({
   const structures = useStructures();
   // One id for the dialog: a retry after a lost answer asks the same request once.
   const [requestId] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<AskDraft>(() => EMPTY(today));
+  const [draft, setDraft] = useState<AskDraft>(() => EMPTY(today, category));
   const [tried, setTried] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const [refused, setRefused] = useState<{
