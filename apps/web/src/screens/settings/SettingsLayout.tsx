@@ -10,6 +10,7 @@ import { AiUsageSection } from '@/settings/ai-usage/AiUsageSection';
 import { AlertsSection } from '@/settings/alerts/AlertsSection';
 import { BackupsSection } from '@/settings/backups/BackupsSection';
 import { BillingSection } from '@/settings/billing/BillingSection';
+import { InstagramCard } from '@/settings/instagram/InstagramCard';
 import { LinkServiceCard } from '@/settings/link-service/LinkServiceCard';
 import { PayRulesSection } from '@/settings/pay/PayRulesSection';
 import { SalesFeedSection } from '@/settings/sales-feed/SalesFeedSection';
@@ -308,13 +309,14 @@ export function AgentsPage(): JSX.Element {
 
 /**
  * Réglages › Plateformes: the key of each platform's sales feed, its webhook and the owner's links (CRM-01), then the
- * key of the redirect service (INS-02).
+ * key of the redirect service (INS-02), then her Instagram account read only (INS-01).
  */
 export function SalesFeedPage(): JSX.Element {
   return (
     <div className="sv-page">
       <SalesFeedSection />
       <LinkServiceCard />
+      <InstagramCard />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import './me.css';
 
 import '@/screens/team/team.css';
 import { HerPersona } from '@/creators/MyPersonaPage';
+import { HerInstagramCard } from '@/settings/instagram/HerInstagramCard';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 
 /**
@@ -34,6 +35,7 @@ export function HerProfilePage({ user }: { user: Me }): JSX.Element {
             </div>
           </dl>
         </Panel>
+        <HerInstagramCard />
       </div>
       {/* Her persona, one thing with her profile: who she is (names of 06/12, ex Moi › Persona). */}
       <HerPersona />

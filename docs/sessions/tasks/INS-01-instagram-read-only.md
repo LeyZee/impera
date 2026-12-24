@@ -1,5 +1,5 @@
 # INS-01 Instagram en lecture seule : branchement, relevés des médias et des stories
-Statut : in progress (lots a à d côté serveur faits ; restent l'écran de branchement, sur maquette validée, et l'essai réel)
+Statut : in progress (serveur et écrans codés, sur maquette validée le 24/12 ; reste l’essai réel)
 Phase : Instagram (ADR 0120)
 Dépend de : ADR 0120 acceptée
 Branche : task/ins-01-instagram-read-only
@@ -46,4 +46,4 @@ La publication (PUB-02), le retour sur un Reel et l'entonnoir (lot suivant), les
 - 20/11/2026, lot b : règle du palier à fenêtre (`stepsDue`, `snapshotsOf`, `readingBudget`), table `media_insight_snapshots` (migration 0238) et passage de lecture d'une créatrice (`readMediaInsights`) contre `FakeInstagramInsights`. Sur l'avis de Sécurité, l'écriture ne passe pas par le rôle de service : tâche `media_insights` sous le rôle applicatif (`withTenantJob`), une créatrice à la fois, lecture et insertion seulement ; le plafond du rôle de service ne bouge pas. Un média qu'Instagram ne liste plus garde ses paliers ouverts dans la table et ils sont marqués manqués sans appel. Reste pour le job : la liste des comptes branchés (lot c), le compteur d'appels de l'heure et le nombre de pages de `listMedia` (adaptateur officiel, lot d ; le passage compte une page), le relevé une heure après une publication connue, et l'écran qui lit la table.
 - 24/12/2026, lots c et d (serveur) : application Meta et comptes branchés (migration 0350), routes `/v1/settings/instagram`, `/v1/creator-space/instagram` et `/v1/instagram/callback`, adaptateur officiel, job `connector.read_instagram` chaque heure. Testé contre des réponses inventées, **aucun appel réel**.
 - À vérifier à l'essai réel, la documentation de Meta étant muette ou incomplète : `/me/stories` avec Instagram Login, le champ `media_product_type`, l'échelle de `reels_skip_rate` (lu comme un pourcentage), la forme de la réponse du jeton court.
-- Reste : l'écran (carte de branchement et page `/retour-instagram`), sur maquette validée par Charles.
+- Écrans faits le 24/12 : carte « Instagram » dans Réglages › Plateformes, page `/retour-instagram`, carte dans Moi › Profil de la créatrice. Reste : l’essai réel.

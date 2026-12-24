@@ -119,6 +119,7 @@ import { PlaygroundPage } from './screens/train/PlaygroundPage';
 import { TrainLayout } from './screens/train/TrainLayout';
 import { StructuresPage } from './scripts/StructuresPage';
 import { AccountSecurityPage } from './security/AccountSecurityPage';
+import { InstagramReturnPage } from './settings/instagram/InstagramReturnPage';
 import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
@@ -1656,7 +1657,24 @@ const vitrine = createRoute({
   component: Vitrine,
 });
 
+/** The fixed address Instagram sends back to (ADR 0120): the owner's or the creator's, whoever started. */
+const instagramReturn = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/retour-instagram',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner' && context.user.role !== 'creator') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: railOf(context.user).home, replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: function InstagramReturn() {
+    const { user } = rootRoute.useRouteContext();
+    return <InstagramReturnPage user={user} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
+  instagramReturn,
   herOrders,
   vitrine,
   weeklyReview,

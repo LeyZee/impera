@@ -1,0 +1,43 @@
+/*
+ * Réglages › Plateformes, « Instagram » (ADR 0120): the card borrows the Services page (`sv-`), the sales feed's plate
+ * (`sf-`) and the link service's form (`ls-`). Only its rows, one per creator, and the address line are its own.
+ */
+.ig-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.ig-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+  padding-top: var(--nv-space-3);
+}
+.ig-row__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.ig-row__text {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.ig-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  overflow-wrap: anywhere;
+}
+/* Both fields and « Enregistrer » on one line on a computer; the empty message keeps no gap above the address. */
+.ig-field {
+  flex-basis: 200px;
+}
+.ig-msg[data-kind='none'] {
+  min-height: 0;
+}

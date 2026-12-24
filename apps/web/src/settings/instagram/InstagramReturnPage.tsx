@@ -1,0 +1,79 @@
+import type { Me } from '@impera/contracts';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState, type JSX } from 'react';
+
+import { completeInstagramConsent } from './api';
+
+import { SignInAgain } from '@/settings/services/PasswordPrompt';
+import { showError, type ShownError } from '@/settings/services/api';
+import { Page, PageHeader, Panel } from '@/shell/layout';
+import '@/settings/services/services.css';
+
+const REFUSED = 'Tu as refusé l’accès sur Instagram. Rien n’a été branché.';
+const INCOMPLETE = 'Ce retour d’Instagram est incomplet. Recommence depuis le bouton de connexion.';
+
+/** What Instagram put in the address: a code and our state, or the reason there is none. */
+function returnOf(search: string): { code: string; state: string } | { failure: string } {
+  const query = new URLSearchParams(search);
+  if (query.get('error') !== null) return { failure: REFUSED };
+  const code = query.get('code')?.replace(/#_$/, '') ?? '';
+  const state = query.get('state') ?? '';
+  return code === '' || state === '' ? { failure: INCOMPLETE } : { code, state };
+}
+
+/**
+ * The fixed address Instagram sends back to (ADR 0120): it hands the code to the server, then returns where the
+ * connection was started. It only stays on screen when something went wrong.
+ */
+export function InstagramReturnPage({ user }: { user: Pick<Me, 'role'> }): JSX.Element {
+  const navigate = useNavigate();
+  const [failure, setFailure] = useState<ShownError | null>(null);
+  // A code works once: the request leaves once, whatever React does with the effect.
+  const sent = useRef(false);
+  const back = user.role === 'creator' ? '/moi/profil' : '/reglages/ventes';
+
+  useEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    const returned = returnOf(window.location.search);
+    if ('failure' in returned) {
+      setFailure({ message: returned.failure, isSessionExpired: false });
+      return;
+    }
+    completeInstagramConsent(returned.code, returned.state).then(
+      (answer) => {
+        if (answer.ok) void navigate({ to: back, replace: true });
+        else setFailure({ message: answer.refusal.message, isSessionExpired: false });
+      },
+      (error: unknown) => {
+        setFailure(showError(error, 'Instagram n’a pas été branché.'));
+      },
+    );
+  }, [back, navigate]);
+
+  return (
+    <Page width="narrow">
+      <PageHeader title="Instagram" />
+      <Panel>
+        {failure === null ? (
+          <p className="sv-muted" role="status">
+            Branchement en cours…
+          </p>
+        ) : (
+          <>
+            <p className="sv-notice" role="alert" data-tone="error">
+              {failure.message}
+            </p>
+            {failure.isSessionExpired ? (
+              <SignInAgain />
+            ) : (
+              <Link to={back} className="nv-btn nv-btn--soft">
+                Revenir
+              </Link>
+            )}
+          </>
+        )}
+      </Panel>
+    </Page>
+  );
+}
