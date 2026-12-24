@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 
 
 import { Icon } from '../../shell/Icon';
 
+import { AwaitsYou } from './AwaitsYou';
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
@@ -49,7 +50,6 @@ import {
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
 import { RESPONDER_LABELS } from '@/lyah/overview/view';
-import { OpenReveal } from '@/shell/OpenReveal';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The reader follows the conversation more closely than the list: a draft or a fan's message shows up quickly. */
@@ -536,12 +536,7 @@ function Loaded({
         />
       )}
       {touched && !muted ? (
-        <div className="tr-hand">
-          <p>
-            <b className="tr-hand__lead">Il attend ta réponse.</b> La suite de la bienvenue ne partira pas.
-          </p>
-          {canDecide ? <OpenReveal lit label="Répondre dans Reveal" /> : null}
-        </div>
+        <AwaitsYou canAnswer={canDecide}>La suite de la bienvenue ne partira pas.</AwaitsYou>
       ) : null}
       {fanWaits && !muted ? (
         <div className="tr-hand tr-hand--alert">
