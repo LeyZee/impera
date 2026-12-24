@@ -339,7 +339,7 @@ function Checking({
           <Head view={view} eyebrow="À toi de regarder" />
           <p>
             Reveal a des scripts à son nom, mais pas tous, ou en double. Impera ne devine pas : dans Reveal,
-            efface ceux qui commencent par « {view.content.name} », puis reviens ici.
+            efface ceux qui commencent par «&nbsp;{view.content.name}&nbsp;», puis reviens ici.
           </p>
           {steps}
           <div className="se-reveal__foot">
@@ -461,8 +461,8 @@ function KeySteps({ missing, isOwner }: { missing: boolean; isOwner: boolean }):
       <ol className="se-reveal__todo">
         <li>Dans Reveal, ouvre Paramètres, puis CRM / API.</li>
         <li>
-          Crée une clé avec les accès que tu as déjà, plus « Scripts et séquences » et « Création de scripts
-          ».
+          Crée une clé avec les accès que tu as déjà, plus «&nbsp;Scripts et séquences&nbsp;» et
+          «&nbsp;Création de scripts&nbsp;».
         </li>
         <li>Colle-la dans Impera, à la place de l’ancienne.</li>
       </ol>

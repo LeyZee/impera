@@ -1762,6 +1762,10 @@ body {
   flex-wrap: wrap;
   align-items: center;
 }
+/* A button without a plate, first in its row, starts on the content's edge. */
+.se-reveal__foot > .nv-btn--plain:first-child {
+  margin-inline-start: calc(-1 * var(--nv-space-3));
+}
 .se-reveal__todo {
   list-style: decimal;
   margin: 0;

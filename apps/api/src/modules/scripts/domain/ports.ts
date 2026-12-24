@@ -700,12 +700,12 @@ export interface ScriptsAtPlatform {
   /** Whether the account is one the key knows. */
   linked(platformAccountId: PlatformAccountId): Promise<boolean>;
 }
-export type HeldProblem = 'unreachable' | 'missing_access' | 'unauthorized';
+type HeldProblem = 'unreachable' | 'missing_access' | 'unauthorized';
 
 /** Whether a fan is in the middle of a script, moved since `since` (`conversations`, wired by the composition root). */
 export type RunGoingOn = (creatorId: CreatorId, scriptRef: string, since: Date) => Promise<boolean>;
 
-export type AskCreationOutcome =
+type AskCreationOutcome =
   | { readonly kind: 'asked'; readonly id: string }
   | { readonly kind: 'stale' }
   | { readonly kind: 'busy' }

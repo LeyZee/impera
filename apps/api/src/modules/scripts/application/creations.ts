@@ -123,7 +123,7 @@ export async function undoChange(
  * One try of a creation. What may already exist there is looked for before anything is asked again, and asked again
  * only once the platform's list had the time to show it (`SETTLE_MARGIN_MS`): the same script is never created twice.
  */
-export async function settleCreation(deps: TryDeps, id: string): Promise<ClaimedCreation['status'] | null> {
+async function settleCreation(deps: TryDeps, id: string): Promise<ClaimedCreation['status'] | null> {
   const claimed = await deps.tries.claim(id, deps.now(), later(deps.now(), LEASE_MS));
   if (claimed === null) return null;
   if (claimed.status === 'retiring') await release(deps, claimed);
