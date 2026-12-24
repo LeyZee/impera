@@ -9,7 +9,7 @@ import {
 
 import { clockAt, dayMonth } from '@/scheduling/time';
 import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
-import type { Missing } from '@/screens/dashboard/agency/lyah-band';
+import { missingThing, type Missing } from '@/screens/dashboard/agency/lyah-band';
 import { cumulative } from '@/screens/dashboard/agency/owner';
 import { shortDate } from '@/screens/dashboard/agency/period';
 import { euros, frNumber, percentText } from '@/screens/dashboard/agency/view';
@@ -80,6 +80,23 @@ export function responderTotal(responders: LyahOverview['responders']): number {
   return RESPONDER_ORDER.reduce((total, key) => total + responders[key], 0);
 }
 
+/**
+ * Who answers now. While she runs for no creator, the conversations left to her have nobody: the ring never says « Lyah
+ * seule » beside « ne répond à personne ».
+ */
+export function respondersNow(
+  responders: LyahOverview['responders'],
+  stopped: boolean,
+): LyahOverview['responders'] {
+  if (!stopped) return responders;
+  return {
+    lyah: 0,
+    lyah_proposes: 0,
+    chatter: responders.chatter,
+    nobody: responders.nobody + responders.lyah + responders.lyah_proposes,
+  };
+}
+
 /** « 3 fans », « 1 fan ». */
 export function fans(count: number): string {
   return `${frNumber(count)} ${count === 1 ? 'fan' : 'fans'}`;
@@ -116,12 +133,26 @@ export const GIVE: Readonly<Record<Missing['what'], string>> = {
   session: 'Reconnecter',
 };
 
+/** « Donne-lui les scripts de Lina »: a thing she waits for, as what the owner does. */
+export function askOf(missing: Missing): string {
+  const thing = missingThing(missing);
+  const rest = thing.charAt(0).toLocaleLowerCase('fr') + thing.slice(1);
+  switch (missing.what) {
+    case 'scripts':
+      return `Donne-lui ${rest}`;
+    case 'persona':
+      return `Active ${rest}`;
+    case 'session':
+      return `Reconnecte ${rest}`;
+  }
+}
+
 /** She has not worked a night yet: no sale and no call paid in what the server reads. */
 export function neverWorked(data: Pick<LyahOverview, 'nights'>): boolean {
   return data.nights.every((night) => night.salesMinor === 0 && night.aiCostMinor === 0);
 }
 
-/** « 12 € d'IA », then what is left once it is paid; a period that cost more than it sold says so. */
+/** « 12 € d'IA », and whether her sales have not paid it back yet; what is left is a subtraction nobody asked for. */
 export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | 'aiCostMinor'>): {
   readonly cost: string;
   readonly kept: string;
@@ -131,17 +162,36 @@ export function keptWord(summary: Pick<LyahOverview['summary'], 'salesMinor' | '
   const left = euro(summary.salesMinor) - euro(summary.aiCostMinor);
   return {
     cost: `${wholeEuros(summary.aiCostMinor)} d’IA`,
-    kept:
-      left > 0
-        ? `, soit ${wholeEuros(left)} gagnés`
-        : summary.aiCostMinor > 0
-          ? ', pas encore remboursés'
-          : '',
+    kept: left <= 0 && summary.aiCostMinor > 0 ? ', pas encore remboursés' : '',
   };
 }
 
 export const conversationsWord = (count: number): string =>
   `${frNumber(count)} ${count > 1 ? 'conversations' : 'conversation'}`;
+
+/** The seven nights before the week read, when the server gives them all and she sold then; else null. */
+function nightsBefore(data: Pick<LyahOverview, 'nights' | 'period'>): readonly LyahNight[] | null {
+  if (data.period !== 'week' || data.nights.length < 14) return null;
+  const nights = data.nights.slice(-14, -7);
+  return nights.some((night) => night.salesMinor > 0) ? nights : null;
+}
+
+/** « 12 € de plus » « que les 7 nuits d'avant »; null with nothing to compare. */
+export function versusWord(
+  data: Pick<LyahOverview, 'nights' | 'period'> & {
+    readonly summary: Pick<LyahOverview['summary'], 'salesMinor'>;
+  },
+): { readonly gap: string | null; readonly text: string; readonly up: boolean } | null {
+  const before = nightsBefore(data);
+  if (before === null) return null;
+  const gap = data.summary.salesMinor - before.reduce((sum, night) => sum + night.salesMinor, 0);
+  if (Math.abs(gap) < 50) return { gap: null, text: 'Autant que les 7 nuits d’avant', up: false };
+  return {
+    gap: `${wholeEuros(Math.abs(gap))} de ${gap > 0 ? 'plus' : 'moins'}`,
+    text: 'que les 7 nuits d’avant',
+    up: gap > 0,
+  };
+}
 
 const NIGHTS: Readonly<Record<Exclude<LyahPeriod, 'night'>, number>> = { week: 7, month: 30 };
 const HOUR_MS = 3_600_000;
@@ -159,15 +209,19 @@ export function salesQuay(
   readonly drawing: {
     readonly label: string;
     readonly steps: readonly QuayStep[];
+    /** The seven nights before, night for night; null for a period the server gives no elder to. */
+    readonly before: readonly number[] | null;
     readonly names: { readonly now: string; readonly before: string };
     readonly axis: readonly string[];
   };
 } {
   const name = (PERIODS.find((one) => one.value === data.period)?.label ?? '').toLocaleLowerCase('fr');
+  const before = nightsBefore(data);
   const drawn = (steps: readonly QuayStep[], axis: readonly string[]) => ({
     label: `Ventes de Lyah cumulées, ${name} : ${euros(steps.at(-1)?.total ?? 0)}`,
     steps,
-    names: { now: name, before: '' },
+    before: before === null ? null : cumulative(before.map((night) => night.salesMinor)),
+    names: { now: name, before: 'les 7 nuits d’avant' },
     axis,
   });
   if (data.period === 'night') {
