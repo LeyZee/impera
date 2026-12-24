@@ -260,6 +260,13 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   const decision: ScriptStepDecision =
     !mayAct && !noStep(decided) ? { kind: 'none', reason: 'held' } : decided;
 
+  // A step written as sent that Reveal never listed goes again with the time it was first written: the end of her
+  // shoot stays that of her first announcement, however many messages he writes before it goes.
+  const resentSince =
+    decision.kind === 'send_step' && stored?.scriptRef === decision.step.scriptRef
+      ? stored.steps.find((step) => step.stepIndex === decision.step.stepIndex && step.outcome === 'sent')
+          ?.sentAt
+      : undefined;
   let opened: RunChange | null = null;
   let script: PlatformScriptView | null = null;
   let priceMismatch: ScriptTurn['priceMismatch'] = null;
@@ -281,7 +288,7 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
         type: 'step_sent',
         stepIndex: decision.step.stepIndex,
         stepRef: decision.step.stepRef,
-        at: now,
+        at: resentSince ?? now,
       });
       if (!sent.ok) {
         final = { kind: 'none', reason: 'no_script' };
@@ -323,11 +330,6 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     stored?.status === 'open' && run?.status === 'bought_out' && run.endedAt?.getTime() === now.getTime();
   const finale = boughtOut || (thanks && final.kind === 'send_step');
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
-  const resentSince =
-    final.kind === 'send_step' && stored?.scriptRef === final.step.scriptRef
-      ? stored.steps.find((step) => step.stepIndex === final.step.stepIndex && step.outcome === 'sent')
-          ?.sentAt
-      : undefined;
   return {
     decision: final,
     script,
@@ -337,6 +339,6 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
     ...(finale && { finale }),
-    ...(resentSince !== undefined && { resentSince }),
+    ...(resentSince !== undefined && final.kind === 'send_step' && { resentSince }),
   };
 }
