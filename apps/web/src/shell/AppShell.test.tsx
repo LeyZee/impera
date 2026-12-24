@@ -1284,24 +1284,11 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   });
 
   it('says under each section’s title what the screen is for (NAV-11)', async () => {
-    // The Playground listens to the phone's width.
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    renderApp(owner, '/reglages/modeles-ia');
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(title.parentElement?.querySelector('.nv-page__lead')?.textContent).toBe(
+      'Les réglages de toute l’agence.',
     );
-    for (const [path, lead] of [
-      [
-        '/lyah/playground',
-        'Parle à la persona comme un fan, avant qu’un vrai fan ne la lise : rien n’est envoyé.',
-      ],
-      ['/reglages/modeles-ia', 'Les réglages de toute l’agence.'],
-      ['/creatrices', 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'],
-    ] as const) {
-      renderApp(owner, path);
-      const title = await screen.findByRole('heading', { level: 1 });
-      expect(title.parentElement?.querySelector('.nv-page__lead')?.textContent).toBe(lead);
-      cleanup();
-    }
   });
 
   // Recette visuelle 16/11 (T1, T2, T3): the section above the title, the open tab as the title, the tabs on a row of

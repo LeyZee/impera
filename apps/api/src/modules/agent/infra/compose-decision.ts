@@ -7,6 +7,7 @@ import { afterglowMove } from '../domain/afterglow';
 import { guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
+import { freshCallback } from '../domain/callback';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -14,6 +15,7 @@ import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
+import { attachedToHer, maySuspectRival } from '../domain/jealous-play';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import {
@@ -497,6 +499,12 @@ export function decideTurn(
     sexting.playOn.length === 0 && sexting.noScript.length === 0
       ? undefined
       : { playOn: sexting.playOn, noScript: sexting.noScript };
+  // Jealous for fun only (Charles 24/12/2026): never with a fan attached to her, nor one marked fragile.
+  const playsJealous =
+    persona.playsJealous === true &&
+    !care &&
+    input.offer?.flags.fragile !== true &&
+    !attachedToHer(input.history, input.fanText, input.brainNotes);
   const voiceBriefRead = withHints(
     answered,
     toneHintsOfTurn({
@@ -518,7 +526,26 @@ export function decideTurn(
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
       echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now), sexting.sexualTurn),
       memory: memoryProbeOf(input.fanText),
-      playsJealous: persona.playsJealous === true,
+      playsJealous,
+      suspectsRival: maySuspectRival({
+        allowed: playsJealous,
+        brief,
+        led:
+          trapped ||
+          noExplicit ||
+          insulted ||
+          complaint ||
+          hasScriptStep ||
+          waitingStep !== undefined ||
+          customOrder !== undefined ||
+          meeting !== undefined ||
+          sale.refusal !== null ||
+          sexting.sexualTurn ||
+          sexting.inPlay ||
+          sexting.running !== null ||
+          (work !== undefined && work.phase !== 'none'),
+        history: input.history,
+      }),
       workPhase: work?.phase,
       noSale,
       backToSale: free?.backToSale === true,
@@ -573,7 +600,11 @@ export function decideTurn(
     // The same subject of her life under other words (audit du 23/12/2026); care and a sexual turn lead otherwise.
     ...(told.length === 0 ? [] : [toldTopicsHint(told)]),
   ]);
-  const voiceBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  const shapedBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
+  // A callback is a detail from earlier, never his last words, never one she already made (Charles 23/12/2026).
+  const { callback, ...withoutCallback } = shapedBrief;
+  const fresh = freshCallback(callback, input.history);
+  const voiceBrief: Brief = fresh === undefined ? withoutCallback : { ...withoutCallback, callback: fresh };
   return {
     trap,
     ageDeclared,

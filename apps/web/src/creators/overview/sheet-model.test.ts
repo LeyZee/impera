@@ -2,7 +2,7 @@ import type { CreatorOverview, FanWaitingPage } from '@impera/contracts';
 import { CreatorIdSchema, FanWaitingPageSchema, PlanningMemberSchema, ShiftSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { apercuFans, apercuShifts, apercuTodos, ideasSum, requestsSum, shootSum } from './sheet-model';
+import { apercuFans, apercuShifts, apercuTodos, ideasSum, requestsState } from './sheet-model';
 
 /* An invented creator: no real data. */
 const creatorId = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
@@ -61,7 +61,7 @@ describe('« À traiter » on her Aperçu', () => {
       ['copy', false, '1 script à copier dans Reveal'],
       ['objective', false, 'Pas d’objectif ce mois-ci'],
     ]);
-    expect(lines[1]?.detail).toBe('le plus ancien depuis 4 h');
+    expect(lines[1]?.detail).toBe('Le premier attend depuis 4 h');
     expect(lines[4]?.place).toEqual({ kind: 'dig', key: 'objective' });
   });
 
@@ -155,17 +155,18 @@ describe('who answers her fans', () => {
 
 describe('the summaries of Semaine’s folded parts', () => {
   it('says what waits in each, nothing while it is read', () => {
-    expect(requestsSum(undefined, '2026-12-12')).toBeNull();
-    expect(requestsSum({ open: 0, next: null }, '2026-12-12')).toBe('Rien d’ouvert');
+    expect(requestsState(undefined, '2026-12-12')).toBeNull();
+    expect(requestsState({ open: 0, next: null }, '2026-12-12')).toEqual({
+      text: 'Rien d’ouvert',
+      warn: false,
+    });
     expect(
-      requestsSum(
+      requestsState(
         { open: 2, next: { category: 'feed_video', dueOn: '2026-12-10', late: true } },
         '2026-12-12',
       ),
-    ).toBe('2 ouvertes, la première en retard');
+    ).toEqual({ text: '2 ouvertes, la première en retard', warn: true });
     expect(ideasSum(undefined)).toBeNull();
-    expect(ideasSum({ day: '2026-12-12', items: [] })).toBe('Aucune à valider');
-    expect(shootSum(undefined)).toBeNull();
-    expect(shootSum(null)).toBe('Rythme pas encore réglé');
+    expect(ideasSum({ day: '2026-12-12', items: [] })).toEqual({ text: 'Aucune à valider', warn: false });
   });
 });

@@ -82,7 +82,6 @@ export function RateBar({
           </span>
         </span>
       </div>
-      <span className="pg-bar__sp" />
       {/*
         Whom the answers speak as: the playground's own fictional persona (ADR 0010), never a creator's. Its rate
         calibrates the voice on it, not on the persona she writes with (M13).

@@ -267,6 +267,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'creator space: creator-decisions tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/other-ideas':
     'creator space: creator-decisions tests (another creator gets 404)',
+  'POST /v1/creator-space/releases/:id/parts/:part/withdraw':
+    'creator space: releases tests (another creator gets 404)',
+  'POST /v1/creator-space/releases/:id/parts/:part/words':
+    'creator space: releases tests (another creator gets 404)',
   'DELETE /v1/creator-space/drops/:id': 'creator space: content-drops tests',
   'POST /v1/creator-space/stops/:id/withdraw':
     'creator space: creator-limits tests (another creator’s line stays)',

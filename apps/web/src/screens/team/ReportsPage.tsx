@@ -8,7 +8,7 @@ import {
   type ShiftReportList,
 } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { FeedbacksPanel, IncidentsCard } from './ShiftFeedbackCards';
 import { TeamNav } from './TeamNav';
@@ -47,6 +47,7 @@ import {
   type ShiftLine,
 } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
+import { PendingReviewPanel } from '@/review/PendingReviewPanel';
 import { SampleQueuePanel } from '@/review/WeeklySample';
 import '@/reports/reports.css';
 import { platformName, swapShiftLine } from '@/scheduling/model';
@@ -257,6 +258,7 @@ export function ReportsPage({
           nudging={nudging}
           canLink={canLink}
           onValidate={validate}
+          review={owner ? <PendingReviewPanel zone={zone} now={now} /> : null}
         />
         <PeriodPanel
           period={period}
@@ -371,6 +373,7 @@ function ToValidate({
   nudging,
   canLink,
   onValidate,
+  review,
 }: {
   list: ShiftReportList | undefined;
   isError: boolean;
@@ -396,6 +399,8 @@ function ToValidate({
   /** The reader may open Équipe › Comptes Reveal, where a member is linked to his platform account. */
   canLink: boolean;
   onValidate: (picked: readonly ShiftReport[]) => void;
+  /** The owner's points to read before their chatter (ADR 0170 § 50), after what one touch validates. */
+  review: ReactNode;
 }): JSX.Element | null {
   if (isError) {
     if (quiet) return null;
@@ -526,6 +531,8 @@ function ToValidate({
           <ul className="rp-reviews">{plain.map(row)}</ul>
         </Panel>
       )}
+
+      {review}
 
       {gaps.length === 0 ? null : (
         <Panel

@@ -50,8 +50,8 @@ const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
 
 /**
  * Créatrices › Demandes (recette MED-09, ADR 0055 § 4), the owner's and an active manager's: what the agency asks of
- * her, by hand, and the cadence of her scripts. A request is asked in a dialog (what, for when, why, and the structure
- * of a script: its Jour or Nuit is its structure’s); it is cancelled only while nothing answers it
+ * her, by hand, and the cadence of her scripts, folded under her week. A request is asked in a dialog (what, for when,
+ * why, and the structure of a script: its Jour or Nuit is its structure’s); it is cancelled only while nothing answers it
  * (recette MED-07). The cadence is the owner's to set, read by the managers.
  */
 export function RequestsSection({
@@ -68,7 +68,6 @@ export function RequestsSection({
   const today = dayOf(new Date(), timezone);
   const content = useCreatorContent(creatorId);
   const structures = useStructures();
-  const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState<RequestRow | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -142,26 +141,6 @@ export function RequestsSection({
 
   return (
     <section className="ps-page aa-page rq-page" aria-label={`Demandes de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <p className="ps-title">Ses demandes</p>
-            <p className="ps-muted">
-              {creatorName} reçoit chaque demande sur son téléphone et peut la refuser.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon nv-btn--sm"
-            onClick={() => {
-              setNotice(null);
-              setAsking(true);
-            }}
-          >
-            Demander un contenu
-          </button>
-        </div>
-      </div>
       {notice === null ? null : (
         <p className="rq-notice nv-swap" role="status">
           {notice}
@@ -169,20 +148,6 @@ export function RequestsSection({
       )}
       <CadencePlate creatorId={creatorId} isOwner={isOwner} today={today} />
       {list()}
-      {asking ? (
-        <AskDialog
-          creatorId={creatorId}
-          creatorName={creatorName}
-          today={today}
-          onClose={() => {
-            setAsking(false);
-          }}
-          onAsked={(text) => {
-            setAsking(false);
-            setNotice(text);
-          }}
-        />
-      ) : null}
       {cancelling === null ? null : (
         <CancelDialog
           creatorId={creatorId}
@@ -304,7 +269,7 @@ function CadencePlate({
   );
 }
 
-function RequestCard({
+export function RequestCard({
   row,
   index,
   onCancel,
@@ -429,7 +394,8 @@ const EMPTY = (today: string): AskDraft => ({
   structureId: '',
 });
 
-function AskDialog({
+/** « Demander un contenu »: what, for when, why; opened from her week (Semaine). */
+export function AskDialog({
   creatorId,
   creatorName,
   today,

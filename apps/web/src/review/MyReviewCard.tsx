@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { contestRemark, markReviewSeen, REVIEW_KEY, useMyShiftReview } from './api';
 import './review.css';
 
-import { amountText } from '@/reports/model';
+import { amountText, signedAmountText } from '@/reports/model';
 import { Panel, PanelSection } from '@/shell/layout';
 
 /** What a level says on a card (ADR 0170 § 30): grey, amber, red. */
@@ -279,10 +279,13 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
           {data.wellDone.map((card) => (
             <article key={card.remarkId} className="nv-tile rv-tile nv-enter">
               <div className="rv-top">
-                {card.fanFeeling === '' ? null : <p className="rv-text">{card.fanFeeling}</p>}
+                <p className="rv-text">
+                  {/* A well-done point is never silent: what was bought says it by itself. */}
+                  {card.fanFeeling === '' ? 'Il a acheté ce que tu lui as proposé.' : card.fanFeeling}
+                </p>
                 {card.earned === null ? null : (
                   <div className="rv-cost" data-tone="win">
-                    <b className="nv-num">+ {amountText(card.earned.minor, card.earned.currency)}</b>
+                    <b className="nv-num">{signedAmountText(card.earned.minor, card.earned.currency)}</b>
                   </div>
                 )}
               </div>

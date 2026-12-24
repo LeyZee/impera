@@ -65,6 +65,7 @@ import {
   MURMUR_HINT,
   NO_MOANS_HINT,
   NOT_JEALOUS_HINT,
+  RIVAL_GAME_HINT,
   NOT_SHOWN_YET_HINT,
   ONE_NOTCH_HINT,
   OPENING_ALONE_HINT,
@@ -247,6 +248,8 @@ export interface TurnHintFacts {
   readonly echo: HisEcho | null;
   readonly memory: MemoryProbe | null;
   readonly playsJealous: boolean;
+  /** She may pretend a rival keeps him busy (`maySuspectRival`, Charles 24/12). */
+  readonly suspectsRival: boolean;
   readonly workPhase: WorkTeasePhase | undefined;
   readonly noSale: boolean;
   readonly backToSale: boolean;
@@ -312,7 +315,9 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(asksSchoolRole(facts.fanText) ? [SCHOOL_ROLE_HINT] : []),
     ...(mentionsOtherWoman(facts.fanText)
       ? [facts.playsJealous ? JEALOUS_ALLOWED_HINT : NOT_JEALOUS_HINT]
-      : []),
+      : facts.suspectsRival
+        ? [RIVAL_GAME_HINT]
+        : []),
     ...(workHint === null ? [] : [workHint]),
     ...(facts.noSale ? [FREE_SEXTING_HINT] : []),
     ...(facts.backToSale ? [MEDIA_IS_HER_TRADE_HINT] : []),

@@ -8,19 +8,19 @@ import {
   type IdeaDropCategory,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type JSX, type SyntheticEvent } from 'react';
+import { useId, useMemo, useState, type JSX, type SyntheticEvent } from 'react';
 
+import { WeekGrid } from './WeekGrid';
 import { suggestionsKey, SUGGEST_ERRORS, suggestTask, useAgencySuggestions } from './api';
 import {
   askedWhen,
   followedOf,
-  groupsOf,
   newSuggestionId,
   proposalSlotOf,
   suggestionBodyOf,
-  summaryOf,
   type Followed,
 } from './model';
+import { weekEntriesOf, type WeekEntry } from './week-entries';
 import './agency-agenda.css';
 
 import { ProgressBand } from '@/creators/progress/ProgressBand';
@@ -28,6 +28,9 @@ import { useCreatorProgress } from '@/creators/progress/api';
 import { isQuiet, progressOf } from '@/creators/progress/model';
 import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { emptyReelDraft, reelBriefOf, reelProblems, type ReelDraft } from '@/creators/reel/model';
+import { AskDialog, RequestCard } from '@/creators/requests/RequestsSection';
+import { requestGroups } from '@/creators/requests/model';
+import { useCreatorContent } from '@/creators/scripts/api';
 import { WeekPlanPanel } from '@/creators/week/WeekPlanPanel';
 import { useUnreadableTimes } from '@/scheduling/TimeField';
 import { addDays, cityOf, dayOf, mondayOf, readerZone, weekdayOf, weekLabel } from '@/scheduling/time';
@@ -44,6 +47,7 @@ import {
 import { CategoryMark } from '@/screens/agenda/category';
 import { taskProblems, type TaskDraft } from '@/screens/agenda/draft';
 import { CATEGORY_EMOJIS } from '@/screens/content/model';
+import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
@@ -52,126 +56,129 @@ import '@/screens/team/team.css';
 import { Failure } from '@/shell/states';
 
 /**
- * Créatrices › Agenda (CR-05 lot c, ADR 0042 § 4), the owner's and an active manager's: propose a task for her agenda,
- * with or without an hour, and see what she did of each one of a week (still to decide, accepted, done, declined). She
- * reads « Proposé par l'agence » and never who; the agency reads where each one came from. Typed in her zone.
+ * Créatrices › Agenda (CR-05 lot c, ADR 0042 § 4), the owner's and an active manager's: her week as seven
+ * days (« ok maquette », 23/12), each with what the agency proposed (to decide, accepted, done) and the contents asked
+ * for it; under it, what has no day yet and what she refused. She reads « Proposé par l'agence » and never who; the agency reads where each one came from. Typed in her zone.
  */
 export function AgendaSection({
   creatorId,
   creatorName,
   timezone,
   canValidate = false,
+  canAsk = false,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   timezone: string;
   /** The owner validates her week of shooting (ADR 0140 § 3); a manager reads it. */
   canValidate?: boolean;
+  /** This member asks contents of her (Demandes): the same sheet's right. */
+  canAsk?: boolean;
 }): JSX.Element {
   const today = dayOf(new Date(), timezone);
   const thisWeek = mondayOf(today);
   const [week, setWeek] = useState(thisWeek);
   const [proposing, setProposing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [opened, setOpened] = useState<WeekEntry | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const query = useAgencySuggestions(creatorId, week);
   // Nothing asked of her, nothing proposed: one card says it, not two (Design, 21/12).
   const progress = useCreatorProgress(creatorId, week).data;
   const idle = query.data?.items.length === 0 && progress !== undefined && isQuiet(progressOf(progress));
 
-  const list = (): JSX.Element => {
-    if (query.data === undefined) {
-      if (query.isError) return <Failure onRetry={() => void query.refetch()} />;
-      return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
-    }
-    const items = query.data.items;
-    if (items.length === 0)
-      return (
-        <section className="nv-plate aa-empty" aria-label="Rien de proposé">
-          <h2 className="nv-h2 ps-title">
-            {idle ? 'Rien de demandé cette semaine' : 'Rien de proposé cette semaine'}
-          </h2>
-          <p className="ps-muted">
-            Une proposition à une heure tombe dans une de ses dispos ; sans place, elle la met elle-même dans
-            sa semaine.
-          </p>
-        </section>
-      );
-    const groups = groupsOf(items);
-    const summary = summaryOf(items, timezone);
-    return (
-      <>
-        {summary === null ? null : <p className="aa-summary nv-num">{summary}</p>}
-        <Group title="En attente de sa réponse" items={groups.waiting} zone={timezone} />
-        <Group title="Acceptées" items={groups.accepted} zone={timezone} />
-        <Group title="Refusées" items={groups.declined} zone={timezone} />
-      </>
+  // What the agency asked of her, on the day it is for: read once, for the grid and the summary under it.
+  const content = useCreatorContent(creatorId).data;
+  const structures = useStructures().data;
+  const entries = useMemo(() => {
+    if (query.data === undefined) return null;
+    const requests = content === undefined ? null : requestGroups(content, structures ?? [], today);
+    return weekEntriesOf(
+      query.data.items,
+      requests === null ? [] : [...requests.current, ...requests.done],
+      week,
+      timezone,
     );
-  };
+  }, [query.data, content, structures, today, week, timezone]);
+
+  const step = (label: string, icon: 'back' | 'next', to: string): JSX.Element => (
+    <button
+      type="button"
+      className="nv-btn nv-btn--soft aa-step"
+      aria-label={label}
+      onClick={() => {
+        setWeek(to);
+      }}
+    >
+      <Icon name={icon} />
+    </button>
+  );
 
   return (
     <section className="ps-page ag-scope aa-page" aria-label={`Agenda de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <h2 className="nv-h2 ps-title">Son agenda</h2>
-            <p className="ps-muted">
-              Ce que l’agence propose à {creatorName}. Elle accepte, place ou refuse ; elle lit « Proposé par
-              l’agence », jamais qui.
-            </p>
+      <section className="nv-plate nv-plate--pad aa-card" aria-label={`Semaine du ${weekLabel(week)}`}>
+        <header className="aa-card__head">
+          <div className="aa-week" role="group" aria-label="Semaine">
+            {step('Semaine précédente', 'back', addDays(week, -7))}
+            <h2 className="nv-h3 aa-week__label nv-num" aria-live="polite">
+              {weekLabel(week)}
+            </h2>
+            {step('Semaine suivante', 'next', addDays(week, 7))}
+            {week === thisWeek ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                onClick={() => {
+                  setWeek(thisWeek);
+                }}
+              >
+                Cette semaine
+              </button>
+            )}
           </div>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon nv-btn--sm"
-            onClick={() => {
-              setNotice(null);
-              setProposing(true);
-            }}
-          >
-            Proposer une tâche
-          </button>
-        </div>
-        <div className="aa-week" role="group" aria-label="Semaine">
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            aria-label="Semaine précédente"
-            onClick={() => {
-              setWeek(addDays(week, -7));
-            }}
-          >
-            <Icon name="back" />
-          </button>
-          <span className="aa-week__label nv-num" aria-live="polite">
-            {week === thisWeek ? 'Cette semaine · ' : ''}
-            {weekLabel(week)}
-          </span>
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            aria-label="Semaine suivante"
-            onClick={() => {
-              setWeek(addDays(week, 7));
-            }}
-          >
-            <Icon name="next" />
-          </button>
-          {week === thisWeek ? null : (
+          <div className="aa-card__acts">
             <button
               type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
+              className="nv-btn nv-btn--soft"
               onClick={() => {
-                setWeek(thisWeek);
+                setNotice(null);
+                setProposing(true);
               }}
             >
-              Cette semaine
+              Proposer une tâche
             </button>
-          )}
-        </div>
-      </div>
-      {notice === null ? null : (
-        <p className="nv-plate aa-notice" role="status">
-          {notice}
-        </p>
+            {canAsk ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  setNotice(null);
+                  setAsking(true);
+                }}
+              >
+                Demander un contenu
+              </button>
+            ) : null}
+          </div>
+        </header>
+        {notice === null ? null : (
+          <p className="aa-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {entries !== null ? (
+          <WeekGrid days={entries.days} today={today} onOpen={setOpened} />
+        ) : query.isError ? (
+          <Failure inline onRetry={() => void query.refetch()} />
+        ) : (
+          <div className="ps-skeleton ps-skeleton--tall" aria-busy="true" />
+        )}
+      </section>
+      {entries === null ? null : (
+        <>
+          <Group title="Sans jour, elle les place" items={entries.undated} zone={timezone} />
+          <Group title="Refusées ou retirées" items={entries.refused} zone={timezone} />
+        </>
       )}
       {/* Where she is, day by day and in her week, before what the agency plans next (trous béants n° 11). */}
       {idle ? null : <ProgressBand creatorId={creatorId} week={week} />}
@@ -182,7 +189,29 @@ export function AgendaSection({
         week={week}
         canValidate={canValidate}
       />
-      {list()}
+      {opened === null ? null : (
+        <EntryDialog
+          entry={opened}
+          zone={timezone}
+          onClose={() => {
+            setOpened(null);
+          }}
+        />
+      )}
+      {asking ? (
+        <AskDialog
+          creatorId={creatorId}
+          creatorName={creatorName}
+          today={today}
+          onClose={() => {
+            setAsking(false);
+          }}
+          onAsked={(text) => {
+            setAsking(false);
+            setNotice(text);
+          }}
+        />
+      ) : null}
       {proposing ? (
         <ProposeDialog
           creatorId={creatorId}
@@ -205,6 +234,37 @@ export function AgendaSection({
         />
       ) : null}
     </section>
+  );
+}
+
+/** One thing of her week, whole: what the grid has no room for. */
+function EntryDialog({
+  entry,
+  zone,
+  onClose,
+}: {
+  entry: WeekEntry;
+  zone: string;
+  onClose: () => void;
+}): JSX.Element {
+  return (
+    <Dialog
+      title={
+        entry.kind === 'task' ? entry.suggestion.title : DROP_CATEGORY_LABELS[entry.row.request.category]
+      }
+      lead={entry.kind === 'task' ? 'Proposé par l’agence' : 'Demandé par l’agence'}
+      onClose={onClose}
+    >
+      <div className="tm-dialog__body">
+        <ul className="aa-list">
+          {entry.kind === 'task' ? (
+            <Row suggestion={entry.suggestion} followed={followedOf(entry.suggestion, zone)} zone={zone} />
+          ) : (
+            <RequestCard row={entry.row} index={0} onCancel={null} />
+          )}
+        </ul>
+      </div>
+    </Dialog>
   );
 }
 

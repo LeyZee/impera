@@ -58,7 +58,12 @@ export function HerMonth({
                 {against === null ? null : <span className="ap-month__comma">, </span>}
               </span>
             )}
-            {against === null ? null : <span>{against}</span>}
+            {against === null ? null : (
+              // After « aujourd’hui, », it goes on with the sentence.
+              <span>
+                {today === null ? against : `${against.charAt(0).toLocaleLowerCase('fr')}${against.slice(1)}`}
+              </span>
+            )}
           </p>
           <div className="ap-month__period">
             <Segment<Unit>

@@ -208,3 +208,5 @@ Date : AAAA-MM-JJ
 | 0200 | Une seule page par créatrice (l'Aperçu de sa fiche), et un Dashboard à part pour le manager | proposed (précise 0078, 0134 § 3, 0149, 0188 ; numéro provisoire) |
 | 0201 | Compter les écrans que le propriétaire ouvre, pour décider quoi cacher : un écran, un jour, un nombre, lus par lui seul | proposed (numéro provisoire) |
 | 0202 | Le point du matin du propriétaire : hier en une carte, un seul geste, éteint au départ | proposed (précise 0078, 0194 ; numéro provisoire) |
+| 0204 | Le prochain virement de Reveal est estimé depuis le registre des ventes, jamais lu | accepted (complète 0050, 0106 § 6 ; numéro provisoire) |
+| 0205 | La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main | accepted (amende 0136 § 5 et 6, 0137 § 2 ; numéro provisoire) |

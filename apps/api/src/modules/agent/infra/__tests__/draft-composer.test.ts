@@ -5672,6 +5672,46 @@ describe('createDraftComposer, the jealous one only when her sheet says so (Char
     expect(hints(seen)).not.toContain('il parle d’une autre femme : elle n’est pas jalouse');
   });
 
+  it('never plays it with a fan who says he loves her (Charles 24/12/2026)', async () => {
+    const { draftComposer, seen } = composer({}, undefined, undefined, {
+      persona: { ...PERSONA, playsJealous: true },
+    });
+    await draftComposer.compose({
+      ...speaksOfHer,
+      history: [
+        { direction: 'inbound', text: 'je t’aime toi', at: new Date('2026-10-17T09:50:00Z') },
+        {
+          direction: 'outbound',
+          text: 'arrête tu vas me faire rougir',
+          at: new Date('2026-10-17T09:51:00Z'),
+        },
+        ...speaksOfHer.history,
+      ],
+    });
+    expect(hints(seen).some((hint) => hint.includes('jouer la jalouse'))).toBe(false);
+  });
+
+  it('may suspect a rival for fun when he had no time for her, only if her sheet allows it', async () => {
+    const busy: AgentComposeInput = {
+      ...free(INPUT),
+      history: [
+        { direction: 'inbound', text: 'pas eu une minute pour toi', at: new Date('2026-10-17T09:59:00Z') },
+      ],
+    };
+    for (const playsJealous of [true, false]) {
+      const { draftComposer, seen } = composer(
+        { brief: { ...BRIEF, sentiment: 'neutral', desireSignals: ['busy_now'] } },
+        undefined,
+        undefined,
+        {
+          persona: { ...PERSONA, playsJealous },
+        },
+      );
+      await draftComposer.compose(busy);
+      expect(hints(seen).some((hint) => hint.includes('soupçonner une rivale'))).toBe(playsJealous);
+    }
+  });
+
   it('says nothing of jealousy when he speaks of no other woman', async () => {
     const { draftComposer, seen } = composer({}, undefined, undefined, { persona: PERSONA });
     await draftComposer.compose(free(INPUT));
