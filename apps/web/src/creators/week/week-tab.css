@@ -1,0 +1,29 @@
+/* Semaine: her shooting rhythm, a ring beside its answer and its one gesture. */
+.wt-rhythm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-5);
+}
+.wt-rhythm__ring {
+  width: 92px;
+  height: 92px;
+}
+.wt-rhythm__words {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.wt-rhythm__words > * {
+  margin: 0;
+}
+.wt-rhythm__answer {
+  font-size: var(--nv-text-title-2);
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .wt-rhythm > .nv-btn {
+    flex: 1 0 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

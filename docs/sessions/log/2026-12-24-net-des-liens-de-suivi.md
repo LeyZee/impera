@@ -1,0 +1,9 @@
+# 2026-12-24 — Le revenu net des liens de suivi, le Mass DM vendu, et ce que la clé API Reveal sait faire — done
+Fait : la documentation de la clé relue en entier. `netRevenue` est lu sur les liens de suivi et sur leurs jours, gardé dans `revenue_net` (migration 0341, additive, nul tant que Reveal ne le donne pas). Une vente de Mass DM n'est la commission de personne, sauf geste du valideur, et ne compte plus dans la comparaison d'un rapport de shift. Avenants aux ADR 0050, 0101 (§§ 29, 30) et 0177.
+Ajouté aussi : `pnpm ops:reveal-export-shape`, une lecture d'essai de l'export des conversations qui ne sort que les noms et types des champs ; autorisée par Charles, à lancer une fois en production après la mise en ligne.
+Pas fait : aucun écran ne montre les liens de suivi, bien qu'ils soient relevés depuis l'ADR 0177 (maquette d'abord). Création de scripts et lecture des conversations par la clé : décisions à part.
+Décisions : un net absent ou d'une forme inattendue vaut « pas donné », jamais zéro, et n'arrête pas la lecture.
+Aussi, à la relecture de Design : la liste « Donner une vente » dit qu’un Mass DM ne compte pour personne, et « Compter » y reste un geste discret.
+Découvertes : Reveal attribue maintenant une vente de Mass DM au membre qui a créé la campagne (réglé ici). La contrainte `pay_sale_decisions_count_check` refusait « Compter » sur une vente contestée ou donnée à l'IA (ADR 0101 §§ 24, 25) : élargie par la migration 0342. `chatterStatsOf` n'est lu par aucun écran. Session expirée : le poll, la réconciliation et la lecture du copilote s'arrêtent tous (`loadActiveAccount`).
+Candidats à suppression : aucun.
+Vérifié : tests du module `connectors` et de FakeReveal, tests de la paie, intégration (`daily-stats`, `payroll-sale*`, `scheduling-report-check`), dérive du schéma, `pnpm check`.

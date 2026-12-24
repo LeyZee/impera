@@ -6,7 +6,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { changePercent, hoursView, robotShare } from './hours';
+import { changePercent, hoursView, ranked, robotShare } from './hours';
 
 /* Invented links and counts only. */
 const link = (id: string, name: string, set: object = {}): AgencyRedirectLink =>
@@ -36,7 +36,7 @@ const hour = (of: AgencyRedirectLink, hoursAgo: number, clicks: number, robots =
   });
 
 describe('her clicks hour by hour (INS-02 lot e3)', () => {
-  it('draws the last 24 hours stacked by place, and sums the day before apart', () => {
+  it('reads the last 24 hours by place, and sums the day before apart', () => {
     const view = hoursView(
       [hour(STORY, 30, 7), hour(STORY, 23, 2), hour(CANAL, 1, 4, 3), hour(STORY, 0, 1), hour(STORY, 60, 99)],
       [STORY, CANAL, LOOSE],
@@ -51,11 +51,21 @@ describe('her clicks hour by hour (INS-02 lot e3)', () => {
     expect(view.clicks).toBe(7);
     expect(view.clicksBefore).toBe(7);
     expect(view.robots).toBe(3);
-    expect(view.placements).toEqual(['story_daily', 'telegram_channel']);
-    // Only linked links, in the stack's order of places, whatever their clicks.
-    expect(view.links.map((one) => [one.link.name, one.clicks])).toEqual([
-      ['story', 3],
-      ['canal', 4],
+    expect([view.byLink.get(STORY.id), view.byLink.get(CANAL.id)]).toEqual([3, 4]);
+  });
+
+  it('ranks her links by their clicks, the ones switched off last', () => {
+    const off = link('0192f3a0-0000-7000-8000-0000000000e4', 'ancien', { enabled: false });
+    const clicks = new Map([
+      [STORY.id, 3],
+      [CANAL.id, 4],
+      [off.id, 90],
+    ]);
+    expect(ranked([off, LOOSE, STORY, CANAL], clicks).map((one) => one.name)).toEqual([
+      'canal',
+      'story',
+      'libre',
+      'ancien',
     ]);
   });
 

@@ -96,8 +96,6 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
     'ins-rank',
     'ps-versions',
     'db-fans',
-    'st-queues__who',
-    'st-tile',
     'tm-gone',
     'tm-panel',
     'tr-panel',

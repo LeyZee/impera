@@ -231,3 +231,7 @@ export function canSwitch(user: Pick<Me, 'role' | 'teamScope' | 'team'>): boolea
   const kind = railKindOf(user);
   return kind === 'owner' || kind === 'manager';
 }
+
+/** Lyah does not answer though these are her hours: paused, cut, out of a session, of a script, of a model. */
+export const isHeld = (state: AgentState | null): state is AgentState =>
+  state !== null && state.kind !== 'on' && state.kind !== 'out';

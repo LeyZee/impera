@@ -39,6 +39,11 @@ export interface ToTalkCandidate {
   readonly doNotContact: boolean;
   /** Sales frozen or fragile: no sales follow-up. */
   readonly noFollowUp: boolean;
+  /**
+   * Her short silence holds after his latest message (Charles 23/12/2026): she keeps quiet on purpose, so he is not
+   * listed until it ends. Absent, read as no silence.
+   */
+  readonly inSilence?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -60,7 +65,7 @@ export function toTalkOf(
   now: Date,
 ): ToTalk {
   const fans = candidates
-    .filter((c) => !c.doNotContact && !c.heldByOther)
+    .filter((c) => !c.doNotContact && !c.heldByOther && c.inSilence !== true)
     .map((c) => {
       const last = latest(c);
       const fan: ToTalkFan = {

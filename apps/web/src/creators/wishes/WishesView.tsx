@@ -108,17 +108,17 @@ export function WishesView({
           </section>
         </div>
       ) : null}
-      <div className="ew-counted">
-        <span>{countedText(board.setting)}</span>
-      </div>
+      {board.setting.enabled ? (
+        <div className="ew-counted">
+          <span>{countedText(board.setting)}</span>
+        </div>
+      ) : null}
       {/* Its setting beside it since the audit des onglets (10/12), folded, the owner's alone. */}
       {isOwner ? (
         <details className="nv-disclosure ew-settings" id="envies">
           <summary>
             <span className="nv-disclosure__title">Réglages des envies</span>
-            <span className="nv-disclosure__sum">
-              Ce qui est compté, depuis quand, et quand une envie est à tourner
-            </span>
+            <span className="nv-disclosure__sum">Ce qui est compté</span>
           </summary>
           <div className="nv-disclosure__body">
             <FanWishesSettingSection creatorId={creatorId} />

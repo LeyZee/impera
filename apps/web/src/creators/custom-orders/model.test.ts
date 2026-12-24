@@ -107,7 +107,7 @@ describe('a custom order as the screens say it', () => {
     ).toEqual({ booked: true, text: 'Aujourd’hui · 21\u00a0h\u00a015 – 21\u00a0h\u00a045' });
     expect(camLine(order({ ...cam, state: 'deposit_paid' }), 'Europe/Paris', '2030-03-04')).toEqual({
       booked: false,
-      text: 'Aucune dispo cam n’avait de place : l’heure se cale avec elle',
+      text: 'Payée, pas encore d’heure convenue',
     });
     // A video has no slot.
     expect(camLine(order({ state: 'deposit_paid' }), 'Europe/Paris', '2030-03-04')).toBeNull();

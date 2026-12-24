@@ -96,6 +96,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
         ...(price === undefined ? {} : { isPaid: true, priceMinor: price, currency: 'EUR' as const }),
       });
     }
+    return conversationId;
   }
 
   /** A line of the platform's register, sold by a chatter of the platform; `null`, by nobody. */
@@ -340,5 +341,37 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
         to: new Date(now),
       }),
     ).toBeNull();
+  });
+  it('leaves out a fan while her short silence holds after his message (Charles 23/12/2026)', async () => {
+    const waiting = async () => {
+      const pillar = LyahTodaySchema.parse((await request('owner')).json()).pillars.find(
+        (one) => one.key === 'responds',
+      );
+      return pillar?.available === true ? (pillar.value ?? 0) : 0;
+    };
+    const before = await waiting();
+    // Her silence put his message off (an invented length): while it holds he waits for nobody.
+    const silenced = async (platformFanId: string, untilMs: number) => {
+      const conversationId = await fan(platformFanId, [['fan', ago(50 * MINUTE)]]);
+      await test.admin.db.insert(schema.conversationEvents).values({
+        id: newId(EventIdSchema),
+        creatorId,
+        conversationId,
+        seq: 1,
+        type: 'reply_deferred',
+        payload: {
+          reason: 'short_silence',
+          until: new Date(untilMs).toISOString(),
+          since: ago(DAY).toISOString(),
+        },
+        actor: 'system',
+        correlationId: 'corr_test_silence',
+        createdAt: ago(49 * MINUTE),
+      });
+    };
+    await silenced('fan_test_silenced', now + 3 * 60 * MINUTE);
+    expect(await waiting()).toBe(before);
+    await silenced('fan_test_silence_over', now - MINUTE);
+    expect(await waiting()).toBe(before + 1);
   });
 });

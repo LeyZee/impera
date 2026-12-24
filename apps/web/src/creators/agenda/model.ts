@@ -142,35 +142,3 @@ export function followedOf(suggestion: AgencySuggestion, zone: string): Followed
     ? { standing: 'done', label: 'Faite', detail: moved }
     : { standing: 'accepted', label: 'Acceptée', detail: moved ?? 'Pas encore cochée' };
 }
-
-/** The three groups of the week, in the order she answers: still to decide, accepted (done ones included), declined. */
-export function groupsOf(items: readonly AgencySuggestion[]): {
-  waiting: AgencySuggestion[];
-  accepted: AgencySuggestion[];
-  declined: AgencySuggestion[];
-} {
-  return {
-    waiting: items.filter((one) => one.state === 'suggested'),
-    accepted: items.filter((one) => one.state === 'accepted'),
-    declined: items.filter((one) => one.state === 'declined'),
-  };
-}
-
-/**
- * « 4 proposées · 2 acceptées · 1 faite · 1 refusée », only the counts there are; `null` while every proposal stands
- * the same, which its group's title already counts (« En attente de sa réponse 4 », recette 11/11, ADM-25).
- */
-export function summaryOf(items: readonly AgencySuggestion[], zone: string): string | null {
-  const count = (n: number, one: string, many: string): string | null =>
-    n === 0 ? null : `${String(n)} ${n === 1 ? one : many}`;
-  const followed = items.map((one) => followedOf(one, zone).standing);
-  if (new Set(followed).size < 2) return null;
-  return [
-    count(items.length, 'proposée', 'proposées'),
-    count(items.filter((one) => one.state === 'accepted').length, 'acceptée', 'acceptées'),
-    count(followed.filter((one) => one === 'done').length, 'faite', 'faites'),
-    count(items.filter((one) => one.state === 'declined').length, 'refusée', 'refusées'),
-  ]
-    .filter((part): part is string => part !== null)
-    .join(' · ');
-}

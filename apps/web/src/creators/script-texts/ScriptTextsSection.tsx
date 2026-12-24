@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
 import { Field, Segment, SwitchRow } from '../persona/fields';
+import { useSaveTone } from '../save-tone';
 
 import { saveScriptTexts, scriptTextsKey, useScriptTexts } from './api';
 import { bodyOf, DELAY_FIELDS, DELAY_UNIT_OPTIONS, formOf, sameForms } from './model';
@@ -30,6 +31,7 @@ function ScriptTextsFormView({
   creatorId: CreatorId;
   stored: ScriptTextsBody;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const id = useId();
   const client = useQueryClient();
   const initial = formOf(stored);
@@ -116,7 +118,7 @@ function ScriptTextsFormView({
         <div className="ft-actions">
           <button
             type="submit"
-            className="nv-btn nv-btn--neon"
+            className={`nv-btn ${saveTone}`}
             disabled={!dirty || saving || !('body' in read)}
           >
             {saving ? 'Enregistrement…' : 'Enregistrer'}

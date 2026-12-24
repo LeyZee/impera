@@ -301,6 +301,7 @@
   background: none;
   font: inherit;
   text-align: start;
+  text-decoration: none;
   color: inherit;
   cursor: pointer;
 }
@@ -320,6 +321,12 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
+}
+.cnl-crew__under[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.cnl-crew__under[data-tone='bad'] {
+  color: var(--nv-danger);
 }
 .cnl-crew__days {
   grid-area: days;

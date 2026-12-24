@@ -1,6 +1,6 @@
 {
-  "id": "278f830c-9fa9-4611-8448-0282d39994e4",
-  "prevId": "434d4de7-e716-4046-9a13-d19d2b4350cb",
+  "id": "16d681b6-8703-4c4d-afb4-e40d397aa8b7",
+  "prevId": "05caf321-f169-4a39-88a0-97b2c8a6e795",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -16448,7 +16448,7 @@
         },
         "pay_sale_decisions_count_check": {
           "name": "pay_sale_decisions_count_check",
-          "value": "\"pay_sale_decisions\".\"outcome\" <> 'count' or (\"pay_sale_decisions\".\"author_member_id\" is not null and \"pay_sale_decisions\".\"link_version\" is not null and \"pay_sale_decisions\".\"reason\" in ('off_shift', 'status_unknown'))"
+          "value": "\"pay_sale_decisions\".\"outcome\" <> 'count' or (\"pay_sale_decisions\".\"author_member_id\" is not null and \"pay_sale_decisions\".\"link_version\" is not null and (\"pay_sale_decisions\".\"reason\" is null or \"pay_sale_decisions\".\"reason\" in ('off_shift', 'status_unknown', 'late_unlock_contested')))"
         },
         "pay_sale_decisions_link_check": {
           "name": "pay_sale_decisions_link_check",
@@ -19340,6 +19340,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "revenue_net": {
+          "name": "revenue_net",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "read_at": {
           "name": "read_at",
           "type": "timestamp with time zone",
@@ -19436,6 +19442,10 @@
         "platform_tracking_link_days_counts_check": {
           "name": "platform_tracking_link_days_counts_check",
           "value": "\"platform_tracking_link_days\".\"clicks\" >= 0 and \"platform_tracking_link_days\".\"new_subscribers\" >= 0 and \"platform_tracking_link_days\".\"revenue_incl_vat\" >= 0"
+        },
+        "platform_tracking_link_days_net_check": {
+          "name": "platform_tracking_link_days_net_check",
+          "value": "\"platform_tracking_link_days\".\"revenue_net\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -19503,6 +19513,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "revenue_net": {
+          "name": "revenue_net",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "placement": {
           "name": "placement",
@@ -19610,6 +19626,10 @@
         "platform_tracking_links_counts_check": {
           "name": "platform_tracking_links_counts_check",
           "value": "\"platform_tracking_links\".\"clicks\" >= 0 and \"platform_tracking_links\".\"new_subscribers\" >= 0 and \"platform_tracking_links\".\"paid_subscribers\" >= 0 and \"platform_tracking_links\".\"revenue_incl_vat\" >= 0"
+        },
+        "platform_tracking_links_net_check": {
+          "name": "platform_tracking_links_net_check",
+          "value": "\"platform_tracking_links\".\"revenue_net\" >= 0"
         }
       },
       "isRLSEnabled": false

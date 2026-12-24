@@ -1,219 +1,61 @@
 /*
- * The list of Créatrices (« ok liste-créatrices », 06/11): one card per creator, as many in a row as the screen holds,
- * one per row on a phone. The whole card opens her sheet (its name's link stretched over it); « À configurer » keeps
- * its own links above it. No coloured bar on any side: a tone is a dot or a word's colour.
+ * The list of Créatrices (« ok maquette », 23/12): her line is the Dashboard's (`cnl-crew`), one drawing for both; here
+ * only the page's column and « Mise en route », a ring and its next step per creator.
  */
 .cl-page {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-3);
+  gap: var(--nv-card-gap);
   min-width: 0;
 }
-
 .cl-note {
   margin: 0;
 }
-
-.cl-grid {
-  /* The whole column, even in a sheet that sets its children on their left (ETA-14). */
-  align-self: stretch;
+.cl-starts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: var(--nv-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: var(--nv-space-5) var(--nv-space-10);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-.cl-card {
-  position: relative;
+.cl-start {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--nv-space-4);
   min-width: 0;
-  padding: var(--nv-plate-pad);
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    box-shadow var(--nv-dur-fast) var(--nv-ease-out);
+  --nv-donut-size: 72px;
 }
-.cl-card:hover {
-  background-color: var(--nv-plate-hover);
-}
-.cl-card:has(.cl-card__name:focus-visible) {
-  box-shadow: var(--nv-shadow-focus);
-}
-
-.cl-card__head {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  min-width: 0;
-}
-
-.cl-card__face {
+.cl-start > .nv-donut,
+.cl-start > .nv-btn {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--nv-radius-full);
-  background: linear-gradient(160deg, var(--nv-select-strong), var(--nv-plate));
-  box-shadow: inset 0 1px 0 var(--nv-glass-edge);
-  font: 600 var(--nv-text-body) / 1 var(--nv-font-sans);
 }
-
-.cl-card__title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  min-width: 0;
-  flex: 1;
-}
-
-.cl-card__name {
-  overflow: hidden;
-  color: var(--nv-ink);
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  font-weight: 600;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  outline: none;
-}
-/* Stretched over the card: a click anywhere opens her sheet. */
-.cl-card__name::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.cl-card__mode {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.cl-card__mode--empty {
-  height: var(--nv-text-footnote-leading);
-}
-
-.cl-card__go {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--nv-ink-faint);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
-}
-.cl-card:hover .cl-card__go {
-  transform: translateX(2px);
-}
-
-.cl-card__facts {
-  display: grid;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding-top: var(--nv-space-4);
-  border-top: 1px solid var(--nv-hairline);
-}
-
-.cl-fact {
-  display: grid;
-  grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--nv-space-3);
-}
-.cl-fact__label {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.cl-fact__value {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  margin: 0;
-  text-align: end;
+.cl-start__count {
   font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-}
-.cl-fact__strong {
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
   font-weight: 600;
 }
-.cl-fact__quiet {
-  color: var(--nv-ink-muted);
+.cl-start__words {
+  flex: 1;
+  min-width: 0;
 }
-.cl-fact__note {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-}
-
-.cl-tone--warn {
-  color: var(--nv-warning);
-}
-.cl-tone--bad {
-  color: var(--nv-danger);
-  font-weight: 600;
-}
-.cl-tone--ok {
-  color: var(--nv-success);
-}
-
-/* What is left to set up: its links sit above the stretched one, so each opens its own tab. */
-.cl-card__setup {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nv-space-2);
+.cl-start__words p {
   margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
 }
-/* Neutral: a step to come is no warning, the amber is kept for « À traiter » (H-10). */
-.cl-card__setup-label {
-  margin-inline-end: var(--nv-space-1);
-  color: var(--nv-ink-muted);
+.cl-start__name {
   font-weight: 600;
 }
-.cl-card__step {
-  position: relative;
-  padding: var(--nv-space-1) var(--nv-space-3);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink);
-  text-decoration: none;
+.cl-start__next {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
 }
-/* 24px seen, 44px to the finger: up and down only, the chips sit side by side (ADM-22). */
-.cl-card__step::after {
-  content: '';
-  position: absolute;
-  inset: -10px 0;
-}
-.cl-card__step:hover {
-  background: var(--nv-fill-track);
-}
-.cl-card__step:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cl-card,
-  .cl-card__go {
-    transition: none;
+@media (max-width: 720px) {
+  .cl-start {
+    flex-wrap: wrap;
+  }
+  .cl-start > .nv-btn {
+    flex: 1 0 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 }

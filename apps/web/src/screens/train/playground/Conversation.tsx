@@ -549,10 +549,11 @@ function Draft({
           </button>
         </div>
       ) : (
-        <div className="pg-gest">
+        <div className="pg-gest" role="group" aria-label="Ton avis sur sa réponse">
+          <p className="pg-gest__q">Tu l’aurais envoyée telle quelle ?</p>
           <button
             type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
+            className="nv-btn nv-btn--plain nv-btn--sm"
             disabled={props.busy}
             onClick={props.onReject}
           >
@@ -564,7 +565,7 @@ function Draft({
             disabled={props.busy}
             onClick={props.onEdit}
           >
-            Corriger <span className="nv-kbd">E</span>
+            Non, je corrige <span className="nv-kbd">E</span>
           </button>
           <button
             type="button"
@@ -572,7 +573,7 @@ function Draft({
             disabled={props.busy}
             onClick={props.onValidate}
           >
-            Valider <span className="nv-kbd">A</span>
+            Oui <span className="nv-kbd">A</span>
           </button>
         </div>
       )}
