@@ -9,6 +9,13 @@ describe('hisStateOf (avenant du 24/12/2026 à l’ADR 0156)', () => {
     expect(hisStateOf({ hisEvening: 'drained' }, plain)).toEqual({ drained: true, hints: [DRAINED_HINT] });
   });
 
+  it('follows him when he leads, drained as he is (Charles, 24/12/2026)', () => {
+    expect(hisStateOf({ hisEvening: 'drained' }, { ...plain, heLeads: true })).toEqual({
+      drained: false,
+      hints: [DRAINED_HINT],
+    });
+  });
+
   it('lets only her tone follow a playful or tender evening, and says nothing on a hot one', () => {
     expect(hisStateOf({ hisEvening: 'playful' }, plain).drained).toBe(false);
     expect(hisStateOf({ hisEvening: 'playful' }, plain).hints[0]).toContain('joueur');

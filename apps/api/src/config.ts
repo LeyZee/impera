@@ -167,8 +167,8 @@ const configSchema = z
      */
     VOICE_LEADS: z.enum(['on', 'off']).default('off'),
     /**
-     * His state tonight decides her gesture (avenant du 24/12/2026 à l'ADR 0156): drained by his day, no script moves
-     * and no switch; playful or tender, her tone follows; bored by the emotional, a shorter discovery through his
+     * His state tonight decides her gesture (avenant du 24/12/2026 à l'ADR 0156): drained by his day, she starts no sale
+     * nor switch, and follows him if he does; playful or tender, her tone follows; bored by the emotional, a shorter discovery through his
      * desires. `off` (default), the brain's reading changes nothing.
      */
     HIS_STATE: z.enum(['on', 'off']).default('off'),

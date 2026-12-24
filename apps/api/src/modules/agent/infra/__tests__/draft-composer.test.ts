@@ -5181,22 +5181,33 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
 
   describe('his state tonight (avenant du 24/12/2026 à l’ADR 0156)', () => {
     const ready = { ...INPUT, fanAvailability: READY };
+    // Drained, and he leads nothing: no sexting, no flirt, no advance.
+    const CALM_DRAINED: Brief = { ...HOT, intent: 'small_talk', sentiment: 'neutral', hisEvening: 'drained' };
 
     it('moves no script and says he is drained when the brain reads him drained, with HIS_STATE on', async () => {
-      const { draftComposer, seen } = composer(
-        { brief: { ...HOT, hisEvening: 'drained' } },
-        undefined,
-        limitsOf(ADULT).limits,
-        { ...deps(FAITHFUL, never), hisState: true },
-      );
+      const { draftComposer, seen } = composer({ brief: CALM_DRAINED }, undefined, limitsOf(ADULT).limits, {
+        ...deps(FAITHFUL, never),
+        hisState: true,
+      });
       await draftComposer.compose(ready);
       expect(seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
       expect(hints(seen).some((hint) => hint.startsWith('il est vidé par sa journée ce soir'))).toBe(true);
     });
 
+    it('follows him when he leads, drained as he is (Charles, 24/12/2026)', async () => {
+      const { draftComposer, seen } = composer(
+        { brief: { ...HOT, hisEvening: 'drained', desireSignals: ['explicit_language'] } },
+        undefined,
+        limitsOf(ADULT).limits,
+        { ...deps(FAITHFUL, never), hisState: true },
+      );
+      await draftComposer.compose(ready);
+      expect(seen.voiceInputs?.[0]?.scriptStep?.kind).toBe('paid');
+    });
+
     it('changes nothing when HIS_STATE is off', async () => {
       const { draftComposer, seen } = composer(
-        { brief: { ...HOT, hisEvening: 'drained' } },
+        { brief: CALM_DRAINED },
         undefined,
         limitsOf(ADULT).limits,
         deps(FAITHFUL, never),

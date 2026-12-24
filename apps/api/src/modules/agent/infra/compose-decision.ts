@@ -242,7 +242,11 @@ export function decideTurn(
   const care = typeof input.care === 'function' ? input.care(brief) : input.care === true;
   // His state tonight, read by the brain and acted on by code only with `HIS_STATE` on (avenant du 24/12/2026).
   const stateRead = input.readsHisState === true ? brief : undefined;
-  const drained = hisStateOf(stateRead, { care, sexualTurn: false }).drained;
+  // Drained, she starts nothing herself; he sexualizes, asks for her paid content or a media: she follows him.
+  const heLeads =
+    brief !== undefined &&
+    (offerSignals(brief, input.fanText).fanSexualizes || offerSignals(brief, input.fanText).fanAsksForPaid);
+  const drained = hisStateOf(stateRead, { care, sexualTurn: false, heLeads }).drained;
   const { customOrder, customOrderKept } = customOrderOf({
     persona,
     input,

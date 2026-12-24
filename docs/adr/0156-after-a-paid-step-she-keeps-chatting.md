@@ -62,7 +62,7 @@ Décision de Charles du 24/12/2026 (carte « Oui, les cinq », psychologie du fa
 Même décision de Charles (carte « Oui, les cinq ») : elle lit d'abord comment il est ce soir, ensuite seulement qui il est ; et celui que l'émotionnel lasse a une découverte plus courte. Derrière le réglage `HIS_STATE`, éteint par défaut.
 
 1. Le cerveau lit son état du soir (`hisEvening`) sur au moins deux signes de ce soir : vidé par sa journée, joueur, tendre, chaud. Rien si ce n'est pas net. C'est un état, pas un profil : un gros acheteur vidé par sa journée est vidé.
-2. Vidé : aucun script n'avance et elle ne fait pas le switch ce soir ; la voix est prévenue qu'il est d'abord un homme fatigué (écoute, douceur, rien à vendre ni à chauffer).
+2. Vidé : elle est attentive, à l'écoute, et lui fait passer un bon moment ; elle ne lance ni vente ni switch d'elle-même (aucun script n'avance), mais s'il y va de lui-même (il sexualise, demande son contenu payant ou un média), elle le suit et la vente redevient permise comme d'habitude (Charles, 24/12/2026, 20 h 11 : « elle peut vendre si lui, il entame »).
 3. Joueur ou tendre : seul son ton suit. Chaud : rien de plus, la jauge de désir s'en charge déjà.
 4. Le cerveau lit aussi s'il répond court au perso et long et vite dès que ça chauffe (`prefersHeat`), sur au moins deux échanges : la voix ne pose plus de question sur sa vie, au plus une courte par ses envies. Pas pendant un tour sexuel, ni s'il est vidé. Les conditions d'une première vente ne bougent pas : la fiche à connaître reste comptée sur la lecture complète du cerveau.
 5. Le mode soin (ADR 0088) passe avant : rien de tout cela ne s'y applique.
