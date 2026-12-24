@@ -139,8 +139,12 @@ const massDmBehind = (parts: readonly PartStanding[]): PartStanding | null =>
 
 /** One part taken back by her: out at once when nothing is in Reveal, else to delete there (§ 4). */
 function takenBack(part: PartStanding): PartChange {
-  // `removal_due` already, because the post missed: now for good.
-  const inReveal = part.state === 'scheduled' || part.state === 'online' || part.state === 'removal_due';
+  // `removal_due` already, because the post missed: now for good. One that missed its hour may still sit in Reveal.
+  const inReveal =
+    part.state === 'scheduled' ||
+    part.state === 'online' ||
+    part.state === 'not_online' ||
+    part.state === 'removal_due';
   return moved(part, inReveal ? 'removal_due' : 'removed', 'withdrawn');
 }
 

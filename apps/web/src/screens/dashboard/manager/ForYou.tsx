@@ -3,13 +3,12 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { MessagesTodo } from '../MessagesTodo';
-import { useTodoLines } from '../TodoCard';
+import { useTodoLines, wayOf } from '../TodoCard';
 import { FansUnread, useFansWaiting } from '../agency/Urgent';
 
 import { laterHoles, tonightOf } from './tonight';
 import { WAITS_SHOWN, waitsOf, type Wait } from './waits';
 
-import { creatorsSearch } from '@/creators/search';
 import { useLeaves, useSwaps } from '@/scheduling/api';
 import { addDays, dayOf, readerZone, zonedInstant } from '@/scheduling/time';
 import { useMembers } from '@/screens/team/api';
@@ -140,13 +139,7 @@ function Line({
       const { item } = place;
       if (item.to === null) return <div className="wl-row">{text}</div>;
       return (
-        <Link
-          to={item.to}
-          {...(item.to === '/creatrices' && item.creatorId !== undefined
-            ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-            : {})}
-          className="wl-row"
-        >
+        <Link to={item.to} {...wayOf(item)} className="wl-row">
           {text}
           {go}
         </Link>
