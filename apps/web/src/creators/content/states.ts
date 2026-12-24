@@ -2,6 +2,7 @@ import type { CustomPriceGrid, FanWishesBoard, PreparedScriptView, VaultFolderVi
 
 import type { PartState } from './Part';
 
+import { awaitingReveal } from '@/creators/scripts/prepared/creation';
 import { settingComplete } from '@/creators/wishes/model';
 
 /* What each folded part and each door of Contenu says without opening it. Pure, so each sentence is tested. */
@@ -26,12 +27,12 @@ export function wishesState(board: FanWishesBoard): PartState {
     : { text: count(board.ideas.length, 'envie à tourner', 'envies à tourner'), warn: false };
 }
 
-/** Her scripts to type into Reveal by hand: those the agency wrote and says ready, and those she sent. */
-export function toCopyState(scripts: readonly PreparedScriptView[], sent: number): PartState {
-  const ready = scripts.filter((one) => one.state === 'ready_to_copy').length + sent;
+/** Her scripts that wait for a person on their way to Reveal: those the agency wrote, and those she sent. */
+export function towardsRevealState(scripts: readonly PreparedScriptView[], sent: number): PartState {
+  const ready = awaitingReveal(scripts).length + sent;
   return ready === 0
-    ? { text: 'Rien à recopier', warn: false }
-    : { text: count(ready, 'à recopier', 'à recopier'), warn: true };
+    ? { text: 'Rien à faire', warn: false }
+    : { text: count(ready, 'script attend', 'scripts attendent'), warn: true };
 }
 
 /** Her Reveal vault: how many of her folders Impera follows. */

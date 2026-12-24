@@ -62,6 +62,7 @@ export const viewOf = (extra: Partial<PreparedScriptView> = {}): PreparedScriptV
   matchedAt: null,
   lastImportAt: null,
   copyDifferences: null,
+  creation: null,
   createdAt: '2026-11-20T09:00:00.000Z',
   updatedAt: '2026-11-20T09:00:00.000Z',
   ...extra,

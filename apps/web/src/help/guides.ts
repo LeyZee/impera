@@ -182,10 +182,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'ecrire-un-script',
         icon: 'clapper',
         title: 'Écrire un script',
-        summary: 'Dans Impera, puis recopié à la main dans Reveal',
+        summary: 'Dans Impera, puis créé dans Reveal en un clic',
         minutes: '20 min',
         essential: true,
-        why: 'Impera n’écrit jamais dans Reveal : il prépare tout, l’équipe recopie.',
+        why: 'Tu l’écris une fois : Impera le crée dans Reveal et garde l’ordre des étapes.',
         steps: [
           {
             do: 'Sa fiche, onglet Scripts, « ＋ Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
@@ -196,21 +196,22 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Rien ne manque ».',
           },
           {
-            do: '« Prêt à copier dans Reveal ».',
-            see: 'le script dans la vue « À copier ».',
+            do: '« Prêt pour Reveal », puis « Vers Reveal ».',
+            see: 'le script, étape par étape.',
           },
           {
-            do: 'Vue « À copier » : copie le nom, les textes, les médias dans l’ordre et les prix, un bouton chacun, dans Reveal.',
-            see: 'tout recopié dans Reveal.',
+            do: '« Créer dans Reveal », puis confirme. Aucun fan ne reçoit rien.',
+            see: '« Dans Reveal ».',
           },
           {
-            do: 'Rien à confirmer : à l’import suivant…',
-            see: '« Reconnu dans Reveal ».',
+            do: '« Activer pour Lyah ».',
+            see: '« Lyah le propose ».',
           },
         ],
         rule: [
           'En « Jour et nuit », Impera alterne seul.',
-          'Un média remplacé dans un script déjà recopié le fait repasser « à recopier ».',
+          'Un script changé n’est plus proposé tant que tu n’as pas cliqué « Remplacer dans Reveal ».',
+          'Si la clé Reveal ne marche pas, « Le recopier à la main » reste sous chaque script.',
         ],
         never: ['Créer un script dans Reveal pour l’importer : toujours dans Impera d’abord.'],
       },
@@ -263,7 +264,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Elle tourne et envoie.',
-            see: 'le script dans « À copier » : « En vérification », puis « À recopier ».',
+            see: 'le script dans « Vers Reveal » : « En vérification », puis « À recopier ».',
           },
           {
             do: '« Télécharger l’archive », recopie dans Reveal en suivant la fiche.',

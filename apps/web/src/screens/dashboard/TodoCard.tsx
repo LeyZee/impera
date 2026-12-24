@@ -109,7 +109,7 @@ export function useTodoLines(
         now,
       )
     : [];
-  // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
+  // Her scripts that wait for Reveal for more than a day (audit métier 06/12): owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
     queries: (forOwner || reviewsReports ? (copiers.data ?? []) : []).map((creator) => ({

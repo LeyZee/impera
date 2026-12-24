@@ -58,7 +58,7 @@ describe('« À traiter » on her Aperçu', () => {
       ['session', true, 'Session Reveal expirée'],
       ['fans', true, '5 fans sans réponse'],
       ['requests', false, expect.stringMatching(/ en retard$/u)],
-      ['copy', false, '1 script à copier dans Reveal'],
+      ['copy', false, '1 script attend pour Reveal'],
       ['objective', false, 'Pas d’objectif ce mois-ci'],
     ]);
     expect(lines[1]?.detail).toBe('Le premier attend depuis 4 h');
@@ -87,7 +87,7 @@ describe('« À traiter » on her Aperçu', () => {
   it('says one line about her scripts: to copy, else none, else the last one', () => {
     const key = (over: Partial<Waiting>) => todos(over).map((line) => [line.key, line.title]);
     expect(key({ scripts: { toCopy: 2, ready: 0 }, lyahWithoutScripts: true })).toEqual([
-      ['copy', '2 scripts à copier dans Reveal'],
+      ['copy', '2 scripts attendent pour Reveal'],
     ]);
     expect(key({ scripts: { toCopy: 0, ready: 0 }, lyahWithoutScripts: true })).toEqual([
       ['scripts', 'Aucun script prêt'],

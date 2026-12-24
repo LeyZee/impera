@@ -131,10 +131,10 @@ export function apercuTodos({
     lines.push({
       key: 'copy',
       urgent: false,
-      title: `${plural(scripts.toCopy, 'script à copier', 'scripts à copier')} dans Reveal`,
-      detail: 'Lyah ne le propose qu’une fois copié',
+      title: `${plural(scripts.toCopy, 'script attend', 'scripts attendent')} pour Reveal`,
+      detail: 'Lyah ne le propose qu’une fois dedans et activé',
       place: to('copy'),
-      gesture: 'Copier',
+      gesture: 'Voir',
     });
   else if (lyahWithoutScripts)
     lines.push({
