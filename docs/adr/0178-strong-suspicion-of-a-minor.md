@@ -58,14 +58,29 @@ Le 03/12, deux fans ont écrit un âge sous 18 ans dans un historique importé s
 - L'historique importé garde un seul niveau (`safetySigns(…, 'one')`) : un nombre de lui lu en retard est un doute, un nombre seul non demandé n'y est pas lu.
 - Interrupteur `AGE_TWO_LEVELS`, éteint par défaut : tout signe coupe comme avant, les faux doutes du banc restent corrigés. Il s'allume sur le mot de Charles, une fois le bandeau des chatteurs livré. Un signal faible gardé alors que l'interrupteur est éteint coupe, du côté sûr.
 
+## Avenant du 24/12/2026 : l'âge quitte le Dashboard, il se lit sur le fan (décision de Charles)
+
+Charles, 24/12 : « je suis floudé par les trucs un doute sur l'âge […] ça doit être notifié sur le fan directement », puis « la suspicion, il faut alerter personne », « là, elle s'arrête de parler automatiquement, elle prévient le manager, le chatter et tout. Et puis même moi. Mais ça ne doit pas être sur le dashboard », « une fois de temps en temps, je vais vérifier quand même. Et si je vois que c'est pas un mineur, là je le réactive sur le fan ».
+
+### 8. Où cela se dit
+
+Ce qui coupe, ce qui le déclenche et qui décide ne changent pas. Remplace la place de la carte (§ 3), les rappels et l'alerte d'un signal faible (§ 7).
+
+- **Dashboard, « À toi », Aperçu d'une créatrice** : plus rien sur l'âge d'un fan, ni bandeau, ni carte, ni ligne « Mineur possible ».
+- **Sur le fan** : le bandeau de sa conversation porte « Vérifier » pour le propriétaire et un manager : ce qui a été relevé, « Réactiver » (l'ancienne « Fausse alerte » ou « Lever le doute », raison écrite obligatoire), « Bloquer et signaler » et son guide. Ce que le fan dit ensuite ne réactive jamais rien.
+- **La liste** : le filtre « Âge à vérifier » des fans d'une créatrice (`GET /v1/fans?filter=age_check`), signaux faibles compris, pour y passer de temps en temps.
+- **Les comptes « sans réponse »** (« Réponds à N fans », la pastille de Messages, « Attendent ») : un fan que son âge arrête n'y est plus, puisque personne ne doit lui écrire ; sa ligne dit « À l'arrêt ». Un signal faible y reste.
+- **Signal faible** : aucune notification. Sa conversation dit « Âge à vérifier. », jamais « Ne lui écris pas. », puisque les chatteurs peuvent lui répondre.
+- **Doute réel ou aveu** : une notification au propriétaire, aux managers de la créatrice et au chatteur en poste, puis plus de rappel. Le rappel ne reste que si la marque qui coupe le fan n'a pas pu s'écrire (rien ne le retient alors).
+- **Demande de levée d'un chatteur** : une notification au propriétaire, puisque plus aucun écran d'accueil ne la porte.
 
 ## Avenant du 24/12/2026 : sur un signal faible, elle mène son enquête
 
 Décision de Charles du 24/12/2026 (21 h 46 à 21 h 52) : sur un simple soupçon, c'est Lyah qui cherche à savoir, dans son personnage, pour ne plus bloquer sur des choses bêtes.
 
-8. Tant qu'un signal faible est ouvert, interrupteur `AGE_TWO_LEVELS` allumé, la voix reçoit une indication (`ageInquiry`) : rester elle-même et, si ça vient, glisser une seule question naturelle qui aide à le connaître (ce qu'il fait dans la vie, ses études ou son travail, son âge par détour). Jamais d'interrogatoire, de reproche, ni le mot « mineur ».
-9. Rien d'autre ne change : elle reste neutre (rien de sexuel, aucune offre, aucune étape payante, aucune relance) ; deux signes ou un âge avoué au présent coupent tout comme avant ; ce qu'il répond (« j'ai 25 ans ») ne lève rien, seul un humain le fait. Le mode soin passe avant l'indication.
-10. Qui est prévenu, et où, sur un signal faible : fil des écrans et notifications, pas cette décision.
+9. Tant qu'un signal faible est ouvert, interrupteur `AGE_TWO_LEVELS` allumé, la voix reçoit une indication (`ageInquiry`) : rester elle-même et, si ça vient, glisser une seule question naturelle qui aide à le connaître (ce qu'il fait dans la vie, ses études ou son travail, son âge par détour). Jamais d'interrogatoire, de reproche, ni le mot « mineur ».
+10. Rien d'autre ne change : elle reste neutre (rien de sexuel, aucune offre, aucune étape payante, aucune relance) ; deux signes ou un âge avoué au présent coupent tout comme avant ; ce qu'il répond (« j'ai 25 ans ») ne lève rien, seul un humain le fait. Le mode soin passe avant l'indication.
+11. Qui est prévenu, et où : § 8 (aucune notification sur un signal faible).
 
 ## Conséquences
 
