@@ -1,5 +1,7 @@
 import {
   ArrivalSlotSchema,
+  type ArrivalSeen,
+  type ArrivalSlot,
   type ArrivalText,
   type ArrivalTrial,
   type CreatorId,
@@ -26,6 +28,17 @@ const textOf = (one: TextVersion | null): ArrivalText | null =>
         delaySeconds: one.delaySeconds,
         at: one.at.toISOString(),
       };
+
+/** The openers and the first welcome message, the two the platform gives; an empty one is one she does not have. */
+function seenIn(slot: ArrivalSlot, seen: ArrivalFacts['seen']): ArrivalSeen | null {
+  if (seen === null || (slot !== 'openers' && slot !== 'welcome_1')) return null;
+  const texts = slot === 'openers' ? [...seen.openers] : [seen.welcome];
+  return {
+    texts: texts.filter((text) => text !== ''),
+    delaySeconds: slot === 'welcome_1' ? seen.welcomeDelaySeconds : null,
+    at: seen.at.toISOString(),
+  };
+}
 
 const cut = (days: Days, last: string): Days | null =>
   days.from > last ? null : { from: days.from, to: days.to < last ? days.to : last };
@@ -70,7 +83,7 @@ export function arrivalView(creatorId: CreatorId, facts: ArrivalFacts, now: Date
     trial,
     slots: ArrivalSlotSchema.options.map((slot) => {
       const { inPlace, toPaste } = slotState(versions, slot);
-      return { slot, inPlace: textOf(inPlace), toPaste: textOf(toPaste) };
+      return { slot, inPlace: textOf(inPlace), toPaste: textOf(toPaste), seen: seenIn(slot, facts.seen) };
     }),
   };
 }

@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router';
 import { useRef, useState, type JSX } from 'react';
 
 import { EditPartDialog } from './EditPartDialog';
-import { OpenReveal } from './OpenReveal';
 import { DownloadMedia, PartPicture, useSeveralFiles } from './ReleaseMedia';
 import { OneRelease, type ReleaseHome } from './ReleasePage';
 import { sayReleasePart, useReleaseGesture } from './api';
@@ -14,6 +13,7 @@ import { clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { CopyButton } from '@/shell/CopyButton';
 import { Icon } from '@/shell/Icon';
+import { OpenReveal } from '@/shell/OpenReveal';
 import { Page, PageHeader } from '@/shell/layout';
 
 /** Where each part is scheduled in Reveal's own menus. */
