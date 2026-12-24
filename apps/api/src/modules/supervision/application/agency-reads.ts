@@ -1,6 +1,7 @@
 import type { AgencyInsights, AgencySpanQuery, CreatorId, UserId, UserRole } from '@impera/contracts';
 
 import { agencyInsights, agencySpan, type AgencyCreatorRead } from '../domain/agency-insights';
+import { agencyTrend } from '../domain/agency-trend';
 import type { AgencyFiguresStore, UsdRateView } from '../domain/dashboard-ports';
 
 /** Who reads the agency's figures: his role and the creators of his own list (`creatorIds`, the session's). */
@@ -76,17 +77,11 @@ export async function readAgencyInsights(
     first === undefined ? new Map<string, string>() : deps.agency.memberNames(first.creatorId, reader.userId),
     deps.usdRate.latest(reader.userId),
   ]);
-  return {
-    kind: 'read',
-    insights: agencyInsights({
-      period: asked.kind === 'rolling' ? asked.period : null,
-      span,
-      range,
-      creators: reads,
-      names,
-      rate,
-      timeZone: deps.agencyTimeZone,
-      now,
-    }),
-  };
+  const shared = { span, range, creators: reads, rate, timeZone: deps.agencyTimeZone, now };
+  const insights = agencyInsights({
+    ...shared,
+    period: asked.kind === 'rolling' ? asked.period : null,
+    names,
+  });
+  return { kind: 'read', insights: { ...insights, trend: agencyTrend({ ...shared, insights }) } };
 }
