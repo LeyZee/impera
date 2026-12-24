@@ -108,6 +108,7 @@ export * from './owners';
 export * from './passkeys';
 export * from './password-reset';
 export * from './publications';
+export * from './releases';
 export * from './security';
 export * from './settings';
 export * from './step-price';
