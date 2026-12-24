@@ -53,7 +53,7 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import type { ContentDropsModule, DropStorage } from './modules/content-drops';
+import { outgoingMediaRefusalIn, type ContentDropsModule, type DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
@@ -70,6 +70,7 @@ import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
 import type { PlaygroundModule } from './modules/playground';
 import type { ProvidersModule } from './modules/providers';
+import { createReleasesModule, type ReleasesModule } from './modules/releases';
 import type { RewardsModule } from './modules/rewards';
 import { createShiftAccessReader, type SchedulingModule } from './modules/scheduling';
 import type { ScriptsModule } from './modules/scripts';
@@ -110,6 +111,7 @@ import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireFanArrival } from './wiring/fan-arrival';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -154,6 +156,7 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  readonly releases: ReleasesModule;
   /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
   readonly customOrders: CustomOrdersModule;
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
@@ -280,6 +283,8 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the releases' clock. */
+  readonly releasesClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
   readonly briefClock?: () => Date;
   /** Tests only: the clock of the Dashboard and of Lyah's nights, so that a night's facts never straddle its start. */
@@ -403,12 +408,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
 
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
+  const fanArrival = wireFanArrival(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
+    // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
+    welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
     onVaultSyncAsked: (input) => scripts.module.askImport(input),
     // The description of the vault's media still without a file, queued behind each sync that went through (ADR 0113).
@@ -491,6 +499,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     otherIdeas: { caption: (ask) => instagramCaptions.module.otherIdeas(ask) },
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
+  });
+  const releases = createReleasesModule({
+    db: shared.db,
+    requireRole: shared.requireRole,
+    mediaRefusal: outgoingMediaRefusalIn,
+    ...(options.releasesClock !== undefined && { clock: options.releasesClock }),
   });
   // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
   // (ADR 0025), for the extension's doors of the shift (ADR 0109, amendement du 06/12). Bound late: `trends` comes after.
@@ -738,6 +752,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    releases,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
@@ -993,6 +1008,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...trends.routes,
       ...redirectLinks.routes,
       ...creatorLimits.routes,
+      ...fanArrival.routes,
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,
@@ -1002,6 +1018,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       weeklyReview.module.routes,
       ...morningBrief.routes,
       creatorDecisions.routes,
+      releases.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
       ...contractors.routes,
