@@ -108,7 +108,7 @@ export function InstagramCard(): JSX.Element | null {
         <SettingLine
           name="Application Meta de l’agence"
           value={app.state === 'needs_reconnect' ? 'À coller de nouveau' : 'À préparer une seule fois'}
-          tone={app.state === 'needs_reconnect' ? 'danger' : 'warn'}
+          tone={app.state === 'needs_reconnect' ? 'danger' : 'quiet'}
           below={appForm}
         />
       ) : null}
@@ -153,7 +153,7 @@ function headLineOf(app: InstagramAppStatus, rows: readonly Row[]): string {
     case 'off':
       return 'Cette installation ne peut pas encore garder un secret chiffré : cela se règle au déploiement, pas ici.';
     case 'not_configured':
-      return 'Colle l’identifiant et le secret de ton application Meta. Ensuite, cette étape disparaît.';
+      return 'Colle l’identifiant et le secret de ton application Meta. Ensuite, chaque compte se branche en un clic.';
     case 'needs_reconnect':
       return 'Le secret gardé ne se lit plus. Colle-le de nouveau.';
     case 'configured':
