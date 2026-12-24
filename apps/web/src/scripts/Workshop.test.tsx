@@ -99,6 +99,9 @@ function renderWorkshop(basedOnVersion: number | null = null): void {
   );
 }
 
+/* jsdom lays nothing out: a view that goes to its top has nowhere to scroll. */
+Element.prototype.scrollIntoView = vi.fn();
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -122,19 +125,66 @@ describe('the workshop of a structure', () => {
     });
   });
 
-  it('grows a sentence with its text and names the card’s arrows, no control of the system (ADM-16)', async () => {
+  it('grows a sentence with its text, no control of the system (ADM-16)', async () => {
     serve();
     renderWorkshop();
-    expect(await screen.findByLabelText('Intention')).toHaveProperty(
+    expect(await screen.findByLabelText('Ce que l’étape fait comprendre au fan')).toHaveProperty(
       'className',
       expect.stringContaining('grow-area'),
     );
-    expect(screen.getByRole('button', { name: 'Carton précédent' }).getAttribute('title')).toBe(
-      'Carton précédent',
-    );
-    expect(screen.getByRole('button', { name: 'Carton suivant' }).getAttribute('title')).toBe(
-      'Carton suivant',
-    );
+  });
+
+  it('says how many stages are to correct, and leads to the first empty field', () => {
+    serve();
+    renderWorkshop();
+    const intention = screen.getByLabelText('Ce que l’étape fait comprendre au fan');
+    fireEvent.change(intention, { target: { value: ' ' } });
+    expect(screen.getByText('Écris ce que l’étape fait comprendre.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Étape 2/ }));
+    fireEvent.click(screen.getByRole('button', { name: '1 étape à corriger' }));
+    expect(screen.getByLabelText('Ce que l’étape fait comprendre au fan')).toBe(document.activeElement);
+    expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('puts a removed stage back with « Annuler », until the next change', () => {
+    serve();
+    renderWorkshop();
+    const rows = (): (string | null)[] =>
+      screen.getAllByRole('button', { name: /^(Étape|Pont vers l’étape) \d/ }).map((row) => row.textContent);
+    const before = rows();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Étape 1' }));
+    expect(rows().length).toBeLessThan(before.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(rows()).toEqual(before);
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Étape 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une étape' }));
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+  });
+
+  it('shows a phone the stack, then the stage picked, then its card', () => {
+    serve();
+    renderWorkshop();
+    const page = screen.getByRole('region', { name: 'Atelier de la structure' });
+    expect(page.getAttribute('data-phone')).toBe('stack');
+    fireEvent.click(screen.getByRole('button', { name: /^Étape 2/ }));
+    expect(page.getAttribute('data-phone')).toBe('stage');
+    fireEvent.click(screen.getByRole('button', { name: 'Son carton' }));
+    expect(page.getAttribute('data-phone')).toBe('card');
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toutes les étapes' }));
+    expect(page.getAttribute('data-phone')).toBe('stack');
+  });
+
+  it('opens the free tones on « Couleur libre » and shuts them on a ready-made colour', () => {
+    serve();
+    renderWorkshop();
+    const free = screen.getByRole('button', { name: 'Couleur libre' });
+    if (free.getAttribute('aria-pressed') === 'false') fireEvent.click(free);
+    expect(screen.getByRole('button', { name: 'Couleur unie' })).toBeTruthy();
+    const [first] = screen.getAllByRole('radio').filter((radio) => radio.className === 'stw-swatch');
+    if (first === undefined) throw new Error('a swatch');
+    fireEvent.click(first);
+    expect(screen.queryByRole('button', { name: 'Couleur unie' })).toBeNull();
   });
 
   it('names the empty field, and leads « Enregistrer » to it rather than shut (recette COUV-10)', () => {

@@ -1,0 +1,743 @@
+/*
+ * The workshop of one structure (SC-01 lot c, maquette « ok » of Charles, 24/12): the steps on the left, the one being
+ * written in the middle, its card on the right. A phone shows one of the three at a time (`data-phone`). The script's
+ * colour shows only where it is the data (its chip, a swatch, the card); the one neon is « Enregistrer ».
+ */
+.stw {
+  scroll-margin-top: var(--nv-space-4);
+}
+/* « Enregistrer » and what is left to correct stay in sight down a long stage. */
+.stw-top {
+  position: sticky;
+  /* Over the stage's own margin, so that nothing passes above it. */
+  top: calc(-1 * var(--nv-space-6));
+  z-index: 5;
+  margin-block: calc(-1 * var(--nv-space-3));
+  padding-block: var(--nv-space-3);
+  background: var(--nv-void);
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.stw-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+}
+.stw-name__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  color: var(--nv-ink-faint);
+}
+.stw-name__field input {
+  field-sizing: content;
+  min-width: 8ch;
+  max-width: calc(100% - 24px);
+  min-height: 40px;
+  padding: 0 var(--nv-space-2);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: var(--nv-text-title-2-tracking);
+  font-weight: 600;
+  color: var(--nv-ink);
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.stw-name__field input:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  background: var(--nv-glass-fill);
+}
+.stw-name__field input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--nv-warning);
+}
+.stw-save {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.stw-save__state {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.stw-save__state button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--nv-warning);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* One way back at a time: the workshop's leads to the structures, theirs to her scripts. */
+.cr-back:has(~ .stw, ~ * .stw) {
+  display: none;
+}
+.stw-notes {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.stw .stw-phone {
+  display: none;
+}
+
+/* The small tool of the screen: back, up, down, remove, see its card. */
+.stw-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--nv-dur-fast) var(--nv-ease-out),
+    color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.stw-tool:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.stw-tool[aria-pressed='true'] {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
+
+/* A line that adds something, at the end of a list. */
+.stw-line {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: 0 var(--nv-space-4);
+  border: 0;
+  border-top: 1px solid var(--nv-hairline);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--nv-dur-fast) var(--nv-ease-out),
+    color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.stw-line:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── The whole script: its moment, its colour, folded with their answer ── */
+.stw-script {
+  padding: 0 var(--nv-space-4);
+}
+.stw-script__chip {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
+  vertical-align: -2px;
+  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
+}
+.stw-look {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--nv-space-5) var(--nv-space-8);
+}
+.stw-look__part {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--nv-space-2);
+}
+.stw-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-1);
+  margin-left: calc(-1 * var(--nv-space-1));
+}
+.stw-swatch {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 4px solid transparent;
+  border-radius: var(--nv-radius-card);
+  background-clip: padding-box !important;
+  cursor: pointer;
+}
+.stw-swatch[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--nv-ink);
+}
+.stw-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3) var(--nv-space-5);
+}
+.stw-free__tone {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.stw-free__tone > span {
+  display: grid;
+}
+.stw-free__hex {
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.stw-free__tone input {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.stw-free__tone input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.stw-free__tone input::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
+}
+.stw-starter {
+  min-height: var(--nv-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding-top: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+  cursor: pointer;
+}
+.stw-starter .ps-hint {
+  display: block;
+}
+
+/* ── Steps, the one written, its card ── */
+.stw {
+  container: stw / inline-size;
+}
+.stw-columns {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 272px;
+  gap: var(--nv-card-gap);
+  align-items: start;
+}
+.stw-stack,
+.stw-editor {
+  padding: 0;
+  overflow: hidden;
+}
+.stw-card {
+  position: sticky;
+  top: var(--nv-space-12);
+  display: grid;
+  gap: var(--nv-space-3);
+}
+@container stw (max-width: 1000px) {
+  .stw-columns {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .stw-editor {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .stw-card {
+    position: static;
+  }
+}
+.stw-stack ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stw-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.stw-step + .stw-step {
+  border-top: 1px solid var(--nv-hairline);
+}
+.stw-step[data-current='true'] {
+  background: var(--nv-select);
+}
+/* Its number is the handle that moves it, a finger's as much as a pointer's. */
+.stw-step__rank {
+  display: grid;
+  place-items: center;
+  padding-left: var(--nv-space-2);
+  color: var(--nv-ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  cursor: grab;
+  touch-action: none;
+}
+.stw-step[data-current='true'] .stw-step__rank {
+  color: var(--nv-ink);
+}
+.stw-step[data-dragging='true'] {
+  z-index: 2;
+  background: var(--nv-surface-raised);
+  box-shadow: var(--nv-shadow-lift);
+  cursor: grabbing;
+  user-select: none;
+}
+.stw-step__main {
+  min-width: 0;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-2) var(--nv-space-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stw-step__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.stw-step[data-kind='bridge'] .stw-step__name {
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}
+.stw-step__access,
+.stw-step__sub {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.stw-step__access {
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.stw-step__sub {
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.stw-step__sub[data-bad='true'] {
+  color: var(--nv-warning);
+}
+
+.stw-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-5);
+  padding: var(--nv-space-4) var(--nv-plate-pad) 0;
+}
+.stw-sheet:last-child:not(:has(.stw-folds)) {
+  padding-bottom: var(--nv-plate-pad);
+}
+.stw-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.stw-sheet__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.stw-sheet__tools {
+  display: flex;
+  margin-right: calc(-1 * var(--nv-space-2));
+}
+.stw-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--nv-space-4);
+}
+.stw-first > .ps-seg {
+  margin-top: 26px;
+}
+/* A sentence of the card: its count beside the label rather than over the field, which stays low. */
+.stw-area {
+  position: relative;
+}
+.stw-area textarea {
+  line-height: 22px;
+}
+.stw-area__count {
+  position: absolute;
+  top: -24px;
+  right: 0;
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.stw-area__count[data-near='true'] {
+  color: var(--nv-warning);
+}
+.stw-shots {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stw-shots > p {
+  margin: 0 0 var(--nv-space-2);
+}
+.stw-shots__list {
+  margin: 0 calc(-1 * var(--nv-plate-pad));
+  padding: 0;
+  border-top: 1px solid var(--nv-hairline);
+  list-style: none;
+}
+.stw-shot {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto 36px;
+  align-items: center;
+  gap: 0 var(--nv-space-3);
+  padding: var(--nv-space-1) var(--nv-space-3) var(--nv-space-1) var(--nv-plate-pad);
+  border-bottom: 1px solid var(--nv-hairline);
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.stw-shot > .nv-icon {
+  color: var(--nv-ink-muted);
+}
+.stw-shot__hint {
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 20px;
+  color: inherit;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+.stw-shot__hint::placeholder {
+  color: var(--nv-ink-faint);
+}
+.stw-shot__length {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+/* No control of the system (ADM-16): the browser's arrows of a number field are hidden. */
+.stw-seconds {
+  width: 48px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-glass-fill);
+  font: inherit;
+  color: var(--nv-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.stw-seconds::-webkit-inner-spin-button,
+.stw-seconds::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.stw-shot__optional {
+  grid-column: 4;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.stw-shot__optional:has(:checked) {
+  color: var(--nv-ink);
+}
+.stw-shot__remove {
+  grid-column: 5;
+}
+.stw-adds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding-top: var(--nv-space-3);
+}
+.stw-folds {
+  margin: 0 calc(-1 * var(--nv-plate-pad));
+}
+.stw-folds .nv-disclosure--flush {
+  margin: 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.stw-folds .nv-disclosure > summary {
+  padding-inline: var(--nv-plate-pad);
+  border-radius: 0;
+}
+.stw-folds .nv-disclosure__body {
+  align-items: flex-start;
+  padding: var(--nv-space-1) var(--nv-plate-pad) var(--nv-plate-pad);
+}
+.stw-folds .stw-line {
+  padding-inline: var(--nv-plate-pad);
+}
+.stw-folds .nv-disclosure__title {
+  flex: none;
+}
+.stw-scene {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--nv-space-3);
+}
+.stw-series {
+  width: 100%;
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stw-series:empty {
+  display: none;
+}
+.stw-series li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.stw-series__letter {
+  font-weight: 600;
+}
+.stw-editor__issue {
+  margin: 0;
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+}
+
+.stw-card__title {
+  margin: 0;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
+}
+.stw-card > .ps-seg {
+  width: 100%;
+}
+.stw-card__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--nv-radius-card);
+}
+.stw-card__thumb {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.stw-card__thumb img {
+  border-radius: var(--nv-radius-control);
+}
+.stw-gone {
+  --_radius: var(--nv-radius-card);
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 48px;
+  padding: 0 var(--nv-space-2) 0 var(--nv-space-4);
+}
+/* `.nv-glass` sets `position: relative`: both classes, so that sticky wins. */
+.nv-glass.stw-gone {
+  position: sticky;
+  bottom: var(--nv-space-4);
+  z-index: 6;
+  align-self: center;
+  animation: nv-materialize var(--nv-dur-base) var(--nv-ease-out) both;
+}
+
+.stw :is(.stw-step__main, .stw-line, .stw-swatch, .stw-tool, .stw-save__state button):focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .stw-name__field input:hover {
+    background: var(--nv-glass-fill);
+  }
+  .stw-tool:hover:not(:disabled),
+  .stw-line:hover:not(:disabled) {
+    background: var(--nv-plate-hover);
+    color: var(--nv-ink);
+  }
+  .stw-step:not([data-current='true']):hover,
+  .stw-shot:hover {
+    background: var(--nv-plate-hover);
+  }
+  .stw-swatch:hover {
+    border-width: 3px;
+  }
+  .stw-shot__optional:hover {
+    color: var(--nv-ink);
+  }
+}
+
+/* ── Phone: the steps, then one step at a time, or its card; the save waits at the foot ── */
+@media (max-width: 820px) {
+  .stw .stw-phone {
+    display: inline-flex;
+  }
+  .stw .stw-tool.stw-phone {
+    display: grid;
+  }
+  .stw .stw-card__title.stw-phone,
+  .stw-step__access {
+    display: flex;
+  }
+  .stw-script {
+    order: 1;
+  }
+  .stw-tool {
+    width: 44px;
+    height: 44px;
+  }
+  .stw-top {
+    display: contents;
+  }
+  .stw-name {
+    margin-left: calc(-1 * var(--nv-space-3));
+  }
+  .stw-save {
+    order: 9;
+    position: sticky;
+    bottom: calc(var(--nv-above-tabbar) + var(--nv-space-2));
+    z-index: 5;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--nv-space-2);
+    padding: var(--nv-space-1) var(--nv-space-3) var(--nv-space-3);
+    border-radius: var(--nv-radius-card);
+    background: var(--nv-surface-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--nv-hairline),
+      var(--nv-shadow-lift);
+  }
+  .stw-save:has(> .stw-phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stw-save__state {
+    grid-column: 1 / -1;
+    min-height: 36px;
+    justify-content: center;
+    text-align: center;
+  }
+  .stw-save .nv-btn {
+    grid-row: 2;
+    min-height: var(--nv-target-min);
+  }
+  .nv-glass.stw-gone {
+    order: 8;
+    bottom: calc(var(--nv-above-tabbar) + 108px);
+  }
+  .stw-columns,
+  .stw-look {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stw-editor {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .stw[data-phone='stack'] :is(.stw-editor, .stw-card),
+  .stw[data-phone='stage'] :is(.stw-name, .stw-notes, .stw-script, .stw-stack, .stw-card),
+  .stw[data-phone='card'] :is(.stw-name, .stw-notes, .stw-script, .stw-stack, .stw-editor) {
+    display: none;
+  }
+  .stw-step[data-current='true'] {
+    background: none;
+  }
+  .stw-step__main {
+    padding-right: var(--nv-space-3);
+  }
+  .stw-sheet__head > .stw-tool,
+  .stw-card__title > .stw-tool {
+    margin-left: calc(-1 * var(--nv-space-3));
+  }
+  .stw-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stw-first > .ps-seg {
+    width: 100%;
+    margin-top: 0;
+  }
+  .stw-shot {
+    grid-template-columns: 16px minmax(0, 1fr) auto 44px;
+    gap: 0 var(--nv-space-2);
+    padding-right: 0;
+  }
+  .stw-shot__optional {
+    grid-column: 3;
+    min-height: var(--nv-target-min);
+  }
+  .stw-shot__remove {
+    grid-column: 4;
+  }
+  .stw-shot__length {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    padding-bottom: var(--nv-space-1);
+  }
+  .stw-seconds {
+    width: 56px;
+    min-height: var(--nv-target-min);
+  }
+  .stw-swatch {
+    width: 44px;
+    height: 44px;
+    border-width: 8px;
+    border-radius: var(--nv-radius-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-glass.stw-gone,
+  .stw-sheet {
+    animation: none;
+  }
+  .stw :is(.stw-step, .stw-line, .stw-tool, .stw-shot) {
+    transition: none;
+  }
+}
