@@ -1,5 +1,5 @@
 {
-  "id": "fb052b34-c3b5-4a70-9140-32ee9ac36497",
+  "id": "1be56ad4-3c02-459c-8f31-115291cf5c4e",
   "prevId": "c276911f-423f-4c73-a08e-32677351ba22",
   "version": "7",
   "dialect": "postgresql",
@@ -6517,92 +6517,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.arrival_reads": {
-      "name": "arrival_reads",
-      "schema": "",
-      "columns": {
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text_id": {
-          "name": "text_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "read_by": {
-          "name": "read_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "arrival_reads_creator_id_creators_id_fk": {
-          "name": "arrival_reads_creator_id_creators_id_fk",
-          "tableFrom": "arrival_reads",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "arrival_reads_text_id_arrival_texts_id_fk": {
-          "name": "arrival_reads_text_id_arrival_texts_id_fk",
-          "tableFrom": "arrival_reads",
-          "tableTo": "arrival_texts",
-          "columnsFrom": ["text_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "arrival_reads_read_by_user_id_fk": {
-          "name": "arrival_reads_read_by_user_id_fk",
-          "tableFrom": "arrival_reads",
-          "tableTo": "user",
-          "columnsFrom": ["read_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "arrival_reads_creator_id_text_id_pk": {
-          "name": "arrival_reads_creator_id_text_id_pk",
-          "columns": ["creator_id", "text_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_read": {
-          "name": "tenant_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "creator_insert": {
-          "name": "creator_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"arrival_reads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"arrival_reads\".\"read_by\" = nullif(current_setting('app.user_id', true), '') and exists (select 1 from arrival_texts a where a.id = \"arrival_reads\".\"text_id\" and a.creator_id = \"arrival_reads\".\"creator_id\")"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.arrival_texts": {
       "name": "arrival_texts",
       "schema": "",
@@ -6715,12 +6629,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "creator_no_insert": {
-          "name": "creator_no_insert",
+        "creator_closed": {
+          "name": "creator_closed",
           "as": "RESTRICTIVE",
-          "for": "INSERT",
+          "for": "ALL",
           "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
         },
         "tenant_read": {
           "name": "tenant_read",
@@ -7691,6 +7605,322 @@
         "fans_language_whole_check": {
           "name": "fans_language_whole_check",
           "value": "(\"fans\".\"language\" is null and \"fans\".\"language_source\" is null and \"fans\".\"language_set_at\" is null and \"fans\".\"language_set_by\" is null) or (\"fans\".\"language\" is not null and \"fans\".\"language_source\" is not null and \"fans\".\"language_set_at\" is not null and (\"fans\".\"language_source\" = 'set') = (\"fans\".\"language_set_by\" is not null))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.instagram_accounts": {
+      "name": "instagram_accounts",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_ref": {
+          "name": "account_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_ciphertext": {
+          "name": "token_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refreshed_at": {
+          "name": "refreshed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_read_at": {
+          "name": "last_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_window_start": {
+          "name": "calls_window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_in_window": {
+          "name": "calls_in_window",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_accounts_creator_id_creators_id_fk": {
+          "name": "instagram_accounts_creator_id_creators_id_fk",
+          "tableFrom": "instagram_accounts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "instagram_accounts_account_ref_unique": {
+          "name": "instagram_accounts_account_ref_unique",
+          "nullsNotDistinct": false,
+          "columns": ["account_ref"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.instagram_apps": {
+      "name": "instagram_apps",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_ciphertext": {
+          "name": "secret_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "instagram_apps_singleton_check": {
+          "name": "instagram_apps_singleton_check",
+          "value": "\"instagram_apps\".\"singleton\""
+        },
+        "instagram_apps_app_id_check": {
+          "name": "instagram_apps_app_id_check",
+          "value": "\"instagram_apps\".\"app_id\" ~ '^[0-9]{5,32}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.instagram_connect_states": {
+      "name": "instagram_connect_states",
+      "schema": "",
+      "columns": {
+        "state_hash": {
+          "name": "state_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_connect_states_creator_id_creators_id_fk": {
+          "name": "instagram_connect_states_creator_id_creators_id_fk",
+          "tableFrom": "instagram_connect_states",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.instagram_stories": {
+      "name": "instagram_stories",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "story_ref": {
+          "name": "story_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "views": {
+          "name": "views",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reach": {
+          "name": "reach",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "instagram_stories_creator_id_creators_id_fk": {
+          "name": "instagram_stories_creator_id_creators_id_fk",
+          "tableFrom": "instagram_stories",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "instagram_stories_pk": {
+          "name": "instagram_stories_pk",
+          "columns": ["creator_id", "story_ref"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "insights_read": {
+          "name": "insights_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"instagram_stories\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'",
+          "withCheck": "\"instagram_stories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'media_insights'"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "instagram_stories_counts_check": {
+          "name": "instagram_stories_counts_check",
+          "value": "\"instagram_stories\".\"views\" >= 0 and \"instagram_stories\".\"reach\" >= 0"
         }
       },
       "isRLSEnabled": false
