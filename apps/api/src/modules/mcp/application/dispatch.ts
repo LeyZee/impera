@@ -1,16 +1,25 @@
-import { McpWhoamiSchema, type McpCallRefusal, type McpCapability, type McpWhoami } from '@impera/contracts';
+import {
+  McpGestureResultSchema,
+  McpIdempotencyKeySchema,
+  McpWhoamiSchema,
+  type McpCallRefusal,
+  type McpCapability,
+  type McpWhoami,
+} from '@impera/contracts';
 import { z } from 'zod';
 
 import { decideCall, type ActorView } from '../domain/access';
 import { MCP_CATALOGUE_VERSION, toolNamed, type McpToolSpec } from '../domain/catalogue';
 import { McpReadRefused } from '../domain/errors';
-import type { GrantRecord, McpJournal } from '../domain/ports';
+import { MCP_GESTURES } from '../domain/never-exposed';
+import type { GestureAnswer, GestureLedger, GrantRecord, McpCallRecord, McpJournal } from '../domain/ports';
 
 /** What a served tool is given: the access, the person as read for this call, the creator it is confined to. */
 export interface ToolContext {
   readonly grant: GrantRecord;
   readonly actor: ActorView;
   readonly creatorId: string | null;
+  readonly requestId: string;
 }
 
 /**
@@ -60,6 +69,14 @@ export interface DispatcherDeps {
   readonly journal: McpJournal;
   /** Spends one read of the access (ADR 0026 § 8); `false` once its minute is spent. */
   readonly spendRead: (grant: GrantRecord) => Promise<boolean>;
+  /**
+   * Spends one gesture of the access, counted apart from its reads: `limited` once its minute is spent, `burst` once
+   * it made too many in a row, and it is then suspended.
+   */
+  readonly spendGesture: (grant: GrantRecord) => Promise<'ok' | 'limited' | 'burst'>;
+  readonly gestures: GestureLedger;
+  /** Stops the access for good after a burst (ADR 0026 § 8). */
+  readonly suspend: (grant: GrantRecord, ip: string) => Promise<void>;
   /** The tools served so far, by name; a name of the catalogue not here is `tool_unknown`. */
   readonly tools: Readonly<Record<string, ServedTool>>;
 }
@@ -84,6 +101,41 @@ export function createDispatcher(deps: DispatcherDeps): McpDispatcher {
     return spec === undefined || tool === undefined ? undefined : { spec, tool };
   };
 
+  /**
+   * A gesture under its key: run once, its answer kept before it is given. What a module refuses is an answer too; a
+   * fault leaves the key without one, so nothing runs twice.
+   */
+  const runGesture = async (
+    spec: McpToolSpec,
+    tool: ServedTool,
+    context: ToolContext,
+    input: Record<string, unknown>,
+  ): Promise<GestureAnswer & { readonly replayed: boolean }> => {
+    if (!MCP_GESTURES.includes(spec.name)) throw new Error(`a gesture out of the closed list: ${spec.name}`);
+    const { grant } = context;
+    const { idempotencyKey, ...args } = input;
+    const key = McpIdempotencyKeySchema.parse(idempotencyKey);
+    const claim = await deps.gestures.claim({
+      userId: grant.userId,
+      grantId: grant.id,
+      key,
+      tool: spec.name,
+      args,
+    });
+    if (claim.kind === 'reused') return { ok: false, refusal: 'idempotency_key_reused', replayed: false };
+    if (claim.kind === 'unanswered') return { ok: false, refusal: 'outcome_unknown', replayed: false };
+    if (claim.kind === 'answered') return { ...claim.answer, replayed: true };
+    let answer: GestureAnswer;
+    try {
+      answer = { ok: true, result: McpGestureResultSchema.parse(await tool.run(context, input)) };
+    } catch (error) {
+      if (!(error instanceof McpReadRefused)) throw error;
+      answer = { ok: false, refusal: error.refusal };
+    }
+    await deps.gestures.answer(grant.userId, grant.id, key, answer);
+    return { ...answer, replayed: false };
+  };
+
   return {
     list: (grant, actor) =>
       Object.entries(deps.tools).flatMap(([name, tool]) => {
@@ -105,6 +157,7 @@ export function createDispatcher(deps: DispatcherDeps): McpDispatcher {
         outcome: McpCallRefusal | 'ok' | 'error',
         creatorId: string | null,
         subject: Readonly<Record<string, string>> = {},
+        gesture?: McpCallRecord['gesture'],
       ) =>
         deps.journal.record({
           userId: call.grant.userId,
@@ -113,6 +166,7 @@ export function createDispatcher(deps: DispatcherDeps): McpDispatcher {
           outcome,
           creatorId,
           subject,
+          ...(gesture !== undefined && { gesture }),
           requestId: call.requestId,
           ip: call.ip,
         });
@@ -133,6 +187,35 @@ export function createDispatcher(deps: DispatcherDeps): McpDispatcher {
       const decision = decideCall(spec, call.grant, call.actor, namedCreatorOf(input.data));
       if (!decision.ok) return refuse(spec.name, decision.refusal);
       const subject = tool.subject?.(input.data) ?? {};
+      const context: ToolContext = {
+        grant: call.grant,
+        actor: call.actor,
+        creatorId: decision.creatorId,
+        requestId: call.requestId,
+      };
+      if (spec.kind === 'gesture') {
+        const refuseGesture = async (refusal: McpCallRefusal): Promise<McpCallResult> => {
+          await record(spec.name, refusal, decision.creatorId, subject);
+          return { ok: false, refusal };
+        };
+        const spent = await deps.spendGesture(call.grant);
+        if (spent === 'burst') {
+          await deps.suspend(call.grant, call.ip);
+          return refuseGesture('access_suspended');
+        }
+        if (spent === 'limited') return refuseGesture('rate_limited');
+        let answer: Awaited<ReturnType<typeof runGesture>>;
+        try {
+          answer = await runGesture(spec, tool, context, input.data);
+        } catch (error) {
+          await record(spec.name, 'error', decision.creatorId, subject);
+          throw error;
+        }
+        if (!answer.ok) return refuseGesture(answer.refusal);
+        const { result, replayed } = answer;
+        await record(spec.name, 'ok', decision.creatorId, subject, { ...result, replayed });
+        return { ok: true, value: { ...result } };
+      }
       if (!(await deps.spendRead(call.grant))) {
         await record(spec.name, 'rate_limited', decision.creatorId, subject);
         return { ok: false, refusal: 'rate_limited' };
@@ -140,9 +223,7 @@ export function createDispatcher(deps: DispatcherDeps): McpDispatcher {
 
       let value: Record<string, unknown>;
       try {
-        value = tool.output.parse(
-          await tool.run({ grant: call.grant, actor: call.actor, creatorId: decision.creatorId }, input.data),
-        );
+        value = tool.output.parse(await tool.run(context, input.data));
       } catch (error) {
         // The module read refused the person itself (its rule, read again in its transaction): a refusal, not a fault.
         if (error instanceof McpReadRefused) {

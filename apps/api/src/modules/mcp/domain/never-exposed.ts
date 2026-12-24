@@ -2,13 +2,25 @@
  * What no MCP tool ever does (ADR 0026 § 5, kept by ADR 0105 § 3), as patterns over tool names: a test fails if the
  * catalogue holds one. A gesture that one day enters the catalogue by an accepted ADR leaves this list in the same PR,
  * where the diff shows it. It reads names only: a tool with a harmless name that did a forbidden gesture would pass, so
- * it is a net for reviewing a diff, never a guarantee; what a tool does is checked by reading its handler. Lot b adds
- * the closed list of the tools that are not reads, so that a writing tool needs its name there as well.
+ * it is a net for reviewing a diff, never a guarantee; what a tool does is checked by reading its handler. A tool
+ * that writes needs its name in `MCP_GESTURES` as well.
  */
 export interface NeverExposed {
   readonly pattern: RegExp;
   readonly why: string;
 }
+
+/**
+ * The closed list of the tools that write (ADR 0026 § 5): a gesture of the catalogue absent from here fails a test, and
+ * the dispatcher refuses to run it.
+ */
+export const MCP_GESTURES: readonly string[] = [
+  'draft_reject',
+  'conversation_handoff',
+  'agent_set_mode',
+  'fan_flag_set',
+  'creator_task_create',
+];
 
 export const NEVER_EXPOSED: readonly NeverExposed[] = [
   {

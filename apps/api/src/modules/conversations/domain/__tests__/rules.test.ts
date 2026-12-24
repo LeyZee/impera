@@ -17,7 +17,9 @@ import {
   followUpIdempotencyKey,
   followUpRetry,
   nextFollowUp,
+  PREPARE_AFTER_SECONDS,
   respondAt,
+  waitLeftMs,
   stepCutBy,
   ageMuted,
 } from '../rules';
@@ -27,13 +29,28 @@ const later = (seconds: number) => new Date(AT.getTime() + seconds * 1_000);
 
 describe('conversation rules', () => {
   it('answers at her usual pace up to 60 answers in the hour, then every three minutes, and never stops', () => {
-    expect(respondAt({ now: AT, repliesLastHour: 59, lastReplyAt: later(-5) })).toEqual(later(45));
+    expect(respondAt({ now: AT, repliesLastHour: 59, lastReplyAt: later(-5) })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
     // Slowed down: three minutes after her last answer, whatever he writes meanwhile.
     expect(respondAt({ now: AT, repliesLastHour: 60, lastReplyAt: later(-5) })).toEqual(later(175));
     expect(respondAt({ now: later(60), repliesLastHour: 60, lastReplyAt: later(-5) })).toEqual(later(175));
     // Her last answer is far enough: the usual wait, never sooner.
-    expect(respondAt({ now: AT, repliesLastHour: 80, lastReplyAt: later(-600) })).toEqual(later(45));
-    expect(respondAt({ now: AT, repliesLastHour: 0, lastReplyAt: null })).toEqual(later(45));
+    expect(respondAt({ now: AT, repliesLastHour: 80, lastReplyAt: later(-600) })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
+    expect(respondAt({ now: AT, repliesLastHour: 0, lastReplyAt: null })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
+  });
+
+  it('holds an answer written early until the usual wait after his last message is over', () => {
+    expect(waitLeftMs(AT, later(15))).toBe(30_000);
+    expect(waitLeftMs(AT, later(45))).toBe(0);
+    expect(waitLeftMs(AT, later(600))).toBe(0);
+    // A clock behind his message never holds her longer than the whole wait.
+    expect(waitLeftMs(AT, later(-600))).toBe(45_000);
+    expect(waitLeftMs(null, AT)).toBe(0);
   });
 
   it('cuts a fan message at 4 000 characters without splitting a character', () => {

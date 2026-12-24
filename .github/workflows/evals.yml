@@ -22,6 +22,11 @@ jobs:
   # (« nightly vert », 06/11); with it, both fail without something to measure, and a failure turns the run red.
   evals:
     name: Evals smoke
+    # The AI keys live in the GitHub environment `ai-keys`, open to `main` alone: a workflow pushed on another branch
+    # is refused them (docs/playbooks/write-an-eval.md).
+    environment:
+      name: ai-keys
+      deployment: false
     runs-on: ubuntu-latest
     # The smoke tier is 37 conversations of 3 draws each, 4 at a time (EVALS_CONCURRENCY), about 4 minutes each on 27/11.
     # 180 minutes stays the margin if concurrency goes back to 1. The 6 € cap stops the spend, not the clock.
@@ -34,7 +39,7 @@ jobs:
         run: |
           echo "::warning title=Évaluations sautées::Clé xAI absente : pnpm probe et pnpm evals n'ont pas tourné."
           echo "### Évaluations sautées, clé absente" >> "$GITHUB_STEP_SUMMARY"
-          echo "Le secret \`LLM_XAI_API_KEY\` n'est pas posé : \`pnpm probe\` et \`pnpm evals\` n'ont pas tourné, rien n'a été mesuré." >> "$GITHUB_STEP_SUMMARY"
+          echo "Le secret \`LLM_XAI_API_KEY\` n'est pas posé dans l'environnement \`ai-keys\` : \`pnpm probe\` et \`pnpm evals\` n'ont pas tourné, rien n'a été mesuré." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: env.HAS_XAI_KEY == 'true'
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6

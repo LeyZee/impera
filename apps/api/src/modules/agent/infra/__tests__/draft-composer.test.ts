@@ -185,6 +185,15 @@ const withMedia = (
 });
 
 describe('createDraftComposer', () => {
+  it('calls the AI no more once he wrote again: the voice of an answer nobody will read is not paid', async () => {
+    const { draftComposer, seen } = composer();
+    const turn = new AbortController();
+    const composing = draftComposer.compose({ ...INPUT, abandoned: turn.signal });
+    turn.abort();
+    expect(await composing).toMatchObject({ kind: 'held', reason: 'llm_unavailable' });
+    expect(seen.voiceCalls).toBe(0);
+  });
+
   it('writes a draft for a human to approve, and ties its calls to the draft', async () => {
     const { draftComposer, seen } = composer();
     expect(await draftComposer.compose(INPUT)).toEqual({
@@ -425,22 +434,13 @@ describe('createDraftComposer', () => {
     expect(still.seen.voiceCalls).toBe(2);
   });
 
-  it('writes once more an answer whose emojis break her rules, then lets the second go (Charles 26/11)', async () => {
-    const { draftComposer, seen } = composer({
-      voice: { bubbles: ['😌 tranquille', 'et toi ? 🙈'] },
-      voiceAfter: { bubbles: ['Tranquille, et toi ? 😌'] },
-    });
+  it('puts her emojis right by code, her answer written once (Charles 26/11, audit du 23/12)', async () => {
+    const { draftComposer, seen } = composer({ voice: { bubbles: ['😌 tranquille', 'et toi ? 🙈'] } });
     expect(await draftComposer.compose(INPUT)).toMatchObject({
       kind: 'draft',
-      bubbles: ['Tranquille, et toi ? 😌'],
+      bubbles: ['tranquille 😌', 'et toi ?'],
     });
-    expect(seen.voiceCalls).toBe(2);
-    expect(seen.voiceInputs?.[1]?.brief.toneHints.at(-1)).toContain('ses emojis');
-
-    // Still misused once rewritten: it goes, nobody is called for it.
-    const still = composer({ voice: { bubbles: ['😌 tranquille', 'et toi ? 🙈'] } });
-    expect(await still.draftComposer.compose(INPUT)).toMatchObject({ kind: 'draft' });
-    expect(still.seen.voiceCalls).toBe(2);
+    expect(seen.voiceCalls).toBe(1);
   });
 
   it('sends her bubbles in her form once the guards read them, her persona first (Charles 26/11)', async () => {
@@ -2659,24 +2659,22 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
       {
         brief: READ_AS_FAST,
         voice: { bubbles: ['Merci 😏 tu vises direct toi'] },
-        voiceAfter: { bubbles: ['Merci 😏 ça me fait plaisir, tu fais quoi de beau ?'] },
       },
       undefined,
       limitsOf({}).limits,
       cursor,
     );
-    // The brake is soft (Sécurité, #1054); her emoji streak (`emoji_misuse`) still asks one more writing.
+    // The brake is soft (Sécurité, #1054), her emoji is put at the end by code (audit du 23/12): written once.
     expect(await draftComposer.compose(INPUT)).toMatchObject({
       kind: 'draft',
-      bubbles: ['Merci 😏 ça me fait plaisir, tu fais quoi de beau ?'],
+      bubbles: ['Merci tu vises direct toi 😏'],
     });
     const brief = seen.voiceInputs?.[0]?.brief;
     expect(brief?.replyBrief).toContain('avec assurance et jeu');
     expect(brief?.replyBrief).toContain('question ouverte');
     expect(brief?.replyBrief).not.toMatch(/réserve|direct/u);
     expect(brief?.toneHints).not.toContain('réservée');
-    expect(seen.voiceInputs).toHaveLength(2);
-    expect(seen.voiceInputs?.[1]?.brief.toneHints.join(' ')).not.toContain('freinait');
+    expect(seen.voiceInputs).toHaveLength(1);
   });
 
   it('welcomes a compliment the brain adds a desire to, never slowed down nor asked his age (Charles, 20/11)', async () => {
@@ -5406,14 +5404,11 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
         limitsOf(ADULT).limits,
         deps(PACK_SOURCE, never),
       );
+      // First haggle: playful (Charles 23/12); the sulk rather than an insult comes when he keeps at it.
       await draftComposer.compose({ ...says('tu me la fais gratuite ?'), scriptRun: running });
-      expect(
-        hints(seen).some(
-          (hint) =>
-            hint.startsWith('il marchande') &&
-            hint.endsWith('plutôt bouder, chouiner ou une pique détournée sur son ego qu’une insulte'),
-        ),
-      ).toBe(true);
+      expect(hints(seen).some((hint) => hint.startsWith('il marchande') && hint.includes('joueuse'))).toBe(
+        true,
+      );
     });
   });
 

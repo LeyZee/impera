@@ -3,22 +3,31 @@ import type {
   AgencyPeriod,
   AiUsage,
   CommissionStatementStatus,
+  ConversationId,
+  ConversationSummary,
+  CreateSuggestionBody,
   CreatorId,
   DailyStatsOfCreator,
+  DraftId,
+  DraftView,
   FanId,
   McpCallRefusal,
   McpCapability,
+  McpGestureResult,
   McpGrantId,
+  McpHandoffReason,
   PayPeriod,
   PayPeriodBlock,
   PayPeriodWindow,
   Platform,
+  RejectReason,
   SalesOfCreator,
   ScriptSegment,
   TeamImportLinked,
   TeamMemberId,
   UserId,
   UserRole,
+  MCP_FAN_FLAGS,
 } from '@impera/contracts';
 
 /** The owner at the screen, for what he does to his agent accesses (each gesture enters the audit log). */
@@ -38,6 +47,7 @@ export interface GrantRecord {
   readonly expiresAt: Date;
   readonly lastUsedAt: Date | null;
   readonly revokedAt: Date | null;
+  readonly suspendedAt: Date | null;
 }
 
 export interface NewGrant {
@@ -62,7 +72,12 @@ export interface McpGrantStore {
   /** `false` for an access he has not, or already revoked. */
   revoke(owner: McpOwner, id: McpGrantId): Promise<boolean>;
   /**
-   * The live access of a fingerprint (not revoked, not expired), out of any person: the one read that crosses
+   * Stopped for good after a burst of gestures (ADR 0026 § 8), written as the person it acts for with its audit line and
+   * its alert to the urgent groups, all or none; nothing for one already stopped.
+   */
+  suspend(owner: McpOwner, id: McpGrantId, creatorId: CreatorId): Promise<void>;
+  /**
+   * The live access of a fingerprint (not revoked, not suspended, not expired), out of any person: the one read that crosses
    * (ADR 0026 § 3, ADR 0087), by the service role in read only. `null` for anything else.
    */
   findByTokenHashUnscoped(tokenHash: string): Promise<GrantRecord | null>;
@@ -93,6 +108,8 @@ export interface McpCallRecord {
   readonly creatorId: string | null;
   /** The identifiers the call touched (a fan's id), never a name or a text. */
   readonly subject: Readonly<Record<string, string>>;
+  /** A gesture's state before and after, in codes and numbers; absent for a read or a refusal. */
+  readonly gesture?: McpGestureResult & { readonly replayed: boolean };
   readonly requestId: string;
   readonly ip: string;
 }
@@ -389,4 +406,86 @@ export interface FanSimRunnerPort {
     { readonly ok: true; readonly runId: string } | { readonly ok: false; readonly refusal: string }
   >;
   get(runId: string, grantId: string): FanSimRunEntry | null;
+}
+
+/** What a gesture's key was answered: its result, or the rule that refused it. */
+export type GestureAnswer =
+  | { readonly ok: true; readonly result: McpGestureResult }
+  | { readonly ok: false; readonly refusal: McpCallRefusal };
+
+/**
+ * The gestures of an access by their idempotency key (`mcp_gestures`, ADR 0026 § 8), as its person, never by the
+ * service role. A key is claimed before the gesture runs and answered once it has: a gesture cut halfway stays
+ * without an answer, and is never run again by itself.
+ */
+export interface GestureLedger {
+  claim(gesture: {
+    readonly userId: UserId;
+    readonly grantId: McpGrantId;
+    readonly key: string;
+    readonly tool: string;
+    readonly args: unknown;
+  }): Promise<
+    | { readonly kind: 'new' }
+    | { readonly kind: 'answered'; readonly answer: GestureAnswer }
+    /** Running now, or cut halfway. */
+    | { readonly kind: 'unanswered' }
+    /** The key names another tool or other arguments. */
+    | { readonly kind: 'reused' }
+  >;
+  answer(userId: UserId, grantId: McpGrantId, key: string, answer: GestureAnswer): Promise<void>;
+}
+
+/**
+ * The conversations' reads for an access (`conversations.reads`, its `index.ts`): as the owner or an active manager
+ * reads them, bounded by the creator the call is confined to.
+ */
+export interface ConversationReader {
+  list(
+    reader: ContentReaderView,
+    creatorId: CreatorId,
+    page: { readonly limit: number; readonly after: string | null },
+  ): Promise<{ readonly items: readonly ConversationSummary[]; readonly next: string | null }>;
+  openDrafts(
+    reader: ContentReaderView,
+    creatorId: CreatorId,
+    conversationId: ConversationId,
+  ): Promise<readonly DraftView[]>;
+}
+
+/** Who makes a gesture and where, as the commands of the CRM's screens take it. */
+export interface GestureBy {
+  readonly userId: UserId;
+  readonly creatorId: CreatorId;
+  readonly correlationId: string;
+}
+
+type FanBrake =
+  | { readonly flag: (typeof MCP_FAN_FLAGS)[number] }
+  | { readonly flag: 'spendingLimitMinor'; readonly limitMinor: number };
+
+/**
+ * The gestures (ADR 0026 § 5), each the owning module's own command by its `index.ts`, with its guards, as the
+ * access's person. A module that refuses says so with `McpReadRefused`.
+ */
+export interface GesturePort {
+  rejectDraft(
+    by: GestureBy,
+    ask: {
+      readonly conversationId: ConversationId;
+      readonly draftId: DraftId;
+      readonly reason: RejectReason;
+    },
+  ): Promise<McpGestureResult>;
+  handOff(
+    by: GestureBy,
+    ask: { readonly conversationId: ConversationId; readonly reason: McpHandoffReason },
+  ): Promise<McpGestureResult>;
+  /** Copilote for one conversation, Copilote or Arrêt for her agent. */
+  setMode(
+    by: GestureBy,
+    ask: { readonly mode: 'copilot' | 'stop'; readonly conversationId: ConversationId | null },
+  ): Promise<McpGestureResult>;
+  brakeFan(by: GestureBy, fanId: FanId, brake: FanBrake): Promise<McpGestureResult>;
+  suggestTask(by: GestureBy, body: CreateSuggestionBody): Promise<McpGestureResult>;
 }

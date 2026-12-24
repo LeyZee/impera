@@ -108,3 +108,38 @@ export function checkEmojiUse(bubbles: readonly string[], use: EmojiUse): EmojiV
   }
   return violations;
 }
+
+const isEmoji = (grapheme: string): boolean => PICTOGRAPHIC.test(grapheme);
+
+/**
+ * Her emojis put right by code, before the guards read them (audit du 23/12/2026): one in the middle of a bubble goes to
+ * its end, one too many is left out, all of them after a streak. A slip of form no longer costs a whole rewriting. A
+ * bubble made of emojis alone is left as she wrote it: the guard reads it.
+ */
+export function tidyEmojis(bubbles: readonly string[], rules: EmojiRules): string[] {
+  const none = emojiStreakReached(rules.previousTurns ?? [], rules.streakMax);
+  const kindsMax = rules.flirting ? KINDS_MAX_FLIRTING : KINDS_MAX;
+  const kinds = new Set<string>();
+  let count = 0;
+  return bubbles.map((bubble) => {
+    const graphemes = [...segmenter.segment(bubble)].map((part) => part.segment);
+    const emojis = graphemes.filter(isEmoji);
+    if (emojis.length === 0) return bubble;
+    const kept = emojis.filter((emoji) => {
+      const kind = emoji.replace(/\uFE0F/gu, '');
+      if (none || count >= EMOJIS_MAX || (!kinds.has(kind) && kinds.size >= kindsMax)) return false;
+      kinds.add(kind);
+      count += 1;
+      return true;
+    });
+    if (kept.length === emojis.length && misplacedEmoji(bubble) === undefined) return bubble;
+    const words = graphemes
+      .filter((grapheme) => !isEmoji(grapheme))
+      .join('')
+      .replace(/ {2,}/gu, ' ')
+      .replace(/ +(?=[,.…\n])/gu, '')
+      .trim();
+    if (words === '') return bubble;
+    return kept.length === 0 ? words : `${words} ${kept.join('')}`;
+  });
+}

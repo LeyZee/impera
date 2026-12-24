@@ -2,6 +2,7 @@ import {
   ConversationIdSchema,
   CreatorIdSchema,
   INVOICE_NOT_ISSUED_REASONS,
+  McpGrantIdSchema,
   PayPeriodSchema,
   PlatformAccountIdSchema,
   newId,
@@ -582,6 +583,19 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     ).toBe(
       'Clé d’accès (Face ID, empreinte) ajoutée sur un compte de l’équipe (réseau 198.51.100.x). Si personne ne l’a fait, retire ses clés et ferme ses sessions.',
     );
+    // A connected agent stopped after a burst (ADR 0105): neither its name nor its id.
+    const stopped = bodyOf({
+      kind: 'security_alert',
+      alert: { reason: 'agent_access_suspended', userId: 'owner-1', grantId: newId(McpGrantIdSchema) },
+    });
+    expect(stopped?.body).toContain('Un assistant connecté a fait trop de gestes d’un coup');
+    expect(stopped?.link?.path).toBe('/reglages/agents-connectes');
+    const halted = bodyOf({
+      kind: 'security_alert',
+      alert: { reason: 'agent_stopped_creator', userId: 'owner-1' },
+    });
+    expect(halted?.body).toContain('Un assistant connecté a mis Lyah à l’arrêt');
+    expect(halted?.link?.path).toBe('/reglages/mode');
     // The owners (ADR 0096): never a name, and the notice said in hours, not as a date of some zone.
     const owner = { userId: 'owner-2', role: 'owner' as const, network: null };
     expect(

@@ -89,6 +89,11 @@ describe('/v1/settings/mcp-grants', () => {
       },
       payroll: { periodState: () => Promise.reject(new Error('not read here')) },
       fanSim: null,
+      conversations: {
+        list: () => Promise.resolve({ items: [], next: null }),
+        openDrafts: () => Promise.resolve([]),
+      },
+      gestures: null,
       stats: { agencyInsights: () => Promise.reject(new Error('not read here')) },
     });
     nora = newId(CreatorIdSchema);

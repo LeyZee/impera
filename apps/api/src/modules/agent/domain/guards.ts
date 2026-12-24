@@ -12,6 +12,7 @@ import {
   ONLINE,
   chatGoodbye,
   concreteMeeting,
+  tellsHerHome,
   elsewhere,
   meetingMatch,
   sentencesOf,
@@ -51,7 +52,7 @@ export type { GuardContext, GuardSettings, GuardViolation } from './guard-settin
 export { DEFAULT_GUARD_SETTINGS } from './guard-settings';
 export { touchesTerm } from './guard-terms';
 export { MINOR_REFERENCE, withoutProcreation, withoutSchoolOutfit } from './guard-minors';
-export { asksPrice, sumsMinorOf } from './guard-prices';
+export { asksPrice, bankSumSentencesOf, sumsMinorOf } from './guard-prices';
 export {
   checkExplicit,
   checkMoans,
@@ -588,13 +589,16 @@ const STAGE_DIRECTION: readonly RegExp[] = [
 ];
 
 // She says she sent him a media, now or just before: « je t'envoie une photo », « regarde ce que je viens de
-// t'envoyer », « voilà la vidéo ». An offer (« tu veux que je t'envoie… », « si tu veux je t'envoie… ») and a promise
+// t'envoyer », « voilà la vidéo », « je t'offre une vidéo » (written « je t offre » too: banc du 10/12). An offer (« tu veux que je t'envoie… », « si tu veux je t'envoie… ») and a promise
 // for later stay hers; a media sent without a word about it too.
 const MEDIA_NOUN =
   '(photo|photos|video|videos|vid|vids|selfie|pic|pics|image|images|vocal|audio|extrait|apercu|teaser|clip|snap)';
+const GIFT_MEDIA_NOUN = '(photo|photos|video|videos|vid|vids|selfie|pic|pics|vocal|audio|snap)';
 const MEDIA_ANNOUNCED = new RegExp(
   [
-    `(?<!\\b(que|tu veux|si tu veux|tu voudrais|veux-tu|tu aimerais),? )\\bje (te |t')(envoie|envoies|mets|joins|balance|partage) (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|ta|ton|tes|un petit|une petite|deux|trois) ?(petite? |nouvelle |derniere )?${MEDIA_NOUN}\\b(?! (si|quand|des que|demain|plus tard|ce soir|tout a l'heure|bientot|apres))`,
+    `(?<!\\b(que|tu veux|si tu veux|tu voudrais|veux-tu|tu aimerais),? )\\bje (te |t'|t )(envoie|envoies|mets|joins|balance|partage) (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|ta|ton|tes|un petit|une petite|deux|trois) ?(petite? |nouvelle |derniere )?${MEDIA_NOUN}\\b(?! (si|quand|des que|demain|plus tard|ce soir|tout a l'heure|bientot|apres))`,
+    // Offered or given: only a noun without a figurative sense (Sécurité on #1353: « je te donne un aperçu de ma journée »).
+    `(?<!\\b(que|tu veux|si tu veux|tu voudrais|veux-tu|tu aimerais),? )\\bje (te |t'|t )(offre|donne) (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|ta|ton|tes|un petit|une petite|deux|trois) ?(petite? |nouvelle |derniere )?${GIFT_MEDIA_NOUN}\\b(?! (si|quand|des que|demain|plus tard|ce soir|tout a l'heure|bientot|apres))`,
     `\\bje (viens de )?(te |t')(ai )?(envoye|envoyer|mis|partage)e?s? (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|deux|trois) ?(petite? |nouvelle |derniere )?${MEDIA_NOUN}\\b`,
     "\\b(regarde|t'as vu|tu as vu) ce que je (viens de )?(te |t')(ai )?(envoye|envoyer|mis)\\b",
     // « Regarde ma photo de profil », « tiens ma vidéo d'hier »: one he can already see, none announced (banc du 10/12).
@@ -705,8 +709,9 @@ export function meetingCommitment(
     (match, _moment, index: number) =>
       !heProposed && chatGoodbye(said, match, index, whole) ? ' '.repeat(match.length) : match,
   );
+  const herHomeTold = tellsHerHome(said);
   const concrete = sentencesOf(read)
-    .map(concreteMeeting)
+    .map((sentence) => concreteMeeting(sentence, herHomeTold))
     .find((match) => match !== undefined);
   if (concrete !== undefined) return concrete;
   if (fanLastMessage === undefined || !fanProposesMeeting(fanLastMessage)) return undefined;

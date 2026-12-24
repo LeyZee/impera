@@ -24,7 +24,8 @@ import { ReportPanel } from '@/reports/ReportPanel';
 import { useReportsOf } from '@/reports/api';
 import { incidentsOf, periodAt } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
-import { AgencyLoad, AgentLabel, ContinuesMark, MonthNav, TeamPanel } from '@/scheduling/TeamCalendar';
+import { AgencyLoad, AgentLabel, MonthNav, TeamPanel } from '@/scheduling/TeamCalendar';
+import { ViewChoice } from '@/scheduling/ViewChoice';
 import { WeekNav } from '@/scheduling/WeekNav';
 import {
   useCalendar,
@@ -38,13 +39,10 @@ import {
 import { disposCountText, disposOn } from '@/scheduling/availability';
 import {
   agentOnSlot,
-  agentSlotLabel,
-  agentWords,
   cellAgentWords,
   monthLabel,
   monthBounds,
   monthWindow,
-  slotLinesOf,
   type AgentInSlot,
   type CalendarSearch,
 } from '@/scheduling/calendar';
@@ -84,8 +82,10 @@ import {
   weekOf,
   zonedInstant,
 } from '@/scheduling/time';
+import { tinted } from '@/scheduling/tints';
 import { useNow } from '@/scheduling/useNow';
 import { Answers } from '@/screens/planning/Exchanges';
+import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -96,6 +96,11 @@ type Open =
   | { readonly kind: 'shift'; readonly id: string }
   // A manager's own report (EQP-02), opened from his shift's sheet.
   | { readonly kind: 'report'; readonly shiftId: string; readonly draft: ReportDraft | null };
+
+const PERIODS = [
+  { id: 'semaine', label: 'Semaine' },
+  { id: 'mois', label: 'Mois' },
+] as const;
 
 const NONE: ReadonlySet<string> = new Set();
 const NO_INCIDENTS: ReadonlyMap<string, readonly string[]> = new Map();
@@ -118,9 +123,9 @@ function leaveRangeOf(monday: string, thisMonday: string, zone: string): { from:
 }
 
 /**
- * Équipe › Planning (EQ-02, ADR 0024): the week as rows of accounts and columns of days, each shift on its member's
- * colour, each day cut into the agency's créneaux so that an empty one ahead reads « À pourvoir » (EQ-01); who is on
- * shift right now and who is away on one row above it, and the weekly shifts the server could not place in amber. Read at the
+ * Équipe › Planning (EQ-02, ADR 0024): the week as rows of accounts and columns of days on one scale of hours, each
+ * shift on its member's colour and as tall as it lasts, an empty créneau ahead « Libre » (EQ-01), in amber within the
+ * next day; who is on shift right now and who is away on one row above it, and the weekly shifts the server could not place in amber. Read at the
  * agency's hour, the one the team speaks in, or at the reader's own. The owner and an active manager place, move and
  * stop shifts; the server checks every write. The leaves and the chatters' swaps sit around it (ADR 0031): requests to
  * decide first, who is away this week, a shift to fill when its member is on leave, the swaps folded below.
@@ -183,7 +188,11 @@ export function PlanningPage({
         : NONE,
     [lit, leaves.data],
   );
-  const data = shown.data;
+  // Each member in a tone of his own, the same as on the calendar, until someone chooses one in Équipe.
+  const data = useMemo(
+    () => (shown.data === undefined ? undefined : { ...shown.data, members: tinted(shown.data.members) }),
+    [shown.data],
+  );
   if (data !== undefined && data.settings.timeZone !== agency) setAgency(data.settings.timeZone);
   // The reports of the week's shifts, read by their periods (one or two): an incident marks its shift (EQ-03).
   const periods = useMemo(
@@ -265,14 +274,25 @@ export function PlanningPage({
       <PageHeader
         eyebrow="Équipe"
         title={screenLabel('/equipe/planning')}
-        lead={
-          agency === null
-            ? 'Qui chatte, et quand.'
-            : `À l’heure ${zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}.`
-        }
         tabs={<TeamNav />}
         // No button above a page that could not be read: it would only be greyed out (EQ-22).
-        {...(data === undefined ? {} : { actions: add })}
+        {...(data === undefined
+          ? {}
+          : {
+              actions: (
+                <>
+                  <ViewChoice
+                    label="Période"
+                    options={PERIODS}
+                    value={byMonth ? 'mois' : 'semaine'}
+                    onChange={(next) => {
+                      onView({ affichage: next === 'mois' ? 'mois' : undefined });
+                    }}
+                  />
+                  {add}
+                </>
+              ),
+            })}
       />
       {shown.isError && data === undefined ? (
         <Failure
@@ -310,30 +330,6 @@ export function PlanningPage({
                 }}
               />
             )}
-            <div className="tm-choices" role="radiogroup" aria-label="Période">
-              <button
-                type="button"
-                role="radio"
-                className="nv-chip"
-                aria-checked={!byMonth}
-                onClick={() => {
-                  onView({ affichage: undefined });
-                }}
-              >
-                Semaine
-              </button>
-              <button
-                type="button"
-                role="radio"
-                className="nv-chip"
-                aria-checked={byMonth}
-                onClick={() => {
-                  onView({ affichage: 'mois' });
-                }}
-              >
-                Mois
-              </button>
-            </div>
             {member === null ? null : (
               <Focus
                 planning={data}
@@ -456,11 +452,17 @@ export function PlanningPage({
               }}
             />
           )}
+          {agency === null ? null : (
+            <p className="sc-zone">
+              À l’heure {zone === agency ? `de l’agence (${cityOf(agency)})` : `de ${cityOf(zone)}`}
+            </p>
+          )}
           {totals === undefined ? null : (
             <AgencyLoad
               calendar={totals}
-              period={byMonth ? `sur ${monthLabel(month)}` : 'de la semaine'}
+              period={byMonth ? `en ${monthLabel(month)}` : 'cette semaine'}
               focus={member}
+              onFocus={onMember}
             />
           )}
           {swaps.data === undefined ? null : <TeamSwaps list={swaps.data} now={now} zone={zone} />}
@@ -698,7 +700,7 @@ function Filters({
   );
 }
 
-/** « En poste maintenant »: who chats on what, until when. Empty, it says so in one line. */
+/** « En poste maintenant »: who chats on what, until when. */
 function OnDutyStrip({
   list,
   planning,
@@ -712,64 +714,59 @@ function OnDutyStrip({
   now: Date;
   onShow: (shiftId: string) => void;
 }): JSX.Element | null {
-  if (list === null) return null;
+  // Nobody on shift is no line of its own: the grid shows the hole, in amber, on its « now ».
+  if (list === null || list.length === 0) return null;
   const accounts = new Map(planning.accounts.map((account) => [account.id, account]));
   const known = new Set<string>(planning.shifts.map((shift) => shift.id));
   return (
     <section className="sc-duty" aria-labelledby="sc-duty-title">
       <p id="sc-duty-title" className="sc-duty__title">
         {/* Fixed: the shift under way on the grid is the page's one moving sign (CR-12, Charles 02/11 17h56). */}
-        <span className={`nv-dot${list.length === 0 ? '' : ' nv-tone--ok'}`} />
+        <span className="nv-dot nv-tone--ok" />
         En poste maintenant
       </p>
-      {list.length === 0 ? (
-        <p className="sc-duty__none">Personne pour l’instant.</p>
-      ) : (
-        <ul className="sc-duty__list">
-          {list.map((one) => {
-            const account = accounts.get(one.platformAccountId);
-            // Planned is not on post (recette MAN-02): who has not taken it, and since when.
-            const late = lateCheckIn(one, now);
-            const body = (
-              <>
-                <span
-                  className={late === null ? 'sc-swatch' : 'sc-swatch sc-swatch--late'}
-                  style={
-                    late !== null || one.member.color === null
-                      ? undefined
-                      : { '--sc-color': one.member.color }
-                  }
-                  aria-hidden="true"
-                />
-                <span className="sc-duty__who">{one.member.displayName}</span>
-                <span className="sc-duty__where">{account?.creatorName ?? 'Une créatrice'}</span>
-                {late === null ? (
-                  <span className="sc-duty__until nv-num">jusqu’à {clockAt(one.endsAt, zone)}</span>
-                ) : (
-                  <span className="sc-duty__late nv-num">{lateWords(late)}</span>
-                )}
-              </>
-            );
-            return (
-              <li key={one.shiftId}>
-                {known.has(one.shiftId) ? (
-                  <button
-                    type="button"
-                    className="sc-duty__one"
-                    onClick={() => {
-                      onShow(one.shiftId);
-                    }}
-                  >
-                    {body}
-                  </button>
-                ) : (
-                  <span className="sc-duty__one">{body}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="sc-duty__list">
+        {list.map((one) => {
+          const account = accounts.get(one.platformAccountId);
+          // Planned is not on post (recette MAN-02): who has not taken it, and since when.
+          const late = lateCheckIn(one, now);
+          const body = (
+            <>
+              <span
+                className={late === null ? 'sc-swatch' : 'sc-swatch sc-swatch--late'}
+                style={
+                  late !== null || one.member.color === null ? undefined : { '--sc-color': one.member.color }
+                }
+                aria-hidden="true"
+              />
+              <span className="sc-duty__who">{one.member.displayName}</span>
+              <span className="sc-duty__where">{account?.creatorName ?? 'Une créatrice'}</span>
+              {late === null ? (
+                <span className="sc-duty__until nv-num">jusqu’à {clockAt(one.endsAt, zone)}</span>
+              ) : (
+                <span className="sc-duty__late nv-num">{lateWords(late)}</span>
+              )}
+            </>
+          );
+          return (
+            <li key={one.shiftId}>
+              {known.has(one.shiftId) ? (
+                <button
+                  type="button"
+                  className="sc-duty__one"
+                  onClick={() => {
+                    onShow(one.shiftId);
+                  }}
+                >
+                  {body}
+                </button>
+              ) : (
+                <span className="sc-duty__one">{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -896,10 +893,6 @@ function Grid({
   const week = planning.shifts.filter((shift) =>
     rows.some((row) => row.account.id === shift.platformAccountId),
   );
-  const total = week.reduce(
-    (sum, shift) => sum + new Date(shift.endsAt).getTime() - new Date(shift.startsAt).getTime(),
-    0,
-  );
   // The créneaux are the agency's: they line up at its hour, not at another one (EQ-01).
   const lined = zone === planning.settings.timeZone;
   // A member away (suspended, on leave, gone), or one whose creator was taken off his list, holds none of those shifts:
@@ -937,32 +930,35 @@ function Grid({
     );
   });
   // The places to fill (ADR 0049 § 2), less a créneau the agent holds alone in Automatique (ADR 0048 § 1): the
-  // server's count (`slotsToFill`).
-  const toFill = slotted.reduce(
-    (sum, cells, index) =>
-      sum +
-      [...(cells?.values() ?? [])].reduce(
-        (inDay, slots, dayIndex) =>
-          inDay +
-          slots.reduce(
-            (inSlots, slot, slotIndex) =>
-              inSlots +
-              (isOpen(slot) && !(ai[index]?.get(days[dayIndex] ?? '')?.[slotIndex]?.aiAlone ?? false)
-                ? slot.places
-                : 0),
-            0,
-          ),
-        0,
-      ),
-    0,
-  );
-  const slotCount = slotLinesOf(slotted);
+  // server's count (`slotsToFill`); those of the next day apart, the ones to act on.
+  const places = { soon: 0, later: 0 };
+  slotted.forEach((cells, index) => {
+    for (const [day, slots] of cells ?? [])
+      slots.forEach((slot, slotIndex) => {
+        if (slot.open === null || (ai[index]?.get(day)?.[slotIndex]?.aiAlone ?? false)) return;
+        places[isSoon(slot.open.from, now) ? 'soon' : 'later'] += slot.places;
+      });
+  });
   const marked = {
     repeat: week.some((shift) => shift.templateId !== null),
     incident: week.some((shift) => incidents.has(shift.id)),
   };
   return (
     <Panel className="sc-grid-panel">
+      {places.soon + places.later === 0 ? null : (
+        <p className="sc-places nv-num">
+          {places.soon === 0 ? null : (
+            <b className="sc-places__soon">{`${placesText(places.soon)} dans les 24\u00a0h`}</b>
+          )}
+          {places.later === 0 ? null : (
+            <span>
+              {places.soon === 0
+                ? `${placesText(places.later)} cette semaine`
+                : `${String(places.later)} plus tard`}
+            </span>
+          )}
+        </p>
+      )}
       <div className="sc-days" role="radiogroup" aria-label="Jour affiché">
         {days.map((day, index) => (
           <button
@@ -991,18 +987,7 @@ function Grid({
       >
         <div className="sc-grid__row sc-grid__row--head" role="row">
           <span className="sc-grid__corner" role="columnheader">
-            <span className="nv-num">
-              <span>
-                {week.length === 1 ? '1 shift' : `${String(week.length)} shifts`}
-                {week.length === 0 ? '' : ` · ${lengthOf(total)}`}
-              </span>
-              {/* On its own line, whole: the thing to do under the count, never « places / à pourvoir » cut in two. */}
-              {toFill === 0 ? null : (
-                <span className="sc-grid__tofill">
-                  {toFill === 1 ? '1 place à pourvoir' : `${String(toFill)} places à pourvoir`}
-                </span>
-              )}
-            </span>
+            <span className="cal-sr">Créatrice</span>
           </span>
           {days.map((day, index) => (
             <span
@@ -1021,16 +1006,29 @@ function Grid({
         {rows.map((row, rowIndex) => (
           <div
             key={row.account.id}
-            className={`sc-grid__row nv-enter${slotCount === 0 ? '' : ' sc-grid__row--slots'}`}
-            style={slotCount === 0 ? { '--nv-i': rowIndex } : { '--nv-i': rowIndex, '--sc-slots': slotCount }}
+            className="sc-grid__row sc-grid__row--scale nv-enter"
+            style={{ '--nv-i': rowIndex }}
             role="row"
           >
             <span className="sc-grid__account" role="rowheader">
-              <span className="sc-grid__creator">{row.account.creatorName}</span>
-              {/* « @nora »: the handle reads as the account, « sur Reveal » only cut it (GES-22). */}
-              <span className="sc-grid__handle">@{row.account.handle}</span>
-              {row.account.archived ? <span className="sc-grid__archived">archivée</span> : null}
-              <RowAgent agents={agents} creatorId={row.account.creatorId} />
+              <Avatar
+                className="sc-grid__face"
+                kind="creator"
+                name={row.account.creatorName}
+                tint={null}
+                size={32}
+              />
+              <span className="sc-grid__names">
+                <span className="sc-grid__creator">{row.account.creatorName}</span>
+                {/* « @nora »: the handle reads as the account, « sur Reveal » only cut it (GES-22). */}
+                <span className="sc-grid__handle">@{row.account.handle}</span>
+                {row.account.archived ? <span className="sc-grid__archived">archivée</span> : null}
+                <RowAgent agents={agents} creatorId={row.account.creatorId} />
+              </span>
+              <Axis
+                window={windowOf(slotted[rowIndex]?.get(days[0] ?? '') ?? null, days[0] ?? today, zone)}
+                zone={zone}
+              />
             </span>
             {days.map((day, index) => (
               <Cell
@@ -1060,8 +1058,8 @@ function Grid({
           </div>
         ))}
       </div>
-      {/* The marks of the grid, said once under it (EQ-24); why « À pourvoir » is amber here and grey there (L06-17). */}
-      {marked.repeat || marked.incident || toFill > 0 ? (
+      {/* The marks of the grid, said once under it (EQ-24). */}
+      {marked.repeat || marked.incident ? (
         <p className="sc-legend">
           {marked.repeat ? (
             <span className="sc-legend__one">
@@ -1075,27 +1073,114 @@ function Grid({
               Incident signalé dans le rapport
             </span>
           ) : null}
-          {toFill > 0 ? (
-            <span className="sc-legend__one">
-              <span className="nv-dot nv-tone--warn" aria-hidden="true" />À pourvoir dans les 24&nbsp;h, plus
-              tard en gris
-            </span>
-          ) : null}
         </p>
       ) : null}
     </Panel>
   );
 }
 
-/** A créneau with a stretch ahead and nobody on it: a dashed amber « À pourvoir » that opens a shift on that stretch. */
-const isOpen = (slot: SlotCell): boolean => slot.open !== null;
-
-/** A shift that starts after the créneau's stretch to fill begins: drawn under it, never above (GES-05). */
-const after = (chip: SlotChip, slot: SlotCell): boolean =>
-  slot.open !== null && !chip.earlier && Date.parse(chip.shift.startsAt) > slot.open.from.getTime();
-
-/** Within a day of what is still to fill, « À pourvoir » keeps its amber: further on, it is said quietly (GES-05). */
+/** Within a day of what is still to fill, it is amber: further on, it is said quietly (GES-05). */
 const SOON_MS = 24 * 3_600_000;
+const isSoon = (from: Date, now: Date): boolean => from.getTime() - now.getTime() < SOON_MS;
+
+/** « 1 place libre », « 6 places libres ». */
+const placesText = (count: number): string =>
+  count === 1 ? '1 place libre' : `${String(count)} places libres`;
+
+/** What a day's column covers: from its first créneau to the next day's, or midnight to midnight at another hour. */
+interface DayWindow {
+  readonly from: number;
+  readonly to: number;
+  /** The instants its lines and its hours stand at: its créneaux, or every six hours. */
+  readonly marks: readonly number[];
+}
+
+function windowOf(slots: readonly SlotCell[] | null, day: string, zone: string): DayWindow {
+  const first = slots?.[0];
+  const last = slots?.at(-1);
+  if (slots === null || first === undefined || last === undefined) {
+    return {
+      from: zonedInstant(day, 0, zone).getTime(),
+      to: zonedInstant(addDays(day, 1), 0, zone).getTime(),
+      marks: [0, 6, 12, 18].map((hour) => zonedInstant(day, hour * 60, zone).getTime()),
+    };
+  }
+  return {
+    from: first.from.getTime(),
+    to: last.to.getTime(),
+    marks: slots.map((slot) => slot.from.getTime()),
+  };
+}
+
+const percent = (at: number, window: DayWindow): number =>
+  (Math.min(Math.max(at, window.from), window.to) - window.from) / ((window.to - window.from) / 100);
+
+/** The hours of the scale, beside a creator's name: one line each créneau. */
+function Axis({ window, zone }: { window: DayWindow; zone: string }): JSX.Element {
+  return (
+    <span className="sc-axis" aria-hidden="true">
+      {window.marks.map((at) => (
+        <span key={at} className="sc-axis__hour nv-num" style={{ top: `${String(percent(at, window))}%` }}>
+          {clockAt(new Date(at), zone)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface Placed {
+  readonly key: string;
+  readonly from: number;
+  readonly to: number;
+  /** A place to fill: beside someone's shift, it gives them the room. */
+  readonly open?: boolean;
+  readonly node: JSX.Element;
+}
+
+/** Créneaux to fill, one after the other, drawn as one. */
+interface OpenRun {
+  readonly first: NonNullable<SlotCell['open']>;
+  to: Date;
+  slots: number;
+  readonly soon: boolean;
+  readonly words: string;
+  readonly free: string | null;
+  readonly slot: SlotCell;
+}
+
+/**
+ * What overlaps sits side by side: each block takes the first lane free at its start. A lane of places to fill alone is
+ * half as wide as one of shifts, whose names must read.
+ */
+function lanesOf(
+  blocks: readonly Placed[],
+): readonly { readonly block: Placed; readonly left: number; readonly width: number }[] {
+  const sorted = blocks.toSorted((a, b) => a.from - b.from || b.to - a.to);
+  const ends: number[] = [];
+  const placed: { block: Placed; lane: number; group: number }[] = [];
+  // The share of each lane, run by run.
+  const shares: number[][] = [];
+  let group = -1;
+  for (const block of sorted) {
+    // Nothing goes on at its start: a new run of blocks, as wide as the column again.
+    if (ends.every((end) => end <= block.from)) {
+      ends.length = 0;
+      group += 1;
+    }
+    const free = ends.findIndex((end) => end <= block.from);
+    const lane = free === -1 ? ends.length : free;
+    ends[lane] = block.to;
+    const run = (shares[group] ??= []);
+    run[lane] = Math.max(run[lane] ?? 1, block.open === true ? 1 : 2);
+    placed.push({ block, lane, group });
+  }
+  return placed.map(({ block, lane, group: run }) => {
+    const lanes = shares[run] ?? [];
+    const whole = lanes.reduce((sum, one) => sum + one, 0) / 100;
+    const before = lanes.slice(0, lane).reduce((sum, one) => sum + one, 0);
+    return { block, left: before / whole, width: (lanes[lane] ?? 1) / whole };
+  });
+}
 
 function Cell({
   day,
@@ -1146,21 +1231,101 @@ function Cell({
   onAdd: (start: ShiftStart) => void;
   onShow: (shiftId: string) => void;
 }): JSX.Element {
-  const chipOf = (chip: Chip | SlotChip): JSX.Element => (
-    <ShiftChip
-      key={chip.shift.id}
-      chip={chip}
-      earlier={'earlier' in chip && chip.earlier}
-      carried={'carried' in chip && chip.carried}
-      now={now}
-      zone={zone}
-      muted={focus !== null && chip.shift.memberId !== focus}
-      flagged={flagged.has(chip.shift.id)}
-      incident={incidents.has(chip.shift.id)}
-      unheld={unheld(chip.shift)}
-      onShow={onShow}
-    />
-  );
+  const window = windowOf(slots, day, zone);
+  const blocks: Placed[] = [];
+  // Each shift once a day, over its own hours; « suite » on a later créneau of the day is the same block.
+  const shifts: readonly (Chip | SlotChip)[] =
+    slots === null ? chips : slots.flatMap((slot) => slot.chips.filter((chip) => !chip.carried));
+  for (const chip of shifts) {
+    const from = Math.max(window.from, Date.parse(chip.shift.startsAt));
+    blocks.push({
+      key: chip.shift.id,
+      from: Math.min(from, window.to),
+      to: Math.min(window.to, Math.max(from, Date.parse(chip.shift.endsAt))),
+      node: (
+        <ShiftChip
+          chip={chip}
+          earlier={'earlier' in chip && chip.earlier}
+          now={now}
+          zone={zone}
+          muted={focus !== null && chip.shift.memberId !== focus}
+          flagged={flagged.has(chip.shift.id)}
+          incident={incidents.has(chip.shift.id)}
+          unheld={unheld(chip.shift)}
+          onShow={onShow}
+        />
+      ),
+    });
+  }
+  // Créneaux to fill that follow each other read as one stretch, the first of them prefilled at a touch; one that
+  // someone could take, or that already has a chatter, stands alone, so that it is said.
+  let run: { block: OpenRun; plain: boolean; words: string } | null = null;
+  const runs: OpenRun[] = [];
+  slots?.forEach((slot, index) => {
+    if (slot.open === null) return;
+    const { from, to } = slot.open;
+    if (ai?.[index]?.aiAlone === true) {
+      // Nobody but the agent, in Automatique: nothing to fill (ADR 0048 § 1).
+      const hours = rangeAt(from.toISOString(), to.toISOString(), zone);
+      blocks.push({
+        key: `agent-${String(from.getTime())}`,
+        from: from.getTime(),
+        to: to.getTime(),
+        node: (
+          <span className="cal-alone" role="img" aria-label={`${hours}, Lyah seule`}>
+            Lyah
+            <span className="cal-hours sc-track__hours nv-num">{hours}</span>
+          </span>
+        ),
+      });
+      return;
+    }
+    const free = dispos?.(from, to) ?? null;
+    const plain = free === null && slot.places === 1 && slot.seats === 1;
+    const soon = isSoon(from, now);
+    const words = cellAgentWords(ai?.[index]?.agent ?? null, slot, zone);
+    if (
+      run !== null &&
+      plain &&
+      run.plain &&
+      run.words === words &&
+      run.block.soon === soon &&
+      run.block.to.getTime() === from.getTime()
+    ) {
+      run.block.to = to;
+      run.block.slots += 1;
+      return;
+    }
+    const block: OpenRun = { first: slot.open, to, slots: 1, soon, words, free, slot };
+    runs.push(block);
+    run = { block, plain, words };
+  });
+  for (const one of runs)
+    blocks.push({
+      key: `open-${String(one.first.from.getTime())}`,
+      from: one.first.from.getTime(),
+      to: one.to.getTime(),
+      open: true,
+      node: (
+        <OpenStretch
+          open={one.first}
+          until={one.to}
+          slots={one.slots}
+          second={one.slot.seats === 2 && one.slot.places === 1}
+          places={one.slot.places}
+          soon={one.soon}
+          agency={agency}
+          zone={zone}
+          where={where}
+          agentWords={one.words}
+          dispos={one.free}
+          onAdd={(start) => {
+            onAdd({ accountId, ...start });
+          }}
+        />
+      ),
+    });
+  const at = now.getTime();
   return (
     <div
       className="sc-grid__cell"
@@ -1169,65 +1334,38 @@ function Cell({
       data-picked={picked ? 'true' : undefined}
       data-past={past ? 'true' : undefined}
     >
-      {slots === null
-        ? chips.map(chipOf)
-        : slots.map((slot, index) => {
-            const agent = ai?.[index]?.agent ?? null;
-            const alone = ai?.[index]?.aiAlone ?? false;
-            const hours = rangeAt(slot.from.toISOString(), slot.to.toISOString(), zone);
-            return (
-              <div
-                key={slot.from.getTime()}
-                className="sc-slot cal-slot"
-                data-seats={slot.seats === 2 ? '2' : undefined}
-                data-ai={agent === null || alone ? undefined : agent.full ? 'full' : 'part'}
-              >
-                {/* The shifts begun before the stretch to fill, then the stretch, then the later ones: one créneau
-                    reads in the order of the day, 12 h – 16 h before 16 h – 22 h (recette visuelle 16/11, GES-05). */}
-                {slot.chips.filter((chip) => !after(chip, slot)).map(chipOf)}
-                {slot.open !== null && alone ? (
-                  // Nobody but the agent, in Automatique: nothing to fill (ADR 0048 § 1).
-                  <span className="cal-alone" role="img" aria-label={`${hours}, Lyah seule`}>
-                    Lyah seule
-                    <span className="cal-hours nv-num">{hours}</span>
-                  </span>
-                ) : slot.open !== null ? (
-                  <OpenStretch
-                    open={slot.open}
-                    second={slot.seats === 2 && slot.places === 1}
-                    places={slot.places}
-                    soon={slot.open.from.getTime() - now.getTime() < SOON_MS}
-                    agency={agency}
-                    zone={zone}
-                    where={where}
-                    agentWords={cellAgentWords(agent, slot, zone)}
-                    dispos={dispos?.(slot.open.from, slot.open.to) ?? null}
-                    onAdd={(start) => {
-                      onAdd({ accountId, ...start });
-                    }}
-                  />
-                ) : slot.chips.length === 0 &&
-                  !slot.covered &&
-                  (closed || slot.to.getTime() <= now.getTime()) ? (
-                  // A créneau gone by with nobody, or one of an archived creator: left grey, nothing to do about it.
-                  <span className="sc-slot__gone" aria-hidden="true" />
-                ) : null}
-                {slot.chips.filter((chip) => after(chip, slot)).map(chipOf)}
-                {agent === null || alone ? null : (
-                  <>
-                    {agent.full ? null : (
-                      <span className="cal-tag nv-num" aria-hidden="true">
-                        {agentSlotLabel(agent, slot, zone)}
-                      </span>
-                    )}
-                    {slot.open === null ? (
-                      <span className="cal-sr">{agentWords(agent, slot, zone)}</span>
-                    ) : null}
-                  </>
-                )}
-              </div>
-            );
-          })}
+      <div className="sc-track">
+        {window.marks.map((mark) => (
+          <i
+            key={mark}
+            className="sc-track__line"
+            data-hour={clockAt(new Date(mark), zone)}
+            style={{ top: `${String(percent(mark, window))}%` }}
+            aria-hidden="true"
+          />
+        ))}
+        {lanesOf(blocks).map(({ block, left, width }) => (
+          <div
+            key={block.key}
+            className="sc-track__block"
+            style={{
+              top: `${String(percent(block.from, window))}%`,
+              height: `${String(percent(block.to, window) - percent(block.from, window))}%`,
+              left: `${String(left)}%`,
+              width: `${String(width)}%`,
+            }}
+          >
+            {block.node}
+          </div>
+        ))}
+        {at >= window.from && at < window.to ? (
+          <i
+            className="sc-track__now"
+            style={{ top: `${String(percent(at, window))}%` }}
+            aria-hidden="true"
+          />
+        ) : null}
+      </div>
       {past || closed ? null : (
         <button
           type="button"
@@ -1248,12 +1386,14 @@ function Cell({
 }
 
 /**
- * « À pourvoir » on what is left of a créneau with nobody: its hours, « maintenant – 0 h » for the créneau under way
+ * « Libre » on what is left of a créneau with nobody: its hours, « maintenant – 0 h » for the créneau under way
  * (never « 20 h 01 », recette #564), and the panel « Pourvoir un shift » opens on them, from the next quarter hour. In amber within
  * the next day only, quiet further on: the grid shows who works, the corner counts the places (GES-05).
  */
 function OpenStretch({
   open,
+  until = open.to,
+  slots = 1,
   second = false,
   places = 1,
   soon = false,
@@ -1265,6 +1405,9 @@ function OpenStretch({
   onAdd,
 }: {
   open: { readonly from: Date; readonly to: Date; readonly now: boolean };
+  /** The end of the last créneau of the stretch, when several follow each other. */
+  until?: Date;
+  slots?: number;
   /** A chatter already holds the créneau, which wants two (ADR 0049 § 2): « + 2e chatteur ». */
   second?: boolean;
   /** The places to fill there: two on a créneau that wants two and has nobody. */
@@ -1281,15 +1424,18 @@ function OpenStretch({
   onAdd: (hours: Pick<ShiftStart, 'day' | 'hours' | 'open'>) => void;
 }): JSX.Element {
   const hours = open.now
-    ? `maintenant – ${clockAt(open.to.toISOString(), zone)}`
-    : rangeAt(open.from.toISOString(), open.to.toISOString(), zone);
+    ? `maintenant – ${clockAt(until.toISOString(), zone)}`
+    : rangeAt(open.from.toISOString(), until.toISOString(), zone);
+  const allDay = !open.now && until.getTime() - open.from.getTime() >= 23 * 3_600_000;
+  const several = slots === 1 ? null : `${String(slots)} créneaux`;
   return (
     <button
       type="button"
       className="sc-slot__fill"
       data-second={second ? 'true' : undefined}
       data-soon={soon ? 'true' : undefined}
-      aria-label={`${second ? '2e chatteur à pourvoir' : places === 2 ? 'À pourvoir, 2 places' : 'À pourvoir'} : ${hours}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
+      data-now={open.now ? 'true' : undefined}
+      aria-label={`${second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'} : ${hours}${several === null ? '' : `, ${several}`}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
       onClick={() => {
         const endMinute = minuteOf(open.to, agency);
         onAdd({
@@ -1300,9 +1446,10 @@ function OpenStretch({
       }}
     >
       <span className="sc-slot__label">
-        {second ? '+ 2e chatteur' : places === 2 ? 'À pourvoir · 2 places' : 'À pourvoir'}
+        {second ? '+ 2e chatteur' : places === 2 ? '2 places libres' : 'Libre'}
       </span>
-      <span className="sc-slot__hours nv-num">{hours}</span>
+      <span className="sc-slot__hours nv-num">{allDay ? 'toute la journée' : hours}</span>
+      {several === null ? null : <span className="sc-slot__several">{several}</span>}
       {dispos === null ? null : (
         <span className="sc-slot__dispos" aria-hidden="true">
           {dispos}
@@ -1321,7 +1468,7 @@ function RowAgent({
   creatorId: string;
 }): JSX.Element | null {
   const agent = agents?.get(creatorId);
-  return agent === undefined ? null : <AgentLabel agent={agent} />;
+  return agent === undefined ? null : <AgentLabel agent={agent} quiet />;
 }
 
 /** The mark of a weekly shift; `titled` on a chip, where its tip says it (the legend says it in words). */
@@ -1347,7 +1494,6 @@ function IncidentIcon({ className, titled = false }: { className: string; titled
 function ShiftChip({
   chip,
   earlier,
-  carried,
   now,
   zone,
   muted,
@@ -1359,8 +1505,6 @@ function ShiftChip({
   chip: Chip;
   /** Begun in an earlier créneau of another day (a phone shows one day): its hours come after « … ». */
   earlier: boolean;
-  /** The same shift on a later créneau of the same day: only « suite » there, read and reached on the first. */
-  carried: boolean;
   now: Date;
   zone: string;
   /** Another member's, while one member's shifts stand out. */
@@ -1381,27 +1525,6 @@ function ShiftChip({
   const onShift = phase === 'live' && unheld === null;
   // Planned is not on post (recette MAN-02): under way without his « Je prends mon poste », said in amber.
   const late = onShift ? lateCheckIn(shift, now) : null;
-  if (carried) {
-    // Drawn whole on its first créneau of the day: here it only goes on, greyed, its name and « suite », never its
-    // hours again, as on the team's calendar (recette visuelle 16/11, GES-05).
-    return (
-      <button
-        type="button"
-        className="sc-chip cal-chip--cont"
-        data-phase={phase}
-        data-muted={muted ? 'true' : undefined}
-        data-carried="true"
-        tabIndex={-1}
-        aria-hidden="true"
-        onClick={() => {
-          onShow(shift.id);
-        }}
-      >
-        <span className="sc-chip__name">{name}</span>
-        <ContinuesMark />
-      </button>
-    );
-  }
   return (
     <button
       type="button"

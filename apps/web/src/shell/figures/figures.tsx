@@ -182,8 +182,8 @@ export function useLit(): {
 /**
  * A meter: how far along, from 0 to 100 %, on its track. `label` says it to a screen reader; without it the meter
  * is decoration beside a figure that already says the same. `colour` is a CSS colour, the data's ink by default.
- * `mark` is where the objective stands on the same track, in percent: a thin line across it, so the eye reads at once
- * whether the fill is short of it or past it.
+ * `mark` is where the objective stands on the same track, in percent, or each step of it: a thin line across it, so the
+ * eye reads at once whether the fill is short of it or past it.
  */
 export function Meter({
   percent,
@@ -194,8 +194,9 @@ export function Meter({
   percent: number;
   label?: string;
   colour?: string;
-  mark?: number;
+  mark?: number | readonly number[];
 }): JSX.Element {
+  const marks = mark === undefined ? [] : typeof mark === 'number' ? [mark] : mark;
   const within = (value: number): string => `${String(Math.min(100, Math.max(0, value)))}%`;
   const width = within(percent);
   return (
@@ -206,7 +207,9 @@ export function Meter({
       aria-hidden={label === undefined ? true : undefined}
     >
       <span style={colour === undefined ? { '--_w': width } : { '--_w': width, '--_c': colour }} />
-      {mark === undefined ? null : <i className="nv-meter__mark" style={{ '--_m': within(mark) }} />}
+      {marks.map((one) => (
+        <i key={one} className="nv-meter__mark" style={{ '--_m': within(one) }} />
+      ))}
     </span>
   );
 }
@@ -382,7 +385,7 @@ export interface Column {
   >;
 }
 
-const COLUMN_STEPS: Readonly<Record<string, 1 | -1>> = {
+export const COLUMN_STEPS: Readonly<Record<string, 1 | -1>> = {
   ArrowRight: 1,
   ArrowDown: 1,
   ArrowLeft: -1,

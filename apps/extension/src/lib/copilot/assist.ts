@@ -129,6 +129,12 @@ export function moveLines(
   reasons: CopilotAssist['reasons'],
   context: MoveContext,
 ): MoveLines {
+  // The panel is read by the human the hand goes to: « Un humain doit répondre » is him (recette du 23/12). Never when a
+  // doubt on the fan's age holds him: that one is lifted first, nobody is told to answer.
+  const toHim =
+    move.kind === 'hand_over' &&
+    reasons.some(({ code }) => code === 'handoff') &&
+    !reasons.some(({ code }) => code === 'age_doubt');
   const block = move.kind === 'no_sale' && move.block !== null ? move.block : null;
   const lead =
     block !== null
@@ -138,7 +144,10 @@ export function moveLines(
         : null;
   const why = [
     ...(lead === null ? [] : [lead]),
-    ...reasons.filter(({ code }) => !DRAFT_NOTES.has(code)).map(({ label }) => label),
+    ...(toHim ? ['Lyah te laisse la main'] : []),
+    ...reasons
+      .filter(({ code }) => !DRAFT_NOTES.has(code) && !(toHim && code === 'handoff'))
+      .map(({ label }) => label),
   ];
   // The moment to sell, said as the title with the step and its price of the code (maquette v4, 27/11): the chatter has
   // nothing to work out. Only when the code offers the step and says the moment is good.
@@ -150,7 +159,7 @@ export function moveLines(
       tone: 'good',
     };
   return {
-    what: move.label,
+    what: toHim ? 'À toi de répondre' : move.label,
     why: why.length === 0 ? null : why.join(' · '),
     tone:
       move.kind !== 'no_sale'

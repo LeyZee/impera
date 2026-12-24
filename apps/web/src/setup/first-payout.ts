@@ -25,11 +25,11 @@ const MEMBER_WORDS: Readonly<Record<InvoiceNotIssuedReason, string | null>> = {
   // The agency's, said once above the members.
   agency_missing: null,
   mandate_unpublished: null,
-  no_mandate: 'Mandat de facturation pas encore accepté (par lui, dans Moi › Dossier)',
+  no_mandate: 'Mandat de facturation pas encore accepté (dans son espace, Moi › Dossier)',
   no_regime: 'Aucun régime de facturation donné',
   regime_not_validated: 'Régime en attente du comptable',
   regime_country_mismatch: 'Régime d’un autre pays que celui de sa fiche',
-  identity_incomplete: 'Identité incomplète (par lui, dans Moi › Dossier)',
+  identity_incomplete: 'Identité incomplète (dans son espace, Moi › Dossier)',
   identity_unverified: 'Identité à vérifier par toi',
   tax_residence_missing: 'Attestation de résidence fiscale absente',
   tax_residence_unverified: 'Attestation de résidence fiscale à vérifier par toi',
@@ -38,7 +38,7 @@ const MEMBER_WORDS: Readonly<Record<InvoiceNotIssuedReason, string | null>> = {
   no_invoice_to_credit: null,
 };
 
-export const PAYOUT_MISSING = 'Où lui verser : pas encore rempli (par lui, dans Moi › Dossier)';
+export const PAYOUT_MISSING = 'Où lui verser : pas encore rempli (dans son espace, Moi › Dossier)';
 
 export interface MemberGaps {
   readonly memberId: TeamMemberId;

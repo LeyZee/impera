@@ -134,8 +134,14 @@ function renderPage(onSelect: (id: string | null) => void = vi.fn()): void {
   );
 }
 
-const lines = async (): Promise<HTMLElement[]> =>
-  within(await screen.findByRole('list', { name: 'Alertes' })).getAllByRole('listitem');
+const lines = async (name = 'À lire'): Promise<HTMLElement[]> =>
+  within(await screen.findByRole('list', { name })).getAllByRole('listitem');
+
+/** The alert of a line, opened. */
+const openLine = (line: HTMLElement | undefined): HTMLElement => {
+  fireEvent.click(within(line ?? document.body).getByRole('button'));
+  return screen.getByRole('region', { name: 'Alerte' });
+};
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -149,53 +155,94 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Suivi › Historique des alertes (P4-01)', () => {
-  it('lists every creator’s alerts newest first, with the line the server wrote, the fan and the creator', async () => {
+describe('Messages › Alertes (P4-01, « ok maquette » du 23/12)', () => {
+  it('lists what nobody read, newest first, whose fan and when, the seen ones behind one line', async () => {
     serve(history);
     renderPage();
-    const [first, second, third] = await lines();
-    expect(first?.textContent).toContain('Demande de service');
-    // A system alert matched without a word: its line would only repeat its name.
-    expect(first?.textContent).not.toContain('Le fan demande un service');
-    expect(first?.textContent).toContain('Théo · Nora Vidal');
-    expect(first?.textContent).toContain('il y a 5 min');
-    expect(second?.textContent).toContain('Vidéo perso');
-    expect(second?.textContent).toContain('Lyah en pause');
-    expect(second?.textContent).toContain('Le fan a écrit « vidéo perso »');
-    expect(second?.textContent).toContain('Basile · Léa');
-    // Seen: said so, without a button.
-    expect(third?.textContent).toContain('Vu');
-    expect(within(third ?? document.body).queryByRole('button', { name: /Marquer comme vu/ })).toBeNull();
-    // Nothing here counts in red: no number, no alarm.
+    const unread = await lines();
+    expect(unread).toHaveLength(2);
+    expect(unread[0]?.textContent).toContain('Demande de service');
+    expect(unread[0]?.textContent).toContain('Théo, chez Nora Vidal');
+    expect(unread[0]?.textContent).toContain('il y a 5 min');
+    expect(unread[1]?.textContent).toContain('Vidéo perso');
+    expect(unread[1]?.textContent).toContain('Basile, chez Léa');
+    expect(screen.queryByRole('list', { name: 'Déjà vues' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir la dernière déjà vue' }));
+    expect(await lines('Déjà vues')).toHaveLength(1);
+    // An ordinary alert is no urgency.
+    expect(screen.queryByText('Urgent')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('leads to « À traiter » from its intro, and says where a conversation opens', async () => {
-    serve(history);
+  it('shows the seen ones at once when nothing is left to read', async () => {
+    serve((call) =>
+      call.method === 'GET' && call.query['creatorId'] === NORA
+        ? page([trigger(2, NORA, 120, { seenAt: at(60) })])
+        : history({ ...call, query: {} }),
+    );
     renderPage();
-    await lines();
-    expect(screen.getByRole('link', { name: '«\u00a0À traiter\u00a0»' }).getAttribute('href')).toBe('/suivi');
-    expect(screen.getByText(/Choisis une alerte à gauche/u)).toBeDefined();
+    expect(await lines('Déjà vues')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Tout est vu' })).toBeNull();
   });
 
-  it('opens the conversation of a line beside the list', async () => {
+  it('says « Urgent » for a fan who may be a minor or in danger, until somebody read it', async () => {
+    const safety = { trigger: null, safety: 'care', alertName: 'Mode soin', reason: 'Le fan va mal.' };
+    serve((call) =>
+      call.method === 'GET' && call.query['creatorId'] === NORA
+        ? page([trigger(1, NORA, 5, safety), trigger(2, NORA, 90, { ...safety, seenAt: at(60) })])
+        : history({ ...call, query: {} }),
+    );
+    renderPage();
+    const [first] = await lines();
+    expect(within(first ?? document.body).getByText('Urgent')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir la dernière déjà vue' }));
+    const [seen] = await lines('Déjà vues');
+    expect(within(seen ?? document.body).queryByText('Urgent')).toBeNull();
+  });
+
+  it('opens an alert in plain words, then its conversation', async () => {
     serve(history);
     const onSelect = vi.fn();
     renderPage(onSelect);
-    const [first] = await lines();
-    const [open] = within(first ?? document.body).getAllByRole('button');
-    fireEvent.click(open ?? document.body);
-    expect(onSelect).toHaveBeenCalledWith('0192f3a0-0000-7000-8000-0000000000d1');
+    const [, second] = await lines();
+    const detail = openLine(second);
+    expect(detail.textContent).toContain('Le fan a écrit «\u00a0vidéo perso\u00a0»');
+    expect(detail.textContent).toContain('Lyah ne lui écrit plus : quelqu’un doit lui répondre.');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Ouvrir la conversation' }));
+    expect(onSelect).toHaveBeenCalledWith('0192f3a0-0000-7000-8000-0000000000d3');
   });
 
-  it('marks one line seen for the agency, then reads the history again', async () => {
+  it('has the first unread open beside the list on a computer, never an empty pane', async () => {
+    vi.stubGlobal('matchMedia', (media: string) =>
+      Object.assign(new EventTarget(), {
+        matches: true,
+        media,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      }),
+    );
+    serve(history);
+    renderPage();
+    const [first] = await lines();
+    expect(
+      within(first ?? document.body)
+        .getByRole('button')
+        .getAttribute('aria-current'),
+    ).toBe('true');
+    expect(within(screen.getByRole('region', { name: 'Alerte' })).getByRole('heading').textContent).toBe(
+      'Demande de service',
+    );
+  });
+
+  it('marks one alert seen for the agency, then reads the history again', async () => {
     const calls = serve((call) =>
       call.method === 'POST' && call.path.endsWith('/seen') ? { status: 204 } : history(call),
     );
     renderPage();
-    const [first] = await lines();
+    const detail = openLine((await lines())[0]);
     const before = triggerReads(calls).length;
-    fireEvent.click(within(first ?? document.body).getByRole('button', { name: /Marquer comme vu/ }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'C’est vu' }));
     await waitFor(() => {
       expect(triggerReads(calls).length).toBeGreaterThan(before);
     });
@@ -203,6 +250,16 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
       path: '/v1/alerts/triggers/0192f3a0-0000-7000-8000-000000000001/seen',
       query: { creatorId: NORA },
     });
+  });
+
+  it('says beside the gesture that « C’est vu » did not go through', async () => {
+    serve((call) => (call.method === 'POST' ? { status: 500 } : history(call)));
+    renderPage();
+    const detail = openLine((await lines())[0]);
+    fireEvent.click(within(detail).getByRole('button', { name: 'C’est vu' }));
+    expect((await within(detail).findByRole('alert')).textContent).toBe(
+      'Le serveur ne répond pas. Réessaie dans un instant.',
+    );
   });
 
   it('marks all seen, creator by creator, up to the newest line of each, under the alert filter', async () => {
@@ -218,17 +275,11 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
     await waitFor(() => {
       expect(triggerReads(calls).some((call) => call.query['alert'] === GROUP)).toBe(true);
     });
-    const all = await screen.findByRole('button', { name: 'Tout marquer comme vu' });
-    // At the end of the list's header, after its filters, never alone above them (recette visuelle 16/11).
-    const head = all.parentElement;
-    expect(head?.className).toBe('hi-head');
-    expect(head?.lastElementChild).toBe(all);
-    expect(head?.firstElementChild?.getAttribute('aria-label')).toBe('Filtres');
     // The filter's list opens as wide as its longest alert, never cutting it on two lines.
     fireEvent.click(screen.getByRole('combobox', { name: 'Alerte' }));
     expect(screen.getByRole('listbox').parentElement?.style.width).toBe('max-content');
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Alerte' }), { key: 'Escape' });
-    fireEvent.click(all);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tout est vu' }));
     expect((await screen.findByRole('status')).textContent).toBe('2 alertes marquées comme vues.');
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([
       { creatorId: NORA, untilId: '0192f3a0-0000-7000-8000-000000000001', alert: GROUP },
@@ -236,7 +287,7 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
     ]);
   });
 
-  it('waits for the lines of a new alert filter before « Tout marquer comme vu »', async () => {
+  it('waits for the lines of a new alert filter before « Tout est vu »', async () => {
     const calls = serve(history);
     renderPage();
     await lines();
@@ -251,18 +302,14 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
     await waitFor(() => {
       expect(fetch).toHaveBeenCalled();
     });
-    expect(screen.getByRole('button', { name: 'Tout marquer comme vu' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Tout est vu' })).toHaveProperty('disabled', true);
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
-  it('keeps the unseen ones or one alert as the server reads them, and one creator’s lines', async () => {
+  it('keeps one alert as the server reads it, and one creator’s lines', async () => {
     const calls = serve(history);
     renderPage();
     await lines();
-    fireEvent.click(screen.getByRole('button', { name: 'Non vues' }));
-    await waitFor(() => {
-      expect(triggerReads(calls).filter((call) => call.query['seen'] === 'false')).toHaveLength(2);
-    });
     chooseValue(screen.getByRole('combobox', { name: 'Alerte' }), 'identity_doubt');
     await waitFor(() => {
       expect(triggerReads(calls).some((call) => call.query['alert'] === 'identity_doubt')).toBe(true);

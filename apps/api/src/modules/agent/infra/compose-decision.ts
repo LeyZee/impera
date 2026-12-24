@@ -35,6 +35,7 @@ import {
   type SexualizationLimits,
 } from '../domain/sexualization';
 import { fanStanding, paysNow, proofAnswer } from '../domain/standing';
+import { toldTopics, toldTopicsHint } from '../domain/told-topics';
 import { assessTrap, type TrapAssessment } from '../domain/traps';
 import {
   answeredBrief,
@@ -567,9 +568,12 @@ export function decideTurn(
   // What she keeps saying to him alone, told before she writes (fan simulé, semaine 1).
   const toHim = hisWornPhrases(input.history).filter((motif) => !acrossFans.includes(motif));
   const worn = [...acrossFans, ...toHim];
+  const told = care || sexting.sexualTurn ? [] : toldTopics(input.history);
   const wornBrief: Brief = withHints(voiceBriefRead, [
     ...(acrossFans.length === 0 ? [] : [wornHint(acrossFans)]),
     ...(toHim.length === 0 ? [] : [hisWornHint(toHim)]),
+    // The same subject of her life under other words (audit du 23/12/2026); care and a sexual turn lead otherwise.
+    ...(told.length === 0 ? [] : [toldTopicsHint(told)]),
   ]);
   const voiceBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
   return {

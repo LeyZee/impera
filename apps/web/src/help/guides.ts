@@ -388,14 +388,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         steps: [
           {
             do: 'Paie › Quinzaine.',
-            see: 'le relevé de chaque membre, calculé.',
+            see: 'ce qu’il y a à verser, puis le relevé de chaque membre.',
           },
           {
             do: 'Primes et malus : une prime, un ajustement, toujours avec un motif.',
             see: 'la ligne ajoutée au relevé.',
           },
           {
-            do: '« Valider les relevés ».',
+            do: '« Valider », sur les relevés cochés.',
             see: 'chaque relevé validé ; les factures émises au nom de chaque membre.',
           },
           {
@@ -491,8 +491,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Ton agent répond à « fais-moi le point du jour » avec les vrais chiffres, le planning et les brouillons en attente, sans que tu ouvres chaque écran.',
         steps: [
           {
-            do: 'Réglages › Assistants connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, coche seulement ce qu’il doit lire.',
-            see: 'les interrupteurs allumés en vert, rien n’est coché d’avance.',
+            do: 'Réglages › Assistants connectés : « Connecter un agent », donne-lui un nom, choisis « Toute l’agence » ou une créatrice, active seulement ce qu’il doit lire et faire.',
+            see: 'les interrupteurs activés, en vert, rien n’est activé d’avance.',
           },
           {
             do: '« Créer le jeton », puis confirme ton mot de passe et ton code.',
@@ -504,16 +504,17 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         rule: [
-          'Un agent ne fait que lire : il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
-          'Aucun montant par chatteur ni aucune part ne sort, quoi que tu coches.',
-          'Impera est en ligne : quiconque a le jeton lit ce que tu as coché, d’où qu’il soit. Garde-le comme un mot de passe.',
+          'Un agent lit ce que tu actives. Il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
+          'Si l’étape « Ce qu’il peut faire » est là, il peut aussi freiner Lyah, refuser un brouillon ou proposer une tâche. Relancer Lyah ou lever une limite se fait à la main. S’il s’emballe, Impera le suspend et te prévient.',
+          'Aucun montant par chatteur ni aucune part ne sort, quoi que tu actives.',
+          'Impera est en ligne : quiconque a le jeton lit ce que tu as activé, d’où qu’il soit. Garde-le comme un mot de passe.',
           'La commande collée laisse le jeton en clair dans l’historique du terminal et dans la configuration de Claude Code : seulement sur ton PC personnel, verrouillé, et « Révoquer » au moindre doute.',
           'Choisis la durée la plus courte qui suffit.',
         ],
         never: [
           'Coller un jeton dans un fil de discussion, un e-mail ou un fichier partagé.',
-          'Cocher « Messages et brouillons » ou « Texte des scripts » pour un agent dont tu ne connais pas le fournisseur.',
-          'Donner les messages ou les fiches des fans à un agent qui agit (commandes, e-mails, écritures) : les mots d’un inconnu peuvent le diriger.',
+          'Activer « Messages et brouillons » ou « Texte des scripts » pour un agent dont tu ne connais pas le fournisseur.',
+          'Relier un agent qui lit les messages ou les fiches des fans à ta boîte mail, ou à un outil qui agit pour toi : un fan peut essayer de le manipuler.',
         ],
         stuck: [
           'Jeton perdu ou montré par erreur : « Révoquer », puis crée-en un autre.',
@@ -932,11 +933,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         minutes: '1 min',
         steps: [
           {
-            do: 'Équipe › Annonces, « Nouvelle annonce ».',
+            do: 'Équipe › Annonces, « Écrire à l’équipe ».',
             see: 'le champ et le choix des destinataires.',
           },
           {
-            do: 'Toute l’équipe, ou les membres d’une créatrice.',
+            do: 'Tout le monde, ou les membres d’une créatrice.',
             see: 'l’annonce en haut de leur Aujourd’hui jusqu’à ce qu’ils la lisent.',
           },
         ],
@@ -1141,6 +1142,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         rule: [
           'Ce que tu envoies dans les 15 minutes compte comme le brouillon : tel quel, il est validé ; changé, il est corrigé avec ton texte ; rien d’envoyé, il expire.',
+          'Brouillon refusé : réponds toi-même au fan, et Lyah te propose à nouveau à son message suivant.',
           'En vert, on propose l’étape et le prix choisis par Impera, jamais un autre.',
           'Une cam payée de ce fan : la carte « Cam payée » dit quand, et son Insta (ou « à lui demander »).',
         ],

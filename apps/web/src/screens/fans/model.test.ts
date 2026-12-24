@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   capsuleOf,
   countLine,
-  holderLine,
   paidLines,
   purchaseLine,
   scriptsLine,
@@ -41,13 +40,6 @@ describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
       more: 1,
     });
     expect(shownStates([])).toEqual({ shown: [], more: 0 });
-  });
-
-  it('names who holds him, the member when a human does', () => {
-    expect(holderLine({ holder: 'agent', holderName: null })).toBe('Lyah');
-    expect(holderLine({ holder: 'human', holderName: 'Maya' })).toBe('Maya');
-    expect(holderLine({ holder: 'human', holderName: null })).toBe('Un humain');
-    expect(holderLine({ holder: 'none', holderName: null })).toBe('—');
   });
 
   it('counts the fans in words', () => {

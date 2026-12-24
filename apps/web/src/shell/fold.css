@@ -1,0 +1,30 @@
+/* A folded line whose answer is a sentence: on a phone it goes under the title, whole. */
+@media (max-width: 639px) {
+  /* A short answer is a figure: its title wraps before the figure is ever cut (« 22 papiers »). */
+  .nv-disclosure--flush:not(.fold--long) > summary {
+    padding-block: var(--nv-space-2);
+  }
+  .nv-disclosure--flush:not(.fold--long) > summary > .nv-disclosure__title {
+    flex-shrink: 999;
+    min-width: min-content;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .nv-disclosure--flush:not(.fold--long) > summary > .nv-disclosure__sum {
+    flex: 1 1 auto;
+  }
+  .nv-disclosure.fold--long > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .nv-disclosure.fold--long > summary > .nv-disclosure__sum {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+    white-space: normal;
+  }
+  .nv-disclosure.fold--long > summary::after {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}

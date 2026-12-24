@@ -101,6 +101,13 @@ export function InvoicesPage({
     </ul>
   );
 
+  // A document that waits is above, once: the quinzaine's list holds the others.
+  const above = new Set(
+    [...(contests.data?.documents ?? []), ...(dues.data?.documents ?? [])].map((item) => item.id),
+  );
+  const others = byPeriod.data?.documents.filter((item) => !above.has(item.id)) ?? [];
+  const someAbove = others.length < (byPeriod.data?.documents.length ?? 0);
+
   const chosenName = memberId === undefined ? null : nameOf(memberId);
 
   return (
@@ -108,7 +115,6 @@ export function InvoicesPage({
       <PageHeader
         eyebrow="Paie"
         title="Factures"
-        lead="Les factures et avoirs émis au nom de chaque membre : contestations, échéances, quinzaines."
         tabs={<PayNav user={user} period={period} />}
         {...(period === null
           ? {}
@@ -150,7 +156,13 @@ export function InvoicesPage({
         {period === null ? null : <AwaitingInvoices period={period} owner={owner} nameOf={nameOf} />}
         <Panel
           className="nv-enter iv-docs"
-          title={chosenName === null ? 'Documents de la quinzaine' : `${chosenName}, sur l’année`}
+          title={
+            chosenName !== null
+              ? `${chosenName}, sur l’année`
+              : someAbove
+                ? 'Les autres documents de la quinzaine'
+                : 'Documents de la quinzaine'
+          }
           actions={
             <div className="iv-filter">
               <label className="sr-only" htmlFor={`${id}-member`}>
@@ -189,7 +201,13 @@ export function InvoicesPage({
                 text="Les factures arrivent quand les relevés sont validés."
               />
             ) : (
-              <div className="rp-sec">{list(byPeriod.data.documents, timeZone)}</div>
+              <div className="rp-sec">
+                {others.length === 0 ? (
+                  <p className="py-quiet">Tous les documents de la quinzaine sont au-dessus.</p>
+                ) : (
+                  list(others, timeZone)
+                )}
+              </div>
             )
           ) : timeZone === null ? (
             <Loading rows={3} />

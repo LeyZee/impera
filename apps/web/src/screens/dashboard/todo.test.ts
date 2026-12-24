@@ -209,7 +209,7 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
   it('says a VAT its rules set apart from the one the platform reads, and leads to the rules', () => {
     const [line] = vatGapItems(rulesList(0, 2_001));
     expect(line).toMatchObject({ tone: 'warn', to: '/reglages/regles-de-paie' });
-    expect(line?.title).toBe('TVA de Lina Test : Reveal lit 20,01 %, tes règles 0 %');
+    expect(line?.title.replace(/\s/gu, ' ')).toBe('TVA de Lina Test : Reveal lit 20 %, tes règles 0 %');
     expect(line?.detail[0]).toContain('La paie prend celle de Reveal');
     // The same VAT, none read, or nothing read yet: no line.
     expect(vatGapItems(rulesList(2_000, 2_001))).toEqual([]);

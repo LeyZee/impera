@@ -396,6 +396,8 @@ La CI vérifie le compose, pas la façon dont Coolify injecte les variables : se
 
 Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`, `pnpm ops:requeue-jobs`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`, `ops-requeue-jobs`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
 
+L’API de production prépare jusqu’à deux connexions pour les compteurs, dans la limite de `RATE_LIMIT_POOL_MAX`. Elles restent disponibles après une période calme. Le worker n’en réserve aucune. Le journal distingue une connexion indisponible (`connection_unavailable`) d’une requête annulée (`query_cancelled`). Une alerte au démarrage indique une préparation incomplète. Les requêtes suivantes peuvent se reconnecter normalement.
+
 Si Supabase ne répond plus, le limiteur de débit laisse passer les requêtes ordinaires (un `warn` « rate limit store unavailable » par requête dans les journaux de `api`), mais la connexion au dashboard répond 503 `service_unavailable` jusqu'au retour de la base (`security.md`). Ce n'est pas une panne de l'API : regarder `/ready` et la page d'état de Supabase.
 
 Arrêter tout le service, en dernier recours : Coolify → Stop. Les messages reçus pendant l'arrêt sont relus au redémarrage par la réconciliation.

@@ -107,6 +107,11 @@ export interface ComposeTurnInput {
    */
   readonly naturalForm?: true;
   /**
+   * On an ordinary turn she answers by herself, without the sentence the brain prepared (`VOICE_LEADS`, essai du
+   * 23/12/2026, `isOrdinaryTurn`). Absent, she follows the brief on every turn.
+   */
+  readonly voiceLeads?: true;
+  /**
    * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
    * 10/12/2026 à l'ADR 0193). Absent, cut as before.
    */

@@ -14,7 +14,7 @@ import { Icon } from '@/shell/Icon';
 import { useWeekLine, WeekDoor } from '@/weekly-review/WeekReadyCard';
 
 /**
- * What the agency runs now, in one strip of doors (« Le canal »): who is on post, the day's AI budget, his week,
+ * What the agency runs now, in one quiet line of doors (« Le canal », 23/12): who is on post, the day's AI budget, his week,
  * and the setup still to finish. Each says its state and opens where it is handled; one with nothing to say is left out.
  */
 export function AgencyNow({
@@ -49,21 +49,18 @@ export function AgencyNow({
   );
   return (
     <>
-      <section className="nv-plate cnl-now" aria-label="L’agence maintenant">
-        <h2 className="nv-h3 cnl-now__title">L’agence maintenant</h2>
+      <section className="cnl-now" aria-label="L’agence maintenant">
         {onDuty === undefined ? null : (
           <Link to="/equipe/planning" className="cnl-now__door">
             <span className="cnl-now__text">
               <span className="cnl-now__name">Équipe</span>
               <span className="cnl-now__state">{teamLine(onDuty)}</span>
             </span>
-            <Icon name="next" />
           </Link>
         )}
         {budget === null ? null : forOwner ? (
           <Link to="/reglages/modeles-ia" className="cnl-now__door">
             {budgetText}
-            <Icon name="next" />
           </Link>
         ) : (
           <div className="cnl-now__door">{budgetText}</div>

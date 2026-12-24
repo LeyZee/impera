@@ -1,20 +1,37 @@
-import type { CreatorId, FanWaitingItem } from '@impera/contracts';
+import type { CreatorId, CreatorSummary, FanWaitingItem } from '@impera/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { FANS_ERRORS, fansErrorKind, useWaiting } from './api';
 import './fans.css';
-import { byUrgency, verdictOf } from './model';
-import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
+import './answer-page.css';
+import {
+  ANSWER_GROUPS,
+  STATE_WORDS,
+  answerGroupOf,
+  byUrgency,
+  capsuleOf,
+  countLine,
+  lockWhy,
+  shownStates,
+  waitOf,
+  whoLine,
+} from './model';
+import { AiCapsule, CutIslands, nameOf, useAiSwitch, useNow } from './parts';
 
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
 import { Reader } from '@/screens/tracking/Reader';
+import { todosAcrossQuery } from '@/screens/tracking/api';
 import '@/screens/tracking/tracking.css';
+import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
+import { Answer, Shares } from '@/shell/answer/Answer';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton } from '@/shell/states';
+import { useBesideList } from '@/shell/useBesideList';
 
 /** The line open beside the list: his conversation, and the creator it belongs to. */
 export interface Open {
@@ -24,9 +41,9 @@ export interface Open {
 
 /**
  * « À répondre » (écran des fans, maquette validée le 27/11), in place of Suivi for the owner and an active manager:
- * across every creator they follow, those who wait and whom nobody answers, then those Lyah or a human is on, then
- * those the agent does not answer, who waits longest first in each, each line with her name and the capsule. A line opens his conversation beside the list, with a link to
- * all her fans. Empty when all is well, and it says why. Read only: one answers in Reveal.
+ * across every creator they follow, how many wait, then who they are by who takes care of them, who waits longest first
+ * in each. A line opens his conversation beside the list, with Lyah's switch and a link to all her fans; on a computer
+ * the first is open already. Read only: one answers in Reveal.
  */
 export function AnswerPage({
   nav,
@@ -52,14 +69,34 @@ export function AnswerPage({
   const setOpen = onOpen ?? setOwn;
   const page = waiting.data;
   const items = byUrgency(page?.items ?? [], now);
-  const nameOf = (creatorId: string): string =>
-    creators.data?.find((one) => one.id === creatorId)?.displayName ?? 'Sa créatrice';
-  const verdict = page === undefined ? null : verdictOf(page, now);
-  const many = (page?.perCreator.length ?? 0) > 1;
+  const creatorOf = (creatorId: string): Creator =>
+    creators.data?.find((one) => one.id === creatorId) ?? { displayName: 'Sa créatrice', tint: null };
+  // Lyah wrote and waits for a yes: these are one click from their answer.
+  const todos = useQuery(todosAcrossQuery);
+  const ready = new Set(
+    (todos.data?.items ?? [])
+      .filter((todo) => todo.kind === 'awaiting_approval')
+      .map((todo) => todo.conversationId),
+  );
+  const waitingCount = page?.counts.unanswered ?? 0;
+  const groups = ANSWER_GROUPS.map((group) => ({
+    ...group,
+    items: items.filter((item) => answerGroupOf(item, now, ready) === group.key),
+  })).filter((group) => group.items.length > 0);
+  // Beside the list, the first of them is open already: nobody answers him, or he waits longest.
+  const beside = useBesideList();
+  const first = groups
+    .find((group) => group.key !== 'calm')
+    ?.items.find((item) => item.conversationId !== null);
+  const shown =
+    open ??
+    (beside && first !== undefined && first.conversationId !== null
+      ? { creatorId: first.creatorId, conversationId: first.conversationId }
+      : null);
+  const shownItem = items.find((item) => item.conversationId === shown?.conversationId);
 
   const list = (
-    <Panel className="fa-panel">
-      {verdict === null ? null : <Verdict verdict={verdict} />}
+    <Panel className="fa-panel ans-list">
       {failure === null ? null : (
         <p className="fa-failure" role="alert">
           {failure}
@@ -84,54 +121,30 @@ export function AnswerPage({
             <i key={row} className="nv-skeleton__bar fa-skeleton__row" />
           ))}
         </Skeleton>
-      ) : items.length === 0 ? (
-        <p className="fa-empty">
-          {many
-            ? 'Lyah répond à chaque fan de tes créatrices. Tous leurs fans sont dans l’onglet Fans de chacune.'
-            : 'Lyah répond à chacun de ses fans. Tous ses fans sont dans l’onglet Fans de sa fiche.'}
-        </p>
       ) : (
-        <>
-          <div className="fa-head" aria-hidden="true">
-            <span>Fan</span>
-            <span className="fa-num">Attend</span>
-            <span className="fa-num">Dépensé</span>
-            <span className="fa-num">Dernier achat</span>
-            <span className="fa-num">Scripts achetés</span>
-            <span className="fa-cap-head">Lyah</span>
-          </div>
-          <ul className="nv-list fa-list" aria-label="Fans à qui répondre">
-            {items.map((item: FanWaitingItem) => (
-              <Line
-                key={`${item.creatorId}:${item.fanId}`}
-                item={item}
-                now={now}
-                creatorName={nameOf(item.creatorId)}
-                open={item.conversationId !== null && item.conversationId === open?.conversationId}
-                onOpen={() => {
-                  if (item.conversationId !== null)
-                    setOpen({ creatorId: item.creatorId, conversationId: item.conversationId });
-                }}
-                onSwitch={(to) => void switchAi(item.creatorId, item, to)}
-              />
-            ))}
-          </ul>
-        </>
+        groups.map((group) => (
+          <Group
+            key={group.key}
+            title={group.title}
+            says={group.says}
+            urgent={group.key === 'nobody'}
+            items={group.items}
+            now={now}
+            creatorOf={creatorOf}
+            openId={shown?.conversationId ?? null}
+            onOpen={(item) => {
+              if (item.conversationId !== null)
+                setOpen({ creatorId: item.creatorId, conversationId: item.conversationId });
+            }}
+          />
+        ))
       )}
-      <p className="fa-note">
-        On ne répond pas d’ici : la conversation se lit ici, la réponse s’écrit dans Reveal.
-      </p>
     </Panel>
   );
 
   return (
-    <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
-      <PageHeader
-        title={screenLabel('/suivi')}
-        // One short line, as every tab of a section has one (COH-01): the verdict below is the answer.
-        lead="Qui attend, puis qui n’a pas Lyah."
-        tabs={nav}
-      />
+    <Page className={open === null ? 'ans-page' : 'ans-page ans-page--reading tr-is-reading'}>
+      <PageHeader title={screenLabel('/suivi')} tabs={nav} />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
           <Empty
@@ -149,33 +162,191 @@ export function AnswerPage({
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )
+      ) : page !== undefined && groups.length === 0 ? (
+        <Empty
+          plate
+          icon={<Icon name="done" size={20} />}
+          title="Tous les fans ont leur réponse."
+          action={
+            <Link to="/suivi/conversations" className="nv-btn nv-btn--soft nv-btn--sm">
+              Voir les conversations
+            </Link>
+          }
+        />
       ) : (
-        <div className={open === null ? 'fa-sheet' : 'fa-sheet fa-sheet--reading'}>
-          {open === null ? (
-            list
-          ) : (
-            <div className="tr-layout tr-is-reading fa-layout">
-              <div className="tr-side fa-side">{list}</div>
+        <>
+          {page === undefined ? null : (
+            <div className="ans-top">
+              <Answer
+                role="status"
+                label={waitingCount === 0 ? 'Personne n’attend' : 'Attendent une réponse'}
+                value={countLine(waitingCount)}
+                beside={
+                  <Shares
+                    label="Qui s’en occupe"
+                    told={(fans) => `${String(fans)} ${fans === 1 ? 'fan' : 'fans'}`}
+                    parts={groups
+                      .filter((group) => group.key !== 'calm')
+                      .map((group) => ({
+                        key: group.key,
+                        label: group.title,
+                        value: group.items.length,
+                        // Alone, her violet is whole; quieter only beside the answers that are ready.
+                        colour:
+                          group.key === 'lyah' && !groups.some((one) => one.key === 'ready')
+                            ? 'var(--nv-mean-lyah)'
+                            : group.colour,
+                      }))}
+                  />
+                }
+              />
+            </div>
+          )}
+          <div className="tr-layout ans-layout">
+            <div className="tr-side fa-side">{list}</div>
+            {shown === null ? null : (
               <Reader
-                key={open.conversationId}
-                creatorId={open.creatorId}
-                conversationId={open.conversationId}
+                key={shown.conversationId}
+                creatorId={shown.creatorId}
+                conversationId={shown.conversationId}
                 canDecide
                 backLabel={screenLabel('/suivi')}
                 creatorLink={
-                  <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', open.creatorId)}>
-                    {nameOf(open.creatorId)} · Tous ses fans ›
+                  <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', shown.creatorId)}>
+                    chez {creatorOf(shown.creatorId).displayName}, tous ses fans
                   </Link>
+                }
+                aiSwitch={
+                  shownItem === undefined ? undefined : (
+                    <span className="ans-ai">
+                      Lyah
+                      <AiCapsule
+                        capsule={capsuleOf(shownItem)}
+                        name={nameOf(shownItem)}
+                        why={lockWhy(shownItem)}
+                        onSwitch={(to) => void switchAi(shownItem.creatorId, shownItem, to)}
+                      />
+                    </span>
+                  )
                 }
                 onClose={() => {
                   setOpen(null);
                 }}
               />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
       <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </Page>
   );
+}
+
+type Creator = Pick<CreatorSummary, 'displayName' | 'tint'>;
+
+/** The lines a group shows before « Voir les N autres ». */
+const GROUP_SHOWN = 5;
+
+/** Those a same hand takes care of: the most pressing first, the rest behind one line. */
+function Group({
+  title,
+  says,
+  urgent,
+  items,
+  now,
+  creatorOf,
+  openId,
+  onOpen,
+}: {
+  title: string;
+  says: string;
+  urgent: boolean;
+  items: readonly FanWaitingItem[];
+  now: Date;
+  creatorOf: (creatorId: string) => Creator;
+  openId: string | null;
+  onOpen: (item: FanWaitingItem) => void;
+}): JSX.Element {
+  const [all, setAll] = useState(false);
+  const hers = new Set(items.map((item) => item.creatorId));
+  const only = hers.size === 1 && items[0] !== undefined ? creatorOf(items[0].creatorId).displayName : null;
+  // One more is shown rather than hidden alone; the one open is never behind the fold.
+  const openAt = items.findIndex((item) => item.conversationId !== null && item.conversationId === openId);
+  const whole = all || items.length <= GROUP_SHOWN + 1 || openAt >= GROUP_SHOWN;
+  const lines = whole ? items : items.slice(0, GROUP_SHOWN);
+  return (
+    <section className="ans-group" aria-label={title}>
+      <h2 className="nv-eyebrow ans-group__title">
+        <b>{title}</b>
+        <span className="ans-group__count nv-num">
+          {items.length}
+          {only === null ? '' : ` chez ${only}`}
+        </span>
+      </h2>
+      <ul className="nv-list ans-rows">
+        {lines.map((item) => {
+          const creator = creatorOf(item.creatorId);
+          const wait = waitOf(item, now);
+          const isOpen = item.conversationId !== null && item.conversationId === openId;
+          const { shown } = shownStates(item.states);
+          const under =
+            shown.map((state) => STATE_WORDS[state].label).join(', ') ||
+            whoShort(item, now, only === null ? creator : null);
+          const row = (
+            <>
+              <Avatar kind="creator" name={creator.displayName} tint={creator.tint ?? null} size={32} />
+              <span className="nv-convo__main">
+                <span className="nv-convo__name ans-row__name">{nameOf(item)}</span>
+                {under === '' ? null : <span className="nv-convo__preview">{under}</span>}
+              </span>
+              <span className="nv-convo__side ans-row__side">
+                <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
+                  {item.waitingSince === null ? 'Répondu' : wait.text}
+                </b>
+                {item.waitingSince === null ? null : <span className="ans-row__says">{says}</span>}
+              </span>
+            </>
+          );
+          return (
+            <li key={`${item.creatorId}:${item.fanId}`}>
+              {item.conversationId === null ? (
+                <div className="nv-convo ans-row">{row}</div>
+              ) : (
+                <button
+                  type="button"
+                  className="nv-convo tr-row tr-row--open ans-row"
+                  aria-label={`${nameOf(item)} : ouvrir sa conversation`}
+                  aria-current={isOpen ? 'true' : undefined}
+                  onClick={() => {
+                    onOpen(item);
+                  }}
+                >
+                  {row}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {whole ? null : (
+        <button
+          type="button"
+          className="ans-more"
+          onClick={() => {
+            setAll(true);
+          }}
+        >
+          Voir les {items.length - lines.length} autres
+          <Icon name="expand" />
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** Under his name: whose fan he is, unless the title of his group says it (`creator` null), and who holds him when it is worth a word. */
+function whoShort(item: FanWaitingItem, now: Date, creator: Creator | null): string {
+  const held = item.holder === 'human' && item.hold?.by === 'member' ? whoLine(item, now).text : null;
+  const hers = creator === null ? null : `chez ${creator.displayName}`;
+  return [hers, held].filter((part) => part !== null).join(', ');
 }

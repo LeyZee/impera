@@ -158,3 +158,17 @@ export function lyahSummaryOf(lines: readonly CreatorLine[]): LyahWord | null {
     tone,
   };
 }
+
+/** The last days of the period her line draws, at most two weeks of them. */
+const LAST_DAYS = 14;
+
+/** Her revenue on each of the period's last days, in order; a day without a sale is a zero, never left out. */
+export function lastDaysOf(
+  days: AgencyInsights['days'],
+  creatorId: string,
+): { readonly day: string; readonly cents: number }[] {
+  return days.slice(-LAST_DAYS).map((one) => ({
+    day: one.day,
+    cents: one.byCreator.find((mine) => mine.creatorId === creatorId)?.revenueMinor ?? 0,
+  }));
+}

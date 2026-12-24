@@ -98,7 +98,7 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
       { code: 'handoff', label: 'Il faut un humain' },
     ] as const;
     expect(moveLines(move('hand_over', 'Rendre la main à un humain'), [...reasons], bare).why).toBe(
-      'Il faut un humain',
+      'Lyah te laisse la main',
     );
     expect(moveLines(move('reply', 'Répondre'), [reasons[0]], bare).why).toBeNull();
     expect(draftNotes([...reasons])).toEqual([
@@ -140,8 +140,19 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
         move('hand_over', 'Rendre la main à un humain'),
         [{ code: 'handoff', label: 'Il faut un humain' }],
         bare,
-      ).why,
-    ).toBe('Il faut un humain');
+      ),
+    ).toMatchObject({ what: 'À toi de répondre', why: 'Lyah te laisse la main' });
+    // A doubt on his age is lifted first: nobody is told to answer him.
+    expect(
+      moveLines(
+        move('hand_over', 'Rendre la main à un humain'),
+        [
+          { code: 'handoff', label: 'Il faut un humain' },
+          { code: 'age_doubt', label: 'Doute sur son âge' },
+        ],
+        bare,
+      ),
+    ).toMatchObject({ what: 'Rendre la main à un humain', why: 'Il faut un humain · Doute sur son âge' });
   });
 
   it('cuts the sale on the server’s word, and on its own when his limits are not read or forbid a word', () => {

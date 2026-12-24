@@ -103,7 +103,7 @@ export function progressOf(progress: CreatorProgress): ProgressView {
       past.length === 0
         ? 'Sa semaine n’a pas commencé.'
         : askedDays.length === 0
-          ? 'Rien de demandé cette semaine pour l’instant.'
+          ? 'Aucun essentiel posé cette semaine pour l’instant.'
           : `L’essentiel tenu ${String(held)} ${held === 1 ? 'jour' : 'jours'} sur ${String(askedDays.length)}.`,
     days,
     rows,

@@ -130,6 +130,13 @@ describe('prompts', () => {
     expect(judge.body).toContain('tournée contre lui');
   });
 
+  it('keeps her playful « doucement » for a sexual advance, never for a compliment (Charles 23/12)', () => {
+    const voice = loadPrompt('voice').body;
+    expect(voice).toContain('une avance sexuelle trop rapide reçoit un « doucement » joueur');
+    expect(voice).toContain("Un compliment, même appuyé, n'en reçoit jamais");
+    expect(voice).not.toContain('un compliment lourd ou une avance trop rapide');
+  });
+
   it('puts what changes at each message last, so the stable head is cached', () => {
     const voice = loadPrompt('voice').body;
     // Her repartee (Charles 03/12): her own ways of sending the ball back, in the stable head, never only sensual.
