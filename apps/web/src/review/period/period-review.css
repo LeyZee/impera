@@ -45,6 +45,13 @@
   gap: var(--nv-space-2);
   margin-bottom: var(--nv-space-4);
 }
+/* Above the points of a shift, the list keeps the space of two cards, which the column gives. */
+.mb-flow > .mb-pick {
+  margin-bottom: 0;
+}
+.mb-pick > .nv-select {
+  max-width: 100%;
+}
 .mb-card {
   display: flex;
   flex-direction: column;

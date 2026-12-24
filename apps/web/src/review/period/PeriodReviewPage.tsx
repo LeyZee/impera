@@ -13,7 +13,7 @@ import { placeSegmentThumb } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { ShiftReviews } from '../ShiftReviews';
+import { FoldedShiftReviews, ShiftReviews } from '../ShiftReviews';
 import { useReviewedShifts } from '../api';
 
 import { PERIOD_REVIEWS_KEY, sendAnswers, sendTakeaways, useMyPeriodReviews } from './api';
@@ -799,19 +799,19 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
       ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
       : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
   // The points sent to him shift by shift, beside the review of a period or alone until the first one.
-  const shiftPoints = (
-    <>
-      {creators.isError || sent.isError ? <Failure onRetry={retryShifts} /> : null}
-      <ShiftReviews shifts={sent.shifts} zone={zone} />
-    </>
-  );
+  const shiftsFailed = creators.isError || sent.isError ? <Failure onRetry={retryShifts} /> : null;
   let content: ReactNode;
   if (reviews === undefined) {
     content = read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard lines={4} />;
   } else if (review === undefined && (creators.isPending || sent.isPending)) {
     content = <SkeletonCard lines={4} />;
   } else if (review === undefined && (creators.isError || sent.isError || sent.shifts.length > 0)) {
-    content = shiftPoints;
+    content = (
+      <>
+        {shiftsFailed}
+        <ShiftReviews shifts={sent.shifts} zone={zone} />
+      </>
+    );
   } else if (review === undefined) {
     content = (
       <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
@@ -839,7 +839,8 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
           </div>
         ) : null}
         <Shown review={review} today={today} zone={zone} />
-        {shiftPoints}
+        {shiftsFailed}
+        <FoldedShiftReviews shifts={sent.shifts} zone={zone} />
       </>
     );
   }

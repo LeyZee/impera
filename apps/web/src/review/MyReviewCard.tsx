@@ -234,8 +234,8 @@ export function MyReviewCard({
 }: {
   shift: Pick<MyShift, 'id' | 'creatorId' | 'creatorName'> | null;
   zone: string;
-  /** What the card is about: Moi › Mon bilan names the shift, the page being « Mon bilan » already. */
-  label?: string;
+  /** What the card is about: Moi › Mon bilan names the shift, or nothing under the list that says it already. */
+  label?: string | null;
 }): JSX.Element | null {
   const review = useMyShiftReview(shift);
   const seen = useRef<string | null>(null);
@@ -254,21 +254,25 @@ export function MyReviewCard({
   return (
     <Panel
       className="rv-card nv-enter"
-      eyebrow={`${label} · ${shift.creatorName}`}
+      eyebrow={label === null ? undefined : `${label} · ${shift.creatorName}`}
       title={verdict(data.faults, missed)}
     >
       <PanelSection>
         <div className="nv-tiles rv-totals">
-          <div className="nv-tile rv-total" data-tone="miss">
+          <div className="nv-tile rv-total" data-tone={missed === null ? undefined : 'miss'}>
             <span className="nv-tile__label">Manqué, à peu près</span>
             <b className="nv-tile__value">{missed === null ? '0 €' : `≈ ${missed}`}</b>
           </div>
-          <div className="nv-tile rv-total" data-tone="win">
+          <div className="nv-tile rv-total" data-tone={earned === null ? undefined : 'win'}>
             <span className="nv-tile__label">Rapporté, bien fait</span>
             <b className="nv-tile__value">{earned ?? '0 €'}</b>
           </div>
         </div>
-        <p className="rv-faint">Le manqué est compté au prix de l’étape suivante du script, pas au hasard.</p>
+        {missed === null ? null : (
+          <p className="rv-faint">
+            Le manqué est compté au prix de l’étape suivante du script, pas au hasard.
+          </p>
+        )}
       </PanelSection>
       {data.faults.length === 0 ? null : (
         <PanelSection label="À travailler" className="rv-section">

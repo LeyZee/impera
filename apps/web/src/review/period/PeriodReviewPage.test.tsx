@@ -41,7 +41,7 @@ const points = (shiftId: string, sentence: string) => ({
 });
 
 /** His shifts with points sent, answered by address; `listStatus` fails their list. */
-function serveShifts(reviews: unknown[], listStatus = 200) {
+function serveShifts(reviews: unknown[], { listStatus = 200, only = false } = {}) {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   const fetcher = vi.fn((url: string, init?: RequestInit) => {
     if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 204 }));
@@ -56,7 +56,9 @@ function serveShifts(reviews: unknown[], listStatus = 200) {
         startsAt: `2026-12-${day}T17:00:00.000Z`,
         endsAt: `2026-12-${day}T21:00:00.000Z`,
       });
-      return Promise.resolve(json({ shifts: [at(LATEST, '10'), at(EARLIER, '08')] }, listStatus));
+      return Promise.resolve(
+        json({ shifts: only ? [at(LATEST, '10')] : [at(LATEST, '10'), at(EARLIER, '08')] }, listStatus),
+      );
     }
     if (url.includes(LATEST)) return Promise.resolve(json(points(LATEST, 'Le dernier shift.')));
     if (url.includes(EARLIER)) return Promise.resolve(json(points(EARLIER, 'Le shift d’avant.')));
@@ -108,12 +110,13 @@ describe('« Mon bilan » of a period', () => {
     const seen = () => fetcher.mock.calls.flatMap(([url, init]) => (init?.method === 'POST' ? [url] : []));
     show();
     expect(await screen.findByText('Le dernier shift.')).toBeTruthy();
-    expect(screen.getByText(/^Shift du jeudi 10 décembre, \d{1,2} h 00 · Nora$/u)).toBeTruthy();
+    // The list says which shift it is: the card does not say it again.
+    expect(screen.queryByText(/^Shift du/u)).toBeNull();
     expect(screen.queryByText('Pas encore de bilan.')).toBeNull();
     await waitFor(() => {
       expect(seen()).toEqual([`/v1/team/review/shifts/${LATEST}/seen`]);
     });
-    choose(screen.getByRole('combobox', { name: 'Shift' }), /^mardi 8 décembre/u);
+    choose(screen.getByRole('combobox', { name: 'Shift' }), /^mar\. 8 déc\., .* · Nora$/u);
     expect(await screen.findByText('Le shift d’avant.')).toBeTruthy();
     expect(screen.queryByText('Le dernier shift.')).toBeNull();
     await waitFor(() => {
@@ -121,15 +124,31 @@ describe('« Mon bilan » of a period', () => {
     });
   });
 
-  it('keeps those points under the review of a period', async () => {
-    serveShifts([READY]);
+  it('names the shift on the card when it is the only one', async () => {
+    serveShifts([], { only: true });
+    show();
+    expect(await screen.findByText(/^Shift du jeudi 10 décembre, \d{1,2} h 00 · Nora$/u)).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Shift' })).toBeNull();
+  });
+
+  it('folds those points under the review of a period, read only once he opens them', async () => {
+    const fetcher = serveShifts([READY]);
     show();
     expect(await screen.findByText(READY.review?.answer ?? '')).toBeTruthy();
+    const title = await screen.findByText('Shift par shift');
+    expect(screen.getByText('2 shifts')).toBeTruthy();
+    expect(screen.queryByText('Le dernier shift.')).toBeNull();
+    // Neither asked for nor marked as read: a fault he never saw is not explained yet.
+    expect(fetcher.mock.calls.some(([url]) => url.includes(LATEST))).toBe(false);
+    fireEvent.click(title);
     expect(await screen.findByText('Le dernier shift.')).toBeTruthy();
+    await waitFor(() => {
+      expect(fetcher.mock.calls.some(([url]) => url.endsWith(`${LATEST}/seen`))).toBe(true);
+    });
   });
 
   it('never says « Pas encore de bilan » when the shifts could not be read', async () => {
-    serveShifts([], 500);
+    serveShifts([], { listStatus: 500 });
     show();
     expect(await screen.findByRole('button', { name: /Réessayer/u })).toBeTruthy();
     expect(screen.queryByText('Pas encore de bilan.')).toBeNull();
