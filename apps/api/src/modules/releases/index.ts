@@ -4,6 +4,7 @@ import type { Database } from '@impera/db';
 import type { LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { releaseDays } from './application/days';
 import { prepareNext, type PrepareOutcome } from './application/prepare';
 import { watchReleases, type WatchOutcome } from './application/watch';
 import type { PrepareDeps, ReleaseBook, TellOwners, WatchDeps } from './domain/ports';
@@ -16,7 +17,7 @@ import { createReleaseRoutes, type RequireRole } from './infra/http/routes';
 
 export interface ReleasesModule {
   readonly name: 'releases';
-  /** Mounted under `/v1`: the agency's `/releases` and `/creators/:creatorId/releases/…`, her `/creator-space/releases`. */
+  /** Mounted under `/v1`: the agency's `/releases`, `/release-days` and `/creators/:creatorId/releases/…`, her `/creator-space/releases`. */
   readonly routes: FastifyPluginAsyncZod;
   /** The door of the code that prepares a release: one creator at a time, once per drop. */
   readonly preparing: Pick<ReleaseBook, 'prepare'>;
@@ -52,12 +53,14 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
   const { sessions, withdrawnAmong, persona, tellOwners } = deps;
   const writer = createGatewayReleaseWriter(deps.gateway);
   const mechanics = createReleaseMechanics(deps.db);
+  const settings = createReleaseSettingsStore(deps.db);
   return {
     name: 'releases',
     routes: createReleaseRoutes({
       agency: createAgencyReleases(deps.db, deps.mediaRefusal),
       hers: createHerReleases(deps.db),
-      settings: createReleaseSettingsStore(deps.db),
+      settings,
+      days: (actor, now) => releaseDays({ settings, book, sessions, persona }, actor, now),
       requireRole: deps.requireRole,
       clock,
     }),

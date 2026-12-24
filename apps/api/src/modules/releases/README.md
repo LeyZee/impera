@@ -26,7 +26,8 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 - `POST /v1/creators/:creatorId/releases/:id/approve`, `PATCH …/:id`, `PATCH …/parts/:part`, `POST …/parts/:part/say`.
 - `GET /v1/creator-space/releases`, `POST …/:id/parts/:part/withdraw`, `POST …/:id/parts/:part/words`.
 
-- `GET` et `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures. Le propriétaire écrit, le manager de sa liste lit.
+- `GET /v1/release-days` : pour chaque créatrice à portée, ses jours et ses heures, le prochain jour sans sortie et ce qui lui manque (une séance, une fiche active). Le propriétaire et le manager de sa liste lisent.
+- `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures, par le propriétaire seul.
 
 ## Tâches
 

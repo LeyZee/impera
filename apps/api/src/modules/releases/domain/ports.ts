@@ -80,7 +80,8 @@ export interface HerReleasesStore {
 
 /** When her releases are prepared (§ 7): the owner writes, an active manager with her on his list reads. */
 export interface ReleaseSettingsStore {
-  read(actor: ReleaseActor, creatorId: CreatorId): Promise<ReleaseSettings | null>;
+  /** The creators whose days this person reads: every one for the owner, her manager's list, by name. */
+  inReach(actor: ReleaseActor): Promise<CreatorId[]>;
   write(actor: ReleaseActor, creatorId: CreatorId, settings: ReleaseSettings): Promise<ReleaseSettings>;
 }
 
