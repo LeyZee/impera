@@ -13,6 +13,9 @@ import { placeSegmentThumb } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
+import { FoldedShiftReviews, ShiftReviews } from '../ShiftReviews';
+import { useReviewedShifts } from '../api';
+
 import { PERIOD_REVIEWS_KEY, sendAnswers, sendTakeaways, useMyPeriodReviews } from './api';
 import {
   benchmarkRows,
@@ -23,9 +26,11 @@ import {
   targetText,
   type BenchmarkRow,
 } from './format';
+
 import '../review.css';
 import './period-review.css';
 
+import { useCreators } from '@/creators/api';
 import { readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -644,10 +649,12 @@ function ReviewView({
   review,
   body,
   zone,
+  after,
 }: {
   review: MyPeriodReview;
   body: PeriodReviewBody;
   zone: string;
+  after: ReactNode;
 }): JSX.Element {
   return (
     <div className="mb-cols">
@@ -661,6 +668,7 @@ function ReviewView({
         <Objectives review={review} body={body} />
         <Takeaways review={review} />
         <Annex body={body} />
+        {after}
       </div>
       <aside className="mb-aside mb-wide" aria-label="Mes repères">
         <Plate>
@@ -679,7 +687,15 @@ function ReviewView({
   );
 }
 
-function Midway({ review, body }: { review: MyPeriodReview; body: PeriodReviewBody }): JSX.Element {
+function Midway({
+  review,
+  body,
+  after,
+}: {
+  review: MyPeriodReview;
+  body: PeriodReviewBody;
+  after: ReactNode;
+}): JSX.Element {
   const shares = body.objectives.map(objectiveProgress);
   const halfway = shares.filter((s) => s !== null && s >= 0.5).length;
   const reflex = body.axes[0]?.reflex;
@@ -748,6 +764,7 @@ function Midway({ review, body }: { review: MyPeriodReview; body: PeriodReviewBo
           </Labelled>
         )}
       </Plate>
+      {after}
     </div>
   );
 }
@@ -756,29 +773,39 @@ function Shown({
   review,
   today,
   zone,
+  after,
 }: {
   review: MyPeriodReview;
   today: string;
   zone: string;
+  /** What ends the review's own column. */
+  after: ReactNode;
 }): JSX.Element {
   const stage = periodReviewStage(review, today);
   if (stage === 'self_eval' || review.review === null) {
     return (
-      <div className="mb-narrow-col">
+      <div className="mb-flow mb-narrow-col">
         <SelfEval review={review} />
+        {after}
       </div>
     );
   }
   return stage === 'midway' ? (
-    <Midway review={review} body={review.review} />
+    <Midway review={review} body={review.review} after={after} />
   ) : (
-    <ReviewView review={review} body={review.review} zone={zone} />
+    <ReviewView review={review} body={review.review} zone={zone} after={after} />
   );
 }
 
 /** « Mon bilan », Moi's tab of a team member. */
 export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: string }): JSX.Element {
   const read = useMyPeriodReviews();
+  const creators = useCreators();
+  const sent = useReviewedShifts(creators.data ?? []);
+  const retryShifts = (): void => {
+    if (creators.isError) void creators.refetch();
+    sent.refetch();
+  };
   const reviews = read.data?.reviews;
   const [picked, setPicked] = useState<string | null>(null);
   const zone = readerZone();
@@ -787,9 +814,20 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
     review === undefined
       ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
       : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
+  // The points sent to him shift by shift, beside the review of a period or alone until the first one.
+  const shiftsFailed = creators.isError || sent.isError ? <Failure onRetry={retryShifts} /> : null;
   let content: ReactNode;
   if (reviews === undefined) {
     content = read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard lines={4} />;
+  } else if (review === undefined && (creators.isPending || sent.isPending)) {
+    content = <SkeletonCard lines={4} />;
+  } else if (review === undefined && (creators.isError || sent.isError || sent.shifts.length > 0)) {
+    content = (
+      <>
+        {shiftsFailed}
+        <ShiftReviews shifts={sent.shifts} zone={zone} />
+      </>
+    );
   } else if (review === undefined) {
     content = (
       <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
@@ -816,7 +854,17 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
             ))}
           </div>
         ) : null}
-        <Shown review={review} today={today} zone={zone} />
+        <Shown
+          review={review}
+          today={today}
+          zone={zone}
+          after={
+            <>
+              {shiftsFailed}
+              <FoldedShiftReviews shifts={sent.shifts} zone={zone} />
+            </>
+          }
+        />
       </>
     );
   }

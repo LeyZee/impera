@@ -553,7 +553,7 @@ export function NoteDialog({
 const TRUST: readonly (readonly [string, string, 'Compté' | 'Estimé'])[] = [
   [
     'Visites et clics',
-    'Ton tunnel, lu toutes les heures. Les robots reconnus sont retirés, certains passent encore : fie-toi aux clics.',
+    'Ses pages, lues toutes les heures. Les robots reconnus sont retirés, certains passent encore : fie-toi aux clics.',
     'Compté',
   ],
   [
@@ -585,9 +585,7 @@ export function TrustDialog({
               <p className="src-trusts__what">{what}</p>
               <p>{how}</p>
             </div>
-            <span className="src-tag" data-soft={tag === 'Estimé' ? '' : undefined}>
-              {tag}
-            </span>
+            <span className={`nv-tag nv-tag--${tag === 'Estimé' ? 'inferred' : 'declared'}`}>{tag}</span>
           </li>
         ))}
       </ul>
@@ -595,7 +593,7 @@ export function TrustDialog({
         <div className="src-agree">
           <b className="nv-num">{`${String(agreement.percent)}\u00a0%`}</b>
           <p>
-            {counted(agreement.clicks, 'clic parti', 'clics partis')} du tunnel vers Reveal,{' '}
+            {counted(agreement.clicks, 'clic parti', 'clics partis')} de ses pages vers Reveal,{' '}
             {counted(agreement.arrived, 'arrivée', 'arrivées')} comptées par Reveal.{' '}
             {agreement.agrees
               ? 'L’écart : doubles clics, robots ou abandons, impossible à trier.'
@@ -722,7 +720,7 @@ export function FindingDialog({
         <p>
           {finding.redirect.leadsTo?.kind === 'several'
             ? 'Sa page mène à plusieurs liens de suivi : on ne sait pas lequel a servi. Garde un seul bouton vers Reveal.'
-            : 'Il ne mène à aucun de ses liens de suivi. Mets-en un à la place, dans ton tunnel.'}
+            : 'Il ne mène à aucun de ses liens de suivi. Mets-en un à la place, dans ton service de liens.'}
         </p>
         {free.length === 0 || finding.redirect.leadsTo?.kind === 'several' ? null : (
           <Facts
@@ -732,7 +730,7 @@ export function FindingDialog({
             ])}
           />
         )}
-        <p className="src-fine">Impera lit ton tunnel, il n’y change jamais rien.</p>
+        <p className="src-fine">Impera lit ses pages, il n’y change jamais rien.</p>
       </Dialog>
     );
   }
