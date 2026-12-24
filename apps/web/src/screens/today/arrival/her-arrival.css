@@ -45,6 +45,9 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
+.har-mine .har-mine__answer {
+  margin-top: var(--nv-space-3);
+}
 .har-told,
 .har-now {
   color: var(--nv-ink-muted);

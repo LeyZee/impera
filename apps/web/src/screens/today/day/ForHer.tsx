@@ -104,7 +104,7 @@ const GESTURES: Readonly<Record<TodoGo['to'], (go: TodoGo) => string>> = {
   content: () => 'Déposer',
   script: () => 'Ouvrir le script',
   week: (go) => (go.to === 'week' && go.proposals ? 'Répondre' : 'Ouvrir ma semaine'),
-  arrival: () => 'Relire',
+  arrival: (go) => (go.to === 'arrival' && go.voice ? 'Déposer' : 'Relire'),
 };
 
 function essentialThing(line: DayLine, onTick: () => void): Thing {
