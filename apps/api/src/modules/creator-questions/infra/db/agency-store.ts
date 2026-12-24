@@ -19,7 +19,7 @@ import type {
   QuestionRounds,
   TicketsWaiting,
 } from '../../domain/ports';
-import { isLate, ringingMoment, toAnswerNow } from '../../domain/rounds';
+import { isLate, nextMoment, ringingMoment, toAnswerNow } from '../../domain/rounds';
 
 import {
   answerColumns,
@@ -179,12 +179,9 @@ export function createDrizzleQuestionRounds(
   ticketsWaiting: TicketsWaiting,
 ): QuestionRounds {
   return {
-    choseMoments: (creatorId) =>
-      withTenantJob(
-        db,
-        creatorId,
-        'creator_questions',
-        async (tx) => (await rulesOf(tx, creatorId)).her.moments.length > 0,
+    momentAfter: (creatorId, at) =>
+      withTenantJob(db, creatorId, 'creator_questions', async (tx) =>
+        nextMoment((await rulesOf(tx, creatorId)).her, at),
       ),
 
     of: async (creatorId, now) => {

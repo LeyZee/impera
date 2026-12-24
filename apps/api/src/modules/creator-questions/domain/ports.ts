@@ -99,8 +99,8 @@ interface QuestionRound {
 
 export interface QuestionRounds {
   of(creatorId: CreatorId, now: Date): Promise<QuestionRound>;
-  /** She chose the moments she is asked things at. */
-  choseMoments(creatorId: CreatorId): Promise<boolean>;
+  /** The first moment she chose after `at`; `null` while she chose none. */
+  momentAfter(creatorId: CreatorId, at: Date): Promise<Date | null>;
   /** The agency heard: never told again. */
   toldLate(creatorId: CreatorId, ids: readonly string[], now: Date): Promise<void>;
 }

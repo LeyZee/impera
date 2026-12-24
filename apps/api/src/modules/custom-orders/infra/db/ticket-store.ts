@@ -6,6 +6,7 @@ import {
   isCleared,
   isTonight,
   limitHits,
+  MyTicketSchema,
   newId,
   TeamTicketSchema,
   ticketFormat,
@@ -16,6 +17,7 @@ import {
   type CustomPriceGrid,
   type CustomTicket,
   type SendTicketBody,
+  type MyTickets,
   type TeamTicket,
   type TeamTickets,
   type TicketContent,
@@ -59,14 +61,19 @@ import {
 
 import { bookedCams, type CamAgenda } from './agency-store';
 
-const { auditLog, conversations, customOrders, fans, messages, teamMembers } = schema;
+const { auditLog, conversations, creators, customOrders, fans, messages, teamMembers } = schema;
 const MINUTE_MS = 60_000;
 /** The latest requests of a fan his conversation shows. */
 const SHOWN = 5;
+const MINE_SHOWN = 20;
+/** A refusal leaves his « Aujourd'hui » after a day: it stays in the conversation. */
+const REFUSED_SHOWN_MS = 24 * 3_600_000;
 
 /** « Pour lui seul » (ADR 0208), her team's side: whoever reads her chatter sheet, checked by the route before any. */
 export interface TicketStore {
   read(creatorId: CreatorId, userId: string, conversationId: ConversationId, now: Date): Promise<TeamTickets>;
+  /** His own that still move, and her refusals of the last day. */
+  mine(creatorId: CreatorId, userId: string, now: Date): Promise<MyTickets>;
   slots(creatorId: CreatorId, minutes: number, now: Date): Promise<TicketSlots>;
   quote(creatorId: CreatorId, ask: TicketAsk): Promise<TicketQuote>;
   send(creatorId: CreatorId, actor: CustomPriceActor, body: SendTicketBody, now: Date): Promise<TeamTicket>;
@@ -88,7 +95,8 @@ export interface TicketStoreDeps {
   readonly gridOf: (creatorId: CreatorId) => Promise<CustomPriceGrid | null>;
   /** Her limits, one by one, as her team reads them that day. */
   readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
-  readonly choseMoments: (creatorId: CreatorId) => Promise<boolean>;
+  /** The first moment she chose after `at`; `null` while she chose none. */
+  readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
   readonly ringHer: (creatorId: CreatorId, orderId: CustomOrderId, at: Date) => Promise<void>;
 }
 
@@ -100,7 +108,7 @@ export const ticketOf = (stored: unknown): CustomTicket | null => {
 
 type Row = typeof customOrders.$inferSelect;
 
-function viewOf(row: Row, userId: string): TeamTicket[] {
+function viewOf(row: Row, userId: string, readAt: Date | null): TeamTicket[] {
   const ticket = ticketOf(row.ticket);
   if (ticket === null) return [];
   return [
@@ -113,6 +121,7 @@ function viewOf(row: Row, userId: string): TeamTicket[] {
       askedBy: row.askedByName ?? 'L’agence',
       mine: row.askedBy === userId,
       askedAt: row.createdAt.toISOString(),
+      readAt: ticket.urgent ? null : (readAt?.toISOString() ?? null),
       decidedAt: row.decidedAt?.toISOString() ?? null,
       cam:
         row.camStartsAt === null || row.camEndsAt === null
@@ -122,8 +131,8 @@ function viewOf(row: Row, userId: string): TeamTicket[] {
   ];
 }
 
-const viewOrThrow = (row: Row | undefined, userId: string): TeamTicket => {
-  const [view] = row === undefined ? [] : viewOf(row, userId);
+const viewOrThrow = (row: Row | undefined, userId: string, readAt: Date | null): TeamTicket => {
+  const [view] = row === undefined ? [] : viewOf(row, userId, readAt);
   if (view === undefined) throw new TicketNotFound();
   return view;
 };
@@ -175,7 +184,7 @@ export function createTicketStore({
   agenda,
   gridOf,
   limitsOf,
-  choseMoments,
+  momentAfter,
   ringHer,
 }: TicketStoreDeps): TicketStore {
   const audit = (tx: Transaction, actor: CustomPriceActor, action: string, orderId: string, details = {}) =>
@@ -196,6 +205,14 @@ export function createTicketStore({
       .where(and(eq(conversations.id, id), eq(conversations.creatorId, creatorId)));
     if (row === undefined) throw new TicketNotFound();
     return row;
+  };
+  const zoneOf = async (tx: Transaction, creatorId: CreatorId): Promise<string> => {
+    const [creator] = await tx
+      .select({ timeZone: creators.timezone })
+      .from(creators)
+      .where(eq(creators.id, creatorId));
+    if (creator === undefined) throw new TicketNotFound();
+    return creator.timeZone;
   };
   const lockedTicket = async (tx: Transaction, creatorId: CreatorId, orderId: CustomOrderId) => {
     const [row] = await tx
@@ -233,26 +250,60 @@ export function createTicketStore({
   };
 
   return {
-    read: async (creatorId, userId, conversationId) => {
-      const grid = await gridOf(creatorId);
-      return withTenantMember(db, creatorId, userId, async (tx) => {
+    read: async (creatorId, userId, conversationId, now) => {
+      const [grid, nextReadAt] = await Promise.all([gridOf(creatorId), momentAfter(creatorId, now)]);
+      const { rows, timeZone } = await withTenantMember(db, creatorId, userId, async (tx) => {
         const { fanId } = await conversationOf(tx, creatorId, conversationId);
-        const rows = await tx
+        const found = await tx
           .select()
           .from(customOrders)
           .where(and(eq(customOrders.creatorId, creatorId), eq(customOrders.fanId, fanId)))
           .orderBy(sql`${customOrders.createdAt} desc`)
           .limit(50);
-        return {
-          creatorId,
-          tickets: rows
-            .filter((row) => row.state !== 'cancelled')
-            .flatMap((row) => viewOf(row, userId))
-            .slice(0, SHOWN),
-          waiting: rows.some((row) => row.state === 'awaiting_creator'),
-          asks: grid?.askHim ?? {},
-        };
+        return { rows: found, timeZone: await zoneOf(tx, creatorId) };
       });
+      const shown = rows.filter((row) => row.state !== 'cancelled' && row.ticket !== null).slice(0, SHOWN);
+      const tickets = await Promise.all(
+        shown.map(async (row) => viewOf(row, userId, await momentAfter(creatorId, row.createdAt))),
+      );
+      return {
+        creatorId,
+        timeZone,
+        nextReadAt: nextReadAt?.toISOString() ?? null,
+        tickets: tickets.flat(),
+        waiting: rows.some((row) => row.state === 'awaiting_creator'),
+        asks: grid?.askHim ?? {},
+      };
+    },
+
+    mine: async (creatorId, userId, now) => {
+      const { rows, timeZone } = await withTenantMember(db, creatorId, userId, async (tx) => ({
+        timeZone: await zoneOf(tx, creatorId),
+        rows: await tx
+          .select({ order: customOrders, fanName: fans.displayName })
+          .from(customOrders)
+          .innerJoin(fans, eq(fans.id, customOrders.fanId))
+          .where(
+            and(
+              eq(customOrders.creatorId, creatorId),
+              eq(customOrders.askedBy, userId),
+              sql`(${customOrders.state} in ('awaiting_creator', 'creator_yes') or (${customOrders.state} = 'creator_no' and ${customOrders.decidedAt} > ${new Date(now.getTime() - REFUSED_SHOWN_MS).toISOString()}::timestamptz))`,
+            ),
+          )
+          .orderBy(sql`${customOrders.updatedAt} desc`)
+          .limit(MINE_SHOWN),
+      }));
+      const tickets = await Promise.all(
+        rows.map(async ({ order, fanName }) =>
+          viewOf(order, userId, await momentAfter(creatorId, order.createdAt)).map((view) =>
+            MyTicketSchema.parse({
+              ...view,
+              fan: { conversationId: order.conversationId, name: fanName },
+            }),
+          ),
+        ),
+      );
+      return { timeZone, tickets: tickets.flat() };
     },
 
     slots: async (creatorId, minutes, now) => {
@@ -279,7 +330,9 @@ export function createTicketStore({
           .where(and(eq(customOrders.id, body.id), eq(customOrders.creatorId, creatorId)));
         return row;
       });
-      if (before !== undefined) return viewOrThrow(before, userId);
+      if (before !== undefined)
+        return viewOrThrow(before, userId, await momentAfter(creatorId, before.createdAt));
+      const readAt = await momentAfter(creatorId, now);
       const hits = limitHits(ticketTexts(content), await limitsOf(creatorId, now));
       const open = hits.filter((hit) => !isCleared(hit, body.cleared));
       if (open.length > 0) throw new TicketTouchesLimits(open);
@@ -368,18 +421,18 @@ export function createTicketStore({
           })
           .returning();
         await audit(tx, actor, 'custom_order.ticket', body.id, { kind: content.kind, urgent: ticket.urgent });
-        return viewOrThrow(row, userId);
+        return viewOrThrow(row, userId, readAt);
       });
       // Every other ticket waits for the moments she chose; while she chose none, it rings like Lyah's orders.
-      if (sent.ticket.urgent || !(await choseMoments(creatorId))) await ringHer(creatorId, sent.id, now);
+      if (sent.readAt === null) await ringHer(creatorId, sent.id, now);
       return sent;
     },
 
-    inform: (creatorId, userId, orderId, answer, now) =>
-      withTenantMember(db, creatorId, userId, async (tx) => {
+    inform: async (creatorId, userId, orderId, answer, now) => {
+      const informed = await withTenantMember(db, creatorId, userId, async (tx) => {
         const { row, ticket } = await lockedTicket(tx, creatorId, orderId);
         // Said already, the same tap twice: as it stands.
-        if (ticket.infos.at(-1)?.answer === answer) return viewOrThrow(row, userId);
+        if (ticket.infos.at(-1)?.answer === answer) return row;
         if (row.state !== 'awaiting_creator' || infoWanted(ticket) === null) throw new TicketMoved();
         const next: CustomTicket = {
           ...ticket,
@@ -390,8 +443,10 @@ export function createTicketStore({
           .set({ ticket: next, updatedAt: now })
           .where(eq(customOrders.id, orderId))
           .returning();
-        return viewOrThrow(after, userId);
-      }),
+        return after;
+      });
+      return viewOrThrow(informed, userId, await momentAfter(creatorId, now));
+    },
 
     withdraw: (creatorId, actor, orderId, now) =>
       withTenantMember(db, creatorId, actor.userId, async (tx) => {

@@ -506,7 +506,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     phones: creatorMessages.module.phones,
     notify: notifications.module.notify,
     // Late bound: a ticket waits for the moments she chose for her team's questions, which count the tickets.
-    choseMoments: (creatorId) => creatorQuestions.module.choseMoments(creatorId),
+    momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
   const creatorQuestions = wireCreatorQuestions(shared, {

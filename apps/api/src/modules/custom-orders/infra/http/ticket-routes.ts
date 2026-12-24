@@ -1,5 +1,6 @@
 import {
   DomainError,
+  MyTicketsSchema,
   SendTicketBodySchema,
   TeamTicketParamsSchema,
   TeamTicketSchema,
@@ -59,6 +60,16 @@ export function createTicketRoutes(
         const { creatorId } = request.params;
         const { userId } = askerOf(request, creatorId);
         return store.read(creatorId, userId, request.query.conversationId, clock());
+      },
+    );
+
+    app.get(
+      '/creators/:creatorId/tickets/mine',
+      { ...team, schema: { params: TeamTicketsParamsSchema, response: { 200: MyTicketsSchema } } },
+      (request) => {
+        const { creatorId } = request.params;
+        const { userId } = askerOf(request, creatorId);
+        return store.mine(creatorId, userId, clock());
       },
     );
 

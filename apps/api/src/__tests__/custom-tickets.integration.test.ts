@@ -10,6 +10,7 @@ import {
   emptyCustomPriceGrid,
   FanIdSchema,
   MessageIdSchema,
+  MyTicketsSchema,
   newId,
   PlatformAccountIdSchema,
   ShiftIdSchema,
@@ -504,7 +505,9 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
 
   it('says yes to another hour: hers is the one kept and booked', async () => {
     const { conversationId } = await fan();
-    const { id } = await sent(conversationId, cam(at('21:15'), { minutes: 30 }));
+    const { id, readAt } = await sent(conversationId, cam(at('21:15'), { minutes: 30 }));
+    // It reaches her at the next moment she chose, the day after.
+    expect(Date.parse(readAt ?? '')).toBeGreaterThan(now.getTime());
     const taken = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('20:30') });
     expect(taken.statusCode).toBe(409);
     const yes = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('22:15') });
@@ -525,6 +528,13 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
       startsAt: at('22:15'),
       endsAt: at('22:45'),
     });
+    // His « Aujourd'hui » holds it with its fan; a colleague's holds nothing of it.
+    const mine = async (who: Who) =>
+      MyTicketsSchema.parse((await call('GET', `${base}/mine`, who)).json()).tickets.map((one) => one.id);
+    const waits = await sent((await fan()).conversationId, PHOTO);
+    expect(await mine('first')).toContain(waits.id);
+    expect(await mine('second')).not.toContain(waits.id);
+    expect((await call('GET', `${base}/mine`, 'off')).statusCode).toBe(403);
     now = new Date(at('17:10'));
     expect((await team('second', conversationId)).tickets[0]?.cam?.startsAt).toBe(at('22:15'));
   });

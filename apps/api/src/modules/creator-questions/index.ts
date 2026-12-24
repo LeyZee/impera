@@ -14,8 +14,8 @@ export interface CreatorQuestionsModule {
   readonly name: 'creator-questions';
   /** Mounted under `/v1`: her team's, hers, and the agency's eye. */
   readonly routes: FastifyPluginAsyncZod;
-  /** She chose the moments she is asked things at: a ticket (ADR 0208) waits for them too. */
-  readonly choseMoments: (creatorId: CreatorId) => Promise<boolean>;
+  /** The first moment she chose after `at`, `null` while she chose none: a ticket (ADR 0208) waits for it too. */
+  readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
   /** The task of `creator_questions.tick`: her moments, and what drags. */
   readonly tick: (now: Date) => Promise<{ readonly rang: number; readonly late: number }>;
 }
@@ -51,7 +51,7 @@ export function createCreatorQuestionsModule(deps: CreatorQuestionsDeps): Creato
       allCreatorIds: deps.allCreatorIds,
       clock: deps.clock ?? (() => new Date()),
     }),
-    choseMoments: (creatorId) => rounds.choseMoments(creatorId),
+    momentAfter: (creatorId, at) => rounds.momentAfter(creatorId, at),
     tick: (now) =>
       tick({ rounds, phones: deps.phones, notify: deps.notify, creators: deps.allCreatorIds }, now),
   };

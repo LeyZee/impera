@@ -41,6 +41,8 @@ export const TeamTicketSchema = z.strictObject({
   askedBy: z.string(),
   mine: z.boolean(),
   askedAt: z.iso.datetime(),
+  /** The moment of hers it reaches her at; `null` when her phone rang at once. */
+  readAt: z.iso.datetime().nullable(),
   decidedAt: z.iso.datetime().nullable(),
   cam: z.strictObject({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime() }).nullable(),
 });
@@ -49,6 +51,10 @@ export type TeamTicket = z.infer<typeof TeamTicketSchema>;
 /** `GET /v1/creators/:creatorId/tickets?conversationId=`: what is asked for this fan, and what helps to ask. */
 export const TeamTicketsSchema = z.strictObject({
   creatorId: CreatorIdSchema,
+  /** Her clock: the hours told to him are hers. */
+  timeZone: z.string(),
+  /** When she would read one sent now; `null` while she chose no moment: her phone rings at once. */
+  nextReadAt: z.iso.datetime().nullable(),
   /** The latest of this fan's, the last first. */
   tickets: z.array(TeamTicketSchema),
   /** Another request of his already waits on her: one at a time. */
@@ -57,6 +63,15 @@ export const TeamTicketsSchema = z.strictObject({
   asks: z.partialRecord(TicketBoxSchema, z.string()),
 });
 export type TeamTickets = z.infer<typeof TeamTicketsSchema>;
+
+/** One of his own on his « Aujourd'hui », with the fan it is for. */
+export const MyTicketSchema = TeamTicketSchema.extend({
+  fan: z.strictObject({ conversationId: ConversationIdSchema.nullable(), name: z.string() }),
+});
+export type MyTicket = z.infer<typeof MyTicketSchema>;
+/** `GET /v1/creators/:creatorId/tickets/mine`: what he asked that still moves, or that she has just refused. */
+export const MyTicketsSchema = z.strictObject({ timeZone: z.string(), tickets: z.array(MyTicketSchema) });
+export type MyTickets = z.infer<typeof MyTicketsSchema>;
 
 /** The part of a day of hers where a cam of these minutes fits, and when it may start. */
 export const TicketDaySchema = z.strictObject({

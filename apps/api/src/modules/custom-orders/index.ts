@@ -97,8 +97,8 @@ export interface CustomOrdersDeps {
   readonly camAgenda: Omit<CamAgenda, 'delays'>;
   /** Her limits one by one, as her team reads them that day: a ticket is read against them again when it is sent. */
   readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
-  /** She chose the moments she is asked things at (`creator-questions`). */
-  readonly choseMoments: (creatorId: CreatorId) => Promise<boolean>;
+  /** The first moment she chose after `at` (`creator-questions`); `null` while she chose none. */
+  readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
   /** Her phone, for a cam of tonight he wants to pay now or while she chose no moment. */
   readonly ringHer: (creatorId: CreatorId, orderId: CustomOrderId, at: Date) => Promise<void>;
   /** Tests only: another clock than the server's, for the tickets. */
@@ -127,7 +127,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
       agenda: camAgenda,
       gridOf,
       limitsOf: deps.limitsOf,
-      choseMoments: deps.choseMoments,
+      momentAfter: deps.momentAfter,
       ringHer: deps.ringHer,
     }),
     deps.requireRole,
