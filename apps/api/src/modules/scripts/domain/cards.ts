@@ -378,7 +378,11 @@ type DrawText = (x: number, y: number, value: string, style: TextStyle) => void;
 /** The chatters' thumbnail: the stage, its name and what to shoot, large enough to read at 320 px. */
 function thumbnail(content: CardContent, text: DrawText): void {
   let y = 300;
-  text(MID, y, content.title, { size: titleSize(content.title, 120), family: SANS, weight: 700, spacing: 4 });
+  // A bridge's title takes two lines: on one, it is too small for the chatters to read (Design, 24/12).
+  wrap(content.title, 10, 2).forEach((line, at) => {
+    if (at > 0) y += 130;
+    text(MID, y, line, { size: titleSize(line, 120), family: SANS, weight: 700, spacing: 4 });
+  });
   y += 150;
   for (const line of wrap(content.subtitle, 16, 2)) {
     text(MID, y, line, { size: 130, family: SERIF });

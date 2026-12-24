@@ -317,7 +317,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     const titles = (node: ParentNode | null | undefined): (string | null)[] =>
       [...(node?.querySelectorAll('.cp-field__label') ?? [])].map((n) => n.textContent);
     expect(titles(fold)).toEqual(['En bref', 'Lui', 'Elle, vue par lui', 'Intime']);
-    expect(fold?.querySelector('.cp-field__value')?.textContent).toMatch(/^son âge, .*\.$/u);
+    expect(fold?.querySelector('.cp-field__value')?.textContent).toMatch(/^Son âge, .*[^.]$/u);
     fold?.setAttribute('open', '');
     fold?.dispatchEvent(new Event('toggle'));
     expect(actions.toggleDiscover).toHaveBeenCalledWith(true);

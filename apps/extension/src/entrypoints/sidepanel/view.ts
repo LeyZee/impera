@@ -477,7 +477,7 @@ function discoverFold(
       'ul',
       { class: 'cp-fields' },
       ...sections.map(({ title, labels }) =>
-        row({}, title, h('span', { class: 'cp-field__value' }, `${labels.join(', ')}.`)),
+        row({}, title, h('span', { class: 'cp-field__value' }, capital(labels.join(', ')))),
       ),
     ),
   );
