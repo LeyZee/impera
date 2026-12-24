@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstPlacement, placementOf } from '../placement';
+import { firstPlacement, freeParts, placementOf } from '../placement';
 
 const at = (hour: string) => new Date(`2026-11-03T${hour}:00.000Z`);
 const span = (from: string, to: string) => ({ startsAt: at(from), endsAt: at(to) });
@@ -59,5 +59,21 @@ describe('the first room of a validated idea (VEI-01 d)', () => {
 
   it('refuses a length of nothing', () => {
     expect(firstPlacement(0, dispos, [], at('09:00'))).toBeNull();
+  });
+});
+
+describe('what is left of her dispos (ADR 0208)', () => {
+  it('reads two dispos that touch as one, and takes out what keeps her busy', () => {
+    const dispos = [span('19:00', '21:00'), span('17:00', '19:00')];
+    expect(freeParts(dispos, [span('18:00', '18:20')], at('09:00'))).toEqual([
+      span('17:00', '18:00'),
+      span('18:30', '21:00'),
+    ]);
+  });
+
+  it('starts at the next quarter hour from now, and leaves nothing when all is taken', () => {
+    expect(freeParts([span('17:00', '19:00')], [], at('17:50'))).toEqual([span('18:00', '19:00')]);
+    expect(freeParts([span('17:00', '19:00')], [span('16:00', '20:00')], at('09:00'))).toEqual([]);
+    expect(freeParts([span('17:00', '19:00')], [], at('19:00'))).toEqual([]);
   });
 });

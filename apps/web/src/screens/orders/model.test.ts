@@ -26,6 +26,7 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    ticket: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,

@@ -1,0 +1,531 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+
+import {
+  AvailabilityIdSchema,
+  ConversationIdSchema,
+  CreatorCustomOrderSchema,
+  CreatorCustomOrdersSchema,
+  CreatorIdSchema,
+  CustomOrderViewSchema,
+  emptyCustomPriceGrid,
+  FanIdSchema,
+  MessageIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+  ShiftIdSchema,
+  TeamMemberIdSchema,
+  TeamTicketSchema,
+  TeamTicketsSchema,
+  TicketQuoteSchema,
+  TicketSlotsSchema,
+  type ConversationId,
+  type CreatorId,
+  type FanId,
+} from '@impera/contracts';
+import { eq, schema, withTenant } from '@impera/db';
+import { createTestDb, type TestDb } from '@impera/db/testing';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { z } from 'zod';
+
+import { createOwner } from '../auth';
+import { createApp, type App } from '../composition-root';
+import { createLogger } from '../logger';
+import { customOrderTurn } from '../modules/custom-orders';
+import { createDrizzleCustomOrderStore } from '../modules/custom-orders/infra/db/order-store';
+import { buildServer, type Server } from '../server';
+
+import { testConfig } from './support/config';
+import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+
+const PASSWORD = 'correct horse battery';
+const MINUTE = 60_000;
+type Who = 'owner' | 'stranger' | 'first' | 'second' | 'off' | 'nora' | 'ines';
+
+/** Tomorrow evening: every hour of the test is to come for the server too, whatever the hour it runs at. */
+const TOMORROW = new Date(Date.now() + 24 * 60 * MINUTE).toISOString().slice(0, 10);
+const at = (hour: string): string => `${TOMORROW}T${hour}:00.000Z`;
+
+/**
+ * « Pour lui seul » (ADR 0208) through the real app: a chatter writes for her what a fan wants, she answers it as she
+ * does Lyah's, and the hour she agreed to is the one booked. Invented people, prices, words and delays only (ADR 0010).
+ */
+describe('a ticket a chatter writes for her (ADR 0208)', () => {
+  let test: TestDb;
+  let app: App;
+  let server: Server;
+  const nora: CreatorId = newId(CreatorIdSchema);
+  const ines: CreatorId = newId(CreatorIdSchema);
+  const account = newId(PlatformAccountIdSchema);
+  const cookies = new Map<Who, string>();
+  const users = new Map<Who, string>();
+  let now = new Date(at('17:00'));
+
+  const call = (method: 'GET' | 'POST' | 'PUT', url: string, who: Who, body?: object) =>
+    server.inject({
+      method,
+      url: `/v1/${url}`,
+      headers: { cookie: cookies.get(who) ?? '', origin: DASHBOARD_ORIGIN },
+      ...(body === undefined ? {} : { payload: body }),
+    });
+  const codeOf = (response: { json: () => unknown }): string =>
+    z.object({ error: z.object({ code: z.string() }) }).parse(response.json()).error.code;
+  const base = `creators/${nora}/tickets`;
+  const team = async (who: Who, conversationId: string) =>
+    TeamTicketsSchema.parse((await call('GET', `${base}?conversationId=${conversationId}`, who)).json());
+  const slots = async (minutes: number, who: Who = 'first') =>
+    TicketSlotsSchema.parse((await call('GET', `${base}/slots?minutes=${String(minutes)}`, who)).json());
+  const hers = async () =>
+    CreatorCustomOrdersSchema.parse((await call('GET', 'creator-space/custom-orders', 'nora')).json()).orders;
+  const her = (id: string, gesture: string, body: object, who: Who = 'nora') =>
+    call('POST', `creator-space/custom-orders/${id}/${gesture}`, who, body);
+
+  const cam = (startsAt: string, more: object = {}) => ({
+    kind: 'cam',
+    minutes: 60,
+    startsAt,
+    tone: 'talk',
+    story: 'Il veut lui montrer ses plantes',
+    outfit: null,
+    main: null,
+    ...more,
+  });
+  const PHOTO = {
+    kind: 'photo',
+    count: 2,
+    tone: 'soft',
+    pose: 'Assise près de la fenêtre',
+    outfit: null,
+    place: null,
+    when: 'week',
+  };
+  const bodyOf = (conversationId: string, content: object, more: object = {}) => ({
+    id: randomUUID(),
+    conversationId,
+    content,
+    messageIds: [],
+    cleared: [],
+    payNow: false,
+    ...more,
+  });
+  const sent = async (conversationId: string, content: object, more: object = {}, who: Who = 'first') => {
+    const response = await call('POST', base, who, bodyOf(conversationId, content, more));
+    expect(response.statusCode, response.body).toBe(200);
+    return TeamTicketSchema.parse(response.json());
+  };
+
+  async function person(who: Who, set: Partial<typeof schema.user.$inferInsert>): Promise<string> {
+    const email = `${who}@example.test`;
+    const { userId } = await createOwner(app.auth, app.db.db, { email, name: who, password: PASSWORD });
+    await test.admin.db.update(schema.user).set(set).where(eq(schema.user.id, userId));
+    users.set(who, userId);
+    cookies.set(who, await signIn(server, email, PASSWORD));
+    return userId;
+  }
+
+  async function chatter(who: Who, creatorId: CreatorId, onShift: boolean) {
+    const userId = await person(who, { role: 'operator', creatorIds: [creatorId] });
+    const memberId = newId(TeamMemberIdSchema);
+    await test.admin.db.insert(schema.teamMembers).values({
+      id: memberId,
+      userId,
+      teamRole: 'chatter',
+      firstName: 'Prénom',
+      lastName: 'Inventé',
+      displayName: `Membre ${who}`,
+      country: 'BJ',
+      timeZone: 'Africa/Porto-Novo',
+      joinedOn: '2026-10-01',
+    });
+    if (!onShift) return;
+    const shiftAccount = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: shiftAccount, creatorId, platform: 'reveal', handle: `shift-${who}` });
+    const start = Math.floor(Date.now() / MINUTE) * MINUTE;
+    await test.admin.db.insert(schema.shifts).values({
+      id: newId(ShiftIdSchema),
+      creatorId,
+      platformAccountId: shiftAccount,
+      memberId,
+      startsAt: new Date(start - 10 * MINUTE),
+      endsAt: new Date(start + 90 * MINUTE),
+      createdBy: users.get('owner') ?? '',
+      updatedBy: users.get('owner') ?? '',
+    });
+  }
+
+  let fans = 0;
+  async function fan(flags: object = {}): Promise<{ fanId: FanId; conversationId: ConversationId }> {
+    fans += 1;
+    const fanId = newId(FanIdSchema);
+    const conversationId = newId(ConversationIdSchema);
+    await test.admin.db.insert(schema.fans).values({
+      id: fanId,
+      creatorId: nora,
+      platformAccountId: account,
+      platformFanId: `fan_${String(fans)}`,
+      displayName: `Fan inventé ${String(fans)}`,
+      flags,
+    });
+    await test.admin.db.insert(schema.conversations).values({
+      id: conversationId,
+      creatorId: nora,
+      platformAccountId: account,
+      fanId,
+      platformConversationId: `conv_${String(fans)}`,
+    });
+    return { fanId, conversationId };
+  }
+
+  async function message(conversationId: ConversationId, author: 'fan' | 'human', text: string) {
+    const id = newId(MessageIdSchema);
+    await test.admin.db.insert(schema.messages).values({
+      id,
+      creatorId: nora,
+      platformAccountId: account,
+      conversationId,
+      platformMessageId: randomUUID(),
+      direction: author === 'fan' ? 'inbound' : 'outbound',
+      author,
+      text,
+      platformCreatedAt: new Date(),
+    });
+    return id;
+  }
+
+  /** How many times her phone rang under a key. */
+  const rung = async (prefix: string): Promise<number> => {
+    const rows = await test.admin.db
+      .select({ key: schema.notificationDeliveries.objectKey })
+      .from(schema.notificationDeliveries)
+      .where(eq(schema.notificationDeliveries.userId, users.get('nora') ?? ''));
+    return rows.filter((row) => row.key.includes(prefix)).length;
+  };
+
+  /** Lyah's turn reads a whole video order in what he writes. */
+  const lyahTurn = (fanId: FanId, whole: boolean) =>
+    withTenant(test.app.db, nora, (tx) =>
+      createDrizzleCustomOrderStore().record(tx, {
+        creatorId: nora,
+        fanId,
+        inboundMessageId: randomUUID(),
+        turn: customOrderTurn({
+          asksForService: true,
+          reading: {
+            format: 'video',
+            supplements: [],
+            minutes: whole ? 3 : null,
+            details: whole ? { what: 'test', when: 'test' } : { what: 'test' },
+          },
+          order: null,
+          stop: 'none',
+          chatterOnShift: false,
+          grid: null,
+        }),
+        at: new Date(),
+      }),
+    );
+  const ordersOf = (fanId: FanId) =>
+    test.admin.db.select().from(schema.customOrders).where(eq(schema.customOrders.fanId, fanId));
+
+  beforeAll(async () => {
+    test = await createTestDb(inject('pgSuperuserUrl'));
+    const config = testConfig({
+      DATABASE_URL: test.appUrl,
+      DATABASE_SERVICE_URL: test.serviceUrl,
+      // Push on, without a device: nothing leaves, each delivery is recorded.
+      CREDENTIALS_ENCRYPTION_KEYS: `v1:${randomBytes(32).toString('base64')}`,
+    });
+    const logger = createLogger(config);
+    app = await createApp(config, logger, { questionsClock: () => now });
+    server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
+    for (const [id, label] of [
+      [nora, 'Nora'],
+      [ines, 'Ines'],
+    ] as const)
+      await test.admin.db
+        .insert(schema.creators)
+        .values({ id, nameKey: id, displayName: label, timezone: 'Europe/Paris' });
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: account, creatorId: nora, platform: 'reveal', handle: 'nora_test' });
+    const owner = await person('owner', { role: 'owner' });
+    await chatter('first', nora, true);
+    await chatter('second', nora, true);
+    await chatter('off', nora, false);
+    await chatter('stranger', ines, true);
+    await person('nora', { role: 'creator', creatorIds: [nora] });
+    await person('ines', { role: 'creator', creatorIds: [ines] });
+    await test.admin.db.insert(schema.creatorAvailabilities).values({
+      id: newId(AvailabilityIdSchema),
+      creatorId: nora,
+      kind: 'once',
+      startsAt: new Date(at('19:00')),
+      endsAt: new Date(at('23:00')),
+      opensTo: 'cam',
+      createdBy: owner,
+    });
+  });
+
+  afterAll(async () => {
+    await server.close();
+    await app.shutdown();
+    await test.close();
+  });
+
+  it('offers no hour until the agency typed her cam delays, then her real free hours alone', async () => {
+    expect(await slots(60)).toEqual({ set: false, days: [] });
+    const empty = emptyCustomPriceGrid();
+    const typed = await call('PUT', `creators/${nora}/custom-prices`, 'owner', {
+      baseVersion: 0,
+      grid: {
+        ...empty,
+        formats: empty.formats.map((line) =>
+          line.format === 'photo'
+            ? { ...line, priceMinor: 700 }
+            : line.format === 'video_call_sexual'
+              ? { ...line, offered: false }
+              : line,
+        ),
+        delays: { ...empty.delays, camNoticeMinutes: 11, camMarginMinutes: 10, camSoonMinutes: 53 },
+        askHim: { story: 'Tu imagines quoi, au juste ?' },
+      },
+    });
+    expect(typed.statusCode, typed.body).toBe(200);
+    expect(await slots(120)).toEqual({
+      set: true,
+      days: [
+        {
+          from: at('19:00'),
+          to: at('23:00'),
+          starts: ['19:00', '19:30', '20:00', '20:30', '21:00'].map(at),
+        },
+      ],
+    });
+    // Later in the evening, a cam that long has no hour left, never one that overflows.
+    now = new Date(at('20:00'));
+    expect((await slots(180)).days).toEqual([]);
+    now = new Date(at('17:00'));
+  });
+
+  it('gives the price of her grid alone, never the grid, and says when she does not do it', async () => {
+    const quote = async (query: string) =>
+      TicketQuoteSchema.parse((await call('GET', `${base}/quote?${query}`, 'first')).json());
+    expect(await quote('kind=photo&tone=soft&count=3')).toEqual({ declined: false, quoteMinor: 2100 });
+    expect(await quote('kind=cam&tone=sexual&minutes=30')).toEqual({ declined: true, quoteMinor: null });
+  });
+
+  it('is open to a chatter on shift only, and to nobody of another creator', async () => {
+    const { conversationId } = await fan();
+    const url = `${base}?conversationId=${conversationId}`;
+    expect(codeOf(await call('GET', url, 'off'))).toBe('ticket_shift_forbidden');
+    expect(codeOf(await call('GET', url, 'stranger'))).toBe('creator_forbidden');
+    expect((await call('GET', url, 'nora')).statusCode).toBe(403);
+    expect(codeOf(await call('POST', base, 'off', bodyOf(conversationId, PHOTO)))).toBe(
+      'ticket_shift_forbidden',
+    );
+    // Her own team, another creator's door: the conversation is not found there.
+    expect(
+      (await call('GET', `creators/${ines}/tickets?conversationId=${conversationId}`, 'stranger')).statusCode,
+    ).toBe(404);
+  });
+
+  it('sends her a photo ticket with his words, once whatever the taps, and one at a time for a fan', async () => {
+    const { conversationId } = await fan();
+    const other = await fan();
+    const his = await message(conversationId, 'fan', 'Une photo rien que pour moi ?');
+    const ours = await message(conversationId, 'human', 'Dis-moi tout');
+    const elsewhere = await message(other.conversationId, 'fan', 'Autre conversation');
+    const body = bodyOf(conversationId, PHOTO, { messageIds: [his, ours, elsewhere] });
+    const first = TeamTicketSchema.parse((await call('POST', base, 'first', body)).json());
+    expect(first).toMatchObject({
+      id: body.id,
+      state: 'awaiting_creator',
+      askedBy: 'Membre first',
+      mine: true,
+      // The fan's own words in this conversation, and no others.
+      ticket: { said: ['Une photo rien que pour moi ?'], quoteMinor: 1400, urgent: false, hits: [] },
+    });
+    expect(TeamTicketSchema.parse((await call('POST', base, 'first', body)).json())).toEqual(first);
+    expect(codeOf(await call('POST', base, 'second', bodyOf(conversationId, PHOTO)))).toBe(
+      'ticket_waiting_conflict',
+    );
+    // Whoever has the fan reads it; the agency's phrases come with it.
+    expect(await team('second', conversationId)).toMatchObject({
+      waiting: true,
+      asks: { story: 'Tu imagines quoi, au juste ?' },
+      tickets: [{ id: first.id, mine: false, askedBy: 'Membre first' }],
+    });
+    // Hers says the ticket and the price, never who asked.
+    const order = (await hers()).find((one) => one.id === first.id);
+    expect(order).toMatchObject({ step: 'decide', suggestedMinor: 1400, ticket: { content: PHOTO } });
+    expect(JSON.stringify(order)).not.toContain('Membre');
+    // She chose no moment yet: her phone rings as for Lyah's orders, once whatever the taps.
+    expect(await rung(first.id)).toBe(1);
+    // Taken back by the one who asked, and by nobody else.
+    expect(codeOf(await call('POST', `${base}/${first.id}/withdraw`, 'second', {}))).toBe(
+      'ticket_moved_conflict',
+    );
+    for (let i = 0; i < 2; i += 1)
+      expect((await call('POST', `${base}/${first.id}/withdraw`, 'first', {})).statusCode).toBe(204);
+    expect(await team('first', conversationId)).toMatchObject({ waiting: false, tickets: [] });
+  });
+
+  it('lets one ticket through when two chatters send at the same time', async () => {
+    const { conversationId, fanId } = await fan();
+    const both = await Promise.all(
+      (['first', 'second'] as const).map((who) => call('POST', base, who, bodyOf(conversationId, PHOTO))),
+    );
+    expect(both.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    expect(await ordersOf(fanId)).toHaveLength(1);
+  });
+
+  it('reads her limits again when it is sent: every word is answered for, and she sees them', async () => {
+    const stop = { id: randomUUID(), what: 'Fumer' };
+    expect((await call('POST', 'creator-space/stops', 'nora', stop)).statusCode).toBeLessThan(300);
+    const { conversationId } = await fan();
+    const content = { ...PHOTO, pose: 'Elle va fumer au balcon', place: 'Là où elle aime fumer' };
+    const refused = await call('POST', base, 'first', bodyOf(conversationId, content));
+    expect(codeOf(refused)).toBe('ticket_limit_conflict');
+    const one = [{ box: 'pose', word: 'fumer' }];
+    expect(codeOf(await call('POST', base, 'first', bodyOf(conversationId, content, { cleared: one })))).toBe(
+      'ticket_limit_conflict',
+    );
+    const both = [...one, { box: 'place', word: 'fumer' }];
+    const ticket = await sent(conversationId, content, { cleared: both });
+    expect((await hers()).find((order) => order.id === ticket.id)?.ticket?.hits).toMatchObject(both);
+  });
+
+  it('refuses what she does not do, a fan nobody writes to, and an hour that is not hers', async () => {
+    const { conversationId } = await fan();
+    const paused = await fan({ doNotContact: true });
+    const tried = async (id: string, content: object) =>
+      codeOf(await call('POST', base, 'first', bodyOf(id, content)));
+    expect(await tried(conversationId, cam(at('20:00'), { tone: 'sexual' }))).toBe(
+      'ticket_declined_conflict',
+    );
+    expect(await tried(paused.conversationId, PHOTO)).toBe('ticket_fan_conflict');
+    expect(await tried(conversationId, cam(at('16:00')))).toBe('ticket_slot_conflict');
+    expect(await tried(conversationId, cam(at('22:30')))).toBe('ticket_slot_conflict');
+    expect(await tried(randomUUID(), PHOTO)).toBe('ticket_not_found');
+    const hole = { ...cam(at('20:00')), minutes: undefined };
+    expect((await call('POST', base, 'first', bodyOf(conversationId, hole))).statusCode).toBe(400);
+  });
+
+  it('takes the place of what Lyah was gathering, and Lyah never touches it', async () => {
+    const { conversationId, fanId } = await fan();
+    await lyahTurn(fanId, false);
+    expect((await ordersOf(fanId)).map((row) => row.state)).toEqual(['gathering']);
+    const ticket = await sent(conversationId, PHOTO);
+    const before = await ordersOf(fanId);
+    expect(before.map((row) => row.state).sort()).toEqual(['awaiting_creator', 'cancelled']);
+    await lyahTurn(fanId, true);
+    expect(await ordersOf(fanId)).toEqual(before);
+    expect((await team('first', conversationId)).tickets.map((one) => one.id)).toEqual([ticket.id]);
+  });
+
+  it('she asks for what she misses, and whoever has the fan answers it', async () => {
+    const { conversationId } = await fan();
+    const { id } = await sent(conversationId, PHOTO);
+    const question = { question: 'Plutôt de jour ou de nuit ?' };
+    expect((await her(id, 'info', question, 'ines')).statusCode).toBe(404);
+    expect((await her(id, 'info', question)).statusCode).toBe(204);
+    // The same tap twice, then another before the first is answered.
+    expect((await her(id, 'info', question)).statusCode).toBe(204);
+    expect(codeOf(await her(id, 'info', { question: 'Et la robe ?' }))).toBe('ticket_moved_conflict');
+    const answer = { answer: 'De nuit' };
+    for (let i = 0; i < 2; i += 1) {
+      const told = await call('POST', `${base}/${id}/info`, 'second', answer);
+      expect(TeamTicketSchema.parse(told.json()).ticket.infos).toEqual([{ ...question, ...answer }]);
+    }
+    expect(codeOf(await call('POST', `${base}/${id}/info`, 'second', { answer: 'Autre' }))).toBe(
+      'ticket_moved_conflict',
+    );
+    expect((await hers()).find((one) => one.id === id)?.ticket?.infos).toEqual([{ ...question, ...answer }]);
+  });
+
+  it('rings her at the moments she chose, once for all that waits, and at once only for a cam of tonight', async () => {
+    const waiting = await app.modules.customOrders.ticketsWaiting(nora);
+    expect(waiting).toBeGreaterThan(0);
+    // 17:00 UTC is 18:00 in Paris in winter, 19:00 in summer.
+    const local = Number(
+      now
+        .toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false })
+        .slice(0, 2),
+    );
+    expect(
+      (await call('PUT', 'creator-space/questions/moments', 'nora', { moments: [local * 60] })).statusCode,
+    ).toBe(204);
+    expect((await app.modules.creatorQuestions.tick(now)).rang).toBe(1);
+    await app.modules.creatorQuestions.tick(new Date(now.getTime() + 5 * MINUTE));
+    expect(await rung('creator-questions:')).toBe(1);
+
+    const calm = await fan();
+    const later = await sent(calm.conversationId, cam(at('19:00')));
+    expect(later.ticket.urgent).toBe(false);
+    expect(await rung(later.id)).toBe(0);
+    expect((await call('POST', `${base}/${later.id}/withdraw`, 'first', {})).statusCode).toBe(204);
+
+    const hurried = await fan();
+    const tonight = await sent(hurried.conversationId, cam(at('19:00')), { payNow: true });
+    expect(tonight.ticket.urgent).toBe(true);
+    expect(await rung(tonight.id)).toBe(1);
+    expect(await app.modules.customOrders.ticketsWaiting(nora)).toBe(waiting);
+    expect((await call('POST', `${base}/${tonight.id}/withdraw`, 'first', {})).statusCode).toBe(204);
+  });
+
+  it('books the very hour he asked once it is paid, and gives it to nobody else', async () => {
+    const { conversationId, fanId } = await fan();
+    const { id } = await sent(conversationId, cam(at('20:00')));
+    const yes = await her(id, 'decision', { decision: 'yes', priceMinor: 5000 });
+    expect(CreatorCustomOrderSchema.parse(yes.json())).toMatchObject({
+      state: 'creator_yes',
+      priceMinor: 5000,
+    });
+    // What Lyah may propose is that hour, not her first free one.
+    const proposal = await app.modules.customOrders.camProposal(nora, fanId, now);
+    expect(proposal?.slot?.startsAt.toISOString()).toBe(at('20:00'));
+    const paid = await call('POST', `creators/${nora}/custom-orders/${id}/advance`, 'owner', {
+      to: 'deposit_paid',
+    });
+    expect(CustomOrderViewSchema.parse(paid.json()).cam).toEqual({
+      startsAt: at('20:00'),
+      endsAt: at('21:00'),
+    });
+    // Its hour and her margin around it are out of what a chatter is shown.
+    expect((await slots(30)).days.flatMap((day) => day.starts)).toEqual(
+      ['19:00', '21:15', '21:45', '22:15'].map(at),
+    );
+    const next = await fan();
+    expect(codeOf(await call('POST', base, 'first', bodyOf(next.conversationId, cam(at('20:00')))))).toBe(
+      'ticket_slot_conflict',
+    );
+  });
+
+  it('says yes to another hour: hers is the one kept and booked', async () => {
+    const { conversationId } = await fan();
+    const { id } = await sent(conversationId, cam(at('21:15'), { minutes: 30 }));
+    const taken = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('20:30') });
+    expect(taken.statusCode).toBe(409);
+    const yes = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('22:15') });
+    expect(yes.statusCode, yes.body).toBe(200);
+    const [ticket] = (await team('second', conversationId)).tickets;
+    expect(ticket).toMatchObject({
+      state: 'creator_yes',
+      priceMinor: 4000,
+      ticket: { herStartsAt: at('22:15'), content: { startsAt: at('21:15') } },
+    });
+    // Answered: nothing to ask nor to take back any more.
+    expect(codeOf(await her(id, 'info', { question: 'Encore ?' }))).toBe('ticket_moved_conflict');
+    expect(codeOf(await call('POST', `${base}/${id}/withdraw`, 'first', {}))).toBe('ticket_moved_conflict');
+    const paid = await call('POST', `creators/${nora}/custom-orders/${id}/advance`, 'owner', {
+      to: 'deposit_paid',
+    });
+    expect(CustomOrderViewSchema.parse(paid.json()).cam).toEqual({
+      startsAt: at('22:15'),
+      endsAt: at('22:45'),
+    });
+    now = new Date(at('17:10'));
+    expect((await team('second', conversationId)).tickets[0]?.cam?.startsAt).toBe(at('22:15'));
+  });
+});

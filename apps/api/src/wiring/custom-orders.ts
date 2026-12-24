@@ -1,9 +1,12 @@
-import { JOB_PAYLOADS } from '@impera/contracts';
+import { herLimitLines, herSheetGroups, JOB_PAYLOADS, type CreatorId } from '@impera/contracts';
 
 import { defineTask } from '../jobs';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
+import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
+import { fanOrderNotice, type NotificationsModule } from '../modules/notifications';
+import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
 import type { Routes, Shared, TasksNamed } from './shared';
 
@@ -13,7 +16,15 @@ import type { Routes, Shared, TasksNamed } from './shared';
  */
 export function wireCustomOrders(
   shared: Shared,
-  deps: { readonly creatorTasks: CreatorTasksModule; readonly creatorLimits: CreatorLimitsModule },
+  deps: {
+    readonly creatorTasks: CreatorTasksModule;
+    readonly creatorLimits: CreatorLimitsModule;
+    readonly persona: PersonaModule;
+    readonly phones: CreatorMessagesModule['phones'];
+    readonly notify: NotificationsModule['notify'];
+    readonly choseMoments: (creatorId: CreatorId) => Promise<boolean>;
+    readonly clock?: () => Date;
+  },
 ): {
   readonly module: CustomOrdersModule;
   readonly routes: readonly Routes[];
@@ -26,7 +37,25 @@ export function wireCustomOrders(
     camAgenda: {
       room: (creatorId, ask) => deps.creatorTasks.camRoom(creatorId, ask),
       absence: (creatorId, at) => deps.creatorLimits.reads.creatorAbsence(creatorId, at),
+      openings: (creatorId, ask) => deps.creatorTasks.camOpenings(creatorId, ask),
     },
+    limitsOf: async (creatorId, at) => {
+      const [active, stops] = await Promise.all([
+        deps.persona.versions.active(creatorId),
+        deps.creatorLimits.reads.creatorNoLongerDoes(creatorId),
+      ]);
+      const sheet = active === null ? null : chatterSheetOf(active.persona, at.toISOString().slice(0, 10));
+      return herLimitLines(herSheetGroups(sheet, stops));
+    },
+    choseMoments: deps.choseMoments,
+    // Under the key of her usual notice of an order, so never twice.
+    ringHer: async (creatorId, orderId, at) => {
+      const { notify } = deps;
+      if (notify === null) return;
+      for (const phone of await deps.phones.hers(creatorId))
+        await notify({ ...phone, ...fanOrderNotice(orderId) }, at);
+    },
+    ...(deps.clock !== undefined && { clock: deps.clock }),
   });
   return {
     module,

@@ -174,6 +174,12 @@ export function herSheetGroups(
   ].filter(({ facts }) => facts.length > 0);
 }
 
+/** Her limits one by one, what she no longer does with them: what a ticket is read against (ADR 0208). */
+export const herLimitLines = (groups: readonly HerFactGroup[]): string[] =>
+  groups
+    .filter(({ key }) => key === 'limits')
+    .flatMap(({ facts }) => facts.flatMap((fact) => fact.each ?? [fact.value]));
+
 /** A line of her sheet as it goes with a question on it: the server keeps it only when her sheet says it too. */
 export const sheetLineOf = (fact: Pick<HerFact, 'label' | 'value'>): string =>
   `${fact.label} : ${fact.value}`.replace(/\s+/gu, ' ').slice(0, QUESTION_SHEET_MAX).trim();

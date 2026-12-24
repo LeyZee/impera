@@ -13,7 +13,7 @@ import { and, eq, schema, sql, withTenant, type Database, type Transaction } fro
 
 import { needsCamSlot } from '../../domain/cam';
 
-import { bookCam, type CamAgenda } from './agency-store';
+import { bookCam, ticketHour, type CamAgenda } from './agency-store';
 
 const { auditLog, conversationEvents, conversations, customOrders, domainEvents, fans, platformSales } =
   schema;
@@ -228,6 +228,7 @@ export async function readDeposit(
         format: customOrders.format,
         minutes: customOrders.minutes,
         depositMinor: customOrders.depositMinor,
+        ticket: customOrders.ticket,
         decidedAt: customOrders.decidedAt,
       })
       .from(customOrders)
@@ -252,7 +253,7 @@ export async function readDeposit(
     const format = CustomFormatSchema.nullable().parse(order.format);
     const cam =
       needsCamSlot(format) && order.minutes !== null
-        ? await bookCam(tx, agenda, payload.creatorId, order.minutes, now)
+        ? await bookCam(tx, agenda, payload.creatorId, order.minutes, now, ticketHour(order.ticket))
         : {};
     await tx
       .update(customOrders)

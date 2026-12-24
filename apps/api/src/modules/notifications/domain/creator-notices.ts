@@ -145,3 +145,17 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       };
   }
 }
+
+/** What rings her for one fan's order, whoever tells it first: one key, so that she is never told twice. */
+export function fanOrderNotice(orderId: string): {
+  readonly reason: ReturnType<typeof creatorNoticeReason>;
+  readonly objectKey: string;
+  readonly message: PushMessage;
+} {
+  const subject = { kind: 'fan_order', orderId } as const;
+  return {
+    reason: creatorNoticeReason(subject),
+    objectKey: creatorNoticeKey(subject),
+    message: creatorNoticeMessage(subject),
+  };
+}

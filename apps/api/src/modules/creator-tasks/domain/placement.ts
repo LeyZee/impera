@@ -46,3 +46,34 @@ export function firstPlacement(
   }
   return null;
 }
+
+/**
+ * What stays free of her dispos from `from`, in order: overlapping dispos read as one, everything busy taken out,
+ * each part starting on the quarter hour. What a chatter is shown of her hours (ADR 0208).
+ */
+export function freeParts(windows: readonly Interval[], busy: readonly Interval[], from: Date): Interval[] {
+  const earliest = Math.ceil(from.getTime() / QUARTER_MS) * QUARTER_MS;
+  const open: { from: number; to: number }[] = [];
+  for (const window of [...windows].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) {
+    const last = open.at(-1);
+    if (last !== undefined && window.startsAt.getTime() <= last.to)
+      last.to = Math.max(last.to, window.endsAt.getTime());
+    else open.push({ from: window.startsAt.getTime(), to: window.endsAt.getTime() });
+  }
+  const taken = [...busy].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return open.flatMap(({ from: opens, to }) => {
+    const parts: Interval[] = [];
+    let at = Math.max(opens, earliest);
+    const keep = (end: number): void => {
+      const start = Math.ceil(at / QUARTER_MS) * QUARTER_MS;
+      if (end > start) parts.push({ startsAt: new Date(start), endsAt: new Date(end) });
+    };
+    for (const one of taken) {
+      if (one.endsAt.getTime() <= at || one.startsAt.getTime() >= to) continue;
+      keep(Math.min(one.startsAt.getTime(), to));
+      at = Math.max(at, one.endsAt.getTime());
+    }
+    keep(to);
+    return parts;
+  });
+}

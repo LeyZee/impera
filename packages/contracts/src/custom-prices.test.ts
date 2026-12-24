@@ -36,6 +36,7 @@ function grid(): CustomPriceGrid {
       { id: 'rv_0000000b', label: 'Type B', offered: false, minMinor: 1_000, maxMinor: 1_000 },
     ],
     delays: empty.delays,
+    askHim: {},
   };
 }
 

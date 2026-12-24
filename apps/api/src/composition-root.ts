@@ -490,10 +490,6 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const creatorLimits = wireCreatorLimits(shared);
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
-  const customOrders = wireCustomOrders(shared, {
-    creatorTasks: creatorTasks.module,
-    creatorLimits: creatorLimits.module,
-  });
   // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
   // wired below: one door for every reader.
   const agencyTimeZone = (): Promise<string> =>
@@ -503,11 +499,22 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     agencyTimeZone,
   });
+  const customOrders = wireCustomOrders(shared, {
+    creatorTasks: creatorTasks.module,
+    creatorLimits: creatorLimits.module,
+    persona: persona.module,
+    phones: creatorMessages.module.phones,
+    notify: notifications.module.notify,
+    // Late bound: a ticket waits for the moments she chose for her team's questions, which count the tickets.
+    choseMoments: (creatorId) => creatorQuestions.module.choseMoments(creatorId),
+    ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
+  });
   const creatorQuestions = wireCreatorQuestions(shared, {
     allCreatorIds: persona.allCreatorIds,
     persona: persona.module,
     creatorLimits: creatorLimits.module,
     creatorMessages: creatorMessages.module,
+    customOrders: customOrders.module,
     notify: notifications.module.notify,
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });

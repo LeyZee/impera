@@ -93,7 +93,12 @@ export function createUnansweredCheck(
       (await pauseCams(adminDb, db, now, correlationId)) +
       (await withAdmin(adminDb, async (tx) => {
         const waiting = await tx
-          .select({ id: orders.id, creatorId: orders.creatorId, updatedAt: orders.updatedAt })
+          .select({
+            id: orders.id,
+            creatorId: orders.creatorId,
+            updatedAt: orders.updatedAt,
+            urgent: sql<boolean>`coalesce(${orders.ticket}->>'urgent' = 'true', false)`,
+          })
           .from(orders)
           .innerJoin(creators, eq(creators.id, orders.creatorId))
           .where(

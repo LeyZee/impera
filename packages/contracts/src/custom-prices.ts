@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CreatorIdSchema } from './ids';
+import { TICKET_ASK_MAX, TicketBoxSchema } from './ticket-boxes';
 
 /**
  * Her grid of custom prices (ADR 0159 § C): what a fan's custom order costs, before she says yes. A price per format,
@@ -208,6 +209,8 @@ export const CustomPriceGridSchema = z
     supplements: z.array(CustomSupplementLineSchema).max(CUSTOM_SUPPLEMENTS_MAX),
     readyVideos: z.array(ReadyVideoLineSchema).max(READY_VIDEOS_MAX).default([]),
     delays: CustomOrderDelaysSchema.default(emptyCustomOrderDelays),
+    /** What a chatter may ask the fan for each box of a ticket (ADR 0208), typed by the owner; a box without any, none. */
+    askHim: z.partialRecord(TicketBoxSchema, z.string().trim().min(1).max(TICKET_ASK_MAX)).default({}),
   })
   .strict()
   .refine((grid) => grid.formats.every((line, index) => line.format === CUSTOM_FORMATS[index]), {
@@ -261,6 +264,7 @@ export function emptyCustomPriceGrid(): CustomPriceGrid {
     supplements: [],
     readyVideos: [],
     delays: emptyCustomOrderDelays(),
+    askHim: {},
   };
 }
 

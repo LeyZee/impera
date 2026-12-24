@@ -82,8 +82,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   offer_proposed: 'Une offre hors des scripts est en cours : à suivre.',
   custom_order_deposit:
     'Un pourboire du fan couvre ce que demande sa commande : « Acompte reçu ». À défaire si ce n’était pas ça.',
-  custom_order_unanswered:
-    'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : vois avec elle.',
+  custom_order_unanswered: 'Une commande de fan attend toujours sa réponse : vois avec elle.',
   custom_order_held: 'Une cam payée revient à l’agence : ouvre ses commandes.',
   custom_order_late: 'Une vidéo sur mesure ne sera pas livrée à temps : vois avec elle.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',

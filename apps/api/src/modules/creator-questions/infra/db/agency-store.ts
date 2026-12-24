@@ -12,7 +12,13 @@ import {
 } from '@impera/db';
 
 import { QuestionMoved, QuestionNotFound, QuestionsForbidden } from '../../domain/errors';
-import type { Actor, AgencyQuestionStore, AwayRead, QuestionRounds } from '../../domain/ports';
+import type {
+  Actor,
+  AgencyQuestionStore,
+  AwayRead,
+  QuestionRounds,
+  TicketsWaiting,
+} from '../../domain/ports';
 import { isLate, ringingMoment, toAnswerNow } from '../../domain/rounds';
 
 import {
@@ -167,13 +173,32 @@ export function createDrizzleAgencyQuestionStore(db: Database, away: AwayRead): 
 }
 
 /** The job's own door (`withTenantJob(…, 'creator_questions', …)`): one creator at a time. */
-export function createDrizzleQuestionRounds(db: Database, away: AwayRead): QuestionRounds {
+export function createDrizzleQuestionRounds(
+  db: Database,
+  away: AwayRead,
+  ticketsWaiting: TicketsWaiting,
+): QuestionRounds {
   return {
+    choseMoments: (creatorId) =>
+      withTenantJob(
+        db,
+        creatorId,
+        'creator_questions',
+        async (tx) => (await rulesOf(tx, creatorId)).her.moments.length > 0,
+      ),
+
     of: async (creatorId, now) => {
       if (await away(creatorId, now)) return { ring: null, late: [] };
+      const tickets = await ticketsWaiting(creatorId);
       return withTenantJob(db, creatorId, 'creator_questions', async (tx) => {
         const rules = await rulesOf(tx, creatorId);
-        if (rules.dailyMax === null) return { ring: null, late: [] };
+        const moment = ringingMoment(rules.her, now);
+        // No question is open: a ticket still waits for the moments she chose.
+        if (rules.dailyMax === null)
+          return {
+            ring: moment === null || tickets === 0 ? null : { moment, count: tickets },
+            late: [],
+          };
         const rows = await liveRows(tx, creatorId, now);
         const waiting = rows.filter((row) => row.state === 'waiting');
         const day = {
@@ -181,8 +206,7 @@ export function createDrizzleQuestionRounds(db: Database, away: AwayRead): Quest
           settledToday: settledToday(rows, rules.her, now),
           away: false,
         };
-        const count = toAnswerNow(rules.her, waiting, day, now).length;
-        const moment = ringingMoment(rules.her, now);
+        const count = toAnswerNow(rules.her, waiting, day, now).length + tickets;
         return {
           ring: moment === null || count === 0 ? null : { moment, count },
           late: waiting

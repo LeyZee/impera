@@ -18,6 +18,9 @@ import {
   type CustomPriceGrid,
   type CamOutcomeBody,
   type DecideCustomOrderBody,
+  infoWanted,
+  TICKET_INFOS_MAX,
+  type TicketSlots,
   type UserId,
 } from '@impera/contracts';
 import {
@@ -34,6 +37,7 @@ import {
 } from '@impera/db';
 
 import { deliverByOf, todoSince } from '../../domain/delivery';
+import { TicketMoved, TicketNotFound } from '../../domain/ticket-errors';
 
 import {
   decideOrder,
@@ -43,6 +47,7 @@ import {
   type CamAgenda,
   type CustomOrderMove,
 } from './agency-store';
+import { openSlots, ticketOf } from './ticket-store';
 
 const { auditLog, customOrders, domainEvents, fans, platformSales } = schema;
 
@@ -77,6 +82,10 @@ export interface CreatorOrderStore {
     orderId: CustomOrderId,
     now: Date,
   ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
+  /** « Il me manque une info » (ADR 0208): one thing asked to whoever has the fan, before she answers a ticket. */
+  askInfo(userId: UserId, orderId: CustomOrderId, question: string, now: Date): Promise<void>;
+  /** « Une autre heure »: where a cam of these minutes fits in her own dispos. */
+  slots(userId: UserId, minutes: number, now: Date): Promise<TicketSlots>;
 }
 
 /** Her delays that her app shows: her « Temps pour répondre » and her « Délai de livraison ». */
@@ -104,6 +113,7 @@ async function rows(tx: Transaction, creatorId: CreatorId, now: Date, orderId?: 
       id: customOrders.id,
       fanName: fans.displayName,
       state: customOrders.state,
+      ticket: customOrders.ticket,
       format: customOrders.format,
       minutes: customOrders.minutes,
       details: customOrders.details,
@@ -182,6 +192,7 @@ function viewOf(row: Row, delays: ShownDelays): CreatorCustomOrder {
         : { startsAt: row.camStartsAt.toISOString(), endsAt: row.camEndsAt.toISOString() },
     deliverBy: deliverBy?.toISOString() ?? null,
     lateTold: row.lateTold,
+    ticket: ticketOf(row.ticket),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
@@ -351,6 +362,44 @@ export function createCreatorOrderStore(
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
         return { move, order: row === undefined ? null : viewOf(row, delays) };
       });
+    },
+    askInfo: async (userId, orderId, question, now) => {
+      const creatorId = await creatorOf(db, userId);
+      await withTenant(db, creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ state: customOrders.state, ticket: customOrders.ticket })
+          .from(customOrders)
+          .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)))
+          .for('update');
+        const ticket = row === undefined ? null : ticketOf(row.ticket);
+        if (row === undefined || ticket === null) throw new TicketNotFound();
+        // The same tap twice: asked once.
+        if (infoWanted(ticket) === question) return;
+        if (
+          row.state !== 'awaiting_creator' ||
+          infoWanted(ticket) !== null ||
+          ticket.infos.length >= TICKET_INFOS_MAX
+        )
+          throw new TicketMoved();
+        await tx
+          .update(customOrders)
+          .set({
+            ticket: { ...ticket, infos: [...ticket.infos, { question, answer: null }] },
+            updatedAt: now,
+          })
+          .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+      });
+    },
+    slots: async (userId, minutes, now) => {
+      const creatorId = await creatorOf(db, userId);
+      const { set, days } = await openSlots(
+        agenda,
+        creatorId,
+        (fn) => withTenant(db, creatorId, fn),
+        minutes,
+        now,
+      );
+      return { set, days };
     },
     camOutcome: async (userId, ip, orderId, body, now) => {
       const creatorId = await creatorOf(db, userId);

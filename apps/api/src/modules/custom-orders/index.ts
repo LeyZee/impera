@@ -1,5 +1,5 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
+import type { CreatorId, CustomOrderId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
 import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -16,6 +16,7 @@ export type {
 } from './domain/turn';
 import { camDelaysOf, camSlotOf, type CamSlot } from './domain/cam';
 import {
+  agreedHour,
   bookedCams,
   bookedCamsBetween,
   createDrizzleCustomOrderAgencyStore,
@@ -30,6 +31,7 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
+import { createTicketStore, ticketsWaiting } from './infra/db/ticket-store';
 import { createUnansweredCheck } from './infra/db/unanswered';
 import {
   createCreatorOrderRoutes,
@@ -37,6 +39,7 @@ import {
   createCustomPriceRoutes,
   type RequireRole,
 } from './infra/http/routes';
+import { createTicketRoutes } from './infra/http/ticket-routes';
 
 /** @public What one tip of his did to his orders, for the job's log. */
 export type { DepositOutcome } from './infra/db/deposit';
@@ -63,6 +66,8 @@ export interface CustomOrdersModule {
     fanId: FanId,
     now: Date,
   ) => Promise<{ readonly cam: AgreedCam; readonly slot: CamSlot | null } | null>;
+  /** How many tickets wait on her and did not ring at once (ADR 0208): told at the moments she chose. */
+  readonly ticketsWaiting: (creatorId: CreatorId) => Promise<number>;
   /** Her cams booked with fans that meet `[from, to)`, for her agenda: when and the fan's pseudo, under her tenant. */
   readonly bookedCamsOf: (
     creatorId: string,
@@ -90,6 +95,14 @@ export interface CustomOrdersDeps {
   readonly requireRole: RequireRole;
   /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`); her cam delays are read here, from her grid. */
   readonly camAgenda: Omit<CamAgenda, 'delays'>;
+  /** Her limits one by one, as her team reads them that day: a ticket is read against them again when it is sent. */
+  readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
+  /** She chose the moments she is asked things at (`creator-questions`). */
+  readonly choseMoments: (creatorId: CreatorId) => Promise<boolean>;
+  /** Her phone, for a cam of tonight he wants to pay now or while she chose no moment. */
+  readonly ringHer: (creatorId: CreatorId, orderId: CustomOrderId, at: Date) => Promise<void>;
+  /** Tests only: another clock than the server's, for the tickets. */
+  readonly clock?: () => Date;
 }
 
 export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersModule {
@@ -108,15 +121,29 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     createCreatorOrderStore(deps.db, camAgenda, gridOf),
     deps.requireRole,
   );
+  const tickets = createTicketRoutes(
+    createTicketStore({
+      db: deps.db,
+      agenda: camAgenda,
+      gridOf,
+      limitsOf: deps.limitsOf,
+      choseMoments: deps.choseMoments,
+      ringHer: deps.ringHer,
+    }),
+    deps.requireRole,
+    deps.clock ?? (() => new Date()),
+  );
   return {
     name: 'custom-orders',
     routes: async (app, options) => {
       await prices(app, options);
       await orders(app, options);
       await hers(app, options);
+      await tickets(app, options);
     },
     gridOf,
     orders: createDrizzleCustomOrderStore(),
+    ticketsWaiting: (creatorId) => withTenant(deps.db, creatorId, (tx) => ticketsWaiting(tx, creatorId)),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
     deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
@@ -125,6 +152,23 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;
+      if (cam.startsAt !== null) {
+        const { startsAt } = cam;
+        const [delays, kept] = await Promise.all([
+          camAgenda.delays(creatorId),
+          withTenant(deps.db, creatorId, (tx) =>
+            agreedHour(tx, camAgenda, creatorId, startsAt, cam.minutes, now),
+          ),
+        ]);
+        const soonMs = (delays?.soonMinutes ?? 0) * 60_000;
+        return {
+          cam,
+          slot:
+            'refused' in kept
+              ? null
+              : { ...kept.cam, soon: kept.cam.startsAt.getTime() - now.getTime() <= soonMs },
+        };
+      }
       const slot = await camSlotOf(
         {
           room: (ask) => camAgenda.room(creatorId, ask),

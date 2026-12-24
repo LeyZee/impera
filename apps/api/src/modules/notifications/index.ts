@@ -26,6 +26,9 @@ export interface NotificationsDeps {
   readonly fetch?: typeof fetch;
 }
 
+/** @public A fan's order told to her at once (`custom-orders`). */
+export { fanOrderNotice } from './domain/creator-notices';
+
 export interface NotificationsModule {
   readonly name: 'notifications';
   /** Mounted under `/v1` by the server: `/notifications/*`. */
