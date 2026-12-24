@@ -11,6 +11,7 @@ export * from './audit';
 export * from './audit-actions';
 export * from './custom-orders';
 export * from './custom-prices';
+export * from './everyday-media';
 export * from './auth';
 export * from './automatic';
 export * from './backups';

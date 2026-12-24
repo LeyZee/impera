@@ -80,7 +80,8 @@ async function recordReservedMediaSent(tx: Transaction, sent: ReservedMediaSent)
   const { creatorId, mediaAssetId, fanId, conversationId, messageId, sentAt } =
     ReservedMediaSentSchema.parse(sent);
   const reserved = sql.join(
-    ReservedMediaAskSchema.shape.category.options.map((category) => sql`${category}`),
+    // Her everyday photos too (ADR 0203): offered in a talk, once to a fan.
+    [...ReservedMediaAskSchema.shape.category.options, 'everyday'].map((category) => sql`${category}`),
     sql`, `,
   );
   const inserted = await tx.execute<{ id: string }>(sql`

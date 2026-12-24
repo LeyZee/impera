@@ -32,6 +32,7 @@ import {
 
 import { user } from './auth';
 import { createdAt, enumCheck, enumText, id, tenantJobRead, timestampTz, updatedAt } from './columns';
+import { everydaySubjects } from './everyday-media';
 import { mediaAssets } from './media';
 import { scriptStructureVersions, scriptStructures } from './scripts';
 import { creators } from './tenancy';
@@ -207,6 +208,8 @@ export const contentDrops = pgTable(
      * name. Given at the drop, and only there: no category is corrected to or from a typed video.
      */
     readyVideoId: text('ready_video_id'),
+    /** What an everyday photo of hers shows (ADR 0203): one of her subjects, given at the drop and only there. */
+    everydaySubjectId: uuid('everyday_subject_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -217,6 +220,15 @@ export const contentDrops = pgTable(
       'content_drops_ready_video_check',
       sql`${t.readyVideoId} is null or (${t.category} = 'sale_video' and ${t.readyVideoId} ~ '^rv_[0-9a-f]{8}$')`,
     ),
+    check(
+      'content_drops_everyday_check',
+      sql`(${t.category} = 'everyday') = (${t.everydaySubjectId} is not null)`,
+    ),
+    foreignKey({
+      name: 'content_drops_everyday_subject_fk',
+      columns: [t.everydaySubjectId, t.creatorId],
+      foreignColumns: [everydaySubjects.id, everydaySubjects.creatorId],
+    }),
     enumCheck('content_drops', t.state, DROP_STATES),
     check(
       'content_drops_sentence_check',

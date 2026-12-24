@@ -9,6 +9,7 @@ import {
   CONTENT_DROP_NOT_FOUND,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   CONTENT_DROP_SCRIPT_UNPROCESSABLE,
+  CONTENT_DROP_EVERYDAY_UNPROCESSABLE,
   CONTENT_DROP_READY_VIDEO_UNPROCESSABLE,
   CONTENT_DROP_SETTLED_CONFLICT,
   CONTENT_DROP_SLOT_NOT_FOUND,
@@ -66,6 +67,13 @@ export class ContentDropScriptUnprocessable extends DomainError {
 export class ContentDropReadyVideoUnprocessable extends DomainError {
   constructor(message = 'Choisis le type de cette vidéo') {
     super(CONTENT_DROP_READY_VIDEO_UNPROCESSABLE, message);
+  }
+}
+
+/** An everyday photo without one of her subjects, or a subject given to another category (ADR 0203). */
+export class ContentDropEverydayUnprocessable extends DomainError {
+  constructor(message = 'Choisis ce qu’on y voit') {
+    super(CONTENT_DROP_EVERYDAY_UNPROCESSABLE, message);
   }
 }
 

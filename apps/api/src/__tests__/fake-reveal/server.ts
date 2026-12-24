@@ -1309,15 +1309,15 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
   });
 
   // PROVISIONAL key format: Reveal answers a presigned URL on its storage, the client PUTs the file there, then sends
-  // `files: [{ type, key }]`. FakeReveal's key is `pending/<id>`.
+  // `files: [{ type, key }]`. FakeReveal's key is the address's path.
   app.get('/medias/get-upload-url', (request, reply) => {
     const query = z
       .object({ name: z.string(), type: MediaTypeSchema, size: z.coerce.number().int().min(1) })
       .parse(request.query);
-    const key = `pending/${world.nextId('upload')}`;
+    const key = `upload/pending/${world.nextId('upload')}`;
     world.uploads.set(key, { type: query.type, done: false });
     void reply.type('text/html; charset=utf-8');
-    return out('media.uploadUrl', `${PUBLIC_URL}/upload/${key}`);
+    return out('media.uploadUrl', `${PUBLIC_URL}/${key}`);
   });
 
   app.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => {
@@ -1325,7 +1325,7 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
   });
 
   app.put('/upload/pending/:id', (request, reply) => {
-    const key = `pending/${IdParams.parse(request.params).id}`;
+    const key = `upload/pending/${IdParams.parse(request.params).id}`;
     const upload = world.uploads.get(key);
     if (upload === undefined) throw new HttpFault(403, 'Forbidden');
     upload.done = true;
@@ -1493,6 +1493,18 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
       const copy = new Uint8Array(response.rawPayload.byteLength);
       copy.set(response.rawPayload);
       return new Response(copy, { status: response.statusCode, headers });
+    },
+    put: async (url, _signal, _pinned, file) => {
+      const target = new URL(url);
+      if (target.origin !== PUBLIC_URL) throw new TypeError('fetch failed');
+      const payload = await readFile(file.path);
+      const response = await app.inject({
+        method: 'PUT',
+        url: `${target.pathname}${target.search}`,
+        headers: { 'content-type': file.mime },
+        payload,
+      });
+      return response.statusCode;
     },
   };
 

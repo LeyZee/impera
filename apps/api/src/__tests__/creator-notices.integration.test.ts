@@ -4,6 +4,7 @@ import {
   ContentRequestIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
+  EverydaySubjectIdSchema,
   emptyCustomPriceGrid,
   FanIdSchema,
   newId,
@@ -42,6 +43,8 @@ describe('creator notices (trou 9 du 21/11)', () => {
     stillGathering: newId(CustomOrderIdSchema),
     answered: newId(CustomOrderIdSchema),
     awaitingOld: newId(CustomOrderIdSchema),
+    everyday: newId(EverydaySubjectIdSchema),
+    everydayDeclined: newId(EverydaySubjectIdSchema),
     cam: newId(CustomOrderIdSchema),
     camDisputed: newId(CustomOrderIdSchema),
   };
@@ -183,6 +186,24 @@ describe('creator notices (trou 9 du 21/11)', () => {
           camEndsAt: at('2026-11-27T11:25:00Z'),
         },
       ]);
+      const subject = (id: string, label: string, extra: object = {}) => ({
+        id,
+        creatorId: nora,
+        label,
+        labelKey: label,
+        medium: 'photo',
+        lastMentionAt: at('2026-11-27T10:59:00Z'),
+        createdAt: at('2026-11-27T10:45:00Z'),
+        ...extra,
+      });
+      await tx.insert(schema.everydaySubjects).values([
+        subject(ids.everyday, 'jongler'),
+        subject(ids.everydayDeclined, 'piano', {
+          state: 'declined',
+          answeredAt: at('2026-11-27T10:50:00Z'),
+          answeredBy: noraPhone,
+        }),
+      ]);
       const grid = emptyCustomPriceGrid();
       await tx.insert(schema.customPriceGrids).values([
         { creatorId: nora, version: 1, grid: { ...grid, delays: { ...grid.delays, camReminderMinutes: 5 } } },
@@ -210,6 +231,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
       { kind: 'proposition', suggestionId: ids.proposed },
       { kind: 'week', week: '2026-11-30' },
       { kind: 'fan_order', orderId: ids.awaiting },
+      { kind: 'everyday_subject', subjectId: ids.everyday, medium: 'photo' },
       { kind: 'cam_reminder', orderId: ids.cam, startsAt: '2026-11-27T11:10:00.000Z' },
     ]);
     for (const notice of notices) {

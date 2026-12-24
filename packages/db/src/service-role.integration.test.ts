@@ -130,6 +130,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * What the owner opens (ADR 0201) is his alone too.
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * Who spoke of an everyday subject (ADR 0203) is her team's to read: the notice's job needs the subject alone, and no job
+ * reads its sending settings: the agent's turn does, inside her.
  */
 const CLOSED: readonly string[] = [
   'chatter_remarks',
@@ -137,6 +139,8 @@ const CLOSED: readonly string[] = [
   'chatter_sample_removals',
   'creator_revenue_objectives',
   'cut_verdicts',
+  'everyday_mentions',
+  'everyday_settings',
   'fan_sim_daily_usage',
   'inbox_snoozes',
   'mcp_gestures',

@@ -5,6 +5,7 @@ import type {
   AgencyStyleText,
   BrainAlert,
   BrainCustomOrder,
+  BrainEverydaySubject,
   BrainScript,
   BuyerType,
   ConversationTurn,
@@ -222,6 +223,7 @@ export function describeBrief(
   bubbleChars?: number,
   naturalForm?: { readonly aboutHer: boolean },
   speaksFreely = false,
+  everydayMedium?: { readonly shows: string },
 ): string {
   const lines = [
     `Intention du fan : ${brief.intent} (humeur : ${brief.sentiment}).`,
@@ -237,6 +239,9 @@ export function describeBrief(
     objectionReply === undefined ? '' : wrapUntrusted('objection_reply', objectionReply),
     scriptStep === undefined ? '' : scriptStepBlock(scriptStep),
     waitingStep === undefined ? '' : waitingStepBlock(waitingStep),
+    everydayMedium === undefined
+      ? ''
+      : `Ce que montre ce qu’elle vient de lui envoyer, d’après sa description : n’en dis rien de plus.\n${wrapUntrusted('everyday_medium', everydayMedium.shows)}`,
     currentStepSheet === undefined || currentStepSheet.trim() === ''
       ? ''
       : `Ce qu’il a sous les yeux en ce moment : fais-le vivre au présent, sans rien décrire de plus.\n${wrapUntrusted('current_step', currentStepSheet)}`,
@@ -416,6 +421,22 @@ export function customOrderBlock(order: BrainCustomOrder | undefined): string {
     .map((each) => `${each.id} :\n${wrapUntrusted('custom_supplement', each.name)}`)
     .join('\n');
   return `${open}\n${listed}`;
+}
+
+/**
+ * Her everyday subjects for the brain (ADR 0203 § 2): when to read one, and the ones known, each id beside its name in a
+ * typed block (a name comes from a fan's words). Absent, nothing is wired: the field is not to be written.
+ */
+export function everydayBlock(subjects: readonly BrainEverydaySubject[] | undefined): string {
+  if (subjects === undefined) return 'Aucun relevé demandé : ne rends pas `everydaySubject`.';
+  const listed = subjects
+    .map((each) => `${each.id} :\n${wrapUntrusted('everyday_subject', each.label)}`)
+    .join('\n');
+  return [
+    'Rends `everydaySubject` quand son dernier message porte sur une chose ordinaire et habillée de sa vie à elle qu’on verrait sur une photo ou une vidéo d’elle (elle qui dessine, elle avec son animal, sa tenue de maison) : il demande à la voir, ou il en parle et une photo de ça rendrait la conversation plus vivante. Rien pour du nu, du sexy ou de la lingerie, rien pour une chose de sa vie à lui, rien pour un sujet sans image (une opinion, un souvenir, une humeur).',
+    'Le sujet est déjà dans la liste, même dit autrement : rends seulement `ref`, son identifiant. Sinon rends `label`, trois à cinq mots en français qui disent ce qu’on y voit d’elle (« en train de dessiner »), sans prénom, lieu ni détail sur lui, et `medium` : photo, ou video si c’est un geste qu’on veut voir bouger.',
+    listed === '' ? 'Aucun sujet connu pour l’instant.' : listed,
+  ].join('\n');
 }
 
 /**

@@ -114,6 +114,11 @@ export function bubbleIdempotencyKey(draftId: string, index: number): string {
   return `${draftId}:${String(index)}`;
 }
 
+/** The key of the everyday photo a draft carries (ADR 0203 § 7): one a draft, never taken for a bubble's. */
+export function everydayIdempotencyKey(draftId: string): string {
+  return `${draftId}:everyday`;
+}
+
 const HOUR_MS = 3_600_000;
 
 /** A follow-up due: which delay of the persona, and when. */

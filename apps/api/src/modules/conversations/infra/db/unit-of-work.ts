@@ -41,7 +41,14 @@ import {
   type CardReadRow,
 } from '../../domain/card-read-window';
 import { memoryWindow } from '../../domain/memory-window';
-import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
+import type {
+  CardReadMessage,
+  EverydayWish,
+  KeptCustomOrderTurn,
+  KnownEverydaySubject,
+  Transaction,
+  UnitOfWork,
+} from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
@@ -521,6 +528,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         personaVersionId,
         facts,
         scriptStep,
+        everydayMedium,
         copilot,
         translation,
         ...draft
@@ -528,8 +536,11 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         await tx.insert(schema.drafts).values({
           ...draft,
           creatorId,
-          ...((scriptStep !== undefined || copilot !== undefined || translation !== undefined) && {
-            policyTrace: toStoredPolicyTrace({ scriptStep, copilot, translation }),
+          ...((scriptStep !== undefined ||
+            everydayMedium !== undefined ||
+            copilot !== undefined ||
+            translation !== undefined) && {
+            policyTrace: toStoredPolicyTrace({ scriptStep, everydayMedium, copilot, translation }),
           }),
           ...(facts !== undefined && facts.length > 0 && { brief: toStoredBrief(facts) }),
           bubbles: [...(bubbles ?? [])],
@@ -991,6 +1002,29 @@ export interface CustomOrderStorePort {
   >;
 }
 
+/** The everyday-media module's store (ADR 0203, `EverydayMediaModule.turn`), matched by shape, in the turn's transaction. */
+export interface EverydayStorePort {
+  known(tx: DbTransaction, creatorId: CreatorId): Promise<readonly KnownEverydaySubject[]>;
+  note(
+    tx: DbTransaction,
+    entry: {
+      readonly creatorId: CreatorId;
+      readonly fanId: FanId;
+      readonly wish: EverydayWish;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+}
+
+const bindEverydayMedia = (
+  store: EverydayStorePort,
+  tx: DbTransaction,
+  creatorId: CreatorId,
+): NonNullable<Transaction['everydayMedia']> => ({
+  known: () => store.known(tx, creatorId),
+  note: (entry) => store.note(tx, { creatorId, ...entry }),
+});
+
 /** His custom order in this transaction, bound to her tenant. */
 const bindCustomOrders = (
   store: CustomOrderStorePort,
@@ -1003,17 +1037,19 @@ const bindCustomOrders = (
 
 export function createDrizzleUnitOfWork(
   db: Database,
-  options: { readonly customOrders?: CustomOrderStorePort } = {},
+  options: { readonly customOrders?: CustomOrderStorePort; readonly everydayMedia?: EverydayStorePort } = {},
 ): UnitOfWork {
-  const { customOrders } = options;
+  const { customOrders, everydayMedia } = options;
   return {
     inTenant: (creatorId, work) =>
       withTenant(db, creatorId, (tx) =>
-        work(
-          customOrders === undefined
-            ? bind(tx, creatorId)
-            : { ...bind(tx, creatorId), customOrders: bindCustomOrders(customOrders, tx, creatorId) },
-        ),
+        work({
+          ...bind(tx, creatorId),
+          ...(customOrders !== undefined && { customOrders: bindCustomOrders(customOrders, tx, creatorId) }),
+          ...(everydayMedia !== undefined && {
+            everydayMedia: bindEverydayMedia(everydayMedia, tx, creatorId),
+          }),
+        }),
       ),
   };
 }

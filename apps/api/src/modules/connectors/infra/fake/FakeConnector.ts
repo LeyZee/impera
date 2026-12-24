@@ -47,6 +47,7 @@ export class FakeConnector implements PlatformConnector {
   readonly capabilities: ConnectorCapabilities = {
     unreadWithoutOpen: true,
     sendMedia: true,
+    mediaUpload: false,
     transactions: false,
     markRead: false,
     typing: false,

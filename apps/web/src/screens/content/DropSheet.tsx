@@ -189,6 +189,7 @@ export function DropSheet({
       sentence: said === '' ? null : said,
       requestId: request?.id ?? null,
       readyVideoId: typed ? readyVideoId : null,
+      everydaySubjectId: null,
       files,
     })
       .then((drop) => {

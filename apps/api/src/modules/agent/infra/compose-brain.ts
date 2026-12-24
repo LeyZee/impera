@@ -1,6 +1,6 @@
 import type { CustomPriceGrid, Language, OpenCustomOrder } from '@impera/contracts';
 import type { BrainScript, Brief, LlmGateway } from '@impera/llm';
-import { BRAIN_SCRIPTS_MAX, brainScriptId } from '@impera/llm';
+import { BRAIN_SCRIPTS_MAX, brainScriptId, brainSubjectId } from '@impera/llm';
 
 import type { DesireMap } from '../domain/fantasy-match';
 import { screenNotes } from '../domain/injection';
@@ -88,6 +88,12 @@ export async function askBrain(
     ...(input.alerts !== undefined && input.alerts.length > 0 && { alerts: input.alerts }),
     ...(brainScripts.length > 0 && { scripts: brainScripts }),
     ...(stepWaiting && { scriptStepWaiting: true }),
+    ...(input.everydaySubjects !== undefined && {
+      everydaySubjects: input.everydaySubjects.map((subject, index) => ({
+        id: brainSubjectId(index),
+        label: subject.label,
+      })),
+    }),
     ...(kept !== undefined && {
       customOrder: {
         open: kept.order !== null,

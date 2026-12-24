@@ -46,7 +46,7 @@ publications ──▶ (feuille ; chaque réseau est une source branchée par le
 inbox ──▶ (feuille ; « À toi », ADR 0188 : au lot 1, les lignes mises de côté de chaque compte)
 screen-usage ──▶ (feuille ; ce que le propriétaire ouvre, compté par écran et par jour, ADR 0201)
 morning-brief ──▶ (feuille ; le point du matin du propriétaire, ventes et objectif branchés par la composition, ADR 0202)
-fans, persona, providers, telegram, team, backups, audit, ai-usage, ai-budget, scheduling, alerts, contractors, notifications, scripts, redirect-links, custom-orders, instagram-comments ──▶ (feuilles)
+fans, persona, providers, telegram, team, backups, audit, ai-usage, ai-budget, scheduling, alerts, contractors, notifications, scripts, redirect-links, custom-orders, everyday-media, instagram-comments ──▶ (feuilles)
 ```
 
 Ce graphe est **sans cycle**, et `import-x/no-cycle` le vérifie. Deux inversions le rendent possible :

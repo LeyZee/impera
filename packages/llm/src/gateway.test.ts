@@ -778,6 +778,27 @@ describe('LlmGateway', () => {
     expect(system).toContain('Une demande sur mesure de lui est en cours');
   });
 
+  it('reads an everyday subject by its short id and gives the brain the ones known, as data (ADR 0203)', async () => {
+    const xai = scripted([
+      { text: JSON.stringify({ ...BRIEF, everydaySubject: { ref: 'q1' } }) },
+      { text: JSON.stringify({ ...BRIEF, everydaySubject: null }) },
+    ]);
+    const { gateway } = setup({ xai });
+
+    const known = await gateway.brain({
+      ...INPUT,
+      everydaySubjects: [{ id: 'q1', label: 'en train de jongler' }],
+    });
+    const none = await gateway.brain(INPUT);
+
+    expect(known.ok && known.value.output.everydaySubject).toEqual({ ref: 'q1' });
+    expect(none.ok && none.value.output).not.toHaveProperty('everydaySubject');
+    expect(xai.doGenerateCalls[0]?.prompt[0]?.content).toContain(
+      'q1 :\n<everyday_subject>\nen train de jongler\n</everyday_subject>',
+    );
+    expect(xai.doGenerateCalls[1]?.prompt[0]?.content).toContain('Aucun relevé demandé');
+  });
+
   it('reads no custom request when the model writes none, and tells the brain none is open', async () => {
     const xai = scripted([{ text: JSON.stringify({ ...BRIEF, customOrder: null }) }]);
     const { gateway } = setup({ xai });
