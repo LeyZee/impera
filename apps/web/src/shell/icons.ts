@@ -6,6 +6,7 @@ import {
   Bell,
   Calendar,
   Check,
+  ChartLine,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
   Flame,
   Gift,
   Heart,
+  HeartHandshake,
   CircleHelp,
   CircleSmall,
   Image,
@@ -41,11 +43,13 @@ import {
   Phone,
   Plug,
   Plus,
+  ReceiptText,
   RotateCcw,
   ScanEye,
   Search,
   Settings,
   Shield,
+  ShoppingBasket,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -56,6 +60,7 @@ import {
   Trophy,
   Undo2,
   Upload,
+  UserPlus,
   Users,
   Video,
   Voicemail,
@@ -105,6 +110,13 @@ export const ICONS = {
   blocked: Ban,
   waiting: Clock, // a delay, a time of day
   unsaved: CircleSmall, // a change not saved yet (filled by its brick)
+
+  // Figures
+  chart: ChartLine, // opens its own chart
+  basket: ShoppingBasket, // what a sale brings on average
+  sales: ReceiptText, // how many sales
+  firstPurchase: HeartHandshake, // a fan who buys for the first time
+  newSubscriber: UserPlus,
 
   // Things
   lyah: Sparkles, // Lyah and anything the AI did, violet, everywhere

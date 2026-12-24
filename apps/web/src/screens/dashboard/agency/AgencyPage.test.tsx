@@ -202,8 +202,10 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(await screen.findByRole('region', { name: HERO })).toBeTruthy();
     // The menu's word titles the page; the answer is the figure, in ink, and its change beside it (22/12).
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Dashboard');
-    expect(within(screen.getByRole('region', { name: HERO })).getByText('+18 %')).toBeTruthy();
-    expect(screen.getByText(/^sur la période du /u)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: HERO })).getByText('en hausse de')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: HERO })).getByText(/^sur la semaine passée/u),
+    ).toBeTruthy();
     // No chips of its own any more: one selector, in the menu.
     expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Ce que montre le Dashboard' })).toBeNull();
@@ -390,7 +392,12 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         if (url.pathname === '/v1/dashboard/agency')
           return {
             status: 200,
-            body: { ...AGENCY_WEEK, span: { ...AGENCY_WEEK.span, unit: 'month' }, objectives },
+            body: {
+              ...AGENCY_WEEK,
+              span: { ...AGENCY_WEEK.span, unit: 'month' },
+              objectives,
+              trend: { ...AGENCY_WEEK.trend, aim: { ...AGENCY_WEEK.trend.aim, goalMinor: 600_000 } },
+            },
           };
         if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
         if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };

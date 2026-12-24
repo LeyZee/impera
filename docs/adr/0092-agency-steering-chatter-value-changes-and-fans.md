@@ -77,3 +77,13 @@ Reveal retire un remboursement arrivé après un virement du virement suivant (a
 1. **Le jour du remboursement.** « Les remboursements » du Dashboard listent ceux qui sont arrivés dans la période, quel que soit le jour de leur vente, avec la date de la vente. Le total se coupe en deux : ventes de la période, déjà retirées de ses chiffres ; ventes plus anciennes, retirées des chiffres de leur jour. Une vente plus ancienne que le registre se dit à part : elle n'est dans aucun chiffre.
 2. **Ce que le virement suivant peut perdre.** La part des créatrices et celle de l'agence, telles que la plateforme les reprend sur la ligne du remboursement. « Jusqu'à », parce qu'Impera ne connaît pas la date des virements.
 3. **Rien d'autre ne change** : ni les totaux, ni la commission des chatteurs, ni la paie. La réponse de l'agence porte `refundsArrived` à la place de `refundList`, l'ancienne liste par jour de vente, retirée avec l'écran qui la lisait. Jamais par le MCP (ADR 0144), jamais un fan.
+
+## Avenant du 24/12/2026 : la période sur celle d'avant, calculée par le serveur
+
+Le 24/12/2026, Charles valide la maquette des graphiques du Dashboard (« ok maquette »). Elle remplace la courbe unique du point 2 de l'avenant du 27/11 et l'ordre des points 1 et 3 ; le reste tient.
+
+1. **Un seul calcul, au serveur.** La réponse de l'agence porte `trend` : pour le chiffre d'affaires, le panier moyen, les ventes, les premiers achats et les nouveaux abonnés, le total, ses pas (jours, ou heures d'une journée), ceux de la période comparée **en entier**, la moyenne, la projection et la moyenne glissante sur sept jours. L'écran les dessine et n'en calcule aucun.
+2. **L'objectif** se lit sur le graphique : le jour où il a été passé, celui où le rythme le croise, ce qui manquera, ou ce qu'il faut par jour. Il n'est pas dessiné quand une créatrice qui a vendu n'a pas le sien : la ligne serait comparée à des ventes qu'elle ne vise pas.
+3. **Une période d'un seul jour déjà passé n'est pas une journée** : le 1er du mois se dessine sur son mois. Seule la vue Jour lit les heures, et pour le chiffre d'affaires seulement.
+4. **Pas de donnée inventée** : un jour de statistiques non lu est vide, et la comparaison disparaît s'il manque un jour en face.
+5. **Mêmes lecteurs** : le propriétaire et un manager actif, sur sa liste (0078 § 1). Des nombres par jour, jamais un fan ; `trend` ne sort pas par le MCP.
