@@ -38,3 +38,7 @@ export const failureWords = (outcome: Exclude<Outcome<null>, { kind: 'ok' }>): s
 
 export const AUDIENCE_WORDS = { fans: 'Les fans aussi', team: 'L’équipe seulement' } as const;
 export const LASTS_WORDS = { always: 'Tout le temps', week: 'Cette semaine' } as const;
+
+/** Somebody's words between quotes: neither the closing one nor a « ? » ever starts a line alone. */
+export const quoted = (text: string): string =>
+  `«\u00a0${text.trim().replace(/\s+(?=[?!:;»])/gu, '\u00a0')}\u00a0»`;

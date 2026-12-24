@@ -10,13 +10,14 @@ import { useRef, useState, type JSX } from 'react';
 
 import { KeepIt } from '../KeepIt';
 import { readTeamAgain, tellSaid, useTeamQuestions } from '../api';
-import { agoWords, failureWords } from '../words';
+import { agoWords, failureWords, quoted } from '../words';
 
 import { CopyHerAnswer } from './CopyHerAnswer';
 import '../ask-her.css';
 
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Icon } from '@/shell/Icon';
 
 /**
  * Her answer at the foot of the conversation whose fan waits for it, until he is told: whoever holds the fan now reads
@@ -49,6 +50,8 @@ export function HerAnswer({
 
 /** Too short a window for the story beside the messages: it waits behind who asked. */
 const SHORT = '(max-height: 799px)';
+/** The same on a computer: who asked and the gestures share one line, what he is about to send stays in sight. */
+const TIGHT = `(min-width: 900px) and ${SHORT}`;
 
 function Answer({
   creatorId,
@@ -67,6 +70,7 @@ function Answer({
   const now = useNow();
   const words = useRef<HTMLParagraphElement>(null);
   const [tall] = useState(() => !window.matchMedia(SHORT).matches);
+  const [tight] = useState(() => window.matchMedia(TIGHT).matches);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const refused = question.state === 'refused';
@@ -83,33 +87,45 @@ function Answer({
     <section
       className="ah-answer"
       data-strip=""
+      data-tight={tight ? '' : undefined}
       aria-label={refused ? 'Elle n’en parle pas' : `${creatorName} a répondu`}
     >
       <div>
-        <p className="ah-answer__who">
-          {refused ? `${creatorName} n’en parle pas` : `${creatorName} a répondu`}
-        </p>
+        {refused ? (
+          <p className="ah-keep">
+            <Icon name="blocked" />
+            {creatorName} n’en parle pas
+          </p>
+        ) : (
+          <p className="ah-answer__who">{creatorName} a répondu</p>
+        )}
         <p className="ah-muted">{question.question}</p>
       </div>
       {refused ? (
-        <p className="ah-value">Change de sujet avec lui.</p>
+        <p className="ah-value">Change de sujet avec lui</p>
       ) : (
         <p className="ah-value" ref={words}>
           {question.answer}
         </p>
       )}
       {!refused && !toFans ? <KeepIt /> : null}
-      {question.mine ? null : <Story story={story} open={tall} now={now} />}
-      <div className="ah-answer__acts">
-        {toFans ? <CopyHerAnswer creatorId={creatorId} question={question} shown={words} /> : null}
-        <button
-          type="button"
-          className={`nv-btn ${toFans ? 'nv-btn--plain' : 'nv-btn--soft'} nv-btn--sm`}
-          disabled={busy}
-          onClick={() => void done()}
-        >
-          {toFans ? 'Je lui ai dit' : 'J’ai lu'}
-        </button>
+      <div className="ah-answer__line">
+        {question.mine ? null : (
+          <Story story={story} open={tall} by={tight && toFans ? 'Par' : 'Demandé par'} now={now} />
+        )}
+        <div className="ah-answer__acts">
+          {toFans ? (
+            <CopyHerAnswer creatorId={creatorId} question={question} shown={words} short={tight} />
+          ) : null}
+          <button
+            type="button"
+            className={`nv-btn ${toFans ? 'nv-btn--plain' : 'nv-btn--soft'} nv-btn--sm`}
+            disabled={busy}
+            onClick={() => void done()}
+          >
+            {toFans ? 'Je lui ai dit' : 'J’ai lu'}
+          </button>
+        </div>
       </div>
       {failed === null ? null : (
         <p className="ah-failed" role="alert">
@@ -121,8 +137,18 @@ function Answer({
 }
 
 /** What happened before whoever holds the fan now: who asked, what the fan said, what he was told since. */
-function Story({ story, open, now }: { story: QuestionStory; open: boolean; now: Date }): JSX.Element {
-  const asked = `Demandé par ${story.askedBy}, ${agoWords(story.askedAt, now, readerZone())}`;
+function Story({
+  story,
+  open,
+  by,
+  now,
+}: {
+  story: QuestionStory;
+  open: boolean;
+  by: string;
+  now: Date;
+}): JSX.Element {
+  const asked = `${by} ${story.askedBy}, ${agoWords(story.askedAt, now, readerZone())}`;
   if (story.fanSaid === null && story.toldSince === null) return <p className="ah-muted">{asked}</p>;
   return (
     <details className="nv-disclosure nv-disclosure--flush ah-told" open={open}>
@@ -133,13 +159,13 @@ function Story({ story, open, now }: { story: QuestionStory; open: boolean; now:
         {story.fanSaid === null ? null : (
           <div>
             <dt>Le fan disait</dt>
-            <dd>« {story.fanSaid} »</dd>
+            <dd>{quoted(story.fanSaid)}</dd>
           </div>
         )}
         {story.toldSince === null ? null : (
           <div>
             <dt>On lui a dit</dt>
-            <dd>« {story.toldSince} »</dd>
+            <dd>{quoted(story.toldSince)}</dd>
           </div>
         )}
       </dl>

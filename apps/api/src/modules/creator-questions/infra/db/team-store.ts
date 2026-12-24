@@ -205,8 +205,6 @@ export function createDrizzleTeamQuestionStore(
             creatorId,
             subject,
             question: body.question,
-            askedBy: userId,
-            askedByName,
             createdAt: now,
             sheetSays,
             updatedAt: now,
@@ -300,17 +298,15 @@ export function createDrizzleTeamQuestionStore(
     withdraw: (creatorId, userId, id, now) =>
       withTenantMember(db, creatorId, userId, async (tx) => {
         const [row] = await tx
-          .select({ state: questions.state, askedBy: questions.askedBy })
+          .select({ state: questions.state })
           .from(questions)
           .where(and(eq(questions.id, id), eq(questions.creatorId, creatorId)));
         if (row === undefined) throw new QuestionNotFound();
         if (row.state === 'withdrawn') return;
-        const others = await tx
-          .select({ by: asks.askedBy })
-          .from(asks)
-          .where(and(eq(asks.questionId, id), sql`${asks.askedBy} <> ${userId}`));
+        const askers = await tx.select({ by: asks.askedBy }).from(asks).where(eq(asks.questionId, id));
         // Somebody else waits for it too: it is no longer his alone to take back.
-        if (row.askedBy !== userId || row.state !== 'waiting' || others.length > 0) throw new QuestionMoved();
+        if (row.state !== 'waiting' || askers.length === 0 || askers.some(({ by }) => by !== userId))
+          throw new QuestionMoved();
         const written = await tx
           .update(questions)
           .set({ state: 'withdrawn', updatedAt: now })

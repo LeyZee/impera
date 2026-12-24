@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { answerQuestion, herGesture, readHersAgain, useHerQuestions } from '../api';
-import { AUDIENCE_WORDS, failureWords, LASTS_WORDS } from '../words';
+import { AUDIENCE_WORDS, failureWords, LASTS_WORDS, quoted } from '../words';
 
 import { WhoAndHowLong } from './WhoAndHowLong';
 import '../ask-her.css';
@@ -147,7 +147,7 @@ function One({
             On ne te le redemandera jamais
           </h1>
           <p className="ah-flow__why">
-            « {question.question} » Ton équipe n’en parlera pas aux fans. Tu peux changer d’avis quand tu
+            {quoted(question.question)} Ton équipe n’en parlera pas aux fans. Tu peux changer d’avis quand tu
             veux.
           </p>
         </div>
@@ -220,7 +220,7 @@ function One({
             <Switch checked={corrects} onChange={setCorrects} />
             <span>
               Ma fiche se trompe
-              <small>« {question.sheetSays} »</small>
+              <small>{quoted(question.sheetSays)}</small>
             </span>
           </label>
         )}

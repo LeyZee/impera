@@ -207,8 +207,8 @@ describe('her answer, in the conversation', () => {
     expect(await screen.findByText('Deux vagues')).toBeTruthy();
     const told = screen.getByText(/^Demandé par Chatteur Un, /u).closest('details');
     expect(told?.open).toBe(true);
-    expect(told?.textContent).toContain('« T’as des tatouages ? »');
-    expect(told?.textContent).toContain('« Devine un peu »');
+    expect(told?.textContent).toContain('«\u00a0T’as des tatouages\u00a0?\u00a0»');
+    expect(told?.textContent).toContain('«\u00a0Devine un peu\u00a0»');
     press('Je lui ai dit');
     await waitFor(() => {
       expect(sent).toEqual([

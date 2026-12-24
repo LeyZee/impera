@@ -18,17 +18,39 @@ export const uses = schema.creatorQuestionUses;
 export const settings = schema.creatorQuestionSettings;
 export const herMoments = schema.creatorQuestionMoments;
 
-export type QuestionRow = typeof questions.$inferSelect & { readonly fans: number };
+export type QuestionRow = typeof questions.$inferSelect & {
+  readonly fans: number;
+  /** Who asked first; `null` when she said it herself, and always in her own account. */
+  readonly askedBy: string | null;
+  readonly askedByName: string | null;
+};
+
+// Named in full: these tables have an `id` each, and Drizzle drops the table's name in a one-table query.
+const firstAsk = (column: 'asked_by' | 'asked_by_name') =>
+  sql<
+    string | null
+  >`(select a.${sql.raw(column)} from ${asks} a where a.question_id = "creator_questions"."id" order by a.created_at, a.id limit 1)`;
+/** Her account reads no ask: the database counts them for her (migration 0364). */
+const FANS = {
+  team: sql<number>`(select count(a.conversation_id)::int from ${asks} a where a.question_id = "creator_questions"."id")`,
+  hers: sql<number>`public.creator_question_fans("creator_questions"."id")`,
+};
 
 const DAY_MS = 86_400_000;
 
 /** What still stands of her: neither taken back, nor an answer of a week past its week. */
-export async function liveRows(tx: Transaction, creatorId: CreatorId, now: Date): Promise<QuestionRow[]> {
+export async function liveRows(
+  tx: Transaction,
+  creatorId: CreatorId,
+  now: Date,
+  reader: keyof typeof FANS = 'team',
+): Promise<QuestionRow[]> {
   const rows = await tx
     .select({
       question: questions,
-      // Named in full: both tables have an `id`, and Drizzle drops the table's name in a one-table query.
-      fans: sql<number>`(select count(a.conversation_id)::int from ${asks} a where a.question_id = "creator_questions"."id")`,
+      fans: FANS[reader],
+      askedBy: firstAsk('asked_by'),
+      askedByName: firstAsk('asked_by_name'),
     })
     .from(questions)
     .where(
@@ -39,7 +61,7 @@ export async function liveRows(tx: Transaction, creatorId: CreatorId, now: Date)
       ),
     )
     .orderBy(questions.createdAt);
-  return rows.map((row) => ({ ...row.question, fans: row.fans }));
+  return rows.map(({ question, ...asked }) => ({ ...question, ...asked }));
 }
 
 /** An answer her sheet contradicts: hers to see, nobody uses it until the owner settles. */

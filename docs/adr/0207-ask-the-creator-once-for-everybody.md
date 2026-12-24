@@ -56,6 +56,7 @@ Chaque question garde pour quel fan, par qui et quand elle a été posée. Celui
 ## Conséquences
 
 - Cinq tables : `creator_questions`, `creator_question_asks`, `creator_question_uses`, `creator_question_settings`, `creator_question_moments`. Rien n'y est effacé : une question retirée ou finie change d'état.
+- Elle ne sait jamais qui demande ni pour quel fan, en base non plus : `creator_question_asks` et `creator_question_uses` sont fermées à son compte, et `creator_questions` ne porte aucun nom. Deux fonctions lui rendent un nombre et rien d'autre : `creator_question_fans` (combien de fans) et `creator_question_served` (combien de fois ses réponses ont servi).
 - Une réponse et un sujet fermé n'arrivent pas encore à Lyah. Un sujet fermé devra devenir une limite pour elle, et une réponse « pour l'équipe seulement » ne devra jamais entrer dans son prompt : lot suivant.
 - Une cam, une vidéo ou une photo pour un fan passent par les demandes sur mesure, pas par ici.
 - Un script qui manque se demande à l'agence, jamais à elle.

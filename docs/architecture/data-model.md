@@ -609,11 +609,13 @@ Les quatre tables ont `FORCE ROW LEVEL SECURITY`, et `nirvana_app` n'a sur elles
 
 ```
 creator_questions        id (choisi par l'appareil), creator_id → creators, subject, question, state (waiting | answered |
-                         refused | withdrawn | ended), herself, asked_by → user, asked_by_name?, sheet_says?, later_until?,
+                         refused | withdrawn | ended), herself, sheet_says?, later_until?,
                          answer? audience? (fans | team) lasts? (always | week) ensemble, valid_until?, answered_by?,
                          answered_at?, corrects_sheet, settled_at?, late_told_at? ; un seul sujet vivant par créatrice
 creator_question_asks    (question_id, conversation_id), creator_id, asked_by → user, asked_by_name, said_at? said_by?
 creator_question_uses    id (celui du geste), creator_id, question_id, used_by → user
+                         ces deux-là fermées au compte de la créatrice : `creator_question_fans(question)` et
+                         `creator_question_served(since)` (SECURITY DEFINER) ne lui rendent qu'un nombre
 creator_question_settings creator_id, daily_max?, late_after_hours?, waiting_phrases (propriétaire seul ; sans maximum, rien ne se demande)
 creator_question_moments creator_id, moments (minutes de sa journée, trois au plus ; elle seule)
 ```

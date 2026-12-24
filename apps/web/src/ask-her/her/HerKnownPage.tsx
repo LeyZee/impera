@@ -19,7 +19,7 @@ import {
   sayOfHerself,
   useHerQuestions,
 } from '../api';
-import { AUDIENCE_WORDS, failureWords } from '../words';
+import { AUDIENCE_WORDS, failureWords, quoted } from '../words';
 
 import { WhoAndHowLong } from './WhoAndHowLong';
 import '../ask-her.css';
@@ -258,7 +258,7 @@ function Opened({
         <CloseForm {...shared} />
       ) : open.kind === 'reopen' ? (
         <div className="tm-dialog__body">
-          <p>« {open.subject} » Ton équipe pourra de nouveau te poser des questions là-dessus.</p>
+          <p>{quoted(open.subject)} Ton équipe pourra de nouveau te poser des questions là-dessus.</p>
           <Foot
             {...shared}
             words="Rouvrir le sujet"

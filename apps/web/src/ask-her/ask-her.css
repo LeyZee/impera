@@ -146,6 +146,10 @@ button.ah-row {
   flex: none;
   color: var(--nv-ink-muted);
 }
+/* Its chevron ends where the folds' do, on the drawer's edge. */
+.ah button.ah-row > svg:last-child {
+  margin-inline-end: calc(-1 * var(--nv-space-1));
+}
 .ah-row .ah-row__end {
   flex: none;
   max-width: 45%;
@@ -397,6 +401,38 @@ button.ah-row {
     min-height: 44px;
   }
 }
+.ah-answer__line {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.ah-answer[data-tight] {
+  padding-block: var(--nv-space-3);
+}
+/* One line; the story, once opened, takes the whole width and the gestures go under it. */
+.ah-answer[data-tight] .ah-answer__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ah-answer[data-tight] .ah-told {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-end: 0;
+}
+.ah-answer[data-tight] .ah-told[open] {
+  flex-basis: 100%;
+}
+/* The hour he asked at fits beside « Copier » and « Je lui ai dit », whose words end on the strip's edge. */
+.ah-answer[data-tight] .ah-told > summary {
+  gap: var(--nv-space-1);
+}
+.ah-answer[data-tight] .ah-answer__acts {
+  gap: 0;
+  margin-top: 0;
+}
+.ah-answer[data-tight] .nv-btn--plain {
+  margin-inline-end: calc(-1 * var(--nv-space-3));
+}
 .ah-told .nv-disclosure__title {
   flex: 1;
   min-width: 0;
@@ -412,7 +448,7 @@ button.ah-row {
   gap: var(--nv-space-2);
   margin-top: var(--nv-space-3);
 }
-.ah-answer > .ah-answer__acts {
+.ah-answer__line > .ah-answer__acts {
   margin-top: var(--nv-space-2);
 }
 .ah-story {

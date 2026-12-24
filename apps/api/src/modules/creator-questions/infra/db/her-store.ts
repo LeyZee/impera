@@ -22,13 +22,12 @@ import {
   refusalColumns,
   rulesOf,
   settledToday,
-  uses,
   type QuestionRow,
 } from './rows';
 
 /** One live question of hers; another creator's, or one taken back, is not found. */
 async function liveOne(tx: Transaction, creatorId: CreatorId, id: string, now: Date): Promise<QuestionRow> {
-  const row = (await liveRows(tx, creatorId, now)).find((one) => one.id === id);
+  const row = (await liveRows(tx, creatorId, now, 'hers')).find((one) => one.id === id);
   if (row === undefined) throw new QuestionNotFound();
   return row;
 }
@@ -70,13 +69,12 @@ async function sayHerself(
       subject,
       question: body.text,
       herself: true,
-      askedBy: userId,
       createdAt: now,
     })
     .onConflictDoNothing()
     .returning({ id: questions.id });
   if (inserted.length > 0) return;
-  const rows = await liveRows(tx, creatorId, now);
+  const rows = await liveRows(tx, creatorId, now, 'hers');
   // The same tap twice.
   if (rows.some((row) => row.id === body.id)) return;
   const row = rows.find((one) => one.subject === subject);
@@ -98,15 +96,15 @@ export function createDrizzleHerQuestionStore(db: Database, away: AwayRead): Her
       const isAway = await away(creator, now);
       return hers(userId, async (tx, creatorId) => {
         const rules = await rulesOf(tx, creatorId);
-        const rows = await liveRows(tx, creatorId, now);
+        const rows = await liveRows(tx, creatorId, now, 'hers');
         const { timeZone } = rules.her;
         const month = wallClockToInstant(`${calendarDayAt(now, timeZone).slice(0, 7)}-01`, 0, timeZone);
-        const [served] = await tx
-          .select({ count: sql<number>`count(*)::int` })
-          .from(uses)
-          .where(
-            and(eq(uses.creatorId, creatorId), sql`${uses.createdAt} >= ${month.toISOString()}::timestamptz`),
-          );
+        // How many times, never by whom: the uses are closed to her account.
+        const {
+          rows: [served],
+        } = await tx.execute<{ count: number }>(
+          sql`select public.creator_question_served(${month.toISOString()}::timestamptz) as count`,
+        );
         const asked = toAnswerNow(
           rules.her,
           rows.filter((row) => row.state === 'waiting'),

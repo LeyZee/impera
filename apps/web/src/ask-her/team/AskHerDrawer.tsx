@@ -16,7 +16,7 @@ import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { KeepIt } from '../KeepIt';
 import { askHer, readTeamAgain, tellSaid, useTeamQuestions, withdrawQuestion } from '../api';
-import { agoWords, failureWords, momentWords, whenRead } from '../words';
+import { agoWords, failureWords, momentWords, quoted, whenRead } from '../words';
 
 import { CopyHerAnswer } from './CopyHerAnswer';
 import { CopyWords } from './CopyWords';
@@ -303,7 +303,7 @@ function Home({
                   onQuery(lastFanLine.slice(0, QUESTION_MAX));
                 }}
               >
-                <span>« {lastFanLine} »</span>
+                <span>{quoted(lastFanLine)}</span>
                 <Icon name="next" />
               </button>
             </section>
@@ -454,7 +454,7 @@ function Results({
           <h3 className="nv-h3">
             {question.mine ? 'Tu l’as déjà demandé' : `${question.askedBy ?? 'L’agence'} l’a déjà demandé`}
           </h3>
-          <p>« {question.question} »</p>
+          <p>{quoted(question.question)}</p>
           <p className="ah-muted">{whenRead(creatorName, question.readAt, now)}.</p>
         </section>
         {question.mine ? null : ask}

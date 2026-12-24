@@ -45,6 +45,9 @@ const herOwner = (creatorId: PgColumn): SQL =>
   sql`${notCreatorAccount} and ${currentScope} = 'owner' and ${creatorId} = ${currentCreator}`;
 const ticking = (creatorId: PgColumn): SQL =>
   sql`${creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'creator_questions'`;
+/** He asked it and nobody else did. In words: the asks are declared after the questions they belong to. */
+const hisAlone = (questionId: PgColumn): SQL =>
+  sql`exists (select 1 from creator_question_asks a where a.question_id = ${questionId} and a.asked_by = ${currentUser}) and not exists (select 1 from creator_question_asks a where a.question_id = ${questionId} and a.asked_by <> ${currentUser})`;
 const max = (n: number): SQL => sql.raw(String(n));
 
 export const creatorQuestions = pgTable(
@@ -59,13 +62,8 @@ export const creatorQuestions = pgTable(
     subject: text('subject').notNull(),
     question: text('question').notNull(),
     state: enumText('state').notNull().default('waiting'),
-    /** She said it of herself, or closed the subject: nobody asked. */
+    /** She said it of herself, or closed the subject: nobody asked. Who did is on the asks, closed to her account. */
     herself: boolean('herself').notNull().default(false),
-    askedBy: text('asked_by')
-      .notNull()
-      .references(() => user.id),
-    /** The name the team knew him by then; `null` when she said it herself. */
-    askedByName: text('asked_by_name'),
     createdAt: createdAt(),
     /** The line of her sheet he had read when he asked all the same. */
     sheetSays: text('sheet_says'),
@@ -109,7 +107,7 @@ export const creatorQuestions = pgTable(
     pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),
     pgPolicy('hers_say', {
       for: 'insert',
-      withCheck: sql`${hers(t.creatorId)} and ${t.herself} and ${t.askedBy} = ${currentUser}`,
+      withCheck: sql`${hers(t.creatorId)} and ${t.herself} and ${t.answeredBy} = ${currentUser}`,
     }),
     pgPolicy('hers_answer', {
       for: 'update',
@@ -119,13 +117,13 @@ export const creatorQuestions = pgTable(
     pgPolicy('team_read', { for: 'select', using: herTeam(t.creatorId) }),
     pgPolicy('team_ask', {
       for: 'insert',
-      withCheck: sql`${herTeam(t.creatorId)} and not ${t.herself} and ${t.askedBy} = ${currentUser} and ${t.state} = 'waiting' and ${t.answer} is null`,
+      withCheck: sql`${herTeam(t.creatorId)} and not ${t.herself} and ${t.state} = 'waiting' and ${t.answer} is null`,
     }),
     // He takes back a question of his own she has not answered.
     pgPolicy('team_withdraw', {
       for: 'update',
-      using: sql`${herTeam(t.creatorId)} and ${t.askedBy} = ${currentUser} and ${t.state} = 'waiting'`,
-      withCheck: sql`${herTeam(t.creatorId)} and ${t.askedBy} = ${currentUser} and ${t.state} = 'withdrawn' and ${t.answer} is null`,
+      using: sql`${herTeam(t.creatorId)} and ${hisAlone(t.id)} and ${t.state} = 'waiting'`,
+      withCheck: sql`${herTeam(t.creatorId)} and ${hisAlone(t.id)} and ${t.state} = 'withdrawn' and ${t.answer} is null`,
     }),
     // An answer of a week, once its week is over, makes room for the question again.
     pgPolicy('team_end', {
@@ -147,7 +145,10 @@ export const creatorQuestions = pgTable(
   ],
 );
 
-/** Which fan it was asked for, by whom: the story whoever holds him next reads. */
+/**
+ * Which fan it was asked for, by whom: the story whoever holds him next reads. Closed to her own account, which counts
+ * the fans of a question through `creator_question_fans` (migration 0364) and learns nothing else.
+ */
 export const creatorQuestionAsks = pgTable(
   'creator_question_asks',
   {
@@ -177,7 +178,6 @@ export const creatorQuestionAsks = pgTable(
       .where(sql`${t.conversationId} is null`),
     index('creator_question_asks_creator_idx').on(t.creatorId, t.conversationId),
     check('creator_question_asks_said_check', sql`(${t.saidAt} is null) = (${t.saidBy} is null)`),
-    pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),
     pgPolicy('team_read', { for: 'select', using: herTeam(t.creatorId) }),
     pgPolicy('team_ask', {
       for: 'insert',
@@ -193,7 +193,7 @@ export const creatorQuestionAsks = pgTable(
   ],
 );
 
-/** Each time an answer of hers was copied for a fan: what she was not asked again. */
+/** Each time an answer of hers was copied for a fan: she reads how many (`creator_question_served`), never by whom. */
 export const creatorQuestionUses = pgTable(
   'creator_question_uses',
   {
@@ -211,7 +211,6 @@ export const creatorQuestionUses = pgTable(
   },
   (t) => [
     index('creator_question_uses_creator_idx').on(t.creatorId, t.createdAt),
-    pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),
     pgPolicy('team_read', { for: 'select', using: herTeam(t.creatorId) }),
     pgPolicy('team_use', {
       for: 'insert',

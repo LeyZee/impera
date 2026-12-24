@@ -19,7 +19,7 @@ import {
   settleQuestion,
   useAgencyQuestions,
 } from '../api';
-import { agoWords, AUDIENCE_WORDS, failureWords, LASTS_WORDS } from '../words';
+import { agoWords, AUDIENCE_WORDS, failureWords, LASTS_WORDS, quoted } from '../words';
 import '../ask-her.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
@@ -327,7 +327,7 @@ function SettleForm({
         </div>
         <div>
           <dt>{hers.creatorName}</dt>
-          <dd>« {question.answer} »</dd>
+          <dd>{quoted(question.answer ?? '')}</dd>
         </div>
       </dl>
       <p className="ah-muted">

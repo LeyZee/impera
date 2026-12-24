@@ -1256,6 +1256,30 @@
   padding-block: var(--nv-space-2) var(--ws-foot-end);
   background: var(--ws-ground);
 }
+/* A draft longer than its room fades above the buttons: what he sends goes on underneath. Gone at its end, and never
+ * there when it all shows: a foot that does not scroll has no scroll timeline. */
+@supports (animation-timeline: scroll()) {
+  .tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty)::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 32px;
+    background: linear-gradient(transparent, var(--ws-ground));
+    opacity: 0;
+    pointer-events: none;
+    animation: tr-more linear;
+    animation-timeline: scroll(nearest);
+  }
+}
+@keyframes tr-more {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 /* ── A narrower computer: the same three panes, tighter ── */
 @media (min-width: 900px) and (max-width: 1439px) {
