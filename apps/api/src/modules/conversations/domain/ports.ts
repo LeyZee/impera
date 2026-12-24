@@ -885,6 +885,8 @@ interface FanStats {
   readonly staircase?: StaircaseSetting;
   /** What he spent in her sales register, refunds out (ADR 0132 § 1); absent, not read. */
   readonly registerSpentMinor?: number;
+  /** The same without his subscription and its renewals: what he bought, before Impera included; absent, not read. */
+  readonly registerBoughtMinor?: number;
   /** Her time-waster rule (ADR 0135), as the agency set it; absent, nobody is a time-waster. */
   readonly timeWaster?: TimeWasterSetting;
   /**

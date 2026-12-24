@@ -211,7 +211,10 @@ export interface AgentComposeInput {
     readonly brainNotes?: readonly string[];
     /** Her memory of him (ADR 0198 § 4), one line each; absent or empty: none. */
     readonly memories?: readonly string[];
+    /** Paid messages Impera holds: nothing of what he bought before it. */
     readonly spentMinor: number;
+    /** What he bought in her sales register, subscription left out; absent, not read. */
+    readonly registerBoughtMinor?: number;
     readonly firstMessageAt: Date | null;
     /**
      * His conversation existed before Impera (« fan repris », 03/12/2026), with his seniority as the platform gave it;
@@ -566,6 +569,10 @@ export interface ScriptSource {
   ): Promise<ScriptHistoryView>;
 }
 
+/** What he bought from her, her register first: a whale from before Impera is never told as « rien acheté ». */
+const boughtMinorOf = (fan: AgentComposeInput['fan']): number =>
+  Math.max(fan.spentMinor, fan.registerBoughtMinor ?? 0);
+
 /** Her scripts for this message: what the source reads, and nothing readable when it cannot (fail closed). */
 async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): Promise<ScriptsInput> {
   const { platformAccountId, platformConversationId } = input;
@@ -575,7 +582,7 @@ async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): 
     history: null,
     latest: input.scriptRun ?? null,
     countsHisMessage: (input.waited ?? 0) === 0,
-    spentMinor: input.fan.spentMinor,
+    spentMinor: boughtMinorOf(input.fan),
     pricing: {
       biggestPurchaseMinor: input.fan.biggestPurchaseMinor ?? null,
       ...(input.fan.staircase !== undefined && { setting: input.fan.staircase }),
@@ -1128,7 +1135,7 @@ async function quietTurn(
       now: input.now,
       timeZone,
       ...relationshipOfFan(input, timeZone, her.deps.persona.resumedKyc),
-      spentCents: input.fan.spentMinor,
+      spentCents: boughtMinorOf(input.fan),
       ...(input.hours !== undefined && { night: input.hours.night }),
     },
     trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1727,7 +1734,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           now: input.now,
           timeZone,
           ...relationshipOfFan(input, timeZone, withHer.persona.resumedKyc),
-          spentCents: input.fan.spentMinor,
+          spentCents: boughtMinorOf(input.fan),
           ...(input.hours !== undefined && { night: input.hours.night }),
         },
         trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1787,7 +1794,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         saleTrouble: {
           seen: input.saleTrouble ?? NO_SALE_TROUBLE,
           // He bought from her: Reveal's spending, or a step of hers recorded paid.
-          hasBought: input.fan.spentMinor > 0 || paidStepOf(input.scriptRun),
+          hasBought: boughtMinorOf(input.fan) > 0 || paidStepOf(input.scriptRun),
         },
       });
       if (silence.held)

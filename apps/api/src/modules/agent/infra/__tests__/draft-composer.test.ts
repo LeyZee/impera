@@ -787,6 +787,19 @@ describe('createDraftComposer', () => {
     }
   });
 
+  it('knows what he bought before Impera: her register counts, his paid messages here or not', async () => {
+    const situationFor = async (fan: Partial<(typeof INPUT)['fan']> & { registerBoughtMinor?: number }) => {
+      const run = composer({ brief: BRIEF });
+      await run.draftComposer.compose({ ...INPUT, fan: { ...INPUT.fan, ...fan } });
+      return run.seen.brainInputs?.[0]?.situation ?? '';
+    };
+    expect(await situationFor({ registerBoughtMinor: 43_210 })).toContain('déjà dépensé 432,10 €');
+    expect(await situationFor({ spentMinor: 1_700, registerBoughtMinor: 0 })).toContain(
+      'déjà dépensé 17,00 €',
+    );
+    expect(await situationFor({ registerBoughtMinor: 0 })).toContain('encore rien acheté');
+  });
+
   it('answers by rule his asking if she is an AI, his love, his partner, his proof and his photo (Charles 21/11)', async () => {
     const hintsFor = async (brief: Brief, input: AgentComposeInput = INPUT) => {
       const { draftComposer, seen } = composer({ brief });

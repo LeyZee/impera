@@ -142,6 +142,31 @@ export async function fanStanding(
   };
 }
 
+const BoughtRowsSchema = z.array(
+  z.object({ eur_minor: z.coerce.number().int(), usd_minor: z.coerce.number().int() }),
+);
+
+/**
+ * What he bought from her in the register, his subscription and its renewals left out: a new subscriber has paid
+ * Reveal's monthly price and bought nothing yet, which is what her first-sale rules read.
+ */
+export async function fanBoughtMinor(tx: Transaction, creatorId: CreatorId, fanId: FanId): Promise<number> {
+  const { rateMicros } = await tiersAndRate(tx, creatorId);
+  const result = await tx.execute(sql`
+    select coalesce(sum(s.gross_incl_vat_minor - coalesce(r.gross_incl_vat_minor, 0))
+             filter (where s.currency = 'EUR'), 0) as eur_minor,
+           coalesce(sum(s.gross_incl_vat_minor - coalesce(r.gross_incl_vat_minor, 0))
+             filter (where s.currency = 'USD'), 0) as usd_minor
+      from fans f
+      join platform_sales s on s.platform_account_id = f.platform_account_id and s.platform_fan_id = f.platform_fan_id
+       and s.creator_id = ${creatorId}::uuid and s.event = 'sale' and s.sale_type not in ('subscription', 'renewal')
+      left join platform_sales r on r.creator_id = ${creatorId}::uuid and r.event = 'refund'
+       and r.platform = s.platform and r.platform_sale_id = s.platform_sale_id
+     where f.id = ${fanId}::uuid and f.creator_id = ${creatorId}::uuid`);
+  const [row] = BoughtRowsSchema.parse(result.rows);
+  return row === undefined ? 0 : spentOf(row.eur_minor, row.usd_minor, rateMicros);
+}
+
 const ResumedRowsSchema = z.array(
   z.object({
     read: z.boolean().nullable(),

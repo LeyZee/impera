@@ -5,6 +5,7 @@ import {
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   type CreatorId,
   type FanId,
 } from '@impera/contracts';
@@ -129,6 +130,53 @@ describe('PUT /v1/creators/:id/staircase and the fan’s biggest purchase', () =
     const stats = await fanStats();
     expect(stats.biggestPurchaseMinor).toBe(2_100);
     expect(stats.staircase).toEqual({});
+  });
+
+  it('reads what he bought in her register, refunds and subscriptions left out', async () => {
+    expect((await fanStats()).registerBoughtMinor).toBe(0);
+    const [account] = await test.admin.db
+      .select({ id: schema.platformAccounts.id })
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.creatorId, creatorId));
+    if (account === undefined) throw new Error('no account');
+    const line = (ref: string, saleType: string, amount: number, event = 'sale') => ({
+      id: newId(SalesLineIdSchema),
+      creatorId,
+      platformAccountId: account.id,
+      platform: 'reveal',
+      platformSaleId: ref,
+      event,
+      saleType,
+      status: 'paid',
+      occurredAt: new Date(Date.now() - 60 * 86_400_000),
+      platformModelId: 'model_test_01',
+      platformChatterId: null,
+      platformFanId: 'fan_a',
+      currency: 'EUR',
+      grossInclVatMinor: amount,
+      grossExclVatMinor: amount,
+      netMinor: amount,
+      agencyMinor: 0,
+      creatorMinor: amount,
+      position: `${ref}_${event}`,
+      inputsHash: `hash-${ref}-${event}`,
+    });
+    // His subscription alone: he has paid, and bought nothing from her yet.
+    await test.admin.db
+      .insert(schema.platformSales)
+      .values([line('s1', 'subscription', 700), line('s2', 'renewal', 700)]);
+    const subscriber = await fanStats();
+    expect(subscriber.registerSpentMinor).toBe(1_400);
+    expect(subscriber.registerBoughtMinor).toBe(0);
+    await test.admin.db
+      .insert(schema.platformSales)
+      .values([
+        line('s3', 'ppv', 41_000),
+        line('s4', 'tip', 2_300),
+        line('s5', 'ppv', 9_900),
+        line('s5', 'ppv', 9_900, 'refund'),
+      ]);
+    expect((await fanStats()).registerBoughtMinor).toBe(43_300);
   });
 
   it('lets the owner alone set it, refuses a multiple not above one, and the agent reads it', async () => {

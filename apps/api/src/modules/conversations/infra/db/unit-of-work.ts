@@ -43,7 +43,7 @@ import {
 import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
-import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
+import { agentRulesFor, fanBoughtMinor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
@@ -376,6 +376,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             tier: standing.tier,
             lastPurchaseAt: standing.lastPurchaseAt === null ? null : new Date(standing.lastPurchaseAt),
             registerSpentMinor: standing.spentMinor,
+            registerBoughtMinor: await fanBoughtMinor(tx, CreatorIdSchema.parse(creatorId), fanId),
           }),
           ...rules,
           ...(staircase !== undefined && { staircase }),
