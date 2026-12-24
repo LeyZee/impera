@@ -115,7 +115,7 @@ function Trophies({ read }: { read: TrophyCase | undefined }): JSX.Element {
   const [won, all] = read === undefined ? [0, 0] : [earnedCount(read), read.items.length];
   return (
     <Link to="/moi/trophees" className="hp-card hp-duo__card">
-      <h2>Trophées</h2>
+      <h2 className="nv-h3">Trophées</h2>
       {all === 0 ? null : (
         <>
           <span className="hp-quiet nv-num">
@@ -131,7 +131,7 @@ function Trophies({ read }: { read: TrophyCase | undefined }): JSX.Element {
 function Contents({ stock }: { stock: ContentStock | undefined }): JSX.Element {
   return (
     <Link to="/contenu" className="hp-card hp-duo__card">
-      <h2>Mes contenus</h2>
+      <h2 className="nv-h3">Mes contenus</h2>
       {stock === undefined ? null : <span className="hp-quiet nv-num">{aheadWords(stock)}</span>}
     </Link>
   );

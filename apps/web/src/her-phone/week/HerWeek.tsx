@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
+import { KindMark } from '../KindMark';
 import { PHONE_NAMES } from '../names';
 import { HerHead, Row, Rows } from '../parts';
 import { openDrop, openSheet, say } from '../store';
@@ -40,7 +41,6 @@ import { camTitleOf, undatedOf } from '@/screens/agenda/model';
 import { acceptWeek, readWeekAgain, tickShootItem, useCreatorWeek } from '@/screens/agenda/week-api';
 import { hasWeek } from '@/screens/agenda/week-model';
 import '@/screens/agenda/agenda.css';
-import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { useContent } from '@/screens/content/api';
 import { useHerOrders } from '@/screens/orders/api';
 import { Dialog } from '@/shell/Dialog';
@@ -249,7 +249,9 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
       />
       {undated.length === 0 ? null : (
         <section className="hp-day" aria-labelledby="hp-undated">
-          <h2 id="hp-undated">Quand tu veux</h2>
+          <h2 className="nv-h3" id="hp-undated">
+            Quand tu veux
+          </h2>
           <Rows>
             {undated.map((suggestion) => (
               <Row
@@ -272,7 +274,9 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
           className="hp-day"
           aria-labelledby={`hp-t-${day.day}`}
         >
-          <h2 id={`hp-t-${day.day}`}>{dayTitle(day.day, hers)}</h2>
+          <h2 className="nv-h3" id={`hp-t-${day.day}`}>
+            {dayTitle(day.day, hers)}
+          </h2>
           {isFree(day) ? (
             <p className="hp-day__free">Journée libre</p>
           ) : (
@@ -530,7 +534,7 @@ function Line({
   ) : undefined;
   return (
     <Row
-      {...(sends === null ? { icon: markOf(line) } : { mark: <CategoryIcon category={sends.category} /> })}
+      {...(sends === null ? { icon: markOf(line) } : { mark: <KindMark category={sends.category} /> })}
       title={title}
       detail={line.kind === 'request' ? line.request.reason : words.sub}
       end={end}
@@ -568,7 +572,7 @@ function Tick({
 /** A request she said no to: the agency was told, nothing more is asked of her. */
 const Refused = ({ request }: { request: ContentRequest }): JSX.Element => (
   <Row
-    mark={<CategoryIcon category={request.category} />}
+    mark={<KindMark category={request.category} />}
     title={PHONE_NAMES[request.category]}
     detail="Prévenue, l’agence s’en occupe"
   />

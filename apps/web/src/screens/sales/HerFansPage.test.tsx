@@ -3,8 +3,11 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+
 import { HerFansPage } from './HerFansPage';
 import { DEMO_INSIGHTS } from './insights-fixture';
+
+import { computer } from '@/test/viewport';
 
 vi.mock('./FiguresNav', () => ({ FiguresNav: () => null }));
 vi.mock('@/scheduling/time', async (importOriginal) => ({
@@ -108,7 +111,7 @@ const scrollIntoView = vi.fn();
 beforeEach(() => {
   vi.stubGlobal(
     'matchMedia',
-    vi.fn(() => ({ matches: true })),
+    vi.fn(computer),
   );
   scrollIntoView.mockClear();
   Element.prototype.scrollIntoView = scrollIntoView;

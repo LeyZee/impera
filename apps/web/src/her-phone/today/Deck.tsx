@@ -46,7 +46,7 @@ export function Deck(props: DeckProps): JSX.Element {
   return (
     <section className="hp-deck" aria-label="Pour toi">
       <header className="hp-deck__head">
-        <h2>Pour toi</h2>
+        <h2 className="nv-h3">Pour toi</h2>
         {cards.length > 1 ? (
           <span className="nv-num" aria-hidden="true">
             {shown + 1} sur {cards.length}
@@ -105,7 +105,7 @@ function Face({
           ))}
         {when}
       </p>
-      <h3>{title}</h3>
+      <h3 className="nv-h2">{title}</h3>
       {detail === undefined || detail === null ? null : <p className="hp-task__detail">{detail}</p>}
       <div className="hp-task__acts">{children}</div>
     </>

@@ -13,9 +13,11 @@ const query = (): MediaQueryList | null => (typeof matchMedia === 'function' ? m
 
 function subscribe(listener: () => void): () => void {
   const list = query();
-  list?.addEventListener('change', listener);
+  // An old Safari knows the width without telling its changes: read at each drawing, then.
+  if (list === null || !('addEventListener' in list)) return () => undefined;
+  list.addEventListener('change', listener);
   return () => {
-    list?.removeEventListener('change', listener);
+    list.removeEventListener('change', listener);
   };
 }
 

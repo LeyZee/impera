@@ -1,6 +1,6 @@
 import { useRef, type JSX, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { barAt, type Bar } from './bars';
+import { barAt, type Bar } from './scale';
 
 import { dayMonth, longDay } from '@/scheduling/time';
 import { stepAmount } from '@/screens/sales/earnings-view';

@@ -10,13 +10,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useState, type JSX } from 'react';
 
+import { KindMark } from '../KindMark';
 import { PHONE_NAMES } from '../names';
 import { HerBackHead, Row, Rows } from '../parts';
 import { openDrop } from '../store';
 
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { DropCard } from '@/screens/content/ContentPage';
 import { useContent, useScriptDrop } from '@/screens/content/api';
 import { rereadDrops } from '@/screens/content/land';
@@ -226,7 +226,7 @@ function OnTheWay({
           {redone.map((one) => (
             <Row
               key={one.dropId}
-              mark={<CategoryIcon category={one.category} size="sm" />}
+              mark={<KindMark category={one.category} />}
               title={PHONE_NAMES[one.category]}
               detail={`À refaire : ${one.redo.sentence}`}
               warn
@@ -255,7 +255,7 @@ function OnTheWay({
           {calm.map((drop) => (
             <Row
               key={drop.id}
-              mark={<CategoryIcon category={drop.category} size="sm" />}
+              mark={<KindMark category={drop.category} />}
               title={dropName(drop)}
               detail={`${droppedOn(drop.createdAt, today, zone)} · ${contentsOf(drop.files)}`}
               end={stateWord(drop)}
@@ -288,7 +288,7 @@ function Begun({ drop }: { drop: ContentDrop }): JSX.Element {
   const progress = script === undefined ? null : progressOf(cards, script.drop.files, sends);
   return (
     <Row
-      mark={<CategoryIcon category="script" size="sm" />}
+      mark={<KindMark category="script" />}
       title={script?.name ?? PHONE_NAMES.script}
       detail={
         progress === null
@@ -309,7 +309,7 @@ function Out({ drops }: { drops: readonly ContentDrop[] }): JSX.Element {
       {drops.map((drop) => (
         <Row
           key={drop.id}
-          mark={<CategoryIcon category={drop.category} size="sm" />}
+          mark={<KindMark category={drop.category} />}
           title={dropName(drop)}
           detail={outLine(drop, today, zone)}
         />

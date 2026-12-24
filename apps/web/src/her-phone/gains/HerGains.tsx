@@ -4,7 +4,7 @@ import { useState, type JSX } from 'react';
 import { HerHead, Row, Rows } from '../parts';
 
 import { Bars } from './Bars';
-import { barsAround, endAround, type Bar } from './bars';
+import { barsAround, endAround, type Bar } from './scale';
 
 import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -218,7 +218,7 @@ function Split({ total }: { total: CreatorEarningsTotal }): JSX.Element {
   const share = { creator: total.shareOfNetBp, agency: total.agencyShareOfNetBp, platform: null, vat: null };
   return (
     <section className="hp-card hp-split" aria-label="Où va l’argent de tes fans">
-      <h2>Sur {stepAmount(total.grossInclVatMinor, total.currency)} payés par tes fans</h2>
+      <h2 className="nv-h3">Sur {stepAmount(total.grossInclVatMinor, total.currency)} payés par tes fans</h2>
       {drawn ? (
         <div className="hp-split__bar" aria-hidden="true">
           {steps

@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
+import { KindMark } from './KindMark';
 import { VoiceRecorder } from './VoiceRecorder';
 import { PHONE_NAMES } from './names';
 import { Row, Rows } from './parts';
@@ -18,7 +19,6 @@ import { closeDrop, openDrop, say, useDropAsk, type DropAsk } from './store';
 
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { RefuseDialog } from '@/screens/content/ContentPage';
 import { DropSheet } from '@/screens/content/DropSheet';
 import { startScriptDrop, useContent } from '@/screens/content/api';
@@ -157,7 +157,7 @@ function DropList(): JSX.Element {
             {redo.map((one) => (
               <Row
                 key={one.dropId}
-                mark={<CategoryIcon category={one.category} />}
+                mark={<KindMark category={one.category} />}
                 title={PHONE_NAMES[one.category]}
                 detail={one.redo.sentence}
                 end={<span data-warn="">à refaire</span>}
@@ -173,7 +173,7 @@ function DropList(): JSX.Element {
               return (
                 <Row
                   key={item.kind === 'script' ? item.drop.id : item.request.id}
-                  mark={<CategoryIcon category={category} />}
+                  mark={<KindMark category={category} />}
                   title={PHONE_NAMES[category]}
                   detail={due?.text}
                   warn={due?.late === true || request?.redo != null}
@@ -218,7 +218,7 @@ function DropList(): JSX.Element {
 function Part({ title, children }: { title: string; children: ReactNode }): JSX.Element {
   return (
     <section className="hp-part">
-      <h3>{title}</h3>
+      <h3 className="nv-eyebrow">{title}</h3>
       {children}
     </section>
   );
@@ -234,7 +234,7 @@ function Kind({ category }: { category: DropCategory }): JSX.Element {
         openDrop({ kind: 'drop', category, request: null });
       }}
     >
-      <CategoryIcon category={category} />
+      <KindMark category={category} />
       <span>{PHONE_NAMES[category]}</span>
     </button>
   );

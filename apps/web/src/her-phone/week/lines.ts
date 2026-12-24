@@ -40,7 +40,9 @@ export function isTickable(line: WeekLine, day: string, today: string): boolean 
       return !isPassive(line);
     case 'shoot':
       return line.day.state === 'accepted' && line.day.taskId !== null;
-    default:
+    case 'request':
+    case 'delivery':
+    case 'suggestion':
       return false;
   }
 }

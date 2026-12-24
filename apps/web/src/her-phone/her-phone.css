@@ -8,6 +8,10 @@
     --nv-radius-control: var(--nv-radius-full);
     --nv-radius-card: 20px;
     --nv-radius-sm: 16px;
+    /* Her phone's own: the sheet's shoulders, the square behind an icon, the hairline around a card. */
+    --hp-radius-sheet: 28px;
+    --hp-radius-mark: 12px;
+    --hp-edge: inset 0 0 0 1px var(--nv-plate-edge);
   }
   /* ── What her fingers touch: the same buttons, taller ── */
   :root[data-app='creator'] .nv-btn {
@@ -69,50 +73,6 @@
     width: 24px;
     height: 24px;
     stroke-width: 2.2;
-  }
-
-  /* ── A window: a sheet from the foot of the screen, pulled down by its head ── */
-  :root[data-app='creator'] .tm-scrim {
-    padding: calc(var(--nv-space-6) + env(safe-area-inset-top, 0px)) 0 0;
-    align-items: flex-end;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  :root[data-app='creator'] .tm-dialog {
-    max-width: none;
-    max-height: 100%;
-    border-radius: 28px 28px 0 0;
-    transition: translate var(--nv-dur-base) var(--nv-ease-out);
-    animation: hp-sheet var(--nv-dur-slow) var(--nv-ease-out) both;
-  }
-  :root[data-app='creator'] .tm-dialog.nv-glass {
-    background: var(--nv-surface-raised);
-  }
-  :root[data-app='creator'] .tm-dialog[data-pulled] {
-    transition: none;
-  }
-  :root[data-app='creator'] .tm-dialog__scroll {
-    padding: 0 var(--nv-space-4) calc(var(--nv-space-6) + env(safe-area-inset-bottom, 0px));
-    scrollbar-width: none;
-  }
-  :root[data-app='creator'] .tm-dialog__head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    margin: 0 calc(-1 * var(--nv-space-4));
-    padding: var(--nv-space-6) var(--nv-space-4) var(--nv-space-2);
-    background: var(--nv-surface-raised);
-    touch-action: none;
-  }
-  :root[data-app='creator'] .tm-dialog__head::before {
-    content: '';
-    position: absolute;
-    top: 8px;
-    left: calc(50% - 20px);
-    width: 40px;
-    height: 4px;
-    border-radius: var(--nv-radius-full);
-    background: var(--nv-select-strong);
   }
 
   /* ── The word that passes ── */
@@ -221,7 +181,7 @@
     list-style: none;
     border-radius: var(--nv-radius-card);
     background: var(--nv-plate);
-    box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
+    box-shadow: var(--hp-edge);
     overflow: hidden;
   }
   .hp-row {
@@ -304,15 +264,13 @@
   .hp-row__open:not(:last-child) {
     padding-inline-end: var(--nv-space-2);
   }
-  .hp-mark,
-  .hp-rows .ct-kind,
-  .hp-kind .ct-kind {
+  .hp-mark {
     flex: none;
     display: grid;
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: 12px;
+    border-radius: var(--hp-radius-mark);
     background: var(--nv-fill-soft);
   }
 
@@ -330,7 +288,7 @@
     padding: var(--nv-space-4);
     border-radius: var(--nv-radius-card);
     background: var(--nv-plate);
-    box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
+    box-shadow: var(--hp-edge);
   }
   .hp-face {
     position: relative;
@@ -353,7 +311,7 @@
   .hp-row[data-done] .hp-row__title {
     color: var(--nv-ink-muted);
   }
-  .hp-row[data-done] :is(.hp-mark, .ct-kind) {
+  .hp-row[data-done] .hp-mark {
     opacity: 0.6;
   }
   /* Pushed to the right: what stands under says what the push does. */
@@ -445,7 +403,7 @@
     appearance: none;
     display: grid;
     justify-items: center;
-    gap: 2px;
+    gap: 0;
     margin: 0;
     padding: var(--nv-space-2) 0;
     border: 0;
@@ -529,9 +487,6 @@
   }
   .hp-day h2 {
     margin: 0 0 var(--nv-space-2);
-    font-size: var(--nv-text-headline);
-    line-height: var(--nv-text-headline-leading);
-    font-weight: 600;
   }
   .hp-day__free {
     margin: 0;
@@ -604,7 +559,7 @@
     flex: 1;
     min-width: 0;
     min-height: 4px;
-    border-radius: 4px;
+    border-radius: var(--nv-radius-full);
     background: var(--nv-select-strong);
     transform-origin: bottom;
     animation: hp-grow var(--nv-dur-slow) var(--nv-ease-out) calc(var(--nv-i) * 14ms) backwards;
@@ -626,9 +581,6 @@
   }
   .hp-split h2 {
     margin: 0;
-    font-size: var(--nv-text-headline);
-    line-height: var(--nv-text-headline-leading);
-    font-weight: 600;
   }
   .hp-split__bar {
     display: flex;
@@ -638,7 +590,7 @@
   }
   .hp-split__bar > i {
     min-width: 4px;
-    border-radius: 4px;
+    border-radius: var(--nv-radius-full);
   }
   .hp-split ul {
     margin: 0;
@@ -714,9 +666,6 @@
   .hp-duo__card h2 {
     flex: 1;
     margin: 0;
-    font-size: var(--nv-text-headline);
-    line-height: var(--nv-text-headline-leading);
-    font-weight: 600;
   }
   .hp-looks {
     display: grid;
@@ -835,7 +784,7 @@
     padding: var(--nv-space-3);
     border-radius: var(--nv-radius-card);
     background: var(--nv-plate);
-    box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
+    box-shadow: var(--hp-edge);
   }
   .hp-welcome {
     display: flex;
@@ -863,7 +812,7 @@
     height: 132px;
     border-radius: var(--nv-radius-full);
     background: var(--nv-plate);
-    box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
+    box-shadow: var(--hp-edge);
   }
   .hp-welcome__disc .nv-icon {
     width: 56px;
@@ -920,9 +869,6 @@
   .hp-deck__head h2 {
     margin: 0;
     color: var(--nv-ink);
-    font-size: var(--nv-text-headline);
-    line-height: var(--nv-text-headline-leading);
-    font-weight: 600;
   }
   .hp-deck__list {
     display: flex;
@@ -959,10 +905,6 @@
   }
   .hp-task h3 {
     margin: var(--nv-space-3) 0 0;
-    font-size: var(--nv-text-title-2);
-    line-height: var(--nv-text-title-2-leading);
-    letter-spacing: var(--nv-text-title-2-tracking);
-    font-weight: 600;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -1035,9 +977,6 @@
   .hp-part h3 {
     margin: 0;
     color: var(--nv-ink-muted);
-    font-size: var(--nv-text-callout);
-    line-height: var(--nv-text-callout-leading);
-    font-weight: 500;
   }
   .hp-kinds {
     display: grid;
@@ -1061,17 +1000,17 @@
     text-align: center;
     cursor: pointer;
   }
-  .hp-kind .ct-kind {
+  .hp-kind .hp-mark {
     width: 56px;
     height: 56px;
-    border-radius: 20px;
+    border-radius: var(--nv-radius-card);
     transition: transform var(--nv-dur-fast) var(--nv-ease-out);
   }
-  .hp-kind .ct-kind svg {
+  .hp-kind .hp-mark svg {
     width: 24px;
     height: 24px;
   }
-  .hp-kind:active .ct-kind {
+  .hp-kind:active .hp-mark {
     transform: scale(0.92);
   }
   .hp-acts {
@@ -1159,7 +1098,7 @@
   .hp-voice__stop {
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: var(--hp-radius-mark);
     background: var(--nv-void);
   }
 }
@@ -1229,11 +1168,6 @@
   from {
     opacity: 0;
     transform: translateX(var(--hp-way, 0));
-  }
-}
-@keyframes hp-sheet {
-  from {
-    transform: translateY(100%);
   }
 }
 @keyframes hp-word {
