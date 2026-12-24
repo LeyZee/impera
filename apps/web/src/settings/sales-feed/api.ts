@@ -312,7 +312,7 @@ export function useTeamImportCounts(platform: Platform, enabled = true): UseQuer
 }
 
 /**
- * « Confirmer la sélection » (§ 1): the rows ticked, each with its link. Each row answers on its own (a manager's own
+ * « Relier les N cochés » (§ 1): the rows ticked, each with its link. Each row answers on its own (a manager's own
  * record, a provider's account); the others go through, and the overview comes after.
  */
 export async function linkTeam(

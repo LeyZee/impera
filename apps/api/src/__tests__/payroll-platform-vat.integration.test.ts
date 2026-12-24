@@ -3,6 +3,7 @@ import {
   newId,
   PayPeriodSchema,
   SalesLineIdSchema,
+  UserIdSchema,
   type TeamMember,
 } from '@impera/contracts';
 import { and, eq, schema } from '@impera/db';
@@ -77,6 +78,15 @@ describe('Équipe › Paie : la TVA lue par la plateforme (L01-16)', () => {
     expect(await lineOf(P1)).toMatchObject({ vatBps: 2_000, grossMinor: 12_000, exclVatMinor: 10_000 });
     await team.recalculate(P2);
     expect(await lineOf(P2)).toMatchObject({ vatBps: 0, grossMinor: 12_000, exclVatMinor: 12_000 });
+  });
+
+  // Recette du 23/12: « Mes records » said a net without the VAT the same fortnight's statement took off.
+  it('gives the member’s own figures and the game the VAT of the statement', async () => {
+    const own = await team.app.modules.scheduling.game.ownValidatedShifts(UserIdSchema.parse(theo.userId));
+    expect(own.map((shift) => [shift.period, shift.grossMinor, shift.vatBps])).toEqual([
+      [P1, 12_000, 2_000],
+      [P2, 12_000, 0],
+    ]);
   });
 
   it('reads the same VAT when the owner validates, as her member creator by creator (Sécurité, #1156)', async () => {

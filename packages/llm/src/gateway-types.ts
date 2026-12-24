@@ -276,6 +276,11 @@ export interface VoiceInput extends ConversationInput {
    * a longer answer is allowed. Absent: one question at most, the bubbles as told.
    */
   readonly naturalForm?: { readonly aboutHer: boolean };
+  /**
+   * An ordinary turn she answers by herself (`VOICE_LEADS`, essai du 23/12/2026): the sentence the brain prepared is not
+   * given to her, nor the passages of her prompt for a sale or a sexual turn. Absent, she follows the brief.
+   */
+  readonly speaksFreely?: true;
   /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
   readonly bubbleChars?: number;
   /**

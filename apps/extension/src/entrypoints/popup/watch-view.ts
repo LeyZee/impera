@@ -111,7 +111,7 @@ export function linkForm(
       ? h(
           'p',
           { class: 'pp-hint', id: 'extension-link-hint' },
-          'Le code est dans le CRM : Sécurité, «\u00a0Relier l’extension\u00a0».',
+          'Le code est dans le CRM, à «\u00a0Relier l’extension\u00a0».',
         )
       : h(
           'p',
@@ -136,7 +136,7 @@ export function linkForm(
         )
       : text(intro),
     form,
-    goLink('Ouvrir Sécurité', actions.openSecurity),
+    goLink('Trouver le code', actions.openSecurity),
   );
 }
 

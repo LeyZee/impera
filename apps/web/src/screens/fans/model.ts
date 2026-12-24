@@ -249,3 +249,36 @@ export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date
           : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à Lyah.`;
   return { tone: forgotten.length > 0 ? 'bad' : 'warn', text, sub };
 }
+
+/** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */
+export type AnswerGroup = 'nobody' | 'ready' | 'lyah' | 'human' | 'calm';
+
+/** Lyah at work, beside her answers that are ready: her violet, quieter. */
+const LYAH_ON_IT = 'color-mix(in oklab, var(--nv-mean-lyah) 50%, var(--nv-surface-raised))';
+
+export const ANSWER_GROUPS: readonly {
+  readonly key: AnswerGroup;
+  /** The group's title. */
+  readonly title: string;
+  /** What each of its lines says under the wait. */
+  readonly says: string;
+  readonly colour: string;
+}[] = [
+  { key: 'nobody', title: 'Personne ne répond', says: 'sans réponse', colour: 'var(--nv-danger)' },
+  { key: 'ready', title: 'Une réponse est prête', says: 'réponse prête', colour: 'var(--nv-mean-lyah)' },
+  { key: 'lyah', title: 'Lyah s’en occupe', says: 'avec Lyah', colour: LYAH_ON_IT },
+  { key: 'human', title: 'Quelqu’un a la main', says: 'pris en main', colour: 'var(--nv-mean-team)' },
+  { key: 'calm', title: 'Répondus, mais sans Lyah', says: 'répondu', colour: 'var(--nv-mean-other)' },
+];
+
+export function answerGroupOf(
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  now: Date,
+  /** The conversations where Lyah's answer waits for a yes. */
+  ready: ReadonlySet<string> = new Set(),
+): AnswerGroup {
+  if (item.waitingSince === null) return 'calm';
+  if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
+  if (waitOf(item, now).tone === 'bad') return 'nobody';
+  return item.holder === 'human' ? 'human' : 'lyah';
+}

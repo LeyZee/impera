@@ -298,7 +298,7 @@ button.sc-duty__one:active {
    the days keep the room a shift's hours need. */
 @media (min-width: 1280px) {
   .sc-grid {
-    grid-template-columns: calc(160px + var(--nv-space-4) + var(--nv-plate-pad)) repeat(7, minmax(0, 1fr));
+    grid-template-columns: calc(192px + var(--nv-space-4) + var(--nv-plate-pad)) repeat(7, minmax(0, 1fr));
   }
 }
 .sc-grid[data-loading='true'] {
@@ -574,6 +574,224 @@ button.sc-duty__one:active {
   stroke-linejoin: round;
 }
 
+/* The week on one scale of hours: a block is as tall as it lasts, and noon stands on the same line all week. */
+.sc-grid__row--scale > .sc-grid__account {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--nv-space-3);
+  padding-right: calc(var(--nv-space-8) + var(--nv-space-4));
+}
+/* Below a full desk the name wants the width more than its picture does. */
+@media (min-width: 821px) and (max-width: 1279px) {
+  .sc-grid__row--scale > .sc-grid__account > .sc-grid__face {
+    display: none;
+  }
+}
+.sc-grid__names {
+  display: grid;
+  min-width: 0;
+}
+.sc-axis {
+  position: absolute;
+  top: var(--nv-space-3);
+  right: var(--nv-space-2);
+  width: var(--nv-space-8);
+  height: var(--sc-day);
+}
+.sc-axis__hour {
+  position: absolute;
+  right: 0;
+  font-size: var(--nv-text-caption);
+  line-height: 1;
+  color: var(--nv-ink-faint);
+  white-space: nowrap;
+}
+.sc-grid {
+  --sc-day: 216px;
+}
+.sc-grid__row--scale > .sc-grid__cell {
+  padding: var(--nv-space-3) var(--nv-space-1) var(--nv-space-1);
+}
+.sc-track {
+  position: relative;
+  height: var(--sc-day);
+  flex: none;
+}
+.sc-track__line {
+  position: absolute;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  border-top: 1px solid var(--nv-hairline);
+}
+.sc-track__line:first-child {
+  border-top-color: transparent;
+}
+.sc-track__block {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  border: 1px solid transparent;
+  container-type: size;
+}
+.sc-track__block:focus-within,
+.sc-track__block:hover {
+  z-index: 1;
+}
+.sc-track__now {
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(-1 * var(--nv-space-1));
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-neon);
+  pointer-events: none;
+}
+.sc-track > .sc-track__block > * {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: var(--nv-space-1) var(--nv-space-2);
+}
+.sc-track__block > .sc-chip:hover {
+  transform: none;
+}
+.sc-track__block > .sc-chip > .sc-chip__repeat {
+  top: var(--nv-space-2);
+}
+.sc-slot__several {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-faint);
+}
+.sc-track__block > .sc-slot__fill {
+  background-color: var(--nv-surface-raised);
+}
+.sc-track__block > .sc-slot__fill[data-soon='true'] {
+  background-color: color-mix(in srgb, var(--nv-warning) 7%, var(--nv-surface-raised));
+}
+@media (hover: hover) {
+  .sc-track__block > .sc-slot__fill:hover {
+    background-color: color-mix(in srgb, var(--nv-ink) 8%, var(--nv-surface-raised));
+  }
+  .sc-track__block > .sc-slot__fill[data-soon='true']:hover {
+    background-color: color-mix(in srgb, var(--nv-warning) 15%, var(--nv-surface-raised));
+  }
+}
+/* The day under way is said by its number and the line of now: no plate behind it. */
+.sc-grid__row--scale > .sc-grid__cell[data-today='true'] {
+  background: transparent;
+}
+.sc-track__block > .sc-chip {
+  background: color-mix(in srgb, var(--sc-color) 26%, var(--nv-surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-color) 48%, transparent);
+}
+.sc-track__block > .sc-chip:hover {
+  background: color-mix(in srgb, var(--sc-color) 38%, var(--nv-surface-raised));
+}
+.sc-track__block > .sc-chip[data-phase='past'] {
+  background: color-mix(in srgb, var(--sc-color) 12%, var(--nv-surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-color) 24%, transparent);
+}
+/* Two side by side leave a name's width each: the hours stay in its label and its panel. */
+@container (max-width: 92px) {
+  .sc-track__block > * > :is(.sc-chip__hours, .sc-chip__left, .sc-slot__several) {
+    display: none;
+  }
+  .sc-track__block > * > .sc-slot__hours {
+    white-space: normal;
+  }
+  .sc-track > .sc-track__block > .sc-slot__fill {
+    padding-inline: var(--nv-space-1);
+  }
+  .sc-track__block .sc-chip__name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow-wrap: normal;
+    word-break: break-all;
+  }
+  .sc-track__block > .sc-chip {
+    padding-inline: var(--nv-space-1);
+  }
+}
+/* What a block says goes by its height, whatever the scale of the day: everything, its name and one line, or its name
+   alone, never a line cut in two; its hours are in its label, its tip and its panel. */
+@container (max-height: 73px) {
+  .sc-track__block .sc-slot__several:has(+ .sc-slot__dispos) {
+    display: none;
+  }
+}
+@container (max-height: 57px) {
+  .sc-track > .sc-track__block > * {
+    gap: 0;
+    padding-block: 4px;
+  }
+  .sc-track__block :is(.sc-chip__name, .sc-slot__label) {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .sc-track__block :is(.sc-chip__left, .sc-slot__several, .sc-slot__dispos),
+  .sc-track__block > .sc-chip[data-away='true'] > .sc-chip__hours {
+    display: none;
+  }
+}
+@container (max-height: 41px) {
+  .sc-track > .sc-track__block > * {
+    padding-block: 0;
+    justify-content: center;
+  }
+  .sc-track__block :is(.sc-chip__hours, .sc-chip__away, .sc-slot__hours, .sc-track__hours) {
+    display: none;
+  }
+}
+/* Beside a place left open: the whole name on two small lines, because half a name does not say who. */
+@container (max-width: 112px) and (min-height: 50px) {
+  .sc-track > .sc-track__block > .sc-chip .sc-chip__name {
+    font-size: var(--nv-text-caption);
+    line-height: var(--nv-text-caption-leading);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+/* Narrower than its hours, beside someone's shift: « Libre » alone. */
+@container (max-width: 56px) {
+  .sc-track__block > .sc-slot__fill > :is(.sc-slot__hours, .sc-slot__dispos) {
+    display: none;
+  }
+}
+/* Under way: the line of now runs along its top, its words start under it. */
+.sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+  padding-top: 4px;
+}
+@container (min-height: 58px) {
+  .sc-track > .sc-track__block > .sc-slot__fill[data-now='true'] {
+    padding-top: var(--nv-space-2);
+  }
+}
+
+/* The places to fill, in words above the grid: those of the next day in amber. */
+.sc-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  margin: 0;
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border-bottom: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-places__soon {
+  font-weight: 600;
+  color: var(--nv-warning);
+}
+
 /* The day cut into the agency's créneaux (EQ-01): one créneau at the same height all week, the + under them. */
 .sc-grid__row--slots {
   grid-template-rows: repeat(var(--sc-slots), auto) auto;
@@ -663,24 +881,6 @@ button.sc-duty__one:active {
 .sc-slot__fill[data-soon='true'] .sc-slot__hours {
   color: var(--nv-ink-muted);
 }
-/* An empty créneau gone by: grey, nothing to do about it now. */
-.sc-slot__gone {
-  flex: 1;
-  min-height: 40px;
-  border: 1px dashed var(--nv-hairline);
-  border-radius: var(--nv-radius-sm);
-}
-.sc-grid__corner > .nv-num {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-/* The places to fill, on their own line under the count and never cut (recette #564). */
-.sc-grid__tofill {
-  color: var(--nv-warning);
-  font-weight: 600;
-  white-space: nowrap;
-}
 /* The marks of a shift, said once under the grid (EQ-24). */
 .sc-legend {
   display: flex;
@@ -689,6 +889,13 @@ button.sc-duty__one:active {
   margin: 0;
   padding: var(--nv-space-3) var(--nv-plate-pad);
   border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-zone {
+  margin: 0;
+  padding-inline: var(--nv-plate-pad);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-muted);
@@ -800,7 +1007,6 @@ button.sc-duty__one:active {
 @media (max-width: 820px) {
   /* The day as one list: a créneau gone by and empty is an empty box, and a shift's « suite » follows the shift itself
      on the line above. Neither says anything here (recette visuelle 16/11, GES-05). */
-  .sc-slot:has(> .sc-slot__gone),
   .sc-slot > .sc-chip[data-carried='true'] {
     display: none;
   }
@@ -874,8 +1080,34 @@ button.sc-duty__one:active {
     margin-top: -5.5px;
   }
   .sc-add {
-    min-height: 36px;
+    min-height: 44px;
     opacity: 0.7;
+  }
+  /* A creator's day alone: her name in a line, then the scale with its hours on the left. */
+  .sc-grid {
+    --sc-day: 336px;
+  }
+  .sc-grid__row--scale {
+    position: relative;
+  }
+  .sc-grid__row--scale > .sc-grid__account {
+    position: static;
+    align-items: center;
+    padding: var(--nv-space-3) var(--nv-space-4) 0;
+  }
+  .sc-grid__row--scale > .sc-grid__cell {
+    padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) calc(var(--nv-space-4) + 44px);
+  }
+  .sc-axis {
+    top: auto;
+    right: auto;
+    left: var(--nv-space-4);
+    bottom: calc(var(--nv-space-3) + 44px + var(--nv-space-1));
+    width: 36px;
+  }
+  .sc-axis__hour {
+    right: auto;
+    left: 0;
   }
   .sc-week__label {
     min-width: 0;

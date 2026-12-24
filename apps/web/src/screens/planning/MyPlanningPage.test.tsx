@@ -978,15 +978,15 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(document.querySelector('.sc-folds')?.getAttribute('data-wide')).toBe('true');
   });
 
-  it('reads six weeks for the month, and opens a day touched in detail', async () => {
+  it('reads the month’s whole weeks, and opens a day touched in detail', async () => {
     serve();
     renderPage();
     await screen.findByRole('region', { name: 'Aujourd’hui' });
     fireEvent.click(screen.getByRole('radio', { name: 'L’équipe' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Mois' }));
     const month = await screen.findByRole('table', { name: 'Planning de l’équipe, octobre 2026' });
-    // From Monday 28 September, 42 days of 24 h: the hour the change of time adds is cut back.
-    expect(calendars.at(-1)).toBe('2026-09-27T22:00:00.000Z/2026-11-08T22:00:00.000Z');
+    // From Monday 28 September, 35 days and the hour the change of time adds.
+    expect(calendars.at(-1)).toBe('2026-09-27T22:00:00.000Z/2026-11-01T23:00:00.000Z');
     expect(text(screen.getByText(/^Toi :/u))).toBe('Toi : 6 h en octobre');
     const wednesday = within(month).getByRole('button', { name: /^mercredi 28 octobre/u });
     // Théo's night runs on into Wednesday: two shifts that day, one his.
@@ -995,7 +995,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     );
     const tuesday = within(month).getByRole('button', { name: /^mardi 27 octobre/u });
     expect(tuesday.getAttribute('aria-label')).toContain('ton shift');
-    expect(within(month).getAllByRole('cell')).toHaveLength(42);
+    expect(within(month).getAllByRole('cell')).toHaveLength(35);
     fireEvent.click(wednesday);
     expect(wednesday.getAttribute('aria-pressed')).toBe('true');
     const detail = screen.getByRole('region', { name: 'mercredi 28 octobre' });
