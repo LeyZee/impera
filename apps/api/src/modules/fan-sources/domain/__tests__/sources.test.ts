@@ -1,88 +1,8 @@
-import { FanBoostIdSchema, newId, RedirectLinkIdSchema, type TrackingLinkPlacement } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { fanSourcesRead, spanOf, subscriberRange, type FanSourceFacts } from '../read';
-import type { NotedBoost, RedirectTrail, SourceLink, SourceLinkDay } from '../sources';
+import { spanOf, subscriberRange, type FanSourceFacts } from '../read';
 
-/** Every link, figure and setting here is invented. */
-const TODAY = '2030-06-30';
-const READ_AT = new Date('2030-06-30T08:00:00.000Z');
-
-const link = (
-  platformLinkId: string,
-  placement: TrackingLinkPlacement | null,
-  values: Partial<SourceLink> = {},
-): SourceLink => ({
-  platform: 'reveal',
-  platformLinkId,
-  name: platformLinkId,
-  createdAt: new Date('2030-01-01T00:00:00.000Z'),
-  placement,
-  newSubscribers: 100,
-  revenueInclVat: 20_000,
-  revenueNet: 10_000,
-  readAt: READ_AT,
-  ...values,
-});
-
-const linkDay = (
-  platformLinkId: string,
-  day: string,
-  newSubscribers: number,
-  revenueNet: number | null,
-  values: Partial<SourceLinkDay> = {},
-): SourceLinkDay => ({
-  platform: 'reveal',
-  platformLinkId,
-  day,
-  clicks: newSubscribers * 4,
-  newSubscribers,
-  revenueInclVat: 5000,
-  revenueNet,
-  ...values,
-});
-
-const trail = (
-  leadsTo: string | null,
-  firstDay: string | null,
-  values: Partial<RedirectTrail> = {},
-): RedirectTrail => ({
-  id: newId(RedirectLinkIdSchema),
-  name: 'Lien inventé',
-  enabled: true,
-  leadsTo:
-    leadsTo === null
-      ? { kind: 'telegram' }
-      : { kind: 'tracking_link', link: { platform: 'reveal', platformLinkId: leadsTo } },
-  relays: false,
-  firstDay,
-  ...values,
-});
-
-const boost = (day: string, paidMinor = 3000): NotedBoost => ({
-  id: newId(FanBoostIdSchema),
-  kind: 'feed',
-  day,
-  paidMinor,
-});
-
-const read = (facts: Partial<FanSourceFacts>) =>
-  fanSourcesRead({
-    span: spanOf({ days: 7, today: TODAY }, null),
-    links: [link('a', 'instagram'), link('b', 'x')],
-    linkDays: [linkDay('a', '2030-06-28', 20, 7000), linkDay('b', '2030-06-28', 10, 6000)],
-    subscribers: [{ day: '2030-06-28', newSubscribers: 45 }],
-    trails: [],
-    redirectDays: [],
-    minutes: new Map([
-      ['instagram', 420],
-      ['x', 60],
-    ]),
-    boosts: [],
-    settings: { minimumFans: 5, lastPublicPostOn: null, discover: null },
-    visibility: null,
-    ...facts,
-  });
+import { boost, link, linkDay, read, TODAY } from './facts';
 
 describe('the span (ADR 0206 § 2)', () => {
   it('counts today, and is cut to the first day her links were read', () => {
@@ -99,8 +19,11 @@ describe('the span (ADR 0206 § 2)', () => {
   });
 
   it('reads the subscribers back to the weeks before the oldest boost', () => {
-    const span = { from: '2030-06-24', to: TODAY };
-    expect(subscriberRange(span, [])).toEqual(span);
+    const span = spanOf({ days: 7, today: TODAY }, null);
+    // Its six whole days are compared with the six before them.
+    expect(subscriberRange(span, [])).toEqual({ from: '2030-06-18', to: TODAY });
+    // Cut by the first day read, it is compared with nothing.
+    expect(subscriberRange(spanOf({ days: 7, today: TODAY }, '2030-06-26'), []).from).toBe('2030-06-26');
     expect(subscriberRange(span, [boost('2030-06-29'), boost('2030-06-01')]).from).toBe('2030-05-04');
   });
 });
@@ -131,7 +54,6 @@ describe('what an hour brings', () => {
     });
     expect(sources).toHaveLength(1);
     expect(sources[0]).toMatchObject({ fans: 30, netMinor: 13_000, life: { fans: 200, netMinor: 40_000 } });
-    expect(sources[0]?.days).toEqual([{ day: '2030-06-28', fans: 30, clicks: 120 }]);
   });
 
   it('never takes a net not given for zero, unless there was no amount', () => {
@@ -179,54 +101,6 @@ describe('the fans no link explains', () => {
   it('is never below zero, and unknown when no day was read', () => {
     expect(read({ subscribers: [{ day: '2030-06-28', newSubscribers: 3 }] }).unlinkedFans).toBe(0);
     expect(read({ subscribers: [] })).toMatchObject({ totalFans: null, unlinkedFans: null });
-  });
-});
-
-describe('the redirect links before the tracking links (ADR 0206 § 7)', () => {
-  it('counts both sides over the same days, several redirect links leading to one', () => {
-    const story = trail('a', '2030-06-20');
-    const bio = trail('a', '2030-06-27');
-    const { sources, redirects } = read({
-      linkDays: [linkDay('a', '2030-06-25', 3, 100), linkDay('a', '2030-06-28', 20, 7000)],
-      trails: [story, bio],
-      redirectDays: [
-        { id: story.id, day: '2030-06-25', clicks: 50 },
-        { id: story.id, day: '2030-06-28', clicks: 90 },
-        { id: bio.id, day: '2030-06-28', clicks: 30 },
-      ],
-    });
-    // Before the 27th one of the two was not read: neither side counts those days.
-    expect(sources.find((one) => one.source === 'instagram')?.redirect).toEqual({
-      from: '2030-06-27',
-      clicks: 120,
-      platformClicks: 80,
-    });
-    expect(redirects.map((one) => one.read)).toEqual([
-      { from: '2030-06-24', clicks: 140 },
-      { from: '2030-06-27', clicks: 30 },
-    ]);
-  });
-
-  it('counts once a visitor who clicks on two links of hers on the way', () => {
-    const page = trail('a', '2030-06-20', { relays: true });
-    const next = trail('a', '2030-06-20');
-    const { sources } = read({
-      trails: [page, next],
-      redirectDays: [
-        { id: page.id, day: '2030-06-28', clicks: 90 },
-        { id: next.id, day: '2030-06-28', clicks: 70 },
-      ],
-    });
-    expect(sources.find((one) => one.source === 'instagram')?.redirect?.clicks).toBe(70);
-  });
-
-  it('says nothing for a source one of whose links has no redirect link, or one not read', () => {
-    const links = [link('a', 'instagram'), link('b', 'instagram')];
-    const redirectOf = (trails: RedirectTrail[]) => read({ links, trails }).sources[0]?.redirect;
-    expect(redirectOf([trail('a', '2030-06-01')])).toBeNull();
-    expect(redirectOf([trail('a', '2030-06-01'), trail('b', null)])).toBeNull();
-    expect(redirectOf([trail('a', '2030-06-01'), trail(null, '2030-06-01')])).toBeNull();
-    expect(redirectOf([trail('a', '2030-06-01'), trail('b', '2030-06-01')])).toMatchObject({ clicks: 0 });
   });
 });
 
