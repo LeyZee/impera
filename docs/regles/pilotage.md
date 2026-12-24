@@ -20,5 +20,6 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
   - précisée ou complétée par : [0159](../adr/0159-custom-order-creator-price-and-tip-deposit.md)
 - **0194** · [Le bilan de la semaine du propriétaire : tout ce qui s'est passé dans l'agence, compté par le code, figé le lundi, lu sur un écran](../adr/0194-owner-weekly-review.md) — proposée
 - **0202** · [Le point du matin du propriétaire : hier en une carte, un seul geste, éteint au départ](../adr/0202-owner-morning-brief.md) — proposée
+- **0207** · [Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout](../adr/0207-where-the-fans-come-from.md) — proposée
 
 Retour au [sommaire des règles](README.md).

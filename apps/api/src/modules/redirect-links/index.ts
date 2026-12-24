@@ -8,6 +8,9 @@ import type { DetectLinks } from './domain/ports';
 import { createDrizzleRedirectLinkStore } from './infra/db/link-store';
 import { createRedirectLinkRoutes, type RequireRole } from './infra/http/routes';
 
+/** Where her redirect links lead and what they counted, for « D'où viennent les fans » (ADR 0207 § 7). */
+export { redirectTrailReads } from './infra/db/trail-reads';
+
 export interface RedirectLinksModule {
   readonly name: 'redirect-links';
   /** Mounted under `/v1`: `/creators/:creatorId/redirect-links` for the agency, `/creator-space/links` for her. */

@@ -129,6 +129,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * aside in « À toi » (ADR 0188 § 4) is his alone, read by no job.
  * What the owner opens (ADR 0201) is his alone too.
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
+ * What he notes beside a creator's tracking links (ADR 0207) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
  */
 const CLOSED: readonly string[] = [
@@ -137,7 +138,10 @@ const CLOSED: readonly string[] = [
   'chatter_sample_removals',
   'creator_revenue_objectives',
   'cut_verdicts',
+  'fan_boosts',
   'fan_sim_daily_usage',
+  'fan_source_hours',
+  'fan_source_settings',
   'inbox_snoozes',
   'mcp_gestures',
   'morning_brief_settings',

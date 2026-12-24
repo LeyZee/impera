@@ -1891,6 +1891,13 @@
       "when": 1798110784837,
       "tag": "0343_sender_label_aside",
       "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798113671081,
+      "tag": "0349_fan_sources",
+      "breakpoints": true
     }
   ]
 }

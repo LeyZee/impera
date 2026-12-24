@@ -296,6 +296,10 @@ export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
 export const OwnerPriorityIdSchema = uuid.brand<'OwnerPriorityId'>();
 export type OwnerPriorityId = z.infer<typeof OwnerPriorityIdSchema>;
 
+/** A visibility boost the owner noted (`fan_boosts`, ADR 0207). */
+export const FanBoostIdSchema = uuid.brand<'FanBoostId'>();
+export type FanBoostId = z.infer<typeof FanBoostIdSchema>;
+
 /** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
 export const PlatformConversationIdSchema = z
   .string()

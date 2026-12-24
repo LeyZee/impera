@@ -138,6 +138,39 @@ describe('the redirect service read over HTTPS', () => {
     expect((await failure(service.listLinks())).kind).toBe('unexpected');
   });
 
+  it('follows a page through another link of the service to where it ends, and keeps nothing of the page', async () => {
+    const { service } = reader([
+      json({
+        data: [
+          link(1, {
+            type: 'landing',
+            bio: 'un texte de la page',
+            buttons: [
+              { url: 'https://go.example/page2' },
+              { url: 'https://cachee.example/', hidden: true },
+              { url: null },
+            ],
+          }),
+          link(2, {
+            type: 'directlink',
+            selected_domain: 'lien.example',
+            url: 'https://www.reveal.example/a/b/?x=1',
+          }),
+          link(3, {
+            type: 'landing',
+            buttons: [{ url: 'https://lien.example/page2' }, { url: 'https://t.me/+invite' }],
+          }),
+        ],
+        has_more: false,
+      }),
+    ]);
+    expect(await service.listTrails()).toEqual([
+      { ref: link(1).id, direct: false, ends: ['reveal.example/a/b'] },
+      { ref: link(2).id, direct: true, ends: ['reveal.example/a/b'] },
+      { ref: link(3).id, direct: false, ends: ['t.me/+invite', 'reveal.example/a/b'] },
+    ]);
+  });
+
   it('never follows a redirect', async () => {
     const { service, calls } = reader([
       new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/v3/links' } }),

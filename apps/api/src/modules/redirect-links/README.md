@@ -28,6 +28,8 @@ Refus : `redirect_link_name_conflict` et `redirect_link_url_conflict` (409, un n
 - La phrase d'usage est du texte affiché, elle n'entre dans aucun prompt.
 - `channelLinks(creatorId)` rend au module `telegram` les liens allumés d'une créatrice ; `null` tant qu'elle n'a aucune ligne, et le canal lit alors son ancien réglage.
 
+- Où mène un lien (`leads_to`, `direct`, lien de suivi atteint, ADR 0207 § 7) est écrit par le relevé horaire de `connectors` seul (politique `job_trail`), et vidé quand le propriétaire change l'adresse. `redirectTrailReads` le rend à `fan-sources`.
+
 ## État (INS-03)
 
-Table, recopie depuis le réglage du canal, routes et écrans faits. À venir (autres fiches de l'ADR 0121) : rattachement des liens de suivi, paliers, écran « Trafic ».
+Table, recopie depuis le réglage du canal, routes et écrans faits. À venir (autres fiches de l'ADR 0121) : paliers, écran « Trafic ».

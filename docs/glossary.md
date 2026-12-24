@@ -768,6 +768,9 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Plus tard (dans « À toi ») | `inbox_snoozes`, `InboxSnooze` | Mettre une ligne de côté jusqu'à un moment choisi, trois jours au plus, gardé par le serveur pour chaque compte ; jamais sur une ligne Urgent. À ne pas confondre avec « Plus tard » d'une décision de la créatrice (ADR 0164). |
 | Écran compté, écrans ouverts | `screen-usage`, `CountedScreen`, `COUNTED_SCREENS`, `screen_opens` | Combien de fois par jour le propriétaire ouvre chaque écran, par son motif de route (ADR 0201) : jamais l'adresse réelle, l'heure ni la durée. Sert à choisir ce qu'on cache ; rien ne se cache seul. |
 | Point du matin | `morning-brief`, `MorningBrief`, `morning_brief_settings` | La carte du matin en tête du Dashboard du propriétaire et sa notification (ADR 0202) : hier, un geste, puis le détail. Éteint au départ. |
+| Source (des fans) | `fan-sources`, `FanSource` | Un endroit qui amène des fans, avec tous les liens de suivi qu'on y a placés (ADR 0207). « Sans lien de suivi » n'en est pas une : c'est ce qui reste du total. |
+| Chemin d'un lien | `leads_to`, `RedirectTrailEnd` | Où un lien de redirection finit, une fois suivis les liens du service entre eux : un lien de suivi, plusieurs, Telegram ou inconnu (ADR 0207 § 7). |
+| Boost | `fan_boosts` | Une mise en avant payée sur la plateforme, notée à la main par le propriétaire, et comparée aux mêmes jours d'avant (ADR 0207 § 6). |
 | Créatrice sans vente (signalée) | `silent`, `silentFromDays` | Aucune vente hier, alors qu'elle en avait au moins le nombre de jours réglé par le propriétaire sur les sept d'avant ; vide, personne n'est signalé (ADR 0202). |
 
 ## Noms à ne pas utiliser
