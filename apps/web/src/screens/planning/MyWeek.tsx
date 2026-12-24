@@ -12,7 +12,17 @@ import {
   withoutPayEffect,
 } from '@/reports/model';
 import { accountLine, leaveDaysLine, phaseOf } from '@/scheduling/model';
-import { cityOf, dayNumber, dayOf, lengthOf, longDay, rangeAt, weekLabel, weekOf } from '@/scheduling/time';
+import {
+  cityOf,
+  dayNumber,
+  dayOf,
+  lengthOf,
+  longDay,
+  minuteOf,
+  rangeAt,
+  weekLabel,
+  weekOf,
+} from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { StateWord } from '@/shell/StateWord';
 import { Empty } from '@/shell/states';
@@ -59,6 +69,37 @@ function reportStateOf(shift: Shift, list: ShiftReportList | null, now: Date): R
   };
 }
 
+interface Scale {
+  /** Whole hours after midnight, `to` past 24 when a shift ends the next day. */
+  readonly from: number;
+  readonly to: number;
+  readonly ticks: readonly number[];
+}
+
+/** When a shift starts and ends, in hours after the midnight it starts from. */
+function hoursOf(shift: Shift, zone: string): { readonly start: number; readonly end: number } {
+  const start = minuteOf(shift.startsAt, zone) / 60;
+  return { start, end: start + (Date.parse(shift.endsAt) - Date.parse(shift.startsAt)) / 3_600_000 };
+}
+
+/** The hours all the days of the week share: from its earliest start to its latest end, a mark every few hours. */
+function scaleOf(shifts: readonly Shift[], zone: string): Scale {
+  const all = shifts.map((shift) => hoursOf(shift, zone));
+  if (all.length === 0) return { from: 0, to: 0, ticks: [] };
+  const from = Math.floor(Math.min(...all.map((one) => one.start)));
+  const to = Math.ceil(Math.max(...all.map((one) => one.end)));
+  const step = to - from > 12 ? 4 : 2;
+  const ticks = Array.from({ length: Math.ceil((to - from) / step) }, (_, index) => from + index * step);
+  return { from, to, ticks };
+}
+
+/** The half-hours a shift covers on that scale, as grid lines. */
+function placeOf(shift: Shift, zone: string, scale: Scale): { readonly from: number; readonly to: number } {
+  const { start, end } = hoursOf(shift, zone);
+  const from = Math.floor((start - scale.from) * 2) + 1;
+  return { from, to: Math.max(from + 1, Math.ceil((end - scale.from) * 2) + 1) };
+}
+
 /**
  * A chatter's week in one card, a column a day on a computer and a line a day on a phone: his shifts, his leave, the
  * report each finished shift still asks for. A day with nothing keeps its place on a computer, so that the week reads
@@ -74,6 +115,7 @@ export function MyWeek({
   away,
   offers,
   reports,
+  offeredAbove,
   onSwap,
   onReport,
 }: {
@@ -89,6 +131,8 @@ export function MyWeek({
   offers: ReadonlyMap<string, readonly string[]>;
   /** The reports of the week's periods, `null` until read (when they cannot be, the page says so above the week). */
   reports: ShiftReportList | null;
+  /** The shift the page already offers to hand over, large, above the week: its block does not offer it again. */
+  offeredAbove: string | null;
   onSwap: (shiftId: string) => void;
   onReport: (shiftId: string) => void;
 }): JSX.Element {
@@ -109,6 +153,7 @@ export function MyWeek({
   );
   const done = shifts.filter((shift) => phaseOf(shift, now) === 'past').length;
   const count = `${String(shifts.length)} ${shifts.length > 1 ? 'shifts' : 'shift'} · ${lengthOf(total)}`;
+  const scale = scaleOf(shifts, zone);
   return (
     <section className="nv-plate my-week nv-swap" key={monday} aria-label={`Semaine du ${weekLabel(monday)}`}>
       <p className="my-week__sum nv-num">
@@ -117,7 +162,15 @@ export function MyWeek({
           ? count
           : `${count} · ${String(done)} ${done > 1 ? 'faits' : 'fait'}`}
       </p>
-      <div className="my-week__days">
+      <div className="my-week__days" style={{ '--_rows': (scale.to - scale.from) * 2 }}>
+        {/* The hours every column of a computer is set on; each shift says its own in words. */}
+        <div className="my-week__rail nv-num" aria-hidden="true">
+          {scale.ticks.map((hour) => (
+            <span key={hour} style={{ '--_from': (hour - scale.from) * 2 + 1 }}>
+              {hour % 24} h
+            </span>
+          ))}
+        </div>
         {weekOf(monday).map((day) => {
           const its = shifts
             .filter((shift) => dayOf(shift.startsAt, zone) === day)
@@ -141,17 +194,23 @@ export function MyWeek({
                 <span>{said.slice(0, 3)}</span>
                 <b className="nv-num">{dayNumber(day)}</b>
               </p>
-              {off.map((leave) => (
-                <p key={leave.id} className="my-week__leave" title={leaveDaysLine(leave)}>
-                  {leave.status === 'approved' ? 'En congé' : 'Congé demandé'}
-                </p>
-              ))}
+              {off.length === 0 ? null : (
+                <div className="my-week__away">
+                  {off.map((leave) => (
+                    <p key={leave.id} className="my-week__leave" title={leaveDaysLine(leave)}>
+                      {leave.status === 'approved' ? 'En congé' : 'Congé demandé'}
+                    </p>
+                  ))}
+                </div>
+              )}
               {its.length === 0 ? null : (
                 <ul className="my-week__list">
                   {its.map((shift) => (
                     <MyShift
                       key={shift.id}
                       shift={shift}
+                      place={placeOf(shift, zone, scale)}
+                      offered={shift.id === offeredAbove}
                       account={accounts.get(shift.platformAccountId) ?? null}
                       accounts={planning.accounts}
                       zone={zone}
@@ -176,6 +235,8 @@ export function MyWeek({
 
 function MyShift({
   shift,
+  place,
+  offered,
   account,
   accounts,
   zone,
@@ -188,6 +249,10 @@ function MyShift({
   onReport,
 }: {
   shift: Shift;
+  /** Its half-hours on the week's scale, for a computer. */
+  place: { readonly from: number; readonly to: number };
+  /** Handed over from the card above. */
+  offered: boolean;
   account: PlanningAccount | null;
   accounts: readonly PlanningAccount[];
   zone: string;
@@ -212,7 +277,12 @@ function MyShift({
   const several =
     account !== null && accounts.filter((one) => one.creatorId === account.creatorId).length > 1;
   return (
-    <li className="my-shift" data-phase={phase} data-unheld={held || phase === 'past' ? undefined : 'true'}>
+    <li
+      className="my-shift"
+      data-phase={phase}
+      data-unheld={held || phase === 'past' ? undefined : 'true'}
+      style={{ '--_from': place.from, '--_to': place.to }}
+    >
       <p className="my-shift__who">{account?.creatorName ?? 'Une créatrice'}</p>
       <p className="my-shift__hours nv-num">{hours}</p>
       {several ? <p className="my-shift__note">{accountLine(account)}</p> : null}
@@ -252,7 +322,7 @@ function MyShift({
         </button>
       )}
       {/* Away from the team, he holds no shift: none to offer, the agency places them (recette 16/11, CHT-31). */}
-      {phase === 'later' && held ? (
+      {phase === 'later' && held && !offered ? (
         <button
           type="button"
           className="my-shift__do"

@@ -4,10 +4,11 @@ import type { JSX } from 'react';
 
 import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
-import { HER_CATEGORIES, STOCK_ICONS, STOCK_NAMES, fillOf, herFocusOf, ringSub, unitsOf } from './model';
+import { HER_CATEGORIES, STOCK_NAMES, fillOf, herFocusOf, ringSub, unitsOf } from './model';
 
 import { useNow } from '@/scheduling/useNow';
 import { useCreatorDay } from '@/screens/agenda/day-api';
+import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { ContentNav } from '@/screens/content/ContentNav';
 import { useContent } from '@/screens/content/api';
 import { Icon } from '@/shell/Icon';
@@ -97,6 +98,7 @@ function Mine({
     return (
       <Empty
         plate
+        icon={<Icon name="session" size={20} />}
         title="Ton coffre est vide pour l’instant."
         action={
           <Link to="/contenu" className="nv-btn nv-btn--soft">
@@ -149,7 +151,7 @@ function Mine({
                   {ringValue(one)}
                 </Ring>
                 <span className="st-use__name">
-                  <Icon name={STOCK_ICONS[one.category]} />
+                  <CategoryIcon category={one.category} size="bare" />
                   {STOCK_NAMES[one.category]}
                 </span>
                 <span className="st-use__sub nv-num">{herRingSub(one, scriptsAsked)}</span>

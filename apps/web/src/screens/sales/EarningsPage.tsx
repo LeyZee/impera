@@ -217,7 +217,9 @@ function useAgainst(read: CreatorEarnings, today: string): string | null {
 /** Her part, day by day, in the currency she sold most in; the day under her finger says its amount. */
 function DayColumns({ read, today }: { read: CreatorEarnings; today: string }): JSX.Element {
   const tip = useFloatingTip();
-  const days = daysOf(read, today);
+  const all = daysOf(read, today);
+  // Today before its first sale has no bar yet: the axis ends under the last one drawn.
+  const days = all.length > 1 && all.at(-1)?.minor === 0 ? all.slice(0, -1) : all;
   return (
     <div className="vt-earn__days">
       <Columns
@@ -294,7 +296,7 @@ function PeriodChoice({
 
 const PATH_COLOURS: Readonly<Record<PathPart, string>> = {
   vat: 'var(--nv-series-other)',
-  platform: 'color-mix(in oklab, var(--nv-series-other) 50%, transparent)',
+  platform: 'color-mix(in oklab, var(--nv-series-other) 50%, var(--nv-plate))',
   agency: 'var(--nv-money-agency)',
   creator: 'var(--nv-money-creator)',
 };
@@ -368,7 +370,7 @@ function Lines({ earnings }: { earnings: CreatorEarnings }): JSX.Element {
             setAll(true);
           }}
         >
-          Voir les {String(earnings.lines.length)} ventes
+          Tout voir
         </button>
       )}
       {earnings.linesOmitted === 0 || shown.length < earnings.lines.length ? null : (

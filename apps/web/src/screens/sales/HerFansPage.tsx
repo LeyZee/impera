@@ -18,7 +18,7 @@ import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
  * Chiffres › Fans, the creator's (CR-02 c3, ADR 0042 § 8): her fans, what each unlocked and when he was last seen; a fan
- * opens his conversation, read only. « Qui sont tes fans » stands beside them, after them on a phone (choice of 21/11). Beside a fan, the price
+ * opens his conversation, read only. « Qui sont tes fans » stands beside them, before them on a phone (Design, 24/12: a long list hid it). Beside a fan, the price
  * is said « avant parts », what he paid and not what she earns (recette 05/11, reco 20). No note of a fan: what the
  * agency knows of him is its own (Charles, 03/11).
  */
@@ -103,7 +103,7 @@ export function HerFansPage({
               </Panel>
             )}
           </div>
-          <div className="vt-side">
+          <div className={selected === null ? 'vt-side vt-side--all' : 'vt-side'}>
             {selected === null ? (
               // Nothing opened: what they are like, together, stands beside their list, once enough of them said it.
               insights.data === undefined || insightsWaitLine(insights.data) === null ? (

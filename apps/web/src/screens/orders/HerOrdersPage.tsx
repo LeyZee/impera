@@ -1,5 +1,6 @@
 import { type CreatorCustomOrder, type CustomOrderId } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, useHerOrders } from './api';
@@ -57,7 +58,15 @@ export function HerOrdersPage({
 
   return (
     <Page className="ho-page">
-      <PageHeader eyebrow="Semaine" title="Commandes de fans" />
+      <PageHeader
+        eyebrow={
+          <Link to="/agenda" className="nv-btn nv-btn--plain nv-btn--sm">
+            <Icon name="back" />
+            Semaine
+          </Link>
+        }
+        title="Commandes de fans"
+      />
       {query.data === undefined ? (
         query.isError ? (
           <Failure onRetry={() => void query.refetch()} />

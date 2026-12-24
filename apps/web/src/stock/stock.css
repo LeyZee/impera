@@ -78,15 +78,12 @@
   font-weight: 600;
 }
 .st-use__name {
+  display: grid;
+  justify-items: center;
+  gap: var(--nv-space-1);
   font-size: var(--nv-text-callout);
   text-wrap: balance;
   font-weight: 600;
-}
-.st-use__name > svg {
-  display: inline-block;
-  margin-inline-end: var(--nv-space-2);
-  vertical-align: text-bottom;
-  color: var(--nv-ink-muted);
 }
 .st-use__sub {
   font-size: var(--nv-text-footnote);
