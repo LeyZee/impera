@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState, type JSX } from 'react
 
 import { SaveBar, useOnScreen } from '../SaveBar';
 import { Segment } from '../persona/fields';
+import { useSaveTone } from '../save-tone';
 
 import { ExceptionsPanel } from './ExceptionsPanel';
 import { HOURS_ERRORS, hoursErrorKind, hoursQueryKey, saveAgentHours, useAgentHours } from './api';
@@ -119,6 +120,7 @@ function HoursForm({
   view: AgentHoursView;
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
+  const saveTone = useSaveTone();
   const queryClient = useQueryClient();
   // Her slots in the order of the week when they arrive and once saved, never while she types (CREA-22).
   const [stored, setStored] = useState(() => ({ ...view, hours: sortedHours(view.hours) }));
@@ -250,7 +252,7 @@ function HoursForm({
             ) : null}
             <button
               type="button"
-              className="nv-btn nv-btn--neon"
+              className={`nv-btn ${saveTone}`}
               disabled={!changed || blocked || saving}
               aria-busy={saving}
               onClick={() => void save()}

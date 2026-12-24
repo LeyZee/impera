@@ -105,7 +105,7 @@ afterEach(() => {
 });
 
 describe('Diffusion › À publier', () => {
-  it('shows what leaves soon without a read, its hour in red, and validates it in one gesture through its network', async () => {
+  it('shows what leaves soon without a read, its hour in amber, and validates it in one gesture through its network', async () => {
     const soon = publication(new Date(Date.now() + HOUR));
     const urgent: PublicationsToday = {
       verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 1 },

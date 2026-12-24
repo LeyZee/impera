@@ -24,6 +24,7 @@ import {
 } from './api';
 import {
   addDays,
+  aheadHolds,
   aheadLines,
   againstObjective,
   bandLabels,
@@ -516,18 +517,16 @@ function Ahead({
   nameOf: (id: string) => string;
 }): JSX.Element {
   const lines = aheadLines(data.ahead, nameOf);
-  const unread = [data.ahead.toFill, data.ahead.stock, data.ahead.scriptsExhausted].every(
-    (one) => one.state === 'not_read',
-  );
+  const holds = aheadHolds(data.ahead);
   return (
     <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-ahead-title">
       <h2 className="nv-h3" id="lsw-ahead-title">
         La semaine qui vient
       </h2>
-      {unread ? (
+      {holds === null ? (
         <Unmeasured />
       ) : lines.length === 0 ? (
-        <p className="lsw-quiet">Planning rempli, coffres au niveau, scripts disponibles.</p>
+        <p className="lsw-quiet">{holds}</p>
       ) : (
         <ul className="nv-list lsw-ahead">
           {lines.map((line) => (

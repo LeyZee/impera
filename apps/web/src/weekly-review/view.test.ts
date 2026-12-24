@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   againstObjective,
+  aheadHolds,
   aheadLines,
   bandLabels,
   centsOf,
@@ -124,5 +125,23 @@ describe('« Ta semaine » in words (ADR 0194)', () => {
     expect(shiftsSaid([shift(3, 1, 0), shift(2, 1, 0)])).toBe('2 shifts en retard');
     expect(shiftsSaid([shift(3, 0, 0)])).toBe('3 shifts à l’heure');
     expect(shiftsSaid([])).toBe('aucun shift');
+  });
+});
+
+describe('what holds in the week ahead', () => {
+  const nothing = { state: 'not_read' } as const;
+
+  it('names only the parts that were read', () => {
+    expect(
+      aheadHolds({
+        toFill: { state: 'read', data: { creators: [] } },
+        stock: nothing,
+        scriptsExhausted: { state: 'read', data: { creators: [] } },
+      }),
+    ).toBe('Planning rempli, scripts disponibles.');
+    expect(
+      aheadHolds({ toFill: nothing, stock: { state: 'read', data: [] }, scriptsExhausted: nothing }),
+    ).toBe('Coffres au niveau.');
+    expect(aheadHolds({ toFill: nothing, stock: nothing, scriptsExhausted: nothing })).toBeNull();
   });
 });

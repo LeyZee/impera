@@ -45,7 +45,7 @@ export function CutsSection({ creatorId }: { creatorId: string }): JSX.Element {
     <section className="nv-plate lc-cuts" aria-labelledby="lc-cuts-title">
       <header className="lc-cuts__head">
         <h2 className="nv-h3 lc-cuts__title" id="lc-cuts-title">
-          Quand le code l’a arrêtée
+          Quand Impera l’a arrêtée
         </h2>
         <p className="lc-cuts__lead">
           {mine.length === 0

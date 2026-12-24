@@ -11,6 +11,7 @@ import { PersonaSection, type AgentBlocks } from '../persona/PersonaSection';
 import { CodeTag, Fold } from '../persona/fields';
 import { hasChange, type TabId } from '../persona/model';
 import { STRATEGIES_LEAD } from '../persona/tabs';
+import { NeonTaken } from '../save-tone';
 import { ScriptTextsSection } from '../script-texts/ScriptTextsSection';
 import { Sections, useSection, type SectionItem } from '../sections/Sections';
 
@@ -92,6 +93,7 @@ export function LyahTab({
   onDirty,
   onElsewhere,
   head,
+  headCalls,
 }: {
   creatorId: CreatorId;
   creatorName: string;
@@ -102,6 +104,8 @@ export function LyahTab({
   onElsewhere: (part: TabId) => void;
   /** How she is now, above her settings. */
   head: ReactNode;
+  /** That head holds the page's one neon: what saves her settings steps back. */
+  headCalls: boolean;
 }): JSX.Element {
   const [personaDirty, setPersonaDirty] = useState(false);
   const [changed, setChanged] = useState<readonly string[]>([]);
@@ -187,24 +191,26 @@ export function LyahTab({
   );
 
   return (
-    <div className="ly-page">
-      {head}
-      <Sections items={groups} label="Réglages de Lyah" section={section} unsaved={unsaved}>
-        <PersonaSection
-          part="agent"
-          agentLayout={layout}
-          onElsewhere={onElsewhere}
-          creatorId={creatorId}
-          canSave
-          isOwner
-          creatorName={creatorName}
-          timezone={timezone}
-          onDirty={markPersona}
-          onChanged={setChanged}
-          onReveal={pick}
-        />
-      </Sections>
-    </div>
+    <NeonTaken value={headCalls}>
+      <div className="ly-page">
+        {head}
+        <Sections items={groups} label="Réglages de Lyah" section={section} unsaved={unsaved}>
+          <PersonaSection
+            part="agent"
+            agentLayout={layout}
+            onElsewhere={onElsewhere}
+            creatorId={creatorId}
+            canSave
+            isOwner
+            creatorName={creatorName}
+            timezone={timezone}
+            onDirty={markPersona}
+            onChanged={setChanged}
+            onReveal={pick}
+          />
+        </Sections>
+      </div>
+    </NeonTaken>
   );
 }
 

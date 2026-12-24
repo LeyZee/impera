@@ -215,7 +215,7 @@ describe('Lyah › À relire', () => {
       cut(3, { kind: 'retry', codes: ['ai_disclosure'], fanText: null, verdict: 'right' }),
     ];
     renderPage();
-    const section = await screen.findByRole('region', { name: 'Quand le code l’a arrêtée' });
+    const section = await screen.findByRole('region', { name: 'Quand Impera l’a arrêtée' });
     expect(within(section).getByText(/^2 fois en 7 jours/u)).toBeTruthy();
     expect(
       within(section)
