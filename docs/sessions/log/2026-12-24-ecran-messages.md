@@ -1,0 +1,6 @@
+# 2026-12-24 — L'écran Messages repensé — en relecture
+Fait : Messages en un seul espace à la hauteur de l'écran (liste, conversation, fiche du fan), d'après la maquette validée par Charles le 24/12. La liste montre le dernier message et ce qu'il a dépensé, le chatteur a « Attendent » et « Tous », et la première conversation est déjà ouverte. Ce qu'il y a à faire reste au pied de la conversation ; un brouillon se copie bulle par bulle quand l'envoi est coupé. La fiche dit ce qu'il vaut, les notes de l'équipe, ses ventes, ce qu'on sait de lui, ses limites et qui lui répond. Côté serveur : dernier message et dépense dans la liste, `GET /v1/fans/:id/sales`, `POST /v1/fans/:id/card/notes`. Même conversation et même fiche dans Alertes et dans les fans d'une créatrice.
+Pas fait : la phrase touchée, la photo jointe et « pas confié à Lyah », qui arrivent avec leurs propres PR.
+Décisions : le chatteur voit les ventes et les notes (Charles, 24/12), la créatrice jamais. Ce qui interdit ou change la façon d'écrire est au-dessus du fil, jamais dans la fiche. Le mot laissé en rendant la main est remplacé par une note de la fiche. Une seule couleur dans la fiche : l'icône d'un média.
+Découvertes : `GET /v1/fans/:id/kyc` n'est plus lue par le web ; sa règle sert encore à l'agent.
+Candidats à suppression : la route `GET /v1/fans/:id/kyc`.

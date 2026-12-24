@@ -2,7 +2,6 @@ import type { ConversationMode, ConversationState, ConversationSummary } from '@
 
 import { AGE_BADGES } from './age-badge';
 
-import { DESIRE_BAND_LABELS } from '@/agent/desire';
 import { clockAt, readerZone } from '@/scheduling/time';
 
 /** The labels of `nv-status--<state>` (docs/design/README.md, « Pastilles d'état »). */
@@ -120,16 +119,6 @@ export function withCare(situation: Situation, care: boolean): Situation {
 }
 
 /**
- * The state every line of a group says alike, said once by the group's title instead (PIL-10: « Un humain répond » on
- * thirty lines): the label when two lines or more all say it, null when one differs.
- */
-export function sharedLabel(labels: readonly string[]): string | null {
-  const [first] = labels;
-  if (first === undefined || labels.length < 2) return null;
-  return labels.every((label) => label === first) ? first : null;
-}
-
-/**
  * The lines split by who acts, each group in the order it came; an empty group is left out. A fan in the care mode
  * with nothing to do goes under « Mode soin », never « Rien à faire » (Design 21/11), for whoever may read his care
  * mode (`care`: never a creator, ADR 0063).
@@ -209,26 +198,6 @@ export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
 /** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
 export const DESIRE_BAND_EMOJIS = { playful: '😏', hot: '🔥' } as const;
 
-/**
- * The line under the fan's name, short enough never to be cut: when he last wrote (« Il y a 14 min »), then the band of
- * his desire score, its emoji and its word, when it says something, « 😏 joueur » or « 🔥 chaud » (P3-12, D-03);
- * « neutre » goes without saying. Never its number, never a colour: the list is no heat map. The mode is said in the
- * reader, the creator beside his pseudo.
- */
-export function subline(
-  conversation: ConversationSummary,
-  now: Date,
-): { readonly text: string; readonly band: string | null } {
-  const ago = lastMessageAgo(conversation.lastInboundAt, now);
-  return {
-    text: ago === null ? 'Pas encore écrit' : `${ago.charAt(0).toUpperCase()}${ago.slice(1)}`,
-    band:
-      conversation.desire === null || conversation.desire.band === 'neutral'
-        ? null
-        : `${DESIRE_BAND_EMOJIS[conversation.desire.band]} ${DESIRE_BAND_LABELS[conversation.desire.band]}`,
-  };
-}
-
 /** A pseudo as the search compares it: without case nor accents. */
 const folded = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr-FR').trim();
@@ -275,27 +244,78 @@ export function outageZone(timezones: readonly string[]): string {
   return zones.size === 1 && only !== undefined ? only : readerZone();
 }
 
-/** How « Toutes les conversations » is ordered: the most recent first unless the reader asks for the hottest. */
-export const LIST_ORDERS = ['recent', 'hot'] as const;
+/** How the list is ordered: the most recent first unless the reader asks for something else. */
+export const LIST_ORDERS = ['recent', 'waiting', 'spent', 'hot'] as const;
 export type ListOrder = (typeof LIST_ORDERS)[number];
 
 export const LIST_ORDER_LABELS: Readonly<Record<ListOrder, string>> = {
-  recent: 'Récents',
+  recent: 'Les plus récents',
+  waiting: 'Attendent depuis longtemps',
+  spent: 'Plus gros dépensiers',
   hot: 'Les plus chauds',
 };
 
 /**
- * The hottest first, then the most recent; a conversation without a score yet comes last. The lines arrive most
- * recent first and the sort is stable, so equal scores keep that order.
+ * The lines arrive most recent first and the sort is stable, so equal ones keep that order. `waiting`: who has waited
+ * the longest, those we answered last; `spent`: who spent the most; `hot`: the highest desire, without a score last.
  */
 export function orderLines<T extends { readonly conversation: ConversationSummary }>(
   lines: readonly T[],
   order: ListOrder,
 ): T[] {
   if (order === 'recent') return [...lines];
-  return lines.toSorted(
-    (a, b) => (b.conversation.desire?.score ?? -1) - (a.conversation.desire?.score ?? -1),
-  );
+  if (order === 'spent')
+    return lines.toSorted(
+      (a, b) => (b.conversation.standing?.spentMinor ?? 0) - (a.conversation.standing?.spentMinor ?? 0),
+    );
+  if (order === 'hot')
+    return lines.toSorted(
+      (a, b) => (b.conversation.desire?.score ?? -1) - (a.conversation.desire?.score ?? -1),
+    );
+  const since = ({ conversation }: T): number =>
+    fanWaits(conversation) ? Date.parse(conversation.lastInboundAt ?? '') : Number.POSITIVE_INFINITY;
+  return lines.toSorted((a, b) => {
+    const [first, second] = [since(a), since(b)];
+    return first === second ? 0 : first - second;
+  });
+}
+
+/** A chatter's list by what he has to do (« ok maquette », 24/12): his own queue first, in the order he takes it. */
+export type Task = 'failed' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'care' | 'quiet';
+
+const TASKS: readonly { readonly task: Task; readonly title: string }[] = [
+  { task: 'failed', title: 'Pas parti' },
+  { task: 'ready', title: 'Une réponse est prête' },
+  { task: 'mine', title: 'Tu as la main' },
+  { task: 'nobody', title: 'Personne ne répond' },
+  { task: 'lyah', title: 'Lyah s’en occupe' },
+  { task: 'care', title: 'Mode soin' },
+  { task: 'quiet', title: 'Rien à faire' },
+];
+
+/** What a person has to do now, whoever they are: the rest waits for the fan or for Lyah. */
+export const isTodo = (task: Task): boolean =>
+  task === 'failed' || task === 'ready' || task === 'mine' || task === 'nobody';
+
+function taskOf(conversation: ConversationSummary): Task {
+  const situation = withCare(situationOf(conversation, true), conversation.careSince !== null);
+  if (situation.hand === 'care') return 'care';
+  if (situation.hand === 'agent') return 'lyah';
+  if (situation.hand === 'quiet') return 'quiet';
+  if (conversation.state === 'error') return 'failed';
+  if (conversation.state === 'awaiting_approval') return 'ready';
+  return conversation.state === 'human' && conversation.heldBy === 'you' ? 'mine' : 'nobody';
+}
+
+/** The lines under what is to be done with them, each group in the order it came; an empty one is left out. */
+export function groupByTask<T extends { readonly conversation: ConversationSummary }>(
+  lines: readonly T[],
+): { readonly task: Task; readonly title: string; readonly lines: readonly T[] }[] {
+  return TASKS.map(({ task, title }) => ({
+    task,
+    title,
+    lines: lines.filter((line) => taskOf(line.conversation) === task),
+  })).filter((group) => group.lines.length > 0);
 }
 
 const ORDER_KEY = 'impera.suivi.order';

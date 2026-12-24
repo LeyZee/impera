@@ -7,7 +7,7 @@
     grid-template-columns: minmax(320px, 440px) minmax(360px, 1fr);
   }
 }
-@media (min-width: 1320px) {
+@media (min-width: 1240px) {
   .tr-layout.hi-layout--reader {
     grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(280px, 320px);
   }

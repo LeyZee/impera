@@ -4,7 +4,6 @@ import {
   ConversationSummarySchema,
   DesireCurveSchema,
   FanFlagsViewSchema,
-  FanKycViewSchema,
   FragileDismissalSchema,
   MessageViewSchema,
   SendingStopSchema,
@@ -15,7 +14,6 @@ import {
   type ConversationSummary,
   type DesirePoint,
   type FanFlagsView,
-  type KycSlot,
   type MessageView,
   type SetFanFlagBody,
   type TodosAcrossCreators,
@@ -206,12 +204,9 @@ export function takeOver(creatorId: string, conversationId: string): Promise<Dec
   return command(creatorId, conversationId, 'takeover');
 }
 
-/**
- * The agent answers again from the fan's next message. The note, when given, is what the chatter wants the agent to
- * remember about the fan: the server keeps it as a fact the agent reads (`ReleaseBodySchema`, 300 characters).
- */
-export function giveBack(creatorId: string, conversationId: string, note?: string): Promise<Decision> {
-  return command(creatorId, conversationId, 'release', note === undefined ? {} : { note });
+/** The agent answers again from the fan's next message. What the team knows of him is noted on his sheet. */
+export function giveBack(creatorId: string, conversationId: string): Promise<Decision> {
+  return command(creatorId, conversationId, 'release');
 }
 
 const flagsPath = (creatorId: string, fanId: string): string =>
@@ -229,26 +224,6 @@ export async function fetchFanFlags(creatorId: string, fanId: string): Promise<F
   if (response.status === 403) throw new FanFlagsRefused(`GET flags: ${String(response.status)}`);
   if (!response.ok) throw new Error(`GET flags: ${String(response.status)}`);
   return FanFlagsViewSchema.parse(await response.json());
-}
-
-/** The server will not tell what is left to learn about this fan (403 or 404): asking again changes nothing. */
-export class FanKycRefused extends Error {}
-
-/** The key of what is left to learn about him, refreshed as soon as his card is written (recette 11/11). */
-export const fanKycKey = (creatorId: string, fanId: string): readonly string[] => [
-  'fan-kyc',
-  creatorId,
-  fanId,
-];
-
-/** `GET /v1/fans/:id/kyc` (P5-01): the canvas lines she has still to learn about him, in her persona's order. */
-export async function fetchFanKyc(creatorId: string, fanId: string): Promise<KycSlot[]> {
-  const path = `/v1/fans/${encodeURIComponent(fanId)}/kyc?${new URLSearchParams({ creatorId }).toString()}`;
-  const response = await fetch(path, { credentials: 'include' });
-  if (response.status === 403 || response.status === 404)
-    throw new FanKycRefused(`GET kyc: ${String(response.status)}`);
-  if (!response.ok) throw new Error(`GET kyc: ${String(response.status)}`);
-  return FanKycViewSchema.parse(await response.json()).toLearn;
 }
 
 /** His limits after a change, or why it was refused (they stay as they were). */

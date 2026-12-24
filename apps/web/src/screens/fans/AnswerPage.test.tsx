@@ -131,46 +131,34 @@ afterEach(() => {
 });
 
 describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
+  /** The fans listed, in order: his name, then whose fan he is, said to a screen reader only. */
+  const listed = async (): Promise<(string | null | undefined)[]> => {
+    await screen.findByRole('region', { name: 'Personne ne répond' });
+    return [...document.querySelectorAll('.ws-fan')].map(
+      (line) => line.querySelector('.ws-fan__name')?.textContent,
+    );
+  };
+
   it('gathers who waits across her creators, each line with her name, nobody-answers-him first', async () => {
     serve(BUSY);
     show();
-    const answer = (await screen.findByText('Attendent une réponse')).closest('[role="status"]');
-    if (!(answer instanceof HTMLElement)) throw new Error('no answer');
-    expect(answer.textContent).toContain('2 fans');
-    expect(screen.getByRole('img', { name: /^Qui s’en occupe/u }).getAttribute('aria-label')).toBe(
-      'Qui s’en occupe : Personne ne répond 1, Lyah s’en occupe 1',
-    );
+    expect(await screen.findByRole('status')).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('2 fans attendent');
+    });
     // The page is called as the menu calls it.
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('À répondre');
-    const lines = await screen.findAllByRole('button', { name: /: ouvrir sa conversation$/u });
-    expect(lines.map((line) => line.getAttribute('aria-label'))).toEqual([
-      'nico.r : ouvrir sa conversation',
-      'tom_bzh : ouvrir sa conversation',
-    ]);
-    await waitFor(() => {
-      expect(lines[0]?.textContent).toContain('Hugo a la main, mais n’est plus en poste');
-    });
-    // Whose fans they are is said by the title of a group that is one creator's, never again on its lines.
-    expect(screen.getByRole('region', { name: 'Personne ne répond' }).textContent).toContain('1 chez Nina');
-    for (const line of lines) expect(line.textContent).not.toContain('chez');
+    expect(await listed()).toEqual(['nico.r, chez Nina', 'tom_bzh, chez Léa']);
     // Each under the hand that takes care of him.
-    expect(
-      within(screen.getByRole('region', { name: 'Personne ne répond' })).getAllByRole('listitem'),
-    ).toHaveLength(1);
-    expect(
-      within(screen.getByRole('region', { name: 'Lyah s’en occupe' })).getAllByRole('listitem'),
-    ).toHaveLength(1);
+    for (const name of ['Personne ne répond', 'Lyah s’en occupe'])
+      expect(within(screen.getByRole('region', { name })).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('puts whom nobody answers above one Lyah is on who waits longer (audit du 21/12)', async () => {
     const [nico, tom] = BUSY.items;
     serve({ ...BUSY, items: [{ ...tom, waitingSince: ago(240) }, nico] });
     show();
-    const lines = await screen.findAllByRole('button', { name: /: ouvrir sa conversation$/u });
-    expect(lines.map((line) => line.getAttribute('aria-label'))).toEqual([
-      'nico.r : ouvrir sa conversation',
-      'tom_bzh : ouvrir sa conversation',
-    ]);
+    expect(await listed()).toEqual(['nico.r, chez Nina', 'tom_bzh, chez Léa']);
   });
 
   it('keeps five of a long group, the others behind one line', async () => {
@@ -189,18 +177,17 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
     expect(within(group).getAllByRole('listitem')).toHaveLength(8);
   });
 
-  it('cuts the agent off from his conversation, on the creator of the line', async () => {
+  it('takes the hand from his conversation, on the creator of the line', async () => {
     const calls = serve(BUSY);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'tom_bzh : ouvrir sa conversation' }));
-    fireEvent.click(await screen.findByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^tom_bzh/u }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reprendre la main' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
         method: 'POST',
       });
     });
-    expect(await screen.findByText('Lyah coupée sur tom_bzh.')).toBeDefined();
   });
 
   it('says when nobody waits, with where to go next', async () => {
