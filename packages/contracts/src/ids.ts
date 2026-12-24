@@ -264,6 +264,10 @@ export type ShootItemId = z.infer<typeof ShootItemIdSchema>;
 export const CreatorDecisionIdSchema = uuid.brand<'CreatorDecisionId'>();
 export type CreatorDecisionId = z.infer<typeof CreatorDecisionIdSchema>;
 
+/** A session of hers going out on Reveal as a story, a post and a Mass DM (`releases`, ADR 0204). */
+export const ReleaseIdSchema = uuid.brand<'ReleaseId'>();
+export type ReleaseId = z.infer<typeof ReleaseIdSchema>;
+
 /** A drop of hers (`content_drops`, CR-06, ADR 0044 § 1 and ADR 0055): drawn by her phone, so that a replay adds nothing. */
 export const ContentDropIdSchema = uuid.brand<'ContentDropId'>();
 export type ContentDropId = z.infer<typeof ContentDropIdSchema>;

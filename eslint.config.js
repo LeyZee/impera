@@ -77,6 +77,8 @@ const MODULE_DEPENDENCIES = {
   // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
   // plugs (`PublicationsSource`), so it imports no module.
   publications: [],
+  // ADR 0204: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root.
+  releases: [],
   // ADR 0194: the owner's weekly review; its settings and priorities are its own, the parts it reads are plugged by
   // the composition root, so it imports no module.
   'weekly-review': [],

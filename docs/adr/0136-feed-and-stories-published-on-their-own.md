@@ -113,3 +113,7 @@ Négatives, à surveiller :
 - **Découper une séance en deux ou trois publications** (recommandation du fil) : Charles garde une séance entière par publication (16/11, 16 h 02).
 - **Publier sans aucune période de validation** : le premier mois sert à régler les légendes.
 - **Reprendre d'anciennes publications quand le stock est vide** : le feed se répète et les fans le voient.
+
+## Avenant du 24/12/2026 (ADR 0204)
+
+« Oui aux deux » puis « Oui, il valide seul » (Charles, cartes du 24/12). § 5 : un post public sage peut entrer dans une sortie préparée par Impera, validée puis programmée à la main. § 6 : un manager actif voit et valide seul les sorties des créatrices de sa liste ; le passage en mode automatique reste au propriétaire seul.
