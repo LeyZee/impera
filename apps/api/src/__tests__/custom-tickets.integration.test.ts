@@ -671,5 +671,44 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
       tickets: [{ id: other.id, state: 'deposit_paid', cam: null }],
     });
     expect(await held(other.id)).toEqual(['no_slot']);
+
+    // Whoever has the fan agrees on another hour with him, among her free ones, and only once.
+    const rebook = (startsAt: string) => call('POST', `${base}/${other.id}/hour`, 'second', { startsAt });
+    expect((await team('second', other.conversationId)).tickets[0]?.needsHour).toBe(true);
+    expect(codeOf(await rebook(hour))).toBe('ticket_slot_conflict');
+    const rebooked = await rebook(later);
+    expect(rebooked.statusCode, rebooked.body).toBe(200);
+    expect(TeamTicketSchema.parse(rebooked.json())).toMatchObject({
+      needsHour: false,
+      cam: { startsAt: later },
+    });
+    expect((await rebook(later)).statusCode).toBe(200);
+
+    // « J'ai un empêchement »: the hour is freed, the order stays paid, the agency is told; not twice.
+    const away = await her(other.id, 'away', {});
+    expect(CreatorCustomOrderSchema.parse(away.json())).toMatchObject({ state: 'deposit_paid', cam: null });
+    expect((await her(other.id, 'away', {})).statusCode).toBe(409);
+    expect(await held(other.id)).toEqual(['no_slot', 'her_away']);
+    expect((await her(won.id, 'away', {}, 'ines')).statusCode).toBe(404);
+
+    // A video he pays once it closed by itself is still his: hers to do.
+    const late = await fan();
+    const video = await sent(late.conversationId, PHOTO);
+    await test.admin.db
+      .update(schema.customOrders)
+      .set({
+        state: 'expired',
+        format: 'video',
+        priceMinor: 4000,
+        depositMinor: 2000,
+        decidedAt: new Date(Date.now() - 60 * MINUTE),
+      })
+      .where(eq(schema.customOrders.id, video.id));
+    expect(await tip(late.fanId, 2000)).toBe('recognized');
+    // Her part is read on her own sales: this register gives her all of it.
+    expect((await hers()).find((order) => order.id === video.id)).toMatchObject({
+      step: 'todo',
+      shareBps: 10_000,
+    });
   });
 });

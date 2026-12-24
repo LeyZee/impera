@@ -359,6 +359,24 @@ export function createCreatorOrderRoutes(
       },
     );
 
+    // « J'ai un empêchement »: a paid cam still to come, its hour freed and the agency told.
+    app.post(
+      '/creator-space/custom-orders/:orderId/away',
+      {
+        ...creatorOnly,
+        schema: { params: HerOrderParams, response: { 200: CreatorCustomOrderSchema } },
+      },
+      async (request) => {
+        const actor = actorOf(request);
+        const { move, order } = await asCreator(() =>
+          store.away(actor.userId, actor.ip, request.params.orderId, clock()),
+        );
+        movedOrThrow(move);
+        if (order === null) throw new CustomOrderNotFound();
+        return order;
+      },
+    );
+
     // « Je n'y arriverai pas à temps »: a made order of hers to do, told to the agency once.
     app.post(
       '/creator-space/custom-orders/:orderId/late',

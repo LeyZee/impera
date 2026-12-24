@@ -45,6 +45,12 @@ export const TeamTicketSchema = z.strictObject({
   readAt: z.iso.datetime().nullable(),
   decidedAt: z.iso.datetime().nullable(),
   cam: z.strictObject({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime() }).nullable(),
+  /** Before when the fan pays; past it the request closes by itself. */
+  payBy: z.iso.datetime().nullable().default(null),
+  /** Before when she delivers a photo or a video, once it is hers to do. */
+  deliverBy: z.iso.datetime().nullable().default(null),
+  /** A paid cam without an hour: whoever has the fan agrees on another one with him. */
+  needsHour: z.boolean().default(false),
 });
 export type TeamTicket = z.infer<typeof TeamTicketSchema>;
 
@@ -106,6 +112,8 @@ export const TeamTicketParamsSchema = z.object({ creatorId: CreatorIdSchema, ord
 export const TeamTicketsQuerySchema = z.object({ conversationId: ConversationIdSchema });
 /** `POST …/tickets/:orderId/info`: what the fan answered to what she missed. */
 export const TicketInfoAnswerBodySchema = z.strictObject({ answer: ticketText(TICKET_TEXT_MAX) });
+/** `POST …/tickets/:orderId/hour`: another hour agreed with the fan for a cam he has paid, among her free ones. */
+export const TicketHourBodySchema = z.strictObject({ startsAt: z.iso.datetime() });
 /** `POST /v1/creator-space/custom-orders/:orderId/info`: « Il me manque une info ». */
 export const TicketInfoAskBodySchema = z.strictObject({ question: ticketText(TICKET_INFO_MAX) });
 

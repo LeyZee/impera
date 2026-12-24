@@ -277,7 +277,8 @@ export const CUSTOM_ORDER_MOVES: Readonly<Record<CustomOrderState, readonly Cust
   creator_no: [],
   deposit_paid: ['delivered', 'cancelled'],
   delivered: [],
-  expired: [],
+  /** He pays after all, once it closed by itself: a person says so. */
+  expired: ['deposit_paid'],
   cancelled: [],
 };
 
@@ -323,6 +324,29 @@ export type CustomOrderErrorCode = (typeof CUSTOM_ORDER_ERROR_CODES)[number];
 export const CREATOR_ORDER_STEPS = ['decide', 'payment', 'todo', 'done'] as const;
 export type CreatorOrderStep = (typeof CREATOR_ORDER_STEPS)[number];
 
+/** What an order is at a glance, the same word and tint on every screen; `other` for what has no icon of its own. */
+export const CUSTOM_ORDER_KINDS = ['photo', 'video', 'cam', 'call', 'other'] as const;
+export type CustomOrderKind = (typeof CUSTOM_ORDER_KINDS)[number];
+
+export function customOrderKind(format: CustomFormat | null): CustomOrderKind {
+  switch (format) {
+    case 'photo':
+      return 'photo';
+    case 'video':
+    case 'reaction_video':
+      return 'video';
+    case 'call':
+      return 'call';
+    case 'video_call_talk':
+    case 'video_call_dressed':
+    case 'video_call_sexual':
+      return 'cam';
+    case 'rating':
+    case null:
+      return 'other';
+  }
+}
+
 export function creatorOrderStep(state: CustomOrderState, depositMinor: number | null): CreatorOrderStep {
   if (state === 'gathering' || state === 'awaiting_creator') return 'decide';
   if (state === 'creator_yes') return depositMinor === null ? 'todo' : 'payment';
@@ -351,6 +375,13 @@ export const CreatorCustomOrderSchema = z.object({
   fanSpentMinor: z.number().int().min(0),
   /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
   answerBy: z.iso.datetime().nullable(),
+  /** Before when he pays, by her « Temps pour payer » and the hour agreed; past it the order closes by itself. */
+  payBy: z.iso.datetime().nullable().default(null),
+  /**
+   * Her part of what a fan pays, in ten-thousandths, read on her latest sales: an estimate, said as one. Null while
+   * she has sold nothing.
+   */
+  shareBps: z.number().int().min(0).max(10_000).nullable().default(null),
   cam: CustomOrderCamSchema.nullable(),
   /**
    * A made order to do (not a cam): before when she delivers it, by her « Délai de livraison » counted from when it

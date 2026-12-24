@@ -111,8 +111,8 @@ const DelayMinutesSchema = z.number().int().min(0).max(CUSTOM_DELAY_MINUTES_MAX)
  * proposed nor booked by the code. `deliveryDays` to deliver a made order, `answerHours` for her to answer a
  * request, `camReschedules` how often a cam the fan missed is put off (never refunded, Charles 06/12/2026).
  * `camReminderMinutes` before a paid cam starts, she is told on her phone (Charles, « ok maquette rappel cam »,
- * 18/12/2026); empty, no reminder. `payMinutes` after her yes to a ticket's cam, its hour is kept for that fan
- * while he has not paid; empty, it is kept until the hour itself. Missing from a grid saved before them: empty.
+ * 18/12/2026); empty, no reminder. `payMinutes` after her yes for the fan to pay (cam, video or photo): past it the
+ * order closes and its hour is free again; empty, a cam's hour is kept until the hour itself. Missing from a grid saved before them: empty.
  */
 export const CustomOrderDelaysSchema = z
   .object({
