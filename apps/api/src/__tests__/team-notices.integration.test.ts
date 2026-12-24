@@ -44,7 +44,7 @@ describe('team notices (EQ-12)', () => {
 
   /** Who is told what: « title → names », in the order of the run, over the half hour before `at`. */
   async function told(at = NOW): Promise<string[]> {
-    const source = createTeamNoticeSource(test.admin.db, () => Promise.resolve('Europe/Paris'));
+    const source = createTeamNoticeSource(test.service.db, () => Promise.resolve('Europe/Paris'));
     const names = new Map(Object.entries(users).map(([label, id]) => [String(id), label]));
     const notices = await source.between(new Date(at.getTime() - 30 * 60_000), at);
     return notices.map((notice) => {
@@ -87,15 +87,17 @@ describe('team notices (EQ-12)', () => {
         role,
         creatorIds,
       });
-      await tx.insert(schema.user).values([
-        person(users.owner, 'owner', []),
-        person(users.boss, 'operator', [nora]),
-        person(users.otherBoss, 'operator', [ines]),
-        person(users.ana, 'operator', [nora]),
-        person(users.leo, 'operator', [nora]),
-        person(users.gone, 'operator', [nora]),
-        person(users.nora, 'creator', [nora]),
-      ]);
+      await tx
+        .insert(schema.user)
+        .values([
+          person(users.owner, 'owner', []),
+          person(users.boss, 'operator', [nora]),
+          person(users.otherBoss, 'operator', [ines]),
+          person(users.ana, 'operator', [nora]),
+          person(users.leo, 'operator', [nora]),
+          person(users.gone, 'operator', [nora]),
+          person(users.nora, 'creator', [nora]),
+        ]);
       const member = (label: keyof typeof members, teamRole: string, status = 'active') => ({
         id: members[label],
         userId: users[label],
@@ -151,8 +153,11 @@ describe('team notices (EQ-12)', () => {
         createdAt: at,
       });
     });
-    expect(await told()).toEqual(['Nora · Absence → boss, owner', 'Nora · Ce qu’elle ne fait plus → boss, owner']);
-    const source = createTeamNoticeSource(test.admin.db, () => Promise.resolve('Europe/Paris'));
+    expect(await told()).toEqual([
+      'Nora · Absence → boss, owner',
+      'Nora · Ce qu’elle ne fait plus → boss, owner',
+    ]);
+    const source = createTeamNoticeSource(test.service.db, () => Promise.resolve('Europe/Paris'));
     const said = (await source.between(minutes(-30), NOW)).flatMap(teamNoticeRequests);
     expect(JSON.stringify(said)).not.toContain(secret);
     expect(said[0]?.message.body).toBe('Elle ne sera pas là du samedi 26 au lundi 28 décembre.');
@@ -199,7 +204,10 @@ describe('team notices (EQ-12)', () => {
     expect(await told(new Date(start.getTime() - 60_000))).toEqual([]);
     expect(await told(new Date(start.getTime() + 10 * 60_000))).toEqual([]);
     await withAdmin(test.admin.db, (tx) =>
-      tx.update(schema.shifts).set({ checkedInAt: start }).where(sql`${schema.shifts.memberId} = ${members.ana}`),
+      tx
+        .update(schema.shifts)
+        .set({ checkedInAt: start })
+        .where(sql`${schema.shifts.memberId} = ${members.ana}`),
     );
     expect(await told(new Date(start.getTime() + 60_000))).toEqual([]);
   });

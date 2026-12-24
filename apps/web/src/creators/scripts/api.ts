@@ -8,7 +8,7 @@ import {
   type CreatorContent,
   type CreatorId,
 } from '@impera/contracts';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 /**
  * Créatrices › Scripts (SC-03 c2b), the owner's and an active manager's: her content as the agency reads it, the
@@ -17,8 +17,8 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 export const contentKey = (creatorId: CreatorId) => ['creators', creatorId, 'content'] as const;
 
-export function useCreatorContent(creatorId: CreatorId): UseQueryResult<CreatorContent> {
-  return useQuery({
+export const creatorContentQuery = (creatorId: CreatorId) =>
+  queryOptions({
     queryKey: contentKey(creatorId),
     queryFn: async () => {
       const response = await fetch(`/v1/creators/${creatorId}/content`, { credentials: 'include' });
@@ -28,6 +28,9 @@ export function useCreatorContent(creatorId: CreatorId): UseQueryResult<CreatorC
     retry: 1,
     retryDelay: 400,
   });
+
+export function useCreatorContent(creatorId: CreatorId): UseQueryResult<CreatorContent> {
+  return useQuery(creatorContentQuery(creatorId));
 }
 
 /** The archive's address: the browser downloads it as it is zipped, never held whole by the page (10 Gio videos). */

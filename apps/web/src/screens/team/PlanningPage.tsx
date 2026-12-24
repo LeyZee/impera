@@ -85,6 +85,7 @@ import {
 import { tinted } from '@/scheduling/tints';
 import { useNow } from '@/scheduling/useNow';
 import { Answers } from '@/screens/planning/Exchanges';
+import { CreatorsAway } from '@/screens/today/her-limits/HerTold';
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
@@ -379,6 +380,12 @@ export function PlanningPage({
               }}
             />
           )}
+          <CreatorsAway
+            creators={data.accounts
+              .filter((account) => !account.archived)
+              .map((account) => ({ id: account.creatorId, displayName: account.creatorName }))}
+            until={days[6] ?? monday}
+          />
           {/* Who is on shift and who is away, one row of names: the grid comes up the page (EQ-02). */}
           <div className="sc-people">
             <OnDutyStrip

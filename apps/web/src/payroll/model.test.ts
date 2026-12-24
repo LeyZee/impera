@@ -290,7 +290,7 @@ describe('a statement’s marks', () => {
     });
     expect(myPayoutHold(documents, 'identity_incomplete').yours).toBe(true);
     expect(myPayoutHold(documents, 'identity_unverified')).toMatchObject({
-      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Rien à faire de ton côté.',
+      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Vérifie dans Moi › Dossier qu’il ne te manque rien.',
       yours: false,
     });
     expect(myPayoutHold(documents, 'agency_missing').yours).toBe(false);

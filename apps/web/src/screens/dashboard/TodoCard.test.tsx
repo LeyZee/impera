@@ -26,7 +26,8 @@ function serve(answers: Record<string, unknown>): void {
       const url = new URL(input, 'http://localhost');
       const key = `${url.pathname}${url.search}`;
       reads.push(key);
-      const body = answers[key];
+      // The leaves are read from today on: their dates move, their address does not.
+      const body = answers[key] ?? answers[url.pathname];
       return Promise.resolve(
         body === undefined
           ? new Response('null', { status: 404 })
@@ -91,6 +92,8 @@ const NOTHING = {
   '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
   '/v1/creators': { creators: [] },
   '/v1/team/departures': { departures: [] },
+  '/v1/payroll/sale-claims': { claims: [] },
+  '/v1/scheduling/leave-requests': { leaveRequests: [], members: [] },
 };
 
 describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
@@ -158,7 +161,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(16);
+      expect(reads).toHaveLength(18);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -293,6 +296,8 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       '/v1/creators',
       // Her releases, which he reads over and schedules (ADR 0205): none here.
       '/v1/releases',
+      // The sales a chatter says he decided, which an active manager answers too (ADR 0101 § 19).
+      '/v1/payroll/sale-claims',
     ]);
   });
 

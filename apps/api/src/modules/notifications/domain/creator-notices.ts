@@ -1,10 +1,11 @@
 import type { NotificationKind, PushMessage } from '@impera/contracts';
 
 /**
- * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Five things ring:
+ * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. These ring:
  * a request for content (the agency's, the stock's or a trend idea's), a script the cadence asks, a proposition of the
  * agency for her agenda, her week validated by the owner, ready for her to accept, and a fan's order or cam waiting for
- * her answer (audit des workflows du 06/12, point 1). Each one is told once per
+ * her answer (audit des workflows du 06/12, point 1); since the audit of 24/12, a drop to do again and an order just
+ * paid too. Each one is told once per
  * account (its object key), on the sort she may turn off. The lock screen says what to do and by when, never what the
  * request says: its words stay in the app.
  */
@@ -19,6 +20,10 @@ export type CreatorNoticeSubject =
   | { readonly kind: 'proposition'; readonly suggestionId: string }
   /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
   | { readonly kind: 'fan_order'; readonly orderId: string }
+  /** He paid what she said yes to (audit du 24/12/2026): it is hers to do now. */
+  | { readonly kind: 'order_paid'; readonly orderId: string }
+  /** « À refaire » on her drop, whole or some of its files: once per drop and day, however many files. */
+  | { readonly kind: 'drop_redo'; readonly dropId: string; readonly day: string }
   /**
    * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
    * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
@@ -98,6 +103,10 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `week:${subject.week}`;
     case 'fan_order':
       return `fan_order:${subject.orderId}`;
+    case 'order_paid':
+      return `order_paid:${subject.orderId}`;
+    case 'drop_redo':
+      return `drop_redo:${subject.dropId}:${subject.day}`;
     case 'cam_reminder':
       return `cam_reminder:${subject.orderId}:${subject.startsAt}`;
   }
@@ -129,6 +138,19 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         title: 'Une commande d’un fan t’attend',
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
         url: ORDERS_SCREEN,
+      };
+    case 'order_paid':
+      return {
+        title: 'Un fan a payé sa commande',
+        body: 'Ouvre tes commandes pour voir la suite.',
+        url: ORDERS_SCREEN,
+      };
+    case 'drop_redo':
+      // The agency's words stay in the app, under the drop itself.
+      return {
+        title: 'Un contenu est à refaire',
+        body: 'L’agence t’a laissé un mot dans Contenu.',
+        url: CONTENT_SCREEN,
       };
     case 'cam_reminder':
       // Generic too: neither his name, nor the hour, nor an amount; the hour is in the app, at the top of her orders.

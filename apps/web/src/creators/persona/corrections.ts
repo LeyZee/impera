@@ -7,7 +7,7 @@ import {
   type PersonaCorrectionId,
   type PersonaCorrectionSection,
 } from '@impera/contracts';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 /** Her corrections of her sheet (recette CREA-01 b): what she proposed from Moi › Persona, the agency handles them. */
 
@@ -41,17 +41,19 @@ async function fetchCorrections(creatorId: string): Promise<PersonaCorrection[]>
   return PersonaCorrectionListSchema.parse(await response.json()).corrections;
 }
 
+export const correctionsQuery = (creatorId: string) =>
+  queryOptions({
+    queryKey: correctionsKey(creatorId),
+    queryFn: () => fetchCorrections(creatorId),
+    retry: 1,
+  });
+
 /** Her corrections; `enabled` false for a reader who has none to read (a chatter). */
 export function useCorrections(
   creatorId: string | null,
   enabled = true,
 ): UseQueryResult<PersonaCorrection[]> {
-  return useQuery({
-    queryKey: correctionsKey(creatorId ?? ''),
-    queryFn: () => fetchCorrections(creatorId ?? ''),
-    enabled: enabled && creatorId !== null,
-    retry: 1,
-  });
+  return useQuery({ ...correctionsQuery(creatorId ?? ''), enabled: enabled && creatorId !== null });
 }
 
 export type ProposeResult =
