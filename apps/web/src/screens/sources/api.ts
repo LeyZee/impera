@@ -1,6 +1,7 @@
 import {
   ApiErrorSchema,
   FanSourcesReadSchema,
+  TELEGRAM_CHANNEL_INVITE_REFUSED,
   type FanBoost,
   type FanBoostBody,
   type FanSourceHoursBody,
@@ -8,6 +9,7 @@ import {
   type FanSourceSettingsPatch,
   type FanSourceSpan,
   type FanSourcesRead,
+  type LinkPlacement,
   type Publication,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
@@ -30,7 +32,8 @@ import { publicationsWeekQuery } from '@/screens/publications/api';
 
 const UNAVAILABLE = 'Le serveur ne répond pas. Réessaie dans un instant.';
 
-const path = (creatorId: string): string => `/v1/creators/${encodeURIComponent(creatorId)}/fan-sources`;
+const creatorPath = (creatorId: string): string => `/v1/creators/${encodeURIComponent(creatorId)}`;
+const path = (creatorId: string): string => `${creatorPath(creatorId)}/fan-sources`;
 const queryKey = (creatorId: string): readonly string[] => ['fan-sources', creatorId];
 
 export function useFanSources(creatorId: string, days: FanSourceSpan): UseQueryResult<FanSourcesRead> {
@@ -71,7 +74,10 @@ const REFUSALS: Readonly<Record<string, string>> = {
 async function refusalIn(response: Response): Promise<string> {
   if (response.status === 401) return 'Ta session a expiré. Reconnecte-toi.';
   const error = ApiErrorSchema.safeParse(await response.json().catch(() => null));
-  return (error.success ? REFUSALS[error.data.error.code] : undefined) ?? UNAVAILABLE;
+  if (!error.success) return UNAVAILABLE;
+  const { code, message } = error.data.error;
+  // The server says itself why the bot made no invitation.
+  return code === TELEGRAM_CHANNEL_INVITE_REFUSED ? message : (REFUSALS[code] ?? UNAVAILABLE);
 }
 
 export interface Writing {
@@ -83,6 +89,8 @@ export interface Writing {
   readonly settings: (patch: FanSourceSettingsPatch) => Promise<boolean>;
   readonly boost: (id: FanBoost['id'], boost: FanBoostBody) => Promise<boolean>;
   readonly removeBoost: (id: FanBoost['id']) => Promise<boolean>;
+  /** The invitation of a place to her channel, made once; read again, it stands in `channelArrivals`. */
+  readonly invite: (place: LinkPlacement) => Promise<boolean>;
   readonly place: (link: FanSourceLink, placement: TrackingLinkPlacement | null) => Promise<boolean>;
 }
 
@@ -91,11 +99,12 @@ export function useWriting(creatorId: string): Writing {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const sources = path(creatorId);
   const send = async (method: string, to: string, body?: unknown): Promise<boolean> => {
     setBusy(true);
     setRefusal(null);
     try {
-      const response = await fetch(`${path(creatorId)}/${to}`, {
+      const response = await fetch(to, {
         method,
         credentials: 'include',
         ...(body !== undefined && {
@@ -119,11 +128,12 @@ export function useWriting(creatorId: string): Writing {
   return {
     busy,
     refusal,
-    hours: (hours) => send('PUT', 'hours', { hours }),
-    settings: (patch) => send('PATCH', 'settings', patch),
-    boost: (id, boost) => send('PUT', `boosts/${encodeURIComponent(id)}`, boost),
-    removeBoost: (id) => send('DELETE', `boosts/${encodeURIComponent(id)}`),
+    hours: (hours) => send('PUT', `${sources}/hours`, { hours }),
+    settings: (patch) => send('PATCH', `${sources}/settings`, patch),
+    boost: (id, boost) => send('PUT', `${sources}/boosts/${encodeURIComponent(id)}`, boost),
+    removeBoost: (id) => send('DELETE', `${sources}/boosts/${encodeURIComponent(id)}`),
+    invite: (place) => send('POST', `${creatorPath(creatorId)}/telegram-channel/invites`, { place }),
     place: ({ platform, platformLinkId }, placement) =>
-      send('PUT', `links/${platform}/${encodeURIComponent(platformLinkId)}`, { placement }),
+      send('PUT', `${sources}/links/${platform}/${encodeURIComponent(platformLinkId)}`, { placement }),
   };
 }

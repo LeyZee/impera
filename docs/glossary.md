@@ -780,6 +780,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Chemin d'un lien | `leads_to`, `RedirectTrailEnd` | Où un lien de redirection finit, une fois suivis les liens du service entre eux : un lien de suivi, plusieurs, Telegram ou inconnu (ADR 0206 § 7). |
 | Boost | `fan_boosts` | Une mise en avant payée sur la plateforme, notée à la main par le propriétaire, et comparée aux mêmes jours d'avant (ADR 0206 § 6). |
 | Voie | `FanLane`, `River` (`apps/web/src/shell/figures/river/`) | Le chemin d'un endroit (bio, stories, X…) jusqu'où on peut le suivre : la plateforme, le canal Telegram, ou nulle part quand la trace se perd (ADR 0206 § 8). « Le fleuve » est leur dessin, toutes à la même échelle. |
+| Entrée (dans le canal) | `Arrival`, `telegram_arrivals`, `channelArrivals` | Une personne qui entre dans le canal Telegram par l'adresse d'invitation d'un réseau (`ChannelInvite`). Comptée, jamais nommée ; à ne pas confondre avec une arrivée sur la plateforme (`arrived`) (ADR 0206 § 9). |
 | Créatrice sans vente (signalée) | `silent`, `silentFromDays` | Aucune vente hier, alors qu'elle en avait au moins le nombre de jours réglé par le propriétaire sur les sept d'avant ; vide, personne n'est signalé (ADR 0202). |
 
 ## Noms à ne pas utiliser
