@@ -75,6 +75,7 @@ const BACKUP_LATE = {
 };
 const BACKUP_OK = { ...BACKUP_LATE, state: 'ok' };
 const NOTHING = {
+  '/v1/releases': { releases: [] },
   '/v1/payroll/invoices?due=soon%2Coverdue': { today: '2026-11-05', documents: [] },
   '/v1/payroll/invoices?acceptance=contested': { today: '2026-11-05', documents: [] },
   '/v1/payroll/contractors/documents?review=pending': { documents: [], more: false },
@@ -157,7 +158,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(15);
+      expect(reads).toHaveLength(16);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -290,6 +291,8 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       '/v1/scheduling/not-taken-delay',
       // Her scripts to copy, which an active manager copies too (audit métier 06/12): none here.
       '/v1/creators',
+      // Her releases, which he reads over and schedules (ADR 0205): none here.
+      '/v1/releases',
     ]);
   });
 

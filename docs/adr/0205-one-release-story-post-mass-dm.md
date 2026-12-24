@@ -29,7 +29,7 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 
 ### 4. Le retrait par la créatrice
 
-- Elle peut demander le retrait d'une partie à tout moment. Rien n'est programmé : la partie est retirée aussitôt. Déjà programmée ou en ligne : elle est « à supprimer dans Reveal » et la créatrice lit que ce n'est pas encore fait, puis « supprimée, d'après l'agence ».
+- Elle peut demander le retrait d'une partie à tout moment. Rien n'est programmé : la partie est retirée aussitôt. Déjà programmée, en ligne, ou programmée mais pas sortie : elle est « à supprimer dans Reveal » et la créatrice lit que ce n'est pas encore fait, puis « supprimée, d'après l'agence ».
 - Retirer le post retire aussi le Mass DM qui l'annonce, tant qu'il n'est pas parti. Un Mass DM déjà parti ne se rattrape pas : le code ne le promet pas.
 - Une suppression due est urgente. Si le manager ne l'a pas faite, le propriétaire est prévenu avant l'heure de sortie.
 - Elle peut proposer ses propres mots pour une partie ; l'agence les reprend, et les change à la main dans Reveal si c'est déjà programmé.
