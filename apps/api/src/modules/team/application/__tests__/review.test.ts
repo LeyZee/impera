@@ -58,6 +58,7 @@ function harness(input: {
   const store: ReviewStore = {
     memberOf: () => Promise.resolve(me),
     shiftMember: () => Promise.resolve(me),
+    reviewedShifts: () => Promise.resolve([]),
     levels: (_c, _u, codes) =>
       Promise.resolve(
         new Map(
