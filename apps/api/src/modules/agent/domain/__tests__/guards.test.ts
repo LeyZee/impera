@@ -312,6 +312,9 @@ describe('voice guards', () => {
       ['Je déteste les insultes.'],
       ['sans insultes stp'],
       ['les pieds c’est pas mon truc', 'par contre toi... 😏'],
+      ['moi j’aime pas les insultes'],
+      ['les insultes, tu les gardes pour toi 😌'],
+      ['jamais de pieds avec moi'],
     ]) {
       expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toEqual([]);
     }
@@ -320,6 +323,15 @@ describe('voice guards', () => {
       ['montre-moi tes pieds, j’ai pas arrêté d’y penser'],
       ['Les insultes, tu les gardes. Mais tes pieds, montre-les'],
       ['des insultes ? vas-y, insulte-moi'],
+      // Banc de Sécurité sur #1379 : un « non » retourné, un autre objet après le refus, le dégoût repris avant.
+      ['pourquoi pas les pieds 😏'],
+      ['je déteste pas les pieds tu sais'],
+      ['tu veux pas des pieds ? j’en ai plein'],
+      ['j’adore tes pieds, non merci pour le reste'],
+      ['montre tes pieds, c’est non pour le visage'],
+      ['sans les insultes c’est moins drôle, insulte-moi'],
+      ['c’est moins drôle sans les insultes'],
+      ['je dis pas non aux pieds'],
     ]) {
       expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toContain('forbidden_term');
     }

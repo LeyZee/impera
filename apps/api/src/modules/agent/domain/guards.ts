@@ -791,7 +791,9 @@ function wholeMessage(
   }
   const named = new Set(found.filter((v) => v.code === 'forbidden_term').map((v) => v.match));
   for (const term of forbidden) {
-    if (!named.has(term) && readings.some((text) => takesUp(text, term, disgusts))) {
+    // A disgust one bubble already reads was judged there, refusal included: only one split across bubbles is left.
+    const judged = disgusts.has(term) && bubbles.some((bubble) => forbiddenMatch(normalise(bubble), term));
+    if (!named.has(term) && !judged && readings.some((text) => takesUp(text, term, disgusts))) {
       violations.push({ code: 'forbidden_term', severity: 'blocking', match: term });
     }
   }
