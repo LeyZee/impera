@@ -85,7 +85,7 @@ const refused = (code: string, details: Record<string, unknown> = {}): Answer =>
 });
 
 const type = (label: string, value: string): void => {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText(label, { selector: 'input, textarea' }), { target: { value } });
 };
 const next = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
@@ -114,17 +114,15 @@ describe('Réglages › Facturation', () => {
   it('asks for the settings first while none is saved, then walks the six steps and saves them whole', async () => {
     view = { settings: null, logo: null };
     renderSection();
+    expect(await screen.findByText('Aucune facture ne part')).toBeDefined();
+    // What an invoice asks for is seen before it is asked (recette visuelle 16/11, GES-26), one button to fill it.
+    const asked = screen.getByRole('region', { name: 'Ce qu’on te demande' });
     expect(
-      await screen.findByText('Aucune facture ne part tant que ces réglages ne sont pas enregistrés'),
-    ).toBeDefined();
-    // What an invoice asks for is seen before it is asked, empty (recette visuelle 16/11, GES-26).
-    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
-      'L’agence',
-      'Désignation de la prestation',
-      'Paiement',
-      'Logo',
-    ]);
-    expect(screen.getAllByRole('button', { name: /^Remplir/u })).toHaveLength(5);
+      within(asked)
+        .getAllByRole('listitem')
+        .map((one) => one.querySelector('p')?.textContent),
+    ).toEqual(['L’agence', 'Désignation de la prestation', 'Paiement', 'Logo']);
+    expect(screen.getAllByRole('button', { name: /^Remplir/u })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Remplir les réglages' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Réglages de facturation' });
@@ -200,20 +198,18 @@ describe('Réglages › Facturation', () => {
       },
     });
     // The page shows what the server answered.
-    expect(screen.getByRole('heading', { name: 'L’agence' })).toBeDefined();
-    expect(
-      screen.queryByText('Aucune facture ne part tant que ces réglages ne sont pas enregistrés'),
-    ).toBeNull();
+    expect(screen.getByRole('region', { name: 'Sur chaque facture' })).toBeDefined();
+    expect(screen.queryByText('Aucune facture ne part')).toBeNull();
   });
 
   it('shows what each invoice prints, the foot as the PDF writes it', async () => {
     renderSection();
-    expect(await screen.findByText('Atelier Lumen')).toBeDefined();
+    expect((await screen.findAllByText('Atelier Lumen')).length).toBeGreaterThan(0);
     expect(screen.getByText('SAS au capital de 10 000 €')).toBeDefined();
     expect(screen.getByText('123 456 782')).toBeDefined();
     expect(screen.getByText('31 décembre')).toBeDefined();
-    // Under the total in Paiement, and among the delays.
-    expect(screen.getAllByText('60 jours après l’émission')).toHaveLength(2);
+    // Paiement's line and the delay inside it, then among the delays.
+    expect(screen.getAllByText('60 jours après l’émission')).toHaveLength(3);
     expect(
       screen.getByText(
         'Document établi par Atelier Lumen, 12 rue des Exemples, 69002 Lyon · SAS au capital de 10 000 € · ' +
@@ -408,6 +404,6 @@ describe('Réglages › Facturation', () => {
     expect(await screen.findByText('Le serveur ne répond pas', {}, { timeout: 3_000 })).toBeDefined();
     view = { settings: SETTINGS, logo: LOGO };
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByText('Atelier Lumen')).toBeDefined();
+    expect((await screen.findAllByText('Atelier Lumen')).length).toBeGreaterThan(0);
   });
 });
