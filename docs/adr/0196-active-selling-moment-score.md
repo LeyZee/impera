@@ -39,7 +39,7 @@ Décision de Charles (audit de cohérence) : avec la vente active allumée, le s
 
 Décision de Charles (vidéo des scripts de chatting, carte du 23/12) : il ne faut pas passer à côté d'acheteurs potentiels. L'avenant du 18/12 est remplacé, pour la vente active seulement :
 
-1. Allumée, le délai et les lignes de fiche de première vente ne sont plus des portes. Avant son premier achat, la durée de leur relation (rapportée au délai de première vente de la créatrice, toute quand elle n'en met pas) et sa fiche comptent chacune pour moitié dans « ce qu'elle sait de lui », qui garde son poids dans le score.
+1. Allumée, le délai et les lignes de fiche de première vente ne sont plus des portes. Avant son premier achat, sa fiche garde son poids « ce qu'elle sait de lui », et la durée de leur relation (rapportée au délai de première vente de la créatrice, toute quand elle n'en met pas) entre dans le score avec son propre poids, le réglage `moment_weight_relation` saisi par l'agence. Ce réglage n'est pas l'un des six : non saisi, la durée ne compte pas. Il ne joue qu'avant le premier achat.
 2. Restent stricts avant son premier achat, quel que soit le score : il est seul et disponible, dit (inconnu, elle le vérifie en parlant avant de lancer), et chaud, sauf s'il réclame du payant lui-même. Les autres arrêts de la politique ne changent pas (doute d'âge, détresse, argent, refus, média ou script déjà reçu, un script par soir, pause après un achat).
 3. Chaud, en sexto, seul et disponible, il peut acheter tôt, quels que soient leurs jours ensemble, comme au § 4.
 4. Éteinte, rien ne change : le délai et la fiche de première vente restent des portes. La vente active sert d'interrupteur.

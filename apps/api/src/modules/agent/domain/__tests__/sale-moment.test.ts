@@ -113,16 +113,27 @@ describe('saleMoment, her settings', () => {
 describe('saleMoment, his first sale (avenant du 23/12/2026)', () => {
   const first = (relationShare: number): { readonly relationShare: number } => ({ relationShare });
 
-  it('counts their relation with his card in what she knows of him', () => {
+  it('weighs their relation as her setting says, before his first sale only', () => {
+    // Invented weights: his card and their relation count alike.
     const settings: ActiveSellingSettings = {
       ...SETTINGS,
-      weights: { desire: 0, sexting: 0, availability: 0, card: 1 },
+      weights: { desire: 0, sexting: 0, availability: 0, card: 1, relation: 1 },
     };
     expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(0) }).score).toBe(50);
     expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(1) }).score).toBe(100);
     expect(
       saleMoment({ ...facts, record: confirmed, cardShare: 0, settings, firstSale: first(0) }).score,
     ).toBe(0);
+    // He already bought: their relation no longer counts.
+    expect(saleMoment({ ...facts, record: confirmed, cardShare: 0, settings }).score).toBe(0);
+  });
+
+  it('leaves their relation out when her setting is not entered', () => {
+    const settings: ActiveSellingSettings = {
+      ...SETTINGS,
+      weights: { desire: 0, sexting: 0, availability: 0, card: 1 },
+    };
+    expect(saleMoment({ ...facts, record: confirmed, settings, firstSale: first(0) }).score).toBe(100);
   });
 
   it('needs him alone and available said, and hot unless he asks himself, whatever the score', () => {

@@ -93,6 +93,14 @@ describe('her first-sale lines learnt first with active selling on (ADR 0196, lo
       'hobbies',
     ]);
   });
+
+  it('reads the weight of their relation before his first sale only when entered (avenant du 23/12/2026)', () => {
+    expect(read(ACTIVE).offerLimits.activeSelling?.weights.relation).toBeUndefined();
+    expect(
+      read([...ACTIVE, '      moment_weight_relation: 2']).offerLimits.activeSelling?.weights.relation,
+    ).toBe(2);
+    expect(read(['      moment_weight_relation: 2']).offerLimits.activeSelling).toBeUndefined();
+  });
 });
 
 describe('« devine mon âge » behind her switch (Charles 04/12)', () => {
