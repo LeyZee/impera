@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ContentDropIdSchema, CreatorIdSchema, ReleaseIdSchema } from './ids';
+import { MinuteOfDaySchema } from './scheduling';
 
 /*
  * A release (« sortie », ADR 0205): a session of hers that goes out on Reveal as a story, a post and a Mass DM. One
@@ -39,8 +40,11 @@ export const RELEASE_PART_STATES = [
 export const ReleasePartStateSchema = z.enum(RELEASE_PART_STATES);
 export type ReleasePartState = z.infer<typeof ReleasePartStateSchema>;
 
-/** Why a part must be deleted, or was: she took it back, or the post it announces did not go out. */
-export const RELEASE_REMOVAL_REASONS = ['withdrawn', 'post_not_online'] as const;
+/**
+ * Why a part must be deleted, or was: she took it back, the post it announces did not go out, or the agency took its
+ * session out of her drops.
+ */
+export const RELEASE_REMOVAL_REASONS = ['withdrawn', 'post_not_online', 'media_gone'] as const;
 export const ReleaseRemovalReasonSchema = z.enum(RELEASE_REMOVAL_REASONS);
 export type ReleaseRemovalReason = z.infer<typeof ReleaseRemovalReasonSchema>;
 
@@ -184,3 +188,42 @@ export const NewReleaseSchema = z
     message: 'each part once',
   });
 export type NewRelease = z.infer<typeof NewReleaseSchema>;
+
+/**
+ * When Impera prepares her releases (ADR 0205 § 7), entered by the owner: the days of the week one may go out, Monday
+ * 1 to Sunday 7, and the hour of each part on her clock. No day: nothing is prepared. The rhythm and the hours are the
+ * agency's, never values of the code.
+ */
+export const ReleaseSettingsSchema = z
+  .strictObject({
+    days: z
+      .array(z.number().int().min(1).max(7))
+      .max(7)
+      .refine((days) => new Set(days).size === days.length, { message: 'each day once' }),
+    storyMinute: MinuteOfDaySchema,
+    postMinute: MinuteOfDaySchema,
+    massDmMinute: MinuteOfDaySchema,
+  })
+  .refine((settings) => settings.massDmMinute > settings.postMinute, {
+    message: 'Le Mass DM part après le post qu’il annonce',
+    path: ['massDmMinute'],
+  });
+export type ReleaseSettings = z.infer<typeof ReleaseSettingsSchema>;
+
+/** `GET /v1/creators/:creatorId/release-settings`: `null` until the owner enters them. */
+export const ReleaseSettingsReadSchema = z.strictObject({ settings: ReleaseSettingsSchema.nullable() });
+export type ReleaseSettingsRead = z.infer<typeof ReleaseSettingsReadSchema>;
+export const ReleaseSettingsParamsSchema = z.strictObject({ creatorId: CreatorIdSchema });
+
+/**
+ * What the model writes for one release (ADR 0205 § 7): how the screens call it, what Lyah may say of it, and the text
+ * of each part asked, `null` for one not asked. Read again by the guards of the code.
+ */
+export const ReleaseTextsSchema = z.strictObject({
+  title: z.string().trim().min(1).max(RELEASE_TITLE_MAX),
+  context: z.string().trim().min(1).max(RELEASE_CONTEXT_MAX),
+  story: ReleaseTextSchema.nullable(),
+  post: ReleaseTextSchema,
+  massDm: ReleaseTextSchema.nullable(),
+});
+export type ReleaseTexts = z.infer<typeof ReleaseTextsSchema>;

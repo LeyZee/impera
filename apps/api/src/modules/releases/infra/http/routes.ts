@@ -10,6 +10,9 @@ import {
   ReleaseParamsSchema,
   ReleasePartParamsSchema,
   ReleaseSchema,
+  ReleaseSettingsParamsSchema,
+  ReleaseSettingsReadSchema,
+  ReleaseSettingsSchema,
   ReleasesSchema,
   SayReleasePartBodySchema,
   type UserRole,
@@ -18,7 +21,12 @@ import { NotACreatorAccount } from '@impera/db';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import type { AgencyReleases, HerReleasesStore, ReleaseActor } from '../../domain/ports';
+import type {
+  AgencyReleases,
+  HerReleasesStore,
+  ReleaseActor,
+  ReleaseSettingsStore,
+} from '../../domain/ports';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -26,6 +34,7 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 export interface ReleaseRoutesDeps {
   readonly agency: AgencyReleases;
   readonly hers: HerReleasesStore;
+  readonly settings: ReleaseSettingsStore;
   readonly requireRole: RequireRole;
   readonly clock: () => Date;
 }
@@ -57,7 +66,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
  * sends anything to Reveal.
  */
 export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsyncZod {
-  const { agency, hers, clock } = deps;
+  const { agency, hers, settings, clock } = deps;
   return (app) => {
     // A chatter and a manager share the `operator` role: the store tells them apart.
     const agencyOnly = { preValidation: deps.requireRole('owner', 'operator') };
@@ -151,6 +160,33 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
           request.body.said,
           clock(),
         ),
+    );
+
+    // When Impera prepares them (§ 7): the owner enters it, her manager reads it.
+    app.get(
+      '/creators/:creatorId/release-settings',
+      {
+        ...agencyOnly,
+        schema: { params: ReleaseSettingsParamsSchema, response: { 200: ReleaseSettingsReadSchema } },
+      },
+      async (request) => ({
+        settings: await settings.read(actorOf(request), request.params.creatorId),
+      }),
+    );
+
+    app.put(
+      '/creators/:creatorId/release-settings',
+      {
+        preValidation: deps.requireRole('owner'),
+        schema: {
+          params: ReleaseSettingsParamsSchema,
+          body: ReleaseSettingsSchema,
+          response: { 200: ReleaseSettingsReadSchema },
+        },
+      },
+      async (request) => ({
+        settings: await settings.write(actorOf(request), request.params.creatorId, request.body),
+      }),
     );
 
     app.get(
