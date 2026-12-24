@@ -32,6 +32,7 @@ import type {
   Clock,
   DraftComposer,
   DraftVoice,
+  EverydayPhotos,
   FanDirectory,
   FollowUpPlan,
   JobLogger,
@@ -236,6 +237,8 @@ export interface ConversationsDeps {
   readonly customOrders?: CustomOrderStorePort;
   /** Her everyday subjects kept by the `everyday-media` module (ADR 0203), in the turn's transactions; without it, none is read. */
   readonly everydayMedia?: EverydayStorePort;
+  /** Her everyday photos and what each fan may receive (ADR 0203 § 9); without it, none ever leaves. */
+  readonly everydayPhotos?: EverydayPhotos;
   readonly clock?: Clock;
   /**
    * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
@@ -321,6 +324,9 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        ...(deps.everydayPhotos === undefined
+          ? {}
+          : { everydayPhotos: { photos: deps.everydayPhotos, sender: deps.sender } }),
         ...(deps.answerAhead === undefined ? {} : { wait: deps.answerAhead }),
       }),
       send: createSendJob({
@@ -330,6 +336,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
         ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),
+        ...(deps.everydayPhotos === undefined ? {} : { everydayPhotos: deps.everydayPhotos }),
       }),
       recordFacts: createRecordFactsJob({ uow, clock, fans: deps.fans }),
       readCard:

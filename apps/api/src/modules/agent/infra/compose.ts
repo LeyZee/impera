@@ -1,9 +1,11 @@
 import type { FanAvailabilityRecord } from '@impera/contracts';
-import type { LlmGateway, VoiceInput } from '@impera/llm';
+import { brainSubjectId, type LlmGateway, type VoiceInput } from '@impera/llm';
 
 import { availabilityChanged } from '../domain/availability';
 import { bubbleBudget, type BubbleBudget } from '../domain/bubbles';
 import { desireMoved } from '../domain/desire';
+import { everydayBrief, everydayPhotoNow, type EverydayPhoto } from '../domain/everyday-offer';
+import { everydayWishOf, type EverydayWish } from '../domain/everyday-wish';
 import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
 import { salesHeld } from '../domain/frozen-sales';
@@ -81,8 +83,21 @@ export async function composeTurn(
   const decided = decideTurn(persona, input, brainTurn);
   const { brief } = brainTurn;
   const { customOrder, saleTrouble, scriptStep, waitingStep, sexting, care } = decided;
+  const everydayWish = everydayWishOf(brief, {
+    subjects: (input.everydaySubjects ?? []).map((subject, index) => ({
+      ...subject,
+      ref: brainSubjectId(index),
+    })),
+    care,
+    flags: input.customOrder?.flags,
+    settings: persona.guardSettings,
+  });
   if (input.skipVoice?.(brief) === true || customOrder?.kind === 'handoff' || saleTrouble?.kind === 'handoff')
-    return skippedTurn(input, brainTurn, decided, prepared.language);
+    return {
+      ...skippedTurn(input, brainTurn, decided, prepared.language),
+      ...(everydayWish !== undefined && { everydayWish }),
+    };
+  const everydayPhoto = everydayPhotoOf(input, brief, everydayWish, decided);
   // He says he loves her or asks to see her: her rule's answer slows him down, and is no brake on a compliment.
   const slowsByRule = brief?.occasion === 'says_love' || decided.meeting !== undefined;
   // Her natural form (Charles 10/12/2026): never on a follow-up, which writes one bubble.
@@ -97,12 +112,17 @@ export async function composeTurn(
   // The one price she may write: the paid step she brings, or the one waiting he asks how to open (ADR 0156 § 4).
   const allowedPriceMinor = scriptStep?.price?.amountMinor ?? waitingStep?.price.amountMinor;
   const guardContext = {
-    ...guardContextOf(input.history, stepSendsMedia(decided.scripts), allowedPriceMinor, {
-      // A heated reading of his message, outside care: the same test as her register's.
-      flirting: sexting.register !== null,
-      ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
-      ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
-    }),
+    ...guardContextOf(
+      input.history,
+      stepSendsMedia(decided.scripts) || everydayPhoto !== undefined,
+      allowedPriceMinor,
+      {
+        // A heated reading of his message, outside care: the same test as her register's.
+        flirting: sexting.register !== null,
+        ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
+        ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
+      },
+    ),
     // The sums of the bank reply picked for his objection, said in its own turn of phrase (Charles 23/12).
     ...(decided.objectionReply !== undefined && {
       bankSumSentences: bankSumSentencesOf(decided.objectionReply.text),
@@ -135,14 +155,16 @@ export async function composeTurn(
         ledByCode(decided) ||
         openAccounts.length > 0 ||
         slowsByRule ||
+        everydayPhoto !== undefined ||
         input.timeWaster !== undefined ||
         input.herDayEnds === true,
       hasMedia: input.media.length > 0,
     });
   // A detail of her life only when he may be asking for one: offered every turn, she placed one every turn.
   const { selfDisclosure, ...briefWithout } = decided.voiceBrief;
-  const voiceBrief =
+  const ownBrief =
     selfDisclosure !== undefined && mayAskHer(input.fanText) ? decided.voiceBrief : briefWithout;
+  const voiceBrief = everydayPhoto === undefined ? ownBrief : everydayBrief(ownBrief, everydayPhoto.kind);
   const voiceInput: VoiceInput = voiceTraced(
     {
       ...prepared.base,
@@ -154,6 +176,7 @@ export async function composeTurn(
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
       ...(decided.objectionReply !== undefined && { objectionReply: decided.objectionReply.text }),
       ...(scriptStep !== undefined && { scriptStep }),
+      ...(everydayPhoto !== undefined && { everydayMedium: { shows: everydayPhoto.shows } }),
       ...(waitingStep !== undefined && { waitingStep }),
       ...(decided.fantasy !== undefined && { fantasy: decided.fantasy }),
       ...(sexting.currentStepSheet !== undefined && { currentStepSheet: sexting.currentStepSheet }),
@@ -215,7 +238,8 @@ export async function composeTurn(
       !sexting.inTension &&
       !sexting.holdsBack,
     // A step of her script goes with her words: its media is stock, shot for every fan (Charles 04/12).
-    checksStockMedia: scriptStep !== undefined,
+    // So is a photo of her everyday folder.
+    checksStockMedia: scriptStep !== undefined || everydayPhoto !== undefined,
     worn: decided.worn,
     ...(input.situation.resumed !== undefined && {
       resumed: { ageOpen: input.situation.resumed.ageOpen },
@@ -224,7 +248,28 @@ export async function composeTurn(
       doubt: { hint: DOUBT_HINTS[decided.doubt], fallback: REFUSAL_HINTS.ask_why },
     }),
   });
-  return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
+  return {
+    ...answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer }),
+    ...(everydayWish !== undefined && { everydayWish }),
+    ...(everydayPhoto !== undefined && { everydayPhoto, voiceBrief }),
+  };
+}
+
+/** The photo of her everyday folder that leaves with this answer: none while a decision of the turn leads it. */
+function everydayPhotoOf(
+  input: ComposeTurnInput,
+  brief: BrainTurn['brief'],
+  wish: EverydayWish | undefined,
+  decided: DecidedTurn,
+): EverydayPhoto | undefined {
+  // An offer refused, her question on his evening or a rule against explicit words leave room for a dressed photo.
+  const led = ledByCode(decided, ['offerRefused', 'asking', 'noExplicit']);
+  return everydayPhotoNow(input.everydayPhotos ?? [], {
+    brief,
+    wish,
+    led: led || input.herDayEnds === true || input.media.length > 0,
+    timeWaster: input.timeWaster !== undefined,
+  });
 }
 
 const neutral = (): boolean => false;
@@ -270,8 +315,9 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
   voiceBrief: neutral,
 };
 
-function ledByCode(decided: DecidedTurn): boolean {
-  return Object.values(LEADS_HER).some((leads) => leads(decided));
+function ledByCode(decided: DecidedTurn, except: readonly (keyof DecidedTurn)[] = []): boolean {
+  const spared = new Set<string>(except);
+  return Object.entries(LEADS_HER).some(([field, leads]) => !spared.has(field) && leads(decided));
 }
 
 /** His media carry a safety flag: a human takes over, nothing was written and nothing was called. */

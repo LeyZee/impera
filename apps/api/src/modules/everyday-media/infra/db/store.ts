@@ -28,7 +28,10 @@ import {
 } from '@impera/db';
 
 import { EverydayForbidden, EverydaySubjectNotFound } from '../../domain/errors';
+import { sendingOf } from '../../domain/sending';
 import { inHerOrder, labelKeyOf, type EverydayWish } from '../../domain/subjects';
+
+import { settingsIn } from './settings-store';
 
 const { everydaySubjects, everydayMentions } = schema;
 
@@ -163,6 +166,7 @@ export function createDrizzleEverydayStore(db: Database, folderIn: FolderIn): Ev
 
     forCreator: (userId) =>
       withCreatorAccount(db, userId, async (tx, creatorId) => ({
+        sending: sendingOf(await settingsIn(tx, creatorId)),
         subjects: await subjectsIn(tx, creatorId, folderIn),
       })),
 
@@ -183,6 +187,7 @@ export function createDrizzleEverydayStore(db: Database, folderIn: FolderIn): Ev
           .where(eq(everydayMentions.creatorId, creatorId))
           .orderBy(sql`${everydayMentions.at} desc`);
         return {
+          sending: sendingOf(await settingsIn(tx, creatorId)),
           subjects: (await subjectsIn(tx, creatorId, folderIn)).map((subject) => ({
             ...subject,
             mentions: mentions

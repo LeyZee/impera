@@ -1,5 +1,5 @@
 {
-  "id": "7d1f0e7f-4ad2-4158-9b4b-71f86f5cd181",
+  "id": "6b4ca0f4-3b4b-47ff-ac65-1c94e082660d",
   "prevId": "338a5ae7-3c9a-4773-b232-f41c88c10ace",
   "version": "7",
   "dialect": "postgresql",
@@ -25035,6 +25035,111 @@
         }
       },
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.everyday_settings": {
+      "name": "everyday_settings",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "before_purchase": {
+          "name": "before_purchase",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "per_week": {
+          "name": "per_week",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "everyday_settings_creator_id_creators_id_fk": {
+          "name": "everyday_settings_creator_id_creators_id_fk",
+          "tableFrom": "everyday_settings",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "everyday_settings_updated_by_user_id_fk": {
+          "name": "everyday_settings_updated_by_user_id_fk",
+          "tableFrom": "everyday_settings",
+          "tableTo": "user",
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_read": {
+          "name": "tenant_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"everyday_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and coalesce(nullif(current_setting('app.team_scope', true), ''), 'owner') in ('owner', 'agency')"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"everyday_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"everyday_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        },
+        "owner_update": {
+          "name": "owner_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"everyday_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"everyday_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"everyday_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "everyday_settings_limits_check": {
+          "name": "everyday_settings_limits_check",
+          "value": "(\"everyday_settings\".\"before_purchase\" is null or \"everyday_settings\".\"before_purchase\" between 0 and 99) and (\"everyday_settings\".\"per_week\" is null or \"everyday_settings\".\"per_week\" between 0 and 99)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.everyday_subjects": {

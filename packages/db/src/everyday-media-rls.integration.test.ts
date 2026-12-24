@@ -9,7 +9,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { withAdmin, withCreatorAccount, withTenant } from './client';
+import { withAdmin, withCreatorAccount, withTenant, withTenantMember } from './client';
 import * as s from './schema';
 import { createTestDb, type TestDb } from './test/test-db';
 
@@ -31,6 +31,8 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
   const ines = newId(CreatorIdSchema);
   const noraUser = newId(UserIdSchema);
   const inesUser = newId(UserIdSchema);
+  const owner = newId(UserIdSchema);
+  const chatter = newId(UserIdSchema);
   const fan = newId(FanIdSchema);
   const subject = newId(EverydaySubjectIdSchema);
   const at = new Date('2026-12-20T20:00:00.000Z');
@@ -61,6 +63,13 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
           creatorIds: [creatorId],
         });
       }
+      for (const [id, role] of [
+        [owner, 'owner'],
+        [chatter, 'operator'],
+      ] as const)
+        await tx
+          .insert(s.user)
+          .values({ id, name: 'Test', email: `${id}@example.test`, role, creatorIds: [nora] });
       const account = newId(PlatformAccountIdSchema);
       await tx
         .insert(s.platformAccounts)
@@ -128,6 +137,46 @@ describe('her everyday subjects: written by the turn, answered by her, who spoke
       );
     expect(await failure(answered(inesUser))).toMatch(/row-level security/u);
     expect(await failure(answered(noraUser))).toBe('no error');
+  });
+
+  it('whether Lyah sends is the owner’s to write, the turn’s and hers to read, no chatter’s', async () => {
+    // Invented numbers: the owner types hers.
+    const settings = { creatorId: nora, enabled: true, beforePurchase: 3, perWeek: 5, updatedBy: owner };
+    const writes = (by: string, values: typeof settings = settings) =>
+      failure(
+        withTenantMember(test.app.db, nora, by, (tx) =>
+          tx
+            .insert(s.everydaySettings)
+            .values(values)
+            .onConflictDoUpdate({ target: s.everydaySettings.creatorId, set: { enabled: values.enabled } }),
+        ),
+      );
+    expect(await writes(chatter, { ...settings, updatedBy: chatter })).toMatch(/row-level security/u);
+    expect(await writes(noraUser, { ...settings, updatedBy: noraUser })).not.toBe('no error');
+    // Signed by whoever writes, and hers only.
+    expect(await writes(owner, { ...settings, updatedBy: chatter })).toMatch(/row-level security/u);
+    expect(await writes(owner, { ...settings, creatorId: ines })).toMatch(/row-level security/u);
+    expect(await writes(owner, { ...settings, perWeek: -1 })).toMatch(/everyday_settings_limits_check/u);
+    expect(await writes(owner)).toBe('no error');
+    expect(await writes(owner)).toBe('no error');
+
+    const read = { enabled: true, beforePurchase: 3, perWeek: 5 };
+    expect(await withTenant(test.app.db, nora, (tx) => tx.select().from(s.everydaySettings))).toMatchObject([
+      read,
+    ]);
+    expect(
+      await withCreatorAccount(test.app.db, noraUser, (tx) => tx.select().from(s.everydaySettings)),
+    ).toMatchObject([read]);
+    expect(await withTenant(test.app.db, ines, (tx) => tx.select().from(s.everydaySettings))).toEqual([]);
+    expect(
+      await withTenantMember(test.app.db, nora, chatter, (tx) => tx.select().from(s.everydaySettings)),
+    ).toEqual([]);
+    expect(
+      await failure(withTenant(test.app.db, nora, (tx) => tx.insert(s.everydaySettings).values(settings))),
+    ).toMatch(/row-level security/u);
+    expect(await failure(withTenant(test.app.db, nora, (tx) => tx.delete(s.everydaySettings)))).toMatch(
+      /permission denied/u,
+    );
   });
 
   it('no name changes and nothing is deleted from the app', async () => {

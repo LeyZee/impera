@@ -29,6 +29,14 @@ import type {
  * The port every platform adapter implements (connectors.md). Each method is idempotent or carries an
  * idempotency key, and fails only with a `ConnectorError`, never a raw HTTP error.
  */
+/** A file of hers to send: on this machine only for the time of `use`; `null` when it left the storage. */
+export interface OutboundFile {
+  readonly kind: 'photo' | 'video';
+  readonly mime: string;
+  readonly bytes: number;
+  withFile<T>(use: (path: string) => Promise<T>): Promise<T | null>;
+}
+
 export interface PlatformConnector {
   readonly platform: Platform;
   readonly capabilities: ConnectorCapabilities;
@@ -45,6 +53,8 @@ export interface PlatformConnector {
   ): Promise<ExternalMessage[]>;
   sendText(conversationRef: ExternalRef, text: string, idempotencyKey: string): Promise<SendResult>;
   sendMedia(conversationRef: ExternalRef, media: OutboundMedia, idempotencyKey: string): Promise<SendResult>;
+  /** `mediaUpload`: one photo or video of hers, from a local file, offered and alone (ADR 0203 § 10). */
+  sendFile?(conversationRef: ExternalRef, file: OutboundFile, idempotencyKey: string): Promise<SendResult>;
   verifySent(conversationRef: ExternalRef, idempotencyKey: string): Promise<VerifyResult>;
   listTransactions?(opts: { since?: Date }): Promise<ExternalTransaction[]>;
   markRead?(conversationRef: ExternalRef): Promise<void>;

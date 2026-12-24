@@ -91,7 +91,7 @@ export async function everydayFolderIn(
 }
 
 /** A photo or a video of her folder Lyah may offer this fan, with what it shows. */
-export interface EverydayOffer {
+interface EverydayOffer {
   readonly subjectId: EverydaySubjectId;
   readonly mediaAssetId: MediaAssetId;
   readonly kind: EverydayMedium;
@@ -99,60 +99,121 @@ export interface EverydayOffer {
   readonly shows: string;
 }
 
+/** Her folder for one fan: what he has not received, and how much of it he has. */
+export interface EverydayForFan {
+  /** One medium a subject, the oldest first. */
+  readonly offers: readonly EverydayOffer[];
+  /** Counted even once she took the photo back. */
+  readonly received: { readonly inAll: number; readonly since: number };
+}
+
+interface OfferRow extends Record<string, unknown> {
+  readonly subject_id: string;
+  readonly media_asset_id: string;
+  readonly kind: string;
+  readonly shows: string;
+  readonly storage_key: string;
+  readonly mime: string;
+  readonly bytes: string | number;
+}
+
 /**
- * What of her folder this fan has not received yet, one medium a subject, the oldest first (ADR 0203 § 7): in her
- * folder still, its original kept, dressed, its description validated. As the job that reads her dropped media. Whether
- * one leaves, and when, is the agent's to decide.
+ * The media of her folder this fan has not received yet (ADR 0203 § 7), the oldest first: in her folder still, the
+ * original kept, dressed, the description validated.
  */
-export function everydayOffersFor(
-  db: Database,
-  ask: { readonly creatorId: CreatorId; readonly fanId: FanId },
-): Promise<readonly EverydayOffer[]> {
+async function unsentOf(tx: Transaction, creatorId: CreatorId, fanId: FanId): Promise<readonly OfferRow[]> {
   const proven = sql.join(
     [...PROVEN_GIFT_INTENSITIES].map((intensity) => sql`${intensity}`),
     sql`, `,
   );
+  const { rows } = await tx.execute<OfferRow>(sql`
+    select d.everyday_subject_id as subject_id, f.media_asset_id,
+           case f.kind when 'image' then 'photo' else f.kind end as kind,
+           shown.content ->> 'factualDescription' as shows, ma.storage_key, ma.mime, ma.bytes
+      from content_drops d
+      join content_drop_files f on f.drop_id = d.id
+      join media_assets ma on ma.id = f.media_asset_id
+      join lateral (
+        select md.content
+          from media_descriptions md
+         where md.media_asset_id = f.media_asset_id and md.validated_at is not null
+         order by md.validated_at desc
+         limit 1
+      ) shown on true
+     where d.creator_id = ${creatorId}
+       and d.category = 'everyday'
+       and d.state = 'ready'
+       and f.state in ('kept', 'duplicate')
+       and f.replaced_at is null
+       and f.redo_sentence is null
+       and ma.erased_at is null
+       and shown.content ->> 'intensity' in (${proven})
+       and not exists (
+         select 1 from media_sends s
+          where s.creator_id = ${creatorId} and s.fan_id = ${fanId}
+            and s.media_asset_id = f.media_asset_id
+       )
+     order by d.created_at, d.id
+  `);
+  return rows;
+}
+
+/**
+ * Her folder as the agent's turn reads it for one fan, as the job that reads her dropped media. Whether one leaves, and
+ * when, is decided elsewhere.
+ */
+export function everydayForFan(
+  db: Database,
+  ask: { readonly creatorId: CreatorId; readonly fanId: FanId; readonly since: Date },
+): Promise<EverydayForFan> {
   return withTenantJob(db, ask.creatorId, 'drop_media', async (tx) => {
-    const { rows } = await tx.execute<{
-      subject_id: string;
-      media_asset_id: string;
-      kind: string;
-      shows: string;
-    }>(sql`
-      select distinct on (d.everyday_subject_id)
-             d.everyday_subject_id as subject_id, f.media_asset_id,
-             case f.kind when 'image' then 'photo' else f.kind end as kind,
-             shown.content ->> 'factualDescription' as shows
-        from content_drops d
-        join content_drop_files f on f.drop_id = d.id
-        join media_assets ma on ma.id = f.media_asset_id
-        join lateral (
-          select md.content
-            from media_descriptions md
-           where md.media_asset_id = f.media_asset_id and md.validated_at is not null
-           order by md.validated_at desc
-           limit 1
-        ) shown on true
-       where d.creator_id = ${ask.creatorId}
-         and d.category = 'everyday'
-         and d.state = 'ready'
-         and f.state in ('kept', 'duplicate')
-         and f.replaced_at is null
-         and f.redo_sentence is null
-         and ma.erased_at is null
-         and shown.content ->> 'intensity' in (${proven})
-         and not exists (
-           select 1 from media_sends s
-            where s.creator_id = ${ask.creatorId} and s.fan_id = ${ask.fanId}
-              and s.media_asset_id = f.media_asset_id
+    const rows = await unsentOf(tx, ask.creatorId, ask.fanId);
+    const { rows: counts } = await tx.execute<{ in_all: number; since: number }>(sql`
+      select count(*)::int as in_all,
+             (count(*) filter (where s.sent_at > ${ask.since.toISOString()}::timestamptz))::int as since
+        from media_sends s
+       where s.creator_id = ${ask.creatorId} and s.fan_id = ${ask.fanId} and s.price_minor is null
+         and exists (
+           select 1 from content_drop_files f join content_drops d on d.id = f.drop_id
+            where f.media_asset_id = s.media_asset_id and d.category = 'everyday'
          )
-       order by d.everyday_subject_id, d.created_at, d.id
     `);
-    return rows.map((row) => ({
-      subjectId: EverydaySubjectIdSchema.parse(row.subject_id),
-      mediaAssetId: MediaAssetIdSchema.parse(row.media_asset_id),
-      kind: EverydayMediumSchema.parse(row.kind),
-      shows: row.shows,
-    }));
+    const first = rows.filter(
+      (row, index) => rows.findIndex((other) => other.subject_id === row.subject_id) === index,
+    );
+    return {
+      offers: first.map((row) => ({
+        subjectId: EverydaySubjectIdSchema.parse(row.subject_id),
+        mediaAssetId: MediaAssetIdSchema.parse(row.media_asset_id),
+        kind: EverydayMediumSchema.parse(row.kind),
+        shows: row.shows,
+      })),
+      received: { inAll: counts[0]?.in_all ?? 0, since: counts[0]?.since ?? 0 },
+    };
+  });
+}
+
+/** Where the original of one medium is kept, while it may still leave to this fan; `null` once it may not. */
+export function everydayOriginalFor(
+  db: Database,
+  ask: { readonly creatorId: CreatorId; readonly fanId: FanId; readonly mediaAssetId: MediaAssetId },
+): Promise<{
+  readonly kind: EverydayMedium;
+  readonly storageKey: string;
+  readonly mime: string;
+  readonly bytes: number;
+} | null> {
+  return withTenantJob(db, ask.creatorId, 'drop_media', async (tx) => {
+    const row = (await unsentOf(tx, ask.creatorId, ask.fanId)).find(
+      (one) => one.media_asset_id === ask.mediaAssetId,
+    );
+    return row === undefined
+      ? null
+      : {
+          kind: EverydayMediumSchema.parse(row.kind),
+          storageKey: row.storage_key,
+          mime: row.mime,
+          bytes: Number(row.bytes),
+        };
   });
 }

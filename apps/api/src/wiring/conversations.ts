@@ -98,6 +98,8 @@ export function wireConversations(
     copilot: deps.copilot,
     customOrders: deps.customOrders.orders,
     everydayMedia: deps.everydayMedia.turn,
+    // What of her everyday folder leaves with an answer, by the owner's settings (ADR 0203 § 9).
+    everydayPhotos: deps.everydayMedia.photos,
   });
   return {
     module,

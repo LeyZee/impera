@@ -121,6 +121,14 @@ export function createOutboundSender(deps: {
     sendText: (conversation, text, key) => run(conversation, (c, ref) => c.sendText(ref, text, key), true),
     sendMedia: (conversation, media, key) =>
       run(conversation, (c, ref) => c.sendMedia(ref, media, key), true),
+    sendFile: (conversation, file, key) =>
+      run(conversation, (c, ref) => capable(c, 'mediaUpload', (d) => d.sendFile?.(ref, file, key)), true),
+    sendsFiles: async (conversation) => {
+      const account = await deps.accounts.get(conversation.creatorId, conversation.platformAccountId);
+      if (account?.config.writes !== true) return false;
+      const connector = await deps.resolver.forAccount(account);
+      return connector?.capabilities.mediaUpload === true;
+    },
     verifySent: (conversation, key) => run(conversation, (c, ref) => c.verifySent(ref, key), false),
     // The send job's step (ADR 0098): the refs it keeps are the platform's, on the conversation's account.
     sendStep: (conversation, step, expectedPrice, key) =>

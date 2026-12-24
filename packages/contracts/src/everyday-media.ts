@@ -59,12 +59,42 @@ export const EverydaySubjectSchema = z.strictObject({
 });
 export type EverydaySubject = z.infer<typeof EverydaySubjectSchema>;
 
+/**
+ * Whether Lyah may send a photo or a video of this folder (ADR 0203 § 9), as she and her manager read it, without the
+ * owner's numbers: `off`, the owner has not turned it on; `incomplete`, it is on and a number is missing, so nothing
+ * leaves; `on`.
+ */
+export const EVERYDAY_SENDING_STATES = ['off', 'incomplete', 'on'] as const;
+export const EverydaySendingSchema = z.enum(EVERYDAY_SENDING_STATES);
+export type EverydaySending = z.infer<typeof EverydaySendingSchema>;
+
+/** A limit the owner types: at most two digits, `null` while nothing is typed. */
+export const EVERYDAY_LIMIT_MAX = 99;
+const EverydayLimitSchema = z.number().int().min(0).max(EVERYDAY_LIMIT_MAX).nullable();
+
+/**
+ * `GET` and `PUT /v1/creators/:creatorId/everyday-settings`, the owner's alone: off by default, and nothing leaves
+ * while the limit that applies to a fan is not typed.
+ */
+export const EverydaySettingsSchema = z.strictObject({
+  enabled: z.boolean(),
+  /** How many he may receive before his first purchase, in all. */
+  beforePurchase: EverydayLimitSchema,
+  /** How many he may receive over seven days once he has bought. */
+  perWeek: EverydayLimitSchema,
+});
+export type EverydaySettings = z.infer<typeof EverydaySettingsSchema>;
+
 /** `GET /v1/creator-space/everyday-subjects`: hers, the ones waiting for her answer first. */
-export const EverydaySubjectsSchema = z.strictObject({ subjects: z.array(EverydaySubjectSchema) });
+export const EverydaySubjectsSchema = z.strictObject({
+  sending: EverydaySendingSchema,
+  subjects: z.array(EverydaySubjectSchema),
+});
 export type EverydaySubjects = z.infer<typeof EverydaySubjectsSchema>;
 
 /** `GET /v1/creators/:creatorId/everyday-subjects`: the same for her team, with the fans who spoke of each. */
 export const TeamEverydaySubjectsSchema = z.strictObject({
+  sending: EverydaySendingSchema,
   subjects: z.array(
     EverydaySubjectSchema.extend({
       mentions: z.array(z.strictObject({ fanId: FanIdSchema, fanName: z.string(), at: z.iso.datetime() })),

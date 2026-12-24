@@ -4,6 +4,7 @@ import {
   DomainError,
   DraftIdSchema,
   FanIdSchema,
+  MediaAssetIdSchema,
   PlatformAccountIdSchema,
   UserIdSchema,
   type DraftStatus,
@@ -16,6 +17,7 @@ import type {
   Conversation,
   Draft,
   DraftDecision,
+  OutboundFile,
   OutboundSender,
   Transaction,
   UnitOfWork,
@@ -62,6 +64,9 @@ interface StatusChange {
 }
 
 interface WorldOptions {
+  readonly everydayPhotos?: SendDeps['everydayPhotos'];
+  readonly sendFile?: NonNullable<OutboundSender['sendFile']>;
+  readonly alreadySent?: number;
   readonly draft?: Draft;
   readonly scriptTexts?: SendDeps['scriptTexts'];
 }
@@ -90,7 +95,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),
-      countForDraft: () => Promise.resolve(0),
+      countForDraft: () => Promise.resolve(options.alreadySent ?? 0),
       textsForDraft: unused,
       history: unused,
       forAgeWatch: unused,
@@ -151,6 +156,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
   const sender: OutboundSender = {
     sendText: send,
     sendMedia: unused,
+    ...(options.sendFile !== undefined && { sendFile: options.sendFile }),
     sendStep: () =>
       Promise.resolve({ messageRef: { platform: 'reveal', id: 'msg_step' }, sentAt: now.toISOString() }),
     verifySent: () => Promise.resolve({ status: 'not_found' }),
@@ -160,6 +166,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     clock: { now: () => now },
     sender,
     ...(options.scriptTexts !== undefined && { scriptTexts: options.scriptTexts }),
+    ...(options.everydayPhotos !== undefined && { everydayPhotos: options.everydayPhotos }),
   });
   const logger = { info: () => undefined, warn: () => undefined };
   const payload = {
@@ -198,6 +205,73 @@ describe('conversation.send', () => {
     expect(changes).toEqual([{ status: 'failed', decision: undefined }]);
     expect(failures.at(-1)).toEqual({ error: 'connector_transient', isFinal: true });
     expect(failures.filter((failure) => failure.isFinal === true)).toHaveLength(1);
+  });
+
+  describe('a photo of her everyday folder (ADR 0203 § 7)', () => {
+    const mediaAssetId = MediaAssetIdSchema.parse('0199f2a0-0000-7000-8000-0000000000e1');
+    const withPhoto: Draft = { ...draft, everydayMedium: { mediaAssetId, kind: 'photo', shows: 'Inventé.' } };
+    const file: OutboundFile = {
+      kind: 'photo',
+      mime: 'image/jpeg',
+      bytes: 10,
+      withFile: (use) => use('/invented'),
+    };
+    const answer = (id: string) => ({
+      messageRef: { platform: 'reveal' as const, id },
+      sentAt: now.toISOString(),
+    });
+
+    function photoWorld(over: { readonly there?: boolean; readonly alreadySent?: number } = {}) {
+      const left: string[] = [];
+      const noted: unknown[] = [];
+      const world_ = world(
+        (_conversation, text) => {
+          left.push(text);
+          return Promise.resolve(answer('msg_1'));
+        },
+        {},
+        {
+          draft: withPhoto,
+          ...(over.alreadySent !== undefined && { alreadySent: over.alreadySent }),
+          sendFile: (_conversation, _file, key) => {
+            left.push(key);
+            return Promise.resolve(answer('msg_photo'));
+          },
+          everydayPhotos: {
+            fileFor: () => Promise.resolve(over.there === false ? null : file),
+            noteSent: (sent) => {
+              noted.push(sent);
+              return Promise.resolve();
+            },
+          },
+        },
+      );
+      return { ...world_, left, noted };
+    }
+
+    it('leaves before her words, under its own key, and is counted for him', async () => {
+      const { run, left, noted, changes } = photoWorld();
+      await run(1);
+      expect(left).toEqual([`${draft.id}:everyday`, 'coucou toi']);
+      expect(noted).toMatchObject([{ mediaAssetId, fanId: conversation.fanId, sentAt: now }]);
+      expect(changes).toEqual([{ status: 'sent', decision: undefined }]);
+    });
+
+    it('taken back meanwhile, nothing leaves: her words would speak of it, and she answers him again', async () => {
+      const { run, left, noted, changes, enqueued } = photoWorld({ there: false });
+      await run(1);
+      expect(left).toEqual([]);
+      expect(noted).toEqual([]);
+      expect(changes.map((change) => change.status)).toEqual(['expired']);
+      expect(enqueued.map((job) => job.task)).toEqual(['conversation.respond']);
+    });
+
+    it('a retry sends only the words left, and counts the photo again', async () => {
+      const { run, left, noted } = photoWorld({ alreadySent: 1 });
+      await run(2);
+      expect(left).toEqual(['coucou toi']);
+      expect(noted).toHaveLength(1);
+    });
   });
 
   describe('the messages after a step of her script (ADR 0112 § 9 bis)', () => {

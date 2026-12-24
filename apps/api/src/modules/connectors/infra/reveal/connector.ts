@@ -27,6 +27,7 @@ import {
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
   ScriptStepPriceChanged,
+  type OutboundFile,
   type PlatformConnector,
   type ReadIssues,
   type UnreadableConversation,
@@ -42,6 +43,7 @@ import {
   type FileTransport,
   type VaultFileFailure,
 } from '../download/vault-file';
+import { putPresignedFile, UploadError, type UploadBounds } from '../upload/presigned-file';
 
 import {
   createRevealClient,
@@ -68,7 +70,7 @@ import {
 } from './mapping';
 import { withAgencyBlock } from './note';
 import { previewBounds, previewLinkOf, readPreviewFile } from './preview';
-import { fingerprintOf, isSendOf, type SendContent } from './sends';
+import { fingerprintOf, isSendOf, uploadedMediaOf, type SendContent } from './sends';
 import { parseRevealSession, revealTokenExpiry, type RevealSession } from './session';
 import {
   REVEAL_ENDPOINTS,
@@ -100,6 +102,13 @@ const REVEAL_FILE_HOSTS: readonly string[] = [
 ];
 /** The videos' host expects the dashboard's origin header (ADR 0113 § 2, amendment of 16/11): this value, to it alone. */
 const REVEAL_VIDEO_REFERER = { host: REVEAL_VIDEO_HOST, value: 'https://dashboard.reveal.me/' } as const;
+/**
+ * The hosts Reveal signs an upload address on (ADR 0203 § 10). Not observed yet: while this list is empty the adapter
+ * declares no upload, so no file of hers ever leaves. A host is added by a PR Sécurité reads, never by a setting.
+ */
+const REVEAL_UPLOAD_HOSTS: readonly string[] = [];
+/** For one photo, or a video of a minute. */
+const UPLOAD_TIMEOUT_MS = 3 * 60_000;
 /** A vault file's bounds (ADR 0113 § 2): a 720-line video of an hour stays under it; past it, nothing is kept. */
 const FILE_MAX_BYTES = 2 * 1024 ** 3;
 const FILE_TIMEOUT_MS = 10 * 60_000;
@@ -158,6 +167,7 @@ const CONVERSATION_GAP_MS = 2_000;
 const CAPABILITIES: ConnectorCapabilities = {
   unreadWithoutOpen: true,
   sendMedia: true,
+  mediaUpload: REVEAL_UPLOAD_HOSTS.length > 0,
   transactions: true,
   markRead: true,
   typing: true,
@@ -199,9 +209,23 @@ export interface RevealApiConnectorOptions {
   readonly fileTransport?: FileTransport;
   /** The hosts a file link may name; `REVEAL_FILE_HOSTS` by default. */
   readonly fileHosts?: readonly string[];
+  /** The hosts an upload address may name; `REVEAL_UPLOAD_HOSTS` by default. */
+  readonly uploadHosts?: readonly string[];
   /** FakeReveal serves plain HTTP: the tests only, a real link is HTTPS. */
   readonly fileHttpForTests?: boolean;
 }
+
+const EXTENSIONS: Readonly<Record<string, string>> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
+  'video/mp4': '.mp4',
+  'video/quicktime': '.mov',
+};
+/** A name that says nothing of her nor of the file: its kind and its type. */
+const extensionOf = (mime: string): string => EXTENSIONS[mime] ?? '';
 
 /** What `prior` found of a key before a send. */
 interface Prior {
@@ -239,6 +263,7 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly sends: SendJournal | null;
   private readonly fileTransport: FileTransport;
   private readonly fileBounds: DownloadBounds;
+  private readonly uploadBounds: UploadBounds;
   /** When the sends of the last minute left, for our own pace (spec § 5). */
   private sentAt: number[] = [];
   private readonly lastSendIn = new Map<string, number>();
@@ -275,6 +300,11 @@ export class RevealApiConnector implements PlatformConnector {
       maxSegments: FILE_MAX_SEGMENTS,
       maxKeys: FILE_MAX_KEYS,
       referer: REVEAL_VIDEO_REFERER,
+      ...(options.fileHttpForTests === true ? { allowHttp: true } : {}),
+    };
+    this.uploadBounds = {
+      hosts: options.uploadHosts ?? REVEAL_UPLOAD_HOSTS,
+      timeoutMs: UPLOAD_TIMEOUT_MS,
       ...(options.fileHttpForTests === true ? { allowHttp: true } : {}),
     };
     this.client =
@@ -443,6 +473,47 @@ export class RevealApiConnector implements PlatformConnector {
       prior,
       { text: media.text, scriptRef: null, mediaIds: [voice.id] },
       () => ({ message: { content: media.text, isUnread: true }, mediaIds: [voice.id], files: [] }),
+    );
+  }
+
+  /**
+   * A photo or a video of her everyday folder (ADR 0203 § 10), offered, alone, without a word: Reveal signs an address,
+   * the file is put there, then the message names it (`files`). PROVISIONAL, not observed: that `type` is the kind of
+   * medium, and that `key` is the address's path. The attempt is recorded after the upload: a file put and never
+   * named shows the fan nothing.
+   */
+  async sendFile(
+    conversationRef: ExternalRef,
+    file: OutboundFile,
+    idempotencyKey: string,
+  ): Promise<SendResult> {
+    const prior = await this.prior(conversationRef, idempotencyKey);
+    if (prior.done !== null) return prior.done;
+    const client = this.session();
+    const key = await file.withFile(async (path) => {
+      const address = await client.getText('media.uploadUrl', [
+        ['name', `${file.kind}${extensionOf(file.mime)}`],
+        ['type', file.kind],
+        ['size', String(file.bytes)],
+      ]);
+      try {
+        const local = { path, mime: file.mime, bytes: file.bytes };
+        return await putPresignedFile(this.fileTransport, address, local, this.uploadBounds);
+      } catch (error) {
+        if (!(error instanceof UploadError)) throw error;
+        throw new ConnectorError(error.reason === 'host_refused' ? 'fatal' : 'transient', error.message);
+      }
+    });
+    if (key === null) throw new ConnectorError('fatal', 'the file is no longer in the storage');
+    return this.send(
+      conversationRef,
+      prior,
+      { text: '', scriptRef: null, mediaIds: [uploadedMediaOf(file.kind)] },
+      () => ({
+        message: { content: '', isUnread: true },
+        mediaIds: [],
+        files: [{ type: file.kind, key }],
+      }),
     );
   }
 

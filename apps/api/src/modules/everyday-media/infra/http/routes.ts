@@ -2,6 +2,7 @@ import {
   AnswerEverydaySubjectBodySchema,
   CreatorIdSchema,
   DomainError,
+  EverydaySettingsSchema,
   EverydaySubjectIdSchema,
   EverydaySubjectSchema,
   EverydaySubjectsSchema,
@@ -15,6 +16,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { EverydayForbidden } from '../../domain/errors';
+import type { EverydaySettingsStore } from '../db/settings-store';
 import type { EverydayStore } from '../db/store';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
@@ -37,6 +39,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
 /** Her everyday subjects (ADR 0203): hers to read and answer in her account, her team's to read with who spoke. */
 export function createEverydayRoutes(
   store: Omit<EverydayStore, 'turn'>,
+  settings: EverydaySettingsStore,
   requireRole: RequireRole,
   clock: () => Date,
 ): FastifyPluginAsyncZod {
@@ -82,6 +85,28 @@ export function createEverydayRoutes(
         },
       },
       (request) => store.forTeam(request.params.creatorId, signedIn(request.user)),
+    );
+
+    const ownerOnly = { preValidation: requireRole('owner') };
+    const ofCreator = z.strictObject({ creatorId: CreatorIdSchema });
+
+    app.get(
+      '/creators/:creatorId/everyday-settings',
+      { ...ownerOnly, schema: { params: ofCreator, response: { 200: EverydaySettingsSchema } } },
+      (request) => settings.read(request.params.creatorId, signedIn(request.user)),
+    );
+
+    app.put(
+      '/creators/:creatorId/everyday-settings',
+      {
+        ...ownerOnly,
+        schema: {
+          params: ofCreator,
+          body: EverydaySettingsSchema,
+          response: { 200: EverydaySettingsSchema },
+        },
+      },
+      (request) => settings.write(request.params.creatorId, signedIn(request.user), request.body, clock()),
     );
 
     return Promise.resolve();

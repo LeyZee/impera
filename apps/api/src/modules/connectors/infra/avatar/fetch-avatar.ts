@@ -1,4 +1,5 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
+import { createReadStream } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { BlockList, isIP } from 'node:net';
@@ -86,6 +87,23 @@ function isLoopbackAddress(address: string): boolean {
  * certificate is still verified against the name (`servername`), and no redirect is followed (`node:https` never does).
  */
 export function pinnedGet(url: string, init: RequestInit, pinned: Pinned): Promise<Response> {
+  return pinnedRequest(url, init, pinned);
+}
+
+/** The same for a `PUT` of one local file, streamed: its type and its length are the only headers. */
+export async function pinnedPut(
+  url: string,
+  signal: AbortSignal,
+  pinned: Pinned,
+  file: { readonly path: string; readonly mime: string; readonly bytes: number },
+): Promise<number> {
+  const headers = { 'content-type': file.mime, 'content-length': String(file.bytes) };
+  const response = await pinnedRequest(url, { signal, headers }, pinned, file.path);
+  await response.body?.cancel();
+  return response.status;
+}
+
+function pinnedRequest(url: string, init: RequestInit, pinned: Pinned, putPath?: string): Promise<Response> {
   const target = new URL(url);
   if (confined && !isLoopbackAddress(pinned.address)) {
     // As `fetch` fails offline, so that every caller reacts as to a real outage.
@@ -97,7 +115,7 @@ export function pinnedGet(url: string, init: RequestInit, pinned: Pinned): Promi
   }
   return new Promise((resolve, reject) => {
     const outgoing = httpsRequest(target, {
-      method: 'GET',
+      method: putPath === undefined ? 'GET' : 'PUT',
       headers: Object.fromEntries(new Headers(init.headers)),
       signal: init.signal ?? undefined,
       servername: isIP(target.hostname.replace(/^\[|\]$/gu, '')) === 0 ? target.hostname : undefined,
@@ -123,7 +141,14 @@ export function pinnedGet(url: string, init: RequestInit, pinned: Pinned): Promi
       }
     });
     outgoing.on('error', reject);
-    outgoing.end();
+    if (putPath === undefined) {
+      outgoing.end();
+      return;
+    }
+    const body = createReadStream(putPath);
+    body.on('error', (error) => outgoing.destroy(error));
+    outgoing.on('close', () => body.destroy());
+    body.pipe(outgoing);
   });
 }
 

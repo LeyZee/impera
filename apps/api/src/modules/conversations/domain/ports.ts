@@ -144,6 +144,8 @@ export interface Draft {
   readonly facts: readonly DraftFact[];
   /** The step of her script the code decided with this draft (ADR 0098): it leaves after the bubbles. */
   readonly scriptStep: DraftScriptStep | null;
+  /** The photo or video of her everyday folder decided with this draft (ADR 0203 § 7); absent, none. */
+  readonly everydayMedium?: DraftEverydayMedium;
   /**
    * Codes of meaning a second look judged not real on these bubbles (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR
    * 0193), read from `guard_trace`; absent when none. Approving the same bubbles does not cut them again.
@@ -165,6 +167,14 @@ export interface DraftScriptStep {
   readonly hasMedia: boolean;
   /** One key per conversation, script and step: a replay never sends it twice (ADR 0018 § 5). */
   readonly idempotencyKey: string;
+}
+
+/** The photo or video of her everyday folder that goes with a draft, offered (ADR 0203 § 7): it leaves before the bubbles. */
+export interface DraftEverydayMedium {
+  readonly mediaAssetId: MediaAssetId;
+  readonly kind: EverydayMedium;
+  /** What it shows, for the person who approves the draft. */
+  readonly shows: string;
 }
 
 /** A fact read in the fan's messages, kept with the draft until a human approves it (P3-02). */
@@ -359,6 +369,8 @@ interface DraftRepository {
     facts?: readonly DraftFact[];
     /** The step of her script decided with it (ADR 0098). */
     scriptStep?: DraftScriptStep;
+    /** The photo or video of her everyday folder decided with it (ADR 0203 § 7). */
+    everydayMedium?: DraftEverydayMedium;
     /** What the code decided with it, as the copilot panel reads it (ADR 0141 lot a). */
     copilot?: CopilotTrace;
     /** Its French for the team when she writes in another language (ADR 0168 § 9): shown, never sent. */
@@ -604,6 +616,48 @@ export interface KnownEverydaySubject {
 export type EverydayWish =
   { readonly subjectId: EverydaySubjectId } | { readonly label: string; readonly medium: EverydayMedium };
 
+/** One medium of her everyday folder a fan may receive now, with what it shows (ADR 0203 § 9). */
+export interface EverydayPhoto extends DraftEverydayMedium {
+  readonly subjectId: EverydaySubjectId;
+  /** He spoke of its subject before this message. */
+  readonly spokenBefore: boolean;
+}
+
+/** Her everyday photos (ADR 0203 § 7), from the everyday-media module, each call in its own transaction. */
+export interface EverydayPhotos {
+  /** What he may receive now, by the owner's settings; empty while she has turned nothing on. */
+  offersFor(ask: {
+    readonly creatorId: CreatorId;
+    readonly fanId: FanId;
+    readonly hasBought: boolean;
+    readonly now: Date;
+  }): Promise<readonly EverydayPhoto[]>;
+  /** The file of one decided earlier, read again just before it leaves; `null` when it may no longer. */
+  fileFor(ask: {
+    readonly creatorId: CreatorId;
+    readonly fanId: FanId;
+    readonly mediaAssetId: MediaAssetId;
+  }): Promise<OutboundFile | null>;
+  /** It left: counted for this fan, never sent to him again. Replayable. */
+  noteSent(sent: {
+    readonly creatorId: CreatorId;
+    readonly fanId: FanId;
+    readonly conversationId: ConversationId;
+    readonly mediaAssetId: MediaAssetId;
+    readonly messageId: MessageId | null;
+    readonly sentAt: Date;
+  }): Promise<void>;
+}
+
+/** A file of hers to send, from our storage: read only when the platform takes it. */
+export interface OutboundFile {
+  readonly kind: EverydayMedium;
+  readonly mime: string;
+  readonly bytes: number;
+  /** Written to a temporary file for the time of `use`, then removed; `null` when it left the storage. */
+  withFile<T>(use: (path: string) => Promise<T>): Promise<T | null>;
+}
+
 interface EverydayJournal {
   known(): Promise<readonly KnownEverydaySubject[]>;
   /** Counted once per fan and subject: the same message again changes nothing. */
@@ -836,6 +890,13 @@ export interface OutboundSender {
     expectedPrice: Money,
     idempotencyKey: string,
   ): Promise<SendResult>;
+  /**
+   * One photo or video of her everyday folder, offered and alone (ADR 0203 § 7). Absent or refused where the platform's
+   * connector cannot take a file: ask `sendsFiles` first.
+   */
+  sendFile?(conversation: ConversationKey, file: OutboundFile, idempotencyKey: string): Promise<SendResult>;
+  /** Whether a file may leave on this conversation's account: its writes are on and its connector takes one. */
+  sendsFiles?(conversation: ConversationKey): Promise<boolean>;
   /** After a send whose outcome is unknown, whether the message reached the platform. */
   verifySent(
     conversation: ConversationKey,
@@ -994,6 +1055,8 @@ export interface ComposeInput {
   readonly openCustomOrder?: OpenCustomOrder | null;
   /** Her everyday subjects (ADR 0203), read in the turn's first transaction; absent, no store is wired. */
   readonly everydaySubjects?: readonly KnownEverydaySubject[];
+  /** What of her everyday folder he may receive now (ADR 0203 § 9); absent, nothing leaves. */
+  readonly everydayPhotos?: readonly EverydayPhoto[];
   /** The replies of her objection bank he already received (ADR 0090 § B). */
   readonly usedObjectionReplies?: readonly string[];
   /** What she already answered him about meeting her (`meeting_answered`); absent, nothing given yet. */
@@ -1127,6 +1190,8 @@ export type ComposeResult =
       readonly customOrderTurn?: KeptCustomOrderTurn;
       /** An everyday subject he asks to see or speaks of (ADR 0203): kept by its store in the turn's transaction. */
       readonly everydayWish?: EverydayWish;
+      /** The photo or video of her everyday folder that leaves with this draft (ADR 0203 § 7). */
+      readonly everydayMedium?: DraftEverydayMedium;
       /** A script would open for him and none is left: one `scripts_exhausted` per episode (ADR 0150 § 9). */
       readonly scriptsExhausted?: true;
       /** She answered a sale gone wrong: one `sale_trouble`, so that the same trouble again goes to a human. */

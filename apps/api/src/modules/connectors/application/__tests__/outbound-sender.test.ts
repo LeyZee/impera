@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeReveal, type FakeReveal } from '../../../../__tests__/fake-reveal/server';
 import { SendRefused } from '../../../conversations';
 import { ConnectorUnavailable } from '../../domain/errors';
-import type { PlatformConnector } from '../../domain/platform-connector';
+import type { OutboundFile, PlatformConnector } from '../../domain/platform-connector';
 import type { ConnectorAccount } from '../../domain/ports';
 import { MemorySendJournal } from '../../infra/__tests__/memory-send-journal';
 import { FakeConnector } from '../../infra/fake/FakeConnector';
@@ -83,6 +83,12 @@ function senderOn(writes: boolean, connectorOf?: (fake: FakeReveal) => PlatformC
   return { sender, calls, fake };
 }
 
+const FILE: OutboundFile = {
+  kind: 'photo',
+  mime: 'image/jpeg',
+  bytes: 1,
+  withFile: () => Promise.reject(new Error('never opened')),
+};
 const scriptRef = { platform: 'reveal' as const, id: 'sequence_1' };
 const stepRef = { platform: 'reveal' as const, id: 'script_1_1' };
 /** The first step's price in the `quiet` world, as validated. */
@@ -107,6 +113,7 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
             'k2',
           ),
       ],
+      ['sendFile', () => sender.sendFile?.(conversation, FILE, 'k5') ?? Promise.resolve()],
       ['sendScriptStep', () => sender.sendScriptStep(conversation, scriptRef, stepRef, price, 'k3')],
       ['setFanNote', () => sender.setFanNote(conversation, 'fan_01', 'Prénom : Prénom01', 'k4')],
       ['markRead', () => sender.markRead(conversation)],
@@ -121,6 +128,16 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
     expect(fake.state().messages).toEqual([]);
     // Reading what was sent is not a write.
     expect(await sender.verifySent(conversation, 'k1', null)).toEqual({ status: 'not_found' });
+  });
+
+  it('a file of hers: refused before any call while the platform’s upload is closed, and said so (ADR 0203 § 10)', async () => {
+    const { sender, calls } = senderOn(true);
+    expect(await sender.sendsFiles?.(conversation)).toBe(false);
+    const error: unknown = await sender
+      .sendFile?.(conversation, FILE, 'k1')
+      .catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(ConnectorUnavailable);
+    expect(calls).toEqual([]);
   });
 
   it('`writes: true` lets each write through; a step already sent is refused for good, without a send', async () => {

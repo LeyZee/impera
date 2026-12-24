@@ -223,6 +223,7 @@ export function describeBrief(
   bubbleChars?: number,
   naturalForm?: { readonly aboutHer: boolean },
   speaksFreely = false,
+  everydayMedium?: { readonly shows: string },
 ): string {
   const lines = [
     `Intention du fan : ${brief.intent} (humeur : ${brief.sentiment}).`,
@@ -238,6 +239,9 @@ export function describeBrief(
     objectionReply === undefined ? '' : wrapUntrusted('objection_reply', objectionReply),
     scriptStep === undefined ? '' : scriptStepBlock(scriptStep),
     waitingStep === undefined ? '' : waitingStepBlock(waitingStep),
+    everydayMedium === undefined
+      ? ''
+      : `Ce que montre ce qu’elle vient de lui envoyer, d’après sa description : n’en dis rien de plus.\n${wrapUntrusted('everyday_medium', everydayMedium.shows)}`,
     currentStepSheet === undefined || currentStepSheet.trim() === ''
       ? ''
       : `Ce qu’il a sous les yeux en ce moment : fais-le vivre au présent, sans rien décrire de plus.\n${wrapUntrusted('current_step', currentStepSheet)}`,

@@ -521,6 +521,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         personaVersionId,
         facts,
         scriptStep,
+        everydayMedium,
         copilot,
         translation,
         ...draft
@@ -528,8 +529,11 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         await tx.insert(schema.drafts).values({
           ...draft,
           creatorId,
-          ...((scriptStep !== undefined || copilot !== undefined || translation !== undefined) && {
-            policyTrace: toStoredPolicyTrace({ scriptStep, copilot, translation }),
+          ...((scriptStep !== undefined ||
+            everydayMedium !== undefined ||
+            copilot !== undefined ||
+            translation !== undefined) && {
+            policyTrace: toStoredPolicyTrace({ scriptStep, everydayMedium, copilot, translation }),
           }),
           ...(facts !== undefined && facts.length > 0 && { brief: toStoredBrief(facts) }),
           bubbles: [...(bubbles ?? [])],

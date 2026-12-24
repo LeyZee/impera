@@ -1,6 +1,12 @@
-import { EVERYDAY_LABEL_MAX, EVERYDAY_MEDIUMS, EVERYDAY_SUBJECT_STATES } from '@impera/contracts';
+import {
+  EVERYDAY_LABEL_MAX,
+  EVERYDAY_LIMIT_MAX,
+  EVERYDAY_MEDIUMS,
+  EVERYDAY_SUBJECT_STATES,
+} from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -11,6 +17,7 @@ import {
   text,
   unique,
   uuid,
+  type PgColumn,
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
@@ -23,6 +30,7 @@ import {
   notCreatorAccount,
   tenantPolicy,
   timestampTz,
+  updatedAt,
 } from './columns';
 import { fans } from './fans';
 import { creators } from './tenancy';
@@ -33,6 +41,8 @@ import { creators } from './tenancy';
  * a fan's words, short and checked by code on the way in, never his message.
  */
 
+const currentCreator: SQL = sql`nullif(current_setting('app.creator_id', true), '')::uuid`;
+const currentScope: SQL = sql`nullif(current_setting('app.team_scope', true), '')`;
 const currentUser: SQL = sql`nullif(current_setting('app.user_id', true), '')`;
 
 export const everydaySubjects = pgTable(
@@ -109,5 +119,49 @@ export const everydayMentions = pgTable(
     index('everyday_mentions_fan_idx').on(t.fanId),
     tenantPolicy(t.creatorId),
     closedToCreator(),
+  ],
+);
+
+const ownerWrites = (creatorId: PgColumn, updatedBy: PgColumn): SQL =>
+  sql`${notCreatorAccount} and ${currentScope} = 'owner' and ${creatorId} = ${currentCreator} and ${updatedBy} = ${currentUser}`;
+
+const limitCheck = (limit: PgColumn): SQL =>
+  sql`(${limit} is null or ${limit} between 0 and ${sql.raw(String(EVERYDAY_LIMIT_MAX))})`;
+
+/**
+ * Whether Lyah may send this folder's media, and how many a fan (ADR 0203 § 9): typed by the owner, off and empty until
+ * then. Read by the agent's turn, by her and by her managers; the routes give the numbers to the owner only.
+ */
+export const everydaySettings = pgTable(
+  'everyday_settings',
+  {
+    creatorId: uuid('creator_id')
+      .primaryKey()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(false),
+    beforePurchase: integer('before_purchase'),
+    perWeek: integer('per_week'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'everyday_settings_limits_check',
+      sql`${limitCheck(t.beforePurchase)} and ${limitCheck(t.perWeek)}`,
+    ),
+    // Not a chatter's: no scope is set for the agent's turn nor in her own account.
+    pgPolicy('tenant_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and coalesce(${currentScope}, 'owner') in ('owner', 'agency')`,
+    }),
+    pgPolicy('owner_insert', { for: 'insert', withCheck: ownerWrites(t.creatorId, t.updatedBy) }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: sql`${notCreatorAccount} and ${currentScope} = 'owner' and ${t.creatorId} = ${currentCreator}`,
+      withCheck: ownerWrites(t.creatorId, t.updatedBy),
+    }),
   ],
 );

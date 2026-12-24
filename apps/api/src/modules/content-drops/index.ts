@@ -8,6 +8,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { describeBacklog } from './application/backlog';
 import { describeFile, type DescribeOutcome } from './application/describe';
+import { everydayFile, type EverydayFile, type EverydayFileAsk } from './application/everyday-file';
 import {
   creatorDrops,
   creatorScripts,
@@ -42,14 +43,19 @@ import {
   createDrizzleCreatorDescriptionReview,
   createDrizzleDescriptionReview,
 } from './infra/db/description-review-store';
-import { everydayFolderIn, type EverydayFolderRow } from './infra/db/everyday-folder';
+import {
+  everydayFolderIn,
+  everydayForFan,
+  everydayOriginalFor,
+  type EverydayForFan,
+} from './infra/db/everyday-folder';
 import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/reserved-media';
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
 import { createDrizzleScriptSummaryStore } from './infra/db/script-summary-store';
 import { createDrizzleStockStore, type RhythmIn } from './infra/db/stock-store';
 export { giftsInStockUnscoped } from './infra/db/stock-store';
-export { everydayFolderIn, type EverydayFolderRow };
+export { everydayFolderIn };
 import {
   createDrizzleAgencyContentStore,
   createDrizzleCreatorContentStore,
@@ -160,6 +166,11 @@ export interface ContentDropsModule {
    * and the send noted once the platform confirmed it (replayable). Never a medium's key nor its address.
    */
   readonly reserved: ReservedMediaStore;
+  /** Her everyday folder for one fan (ADR 0203 § 9), and the file of a medium of it that leaves; sent, `reserved` notes it. */
+  readonly everyday: {
+    forFan(ask: Parameters<typeof everydayForFan>[1]): Promise<EverydayForFan>;
+    fileFor(ask: EverydayFileAsk): Promise<EverydayFile | null>;
+  };
   /** The scripts the cadence asks of her (SC-02), written by the scripts' job as the owner's role, replayable. */
   readonly scriptRequests: {
     ask(request: ScriptContentRequest): Promise<void>;
@@ -357,6 +368,18 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
     unpicture: (key) => (storage === NO_STORAGE ? Promise.resolve() : storage.remove(key)),
     requestFromIdea: (request) => requestFromIdea(deps.adminDb, request),
     reserved: createDrizzleReservedMedia(deps.db, deps.readyVideos),
+    everyday: {
+      forFan: (ask) => everydayForFan(deps.db, ask),
+      fileFor: (ask) =>
+        everydayFile(
+          {
+            storage: storage === NO_STORAGE ? null : storage,
+            scratchDir,
+            originalFor: (of) => everydayOriginalFor(deps.db, of),
+          },
+          ask,
+        ),
+    },
     scriptRequests: {
       ask: (request) => requestScript(deps.adminDb, request),
       last: (creatorId) => lastScriptRequest(deps.adminDb, creatorId),

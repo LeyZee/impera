@@ -1,12 +1,21 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { REVEAL_EXPECTED_CAPABILITIES } from '../../../../../__tests__/fake-reveal/model';
-import { createFakeReveal, type FakeReveal } from '../../../../../__tests__/fake-reveal/server';
+import {
+  createFakeReveal,
+  FAKE_REVEAL_FILE_HOST,
+  type FakeReveal,
+} from '../../../../../__tests__/fake-reveal/server';
 import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
   ScriptStepPriceChanged,
+  type OutboundFile,
 } from '../../../domain/platform-connector';
 import type { ConnectorSend, SendJournal } from '../../../domain/ports';
 import { MemorySendJournal } from '../../__tests__/memory-send-journal';
@@ -66,6 +75,7 @@ function connect(
     fetch?: RevealFetch;
     now?: () => Date;
     sleep?: (ms: number) => Promise<void>;
+    uploadHosts?: readonly string[];
   } = {},
 ): RevealApiConnector {
   const sends = extra.sends === undefined ? new MemorySendJournal() : extra.sends;
@@ -80,6 +90,9 @@ function connect(
     },
     fetch: extra.fetch ?? fake.fetch,
     baseUrl: BASE,
+    fileTransport: fake.fileTransport,
+    fileHttpForTests: true,
+    ...(extra.uploadHosts === undefined ? {} : { uploadHosts: extra.uploadHosts }),
     now: extra.now ?? (() => fake.now()),
     sleep: extra.sleep ?? (() => Promise.resolve()),
     ...(sends === null ? {} : { sends }),
@@ -587,6 +600,59 @@ describe('RevealApiConnector: voice note, client note, read mark, typing (spec �
     await connector.setTyping(ref('conv_01'), true);
     await connector.setTyping(ref('conv_01'), false);
     expect(spied.calls).toEqual(['PATCH /conversations/conv_01/read', 'POST /conversations/conv_01/typing']);
+  });
+});
+
+describe('RevealApiConnector: a photo of her everyday folder (ADR 0203 § 10)', () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'impera-test-'));
+    await writeFile(join(dir, 'media'), 'photo inventée');
+  });
+  afterEach(() => rm(dir, { recursive: true, force: true }));
+  const photo = (): OutboundFile => ({
+    kind: 'photo',
+    mime: 'image/jpeg',
+    bytes: 15,
+    withFile: (use) => use(join(dir, 'media')),
+  });
+  const uploadHosts = [FAKE_REVEAL_FILE_HOST];
+
+  it('is put on the address Reveal signs, then sent alone, offered, and only once', async () => {
+    const fake = world();
+    const spied = spy(fake);
+    const connector = connect(fake, { fetch: spied.fetch, uploadHosts });
+    const sent = await connector.sendFile(ref('conv_01'), photo(), 'photo-1');
+    const key: unknown = expect.stringMatching(/^upload\/pending\//u);
+    expect(spied.bodies).toEqual([
+      {
+        message: { content: '', isUnread: true },
+        mediaIds: [],
+        files: [{ type: 'photo', key }],
+      },
+    ]);
+    expect(await connector.sendFile(ref('conv_01'), photo(), 'photo-1')).toEqual(sent);
+    expect(posts(spied)).toHaveLength(1);
+    const [message] = await connector.fetchMessages(ref('conv_01'), {});
+    expect(message).toMatchObject({ author: 'ai', priceMinor: null, media: [{ kind: 'image' }] });
+  });
+
+  it('whose answer was lost is found again in the thread, never sent twice', async () => {
+    const fake = world();
+    const connector = connect(fake, { uploadHosts });
+    await scenario(fake, [{ type: 'send_answer_lost', times: 1 }]);
+    await rejection(connector.sendFile(ref('conv_01'), photo(), 'photo-1'));
+    expect(await connector.verifySent(ref('conv_01'), 'photo-1')).toMatchObject({ status: 'sent' });
+    expect(thread(fake, 'conv_01')).toHaveLength(1);
+  });
+
+  it('goes to no host Sécurité has not named: none yet, so nothing is put nor sent', async () => {
+    const fake = world();
+    const spied = spy(fake);
+    const connector = connect(fake, { fetch: spied.fetch });
+    expect((await rejection(connector.sendFile(ref('conv_01'), photo(), 'photo-1'))).code).toBe('fatal');
+    expect(posts(spied)).toEqual([]);
+    expect(connector.capabilities.mediaUpload).toBe(false);
   });
 });
 

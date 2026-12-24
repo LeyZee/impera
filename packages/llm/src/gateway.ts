@@ -275,6 +275,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.bubbleChars,
           input.naturalForm,
           input.speaksFreely === true,
+          input.everydayMedium,
         ),
         canary,
       });

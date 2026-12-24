@@ -4,12 +4,14 @@ import {
   CONTENT_DROP_EVERYDAY_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
+  ConversationIdSchema,
   CreatorIdSchema,
   EverydaySubjectIdSchema,
   EverydaySubjectSchema,
   EverydaySubjectsSchema,
   FanIdSchema,
   MEDIA_VOCABULARY_VERSION,
+  MediaAssetIdSchema,
   newId,
   PlatformAccountIdSchema,
   TeamEverydaySubjectsSchema,
@@ -24,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
-import { everydayOffersFor } from '../modules/content-drops/infra/db/everyday-folder';
+import { everydayForFan } from '../modules/content-drops/infra/db/everyday-folder';
 import type { DraftComposer } from '../modules/conversations';
 import { buildServer, type Server } from '../server';
 
@@ -69,7 +71,12 @@ describe('her everyday subjects, from a message to her answer', () => {
     },
   };
 
-  const call = (method: 'GET' | 'POST' | 'DELETE', url: string, who: keyof typeof cookies, body?: object) =>
+  const call = (
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    who: keyof typeof cookies,
+    body?: object,
+  ) =>
     server.inject({
       method,
       url,
@@ -325,7 +332,9 @@ describe('her everyday subjects, from a message to her answer', () => {
       .select()
       .from(schema.fans)
       .where(eq(schema.fans.platformFanId, 'fan-a'));
-    const offers = () => everydayOffersFor(app.db.db, { creatorId: nora, fanId: FanIdSchema.parse(fan?.id) });
+    const fanId = FanIdSchema.parse(fan?.id);
+    const offers = async () =>
+      (await everydayForFan(app.db.db, { creatorId: nora, fanId, since: new Date(0) })).offers;
     expect(await offers()).toEqual([]);
     await test.admin.db.update(schema.mediaDescriptions).set({ validatedAt: new Date(), validatedBy: owner });
     expect(await stateOf(dressed.id)).toBe('ready');
@@ -333,6 +342,78 @@ describe('her everyday subjects, from a message to her answer', () => {
     expect(await offers()).toEqual([
       { subjectId: named.id, mediaAssetId: shown, kind: 'photo', shows: 'Média inventé.' },
     ]);
+
+    // The owner's settings decide (ADR 0203 § 9): off, then without its number, nothing leaves.
+    const { photos } = app.modules.everydayMedia;
+    const now = new Date('2026-12-21T12:00:00.000Z');
+    const leaves = async (hasBought = false) =>
+      (await photos.offersFor({ creatorId: nora, fanId, hasBought, now })).map((photo) => photo.mediaAssetId);
+    const settings = `/v1/creators/${nora}/everyday-settings`;
+    const set = (over: object, who: keyof typeof cookies = 'owner') =>
+      call('PUT', settings, who, { enabled: true, beforePurchase: null, perWeek: null, ...over });
+    const sending = async () =>
+      EverydaySubjectsSchema.parse((await call('GET', '/v1/creator-space/everyday-subjects', 'nora')).json())
+        .sending;
+    expect((await call('GET', settings, 'owner')).json()).toEqual({
+      enabled: false,
+      beforePurchase: null,
+      perWeek: null,
+    });
+    expect(await sending()).toBe('off');
+    expect(await leaves()).toEqual([]);
+    expect((await set({ beforePurchase: 7 })).statusCode).toBe(200);
+    expect(await sending()).toBe('incomplete');
+    expect(await leaves()).toEqual([]);
+    for (const who of ['manager', 'chatter', 'nora'] as const) {
+      expect((await set({ perWeek: 8 }, who)).statusCode).toBe(403);
+      expect((await call('GET', settings, who)).statusCode).toBe(403);
+    }
+    // Invented numbers: the owner types hers.
+    expect((await set({ beforePurchase: 1, perWeek: 2 })).statusCode).toBe(200);
+    expect(await sending()).toBe('on');
+    expect(await leaves()).toEqual([shown]);
+    expect(await leaves(true)).toEqual([shown]);
+    const gone = await photos.fileFor({
+      creatorId: nora,
+      fanId,
+      mediaAssetId: MediaAssetIdSchema.parse(shown),
+    });
+    // No storage in this test: nothing to send, said before anything leaves.
+    expect(gone).toBeNull();
+
+    // One left: never the same again, and he has had his one before a purchase.
+    const other = body();
+    expect((await drops(other)).statusCode).toBe(200);
+    const second = await arrives(other, 'soft');
+    await test.admin.db
+      .update(schema.mediaDescriptions)
+      .set({ validatedAt: new Date(), validatedBy: owner })
+      .where(eq(schema.mediaDescriptions.mediaAssetId, second));
+    const [conversation] = await test.admin.db
+      .select()
+      .from(schema.conversations)
+      .where(eq(schema.conversations.fanId, fanId));
+    const sent = {
+      creatorId: nora,
+      fanId,
+      conversationId: ConversationIdSchema.parse(conversation?.id),
+      mediaAssetId: MediaAssetIdSchema.parse(shown),
+      messageId: null,
+      sentAt: new Date('2026-12-20T12:00:00.000Z'),
+    };
+    await photos.noteSent(sent);
+    await photos.noteSent(sent);
+    expect(await leaves()).toEqual([]);
+    expect(await leaves(true)).toEqual([second]);
+    expect((await set({ beforePurchase: 1, perWeek: 1 })).statusCode).toBe(200);
+    expect(await leaves(true)).toEqual([]);
+    // Eight days later the week is over.
+    const later = new Date('2026-12-28T12:00:01.000Z');
+    expect(await photos.offersFor({ creatorId: nora, fanId, hasBought: true, now: later })).toMatchObject([
+      { mediaAssetId: second, spokenBefore: false },
+    ]);
+    expect((await media()).find((medium) => medium.dropId === dressed.id)?.sentTo).toBe(1);
+    expect((await call('DELETE', `/v1/creator-space/drops/${other.id}`, 'nora')).statusCode).toBe(204);
 
     // She takes it back: alone in its drop, the other one stays.
     expect((await call('DELETE', `/v1/creator-space/drops/${dressed.id}`, 'nora')).statusCode).toBe(204);

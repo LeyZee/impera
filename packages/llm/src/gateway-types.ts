@@ -276,6 +276,11 @@ export interface VoiceInput extends ConversationInput {
    * what it holds, in a typed block after the brief. Absent, none.
    */
   readonly waitingStep?: VoiceWaitingStep;
+  /**
+   * The photo or video of her everyday folder code sends with this answer (ADR 0203 § 7): what it shows, by its
+   * validated description, in a typed block after the brief. Absent, none.
+   */
+  readonly everydayMedium?: { readonly shows: string };
   /** The most bubbles she may write this turn, decided by code. Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
   /**
