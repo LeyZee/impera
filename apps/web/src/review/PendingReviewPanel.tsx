@@ -112,7 +112,7 @@ export function PendingReviewPanel({ zone, now }: { zone: string; now: Date }): 
           <div className="rvp-head">
             <Avatar kind="chatter" name={remark.memberName} size={40} />
             <div>
-              <h3 className="rvp-title">{titleOf(remark)}</h3>
+              <h3 className="nv-h2">{titleOf(remark)}</h3>
               <p className="rvp-hint">
                 {remark.fanName}, chez {current.creatorName}
               </p>

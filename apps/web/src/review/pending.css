@@ -18,15 +18,6 @@
   align-items: center;
   gap: var(--nv-space-3);
 }
-.rvp-title {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 600;
-  color: var(--nv-ink);
-  text-wrap: balance;
-}
 .rvp-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
