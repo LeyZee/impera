@@ -80,6 +80,7 @@ export * from './objections';
 export * from './inbox';
 export * from './screen-usage';
 export * from './morning-brief';
+export * from './fan-sources';
 export * from './notifications';
 export * from './pasted-secret';
 export * from './pay-periods';

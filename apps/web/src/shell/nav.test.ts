@@ -221,6 +221,11 @@ describe('offRailSectionOf', () => {
     },
   );
 
+  it('lights her Semaine on her fans’ orders, and nothing on another rail', () => {
+    expect(offRailSectionOf('/agenda/commandes', railOf(creator))).toBe('/semaine');
+    expect(offRailSectionOf('/agenda/commandes', railOf(chatter))).toBeNull();
+  });
+
   // Recette visuelle 16/11 (T9): the owner has no Moi; his guides hang from Réglages.
   it.each(['/aide/installer', '/aide/extension', '/aide/reveal'])(
     'lights Réglages on %s for the owner',

@@ -1,6 +1,6 @@
 {
   "id": "09062ce4-dc89-4e2b-9879-ee9761d01cbf",
-  "prevId": "c18be487-5345-4594-a343-d88811fdbdb9",
+  "prevId": "07146a24-98d9-4c66-b561-5c82df2b3098",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13173,6 +13173,249 @@
       },
       "isRLSEnabled": false
     },
+    "public.fan_boosts": {
+      "name": "fan_boosts",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_minor": {
+          "name": "paid_minor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_boosts_creator_id_creators_id_fk": {
+          "name": "fan_boosts_creator_id_creators_id_fk",
+          "tableFrom": "fan_boosts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "fan_boosts_pk": {
+          "name": "fan_boosts_pk",
+          "columns": ["creator_id", "id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_boosts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_boosts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_boosts_kind_check": {
+          "name": "fan_boosts_kind_check",
+          "value": "\"fan_boosts\".\"kind\" in ('feed', 'discover', 'stories')"
+        },
+        "fan_boosts_paid_check": {
+          "name": "fan_boosts_paid_check",
+          "value": "\"fan_boosts\".\"paid_minor\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fan_source_hours": {
+      "name": "fan_source_hours",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutes_per_week": {
+          "name": "minutes_per_week",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_source_hours_creator_id_creators_id_fk": {
+          "name": "fan_source_hours_creator_id_creators_id_fk",
+          "tableFrom": "fan_source_hours",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "fan_source_hours_pk": {
+          "name": "fan_source_hours_pk",
+          "columns": ["creator_id", "source"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_hours\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_hours\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_source_hours_source_check": {
+          "name": "fan_source_hours_source_check",
+          "value": "\"fan_source_hours\".\"source\" in ('instagram', 'tiktok', 'x', 'telegram', 'reddit', 'other')"
+        },
+        "fan_source_hours_minutes_check": {
+          "name": "fan_source_hours_minutes_check",
+          "value": "\"fan_source_hours\".\"minutes_per_week\" between 1 and 10080"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fan_source_settings": {
+      "name": "fan_source_settings",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "minimum_fans": {
+          "name": "minimum_fans",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_public_post_on": {
+          "name": "last_public_post_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discover_rank": {
+          "name": "discover_rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discover_rank_on": {
+          "name": "discover_rank_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_source_settings_creator_id_creators_id_fk": {
+          "name": "fan_source_settings_creator_id_creators_id_fk",
+          "tableFrom": "fan_source_settings",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_only": {
+          "name": "owner_only",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"fan_source_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "fan_source_settings_minimum_check": {
+          "name": "fan_source_settings_minimum_check",
+          "value": "\"fan_source_settings\".\"minimum_fans\" > 0"
+        },
+        "fan_source_settings_rank_check": {
+          "name": "fan_source_settings_rank_check",
+          "value": "\"fan_source_settings\".\"discover_rank\" > 0"
+        },
+        "fan_source_settings_rank_day_check": {
+          "name": "fan_source_settings_rank_day_check",
+          "value": "(\"fan_source_settings\".\"discover_rank\" is null) = (\"fan_source_settings\".\"discover_rank_on\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.notification_deliveries": {
       "name": "notification_deliveries",
       "schema": "",
@@ -19642,6 +19885,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "link_created_at": {
           "name": "link_created_at",
           "type": "timestamp with time zone",
@@ -19748,6 +19997,21 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "link_hours_job_read": {
+          "name": "link_hours_job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
+        },
+        "owner_place": {
+          "name": "owner_place",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
         },
         "job_read": {
           "name": "job_read",
@@ -24855,6 +25119,42 @@
           "primaryKey": false,
           "notNull": false
         },
+        "direct": {
+          "name": "direct",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fed": {
+          "name": "fed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "relays": {
+          "name": "relays",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leads_to": {
+          "name": "leads_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_platform": {
+          "name": "tracking_platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_link_id": {
+          "name": "tracking_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -24911,6 +25211,15 @@
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "redirect_links_tracking_link_fk": {
+          "name": "redirect_links_tracking_link_fk",
+          "tableFrom": "redirect_links",
+          "tableTo": "platform_tracking_links",
+          "columnsFrom": ["tracking_platform", "tracking_link_id", "creator_id"],
+          "columnsTo": ["platform", "platform_link_id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -24960,12 +25269,24 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
+        },
+        "job_trail": {
+          "name": "job_trail",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'",
+          "withCheck": "\"redirect_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'link_hours'"
         }
       },
       "checkConstraints": {
         "redirect_links_placement_check": {
           "name": "redirect_links_placement_check",
           "value": "\"redirect_links\".\"placement\" in ('story_highlight', 'story_daily', 'telegram_channel', 'other_network')"
+        },
+        "redirect_links_leads_to_check": {
+          "name": "redirect_links_leads_to_check",
+          "value": "\"redirect_links\".\"leads_to\" in ('tracking_link', 'several', 'telegram', 'unknown')"
         },
         "redirect_links_name_check": {
           "name": "redirect_links_name_check",
@@ -24986,6 +25307,10 @@
         "redirect_links_service_ref_check": {
           "name": "redirect_links_service_ref_check",
           "value": "\"redirect_links\".\"service_ref\" is null or \"redirect_links\".\"service_ref\" ~ '^[a-z]{2,8}_[0-9a-f]{16,40}$'"
+        },
+        "redirect_links_tracking_check": {
+          "name": "redirect_links_tracking_check",
+          "value": "(\"redirect_links\".\"tracking_platform\" is not null) = (\"redirect_links\".\"leads_to\" is not distinct from 'tracking_link') and (\"redirect_links\".\"tracking_platform\" is null) = (\"redirect_links\".\"tracking_link_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -26554,6 +26879,349 @@
         "platform_scripts_text_check": {
           "name": "platform_scripts_text_check",
           "value": "char_length(\"platform_scripts\".\"name\") <= 200 and char_length(\"platform_scripts\".\"platform_script_ref\") <= 200"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.prepared_script_creations": {
+      "name": "prepared_script_creations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "prepared_script_id": {
+          "name": "prepared_script_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_account_id": {
+          "name": "platform_account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'asked'"
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempt": {
+          "name": "attempt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "problem": {
+          "name": "problem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "problem_at": {
+          "name": "problem_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_try_at": {
+          "name": "next_try_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "refused_step": {
+          "name": "refused_step",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refusal_code": {
+          "name": "refusal_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refs": {
+          "name": "refs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_by": {
+          "name": "asked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asked_at": {
+          "name": "asked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_on_platform_at": {
+          "name": "created_on_platform_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activated_at": {
+          "name": "activated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "prepared_script_creations_script_idx": {
+          "name": "prepared_script_creations_script_idx",
+          "columns": [
+            {
+              "expression": "prepared_script_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asked_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prepared_script_creations_account_idx": {
+          "name": "prepared_script_creations_account_idx",
+          "columns": [
+            {
+              "expression": "platform_account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prepared_script_creations_creator_idx": {
+          "name": "prepared_script_creations_creator_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prepared_script_creations_asked_unique": {
+          "name": "prepared_script_creations_asked_unique",
+          "columns": [
+            {
+              "expression": "prepared_script_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"prepared_script_creations\".\"status\" = 'asked'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prepared_script_creations_created_unique": {
+          "name": "prepared_script_creations_created_unique",
+          "columns": [
+            {
+              "expression": "prepared_script_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"prepared_script_creations\".\"status\" = 'created'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prepared_script_creations_due_idx": {
+          "name": "prepared_script_creations_due_idx",
+          "columns": [
+            {
+              "expression": "next_try_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"prepared_script_creations\".\"status\" in ('asked', 'retiring')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prepared_script_creations_creator_id_creators_id_fk": {
+          "name": "prepared_script_creations_creator_id_creators_id_fk",
+          "tableFrom": "prepared_script_creations",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prepared_script_creations_asked_by_user_id_fk": {
+          "name": "prepared_script_creations_asked_by_user_id_fk",
+          "tableFrom": "prepared_script_creations",
+          "tableTo": "user",
+          "columnsFrom": ["asked_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prepared_script_creations_script_creator_fk": {
+          "name": "prepared_script_creations_script_creator_fk",
+          "tableFrom": "prepared_script_creations",
+          "tableTo": "prepared_scripts",
+          "columnsFrom": ["prepared_script_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prepared_script_creations_account_creator_fk": {
+          "name": "prepared_script_creations_account_creator_fk",
+          "tableFrom": "prepared_script_creations",
+          "tableTo": "platform_accounts",
+          "columnsFrom": ["platform_account_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "team_read": {
+          "name": "team_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency')"
+        },
+        "team_ask": {
+          "name": "team_ask",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"asked_by\" = nullif(current_setting('app.user_id', true), '') and \"prepared_script_creations\".\"status\" = 'asked'"
+        },
+        "team_update": {
+          "name": "team_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"status\" in ('asked', 'created')",
+          "withCheck": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"status\" in ('asked', 'stopped', 'created', 'retiring')"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "prepared_script_creations_status_check": {
+          "name": "prepared_script_creations_status_check",
+          "value": "\"prepared_script_creations\".\"status\" in ('asked', 'created', 'refused', 'blocked', 'stopped', 'retiring', 'removed')"
+        },
+        "prepared_script_creations_problem_check": {
+          "name": "prepared_script_creations_problem_check",
+          "value": "\"prepared_script_creations\".\"problem\" in ('unconfirmed', 'unreachable', 'missing_access', 'unauthorized', 'unclear')"
+        },
+        "prepared_script_creations_problem_since_check": {
+          "name": "prepared_script_creations_problem_since_check",
+          "value": "(\"prepared_script_creations\".\"problem\" is null) = (\"prepared_script_creations\".\"problem_at\" is null)"
+        },
+        "prepared_script_creations_numbers_check": {
+          "name": "prepared_script_creations_numbers_check",
+          "value": "\"prepared_script_creations\".\"revision\" >= 1 and \"prepared_script_creations\".\"attempt\" >= 0"
+        },
+        "prepared_script_creations_step_check": {
+          "name": "prepared_script_creations_step_check",
+          "value": "\"prepared_script_creations\".\"refused_step\" >= 0"
+        },
+        "prepared_script_creations_content_check": {
+          "name": "prepared_script_creations_content_check",
+          "value": "jsonb_typeof(\"prepared_script_creations\".\"content\") = 'object' and jsonb_typeof(\"prepared_script_creations\".\"content\"->'steps') = 'array'"
+        },
+        "prepared_script_creations_refs_check": {
+          "name": "prepared_script_creations_refs_check",
+          "value": "(\"prepared_script_creations\".\"status\" in ('created', 'retiring', 'removed')) = (\"prepared_script_creations\".\"refs\" is not null and \"prepared_script_creations\".\"created_on_platform_at\" is not null)\n        and (\"prepared_script_creations\".\"refs\" is null or jsonb_typeof(\"prepared_script_creations\".\"refs\") = 'object')"
+        },
+        "prepared_script_creations_end_check": {
+          "name": "prepared_script_creations_end_check",
+          "value": "(\"prepared_script_creations\".\"status\" in ('retiring', 'removed')) = (\"prepared_script_creations\".\"retired_at\" is not null)\n        and (\"prepared_script_creations\".\"status\" = 'removed') = (\"prepared_script_creations\".\"removed_at\" is not null)\n        and (\"prepared_script_creations\".\"status\" = 'refused') = (\"prepared_script_creations\".\"refusal_code\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -32696,349 +33364,6 @@
         "view_as_settings_minutes_check": {
           "name": "view_as_settings_minutes_check",
           "value": "\"view_as_settings\".\"minutes\" between 5 and 60"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.prepared_script_creations": {
-      "name": "prepared_script_creations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "prepared_script_id": {
-          "name": "prepared_script_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform_account_id": {
-          "name": "platform_account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'asked'"
-        },
-        "content": {
-          "name": "content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attempt": {
-          "name": "attempt",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "problem": {
-          "name": "problem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "problem_at": {
-          "name": "problem_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "next_try_at": {
-          "name": "next_try_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "refused_step": {
-          "name": "refused_step",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "refusal_code": {
-          "name": "refusal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "refs": {
-          "name": "refs",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_at": {
-          "name": "asked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_on_platform_at": {
-          "name": "created_on_platform_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "activated_at": {
-          "name": "activated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "retired_at": {
-          "name": "retired_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "prepared_script_creations_script_idx": {
-          "name": "prepared_script_creations_script_idx",
-          "columns": [
-            {
-              "expression": "prepared_script_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "asked_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "prepared_script_creations_account_idx": {
-          "name": "prepared_script_creations_account_idx",
-          "columns": [
-            {
-              "expression": "platform_account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "prepared_script_creations_creator_idx": {
-          "name": "prepared_script_creations_creator_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "prepared_script_creations_asked_unique": {
-          "name": "prepared_script_creations_asked_unique",
-          "columns": [
-            {
-              "expression": "prepared_script_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"prepared_script_creations\".\"status\" = 'asked'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "prepared_script_creations_created_unique": {
-          "name": "prepared_script_creations_created_unique",
-          "columns": [
-            {
-              "expression": "prepared_script_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"prepared_script_creations\".\"status\" = 'created'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "prepared_script_creations_due_idx": {
-          "name": "prepared_script_creations_due_idx",
-          "columns": [
-            {
-              "expression": "next_try_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"prepared_script_creations\".\"status\" in ('asked', 'retiring')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "prepared_script_creations_creator_id_creators_id_fk": {
-          "name": "prepared_script_creations_creator_id_creators_id_fk",
-          "tableFrom": "prepared_script_creations",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "prepared_script_creations_asked_by_user_id_fk": {
-          "name": "prepared_script_creations_asked_by_user_id_fk",
-          "tableFrom": "prepared_script_creations",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "prepared_script_creations_script_creator_fk": {
-          "name": "prepared_script_creations_script_creator_fk",
-          "tableFrom": "prepared_script_creations",
-          "tableTo": "prepared_scripts",
-          "columnsFrom": ["prepared_script_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "prepared_script_creations_account_creator_fk": {
-          "name": "prepared_script_creations_account_creator_fk",
-          "tableFrom": "prepared_script_creations",
-          "tableTo": "platform_accounts",
-          "columnsFrom": ["platform_account_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency')"
-        },
-        "team_ask": {
-          "name": "team_ask",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"asked_by\" = nullif(current_setting('app.user_id', true), '') and \"prepared_script_creations\".\"status\" = 'asked'"
-        },
-        "team_update": {
-          "name": "team_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"status\" in ('asked', 'created')",
-          "withCheck": "\"prepared_script_creations\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') and \"prepared_script_creations\".\"status\" in ('asked', 'stopped', 'created', 'retiring')"
-        },
-        "creator_closed": {
-          "name": "creator_closed",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
-        }
-      },
-      "checkConstraints": {
-        "prepared_script_creations_status_check": {
-          "name": "prepared_script_creations_status_check",
-          "value": "\"prepared_script_creations\".\"status\" in ('asked', 'created', 'refused', 'blocked', 'stopped', 'retiring', 'removed')"
-        },
-        "prepared_script_creations_problem_check": {
-          "name": "prepared_script_creations_problem_check",
-          "value": "\"prepared_script_creations\".\"problem\" in ('unconfirmed', 'unreachable', 'missing_access', 'unauthorized', 'unclear')"
-        },
-        "prepared_script_creations_problem_since_check": {
-          "name": "prepared_script_creations_problem_since_check",
-          "value": "(\"prepared_script_creations\".\"problem\" is null) = (\"prepared_script_creations\".\"problem_at\" is null)"
-        },
-        "prepared_script_creations_numbers_check": {
-          "name": "prepared_script_creations_numbers_check",
-          "value": "\"prepared_script_creations\".\"revision\" >= 1 and \"prepared_script_creations\".\"attempt\" >= 0"
-        },
-        "prepared_script_creations_step_check": {
-          "name": "prepared_script_creations_step_check",
-          "value": "\"prepared_script_creations\".\"refused_step\" >= 0"
-        },
-        "prepared_script_creations_content_check": {
-          "name": "prepared_script_creations_content_check",
-          "value": "jsonb_typeof(\"prepared_script_creations\".\"content\") = 'object' and jsonb_typeof(\"prepared_script_creations\".\"content\"->'steps') = 'array'"
-        },
-        "prepared_script_creations_refs_check": {
-          "name": "prepared_script_creations_refs_check",
-          "value": "(\"prepared_script_creations\".\"status\" in ('created', 'retiring', 'removed')) = (\"prepared_script_creations\".\"refs\" is not null and \"prepared_script_creations\".\"created_on_platform_at\" is not null)\n        and (\"prepared_script_creations\".\"refs\" is null or jsonb_typeof(\"prepared_script_creations\".\"refs\") = 'object')"
-        },
-        "prepared_script_creations_end_check": {
-          "name": "prepared_script_creations_end_check",
-          "value": "(\"prepared_script_creations\".\"status\" in ('retiring', 'removed')) = (\"prepared_script_creations\".\"retired_at\" is not null)\n        and (\"prepared_script_creations\".\"status\" = 'removed') = (\"prepared_script_creations\".\"removed_at\" is not null)\n        and (\"prepared_script_creations\".\"status\" = 'refused') = (\"prepared_script_creations\".\"refusal_code\" is not null)"
         }
       },
       "isRLSEnabled": false

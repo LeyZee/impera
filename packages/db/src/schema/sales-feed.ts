@@ -710,6 +710,8 @@ export const platformTrackingLinks = pgTable(
       .notNull()
       .references(() => creators.id),
     name: text('name').notNull(),
+    /** Its public address, that a redirect link leads to (ADR 0206 § 7); `null` when the platform did not give it. */
+    url: text('url'),
     linkCreatedAt: timestampTz('link_created_at').notNull(),
     clicks: integer('clicks').notNull(),
     newSubscribers: integer('new_subscribers').notNull(),
@@ -737,6 +739,17 @@ export const platformTrackingLinks = pgTable(
     ),
     check('platform_tracking_links_net_check', sql`${t.revenueNet} >= 0`),
     pgPolicy('tracking_links_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
+    // The hourly reading of her redirect links matches their addresses (ADR 0206 § 7); it reads the address alone.
+    pgPolicy('link_hours_job_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'link_hours'`,
+    }),
+    // Her owner places a link (ADR 0206): `placement` alone, by the store that writes it.
+    pgPolicy('owner_place', {
+      for: 'update',
+      using: ownerReadsHers(t.creatorId),
+      withCheck: ownerReadsHers(t.creatorId),
+    }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_update', {

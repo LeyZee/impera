@@ -313,6 +313,7 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
           platformLinkId: link.trackingLinkId,
           platformModelId: link.modelId,
           name: link.name,
+          url: link.url ?? null,
           createdAt: new Date(link.createdAt).toISOString(),
           clicks: link.clicks,
           newSubscribers: link.newSubscribers,

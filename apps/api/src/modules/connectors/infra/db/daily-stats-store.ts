@@ -251,6 +251,7 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
           for (const link of hers) {
             const values = {
               name: link.name,
+              url: link.url,
               clicks: link.clicks,
               newSubscribers: link.newSubscribers,
               paidSubscribers: link.paidSubscribers,

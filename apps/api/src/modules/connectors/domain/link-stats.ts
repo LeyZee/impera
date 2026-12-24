@@ -1,5 +1,7 @@
 import type { DetectedLink, LinkHourReading, LinkHourTotal, LinkRef } from '@impera/contracts';
 
+import type { KeptTrail, LinkTrail, TrackingAddress } from './link-trail';
+
 /**
  * The link connector (ADR 0120 § 3), pure: its read-only port, the hours kept of a reading once the robots are
  * removed, and the rule of the red alert on a story link gone silent (§ 6). Nothing of a visitor crosses the port:
@@ -32,6 +34,8 @@ export interface LinkRobotHour {
 export interface LinkStatsConnector {
   /** The links of the account at the service: how it names each one, its name there and its address. No figure. */
   listLinks(): Promise<readonly DetectedLink[]>;
+  /** Where each link of the account ends up, followed through the service's own links (ADR 0206 § 7). One call or few. */
+  listTrails(): Promise<readonly LinkTrail[]>;
   /** The hours of `link` in `range` as the service counts them, robots included; an hour without a visit may be absent. */
   readHours(link: LinkRef, range: LinkStatsRange): Promise<readonly LinkHourReading[]>;
   /** How many visits of `link` the service flags as a robot, hour by hour in `range`; an hour without one may be absent. */
@@ -58,6 +62,10 @@ export interface LinkHourStore {
   creatorsToRead(): Promise<readonly string[]>;
   /** Her links that are attached, on and placed: the ones the hourly reading reads. */
   attachedLinks(creatorId: string): Promise<readonly AttachedLink[]>;
+  /** The addresses of her tracking links at the platform, never an amount (ADR 0206 § 7). */
+  trackingAddresses(creatorId: string): Promise<readonly TrackingAddress[]>;
+  /** Keeps where one of her links leads, as just read. */
+  recordTrail(creatorId: string, linkId: string, trail: KeptTrail): Promise<void>;
   /** Keeps the hours of one link: an open hour is replaced, a closed hour is left as it is. The number written. */
   record(creatorId: string, linkId: string, hours: readonly KeptLinkHour[], readAt: Date): Promise<number>;
 }
