@@ -23,6 +23,7 @@ import { TodoGesture, TodoRow, useTodoLines } from '@/screens/dashboard/TodoCard
 import { FansUnread, useFansWaiting } from '@/screens/dashboard/agency/Urgent';
 import { dueOf, useOwnerDecisions } from '@/screens/dashboard/owner-decisions';
 import { Chevron } from '@/screens/dashboard/parts';
+import { useWaiting } from '@/screens/fans/api';
 import { Icon } from '@/shell/Icon';
 
 /**
@@ -56,12 +57,16 @@ export function Inbox({
   const [all, setAll] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
+  const queue = useWaiting(opensTracking).data;
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
   // A read that fails keeps every line in sight: a line put aside never hides for want of an answer.
   const snoozes = useQuery(snoozesQuery).data ?? [];
   const lines = inboxLines({
     todos: items,
     fans: waiting.fans,
+    unanswered: queue ?? null,
+    creators,
+    now,
     messages: written.length,
     decisions: {
       count: decisions.length,
