@@ -206,6 +206,7 @@ export function wireConnectors(
         recentLogin,
         invite: deps.invite,
       }),
+      module.chatterWorkRoutes(requireRole('owner', 'operator')),
       module.salesFeedDeliveryRoutes,
       module.avatarRoutes(requireRole('owner', 'operator', 'creator')),
       module.aiSessionRoutes(requireRole('owner')),

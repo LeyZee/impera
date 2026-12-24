@@ -777,7 +777,16 @@ function Shown({
 }
 
 /** « Mon bilan », Moi's tab of a team member. */
-export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: string }): JSX.Element {
+export function PeriodReviewPage({
+  tabs,
+  today,
+  work,
+}: {
+  tabs: ReactNode;
+  today: string;
+  /** What the platform counted of his work, above the review and there without one. */
+  work?: ReactNode;
+}): JSX.Element {
   const read = useMyPeriodReviews();
   const reviews = read.data?.reviews;
   const [picked, setPicked] = useState<string | null>(null);
@@ -824,6 +833,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
     // Two columns only once there is a review to read beside its benchmarks (maquette « mon-bilan »).
     <Page width={review === undefined ? 'narrow' : 'wide'} className="mb-page">
       <PageHeader eyebrow="Moi" title={screenLabel('/moi/bilan')} lead={lead} tabs={tabs} />
+      {work}
       {content}
     </Page>
   );

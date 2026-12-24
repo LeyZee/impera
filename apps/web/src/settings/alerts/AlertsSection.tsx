@@ -19,6 +19,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { AgentResumeDelay } from './AgentResumeDelay';
+import { ChatterWorkSample } from './ChatterWorkSample';
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
 import { VatSample } from './VatSample';
@@ -132,6 +133,7 @@ export function AlertsSection(): JSX.Element {
         <AgentResumeDelay />
         <SessionReminder />
         <VatSample />
+        <ChatterWorkSample />
       </SettingCard>
 
       <section className="nv-plate nv-plate--pad al-own" aria-labelledby="al-own-title">

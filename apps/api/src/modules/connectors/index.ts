@@ -14,6 +14,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { OutboundSender } from '../conversations';
 
+import { createReadChatterWork } from './application/chatter-work';
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
 import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media-files';
@@ -58,6 +59,7 @@ import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
 import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/account-store';
+import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
 import { createDrizzleConnectorReadsStore } from './infra/db/connector-reads-store';
 import { createDrizzleDailyStatsStore } from './infra/db/daily-stats-store';
 import { createDrizzleLinkHourStore } from './infra/db/link-hours-store';
@@ -74,6 +76,7 @@ import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db
 import { createDrizzleVaultStore } from './infra/db/vault-store';
 import { createAiSessionRoutes } from './infra/http/ai-session-routes';
 import { createAvatarRoutes } from './infra/http/avatar-routes';
+import { createChatterWorkRoutes } from './infra/http/chatter-work-routes';
 import {
   createCreatorEarningsReader,
   createCreatorEarningsRoutes,
@@ -319,6 +322,7 @@ export interface ConnectorsModule {
    * `/v1/settings/sales-feeds/:platform/team` (ADR 0076), behind the guard given here (owner, operator): the base
    * keeps it to the owner and the active managers. Its invitation (§ 3) is `team`'s, given here too.
    */
+  readonly chatterWorkRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   readonly salesFeedTeamRoutes: (options: SalesFeedTeamRoutesOptions) => FastifyPluginAsyncZod;
   /** Every platform's feed as Réglages › Ventes shows it, never the key: the Dashboard names a stopped one (AGT-11). */
   readonly salesFeedStates: () => Promise<SalesFeedStatus[]>;
@@ -589,6 +593,8 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     linkServiceRoutes: (options) => createLinkServiceRoutes(linkService, options),
     detectedLinks: () => linkService.detectedLinks(),
     salesFeedRoutes: (options) => createSalesFeedRoutes(salesFeeds, options),
+    chatterWorkRoutes: (guard) =>
+      createChatterWorkRoutes(createReadChatterWork(createDrizzleChatterWorkStore(deps.db), clock), guard),
     salesFeedTeamRoutes: (options) => createSalesFeedTeamRoutes(salesFeeds.team, options),
     salesFeedStates: () => salesFeeds.list(),
     invitationChatterLinks,
