@@ -642,6 +642,16 @@
 }
 .cia-sim > .cia-foot {
   margin-top: 0;
+  padding: 0;
+}
+details[open] .cia-sim-sum {
+  display: none;
+}
+.cia-sim-cap__note--over {
+  color: var(--nv-warning);
+}
+.cia-sim-pair.ins-pair {
+  column-gap: var(--nv-space-8);
 }
 @media (max-width: 720px) {
   .cia-sim-bar {
@@ -651,5 +661,17 @@
   .cia-sim-bar .nv-meter {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+  .cia-sim-pair.ins-pair {
+    row-gap: var(--nv-space-6);
+  }
+  /* One a line, the name on the left, the switch on the right. */
+  .cia-sim-switches {
+    display: grid;
+    gap: 0;
+  }
+  .cia-sim-switch {
+    display: flex;
+    justify-content: space-between;
   }
 }

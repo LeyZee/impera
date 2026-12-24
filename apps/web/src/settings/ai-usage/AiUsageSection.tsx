@@ -640,7 +640,11 @@ export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } 
         >
           <Forecast forecast={usage.forecast} days={usage.days} today={usage.today.day} tip={tip} />
         </Fold>
-        <Fold title="Combien coûte une créatrice" sum={simulatorSum(usage)}>
+        <Fold
+          title="Combien coûte une créatrice"
+          // Closed only: open, the traffic chosen gives its own figure (Design, 24/12).
+          sum={<span className="cia-sim-sum">{simulatorSum(usage)}</span>}
+        >
           <Simulator simulator={usage.simulator} forecast={usage.forecast} capEur={usage.today.capEur} />
         </Fold>
         <Fold

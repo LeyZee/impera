@@ -111,50 +111,56 @@ export function Simulator({
   // The current model first, then the others from the cheapest: the choice reads as « garder ou changer ».
   const models = [current, ...simulator.models.filter((m) => m !== current).reverse()];
 
-  return (
-    <div className="cia-sim">
-      <div className="cia-sim-inputs">
-        <div className="cia-sim-field">
-          <span className="cia-sim-field__label" id="cia-sim-traffic">
-            Conversations par jour
-          </span>
-          <div className="cia-sim-chips" role="group" aria-labelledby="cia-sim-traffic">
-            {SIMULATOR_TRAFFIC.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="nv-chip"
-                aria-pressed={n === conversations}
-                onClick={() => {
-                  setConversations(n);
-                }}
-              >
-                {String(n)}
-              </button>
-            ))}
-          </div>
+  const over = perDay > capEur;
+  const room = perDay > 0 ? Math.floor(capEur / perDay) : null;
+  const inputs = (
+    <div className="cia-sim-inputs">
+      <div className="cia-sim-field">
+        <span className="cia-sim-field__label" id="cia-sim-traffic">
+          Conversations par jour
+        </span>
+        <div className="cia-sim-chips" role="group" aria-labelledby="cia-sim-traffic">
+          {SIMULATOR_TRAFFIC.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className="nv-chip"
+              aria-pressed={n === conversations}
+              onClick={() => {
+                setConversations(n);
+              }}
+            >
+              {String(n)}
+            </button>
+          ))}
         </div>
-        <div className="cia-sim-field">
-          <span className="cia-sim-field__label" id="cia-sim-model">
-            Modèle du chatting
-          </span>
-          <div className="cia-sim-chips" role="group" aria-labelledby="cia-sim-model">
-            {models.map((m) => (
-              <button
-                key={keyOf(m)}
-                type="button"
-                className="nv-chip"
-                aria-pressed={m === model}
-                onClick={() => {
-                  setChosen(keyOf(m));
-                }}
-              >
-                {m.current ? `${m.label} (actuel)` : m.label}
-              </button>
-            ))}
-          </div>
+      </div>
+      <div className="cia-sim-field">
+        <span className="cia-sim-field__label" id="cia-sim-model">
+          Modèle du chatting
+        </span>
+        <div className="cia-sim-chips" role="group" aria-labelledby="cia-sim-model">
+          {models.map((m) => (
+            <button
+              key={keyOf(m)}
+              type="button"
+              className="nv-chip"
+              aria-pressed={m === model}
+              onClick={() => {
+                setChosen(keyOf(m));
+              }}
+            >
+              {m.current ? `${m.label} (actuel)` : m.label}
+            </button>
+          ))}
         </div>
-        <ul className="cia-sim-switches">
+      </div>
+      <div className="cia-sim-field">
+        {/* Counted in the figure, not switched on or off for real (Design, 24/12). */}
+        <span className="cia-sim-field__label" id="cia-sim-extras">
+          Compter aussi
+        </span>
+        <ul className="cia-sim-switches" aria-labelledby="cia-sim-extras">
           {EXTRAS.map((line) => (
             <li key={line}>
               <label className="cia-sim-switch">
@@ -170,7 +176,11 @@ export function Simulator({
           ))}
         </ul>
       </div>
+    </div>
+  );
 
+  return (
+    <div className="cia-sim">
       <div className="cia-sim-hero" aria-live="polite">
         <p className="cia-sim-hero__value nv-num">{`${forecastEur(month.totalEur)} par mois`}</p>
         <p className="cia-sim-hero__note">
@@ -179,22 +189,30 @@ export function Simulator({
             ? ''
             : `, soit ${shareText(month.totalEur / sales)} de ce que vend une créatrice en moyenne, net de Reveal`}
         </p>
-        <div className="cia-sim-cap">
+        <div className="cia-sim-cap" data-over={over}>
           <span className="cia-sim-cap__say">{`${eurText(perDay)} un jour moyen, sur un plafond de ${eurText(capEur)}`}</span>
           <Meter
             percent={capEur === 0 ? 0 : (perDay / capEur) * 100}
-            colour={perDay > capEur ? 'var(--nv-danger)' : 'var(--nv-ink)'}
+            // An assumption, not a stop: amber, never the red of an urgency (Design, 24/12).
+            colour={over ? 'var(--nv-warning)' : 'var(--nv-ink)'}
             label={`${eurText(perDay)} par jour sur un plafond de ${eurText(capEur)}`}
           />
-          <span className="cia-sim-cap__note">
-            {perDay > capEur
-              ? 'Au-dessus du plafond : Lyah s’arrêterait avant la fin de la journée. Relevez le plafond ou prenez un modèle moins cher.'
-              : `Le plafond laisse de la place pour ${String(Math.max(1, Math.floor(capEur / perDay)))} créatrice${Math.floor(capEur / perDay) > 1 ? 's' : ''} comme elle.`}
-          </span>
+          {over ? (
+            <span className="cia-sim-cap__note cia-sim-cap__note--over">
+              Au-dessus du plafond : Lyah s’arrêterait avant la fin de la journée. Relève le plafond ou prends
+              un modèle moins cher.
+            </span>
+          ) : room === null ? null : (
+            <span className="cia-sim-cap__note">
+              {`Le plafond laisse de la place pour ${String(Math.max(1, room))} créatrice${room > 1 ? 's' : ''} comme elle.`}
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="ins-pair cia-fc-pair">
+      {inputs}
+
+      <div className="ins-pair cia-sim-pair">
         <Bars
           title="Où part cet argent"
           rows={[
@@ -218,16 +236,13 @@ export function Simulator({
             key: keyOf(m),
             label: m.label,
             eur: simulatedMonth(simulator, m, conversations, on).totalEur,
+            colour: m === model ? 'var(--nv-ink)' : 'var(--nv-ink-faint)',
             strong: m === model,
           }))}
         />
       </div>
       <p className="cia-foot">
-        Calculé sur les jetons vraiment consommés ces {String(AI_SIMULATOR_DAYS)} derniers jours (
-        {String(simulator.conversationDays)} conversation{simulator.conversationDays > 1 ? 's' : ''}-jour
-        {simulator.conversationDays > 1 ? 's' : ''}), au tarif de chaque modèle. Un modèle peut écrire plus
-        long ou plus court : de 20 % de moins à 25 % de plus. Médias, Telegram et Instagram : la prévision du
-        mois prochain, partagée entre les créatrices.
+        {`Calculé sur ${String(simulator.conversationDays)} journée${simulator.conversationDays > 1 ? 's' : ''} de conversation des ${String(AI_SIMULATOR_DAYS)} derniers jours, au tarif de chaque modèle. Un modèle peut écrire plus long ou plus court : de 20 % de moins à 25 % de plus. Médias, Telegram et Instagram : la prévision du mois prochain, partagée entre les créatrices.`}
       </p>
     </div>
   );

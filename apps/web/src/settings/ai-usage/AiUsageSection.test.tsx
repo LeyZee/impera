@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { AiUsageSection } from './AiUsageSection';
-import { forecastFixture, usageFixture } from './fixture';
+import { forecastFixture, simulatorFixture, usageFixture } from './fixture';
 
 interface Reply {
   readonly status: number;
@@ -334,5 +334,18 @@ describe('Lyah › Coût (ADR 0091)', () => {
     renderPage();
     expect(await screen.findByText('après deux semaines de conversations')).toBeTruthy();
     expect(screen.getByText(/Le calcul apparaît après des conversations tenues par Lyah/u)).toBeTruthy();
+  });
+
+  it('says nothing of room under the cap when a creator costs nothing', async () => {
+    const free = simulatorFixture({
+      models: [
+        { provider: 'xai', model: 'grok-4.7', label: 'Modèle A', current: true, eurPerConversationDay: 0 },
+      ],
+      perCreatorMonthEur: { media: 0, telegram: 0, instagram: 0 },
+    });
+    serve({ read: () => ({ status: 200, body: usageFixture({ simulator: free }) }) });
+    renderPage();
+    expect(await screen.findAllByText(/^0,00.€ par mois$/u)).toHaveLength(2);
+    expect(document.querySelector('.cia-sim-hero')?.textContent).not.toMatch(/place pour|Infinity/u);
   });
 });
