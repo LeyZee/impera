@@ -46,7 +46,7 @@ export interface PlanningNotice {
 }
 
 /** A row of changes is over once nothing moved for this long: past the seconds a move may be undone in. */
-export const PLANNING_SETTLED_MS = 60_000;
+const PLANNING_SETTLED_MS = 60_000;
 
 /** The entries in rows: two changes closer than the settling time belong to the same one. */
 function rowsOf(entries: readonly PlanningEntry[]): PlanningEntry[][] {
@@ -54,7 +54,11 @@ function rowsOf(entries: readonly PlanningEntry[]): PlanningEntry[][] {
   for (const entry of entries) {
     const row = rows.at(-1);
     const last = row?.at(-1);
-    if (row !== undefined && last !== undefined && entry.at.getTime() - last.at.getTime() < PLANNING_SETTLED_MS)
+    if (
+      row !== undefined &&
+      last !== undefined &&
+      entry.at.getTime() - last.at.getTime() < PLANNING_SETTLED_MS
+    )
       row.push(entry);
     else rows.push([entry]);
   }
@@ -125,7 +129,11 @@ const TITLES: Readonly<Record<ChangeKind, string>> = {
 
 /** « 2 ajoutés, 1 retiré ». */
 function countsText(changes: readonly PlanningChange[]): string {
-  const words: Readonly<Record<ChangeKind, string>> = { given: 'ajouté', moved: 'déplacé', removed: 'retiré' };
+  const words: Readonly<Record<ChangeKind, string>> = {
+    given: 'ajouté',
+    moved: 'déplacé',
+    removed: 'retiré',
+  };
   return (['given', 'moved', 'removed'] as const)
     .flatMap((kind) => {
       const count = changes.filter((change) => change.kind === kind).length;

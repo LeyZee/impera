@@ -5,8 +5,9 @@ import {
   type NewAbsenceBody,
   type NewStopBody,
 } from '@impera/contracts';
-import { queryOptions, useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
+import type { Read } from '@/lib/query-client';
 import type { Outcome } from '@/screens/agenda/api';
 import { send } from '@/screens/agenda/week-api';
 
@@ -32,13 +33,12 @@ export function useMyLimits(): UseQueryResult<CreatorLimits> {
  * `GET /v1/creators/:id/limits`: what her team reads of her, read again every minute like the rest of Aujourd'hui: an
  * absence she sets or cancels reaches it within the minute, as her screen promises (recette L08-A04).
  */
-export const creatorLimitsQuery = (creatorId: CreatorId) =>
-  queryOptions({
-    queryKey: ['creator-limits', creatorId],
-    queryFn: () => readLimits(`/v1/creators/${creatorId}/limits`),
-    retry: 1,
-    refetchInterval: 60_000,
-  });
+export const creatorLimitsQuery = (creatorId: CreatorId): Read<CreatorLimits> => ({
+  queryKey: ['creator-limits', creatorId],
+  queryFn: () => readLimits(`/v1/creators/${creatorId}/limits`),
+  retry: 1,
+  refetchInterval: 60_000,
+});
 
 export function useCreatorLimits(creatorId: CreatorId | null): UseQueryResult<CreatorLimits> {
   return useQuery({

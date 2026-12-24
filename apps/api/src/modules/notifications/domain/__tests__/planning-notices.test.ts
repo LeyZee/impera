@@ -58,7 +58,9 @@ describe('planningNotices (ADR 0045 § 4)', () => {
 
   it('says where a shift now stands when it moved, nothing when the move was undone', () => {
     const now = { ...placed('ana', '2026-12-27T19:00:00Z', '2026-12-27T22:00:00Z'), cancelled: false };
-    expect(told([entry('a', { action: 'update', before: placed('ana'), now })])).toEqual([['ana', ['moved']]]);
+    expect(told([entry('a', { action: 'update', before: placed('ana'), now })])).toEqual([
+      ['ana', ['moved']],
+    ]);
     const back = { ...placed('ana'), cancelled: false };
     expect(
       told([
@@ -101,7 +103,8 @@ describe('planningMessage', () => {
 
   it('counts several changes', () => {
     expect(
-      planningMessage([change('given'), change('given'), change('removed')], 'Europe/Paris', '/planning').body,
+      planningMessage([change('given'), change('given'), change('removed')], 'Europe/Paris', '/planning')
+        .body,
     ).toBe('Shifts : 2 ajoutés, 1 retiré.');
   });
 });

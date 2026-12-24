@@ -99,7 +99,7 @@ export interface TeamNotice {
 }
 
 /** Once per account and object: a run that sees it again rings nothing twice. */
-export function teamNoticeKey(subject: TeamNoticeSubject): string {
+function teamNoticeKey(subject: TeamNoticeSubject): string {
   switch (subject.kind) {
     case 'drops':
     case 'corrections':

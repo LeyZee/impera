@@ -48,7 +48,7 @@ describe('what a creator told the agency, in « À toi »', () => {
       sheet: 'persona',
       creatorId: LINA,
     });
-    expect(item?.detail[0]).toBe('Les vidéos avec un accessoire');
+    expect(item?.detail[0]).toBe('Les vidéos avec un accessoire. Lyah en tient déjà compte.');
     expect(herSayItems([say({ limits, versions: versions('2026-12-24T11:00:00.000Z') })])).toEqual([]);
     expect(herSayItems([say({ limits })])).toEqual([]);
   });

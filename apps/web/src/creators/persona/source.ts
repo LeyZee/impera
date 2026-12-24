@@ -13,10 +13,11 @@ import {
   type PersonaSampleReplyFault,
   type PersonaVersionSummary,
 } from '@impera/contracts';
-import { queryOptions } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { firstDraft, schemaIssues, type Draft, type FieldIssue } from './model';
+
+import type { Read } from '@/lib/query-client';
 
 /**
  * Where the persona screen reads from: her stored versions (`GET /v1/creators/:id/persona`), at format 2 (ADR 0079),
@@ -66,12 +67,11 @@ export async function fetchPersonaOverview(creatorId: string): Promise<PersonaOv
 }
 
 /** Her stored versions, for a reader who only asks whether her sheet was saved since something she said. */
-export const personaVersionsQuery = (creatorId: string) =>
-  queryOptions({
-    queryKey: ['persona-versions', creatorId],
-    queryFn: () => fetchPersonaOverview(creatorId),
-    retry: 1,
-  });
+export const personaVersionsQuery = (creatorId: string): Read<PersonaOverview> => ({
+  queryKey: ['persona-versions', creatorId],
+  queryFn: () => fetchPersonaOverview(creatorId),
+  retry: 1,
+});
 
 /** Parses the YAML text of a format-2 persona file; throws when it does not pass `PersonaV2Schema`. */
 export async function parsePersonaYaml(text: string): Promise<PersonaV2> {

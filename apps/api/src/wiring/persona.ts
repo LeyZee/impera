@@ -40,7 +40,13 @@ export function wirePersona(
   ): Promise<V | null> => {
     if (version === null) return null;
     const stops = await deps.creatorLimits.reads.creatorNoLongerDoes(creatorId);
-    return { ...version, persona: withStopped(version.persona, stops.map((stop) => stop.what)) };
+    return {
+      ...version,
+      persona: withStopped(
+        version.persona,
+        stops.map((stop) => stop.what),
+      ),
+    };
   };
   return {
     module,

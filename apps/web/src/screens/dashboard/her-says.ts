@@ -79,7 +79,7 @@ export function herSayItems(says: readonly HerSay[]): TodoItem[] {
             line(
               `stops-${creatorId}`,
               `Écris dans la fiche de ${name} ce qu’elle ne fait plus`,
-              [stops.join(', '), 'Lyah en tient déjà compte.'],
+              [`${stops.join(', ')}. Lyah en tient déjà compte.`],
               'Persona',
               creatorId,
               'persona',
