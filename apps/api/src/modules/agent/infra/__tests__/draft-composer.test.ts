@@ -131,6 +131,7 @@ function composer(
     | 'persona'
     | 'ageTwoLevels'
     | 'guardConfirm'
+    | 'shootNarration'
   > = {},
 ) {
   const traces: unknown[] = [];
@@ -4062,6 +4063,42 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
         offer: { amountMinor: 1_500, currency: 'EUR' },
         step: { scriptRef: 'script-demo', stepIndex: 0, priceMinor: 1_500 },
       },
+    });
+  });
+
+  describe('the video she shoots now, before her paid step (avenant du 24/12/2026 à l’ADR 0098)', () => {
+    const filmed: ScriptSource = {
+      ...PACK_SOURCE,
+      catalogue: async () =>
+        (await PACK_SOURCE.catalogue('creator-1', 'account-1')).map((script) => ({
+          ...script,
+          steps: script.steps.map((step) => ({ ...step, mediaRefs: ['video-1'], videoSeconds: 38 })),
+        })),
+    };
+    const shoot = (source: ScriptSource, on: boolean) =>
+      composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, {
+        ...deps(source),
+        ...(on && { shootNarration: true }),
+      });
+
+    it('tells the voice she shoots it, and holds the step as long as the video lasts', async () => {
+      const { draftComposer, seen } = shoot(filmed, true);
+      const result = await draftComposer.compose(free(INPUT));
+      expect(seen.voiceInputs?.[0]?.scriptStep).toMatchObject({ kind: 'paid', shooting: true });
+      expect(result).toMatchObject({ kind: 'draft', scriptRun: { step: { shootSeconds: 38 } } });
+    });
+
+    it('says nothing of a shoot when the switch is off, or the length of the video is unknown', async () => {
+      for (const [source, on] of [
+        [filmed, false],
+        [PACK_SOURCE, true],
+      ] as const) {
+        const { draftComposer, seen } = shoot(source, on);
+        const result = await draftComposer.compose(free(INPUT));
+        expect(seen.voiceInputs?.[0]?.scriptStep?.kind).toBe('paid');
+        expect(seen.voiceInputs?.[0]?.scriptStep).not.toHaveProperty('shooting');
+        expect(result.kind === 'draft' && result.scriptRun?.step).not.toHaveProperty('shootSeconds');
+      }
     });
   });
 

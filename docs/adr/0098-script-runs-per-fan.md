@@ -178,3 +178,13 @@ Demande de Charles du 23/12/2026 : tester de fond en comble la vente et l'envoi 
 5. **Une étape payante sans média ne part jamais.** Le connecteur la refuse (`script_step_media_missing`) et le script n'est plus proposé : le prix voyage avec le média, le texte seul serait parti gratuitement.
 
 Reste ouvert : le § 11 (`closed_by_human` à la reprise par un humain) et la fin du § 10 (`no_answer`) ne sont appelés par aucun code ; l'événement existe dans le domaine, rien ne l'envoie.
+
+## Avenant du 24/12/2026 : le tournage annoncé
+
+Décision de Charles du 23/12/2026 : avant une étape payante qui envoie une vidéo, elle peut lui dire qu'elle la tourne maintenant, rien que pour lui, et raconter ce qu'elle filme ; l'étape part quand la vidéo est « tournée », jamais avant. Une attente froide (« attends deux minutes » sans rien derrière) reste interdite.
+
+1. **La durée vient du coffre.** La synchronisation lit la durée de chaque vidéo (`media_platform_refs.duration_seconds`) ; le catalogue de l'agent porte, par étape, la somme des durées de ses vidéos (`videoSeconds`) seulement quand toutes sont connues. Une photo seule, une vidéo de durée inconnue : pas de tournage, l'étape part comme avant.
+2. **Seulement l'étape payante, par sa première branche** (`shootSecondsOf`) : c'est la branche dont la durée a été lue. Une autre branche choisie : pas de tournage.
+3. **La voix le dit, le code le tient.** Le bloc de l'étape reçoit une ligne « Tournage » : elle s'y met tout de suite et raconte au présent ce qu'elle filme, sans rien promettre de plus que l'envoi. Sur ce tour, la garde `waiting_bubble` n'est pas lue (l'attente qu'elle nomme est vraie) et `stock_media_made_his` non plus (elle la tourne pour lui).
+4. **L'envoi attend la durée.** Le brouillon garde `shootSeconds` avec son étape ; le job d'envoi envoie ses bulles, puis se replanifie à la fin de la durée et n'envoie l'étape qu'à ce second passage. Un message du fan entre-temps fait expirer le brouillon, comme pour toute bulle restante : le tour suivant redécide l'étape d'après l'historique Reveal. S'il part, refuse ou a joui, elle ne part pas (les règles habituelles du tour) ; sinon elle répond et l'étape part aussitôt, sans second tournage annoncé (`resent` : le déroulé l'avait écrite envoyée, Reveal ne l'a jamais listée). Jamais « en direct ».
+5. **Éteint par défaut** (`SHOOT_NARRATION=off`) : il s'allume sur le mot de Charles. Le bac à sable ne le joue pas encore.

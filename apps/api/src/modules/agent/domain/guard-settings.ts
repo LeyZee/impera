@@ -135,6 +135,12 @@ export interface GuardContext {
    */
   readonly humiliationWanted?: boolean;
   /**
+   * She shoots the video of the step she brings, for real, before it goes (avenant du 24/12/2026 à l'ADR 0098): the
+   * step waits as long as the video lasts, so telling him to wait while she films is true, and `waiting_bubble` is not
+   * read. Absent, it is read as before.
+   */
+  readonly shooting?: true;
+  /**
    * The languages she may write in to him (ADR 0168 § 4): her persona's, among those the guards cover. Absent, any
    * covered language passes; a language outside the coverage never does.
    */

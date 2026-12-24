@@ -164,6 +164,11 @@ export interface DraftScriptStep {
   readonly hasMedia: boolean;
   /** One key per conversation, script and step: a replay never sends it twice (ADR 0018 § 5). */
   readonly idempotencyKey: string;
+  /**
+   * She shoots its video now (avenant du 24/12/2026 à l'ADR 0098): the step goes this many seconds after her last
+   * bubble, as long as the video lasts. Absent, right after her bubbles.
+   */
+  readonly shootSeconds?: number;
 }
 
 /** A fact read in the fan's messages, kept with the draft until a human approves it (P3-02). */

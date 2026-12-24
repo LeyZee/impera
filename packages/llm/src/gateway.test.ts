@@ -318,6 +318,25 @@ describe('LlmGateway', () => {
     expect(nudge).toContain('Prix : aucun, ne parle pas de prix.');
   });
 
+  it('tells the voice she shoots the video of the step now, only when code says so (ADR 0098, 24/12)', async () => {
+    const xai = scripted([{ text: BUBBLES }, { text: BUBBLES }]);
+    const { gateway } = setup({ xai });
+    const step = {
+      kind: 'paid' as const,
+      price: { amountMinor: 1_250, currency: 'EUR' as const },
+      instruction: null,
+      mediaSheet: null,
+    };
+
+    await gateway.voice({ ...INPUT, scriptStep: { ...step, shooting: true } });
+    await gateway.voice({ ...INPUT, scriptStep: step });
+
+    const shooting = JSON.stringify(xai.doGenerateCalls[0]?.prompt);
+    expect(shooting).toContain('Tournage : tu vas la tourner maintenant, rien que pour lui.');
+    expect(shooting).toContain('La vidéo part quand elle est tournée, pas dans ce message.');
+    expect(JSON.stringify(xai.doGenerateCalls[1]?.prompt)).not.toContain('Tournage');
+  });
+
   it('writes bubbles with Grok 4.7, wraps the fan message and logs the cost', async () => {
     const xai = scripted([{ text: BUBBLES }]);
     const { gateway, log } = setup({ xai });

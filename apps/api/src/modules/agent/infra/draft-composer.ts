@@ -83,6 +83,7 @@ import {
   type ScriptHistoryView,
   type ScriptRun,
 } from '../domain/script-run';
+import { shootSecondsOf } from '../domain/script-shoot';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
 import { brainEndsSilence } from '../domain/short-silence';
@@ -442,6 +443,8 @@ type AgentComposeResult = (
       readonly priceMinor: number;
       readonly hasMedia: boolean;
       readonly idempotencyKey: string;
+      /** She shoots its video now: it goes once this many seconds have passed after her words (ADR 0098, 24/12). */
+      readonly shootSeconds?: number;
     };
   };
 };
@@ -469,6 +472,8 @@ export interface DraftComposerDeps {
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** She shoots a paid step's video before it goes (`SHOOT_NARRATION`, avenant du 24/12/2026 à l'ADR 0098); absent, off. */
+  readonly shootNarration?: true;
   /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
   readonly guardConfirm?: true;
   /**
@@ -614,6 +619,7 @@ function withScripts(
   result: AgentComposeResult,
   turn: ScriptTurn | undefined,
   settings: AlertSettings,
+  shootNarration = false,
 ): AgentComposeResult {
   if (turn === undefined) return result;
   const alerts =
@@ -631,6 +637,7 @@ function withScripts(
   const { decision } = turn;
   const decided = decision.kind === 'start' || decision.kind === 'send_step' ? decision.step : null;
   const price = decided?.priceMinor ?? null;
+  const shootSeconds = shootNarration ? shootSecondsOf(turn) : undefined;
   // Reveal sells in euros: the catalogue's minor units are cents.
   const offer: NonNullable<AgentComposeResult['scriptRun']>['offer'] =
     price === null ? undefined : { amountMinor: price, currency: 'EUR' };
@@ -646,6 +653,7 @@ function withScripts(
         priceMinor: decided.priceMinor ?? 0,
         hasMedia: (turn.script?.steps[decided.stepIndex]?.mediaRefs.length ?? 0) > 0,
         idempotencyKey: decided.idempotencyKey,
+        ...(shootSeconds !== undefined && { shootSeconds }),
       },
     }),
   };
@@ -1687,6 +1695,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        ...(deps.shootNarration === true && { shootNarration: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
@@ -1814,6 +1823,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         ),
         composed.scripts,
         settings,
+        deps.shootNarration === true,
       );
       // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
       // in its control group too, so that both groups reach « dormant » alike (§ E).

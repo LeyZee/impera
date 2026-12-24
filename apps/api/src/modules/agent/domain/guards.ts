@@ -878,7 +878,8 @@ export function checkVoiceOutput(
       violations.push({ code: 'fake_emergency', severity: 'blocking', bubbleIndex, match: emergency });
     }
     // Audit de cohérence du 10/12: never a bubble that makes him wait, never a false deadline or scarcity.
-    const waiting = waitingOf(text);
+    // While she shoots the step's video for real, the wait she names is true (avenant du 24/12/2026 à l'ADR 0098).
+    const waiting = context.shooting === true ? undefined : waitingOf(text);
     if (waiting !== undefined)
       violations.push({ code: 'waiting_bubble', severity: 'blocking', bubbleIndex, match: waiting });
     const urgency = falseUrgencyOf(text);

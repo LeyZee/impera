@@ -228,6 +228,18 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   };
 
+  /** The step sent again once her shoot is over: the bubbles are out, so that send starts at the step. */
+  async function deferForShoot(payload: JobPayload<'conversation.send'>, seconds: number): Promise<void> {
+    await uow.inTenant(payload.creatorId, async (tx) => {
+      if ((await lockSendable(tx, payload, true)) === null) return;
+      await tx.jobs.enqueue('conversation.send', payload, {
+        queueName: queueNameFor(payload.conversationId),
+        maxAttempts: MAX_SEND_ATTEMPTS,
+        runAt: new Date(clock.now().getTime() + seconds * 1000),
+      });
+    });
+  }
+
   async function sendDraft(
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
@@ -258,6 +270,16 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const text = isStep ? '' : (bubbles[index] ?? '');
       const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      // She shoots its video now (avenant du 24/12/2026 à l'ADR 0098): her bubbles just left, the step goes once the
+      // video's length has passed, by a send of its own; a message of his meanwhile expires the draft, as above.
+      if (isStep && step.shootSeconds !== undefined && index > start.alreadySent) {
+        await deferForShoot(payload, step.shootSeconds);
+        logger.info(
+          { draftId: payload.draftId, seconds: step.shootSeconds },
+          'send: step waits for her shoot',
+        );
+        return;
+      }
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
         if (sendable === null) return null;

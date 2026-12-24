@@ -109,6 +109,13 @@ const BASE_TEXT_LABELS: Readonly<Record<VoiceBaseTextMoment, string>> = {
     'Texte de base de l’agence pour l’unique relance de cette étape : adapte-le, garde son sens, sans reproche, sans remise, sans rien promettre de plus que ce que contient l’envoi. Tu ne sais pas s’il l’a ouvert : ne lui dis jamais qu’il l’a vu ou ouvert.',
 };
 
+/**
+ * The video of the step shot now, for him (avenant du 24/12/2026 à l'ADR 0098): code holds the step as long as the video
+ * lasts, so what she says of the shoot is true. Never a cold wait, never more than the step sends.
+ */
+const SHOOTING_LINE =
+  'Tournage : tu vas la tourner maintenant, rien que pour lui. Dis-lui que tu t’y mets tout de suite et raconte en quelques mots, au présent, ce que tu es en train de filmer, joueuse, sans rien promettre de plus que ce que contient l’envoi, et sans jamais dire que c’est en direct. La vidéo part quand elle est tournée, pas dans ce message.';
+
 /** The script step code decided (ADR 0098 § 5), as the voice reads it: every value written by code or the agency. */
 function scriptStepBlock(step: VoiceScriptStep): string {
   const lines = [
@@ -120,6 +127,7 @@ function scriptStepBlock(step: VoiceScriptStep): string {
       ? ''
       : `Sa façon d’acheter : ${BUYER_TYPE_LABELS[step.buyerType]} (le prix reste celui du bloc).`,
     step.baseText === undefined ? '' : `${BASE_TEXT_LABELS[step.baseText.moment]}\n« ${step.baseText.text} »`,
+    step.shooting === true ? SHOOTING_LINE : '',
   ].filter((line) => line !== '');
   return wrapUntrusted('script_step', lines.join('\n'));
 }

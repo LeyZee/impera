@@ -374,6 +374,7 @@ describe('the native scripts imported from the platform', () => {
         inVault: true,
         imported: true,
         mediaAssetId: null,
+        durationSeconds: null,
         described: false,
         offered: false,
         description: null,
@@ -386,6 +387,7 @@ describe('the native scripts imported from the platform', () => {
         inVault: false,
         imported: false,
         mediaAssetId: null,
+        durationSeconds: null,
         described: false,
         offered: false,
         description: null,
@@ -418,7 +420,8 @@ describe('the native scripts imported from the platform', () => {
     });
     await test.admin.db
       .update(schema.mediaPlatformRefs)
-      .set({ mediaAssetId: asset })
+      // An invented length, as the sync reads it (ADR 0098, 24/12): the link carries it.
+      .set({ mediaAssetId: asset, durationSeconds: 23 })
       .where(
         and(
           eq(schema.mediaPlatformRefs.platformAccountId, noraAccount),
@@ -432,6 +435,7 @@ describe('the native scripts imported from the platform', () => {
         inVault: true,
         imported: true,
         mediaAssetId: asset,
+        durationSeconds: 23,
         described: true,
         offered: false,
         description: { id: validated, detailed: 'Une photo inventée.', reviewReasons: [], validated: true },

@@ -97,6 +97,7 @@ const StoredPolicyTraceSchema = z.object({
       priceMinor: z.int().min(0),
       hasMedia: z.boolean(),
       idempotencyKey: z.string().min(1),
+      shootSeconds: z.int().positive().optional(),
     })
     .optional(),
 });
@@ -139,7 +140,10 @@ export function readCopilotTrace(trace: unknown): CopilotTrace | null {
 
 function readScriptStep(trace: unknown): DraftScriptStep | null {
   const parsed = StoredPolicyTraceSchema.safeParse(trace);
-  return parsed.success ? (parsed.data.scriptStep ?? null) : null;
+  const step = parsed.success ? parsed.data.scriptStep : undefined;
+  if (step === undefined) return null;
+  const { shootSeconds, ...rest } = step;
+  return { ...rest, ...(shootSeconds !== undefined && { shootSeconds }) };
 }
 
 /** What `guard_trace` keeps of a second look (avenant du 10/12/2026 à l'ADR 0193): the codes it cleared, nothing else. */
