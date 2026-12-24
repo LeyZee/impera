@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
 import { CategoryIcon } from './CategoryIcon';
+import { ContentNav } from './ContentNav';
 import { DropSheet } from './DropSheet';
 import {
   CONTENT_KEY,
@@ -64,6 +65,7 @@ import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
+import { StateWord } from '@/shell/StateWord';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -81,15 +83,12 @@ interface Opened {
  */
 export function ContentPage({
   onOpenScript,
-  onOpenStock,
   asked: askedId = null,
   tile = null,
   onAsked,
 }: {
   /** Her script, card by card (SC-02 lot b2). */
   onOpenScript: (dropId: ContentDropId) => void;
-  /** Mon coffre (ADR 0162 § 5): what she dropped, by use. */
-  onOpenStock?: () => void;
   /** A request to open the sheet on, from Aujourd'hui's « Déposer » (`?demande=`, recette visuelle 16/11, CRE-01). */
   asked?: string | null;
   /** A tile to open the sheet on, from her coffre's or her day's « Déposer » (`?depot=`, recette MOD-06). */
@@ -184,17 +183,8 @@ export function ContentPage({
     );
 
   return (
-    <Page className="ct-page" width="narrow">
-      <PageHeader
-        title="Contenu"
-        actions={
-          onOpenStock === undefined ? undefined : (
-            <button type="button" className="nv-btn nv-btn--sm nv-btn--soft" onClick={onOpenStock}>
-              Mon coffre
-            </button>
-          )
-        }
-      />
+    <Page className="ct-page">
+      <PageHeader title="Contenu" tabs={<ContentNav />} />
       {content.isError ? (
         <Failure
           onRetry={() => {
@@ -210,107 +200,114 @@ export function ContentPage({
           <i />
         </div>
       ) : (
-        <div className="ct-sections nv-enter">
-          {asked.length === 0 && redo.length === 0 ? null : (
-            <section className="ct-section" aria-labelledby="ct-asked">
-              <h2 id="ct-asked" className="nv-h2 ct-section__title">
-                À tourner
-              </h2>
-              <ul className="ct-list">
-                {redo.map((one, index) => (
-                  <RedoneCard
-                    key={one.dropId}
-                    // The screen's one neon goes to what is due first; without one, to the latest sent back.
-                    first={firstKey === null && index === 0}
-                    redone={one}
-                    onDrop={() => {
-                      setOpened({ category: one.category, request: null });
-                    }}
-                  />
-                ))}
-                {asked.map((item) =>
-                  item.kind === 'script' ? (
-                    <StartedScriptCard
-                      key={item.drop.id}
-                      first={item.drop.id === firstKey}
-                      drop={item.drop}
-                      request={item.request}
-                      today={today}
-                      sends={sends}
-                      onOpenScript={onOpenScript}
-                    />
-                  ) : (
-                    <RequestCard
-                      key={item.request.id}
-                      first={item.request.id === firstKey}
-                      request={item.request}
-                      today={today}
+        <div
+          className="ct-sections nv-enter"
+          data-two={out.length > 0 || (moving.length > 0 && !routeFirst(moving)) ? '' : undefined}
+        >
+          <div className="ct-col">
+            {asked.length === 0 && redo.length === 0 ? null : (
+              <section className="ct-section" aria-labelledby="ct-asked">
+                <h2 id="ct-asked" className="nv-h2 ct-section__title">
+                  À tourner
+                </h2>
+                <ul className="ct-list">
+                  {redo.map((one, index) => (
+                    <RedoneCard
+                      key={one.dropId}
+                      // The screen's one neon goes to what is due first; without one, to the latest sent back.
+                      first={firstKey === null && index === 0}
+                      redone={one}
                       onDrop={() => {
-                        setOpened({ category: item.request.category, request: item.request });
-                      }}
-                      onOpenScript={onOpenScript}
-                      onRefuse={() => {
-                        setRefusing(item.request);
+                        setOpened({ category: one.category, request: null });
                       }}
                     />
-                  ),
-                )}
-              </ul>
-            </section>
-          )}
-
-          {/* What the agency makes of her session, before what she may send next (ADR 0205). */}
-          <HerReleases />
-
-          {/* While a file of it is still to go up, « En route » comes before « Déposer » (recette CRE-09). */}
-          {routeFirst(moving) ? onTheWay : null}
-
-          <section className="ct-section" aria-labelledby="ct-drop">
-            {/* Not « Déposer », the word of every request's button above: these tiles send without a request (CRE-13). */}
-            <h2 id="ct-drop" className="nv-h2 ct-section__title">
-              {/* « Autre chose » only beside a request; alone, nothing to be other than (recette MOD-09). */}
-              {asked.length === 0 ? 'Déposer un contenu' : 'Déposer autre chose'}
-            </h2>
-            {DROP_OUTPUTS.map((output) => (
-              <div key={output.name} className="ct-output">
-                {DROP_OUTPUTS.length > 1 ? <h3 className="nv-h3 ct-output__name">{output.name}</h3> : null}
-                <div className="ct-tiles">
-                  {output.categories.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      className="nv-plate ct-tile"
-                      onClick={() => {
-                        setOpened({ category, request: null });
-                      }}
-                    >
-                      <CategoryIcon category={category} />
-                      <span className="ct-tile__name">{DROP_CATEGORY_LABELS[category]}</span>
-                      <span className="ct-tile__hint">{CATEGORY_HINTS[category]}</span>
-                    </button>
                   ))}
-                </div>
-              </div>
-            ))}
-          </section>
+                  {asked.map((item) =>
+                    item.kind === 'script' ? (
+                      <StartedScriptCard
+                        key={item.drop.id}
+                        first={item.drop.id === firstKey}
+                        drop={item.drop}
+                        request={item.request}
+                        today={today}
+                        sends={sends}
+                        onOpenScript={onOpenScript}
+                      />
+                    ) : (
+                      <RequestCard
+                        key={item.request.id}
+                        first={item.request.id === firstKey}
+                        request={item.request}
+                        today={today}
+                        onDrop={() => {
+                          setOpened({ category: item.request.category, request: item.request });
+                        }}
+                        onOpenScript={onOpenScript}
+                        onRefuse={() => {
+                          setRefusing(item.request);
+                        }}
+                      />
+                    ),
+                  )}
+                </ul>
+              </section>
+            )}
 
-          {routeFirst(moving) ? null : onTheWay}
+            {/* What the agency makes of her session, before what she may send next (ADR 0205). */}
+            <HerReleases />
 
-          {out.length === 0 ? null : (
-            <section className="ct-section" aria-labelledby="ct-out">
-              <h2 id="ct-out" className="nv-h2 ct-section__title">
-                Publié
+            {/* While a file of it is still to go up, « En route » comes before « Déposer » (recette CRE-09). */}
+            {routeFirst(moving) ? onTheWay : null}
+
+            <section className="nv-plate nv-plate--pad ct-section" aria-labelledby="ct-drop">
+              {/* Not « Déposer », the word of every request's button above: these tiles send without a request (CRE-13). */}
+              <h2 id="ct-drop" className="nv-h2 ct-section__title">
+                {/* « Autre chose » only beside a request; alone, nothing to be other than (recette MOD-09). */}
+                {asked.length === 0 ? 'Déposer un contenu' : 'Déposer autre chose'}
               </h2>
-              <ul className="ct-list ct-list--quiet">
-                {out.map((drop) => (
-                  <li key={drop.id} className="ct-out">
-                    <CategoryIcon category={drop.category} size="sm" />
-                    <span className="ct-out__name">{dropName(drop)}</span>
-                    <span className="ct-out__meta nv-num">{outLine(drop, today, zone)}</span>
-                  </li>
-                ))}
-              </ul>
+              {DROP_OUTPUTS.map((output) => (
+                <div key={output.name} className="ct-output">
+                  {DROP_OUTPUTS.length > 1 ? <h3 className="nv-h3 ct-output__name">{output.name}</h3> : null}
+                  <div className="ct-tiles">
+                    {output.categories.map((category) => (
+                      <button
+                        key={category}
+                        type="button"
+                        className="ct-tile"
+                        onClick={() => {
+                          setOpened({ category, request: null });
+                        }}
+                      >
+                        <CategoryIcon category={category} />
+                        <span className="ct-tile__name">{DROP_CATEGORY_LABELS[category]}</span>
+                        <span className="ct-tile__hint">{CATEGORY_HINTS[category]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </section>
+          </div>
+          {out.length === 0 && (moving.length === 0 || routeFirst(moving)) ? null : (
+            <div className="ct-col">
+              {routeFirst(moving) ? null : onTheWay}
+              {out.length === 0 ? null : (
+                <section className="nv-plate nv-plate--pad ct-section" aria-labelledby="ct-out">
+                  <h2 id="ct-out" className="nv-h2 ct-section__title">
+                    Publié
+                  </h2>
+                  <ul className="ct-list ct-list--quiet">
+                    {out.map((drop) => (
+                      <li key={drop.id} className="ct-out">
+                        <CategoryIcon category={drop.category} size="sm" />
+                        <span className="ct-out__name">{dropName(drop)}</span>
+                        <span className="ct-out__meta nv-num">{outLine(drop, today, zone)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -539,7 +536,7 @@ function StartedScriptCard({
             </span>
           )}
         </span>
-        <span className="ct-state ct-state--calm">Commencé</span>
+        <StateWord tone="quiet">Commencé</StateWord>
       </div>
       {progress === null ? null : (
         <div className="ct-begun">
@@ -662,7 +659,7 @@ function DropCard({
       <div className="ct-card__head">
         <CategoryIcon category={drop.category} size="sm" />
         <span className="ct-card__name">{dropName(drop)}</span>
-        <span className={`ct-state ct-state--${tone}`}>{stateWord(drop)}</span>
+        <StateWord tone={tone === 'warn' ? 'warn' : 'quiet'}>{stateWord(drop)}</StateWord>
       </div>
       <p className="ct-card__meta nv-num">
         {when} · {drop.files.length === 0 ? 'Rien d’ajouté encore' : contentsOf(drop.files)}

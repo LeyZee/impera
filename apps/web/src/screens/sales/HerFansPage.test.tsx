@@ -3,9 +3,10 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CreatorSalesPage } from './CreatorSalesPage';
+import { HerFansPage } from './HerFansPage';
 import { DEMO_INSIGHTS } from './insights-fixture';
 
+vi.mock('./FiguresNav', () => ({ FiguresNav: () => null }));
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
   readerZone: () => 'Europe/Paris',
@@ -66,32 +67,13 @@ const messages = {
 
 type Served = Record<string, { status: number; body: unknown }>;
 
-/** « Ta part » over a day with nothing, above her fans on every test of the page (CR-04). */
-const NO_EARNINGS = {
-  period: 'day',
-  from: '2026-11-03',
-  to: '2026-11-03',
-  estimated: true,
-  latest: true,
-  since: '2026-09-01',
-  totals: [],
-  lines: [],
-  days: [],
-  linesOmitted: 0,
-  refundsWithoutSale: 0,
-};
-
 function serve(routes: Served): ReturnType<typeof vi.fn> {
   const fetcher = vi.fn((url: string) => {
     const path = url.split('?')[0] ?? url;
     // « Qui sont tes fans » sits under her fans on every test of the page.
     const route =
       routes[path] ??
-      (path === '/v1/creator-space/fan-insights'
-        ? { status: 200, body: DEMO_INSIGHTS }
-        : path === '/v1/creator-space/earnings'
-          ? { status: 200, body: NO_EARNINGS }
-          : undefined);
+      (path === '/v1/creator-space/fan-insights' ? { status: 200, body: DEMO_INSIGHTS } : undefined);
     return Promise.resolve(
       route === undefined
         ? new Response('null', { status: 404 })
@@ -114,7 +96,7 @@ const ALL: Served = {
 function show(selected: string | null, onSelect = vi.fn()): ReturnType<typeof vi.fn> {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CreatorSalesPage selected={selected} onSelect={onSelect} />
+      <HerFansPage selected={selected} onSelect={onSelect} />
     </QueryClientProvider>,
   );
   return onSelect;
@@ -149,7 +131,9 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
     expect(open.textContent).toContain('64\u00a0€');
     // What he paid, not what she earns, until her share is there (reco 20).
     expect(
-      screen.getByText(/le prix des messages qu’il a débloqués, TVA comprise, avant parts\./u),
+      screen.getByText(
+        /Touche un fan pour lire sa conversation. À côté, le prix des messages qu’il a débloqués, TVA comprise, avant parts\./u,
+      ),
     ).toBeDefined();
     // A fan without a conversation is listed, and opens nothing.
     expect(screen.getByText('vince.r')).toBeDefined();
@@ -165,8 +149,6 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
     expect(list.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // No figure of hers is said yet: never a price before shares shown as what she earned.
     expect(document.body.textContent).not.toMatch(/gagné|ta part/u);
-    // Before a fan is chosen, the reading side says so on a plate of its own (recette CRE-04).
-    expect(screen.getByText('Choisis un fan pour lire sa conversation.').closest('.nv-plate')).not.toBeNull();
     fireEvent.click(open);
     expect(onSelect).toHaveBeenCalledWith(CONV_A);
   });
@@ -243,7 +225,6 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
       show(null);
       expect((await screen.findByRole('alert')).textContent).toContain('Pas de réseau');
       expect(screen.getAllByRole('alert')).toHaveLength(1);
-      expect(screen.queryByLabelText('Chargement de ta part…')).toBeNull();
       expect(screen.queryByLabelText('Chargement de tes fans…')).toBeNull();
     } finally {
       offline.mockRestore();
