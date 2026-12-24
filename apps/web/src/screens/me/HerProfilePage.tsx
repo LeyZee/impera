@@ -5,6 +5,7 @@ import { MeNav } from './MeNav';
 import './me.css';
 
 import { HerPersona } from '@/creators/MyPersonaPage';
+import { HerInstagramCard } from '@/settings/instagram/HerInstagramCard';
 import { Avatar } from '@/shell/Avatar';
 import { Page, PageHeader } from '@/shell/layout';
 
@@ -24,6 +25,7 @@ export function HerProfilePage({ user }: { user: Me }): JSX.Element {
             <p className="me-her__mail">{user.email}</p>
           </div>
         </section>
+        <HerInstagramCard />
         <HerPersona />
       </div>
     </Page>
