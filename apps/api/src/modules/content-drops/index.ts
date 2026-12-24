@@ -47,6 +47,8 @@ import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
 import { createDrizzleScriptSummaryStore } from './infra/db/script-summary-store';
 import { createDrizzleStockStore, type RhythmIn } from './infra/db/stock-store';
+/** @public Why a media of hers may not go out on Reveal, for a release (ADR 0205 § 5), for the composition root. */
+export { outgoingMediaRefusalIn } from './infra/db/store';
 export { giftsInStockUnscoped } from './infra/db/stock-store';
 import {
   createDrizzleAgencyContentStore,

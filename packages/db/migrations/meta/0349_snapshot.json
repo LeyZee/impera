@@ -1,6 +1,6 @@
 {
-  "id": "311a3d65-31a5-4a79-bef8-9463ca461b09",
-  "prevId": "e99ee839-ee7c-4f01-887d-c30dfd6ed1f0",
+  "id": "9b975779-b5c5-44ed-97b3-e982ab4d974f",
+  "prevId": "cb1dd377-b7e5-44ad-a7dc-df51e4d74980",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -25118,6 +25118,414 @@
         "redirect_links_tracking_check": {
           "name": "redirect_links_tracking_check",
           "value": "(\"redirect_links\".\"tracking_platform\" is not null) = (\"redirect_links\".\"leads_to\" is not distinct from 'tracking_link') and (\"redirect_links\".\"tracking_platform\" is null) = (\"redirect_links\".\"tracking_link_id\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.release_parts": {
+      "name": "release_parts",
+      "schema": "",
+      "columns": {
+        "release_id": {
+          "name": "release_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "drop_id": {
+          "name": "drop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'to_review'"
+        },
+        "removal_reason": {
+          "name": "removal_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "was_online": {
+          "name": "was_online",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "her_words": {
+          "name": "her_words",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "said_by": {
+          "name": "said_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "said_at": {
+          "name": "said_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "release_parts_state_idx": {
+          "name": "release_parts_state_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "release_parts_creator_id_creators_id_fk": {
+          "name": "release_parts_creator_id_creators_id_fk",
+          "tableFrom": "release_parts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "release_parts_said_by_user_id_fk": {
+          "name": "release_parts_said_by_user_id_fk",
+          "tableFrom": "release_parts",
+          "tableTo": "user",
+          "columnsFrom": ["said_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "release_parts_release_fk": {
+          "name": "release_parts_release_fk",
+          "tableFrom": "release_parts",
+          "tableTo": "releases",
+          "columnsFrom": ["release_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "release_parts_drop_fk": {
+          "name": "release_parts_drop_fk",
+          "tableFrom": "release_parts",
+          "tableTo": "content_drops",
+          "columnsFrom": ["drop_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "release_parts_pk": {
+          "name": "release_parts_pk",
+          "columns": ["release_id", "kind"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "hers_read": {
+          "name": "hers_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) = 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "hers_update": {
+          "name": "hers_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) = 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "team_read": {
+          "name": "team_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "team_update": {
+          "name": "team_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"release_parts\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "preparing_read": {
+          "name": "preparing_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
+        },
+        "preparing_insert": {
+          "name": "preparing_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"release_parts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
+        }
+      },
+      "checkConstraints": {
+        "release_parts_kind_check": {
+          "name": "release_parts_kind_check",
+          "value": "\"release_parts\".\"kind\" in ('story', 'post', 'mass_dm')"
+        },
+        "release_parts_state_check": {
+          "name": "release_parts_state_check",
+          "value": "\"release_parts\".\"state\" in ('to_review', 'set_aside', 'approved', 'scheduled', 'online', 'not_online', 'removal_due', 'removed')"
+        },
+        "release_parts_removal_reason_check": {
+          "name": "release_parts_removal_reason_check",
+          "value": "\"release_parts\".\"removal_reason\" in ('withdrawn', 'post_not_online')"
+        },
+        "release_parts_text_check": {
+          "name": "release_parts_text_check",
+          "value": "char_length(\"release_parts\".\"text\") between 1 and 500 and (\"release_parts\".\"her_words\" is null or char_length(\"release_parts\".\"her_words\") between 1 and 500)"
+        },
+        "release_parts_removal_check": {
+          "name": "release_parts_removal_check",
+          "value": "(\"release_parts\".\"state\" in ('removal_due', 'removed')) = (\"release_parts\".\"removal_reason\" is not null)"
+        },
+        "release_parts_said_check": {
+          "name": "release_parts_said_check",
+          "value": "(\"release_parts\".\"said_by\" is null) = (\"release_parts\".\"said_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.releases": {
+      "name": "releases",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_drop_id": {
+          "name": "source_drop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "context": {
+          "name": "context",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "releases_day_idx": {
+          "name": "releases_day_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "releases_creator_id_creators_id_fk": {
+          "name": "releases_creator_id_creators_id_fk",
+          "tableFrom": "releases",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "releases_drop_fk": {
+          "name": "releases_drop_fk",
+          "tableFrom": "releases",
+          "tableTo": "content_drops",
+          "columnsFrom": ["source_drop_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "releases_creator_unique": {
+          "name": "releases_creator_unique",
+          "nullsNotDistinct": false,
+          "columns": ["id", "creator_id"]
+        },
+        "releases_drop_unique": {
+          "name": "releases_drop_unique",
+          "nullsNotDistinct": false,
+          "columns": ["creator_id", "source_drop_id"]
+        }
+      },
+      "policies": {
+        "hers_read": {
+          "name": "hers_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) = 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "team_read": {
+          "name": "team_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "team_update": {
+          "name": "team_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))",
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and \"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"releases\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "preparing_read": {
+          "name": "preparing_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
+        },
+        "preparing_insert": {
+          "name": "preparing_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"releases\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'releases'"
+        }
+      },
+      "checkConstraints": {
+        "releases_audience_check": {
+          "name": "releases_audience_check",
+          "value": "\"releases\".\"audience\" in ('fans', 'everyone')"
+        },
+        "releases_text_check": {
+          "name": "releases_text_check",
+          "value": "char_length(\"releases\".\"title\") between 1 and 60 and char_length(\"releases\".\"context\") between 1 and 400"
         }
       },
       "isRLSEnabled": false

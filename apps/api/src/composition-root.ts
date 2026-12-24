@@ -53,7 +53,7 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import type { ContentDropsModule, DropStorage } from './modules/content-drops';
+import { outgoingMediaRefusalIn, type ContentDropsModule, type DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
@@ -71,6 +71,7 @@ import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
 import type { PlaygroundModule } from './modules/playground';
 import type { ProvidersModule } from './modules/providers';
+import { createReleasesModule, type ReleasesModule } from './modules/releases';
 import type { RewardsModule } from './modules/rewards';
 import { createShiftAccessReader, type SchedulingModule } from './modules/scheduling';
 import type { ScriptsModule } from './modules/scripts';
@@ -156,6 +157,7 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  readonly releases: ReleasesModule;
   /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
   readonly customOrders: CustomOrdersModule;
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
@@ -283,6 +285,8 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the releases' clock. */
+  readonly releasesClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
   readonly briefClock?: () => Date;
   /** Tests only: the clock of the Dashboard and of Lyah's nights, so that a night's facts never straddle its start. */
@@ -494,6 +498,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     otherIdeas: { caption: (ask) => instagramCaptions.module.otherIdeas(ask) },
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
+  });
+  const releases = createReleasesModule({
+    db: shared.db,
+    requireRole: shared.requireRole,
+    mediaRefusal: outgoingMediaRefusalIn,
+    ...(options.releasesClock !== undefined && { clock: options.releasesClock }),
   });
   // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
   // (ADR 0025), for the extension's doors of the shift (ADR 0109, amendement du 06/12). Bound late: `trends` comes after.
@@ -742,6 +752,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    releases,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
@@ -1008,6 +1019,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...morningBrief.routes,
       ...fanSources.routes,
       creatorDecisions.routes,
+      releases.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
       ...contractors.routes,

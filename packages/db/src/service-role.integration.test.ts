@@ -131,6 +131,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  * What he notes beside a creator's tracking links (ADR 0207) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
   'chatter_remarks',
@@ -149,6 +150,8 @@ const CLOSED: readonly string[] = [
   'owner_weekly_review_settings',
   'owner_weekly_reviews',
   'payout_destinations',
+  'release_parts',
+  'releases',
   'screen_opens',
   'screen_usage_settings',
   'sender_label_links',
