@@ -694,6 +694,8 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     const item = await line('Comparer le travail d’un chatteur');
     expect(await within(item).findByText('Pas de minimum choisi : rien n’est comparé')).toBeTruthy();
     fireEvent.click(within(item).getByRole('button', { name: 'Comparer le travail d’un chatteur : régler' }));
+    // The keyboard follows the form that takes the button's place (recette 24/12).
+    expect(document.activeElement).toBe(within(item).getByLabelText('Minimum pour comparer'));
     // An invented minimum.
     fireEvent.change(within(item).getByLabelText('Minimum pour comparer'), { target: { value: '9' } });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
