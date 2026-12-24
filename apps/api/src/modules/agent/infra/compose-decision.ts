@@ -557,6 +557,7 @@ export function decideTurn(
         standing,
         proofAsksBefore,
         botAskedBefore: askedIfBotBefore(input.history),
+        someoneElse: input.someoneElse === true,
         ageConfirmed,
         noExplicit,
         knowsHim,

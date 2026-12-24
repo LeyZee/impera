@@ -231,7 +231,7 @@ export function scriptHistoryOf(
 
 interface AgentScriptsDeps {
   readonly scripts: Pick<ScriptsModule['forJobs'], 'accountScripts'>;
-  readonly reads: Pick<ConnectorsModule['platformReads'], 'scriptHistory' | 'lastOfferAt'>;
+  readonly reads: Pick<ConnectorsModule['platformReads'], 'scriptHistory' | 'lastOfferAt' | 'mediaHeOwns'>;
   readonly fans: Pick<FansModule, 'getFan'>;
   /**
    * Whether she plays the agency's texts around a step's media (`scriptTexts.enabled`, ADR 0112 § 9 bis). Absent, or
@@ -281,11 +281,12 @@ export function createAgentScriptSource(deps: AgentScriptsDeps): ScriptSource {
       const fan = await platformFanOf(deps, creatorId, fanId);
       if (fan.platformAccountId !== platformAccountId) throw new Error('fan of another account');
       const accountId = PlatformAccountIdSchema.parse(platformAccountId);
-      const [scripts, sent] = await Promise.all([
+      const [scripts, sent, ownedMediaRefs] = await Promise.all([
         deps.scripts.accountScripts(CreatorIdSchema.parse(creatorId), accountId),
         deps.reads.scriptHistory(accountId, fan.platformFanId),
+        deps.reads.mediaHeOwns(accountId, fan.platformFanId),
       ]);
-      return scriptHistoryOf(scripts, sent);
+      return { ...scriptHistoryOf(scripts, sent), ownedMediaRefs };
     },
   };
 }

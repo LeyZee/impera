@@ -88,6 +88,7 @@ import {
   TIME_WASTER_HINTS,
   UNOPENED_STEP_HINT,
   WORK_TEASE_HINTS,
+  SOMEONE_ELSE_HINT,
 } from './turn-texts';
 import type { WorkTeasePhase } from './work-tease';
 
@@ -167,6 +168,8 @@ export function occasionHintsOf(
     readonly proofAsksBefore?: number;
     /** He already asked whether she is a bot (`askedIfBotBefore`). */
     readonly botAskedBefore?: boolean;
+    /** He feels someone else writes to him (`feelsSomeoneElse`). */
+    readonly someoneElse?: boolean;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;
     /** Her card on him holds what she asks of every fan. */
@@ -191,7 +194,9 @@ export function occasionHintsOf(
           ? [proof === 'relay' ? BOT_PROOF_REASSURE_HINT : BOT_PROOF_HINT]
           : brief.intent === 'asks_if_bot'
             ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
-            : []),
+            : facts.someoneElse === true
+              ? [SOMEONE_ELSE_HINT]
+              : []),
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),
         // Relayed, her answer is the custom order's: no hint of her own beside it.

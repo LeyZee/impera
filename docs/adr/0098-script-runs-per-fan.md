@@ -178,3 +178,13 @@ Demande de Charles du 23/12/2026 : tester de fond en comble la vente et l'envoi 
 5. **Une étape payante sans média ne part jamais.** Le connecteur la refuse (`script_step_media_missing`) et le script n'est plus proposé : le prix voyage avec le média, le texte seul serait parti gratuitement.
 
 Reste ouvert : le § 11 (`closed_by_human` à la reprise par un humain) et la fin du § 10 (`no_answer`) ne sont appelés par aucun code ; l'événement existe dans le domaine, rien ne l'envoie.
+
+## Avenant du 24/12/2026 : un média vendu hors script compte aussi
+
+Go de Charles du 24/12/2026 sur le plan de lancement de Lyah. La règle du § 6 (« aucun dont un média lui a déjà été envoyé ») ne lisait que l'historique des scripts. Un média vendu par un chatteur à la main, ou par un Mass DM, n'y figure pas : le code pouvait proposer au fan un script qui le contient.
+
+1. L'historique que lit le composeur porte aussi les médias que le fan possède déjà (`ownedMediaRefs`) : ceux de tous les bundles achetés ou offerts, lus sur la plateforme à chaque réponse (`mediaHeOwns`, sur `getFanPpvStats`). Un script qui en contient un n'est plus proposé.
+2. Un bundle proposé et **non acheté** ne compte pas : le fan n'a pas vu ce qu'il contient, et un Mass DM envoyé à tous écarterait sinon le même script pour tout le monde.
+3. Lecture ratée : rien n'est vendu à ce message, comme pour l'historique des scripts. Sans script à proposer, la plateforme n'est pas interrogée.
+
+Reste ouvert : une photo envoyée gratuitement hors bundle n'est pas lue ici ; et le même fichier importé deux fois dans le coffre a deux identifiants, il n'est donc pas reconnu.

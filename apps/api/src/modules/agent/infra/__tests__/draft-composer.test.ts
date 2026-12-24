@@ -1516,6 +1516,32 @@ describe('createDraftComposer, her alerts (P4-01)', () => {
     });
   });
 
+  it('hands « c’est plus toi » to a chatter on shift before any model; with none, she answers it and a human is told', async () => {
+    const doubt = { alert: { kind: 'system', code: 'identity_doubt' }, matchedBy: 'rule' } as const;
+    const onShift = watching([], { alerts: HERS, chatter: true });
+    expect(await onShift.draftComposer.compose(wrote('c’est plus toi là'))).toMatchObject({
+      kind: 'held',
+      reason: 'handoff',
+      cause: 'identity_doubt',
+      trigger: doubt,
+      detail: ['feels_someone_else'],
+      costUsd: 0,
+    });
+    // The brain reads the same doubt: told once.
+    const script = { brief: { ...BRIEF, intent: 'asks_if_bot' as const } };
+    const alone = watching([], { alerts: HERS, script, chatter: false });
+    const answered = await alone.draftComposer.compose(wrote('c’est plus toi là'));
+    expect(answered).toMatchObject({ kind: 'draft', alerts: [{ trigger: doubt, notify: true }] });
+    expect(answered).toHaveProperty('alerts.length', 1);
+    const hints = alone.seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+    expect(hints.some((hint) => hint.includes('ce n’est plus elle'))).toBe(false); // the bot question leads
+    const felt = composer({ brief: BRIEF });
+    await felt.draftComposer.compose(wrote('t’as changé'));
+    expect(
+      felt.seen.voiceInputs?.[0]?.brief.toneHints.some((hint) => hint.includes('ce n’est plus elle')),
+    ).toBe(true);
+  });
+
   it('keeps the cause of his risk over her alert, which becomes a notice of its own', async () => {
     const { draftComposer } = watching([], {
       alerts: HERS,

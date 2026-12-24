@@ -368,6 +368,10 @@ describe('the reads the composer makes for her scripts', () => {
         asked.push(`offer:${platformFanId}`);
         return Promise.resolve(AT);
       },
+      mediaHeOwns: (_account: string, platformFanId: string) => {
+        asked.push(`owned:${platformFanId}`);
+        return Promise.resolve(['media-by-hand']);
+      },
     },
     fans: { getFan: () => Promise.resolve(fan) },
   };
@@ -379,9 +383,16 @@ describe('the reads the composer makes for her scripts', () => {
       scripts: [
         { scriptRef: 'seq-1', sentStepIndexes: [0], boughtStepIndexes: [], sentStepRefs: ['step-a'] },
       ],
+      ownedMediaRefs: ['media-by-hand'],
     });
     expect(await createLastOfferAt(deps)(creatorId, fanId)).toEqual(AT);
-    expect(asked).toEqual(['history:fan-platform-1', 'offer:fan-platform-1']);
+    expect(asked).toEqual(['history:fan-platform-1', 'owned:fan-platform-1', 'offer:fan-platform-1']);
+  });
+
+  it('fails when what he owns cannot be read: the composer then sells nothing', async () => {
+    const reads = { ...deps.reads, mediaHeOwns: () => Promise.reject(new Error('platform unreadable')) };
+    const source = createAgentScriptSource({ ...deps, reads });
+    await expect(source.history(creatorId, accountId, 'conv-1', fanId)).rejects.toThrow();
   });
 
   it('refuses a fan of another account, or one it cannot find: the composer then sells nothing', async () => {
