@@ -82,14 +82,17 @@ export function herSayItems(says: readonly HerSay[], forOwner: boolean): TodoIte
       ...(week === undefined
         ? []
         : [
-            line(
-              `week-${creatorId}-${week}`,
-              `Valide la semaine de ${name}`,
-              [`Semaine du ${dayMonth(week)} : elle ne la voit pas avant`],
-              'Semaine',
-              creatorId,
-              'agenda',
-            ),
+            {
+              ...line(
+                `week-${creatorId}-${week}`,
+                `Valide la semaine de ${name}`,
+                [`Semaine du ${dayMonth(week)} : elle ne la voit pas avant`],
+                'Semaine',
+                creatorId,
+                'agenda',
+              ),
+              day: week,
+            },
           ]),
       ...(stops.length === 0
         ? []

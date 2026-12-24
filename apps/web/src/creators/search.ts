@@ -41,7 +41,10 @@ export interface CreatorsSearch {
    * longer lists shows the folders. Kept by nothing else: a tab or a creator changed leaves it out.
    */
   readonly dossier?: string;
-  /** The day Aperçu opens on (`jour`, « Ton point du matin »); without it, the month running today. */
+  /**
+   * The day Aperçu opens on (`jour`, « Ton point du matin »); without it, the month running today. In Semaine, a day of
+   * the week it opens on (« Valide la semaine de… »); without it, this week.
+   */
   readonly jour?: string;
   /**
    * The script in preparation open in Scripts (`script`, its id), so that a reload or a step back lands on it (PRO1-06);
@@ -261,7 +264,8 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
     folder.length <= FOLDER_ID_MAX
       ? { dossier: folder }
       : {}),
-    ...((tab === undefined || tab === TAB_SLUGS.overview) && isDay(search['jour'])
+    ...((tab === undefined || tab === TAB_SLUGS.overview || (tab === TAB_SLUGS.week && view === undefined)) &&
+    isDay(search['jour'])
       ? { jour: search['jour'] }
       : {}),
     ...(tab === TAB_SLUGS.content && view === 'scripts' && script.success ? { script: script.data } : {}),

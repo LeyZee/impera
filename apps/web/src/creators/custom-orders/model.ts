@@ -150,13 +150,17 @@ export function priceLine(order: Pick<CustomOrderView, 'priceMinor' | 'depositMi
 
 export type OrderAction =
   | { readonly kind: 'decide' }
-  /** « Ce n'était pas ça »: a payment the code read alone on his tip, set back to her yes (ADR 0159 § 5). */
+  /** « Ce n'était pas l'acompte »: a payment the code read alone on his tip, set back to her yes (ADR 0159 § 5). */
   | { readonly kind: 'undo'; readonly label: string }
   | {
       readonly kind: 'advance';
       readonly to: 'deposit_paid' | 'delivered' | 'cancelled';
       readonly label: string;
     };
+
+/** Paid whole or by a deposit: the undo names which one his tip was read as. */
+const notItsPayment = (order: CustomOrderView): string =>
+  order.depositMinor === order.priceMinor ? 'Ce n’était pas son paiement' : 'Ce n’était pas l’acompte';
 
 /** What the owner can do next on it; nothing on a closed order. */
 export function actionsOf(order: CustomOrderView): OrderAction[] {
@@ -185,7 +189,7 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
     case 'deposit_paid':
       return [
         deliver,
-        ...(order.depositByTip ? [{ kind: 'undo', label: 'Ce n’était pas ça' } as const] : []),
+        ...(order.depositByTip ? [{ kind: 'undo', label: notItsPayment(order) } as const] : []),
         cancel,
       ];
     case 'creator_no':

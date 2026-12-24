@@ -260,7 +260,12 @@ export const wayOf = (
   readonly params?: { readonly releaseId: ReleaseId };
 } =>
   item.to === '/creatrices' && item.creatorId !== undefined
-    ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
+    ? {
+        search: {
+          ...creatorsSearch(item.sheet ?? 'rate', item.creatorId),
+          ...(item.day === undefined ? {} : { jour: item.day }),
+        },
+      }
     : item.releaseId === undefined
       ? {}
       : { params: { releaseId: item.releaseId } };

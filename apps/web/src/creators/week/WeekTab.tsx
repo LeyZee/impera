@@ -31,11 +31,14 @@ export function WeekTab({
   shown,
   sheets,
   isOwner,
+  day = null,
 }: {
   creator: CreatorSummary;
   shown: CreatorSheet;
   sheets: readonly CreatorSheet[];
   isOwner: boolean;
+  /** A day of the week it opens on; null, this week. */
+  day?: string | null;
 }): JSX.Element {
   const { id, displayName: name, timezone } = creator;
   if (shown === 'shoot' || shown === 'ideas')
@@ -58,6 +61,7 @@ export function WeekTab({
           timezone={timezone}
           canValidate={isOwner}
           canAsk={sheets.includes('requests')}
+          day={day}
         />
       ) : null}
       {sheets.includes('shoot') ? <RhythmCard creatorId={id} /> : null}

@@ -92,7 +92,7 @@ describe('what a creator told the agency, in « À toi »', () => {
     const one = say({ draftWeeks: ['2026-12-21', '2026-12-28'] });
     const [item, ...rest] = herSayItems([one], true);
     expect(rest).toEqual([]);
-    expect(item).toMatchObject({ title: 'Valide la semaine de Lina', sheet: 'agenda' });
+    expect(item).toMatchObject({ title: 'Valide la semaine de Lina', sheet: 'agenda', day: '2026-12-21' });
     expect(item?.detail[0]).toBe('Semaine du lun. 21 déc. : elle ne la voit pas avant');
     expect(herSayItems([one], false)).toEqual([]);
   });

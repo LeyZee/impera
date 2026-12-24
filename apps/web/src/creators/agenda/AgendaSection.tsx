@@ -67,6 +67,7 @@ export function AgendaSection({
   timezone,
   canValidate = false,
   canAsk = false,
+  day = null,
 }: {
   creatorId: CreatorId;
   creatorName: string;
@@ -75,10 +76,12 @@ export function AgendaSection({
   canValidate?: boolean;
   /** This member asks contents of her (Demandes): the same sheet's right. */
   canAsk?: boolean;
+  /** A day of the week it opens on; null, this week. */
+  day?: string | null;
 }): JSX.Element {
   const today = dayOf(new Date(), timezone);
   const thisWeek = mondayOf(today);
-  const [week, setWeek] = useState(thisWeek);
+  const [week, setWeek] = useState(day === null ? thisWeek : mondayOf(day));
   const [proposing, setProposing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [opened, setOpened] = useState<WeekEntry | null>(null);

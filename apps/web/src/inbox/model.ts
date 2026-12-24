@@ -54,7 +54,7 @@ export const LEVEL_WORDS: Readonly<
 > = {
   urgent: { word: 'Urgent', hint: null },
   today: { word: 'Avant ce soir', hint: null },
-  later: { word: null, hint: 'quand tu peux' },
+  later: { word: null, hint: 'Quand tu peux' },
 };
 
 /** Red is urgent, amber is before tonight, plain waits for the morning (ADR 0188 § 2). */

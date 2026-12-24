@@ -157,9 +157,11 @@ describe('« Tes premiers messages »', () => {
     const picker = document.querySelector<HTMLInputElement>('input[type=file]');
     if (picker === null) throw new Error('no picker');
     expect(picker.accept.split(',')).toEqual(['audio/*', '.m4a', '.mp3', '.aac']);
-    const drop = dialog.getByRole<HTMLButtonElement>('button', { name: 'Déposer' });
+    // Nothing to send while nothing is chosen.
+    expect(dialog.queryByRole('button', { name: 'Déposer' })).toBeNull();
     fireEvent.change(picker, { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } });
     expect(await dialog.findByText('Ce n’est pas un vocal.')).toBeDefined();
+    const drop = dialog.getByRole<HTMLButtonElement>('button', { name: 'Déposer' });
     expect(drop.disabled).toBe(true);
     // A Dictaphone recording: an MP4 container, branded M4A, given no type by some browsers.
     const head = new TextEncoder().encode('\0\0\0\u001cftypM4A ');

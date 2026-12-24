@@ -69,6 +69,8 @@ export interface TodoItem {
   readonly creatorId?: CreatorId;
   /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
   readonly sheet?: CreatorSheet;
+  /** With `sheet`: the day it opens on, for a sheet that has one. */
+  readonly day?: string;
   /** With `/sorties/$releaseId`: which one. */
   readonly releaseId?: ReleaseId;
 }

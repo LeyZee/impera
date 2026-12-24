@@ -211,6 +211,22 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
   const price = minorOfEuros(text);
   const priceOk = typeof price === 'number' && price >= 100;
 
+  const undo = actions.find((action) => action.kind === 'undo');
+  const undoButton =
+    undo === undefined ? null : (
+      <button
+        key="undo"
+        type="button"
+        className="nv-btn nv-btn--sm nv-btn--plain"
+        disabled={busy}
+        aria-describedby={`${fieldId}-tip`}
+        onClick={() => {
+          void run(() => undoDeposit(creatorId, order.id));
+        }}
+      >
+        {undo.label}
+      </button>
+    );
   // Something to send: the paid order is never cancelled beside the gesture that sends it, but last, under it.
   const cancel = arrived
     ? actions.find((action) => action.kind === 'advance' && action.to === 'cancelled')
@@ -278,18 +294,9 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
             </button>
           </div>
         ) : action.kind === 'undo' ? (
-          <button
-            key="undo"
-            type="button"
-            className="nv-btn nv-btn--sm nv-btn--plain"
-            disabled={busy}
-            aria-describedby={`${fieldId}-tip`}
-            onClick={() => {
-              void run(() => undoDeposit(creatorId, order.id));
-            }}
-          >
-            {action.label}
-          </button>
+          arrived ? null : (
+            undoButton
+          )
         ) : (
           <button
             key={action.to}
@@ -325,6 +332,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           >
             Ce n’est pas la bonne {pieceOf(order).toLowerCase()}
           </button>
+          {undoButton}
           {cancel === undefined ? null : (
             <button
               type="button"
@@ -360,10 +368,10 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           }}
         />
       ) : null}
-      {actions.some((action) => action.kind === 'undo') ? (
+      {undo !== undefined ? (
         <p className="cso-time__hint" id={`${fieldId}-tip`}>
-          Son pourboire a été pris pour ce paiement. Si ce n’était pas ça, la commande attend de nouveau le
-          sien.
+          Son pourboire a été pris pour ce paiement. S’il était pour autre chose, la commande attend de
+          nouveau le sien.
         </p>
       ) : null}
       {problem === null ? null : (

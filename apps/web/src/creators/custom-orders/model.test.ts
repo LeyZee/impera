@@ -48,7 +48,17 @@ describe('a custom order as the screens say it', () => {
   it('undoes only a payment the code read alone', () => {
     const paid = order({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 });
     expect(actionsOf(paid).some((action) => action.kind === 'undo')).toBe(false);
-    expect(actionsOf({ ...paid, depositByTip: true }).some((action) => action.kind === 'undo')).toBe(true);
+    // It names what his tip was read as: the deposit, or the whole price.
+    const undoOf = (over: Partial<CustomOrderView>): unknown =>
+      actionsOf({ ...paid, depositByTip: true, ...over }).find((action) => action.kind === 'undo');
+    expect(undoOf({ priceMinor: 5000, depositMinor: 2500 })).toEqual({
+      kind: 'undo',
+      label: 'Ce n’était pas l’acompte',
+    });
+    expect(undoOf({ priceMinor: 3000, depositMinor: 3000 })).toEqual({
+      kind: 'undo',
+      label: 'Ce n’était pas son paiement',
+    });
   });
 
   it('is to send once what she made arrived, paid before or at its delivery', () => {
