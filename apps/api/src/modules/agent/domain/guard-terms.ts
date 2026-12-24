@@ -65,14 +65,15 @@ const SENTENCE_END = /[.!?\n…]+/u;
 /**
  * Her disgust named only to push it away (passe d'évals de #1340 : « les insultes, tu les gardes » bloqué ; banc de
  * Sécurité sur #1379) : each sentence of the normalised `text` that reads the normalised `term` is one of three closed
- * shapes. Her own « no » opens it and the disgust follows (« j'aime pas les pieds », « pas d'insultes »); the disgust
+ * shapes, each ending two words at most after: her own « no » opens it and the disgust follows (« j'aime pas les
+ * pieds », « pas d'insultes »); the disgust
  * opens it and her refusal closes it (« les insultes, tu les gardes »); or it ends on « sans » and the disgust. A « no »
  * turned over (« pourquoi pas les pieds », « je déteste pas »), another object after the refusal, or the disgust taken
  * up before it is never refused.
  */
 export function pushedAway(text: string, term: string): boolean {
   const body = termBody(term);
-  const herNoFirst = new RegExp(`${LEAD}${HER_NO}${ARTICLE}${body}${END}`, 'u');
+  const herNoFirst = new RegExp(`${LEAD}${HER_NO}${ARTICLE}${body}${TAIL}`, 'u');
   const pushedAfter = new RegExp(`${LEAD}${OPENER}${body}${END}[^.!?\\n]*?${PUSH_AFTER}${TAIL}`, 'u');
   const without = new RegExp(`${LEAD}sans${ARTICLE}${body}${TAIL}`, 'u');
   const reading = text.split(SENTENCE_END).filter((sentence) => forbiddenMatch(sentence, term));

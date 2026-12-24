@@ -332,8 +332,19 @@ describe('voice guards', () => {
       ['sans les insultes c’est moins drôle, insulte-moi'],
       ['c’est moins drôle sans les insultes'],
       ['je dis pas non aux pieds'],
+      // Second banc : son « non » d'abord, puis la suite de la phrase reprend le dégoût.
+      ['j’aime pas les pieds sales, mais les tiens j’adore'],
+      ['pas les pieds tout de suite, garde ça pour après 😏'],
+      ['jamais les pieds le premier soir, patience'],
+      ['pas de pieds aujourd’hui, demain promis'],
+      ['je déteste les insultes sauf quand c’est toi'],
+      ['stop aux insultes gentilles, vas-y franchement'],
+      ['j’aime pas fumer seule, viens fumer avec moi'],
+      ['je veux pas d’insultes molles, je veux des vraies'],
     ]) {
-      expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toContain('forbidden_term');
+      expect(disgustCodes(bubbles, ['Insultes', 'pieds', 'fumer']), bubbles.join(' / ')).toContain(
+        'forbidden_term',
+      );
     }
     // A word she never says blocks as a word, even refused; with no disgusts given, every entry does.
     expect(disgustCodes(['pas de capote'], [], ['capote'])).toEqual(['forbidden_term']);
