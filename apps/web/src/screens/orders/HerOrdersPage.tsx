@@ -9,6 +9,7 @@ import {
   beforeWords,
   GROUP_ORDER,
   isLate,
+  isPressing,
   groupsOf,
   isCam,
   lateLeadOf,
@@ -26,6 +27,7 @@ import { detailLines } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
 import { readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
+import { UrgentTag } from '@/shell/WaitLine';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -149,6 +151,7 @@ export function HerOrdersPage({
                             </small>
                           </span>
                           <span className="ho-row__side">
+                            {isPressing(order) ? <UrgentTag /> : null}
                             {order.step === 'decide' && order.suggestedMinor !== null ? (
                               <b className="ho-num">{euros(order.suggestedMinor)}</b>
                             ) : null}

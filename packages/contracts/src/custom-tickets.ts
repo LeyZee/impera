@@ -146,6 +146,10 @@ export function isTonight(startsAt: Date, now: Date, timeZone: string): boolean 
   return startsAt > now && evening(startsAt) === evening(now);
 }
 
+/** She would read of a cam once its hour has come: nobody asks for it. `readAt` is `null` when her phone rings at once. */
+export const isReadTooLate = (startsAt: Date, readAt: Date | null): boolean =>
+  readAt !== null && readAt >= startsAt;
+
 /** One thing she misses before she answers, asked once to whoever has the fan. */
 export const TicketInfoSchema = z.strictObject({
   question: ticketText(TICKET_INFO_MAX),

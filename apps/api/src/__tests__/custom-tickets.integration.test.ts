@@ -461,7 +461,19 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
     await app.modules.creatorQuestions.tick(new Date(now.getTime() + 5 * MINUTE));
     expect(await rung('creator-questions:')).toBe(1);
 
+    // Her next moment is tomorrow: a cam of tonight would be read once over, so it does not leave.
     const calm = await fan();
+    expect(codeOf(await call('POST', base, 'first', bodyOf(calm.conversationId, cam(at('19:00')))))).toBe(
+      'ticket_late_conflict',
+    );
+    // With another moment before that hour, it waits for it without ringing.
+    expect(
+      (
+        await call('PUT', 'creator-space/questions/moments', 'nora', {
+          moments: [local * 60, (local + 1) * 60],
+        })
+      ).statusCode,
+    ).toBe(204);
     const later = await sent(calm.conversationId, cam(at('19:00')));
     expect(later.ticket.urgent).toBe(false);
     expect(await rung(later.id)).toBe(0);
@@ -472,6 +484,15 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
     expect(tonight.ticket.urgent).toBe(true);
     expect(await rung(tonight.id)).toBe(1);
     expect(await app.modules.customOrders.ticketsWaiting(nora)).toBe(waiting);
+    // What she missed of it rings like the cam did, once an answer, whatever the taps.
+    for (const [answers, detail] of ['Au piano', 'Sans micro'].entries()) {
+      expect((await her(tonight.id, 'info', { question: `Et le détail ${detail} ?` })).statusCode).toBe(204);
+      for (let i = 0; i < 2; i += 1)
+        expect(
+          (await call('POST', `${base}/${tonight.id}/info`, 'first', { answer: detail })).statusCode,
+        ).toBe(200);
+      expect(await rung(`fan_order_info:${tonight.id}`)).toBe(answers + 1);
+    }
     expect((await call('POST', `${base}/${tonight.id}/withdraw`, 'first', {})).statusCode).toBe(204);
   });
 
@@ -506,7 +527,7 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
   it('says yes to another hour: hers is the one kept and booked', async () => {
     const { conversationId } = await fan();
     const { id, readAt } = await sent(conversationId, cam(at('21:15'), { minutes: 30 }));
-    // It reaches her at the next moment she chose, the day after.
+    // It reaches her at the next moment she chose, later that evening.
     expect(Date.parse(readAt ?? '')).toBeGreaterThan(now.getTime());
     const taken = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('20:30') });
     expect(taken.statusCode).toBe(409);

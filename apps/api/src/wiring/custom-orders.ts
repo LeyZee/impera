@@ -5,7 +5,7 @@ import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
-import { fanOrderNotice, type NotificationsModule } from '../modules/notifications';
+import { fanOrderInfoNotice, fanOrderNotice, type NotificationsModule } from '../modules/notifications';
 import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
 import type { Routes, Shared, TasksNamed } from './shared';
@@ -48,12 +48,15 @@ export function wireCustomOrders(
       return herLimitLines(herSheetGroups(sheet, stops));
     },
     momentAfter: deps.momentAfter,
-    // Under the key of her usual notice of an order, so never twice.
-    ringHer: async (creatorId, orderId, at) => {
+    // A ticket under the key of her usual notice of an order, each answer under its own: never twice.
+    ringHer: async (creatorId, { orderId, answers }, at) => {
       const { notify } = deps;
       if (notify === null) return;
       for (const phone of await deps.phones.hers(creatorId))
-        await notify({ ...phone, ...fanOrderNotice(orderId) }, at);
+        await notify(
+          { ...phone, ...(answers === 0 ? fanOrderNotice(orderId) : fanOrderInfoNotice(orderId, answers)) },
+          at,
+        );
     },
     ...(deps.clock !== undefined && { clock: deps.clock }),
   });

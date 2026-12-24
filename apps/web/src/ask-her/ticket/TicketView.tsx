@@ -1,4 +1,10 @@
-import { infoWanted, TICKET_TEXT_MAX, type CreatorId, type TeamTicket } from '@impera/contracts';
+import {
+  infoWanted,
+  isReadTooLate,
+  TICKET_TEXT_MAX,
+  type CreatorId,
+  type TeamTicket,
+} from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
@@ -6,7 +12,7 @@ import { quoted } from '../words';
 
 import { TicketBrief } from './TicketBrief';
 import { answerInfo, readTicketsAgain, withdrawTicket } from './api';
-import { briefLines, payWords, stageOf, stageWords, ticketTitle } from './model';
+import { briefLines, payWords, slotSaid, stageOf, stageWords, ticketTitle } from './model';
 import './ticket.css';
 
 import { euros } from '@/creators/custom-prices/model';
@@ -52,13 +58,7 @@ export function TicketView({
   const next = {
     waits: `${stageWords(one, creatorName, zone, now, readerZone())}.${one.ticket.urgent ? ' L’agence est prévenue aussi.' : ''}`,
     info: '',
-    yes: [
-      one.ticket.herStartsAt === null ? '' : 'Demande-lui si cette heure lui va, elle a déjà dit oui.',
-      payWords(one),
-      one.ticket.content.kind === 'cam' ? 'L’heure est à lui une fois qu’il a payé.' : '',
-    ]
-      .filter((part) => part !== '')
-      .join(' '),
+    yes: '',
     no: 'Dis-lui avec tes mots que ce ne sera pas possible. Tu peux lui proposer autre chose.',
     paid:
       one.ticket.content.kind !== 'cam'
@@ -68,6 +68,11 @@ export function TicketView({
           : `${stageWords(one, creatorName, zone, now, readerZone())}.`,
     closed: `${stageWords(one, creatorName, zone, now, readerZone())}.`,
   }[stage];
+  const { content, herStartsAt } = one.ticket;
+  const late =
+    stage === 'waits' &&
+    content.kind === 'cam' &&
+    isReadTooLate(new Date(content.startsAt), one.readAt === null ? null : new Date(one.readAt));
   const withdraw = async (): Promise<void> => {
     setBusy(true);
     const outcome = await withdrawTicket(creatorId, one.id);
@@ -81,7 +86,30 @@ export function TicketView({
       <div className="ah__body">
         <section>
           <p className="ah-big">{title}</p>
-          <p className="ah-muted">{next}</p>
+          {stage === 'yes' ? (
+            <>
+              {herStartsAt === null || content.kind !== 'cam' ? null : (
+                <p className="ah-muted">au lieu de {slotSaid(content.startsAt, zone, now)}</p>
+              )}
+              <p className="at-do">
+                {herStartsAt === null ? null : 'Demande-lui si cette heure lui va, elle a déjà dit oui. '}
+                {payWords(one).map((part, index) =>
+                  typeof part === 'string' ? (
+                    part
+                  ) : (
+                    <b key={index} className="nv-num">
+                      {part.amount}
+                    </b>
+                  ),
+                )}
+              </p>
+              {content.kind === 'cam' ? (
+                <p className="ah-muted">L’heure est à lui une fois qu’il a payé.</p>
+              ) : null}
+            </>
+          ) : (
+            <p className="ah-muted">{next}</p>
+          )}
           {one.priceMinor === null || stage === 'yes' ? null : (
             <p className="ah-muted">
               Son prix : <b className="nv-num">{euros(one.priceMinor)}</b>
@@ -92,11 +120,13 @@ export function TicketView({
         {stage === 'waits' ? (
           <p className="ah-keep">
             <Icon name="warning" />
-            Ne lui confirme rien avant son oui
+            {late
+              ? 'Elle la lira après l’heure. Vois un autre créneau avec le fan.'
+              : 'Ne lui confirme rien avant son oui'}
           </p>
         ) : null}
         <section>
-          <h3 className="nv-h3">Ce que {creatorName} a reçu</h3>
+          <h3 className="nv-h3">La demande</h3>
           <TicketBrief lines={briefLines(one.ticket, zone, now, 'all')} />
         </section>
         {one.ticket.said.length === 0 ? null : (

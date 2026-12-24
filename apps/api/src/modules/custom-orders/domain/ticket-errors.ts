@@ -20,6 +20,13 @@ export class TicketSlotGone extends DomainError {
   }
 }
 
+/** Her next moment comes once the cam is over: said to him, never sent to her in vain. */
+export class TicketReadTooLate extends DomainError {
+  constructor() {
+    super(code('ticket_late_conflict'), 'Elle la lirait après l’heure, choisis un autre créneau');
+  }
+}
+
 export class TicketTouchesLimits extends DomainError {
   constructor(hits: readonly TicketHit[]) {
     super(code('ticket_limit_conflict'), 'Une case touche à ses limites', { details: { hits } });

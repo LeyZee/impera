@@ -7,6 +7,7 @@ import {
   type CustomFormat,
 } from '@impera/contracts';
 
+import { minutesWords, slotSaid, ticketWhat } from '@/ask-her/ticket/model';
 import { euros } from '@/creators/custom-prices/model';
 import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
 
@@ -59,15 +60,21 @@ export const formatWords = (format: CustomFormat | null): string =>
 
 export function whatOf(order: Pick<CreatorCustomOrder, 'format' | 'minutes'>): string {
   const what = formatWords(order.format);
-  return order.minutes === null ? what : `${what}, ${String(order.minutes)} min`;
+  return order.minutes === null ? what : `${what}, ${minutesWords(order.minutes)}`;
 }
 
-/** « Nathan · cam habillée, 15 min ». */
-export const titleOf = (order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes'>): string =>
-  `${order.fanName} · ${whatOf(order)}`;
+/** « Nathan · cam habillée, 15 min »; a ticket as its own page says it, « Nathan · une cam de 1 h ». */
+export const titleOf = (
+  order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes' | 'ticket'>,
+): string => `${order.fanName} · ${order.ticket === null ? whatOf(order) : ticketWhat(order.ticket.content)}`;
+
+/** A cam of tonight he wants to pay now, while the answer is hers to give. */
+export const isPressing = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  order.step === 'decide' && order.ticket?.urgent === true && infoWanted(order.ticket) === null;
 
 /** The instant that orders a group: her answer's limit, the cam's start; else the newest first. */
 function urgencyOf(order: CreatorCustomOrder): number {
+  if (isPressing(order)) return 0;
   if (order.step === 'decide' && order.answerBy !== null) return Date.parse(order.answerBy);
   if (order.step === 'todo' && order.cam !== null) return Date.parse(order.cam.startsAt);
   return Number.MAX_SAFE_INTEGER - Date.parse(order.updatedAt);
@@ -119,14 +126,6 @@ export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): st
   return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
-/** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
-export function camWords(instant: string, zone: string, now: Date): string {
-  const word = dayWordOf(instant, zone, dayOf(now, zone));
-  const clock = clockAt(instant, zone);
-  if (word === 'Aujourd’hui') return `aujourd’hui ${clock}`;
-  return `${word.toLowerCase()} ${clock}`;
-}
-
 /** The sentence on top: how many answers to give and the first limit, then a cam of today, if any. */
 export function leadOf(
   groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
@@ -166,15 +165,15 @@ export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): str
   if (order.step === 'decide') {
     if (order.ticket !== null && infoWanted(order.ticket) !== null)
       return 'On lui demande ce qu’il te manque';
-    if (agreed !== null) return `Il la voudrait ${camWords(agreed, zone, now)}`;
+    if (agreed !== null) return `Il la voudrait ${slotSaid(agreed, zone, now)}`;
     return isCam(order.format) ? 'L’heure se fixe quand il paie' : 'Un prix, puis il paie';
   }
   if (order.step === 'payment')
     return order.priceMinor === null
       ? 'L’heure se fixe quand il paie'
-      : `Tu as dit oui à ${euros(order.priceMinor)} · ${agreed !== null ? camWords(agreed, zone, now) : isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
+      : `Tu as dit oui à ${euros(order.priceMinor)} · ${agreed !== null ? slotSaid(agreed, zone, now) : isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
   if (order.step === 'todo') {
-    if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
+    if (order.cam !== null) return `Cam ${slotSaid(order.cam.startsAt, zone, now)} · sur ton Instagram`;
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
     return dueWords(order, zone, now) ?? 'Payé, à faire';
   }

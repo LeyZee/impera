@@ -170,6 +170,10 @@ span.at-take.at-take {
   font-weight: 400;
   color: var(--nv-ink-muted);
 }
+.at-late {
+  margin: 0;
+  padding: 0 0 var(--nv-space-3) var(--nv-space-8);
+}
 .at-pay {
   display: flex;
   align-items: center;
@@ -199,6 +203,10 @@ span.at-take.at-take {
 .at-said > span {
   flex: 1;
   min-width: 0;
+}
+.at-said[data-out] > span {
+  color: var(--nv-ink-muted);
+  text-decoration: line-through;
 }
 .at-said > .nv-btn {
   margin-inline-end: calc(-1 * var(--nv-space-3));
@@ -246,6 +254,17 @@ span.at-take.at-take {
 svg.at-tint.at-tint {
   color: var(--nv-series-2);
 }
+svg.at-tint-photo.at-tint-photo {
+  color: var(--nv-series-3);
+}
+/* What he must do now, once she has said yes. */
+.at-do {
+  margin: 0;
+  text-wrap: pretty;
+}
+.at-do b {
+  font-weight: 600;
+}
 .at-news {
   min-height: 0;
   font-weight: 400;
@@ -289,10 +308,15 @@ svg.at-tint.at-tint {
   font-weight: 500;
 }
 .at-hers h2,
-.at-hers p {
+.at-day p {
   margin: 0;
 }
+/* The height of the bar on top, where nothing is left to press. */
+.at-hers .at-air {
+  min-height: 44px;
+}
 .at-hers .nv-btn--plain {
+  color: var(--nv-ink);
   justify-self: start;
   margin-inline-start: calc(-1 * var(--nv-space-3));
 }

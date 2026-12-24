@@ -2,7 +2,7 @@ import type { CreatorId, MyTicket } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { STAGE_ICONS } from './TicketRows';
+import { KindIcon } from './TicketRows';
 import { stageOf, stageWords, ticketTitle } from './model';
 
 import { readerZone } from '@/scheduling/time';
@@ -30,7 +30,7 @@ export function MyTicketRow({
   const conversation = reads ? one.fan.conversationId : null;
   const body = (
     <>
-      <Icon name={STAGE_ICONS[stage]} />
+      <KindIcon kind={one.ticket.content.kind} />
       <span>
         <b>{ticketTitle(one.ticket, zone, now)}</b>
         {stage === 'waits' ? null : <em>{words}</em>}

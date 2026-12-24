@@ -30,16 +30,17 @@ const day = (start: string) => ({
   starts: [start],
 });
 
+const CAM = {
+  kind: 'cam',
+  minutes: 60,
+  startsAt: TONIGHT,
+  tone: 'talk',
+  story: 'Tu lui racontes ta journée',
+  outfit: null,
+  main: 'Un clin d’œil',
+} as const;
 const ticket = (over: Partial<CustomTicket> = {}): CustomTicket => ({
-  content: {
-    kind: 'cam',
-    minutes: 60,
-    startsAt: TONIGHT,
-    tone: 'talk',
-    story: 'Tu lui racontes ta journée',
-    outfit: null,
-    main: 'Un clin d’œil',
-  },
+  content: CAM,
   said: ['1 h ce serait parfait'],
   hits: [],
   urgent: false,
@@ -165,6 +166,9 @@ describe('a ticket, the chatter’s', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Demander à Demo' }).disabled).toBe(true);
     await fillCam();
     expect(await screen.findByText('50 €')).toBeTruthy();
+    // Taken off, put back, taken off: the line stays where it is, struck out.
+    press('Retirer : On se fait une cam ?');
+    press('Remettre : On se fait une cam ?');
     press('Retirer : On se fait une cam ?');
     fireEvent.click(screen.getByRole('switch'));
     press('Demander à Demo');
@@ -204,6 +208,27 @@ describe('a ticket, the chatter’s', () => {
     expect(await screen.findByText(/Ce créneau vient d’être pris/u)).toBeTruthy();
     expect(screen.getByText('une case')).toBeTruthy();
     expect(screen.getByText('Tu lui racontes ta journée')).toBeTruthy();
+  });
+
+  it('sends no cam she would read of once over, unless her phone rings for it now', async () => {
+    serve(tickets({ nextReadAt: '2030-03-05T08:00:00.000Z' }), sentOne());
+    await drawer();
+    await fillCam();
+    expect(screen.getByText('Elle la lirait après l’heure. Choisis un autre créneau.')).toBeTruthy();
+    const go = screen.getByRole<HTMLButtonElement>('button', { name: 'Demander à Demo' });
+    expect(go.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('switch'));
+    expect(screen.queryByText(/Elle la lirait après l’heure/u)).toBeNull();
+    expect(go.disabled).toBe(false);
+  });
+
+  it('offers his « 1 h » for a cam, never for a video', async () => {
+    serve(tickets({ asks: { minutes: 'Combien de temps ?' } }));
+    await drawer();
+    expect(screen.getByRole('button', { name: /Mettre 1\sh/u })).toBeTruthy();
+    fireEvent.click(screen.getByText('Une vidéo'));
+    expect(screen.queryByRole('button', { name: /Mettre 1\sh/u })).toBeNull();
+    expect(screen.getByText('Combien de temps ?')).toBeTruthy();
   });
 
   it('opens the box the server found a limit in, and takes his word for that one alone', async () => {
@@ -314,6 +339,15 @@ describe('a ticket, hers', () => {
     expect(sent[0]?.body).toEqual({ decision: 'yes', priceMinor: 5000, startsAt: TOMORROW });
   });
 
+  it('leads with another hour once his is taken', async () => {
+    serve(tickets(), order());
+    hers({ content: { ...CAM, startsAt: '2030-03-04T21:15:00.000Z' } });
+    expect(await screen.findByText(/Cette heure n’est plus libre/u)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Oui/u })).toBeNull();
+    press('Une autre heure');
+    expect(await screen.findByRole('heading', { name: 'Quelle heure t’arrange ?' })).toBeTruthy();
+  });
+
   it('asks for what she misses before she answers', async () => {
     serve(tickets());
     hers();
@@ -330,7 +364,9 @@ describe('a ticket, hers', () => {
   it('is told of the words close to her limits, and never who wrote it', () => {
     serve(tickets());
     hers({ hits: [{ box: 'story', word: 'journée', limit: 'Ses journées' }] });
-    expect(screen.getByText(/« journée » ressemble à une de tes limites/u)).toBeTruthy();
+    expect(
+      screen.getByText(/« journée », dans « Comment ça se passe », ressemble à ta limite « Ses journées »/u),
+    ).toBeTruthy();
     expect(screen.queryByText(/Chatteur/u)).toBeNull();
   });
 });

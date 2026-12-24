@@ -1,4 +1,5 @@
 import {
+  isReadTooLate,
   isTonight,
   isTextBox,
   mayNotMatter,
@@ -134,6 +135,14 @@ export function TicketForm({
   const tonight =
     kind === 'cam' && values.startsAt !== undefined && isTonight(new Date(values.startsAt), now, zone);
 
+  const nextReadAt = tickets.nextReadAt === null ? null : new Date(tickets.nextReadAt);
+  /** Nothing rings and her next moment comes after the cam: it would be asked for nothing. */
+  const late =
+    kind === 'cam' &&
+    values.startsAt !== undefined &&
+    !(payNow && tonight) &&
+    isReadTooLate(new Date(values.startsAt), nextReadAt);
+
   const write = (patch: TicketValues, cleared = draft.cleared): TicketValues => {
     const next = { ...values, ...patch };
     change((before) => ({
@@ -186,6 +195,7 @@ export function TicketForm({
       }));
       openBox('slot');
     }
+    if (outcome.code === 'ticket_late_conflict') openBox('slot');
     const [hit] = outcome.hits;
     if (hit !== undefined) {
       setFound(outcome.hits);
@@ -235,7 +245,8 @@ export function TicketForm({
     if (box === 'minutes') {
       const wrote = said.findLast((line) => {
         const minutes = minutesIn(line.text);
-        return minutes !== null && minutes <= CUSTOM_MINUTES_MAX;
+        // Hours are said of a cam, never of a video.
+        return minutes !== null && minutes <= (kind === 'cam' ? CUSTOM_MINUTES_MAX : 59);
       });
       return (
         <>
@@ -357,7 +368,7 @@ export function TicketForm({
             {TICKET_ORDER[kind].map((box) => {
               const hit = hits.find((one) => one.box === box);
               const words = boxWords(box, values, zone, now);
-              const no = box === 'tone' && declined;
+              const no = (box === 'tone' && declined) || (box === 'slot' && late);
               const isOpen = open === box;
               return (
                 <li key={box} className="at-box" data-box={box}>
@@ -393,20 +404,30 @@ export function TicketForm({
                         </>
                       )}
                       {hit === undefined ? null : <small data-tone="keep">{hitWords(hit)}</small>}
-                      {no ? <small data-tone="keep">{creatorName} ne le fait pas</small> : null}
+                      {box === 'tone' && declined ? (
+                        <small data-tone="keep">{creatorName} ne le fait pas</small>
+                      ) : null}
                     </span>
                     <Icon name="expand" />
                   </button>
                   {isOpen ? <div className="at-box__body">{body(box)}</div> : null}
+                  {box === 'slot' && late ? (
+                    <p className="ah-keep at-late">
+                      <Icon name="warning" />
+                      Elle la lirait après l’heure. Choisis un autre créneau.
+                    </p>
+                  ) : null}
                   {box === 'slot' && tonight ? (
                     <label className="at-pay">
                       <span>
                         Il veut payer maintenant
-                        <small>
-                          {payNow || tickets.nextReadAt === null
-                            ? 'Son téléphone sonne tout de suite'
-                            : `Sinon elle la reçoit ${momentWords(tickets.nextReadAt, now, readerZone())}, sans sonner`}
-                        </small>
+                        {late ? null : (
+                          <small>
+                            {payNow || tickets.nextReadAt === null
+                              ? 'Son téléphone sonne tout de suite'
+                              : `Sinon elle la reçoit ${momentWords(tickets.nextReadAt, now, readerZone())}`}
+                          </small>
+                        )}
                       </span>
                       <Switch
                         checked={payNow}
@@ -421,26 +442,34 @@ export function TicketForm({
             })}
           </ul>
         </section>
-        {joined.length === 0 ? null : (
+        {said.length === 0 ? null : (
           <section>
             <h3 className="nv-h3">Ses mots</h3>
             <p className="ah-muted">Joints tels quels, sans son pseudo</p>
-            {joined.map((line) => (
-              <blockquote key={line.id} className="at-said">
-                <span>{line.text}</span>
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--plain nv-btn--sm"
-                  aria-label={`Retirer : ${line.text}`}
-                  onClick={() => {
-                    change((before) => ({ ...before, removed: [...before.removed, line.id] }));
-                    foot.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  Retirer
-                </button>
-              </blockquote>
-            ))}
+            {said.map((line) => {
+              const out = removed.includes(line.id);
+              const gesture = out ? 'Remettre' : 'Retirer';
+              return (
+                <blockquote key={line.id} className="at-said" data-out={out || undefined}>
+                  <span>{line.text}</span>
+                  <button
+                    type="button"
+                    className="nv-btn nv-btn--plain nv-btn--sm"
+                    aria-label={`${gesture} : ${line.text}`}
+                    onClick={() => {
+                      change((before) => ({
+                        ...before,
+                        removed: out
+                          ? before.removed.filter((id) => id !== line.id)
+                          : [...before.removed, line.id],
+                      }));
+                    }}
+                  >
+                    {gesture}
+                  </button>
+                </blockquote>
+              );
+            })}
           </section>
         )}
       </div>
@@ -472,6 +501,17 @@ export function TicketForm({
             {creatorName} ne fait pas ce genre-là
             <Icon name="next" />
           </button>
+        ) : late ? (
+          <button
+            type="button"
+            className="at-limit"
+            onClick={() => {
+              openBox('slot');
+            }}
+          >
+            Elle la lirait après l’heure
+            <Icon name="next" />
+          </button>
         ) : missing.length > 0 ? (
           <p className="ah-muted">
             Encore <b>{missing.length === 1 ? 'une case' : `${String(missing.length)} cases`}</b> avant
@@ -493,7 +533,7 @@ export function TicketForm({
           ref={foot}
           type="button"
           className="nv-btn nv-btn--neon ah-wide"
-          disabled={busy || missing.length > 0 || limit !== undefined || declined}
+          disabled={busy || missing.length > 0 || limit !== undefined || declined || late}
           aria-busy={busy}
           onClick={() => void send()}
         >

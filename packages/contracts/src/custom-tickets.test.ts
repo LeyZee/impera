@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   infoWanted,
   isCleared,
+  isReadTooLate,
   isTonight,
   limitHits,
   TicketContentSchema,
@@ -106,6 +107,13 @@ describe('a cam of tonight', () => {
     expect(isTonight(at('2030-01-11T00:30:00Z'), now, 'Europe/Paris')).toBe(true);
     expect(isTonight(at('2030-01-11T09:00:00Z'), now, 'Europe/Paris')).toBe(false);
     expect(isTonight(at('2030-01-10T19:00:00Z'), now, 'Europe/Paris')).toBe(false);
+  });
+
+  it('reads a cam too late once its hour has come, never when her phone rings at once', () => {
+    const start = at('2030-01-10T21:00:00Z');
+    expect(isReadTooLate(start, at('2030-01-10T20:59:00Z'))).toBe(false);
+    expect(isReadTooLate(start, start)).toBe(true);
+    expect(isReadTooLate(start, null)).toBe(false);
   });
 });
 

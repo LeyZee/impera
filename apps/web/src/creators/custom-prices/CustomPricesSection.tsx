@@ -44,6 +44,7 @@ import { Card, Offered, UnitInput } from './parts';
 import './custom-prices.css';
 
 import { BOX_LABELS } from '@/ask-her/ticket/model';
+import { useGrowingArea } from '@/lib/growing-area';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 
 /**
@@ -399,18 +400,12 @@ function GridSheet({
         <ul className="smp-rows smp-asks">
           {TICKET_BOXES.map((box) => (
             <li key={box} className="nv-field">
-              <label className="smp-row__label" htmlFor={`${asksId}-${box}`}>
-                {BOX_LABELS[box]}
-              </label>
-              <input
+              <AskField
                 id={`${asksId}-${box}`}
-                className="nv-glass nv-field__control ps-input"
-                autoComplete="off"
-                maxLength={TICKET_ASK_MAX}
+                label={BOX_LABELS[box]}
                 value={draft.askHim[box] ?? ''}
                 disabled={saving}
-                onChange={(event) => {
-                  const words = event.target.value;
+                onChange={(words) => {
                   setProblem(null);
                   setDraft((current) => ({ ...current, askHim: { ...current.askHim, [box]: words } }));
                 }}
@@ -679,5 +674,42 @@ function ReadyVideoRow({
         Retirer
       </button>
     </li>
+  );
+}
+
+/** What a chatter may ask the fan, read whole while it is typed; one line of chat, so Enter adds none. */
+function AskField({
+  id,
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (words: string) => void;
+}): JSX.Element {
+  const area = useGrowingArea(value);
+  return (
+    <>
+      <label className="smp-row__label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        ref={area}
+        id={id}
+        className="nv-glass nv-field__control ps-input grow-area smp-ask"
+        rows={1}
+        autoComplete="off"
+        maxLength={TICKET_ASK_MAX}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.target.value.replace(/\s*\n\s*/gu, ' '));
+        }}
+      />
+    </>
   );
 }

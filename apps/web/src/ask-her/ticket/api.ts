@@ -109,6 +109,7 @@ export type TicketOutcome<T> =
 
 const REFUSED: Readonly<Record<TicketErrorCode, string>> = {
   ticket_not_found: 'Cette demande n’est plus là.',
+  ticket_late_conflict: 'Elle la lirait après l’heure. Le reste est gardé, choisis un autre créneau.',
   ticket_slot_conflict: 'Ce créneau vient d’être pris. Le reste est gardé, choisis-en un autre.',
   ticket_limit_conflict: 'Une case touche à ses limites. Relis les cases en ambre.',
   ticket_declined_conflict: 'Elle ne fait pas ce genre-là.',

@@ -113,6 +113,7 @@ export const TICKET_ERROR_CODES = [
   'ticket_not_found',
   /** The hour he chose is taken since: the rest of the ticket stands. */
   'ticket_slot_conflict',
+  'ticket_late_conflict',
   /** A box touches her limits and nobody said it is about something else. */
   'ticket_limit_conflict',
   /** Her grid says she does not do it. */

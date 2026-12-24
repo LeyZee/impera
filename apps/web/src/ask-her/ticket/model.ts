@@ -195,6 +195,12 @@ export function boxWords(box: TicketBox, values: TicketValues, zone: string, now
 
 const photosWords = (count: number): string => (count === 1 ? '1 photo' : `${String(count)} photos`);
 
+/** « une cam de 1 h », « 3 photos »: what it is, inside a line. */
+export function ticketWhat(content: TicketContent): string {
+  if (content.kind === 'photo') return content.count === 1 ? 'une photo' : photosWords(content.count);
+  return `${content.kind === 'cam' ? 'une cam' : 'une vidéo'} de ${minutesWords(content.minutes)}`;
+}
+
 /** « Une cam de 1 h, ce soir à 21 h 30 », « 3 photos rien que pour lui ». */
 export function ticketTitle(
   ticket: Pick<CustomTicket, 'content' | 'herStartsAt'>,
@@ -243,15 +249,17 @@ export function stageOf(one: Pick<TeamTicket, 'state' | 'ticket'>): TicketStage 
   return one.state === 'deposit_paid' ? 'paid' : 'closed';
 }
 
-/** What he pays before anything is made or set. */
-export function payWords(one: Pick<TeamTicket, 'priceMinor' | 'depositMinor'>): string {
+/** What he must say of the price, the amounts apart: they stand out. */
+export function payWords(
+  one: Pick<TeamTicket, 'priceMinor' | 'depositMinor'>,
+): readonly (string | { readonly amount: string })[] {
   const { priceMinor, depositMinor } = one;
-  if (priceMinor === null) return '';
-  if (depositMinor === null || depositMinor === 0)
-    return `Annonce ${euros(priceMinor)}, payés à la livraison.`;
+  if (priceMinor === null) return [];
+  const price = { amount: euros(priceMinor) };
+  if (depositMinor === null || depositMinor === 0) return ['Annonce ', price, ', payés à la livraison.'];
   return depositMinor >= priceMinor
-    ? `Annonce ${euros(priceMinor)} et demande-lui de payer d’avance.`
-    : `Annonce ${euros(priceMinor)} et demande ${euros(depositMinor)} d’acompte.`;
+    ? ['Annonce ', price, ' et demande-lui de payer d’avance.']
+    : ['Annonce ', price, ' et demande ', { amount: euros(depositMinor) }, ' d’acompte.'];
 }
 
 /** One line under its name: what is new, or when she reads it. */

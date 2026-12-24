@@ -1,5 +1,5 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomOrderId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
+import type { CreatorId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
 import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -31,7 +31,7 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
-import { createTicketStore, ticketsWaiting } from './infra/db/ticket-store';
+import { createTicketStore, ticketsWaiting, type RingHer } from './infra/db/ticket-store';
 import { createUnansweredCheck } from './infra/db/unanswered';
 import {
   createCreatorOrderRoutes,
@@ -99,8 +99,8 @@ export interface CustomOrdersDeps {
   readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
   /** The first moment she chose after `at` (`creator-questions`); `null` while she chose none. */
   readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
-  /** Her phone, for a cam of tonight he wants to pay now or while she chose no moment. */
-  readonly ringHer: (creatorId: CreatorId, orderId: CustomOrderId, at: Date) => Promise<void>;
+  /** Her phone, for a cam of tonight he wants to pay now or while she chose no moment, and for what she missed of it. */
+  readonly ringHer: RingHer;
   /** Tests only: another clock than the server's, for the tickets. */
   readonly clock?: () => Date;
 }

@@ -143,8 +143,13 @@ describe('a ticket once sent', () => {
   });
 
   it('tells what he pays before anything is made', () => {
-    expect(payWords({ priceMinor: 5000, depositMinor: 5000 })).toContain('payer d’avance');
-    expect(payWords({ priceMinor: 5000, depositMinor: 2500 })).toContain('25 € d’acompte');
-    expect(payWords({ priceMinor: 5000, depositMinor: null })).toContain('à la livraison');
+    const said = (depositMinor: number | null): string =>
+      payWords({ priceMinor: 5000, depositMinor })
+        .map((part) => (typeof part === 'string' ? part : part.amount))
+        .join('')
+        .replace(/\s/gu, ' ');
+    expect(said(5000)).toBe('Annonce 50 € et demande-lui de payer d’avance.');
+    expect(said(2500)).toBe('Annonce 50 € et demande 25 € d’acompte.');
+    expect(said(null)).toBe('Annonce 50 €, payés à la livraison.');
   });
 });

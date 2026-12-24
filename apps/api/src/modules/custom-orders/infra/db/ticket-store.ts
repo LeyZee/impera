@@ -4,6 +4,7 @@ import {
   CustomTicketSchema,
   infoWanted,
   isCleared,
+  isReadTooLate,
   isTonight,
   limitHits,
   MyTicketSchema,
@@ -55,6 +56,7 @@ import {
   TicketFanPaused,
   TicketMoved,
   TicketNotFound,
+  TicketReadTooLate,
   TicketSlotGone,
   TicketTouchesLimits,
 } from '../../domain/ticket-errors';
@@ -89,6 +91,13 @@ export interface TicketStore {
   withdraw(creatorId: CreatorId, actor: CustomPriceActor, orderId: CustomOrderId, now: Date): Promise<void>;
 }
 
+/** Her phone, for a ticket, then for each answer to what she missed (`answers`, 0 for the ticket): once each. */
+export type RingHer = (
+  creatorId: CreatorId,
+  of: { readonly orderId: CustomOrderId; readonly answers: number },
+  at: Date,
+) => Promise<void>;
+
 export interface TicketStoreDeps {
   readonly db: Database;
   readonly agenda: CamAgenda;
@@ -97,7 +106,7 @@ export interface TicketStoreDeps {
   readonly limitsOf: (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
   /** The first moment she chose after `at`; `null` while she chose none. */
   readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
-  readonly ringHer: (creatorId: CreatorId, orderId: CustomOrderId, at: Date) => Promise<void>;
+  readonly ringHer: RingHer;
 }
 
 /** The ticket of a row: written by this module alone, still a boundary. */
@@ -107,6 +116,9 @@ export const ticketOf = (stored: unknown): CustomTicket | null => {
 };
 
 type Row = typeof customOrders.$inferSelect;
+/** When it last went to her: written, or completed with what she missed. */
+const sentAt = (row: Row): Date =>
+  (ticketOf(row.ticket)?.infos.length ?? 0) > 0 ? row.updatedAt : row.createdAt;
 
 function viewOf(row: Row, userId: string, readAt: Date | null): TeamTicket[] {
   const ticket = ticketOf(row.ticket);
@@ -264,7 +276,7 @@ export function createTicketStore({
       });
       const shown = rows.filter((row) => row.state !== 'cancelled' && row.ticket !== null).slice(0, SHOWN);
       const tickets = await Promise.all(
-        shown.map(async (row) => viewOf(row, userId, await momentAfter(creatorId, row.createdAt))),
+        shown.map(async (row) => viewOf(row, userId, await momentAfter(creatorId, sentAt(row)))),
       );
       return {
         creatorId,
@@ -295,7 +307,7 @@ export function createTicketStore({
       }));
       const tickets = await Promise.all(
         rows.map(async ({ order, fanName }) =>
-          viewOf(order, userId, await momentAfter(creatorId, order.createdAt)).map((view) =>
+          viewOf(order, userId, await momentAfter(creatorId, sentAt(order))).map((view) =>
             MyTicketSchema.parse({
               ...view,
               fan: { conversationId: order.conversationId, name: fanName },
@@ -331,7 +343,7 @@ export function createTicketStore({
         return row;
       });
       if (before !== undefined)
-        return viewOrThrow(before, userId, await momentAfter(creatorId, before.createdAt));
+        return viewOrThrow(before, userId, await momentAfter(creatorId, sentAt(before)));
       const readAt = await momentAfter(creatorId, now);
       const hits = limitHits(ticketTexts(content), await limitsOf(creatorId, now));
       const open = hits.filter((hit) => !isCleared(hit, body.cleared));
@@ -340,6 +352,9 @@ export function createTicketStore({
       if (quote?.kind === 'declined') throw new TicketDeclined();
       const timeZone = content.kind === 'cam' ? await slotOrThrow(creatorId, userId, content, now) : null;
       const startsAt = content.kind === 'cam' ? new Date(content.startsAt) : null;
+      const urgent =
+        body.payNow && startsAt !== null && timeZone !== null && isTonight(startsAt, now, timeZone);
+      if (!urgent && startsAt !== null && isReadTooLate(startsAt, readAt)) throw new TicketReadTooLate();
       const sent = await withTenantMember(db, creatorId, userId, async (tx) => {
         const { fanId, flags } = await conversationOf(tx, creatorId, body.conversationId);
         if (unreachable(flags)) throw new TicketFanPaused();
@@ -387,7 +402,7 @@ export function createTicketStore({
           content,
           said: said.map((one) => one.text),
           hits,
-          urgent: body.payNow && startsAt !== null && timeZone !== null && isTonight(startsAt, now, timeZone),
+          urgent,
           quoteMinor: quote?.kind === 'price' ? quote.totalMinor : null,
           infos: [],
           herStartsAt: null,
@@ -424,7 +439,7 @@ export function createTicketStore({
         return viewOrThrow(row, userId, readAt);
       });
       // Every other ticket waits for the moments she chose; while she chose none, it rings like Lyah's orders.
-      if (sent.readAt === null) await ringHer(creatorId, sent.id, now);
+      if (sent.readAt === null) await ringHer(creatorId, { orderId: sent.id, answers: 0 }, now);
       return sent;
     },
 
@@ -445,7 +460,10 @@ export function createTicketStore({
           .returning();
         return after;
       });
-      return viewOrThrow(informed, userId, await momentAfter(creatorId, now));
+      const view = viewOrThrow(informed, userId, await momentAfter(creatorId, now));
+      // She asked, he answered: what rang for the ticket rings for the answer too.
+      if (view.readAt === null) await ringHer(creatorId, { orderId, answers: view.ticket.infos.length }, now);
+      return view;
     },
 
     withdraw: (creatorId, actor, orderId, now) =>

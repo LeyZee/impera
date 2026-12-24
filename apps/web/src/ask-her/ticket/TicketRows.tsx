@@ -1,23 +1,22 @@
-import type { ConversationId, TeamTickets } from '@impera/contracts';
+import type { ConversationId, TeamTickets, TicketKind } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { begunDraft } from './drafts';
-import { stageOf, stageWords, ticketTitle, type TicketStage } from './model';
+import { stageOf, stageWords, ticketTitle } from './model';
 import './ticket.css';
 
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Icon } from '@/shell/Icon';
-import type { IconName } from '@/shell/icons';
 
-export const STAGE_ICONS: Readonly<Record<TicketStage, IconName>> = {
-  waits: 'waiting',
-  info: 'message',
-  yes: 'done',
-  no: 'blocked',
-  paid: 'done',
-  closed: 'done',
-};
+/** What it is, in the tint of its kind (« L'après »): where it stands is written under it. */
+export function KindIcon({ kind }: { kind: TicketKind }): JSX.Element {
+  return kind === 'photo' ? (
+    <Icon name="photo" className="at-tint-photo" />
+  ) : (
+    <Icon name="video" className="at-tint" />
+  );
+}
 
 /** What is asked for him alone, then the way to ask: one request at a time. */
 export function TicketRows({
@@ -48,7 +47,7 @@ export function TicketRows({
                 onOpen(one.id);
               }}
             >
-              <Icon name={STAGE_ICONS[stage]} />
+              <KindIcon kind={one.ticket.content.kind} />
               <span>
                 {ticketTitle(one.ticket, tickets.timeZone, now)}
                 <small data-tone={stage === 'info' ? 'keep' : stage === 'yes' ? 'said' : undefined}>

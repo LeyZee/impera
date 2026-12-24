@@ -33,7 +33,9 @@ Un mot qui touche une de ses limites bloque l'envoi. Le chatteur l'enlève, ou d
 
 ### 5. On ne la dérange pas
 
-La demande arrive à ses moments (ADR 0207). Son téléphone ne sonne tout de suite que pour une cam de ce soir dont le fan veut payer maintenant, ou si elle n'a choisi aucun moment, comme pour une commande de Lyah.
+La demande arrive à ses moments (ADR 0207). Son téléphone ne sonne tout de suite que pour une cam de ce soir dont le fan veut payer maintenant, ou si elle n'a choisi aucun moment, comme pour une commande de Lyah. Dans ces deux cas, chaque réponse à « Il me manque une info » sonne aussi, une fois, sous sa propre clé (`fan_order_info`) : elle a demandé, elle sait qu'on lui a répondu.
+
+Une cam qu'elle ne lirait qu'à son heure ou après n'est pas envoyée (`ticket_late_conflict`) : le chatteur le voit sous le créneau et en choisit un autre. Son téléphone ne sonne pas pour autant.
 
 ### 6. Ce que chacun voit
 

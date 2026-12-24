@@ -20,6 +20,7 @@ const SCRIPT: CreatorNoticeSubject = { ...REQUEST, requestId: 'r-2', script: tru
 const PROPOSITION: CreatorNoticeSubject = { kind: 'proposition', suggestionId: 's-1' };
 const WEEK: CreatorNoticeSubject = { kind: 'week', week: '2026-11-30' };
 const ORDER: CreatorNoticeSubject = { kind: 'fan_order', orderId: 'o-1' };
+const INFO: CreatorNoticeSubject = { kind: 'fan_order_info', orderId: 'o-1', answers: 2 };
 const CAM: CreatorNoticeSubject = {
   kind: 'cam_reminder',
   orderId: 'o-2',
@@ -74,6 +75,15 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     });
   });
 
+  it('tells her a detail she missed is there, apart from the order that already rang, as generic (ADR 0208)', () => {
+    expect(creatorNoticeKey(INFO)).toBe('fan_order_info:o-1:2');
+    expect(creatorNoticeMessage(INFO)).toEqual({
+      title: 'Il te manquait une info, elle est là',
+      body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+      url: '/agenda/commandes',
+    });
+  });
+
   it('reminds her of her paid cam once per slot, generic on the lock screen, through the night (18/12/2026)', () => {
     expect(creatorNoticeKey(CAM)).toBe('cam_reminder:o-2:2026-12-03T21:00:00.000Z');
     expect(creatorNoticeKind(CAM)).toBe('agency_request');
@@ -102,7 +112,7 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
   });
 
   it('builds requests the notifications module accepts', () => {
-    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER, CAM])
+    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER, INFO, CAM])
       expect(() =>
         NotificationRequestSchema.parse({
           userId: 'u-1',

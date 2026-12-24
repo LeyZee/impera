@@ -16,6 +16,7 @@ import { AnswerRefused, askInfo, decideHerOrder, HER_ORDERS_KEY, useHerSlots } f
 import { SlotDays } from '@/ask-her/ticket/SlotDays';
 import { TicketBrief } from '@/ask-her/ticket/TicketBrief';
 import {
+  BOX_LABELS,
   briefLines,
   minutesWords,
   slotSaid,
@@ -141,6 +142,7 @@ export function TicketDecision({
   if (said !== null)
     return (
       <div className="ah-flow at-hers">
+        <div className="ah-flow__top at-air" />
         <div className="ah-flow__ask">
           {said.kind === 'yes'
             ? heading(
@@ -237,10 +239,33 @@ export function TicketDecision({
   const deposit = priceMinor === null ? null : customDepositMinor(ticketFormat(content), priceMinor);
   const pays =
     deposit === null
-      ? 'Il paie quand elle est livrée'
+      ? 'Il paie à la livraison'
       : deposit === priceMinor
         ? 'Il paie tout avant que ce soit calé'
         : `Il paie ${euros(deposit)} avant que tu commences`;
+  const no = (
+    <button
+      type="button"
+      className="nv-btn nv-btn--soft ah-wide"
+      disabled={busy}
+      onClick={() => void go(() => decideHerOrder(order.id, { decision: 'no' }), { kind: 'no' })}
+    >
+      Non
+    </button>
+  );
+  // Her hour is gone: another one is then what she is asked for first.
+  const otherHour = (tone: 'nv-btn--neon' | 'nv-btn--soft'): JSX.Element => (
+    <button
+      type="button"
+      className={`nv-btn ${tone} ah-wide`}
+      disabled={busy}
+      onClick={() => {
+        setView('hour');
+      }}
+    >
+      Une autre heure
+    </button>
+  );
   return (
     <div className="ah-flow at-hers">
       <div className="ah-flow__top at-top">
@@ -280,15 +305,18 @@ export function TicketDecision({
             Cette heure n’est plus libre dans ton planning. Propose-lui-en une autre.
           </p>
         ) : null}
+        {ticket.hits.map((hit) => (
+          <p key={`${hit.box}:${hit.word}`} className="ah-keep at-hit">
+            <Icon name="warning" />
+            <span>
+              « {hit.word} », dans « {BOX_LABELS[hit.box]} », ressemble à ta limite « {hit.limit} ». Ton
+              équipe dit que ce n’est pas ça, à toi de voir.
+            </span>
+          </p>
+        ))}
         <section>
           <h2 className="nv-h2">Ce qu’il veut</h2>
           <TicketBrief lines={briefLines(ticket, zone, now, 'texts')} />
-          {ticket.hits.map((hit) => (
-            <p key={`${hit.box}:${hit.word}`} className="ah-keep">
-              <Icon name="warning" />« {hit.word} » ressemble à une de tes limites. Ton équipe dit que ce
-              n’est pas ça, à toi de voir.
-            </p>
-          ))}
           {wanted !== null ? (
             <p className="ah-muted">On lui demande : {quoted(wanted)}</p>
           ) : ticket.infos.length >= TICKET_INFOS_MAX ? null : asking ? (
@@ -330,6 +358,7 @@ export function TicketDecision({
                 setAsking(true);
               }}
             >
+              <Icon name="message" />
               Il me manque une info
             </button>
           )}
@@ -372,7 +401,7 @@ export function TicketDecision({
                 step(-STEP_MINOR);
               }}
             >
-              <span aria-hidden="true">−</span>
+              <Icon name="less" />
             </button>
             <span className="nv-field__control at-number">
               <input
@@ -398,44 +427,42 @@ export function TicketDecision({
             </button>
           </span>
         </div>
-        <button
-          type="button"
-          className="nv-btn nv-btn--neon ah-wide"
-          disabled={busy || priceMinor === null || taken}
-          aria-busy={busy}
-          onClick={() => {
-            yes();
-          }}
-        >
-          {priceMinor === null ? 'Oui' : `Oui, à ${euros(priceMinor)}`}
-        </button>
-        <p className="ah-muted">{pays}</p>
-        <div className="at-two">
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft ah-wide"
-            disabled={busy}
-            onClick={() => void go(() => decideHerOrder(order.id, { decision: 'no' }), { kind: 'no' })}
-          >
-            Non
-          </button>
-          {cam ? (
+        {taken ? (
+          <>
+            {otherHour('nv-btn--neon')}
+            {no}
+          </>
+        ) : (
+          <>
             <button
               type="button"
-              className="nv-btn nv-btn--soft ah-wide"
-              disabled={busy}
+              className="nv-btn nv-btn--neon ah-wide"
+              disabled={busy || priceMinor === null}
+              aria-busy={busy}
               onClick={() => {
-                setView('hour');
+                yes();
               }}
             >
-              Une autre heure
+              {priceMinor === null ? 'Oui' : `Oui, à ${euros(priceMinor)}`}
             </button>
-          ) : (
-            <button type="button" className="nv-btn nv-btn--soft ah-wide" disabled={busy} onClick={onClose}>
-              Plus tard
-            </button>
-          )}
-        </div>
+            <p className="ah-muted">{pays}</p>
+            <div className="at-two">
+              {no}
+              {cam ? (
+                otherHour('nv-btn--soft')
+              ) : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft ah-wide"
+                  disabled={busy}
+                  onClick={onClose}
+                >
+                  Plus tard
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -478,6 +505,7 @@ function OtherDay({
           setAsked(true);
         }}
       >
+        <Icon name="calendar" />
         Un autre jour
       </button>
     );
