@@ -327,6 +327,8 @@ export interface SalesLedger {
    * (excluded), and every refund read since `from`, whatever its sale. No fan data.
    */
   checkLines(platform: Platform, from: Date, to: Date): Promise<readonly CheckLine[]>;
+  /** Where the latest sale made before `at` sits in the register: reading after it gives every later one again. */
+  positionBefore(platform: Platform, at: Date): Promise<string | null>;
   /** Keeps a check's report, never rewritten (CRM-02); `clean` by `isCleanMatch`, `by` the user who ran it. */
   recordCheck(report: SalesFeedCheckReport, clean: boolean, by: string | null): Promise<void>;
   /** The platform's latest report, by when it was made; `null` before any check. */

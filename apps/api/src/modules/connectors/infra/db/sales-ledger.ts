@@ -745,6 +745,25 @@ export function createDrizzleSalesLedger(
       });
     },
 
+    positionBefore(platform, at) {
+      return withAdmin(adminDb, async (tx) => {
+        const latest = async (table: typeof sales | typeof quarantine) => {
+          const [row] = await tx
+            .select({ position: table.position, at: table.occurredAt })
+            .from(table)
+            .where(
+              and(eq(table.platform, platform), eq(table.event, 'sale'), sql`${table.occurredAt} < ${at}`),
+            )
+            .orderBy(sql`${table.occurredAt} desc`)
+            .limit(1);
+          return row ?? null;
+        };
+        const [linked, waiting] = [await latest(sales), await latest(quarantine)];
+        if (linked === null || waiting === null) return (linked ?? waiting)?.position ?? null;
+        return (linked.at >= waiting.at ? linked : waiting).position;
+      });
+    },
+
     async recordCheck(report, clean, by) {
       await db.insert(checks).values({
         id: newId(SalesFeedCheckIdSchema),

@@ -115,6 +115,17 @@ export type AgencySaleKind = z.infer<typeof AgencySaleKindSchema>;
  */
 export const AGENCY_TRANSFER_VAT_BPS = 2_000;
 
+/**
+ * The VAT the platform adds to a transfer of `agencyMinor` (ADR 0106 § 6): its rate, to the nearest cent, a half up;
+ * nothing on a part at zero or below.
+ */
+export function agencyTransferVat(agencyMinor: number): number {
+  if (agencyMinor <= 0) return 0;
+  const scaled = agencyMinor * AGENCY_TRANSFER_VAT_BPS;
+  const whole = Math.floor(scaled / 10_000);
+  return scaled - whole * 10_000 >= 5_000 ? whole + 1 : whole;
+}
+
 const cents = z.number().int();
 const count = z.number().int().nonnegative();
 const day = z.iso.date();

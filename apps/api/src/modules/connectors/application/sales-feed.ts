@@ -7,6 +7,7 @@ import {
   SALES_FEED_MISMATCH_DAYS_MAX,
   type ConnectionSignal,
   type JobPayload,
+  type NextPayout,
   type PayPeriod,
   type Platform,
   type Result,
@@ -52,6 +53,7 @@ import {
 import { proposeImports } from '../domain/model-import';
 import { sightingChanges } from '../domain/model-sightings';
 import type { Clock, JobLogger } from '../domain/ports';
+import { estimateNextPayout, payoutReadsFrom, payoutRuleOf } from '../domain/next-payout';
 import {
   buildCheckReport,
   isCleanMatch,
@@ -74,6 +76,7 @@ import {
   type SalesLedger,
   type StoredSalesFeedKey,
 } from '../domain/sales-feed';
+import { salesFeedTimeZone } from '../domain/sale-days';
 import { SALES_FEED_ERROR_MESSAGES, salesFeedMessage } from '../domain/sales-feed-messages';
 import type { TeamImportStore } from '../domain/team-import';
 import { trackingLinkDayRows, trackingLinkRows } from '../domain/tracking-links';
@@ -101,6 +104,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CATCH_UP_MS = 60 * 60 * 1000;
 /** A mismatch of the automatic check is looked at again a day later: a late line or refund may have come since. */
 const RECHECK_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** Refunds being decided, read again from the platform at most this often: Paie opens often, the answer moves rarely. */
+const ASKED_REFUNDS_TTL_MS = 10 * 60 * 1000;
+/** A failed reading of them is tried again sooner, never at each opening of the screen. */
+const ASKED_REFUNDS_RETRY_MS = 60 * 1000;
+/**
+ * The register is in the order the platform recorded the sales, not of their dates (a 3-D Secure confirmed late): it is
+ * read again from a sale made this long before the first day asked, so that none is skipped.
+ */
+const ORDER_MARGIN_MS = 2 * DAY_MS;
+/** Without a reading that went through for a day, the sales behind an estimate are said to be late. */
+const LATE_READING_MS = DAY_MS;
 
 /** An account the automatic check compares, as the pay rules say it (the `scheduling` module's read). */
 interface AutoCheckedAccount extends CheckedAccount {
@@ -201,6 +216,12 @@ export interface SalesFeeds {
     body: SalesFeedCheckBody,
     by: string | null,
   ): Promise<Result<SalesFeedCheckReport, SalesFeedRefusal>>;
+  /**
+   * The agency's next transfer, estimated from the register and the platform's public rule (ADR 0204), for the owner.
+   * Calls the platform at most every ten minutes, for the refunds being decided: the register keeps a sale's status as
+   * first read. Nothing is written.
+   */
+  nextPayout(platform: Platform): Promise<NextPayout>;
   /** The latest report kept, `null` before any check. */
   lastCheck(platform: Platform): Promise<SalesFeedLastCheck>;
   /** The models listed last with no link and not set aside, for the owner's badge (ADR 0069 § 5). */
@@ -261,6 +282,11 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   /** When each platform's model list was last looked at, in the worker that reads; a restart looks at once. */
   const watchedAt = new Map<Platform, number>();
   const teamWatchedAt = new Map<Platform, number>();
+  /** The refunds being decided as last read, ids only (`nextPayout`). */
+  const askedRefunds = new Map<
+    Platform,
+    { readonly since: number; readonly at: number; readonly answer: Promise<ReadonlySet<string> | null> }
+  >();
 
   /**
    * One reading of the model list kept (ADR 0069 § 5): the sightings, a signal for a linked model gone or banned (sent
@@ -486,6 +512,40 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     const stored = await deps.keys?.find(platform);
     if (stored?.key == null || stored.state !== 'connected') return null;
     return factoryOf(platform).create(stored.key);
+  }
+
+  /** The sales made since `since` whose refund is being decided, read now; `null` when the platform did not say. */
+  async function readAskedRefunds(platform: Platform, since: Date): Promise<ReadonlySet<string> | null> {
+    const feed = await liveFeed(platform);
+    if (feed === null) return null;
+    const asked = new Set<string>();
+    let position = await ledger.positionBefore(platform, new Date(since.getTime() - ORDER_MARGIN_MS));
+    for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
+      const read = await feed.readSales(position);
+      if (!read.ok) return null;
+      for (const line of read.value.sales) {
+        if (line.event === 'sale' && line.status === 'refund_asked') asked.add(line.platformSaleId);
+      }
+      if (!read.value.hasMore) return asked;
+      position = read.value.endPosition ?? position;
+    }
+    return null;
+  }
+
+  /** The same, kept for a while; two screens opened together share one reading. */
+  async function askedRefundsOf(platform: Platform, since: Date): Promise<ReadonlySet<string> | null> {
+    const now = clock.now().getTime();
+    const kept = askedRefunds.get(platform);
+    if (kept !== undefined && kept.since === since.getTime()) {
+      const known = await kept.answer;
+      if (now - kept.at < (known === null ? ASKED_REFUNDS_RETRY_MS : ASKED_REFUNDS_TTL_MS)) return known;
+    }
+    const answer = readAskedRefunds(platform, since);
+    askedRefunds.set(platform, { since: since.getTime(), at: now, answer });
+    return answer.catch((error: unknown) => {
+      askedRefunds.delete(platform);
+      throw error;
+    });
   }
 
   /** The photo's copy, or why it was not made (CRM-07 a2b). */
@@ -992,6 +1052,41 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     async newModels() {
       const byPlatform = (await ledger.newModels()).filter((row) => row.count > 0);
       return { total: byPlatform.reduce((sum, row) => sum + row.count, 0), byPlatform: [...byPlatform] };
+    },
+
+    async nextPayout(platform) {
+      factoryOf(platform);
+      const [stored, cursor] = await Promise.all([
+        deps.keys?.find(platform) ?? Promise.resolve(null),
+        ledger.cursorOf(platform),
+      ]);
+      const now = clock.now();
+      const state = stored?.state ?? 'not_connected';
+      const { readAt } = cursor;
+      const reading =
+        state === 'needs_reconnect'
+          ? 'refused'
+          : readAt !== null && now.getTime() - readAt.getTime() > LATE_READING_MS
+            ? 'late'
+            : 'current';
+      const lastReadAt = readAt?.toISOString() ?? null;
+      const rule = payoutRuleOf(platform);
+      const timeZone = salesFeedTimeZone(platform);
+      if (state === 'not_connected' || readAt === null || rule === null || timeZone === null) {
+        return { payout: null, reading, lastReadAt };
+      }
+      const today = calendarDayAt(now, timeZone);
+      // A day wider: each line is then placed on its own day, in the platform's zone.
+      const from = new Date(Date.parse(payoutReadsFrom(today, rule)) - DAY_MS);
+      const [lines, asked] = await Promise.all([
+        ledger.checkLines(platform, from, new Date(now.getTime() + DAY_MS)),
+        askedRefundsOf(platform, from),
+      ]);
+      return {
+        payout: estimateNextPayout({ today, timeZone, lines, askedRefunds: asked }, rule),
+        reading,
+        lastReadAt,
+      };
     },
 
     async lastCheck(platform) {
