@@ -48,9 +48,6 @@
 }
 .rs-answer {
   text-wrap: balance;
-  font-size: var(--nv-text-title-2);
-  line-height: 1.2;
-  font-weight: 600;
 }
 .rs-step {
   display: grid;

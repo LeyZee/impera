@@ -35,6 +35,7 @@ const say = (over: Partial<HerSay>): HerSay => ({
   versions: undefined,
   corrections: undefined,
   toPublish: undefined,
+  draftWeeks: [],
   ...over,
 });
 
@@ -85,6 +86,15 @@ describe('what a creator told the agency, in « À toi »', () => {
       '2 dépôts de Lina à publier',
     ]);
     expect(herSayItems([say({})], true)).toEqual([]);
+  });
+
+  it('asks the owner alone to validate the nearest week she does not see yet', () => {
+    const one = say({ draftWeeks: ['2026-12-21', '2026-12-28'] });
+    const [item, ...rest] = herSayItems([one], true);
+    expect(rest).toEqual([]);
+    expect(item).toMatchObject({ title: 'Valide la semaine de Lina', sheet: 'agenda' });
+    expect(item?.detail[0]).toBe('Semaine du lun. 21 déc. : elle ne la voit pas avant');
+    expect(herSayItems([one], false)).toEqual([]);
   });
 
   it('keeps a claimed sale for someone else than its member', () => {

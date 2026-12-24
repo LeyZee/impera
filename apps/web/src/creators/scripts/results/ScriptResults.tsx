@@ -49,7 +49,7 @@ export function ScriptResults({
       <div className="rs-head">
         <div>
           <p className="ps-muted">Ce que rapportent ses scripts</p>
-          <h2 className="rs-answer">
+          <h2 className="nv-h2 rs-answer">
             {best === null
               ? 'Pas encore de quoi comparer'
               : alone
