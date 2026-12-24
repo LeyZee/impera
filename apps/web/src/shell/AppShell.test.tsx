@@ -510,6 +510,27 @@ describe('« Plus » on the phone', () => {
     expect(screen.getByTitle('Suivi').getAttribute('data-phone')).toBe('bar');
   });
 
+  // The creator selector can come in between the lens's placing and the observer's first report (recette 24/12).
+  it('puts its lens back on the lit tab at the first report already, when the head grew before it', async () => {
+    let report = (): void => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(told: () => void) {
+          report = told;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    renderRail('/creatrices');
+    const tab = await screen.findByTitle('Créatrices');
+    const lens = document.querySelector<HTMLElement>('.nv-rail__lens');
+    Object.defineProperty(tab, 'offsetTop', { configurable: true, value: 238 });
+    report();
+    expect(lens?.style.transform).toBe('translateY(238px)');
+  });
+
   it('opens a modal sheet on the current tab, keeps Tab inside, and gives the focus back on Escape', async () => {
     renderRail('/creatrices');
     const more = await screen.findByRole('button', { name: 'Plus' });

@@ -425,23 +425,22 @@ export function RailNav({
   }, [current, isInMore]);
 
   // The rail grows and shrinks with the window, and Réglages sits at its foot: the lens follows its item there at once,
-  // without its spring, rather than stay where the item was (recette ADR 0073, Réglages after a resize). The first
-  // report is the observer's placing, not a change, and leaves a slide in progress alone (as the sub-nav's).
+  // without its spring, rather than stay where the item was (recette ADR 0073, Réglages after a resize). A report
+  // that finds the lens already sent to its item leaves a slide in progress alone. The first one counts like the others:
+  // the selector can come in just before it, and the lens stayed on the row above (recette 24/12).
   useEffect(() => {
     const nav = railRef.current;
     const lens = lensRef.current;
     if (nav === null || lens === null || current === null || typeof ResizeObserver === 'undefined') return;
-    let placing = true;
     const observer = new ResizeObserver(() => {
-      if (placing) {
-        placing = false;
-        return;
-      }
       const item = litItem(nav, current);
       if (item === null) return;
+      const transform = `translateY(${String(item.offsetTop)}px)`;
+      const height = `${String(item.offsetHeight)}px`;
+      if (lens.style.transform === transform && lens.style.height === height) return;
       lens.style.setProperty('transition', 'none');
-      lens.style.transform = `translateY(${String(item.offsetTop)}px)`;
-      lens.style.height = `${String(item.offsetHeight)}px`;
+      lens.style.transform = transform;
+      lens.style.height = height;
       lens.getBoundingClientRect();
       lens.style.removeProperty('transition');
     });
