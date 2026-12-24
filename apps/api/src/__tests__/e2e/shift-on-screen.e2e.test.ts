@@ -90,6 +90,7 @@ describe('a shift, played on the screens', () => {
     await world.fanWrites('Luc', 'Coucou');
     const before = await drafts();
     await as('manager', '/suivi', async (page) => {
+      await page.getByRole('button', { name: 'Luc : ouvrir sa conversation' }).click();
       await page.getByRole('switch', { name: /^Lyah répond à Luc/u }).click();
       await shows(page.getByRole('switch', { name: /Luc/u, checked: false }));
     });
@@ -108,8 +109,8 @@ describe('a shift, played on the screens', () => {
     });
     await as('manager', '/equipe/rapports', async (page) => {
       await shows(page.getByText('120,00 €'));
-      await page.getByRole('button', { name: /^Tout valider/u }).click();
-      await shows(page.getByText('Rien à valider'));
+      await page.getByRole('button', { name: 'Valider', exact: true }).click();
+      await shows(page.getByText('Un rapport arrive ici à la fin de chaque shift.'));
     });
     const [report] = await world.team.test.admin.db.select().from(schema.shiftReports);
     expect(report).toMatchObject({ amountMinor: 12_000, status: 'validated' });

@@ -566,6 +566,41 @@ export function flowOf(
   return steps;
 }
 
+/** One step of a statement's money, every account together: from what was sold to what it earns. */
+export interface MoneyStage {
+  readonly label: string;
+  readonly minor: number;
+  /** What the member earns on it: the step the others lead to. */
+  readonly last: boolean;
+}
+
+/**
+ * A statement's money in a few steps, in euros, its accounts summed: sold, without VAT, after the platform, his
+ * commission. An account paid on the platform's net has no earlier step (ADR 0050): with one, the path starts at the
+ * net, never with a sum of two natures. A step that takes nothing is left out; none without a line.
+ */
+export function moneyStages(statement: CommissionStatement, platform: string | null): MoneyStage[] {
+  const { lines } = statement;
+  if (lines.length === 0) return [];
+  const sum = (of: (line: CommissionStatementLine) => number): number =>
+    lines.reduce((total, line) => total + of(line), 0);
+  const net = sum((line) => line.netMinor);
+  const stages: MoneyStage[] = [];
+  if (lines.every((line) => line.base !== 'platform_net')) {
+    const sold = sum((line) => line.grossEurMinor);
+    const excl = sum((line) => line.exclVatMinor);
+    stages.push({ label: 'Vendu', minor: sold, last: false });
+    if (excl !== sold) stages.push({ label: 'Après la TVA', minor: excl, last: false });
+  }
+  stages.push({ label: `Après ${platform ?? 'les plateformes'}`, minor: net, last: false });
+  stages.push({
+    label: `Sa commission, ${percentText(statement.rules.commissionRateBps)}`,
+    minor: statement.commissionMinor,
+    last: true,
+  });
+  return stages;
+}
+
 /** One row of a statement's totals. */
 export interface TotalRow {
   readonly label: string;
@@ -1298,6 +1333,8 @@ export interface EntryRow {
   readonly memberId: string;
   /** Its amount with its sign: « +30,00 € », « −15,00 € », « −10 % ». */
   readonly amount: string;
+  /** The same in cents; `null` for a penalty in percent, which weighs what the statement makes of it. */
+  readonly minor: number | null;
   readonly reason: string;
   readonly createdBy: string | null;
   readonly createdAt: string;
@@ -1317,6 +1354,21 @@ export interface EntryRow {
   readonly cancellable: boolean;
 }
 
+/**
+ * What a period's entries add up to as they were typed, cancelled ones aside: « +15,00 € au total »; how many they
+ * are when one is a percentage, whose euros only its statement knows; `null` without any left.
+ */
+export function entriesTotal(rows: readonly EntryRow[]): string | null {
+  const counted = rows.filter((row) => !row.struck);
+  if (counted.length === 0) return null;
+  if (counted.some((row) => row.minor === null))
+    return `${String(counted.length)} saisie${counted.length > 1 ? 's' : ''}`;
+  return `${signedAmountText(
+    counted.reduce((sum, row) => sum + (row.minor ?? 0), 0),
+    'EUR',
+  )} au total`;
+}
+
 /** A period's entries as one list, the newest first, as the server gives each kind. */
 export function entryRows(entries: PayrollEntries): EntryRow[] {
   const bonuses = entries.bonuses.map((bonus): EntryRow => ({
@@ -1324,6 +1376,7 @@ export function entryRows(entries: PayrollEntries): EntryRow[] {
     kind: 'bonus',
     memberId: bonus.memberId,
     amount: signedAmountText(bonus.amountMinor, 'EUR'),
+    minor: bonus.amountMinor,
     reason: bonus.reason,
     createdBy: bonus.createdBy,
     createdAt: bonus.createdAt,
@@ -1344,6 +1397,7 @@ export function entryRows(entries: PayrollEntries): EntryRow[] {
       penalty.amount.kind === 'fixed'
         ? signedAmountText(-penalty.amount.amountMinor, 'EUR')
         : signedPercentText(-penalty.amount.bps),
+    minor: penalty.amount.kind === 'fixed' ? -penalty.amount.amountMinor : null,
     reason: penalty.reason,
     createdBy: penalty.createdBy,
     createdAt: penalty.createdAt,
@@ -1365,6 +1419,7 @@ export function entryRows(entries: PayrollEntries): EntryRow[] {
     kind: 'adjustment',
     memberId: adjustment.memberId,
     amount: signedAmountText(adjustment.amountMinor, 'EUR'),
+    minor: adjustment.amountMinor,
     reason: adjustment.reason,
     createdBy: adjustment.createdBy,
     createdAt: adjustment.createdAt,
