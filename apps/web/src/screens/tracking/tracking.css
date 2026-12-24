@@ -678,6 +678,10 @@
     flex-direction: row;
     align-items: center;
   }
+  /* How long he has waited is short: it stays at the end of his line. */
+  .tr-groups .tr-row--waits.nv-convo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   /* A creator's name that does not fit beside the pseudo goes under it, whole: never cut three ways for one name
      (« Lina Te… », « Maya … », PIL-10). Only a name wider than the whole list is cut, at its end. */
   .tr-groups .tr-row__name {
@@ -1118,4 +1122,19 @@
 .tr-fold:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
+}
+
+/* He only touched a ready-made phrase: what is left to do, then its one gesture (« ok maquette », 24/12). */
+.tr-hand__lead {
+  display: block;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.tr-hand > .nv-btn {
+  align-self: start;
+}
+@media (max-width: 899px) {
+  .tr-hand > .nv-btn {
+    align-self: stretch;
+  }
 }
