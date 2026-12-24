@@ -62,7 +62,7 @@
   opacity: 0.6;
 }
 /* No avatar in her list: two columns, or the brick gives his name the avatar's and the wait is written over it. */
-.fa-list .ans-row {
+.fa-list > li > * {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 /* Who answers him, whole: in the narrow list beside a conversation it takes a second line rather than being cut. */

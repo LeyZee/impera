@@ -13,7 +13,7 @@ const body = (selector: string): string =>
 
 describe('the rows of her list of fans', () => {
   it('are two columns: his name shrinks, the wait keeps its place', () => {
-    expect(body('.fa-list .ans-row')).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    expect(body('.fa-list > li > *')).toContain('grid-template-columns: minmax(0, 1fr) auto');
   });
 
   it('say who answers him whole, on a second line when the list is narrow', () => {
