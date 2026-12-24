@@ -65,6 +65,22 @@ describe('sexualizationDecision', () => {
     expect(sexualizationDecision({ ...calm, ageConfirmed: false })).toEqual({ kind: 'no_opening' });
   });
 
+  it('opens it before her delay with a fan who is ready tonight, every other condition kept (Charles 24/12)', () => {
+    const ready = { ...base, fanSexualizes: false, relationshipHours: 1, readyTonight: true };
+    expect(sexualizationDecision(ready)).toEqual({ kind: 'free' });
+    for (const stop of [
+      { readyTonight: false },
+      { ageConfirmed: false },
+      { noExplicit: true },
+      { desire: 39 },
+      { triedThisEvening: true },
+      { light: 'orange' as const },
+      { light: 'red' as const },
+      { afterPurchase: true },
+    ])
+      expect(sexualizationDecision({ ...ready, ...stop })).toEqual({ kind: 'no_opening' });
+  });
+
   it('opens it herself only once he is warm enough, and follows him whatever his score (P3-12)', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision({ ...calm, desire: 39 })).toEqual({ kind: 'no_opening' });

@@ -1,11 +1,11 @@
-import { desireNow, type HerDoubt } from '@impera/contracts';
+import { desireNow, type FanAvailabilityRecord, type HerDoubt } from '@impera/contracts';
 import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import { afterglowMove } from '../domain/afterglow';
 import { guessedBefore } from '../domain/age-game';
-import { sexualizes } from '../domain/availability';
+import { readAvailability, sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
 import { freshCallback } from '../domain/callback';
 import type { CustomOrderDecision } from '../domain/custom-order';
@@ -22,9 +22,11 @@ import {
   openingLightOf,
   openingReplyOf,
   openingTurnOf,
+  readyTonightOf,
   warmAnswerOf,
   type OpeningTurn,
 } from '../domain/opening';
+import { paymentBlockOf } from '../domain/payment-block';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
 import { cardShareOf } from '../domain/sale-moment';
@@ -105,6 +107,23 @@ const NO_LIMITS: SexualizationLimits = {
   minHoursBeforeFollowing: Number.POSITIVE_INFINITY,
   minDesireToOpen: Number.POSITIVE_INFINITY,
 };
+
+/** Whether he is alone and free after this message, her script threshold known; undefined without it. */
+const availabilityStateOf = (
+  brief: Brief,
+  input: ComposeTurnInput,
+  desire: number,
+): FanAvailabilityRecord['state'] | undefined =>
+  input.offer === undefined
+    ? undefined
+    : readAvailability({
+        previous: input.availability ?? null,
+        signals: brief.desireSignals ?? [],
+        sexualizes: false,
+        desire,
+        threshold: input.offer.limits.minDesire,
+        now: input.situation.now,
+      }).state;
 
 /** His score after this message, or undefined when it was already counted. */
 function desireOf(brief: Brief, input: ComposeTurnInput): DesireReading | undefined {
@@ -216,6 +235,11 @@ export function decideTurn(
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
           triedThisEvening: openingReply.triedToday,
+          readyTonight: readyTonightOf({
+            brief: read,
+            availability: availabilityStateOf(read, input, heat),
+            last: openingReply.kept,
+          }),
           ...(light !== undefined && { light }),
         });
   const within =
@@ -323,6 +347,20 @@ export function decideTurn(
     history: input.history,
   });
   const { heCame, tease, warm } = run;
+  // « Ma carte ne passe pas » again from a fan who never bought closes the step as a no; never when he may not be sold
+  // to (no money, a risk, care): nothing is held against him there.
+  const paymentBlock =
+    care ||
+    trapped ||
+    offer === undefined ||
+    !maySuggestCustom({ risks: brief?.risks ?? [], flags: offer.flags })
+      ? null
+      : paymentBlockOf({
+          intent: brief?.intent,
+          fanText: input.fanText,
+          history: input.history,
+          saleTrouble: input.saleTrouble,
+        });
   const scripts =
     input.scripts === undefined || offer === undefined
       ? undefined
@@ -340,6 +378,7 @@ export function decideTurn(
           gateRecord,
           heCame,
           hisMessagesAt: run.hisMessagesAt,
+          paymentExcuse: paymentBlock === 'excuse',
           mayAct: scriptMayAct({
             care,
             warm,
@@ -410,6 +449,7 @@ export function decideTurn(
       scripts,
       heat,
       saleTrouble: input.saleTrouble,
+      paymentBlock,
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
@@ -517,6 +557,9 @@ export function decideTurn(
       paced,
       dayAnswered: hisDayAnswered(input.history.map((turn) => ({ ...datedOf(turn), text: turn.text }))),
       reminds: sale.reminds,
+      checksOpening: sale.checksOpening,
+      paymentBlocked: sale.paymentBlocked,
+      paymentExcuse: sale.paymentExcuse,
       meeting,
       insulted,
       afterInsult: !insulted && brief?.returnsAfterInsult === true,

@@ -45,6 +45,7 @@ import {
   GAUGE_HINT,
   NO_FREE_FINISH_HINT,
   HAGGLE_HINTS,
+  CHECKS_OPENING_HINT,
   AFTERGLOW_HINTS,
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   HE_CAME_EARLY_HINT,
@@ -72,6 +73,8 @@ import {
   OPENING_NOTCH_HINTS,
   leverHint,
   PARTNER_RETURNS_HINT,
+  PAYMENT_BLOCKED_HINT,
+  PAYMENT_EXCUSE_HINT,
   PAYMENT_HELP_HINT,
   PROJECTION_HINT,
   PROOF_HINTS,
@@ -234,6 +237,11 @@ export interface TurnHintFacts {
   /** She asked about his evening or his day and he answered, or he told it (`hisDayAnswered`, passe 3 du 27/11). */
   readonly dayAnswered: boolean;
   readonly reminds: boolean;
+  /** Her paid step may be stuck at the payment: she asks if it opens (`checksOpening`). */
+  readonly checksOpening: boolean;
+  /** A fan who never bought says his payment fails: the first time, then once more (`paymentBlockOf`). */
+  readonly paymentBlocked: boolean;
+  readonly paymentExcuse: boolean;
   readonly meeting: MeetingAnswer | undefined;
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
   readonly insulted: boolean;
@@ -369,7 +377,9 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(care || facts.spenderRegister === undefined || facts.spenderRegister === 'warm'
       ? []
       : [SPENDER_REGISTER_HINTS[facts.spenderRegister]]),
-    ...(facts.hasWaitingStep ? [PAYMENT_HELP_HINT] : []),
+    ...(facts.hasWaitingStep ? [facts.paymentBlocked ? PAYMENT_BLOCKED_HINT : PAYMENT_HELP_HINT] : []),
+    ...(facts.paymentExcuse ? [PAYMENT_EXCUSE_HINT] : []),
+    ...(facts.checksOpening ? [CHECKS_OPENING_HINT] : []),
     ...(facts.complaint ? [PURCHASE_COMPLAINT_HINT, DISAPPOINTED_MEDIA_HINT] : []),
     // Only when he asks, never on her own (ADR 0158 § 48, avenant du 27/11).
     ...(!care && asksForRefund(facts.fanText) ? [REFUND_ASKED_HINT] : []),

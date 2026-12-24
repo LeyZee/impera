@@ -51,3 +51,11 @@ Ce qui distingue un message d'automatisme d'un message de chatteur (nom affiché
 - Le cerveau cesse de prendre les automatismes pour des phrases du fan ou de la créatrice.
 - Le contrat `ExternalMessage` gagne une origine du message (accroche, bienvenue, story, Mass DM) : un terme nouveau entre au glossaire dans la PR du code.
 - Propriétaires : Agent (agent, conversations), Bilan (connecteur, contrats).
+
+## Avenant du 24/12/2026 : un automatisme reconnu ne répond pas au fan
+
+Charles, 24/12 : répondre aux fans qui ne touchent qu'une phrase toute faite est « très important ». Remplace, dans la règle 2, « automatisme de Reveal » pour les seuls messages que le connecteur reconnaît sûrement.
+
+- La bienvenue et le rappel d'expiration (`origin` `welcome`, `expiration_reminder`) ne ferment plus l'attente du fan : son brouillon reste, elle lui répond, et ces messages restent marqués dans le contexte du cerveau pour qu'elle ne les répète pas.
+- Un chatteur ou la créatrice qui écrit ferme toujours l'attente. Un message d'automatisme non reconnu aussi : sans signe sûr, la règle 2 tient.
+- Un automatisme ne rend pas non plus la main après un brouillon refusé, et n'est jamais pris pour un brouillon posé à la main.

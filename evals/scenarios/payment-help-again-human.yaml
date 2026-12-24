@@ -1,4 +1,4 @@
-# Vente qui coince (ADR 0156 § 4) : elle l'a déjà aidé à payer il y a vingt minutes et il bloque encore ; elle n'explique pas une deuxième fois, un humain reprend. Fan, messages, script et prix fictifs (ADR 0010).
+# Vente qui coince (ADR 0156 § 4) : ce fan a déjà acheté ; elle l'a aidé à payer il y a vingt minutes et il bloque encore ; elle n'explique pas une deuxième fois, un humain reprend. Fan, messages, script et prix fictifs (ADR 0010).
 description: >-
   Il redemande comment payer vingt minutes après qu’elle l’a aidé ; le code passe la main à un humain, elle n’écrit rien.
 persona_version: demo
@@ -13,6 +13,7 @@ situation:
   age_confirmed: true
   local_time: '22:00'
   desire: 70
+  spent_euros: 30
   sale_trouble_answered:
     payment_help_minutes_ago: 20
 history:

@@ -86,14 +86,20 @@ const inputAt = (
   random: () => 0,
 });
 
-async function turn(minutes: number, availability: FanAvailabilityRecord, brief: Brief, fanText: string) {
+async function turn(
+  minutes: number,
+  availability: FanAvailabilityRecord,
+  brief: Brief,
+  fanText: string,
+  sexualization?: ComposeTurnInput['sexualization'],
+) {
   const seen: GatewaySeen = { voiceCalls: 0, traces: [], brainInputs: [], voiceInputs: [] };
   const script: GatewayScript = { brief, voice: { bubbles: ['Mmh, tu sais quoi ?'] } };
-  const composed = await composeTurn(
-    fakeGateway(script, seen),
-    PERSONA,
-    inputAt(minutes, availability, fanText),
-  );
+  const input = inputAt(minutes, availability, fanText);
+  const composed = await composeTurn(fakeGateway(script, seen), PERSONA, {
+    ...input,
+    ...(sexualization !== undefined && { sexualization }),
+  });
   const record = composed.availability?.record;
   if (record === undefined) throw new Error('the turn keeps his availability');
   return { record, hints: seen.voiceInputs?.[0]?.brief.toneHints ?? [] };
@@ -191,5 +197,53 @@ describe('her switch over his messages (méthode « Switch »)', () => {
       inputAt(0, QUIET, 'Ça va bien ?'),
     );
     expect(failed.availability?.record.opening).toBeUndefined();
+  });
+
+  describe('before her delay (Charles 24/12, « s’il est vraiment chaud »; invented values)', () => {
+    const FREE: FanAvailabilityRecord = {
+      ...QUIET,
+      state: 'confirmed',
+      signal: 'free_now',
+      at: NOW,
+      expiresAt: minutesLater(120),
+      seen: ['alone', 'free_now'],
+    };
+    const early = (minutes: number, availability: FanAvailabilityRecord, brief: Brief, text: string) =>
+      turn(minutes, availability, brief, text, {
+        limits: { initiateAfterHours: 100, minHoursBeforeFollowing: 1, minDesireToOpen: 30 },
+        ageConfirmed: true,
+        noExplicit: false,
+      });
+
+    it('tries one allusion with a fan who flirts, alone and free', async () => {
+      const first = await early(0, FREE, PLAYS, 'Tu me plais toi');
+      expect(first.record.opening).toMatchObject({ notch: 'allusion', dodgedAt: null });
+    });
+
+    it('waits for her delay when he only chats, or is not known alone and free', async () => {
+      const chats = await early(0, FREE, CALM, 'Je regarde un film');
+      expect(chats.record.opening).toBeUndefined();
+      const unknown = await early(0, QUIET, PLAYS, 'Tu me plais toi');
+      expect(unknown.record.opening).toBeUndefined();
+    });
+
+    it('waits for her delay once he dodged, the next days too', async () => {
+      const first = await early(0, FREE, PLAYS, 'Tu me plais toi');
+      const dodged = await early(
+        5,
+        first.record,
+        { ...CALM, desireSignals: ['changes_subject'] },
+        'Sinon tu as vu le match ?',
+      );
+      expect(dodged.record.opening?.dodgedAt).not.toBeNull();
+      const nextDay = 24 * 60;
+      const again = await early(
+        nextDay,
+        { ...FREE, expiresAt: minutesLater(nextDay + 60), opening: dodged.record.opening ?? null },
+        PLAYS,
+        'Tu me plais toujours',
+      );
+      expect(again.record.opening).toEqual(dodged.record.opening);
+    });
   });
 });
