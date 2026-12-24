@@ -777,7 +777,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     lead: 'Tu fais tourner l’équipe : le planning, les rapports, la qualité des réponses.',
     day: [
       { title: 'Le matin', text: 'Dashboard : urgences et objectif du jour, puis le planning.' },
-      { title: 'Pendant les shifts', text: 'Messages, « À répondre » : les fans qui attendent, et ceux sans Lyah.' },
+      {
+        title: 'Pendant les shifts',
+        text: 'Messages, « À répondre » : les fans qui attendent, et ceux sans Lyah.',
+      },
       { title: 'Le soir', text: 'Valider les rapports de fin de shift, en lot.' },
     ],
     guides: [
