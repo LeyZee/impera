@@ -1898,6 +1898,13 @@
       "when": 1798113628726,
       "tag": "0344_releases",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1798117137266,
+      "tag": "0345_fan_arrival",
+      "breakpoints": true
     }
   ]
 }

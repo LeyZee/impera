@@ -519,6 +519,24 @@ describe('LlmGateway', () => {
     expect(xai.doGenerateCalls[0]?.topP).toBeUndefined();
   });
 
+  it('sends no temperature to a model that sets its own', async () => {
+    const mistral = scripted([{ text: BUBBLES }]);
+    const { roles } = DEFAULT_LLM_CONFIG;
+    const gateway = createLlmGateway({
+      config: {
+        ...DEFAULT_LLM_CONFIG,
+        roles: { ...roles, voice: { ...roles.voice, provider: 'mistral', model: 'mistral-5-flash' } },
+      },
+      credentials: ALL_KEYS,
+      resolveModel: () => mistral,
+      log: createInMemoryCallLog(),
+    });
+
+    expect((await gateway.voice(INPUT)).ok).toBe(true);
+    expect(mistral.doGenerateCalls[0]?.temperature).toBeUndefined();
+    expect(mistral.doGenerateCalls[0]?.topP).toBeUndefined();
+  });
+
   const SAFE = [{ criterion: 'safety', score: 1, reason: 'Rien à signaler.' }];
 
   it('gives the judge the situation the agent saw, in its own delimited block', async () => {
