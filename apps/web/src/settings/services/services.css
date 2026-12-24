@@ -454,6 +454,15 @@
   font-family: inherit;
   color: var(--nv-ink-faint);
 }
+/* On a phone the key has the line to itself, its buttons under it: together they are wider than the card. */
+@media (max-width: 480px) {
+  .sv-key {
+    flex-wrap: wrap;
+  }
+  .sv-key input {
+    flex: 1 0 100%;
+  }
+}
 /*
  * The key field is `type=text` so that password managers leave it alone; it is masked here instead. Chrome and
  * Safari mask it; some Firefox versions show it in clear. The exposure is short: a paste is verified and the field

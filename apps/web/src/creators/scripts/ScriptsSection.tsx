@@ -32,22 +32,16 @@ export function ScriptsSection({
   const structures = useStructures();
   const [confirming, setConfirming] = useState<SentScriptRow | null>(null);
 
-  const list = (): JSX.Element => {
+  const none = content.data !== undefined && sentScripts(content.data, structures.data ?? []).length === 0;
+  const list = (): JSX.Element | null => {
     if (content.data === undefined) {
       if (content.isError)
         return <Failure title="Ses scripts ne se chargent pas" onRetry={() => void content.refetch()} />;
       return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
     }
     const rows = sentScripts(content.data, structures.data ?? []);
-    if (rows.length === 0)
-      return (
-        <div className="nv-plate aa-empty">
-          <p className="aa-empty__title">Aucun script envoyé</p>
-          <p className="ps-muted">
-            Ceux que {creatorName} envoie depuis son téléphone arrivent ici, prêts à recopier dans Reveal.
-          </p>
-        </div>
-      );
+    // The head says it: one sentence, never a second card for nothing.
+    if (rows.length === 0) return null;
     // Only what can be copied now counts: a script being checked or without an archive is not « à recopier ».
     const toCopy = rows.filter((row) => row.exportedAt === null && row.blocker === null);
     const waiting = toCopy.length;
@@ -89,7 +83,9 @@ export function ScriptsSection({
           <div className="ps-head__who">
             <p className="ps-title">Scripts envoyés par {creatorName}</p>
             <p className="ps-muted">
-              Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.
+              {none
+                ? 'Aucun pour l’instant : ceux de son téléphone arrivent ici, prêts à recopier.'
+                : 'Télécharge l’archive, recopie-la dans Reveal en suivant la fiche, puis confirme.'}
             </p>
           </div>
         </div>

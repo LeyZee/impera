@@ -912,16 +912,17 @@
   transform: scale(0.98);
 }
 .ag-kind[aria-checked='true'] {
-  background: color-mix(in srgb, var(--nv-neon) 9%, var(--nv-plate));
-  box-shadow:
-    inset 0 0 0 1.5px var(--nv-neon),
-    0 12px 28px -20px var(--nv-neon);
+  background: var(--nv-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
 }
 .ag-kind:focus-visible {
   outline: none;
   box-shadow:
     inset 0 0 0 1px var(--nv-plate-edge),
     var(--nv-shadow-focus);
+}
+.ag-kind[aria-checked='true'] > .ag-kind__icon {
+  color: var(--nv-ink);
 }
 .ag-kind__icon {
   grid-area: icon;

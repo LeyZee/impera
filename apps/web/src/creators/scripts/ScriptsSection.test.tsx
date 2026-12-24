@@ -172,7 +172,7 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
       [STRUCTURES]: () => ({ status: 200, body: { structures: [] } }),
     });
     show();
-    expect(await screen.findByText('Aucun script envoyé')).toBeDefined();
+    expect(await screen.findByText(/^Aucun pour l’instant/u)).toBeDefined();
     cleanup();
     serve({});
     show();

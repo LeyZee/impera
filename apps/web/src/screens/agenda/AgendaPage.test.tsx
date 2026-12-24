@@ -148,9 +148,9 @@ describe('Agenda, the creator’s (CR-05)', () => {
     serve(() => true);
     show();
     expect(await screen.findByText('4 choses à faire')).toBeDefined();
-    expect(screen.getByText(/Commence par/u).textContent).toBe('Commence par : 🌿Story du matin');
+    expect(screen.getByText(/Commence par/u).textContent).toBe('Commence par : Story du matin');
     expect(screen.getByText(/Ensuite/u).textContent).toMatch(
-      /^Ensuite : 🎬Tournage tenue rouge à 14\sh · dans 1\sh$/u,
+      /^Ensuite : Tournage tenue rouge à 14\sh · dans 1\sh$/u,
     );
     expect(screen.getByRole('heading', { name: 'À faire' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Programme' })).toBeDefined();
@@ -693,7 +693,7 @@ describe('Agenda, recette visuelle du 16/11 (lot 7)', () => {
     show();
     const missed = await screen.findByText(/tâches passées pas cochées/u);
     expect(missed.className).toBe('ag-glance__missed');
-    expect(missed.textContent).toBe('2 tâches passées pas cochées : 🎬Tournage tenue rouge, 📡Live du soir.');
+    expect(missed.textContent).toBe('2 tâches passées pas cochées : Tournage tenue rouge, Live du soir.');
     expect(screen.queryByText(/Plus rien à heure/u)).toBeNull();
     // In the Programme, each says it, greyed or not.
     expect(screen.getAllByText('pas cochée')).toHaveLength(2);

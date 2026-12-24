@@ -33,10 +33,10 @@ import { ReelBriefFields } from '@/creators/reel/ReelBriefFields';
 import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { ReelBrief } from '@/screens/agenda/ReelBrief';
 import { Icon } from '@/shell/Icon';
-import { STOCK_ICONS } from '@/stock/model';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
+import { STOCK_ICONS } from '@/stock/model';
 
 /**
  * The morning job that writes her ideas (VEI-03) is not coded yet: no idea ever arrives on its own, and a pasted link
@@ -67,19 +67,14 @@ export function IdeasSection({
   const query = useIdeas(creatorId, day);
   const label = longDay(day);
 
-  const list = (): JSX.Element => {
+  const list = (): JSX.Element | null => {
     if (query.data === undefined) {
       if (query.isError) return <Failure onRetry={() => void query.refetch()} />;
       return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
     }
     const items = query.data.items;
-    if (items.length === 0)
-      return (
-        <div className="nv-plate aa-empty">
-          <p className="aa-empty__title">Pas d’idée {day === today ? 'aujourd’hui' : 'ce jour-là'}</p>
-          <p className="ps-muted">{IDEAS_NOT_MADE_YET}</p>
-        </div>
-      );
+    // The head says it: one sentence, never a second card for nothing.
+    if (items.length === 0) return null;
     const waiting = items.filter((idea) => idea.state === 'proposed').length;
     return (
       <>
@@ -97,6 +92,8 @@ export function IdeasSection({
               creatorName={creatorName}
               timezone={timezone}
               day={day}
+              // One neon per screen: the first idea to decide carries it, the others say the same thing softly.
+              leading={idea.id === items.find((one) => one.state === 'proposed')?.id}
             />
           ))}
         </ul>
@@ -111,8 +108,9 @@ export function IdeasSection({
           <div className="ps-head__who">
             <p className="ps-title">Ses idées du jour</p>
             <p className="ps-muted">
-              Rien ne part chez {creatorName} sans ta validation : validée, une idée devient une suggestion
-              dans son agenda.
+              {query.data?.items.length === 0
+                ? `Pas d’idée ${day === today ? 'aujourd’hui' : 'ce jour-là'}. ${IDEAS_NOT_MADE_YET}`
+                : `Rien ne part chez ${creatorName} sans ta validation : validée, une idée devient une suggestion dans son agenda.`}
             </p>
           </div>
           <button
@@ -188,6 +186,7 @@ function IdeaCard({
   creatorName,
   timezone,
   day,
+  leading,
 }: {
   idea: ContentIdeaOfDay;
   index: number;
@@ -195,6 +194,7 @@ function IdeaCard({
   creatorName: string;
   timezone: string;
   day: string;
+  leading: boolean;
 }): JSX.Element {
   const id = useId();
   const client = useQueryClient();
@@ -504,7 +504,7 @@ function IdeaCard({
             </button>
             <button
               type="button"
-              className="nv-btn nv-btn--neon nv-btn--sm"
+              className={`nv-btn nv-btn--sm ${leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
               disabled={busy}
               aria-busy={busy}
               onClick={() => void validate(false)}
