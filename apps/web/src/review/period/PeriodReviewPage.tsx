@@ -13,6 +13,9 @@ import { placeSegmentThumb } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
+import { ShiftReviews } from '../ShiftReviews';
+import { useReviewedShifts } from '../api';
+
 import { PERIOD_REVIEWS_KEY, sendAnswers, sendTakeaways, useMyPeriodReviews } from './api';
 import {
   benchmarkRows,
@@ -23,9 +26,11 @@ import {
   targetText,
   type BenchmarkRow,
 } from './format';
+
 import '../review.css';
 import './period-review.css';
 
+import { useCreators } from '@/creators/api';
 import { readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -779,6 +784,12 @@ function Shown({
 /** « Mon bilan », Moi's tab of a team member. */
 export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: string }): JSX.Element {
   const read = useMyPeriodReviews();
+  const creators = useCreators();
+  const sent = useReviewedShifts(creators.data ?? []);
+  const retryShifts = (): void => {
+    if (creators.isError) void creators.refetch();
+    sent.refetch();
+  };
   const reviews = read.data?.reviews;
   const [picked, setPicked] = useState<string | null>(null);
   const zone = readerZone();
@@ -787,9 +798,20 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
     review === undefined
       ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
       : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
+  // The points sent to him shift by shift, beside the review of a period or alone until the first one.
+  const shiftPoints = (
+    <>
+      {creators.isError || sent.isError ? <Failure onRetry={retryShifts} /> : null}
+      <ShiftReviews shifts={sent.shifts} zone={zone} />
+    </>
+  );
   let content: ReactNode;
   if (reviews === undefined) {
     content = read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard lines={4} />;
+  } else if (review === undefined && (creators.isPending || sent.isPending)) {
+    content = <SkeletonCard lines={4} />;
+  } else if (review === undefined && (creators.isError || sent.isError || sent.shifts.length > 0)) {
+    content = shiftPoints;
   } else if (review === undefined) {
     content = (
       <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
@@ -817,6 +839,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
           </div>
         ) : null}
         <Shown review={review} today={today} zone={zone} />
+        {shiftPoints}
       </>
     );
   }

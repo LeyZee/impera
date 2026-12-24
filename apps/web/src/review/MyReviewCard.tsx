@@ -223,11 +223,20 @@ const totalText = (totals: readonly { minor: number; currency: Currency }[]): st
   totals.length === 0 ? null : totals.map((t) => amountText(t.minor, t.currency)).join(' + ');
 
 /**
- * « Mon bilan » in Aujourd'hui (ADR 0170 §§ 12, 26 to 31): the review of his last ended shift. The verdict first, the
+ * « Mon bilan » of one shift (ADR 0170 §§ 12, 26 to 31 and 54), in Aujourd'hui just after it and in Moi › Mon bilan. The verdict first, the
  * missed total, at most three fault cards, the gravest first, then what he did well. Nothing at all when the shift
  * has no remark: the card never stands empty. Opening it records that each fault shown was explained.
  */
-export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: string }): JSX.Element | null {
+export function MyReviewCard({
+  shift,
+  zone,
+  label = 'Mon bilan',
+}: {
+  shift: Pick<MyShift, 'id' | 'creatorId' | 'creatorName'> | null;
+  zone: string;
+  /** What the card is about: Moi › Mon bilan names the shift, the page being « Mon bilan » already. */
+  label?: string;
+}): JSX.Element | null {
   const review = useMyShiftReview(shift);
   const seen = useRef<string | null>(null);
   const data = review.data;
@@ -245,7 +254,7 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
   return (
     <Panel
       className="rv-card nv-enter"
-      eyebrow={`Mon bilan · ${shift.creatorName}`}
+      eyebrow={`${label} · ${shift.creatorName}`}
       title={verdict(data.faults, missed)}
     >
       <PanelSection>

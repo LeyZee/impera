@@ -9,10 +9,71 @@ import { FOLLOW_UP, MIDWAY, PARTIAL, PENDING, QUESTION_IDS, READY } from '@/test
 
 /* Invented reviews only (ADR 0010): every sentence on screen comes from the fixtures, never from this screen. */
 
+const CREATOR = '0192f3a0-0000-7000-8000-0000000000c1';
+const EARLIER = '0192f3a0-0000-7000-8000-0000000000d1';
+const LATEST = '0192f3a0-0000-7000-8000-0000000000d2';
+
+/** The points sent to him in one shift, one well-done sentence naming the shift. */
+const points = (shiftId: string, sentence: string) => ({
+  shiftId,
+  creatorId: CREATOR,
+  faults: [],
+  wellDone: [
+    {
+      remarkId: shiftId,
+      kind: 'well_done',
+      faultCode: null,
+      label: null,
+      tone: null,
+      counted: 0,
+      occurredAt: '2026-12-10T20:12:00.000Z',
+      fanFeeling: sentence,
+      missed: null,
+      earned: { minor: 4000, currency: 'EUR' },
+      excerpt: [],
+      alternative: [],
+      ruleRef: 'rule.example_one',
+      contest: null,
+    },
+  ],
+  missedTotals: [],
+});
+
+/** His shifts with points sent, answered by address; `listStatus` fails their list. */
+function serveShifts(reviews: unknown[], listStatus = 200) {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const fetcher = vi.fn((url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 204 }));
+    if (url === '/v1/creators') {
+      return Promise.resolve(
+        json({ creators: [{ id: CREATOR, displayName: 'Nora', timezone: 'Europe/Paris' }] }),
+      );
+    }
+    if (url.includes('/shifts?')) {
+      const at = (id: string, day: string) => ({
+        id,
+        startsAt: `2026-12-${day}T17:00:00.000Z`,
+        endsAt: `2026-12-${day}T21:00:00.000Z`,
+      });
+      return Promise.resolve(json({ shifts: [at(LATEST, '10'), at(EARLIER, '08')] }, listStatus));
+    }
+    if (url.includes(LATEST)) return Promise.resolve(json(points(LATEST, 'Le dernier shift.')));
+    if (url.includes(EARLIER)) return Promise.resolve(json(points(EARLIER, 'Le shift d’avant.')));
+    return Promise.resolve(json({ reviews }));
+  });
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
+
 function serve(reviews: unknown[]) {
-  const fetcher = vi.fn((_url: string, init?: RequestInit) =>
+  const fetcher = vi.fn((url: string, init?: RequestInit) =>
     Promise.resolve(
-      new Response(JSON.stringify(init?.method === 'POST' ? reviews[0] : { reviews }), { status: 200 }),
+      new Response(
+        JSON.stringify(
+          init?.method === 'POST' ? reviews[0] : url === '/v1/creators' ? { creators: [] } : { reviews },
+        ),
+        { status: 200 },
+      ),
     ),
   );
   vi.stubGlobal('fetch', fetcher);
@@ -39,6 +100,38 @@ describe('« Mon bilan » of a period', () => {
     show();
     expect(await screen.findByText('Pas encore de bilan.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Voir mon bilan' })).toBeNull();
+  });
+
+  it('opens the points sent to him, the latest shift first, and an older one read only once opened', async () => {
+    const fetcher = serveShifts([]);
+    const seen = () => fetcher.mock.calls.flatMap(([url, init]) => (init?.method === 'POST' ? [url] : []));
+    show();
+    expect(await screen.findByText('Le dernier shift.')).toBeTruthy();
+    expect(screen.getByText('Shift du jeudi 10 décembre · Nora')).toBeTruthy();
+    expect(screen.queryByText('Pas encore de bilan.')).toBeNull();
+    await waitFor(() => {
+      expect(seen()).toEqual([`/v1/team/review/shifts/${LATEST}/seen`]);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /mar\. 8 déc\./u }));
+    expect(await screen.findByText('Le shift d’avant.')).toBeTruthy();
+    expect(screen.queryByText('Le dernier shift.')).toBeNull();
+    await waitFor(() => {
+      expect(seen()).toHaveLength(2);
+    });
+  });
+
+  it('keeps those points under the review of a period', async () => {
+    serveShifts([READY]);
+    show();
+    expect(await screen.findByText(READY.review?.answer ?? '')).toBeTruthy();
+    expect(await screen.findByText('Le dernier shift.')).toBeTruthy();
+  });
+
+  it('never says « Pas encore de bilan » when the shifts could not be read', async () => {
+    serveShifts([], 500);
+    show();
+    expect(await screen.findByRole('button', { name: /Réessayer/u })).toBeTruthy();
+    expect(screen.queryByText('Pas encore de bilan.')).toBeNull();
   });
 
   it('keeps the review hidden until each question is scored, then sends the scores', async () => {
