@@ -64,6 +64,8 @@ const MODULE_DEPENDENCIES = {
   // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
   'fan-arrival': ['scheduling'],
   'creator-messages': [],
+  // ADR 0207: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
+  'creator-questions': ['scheduling'],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
   // INS-05 lot b: the captions proposed for a Reel she dropped ask her through a decision (ADR 0164 § 9).

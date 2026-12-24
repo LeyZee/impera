@@ -57,6 +57,7 @@ import { outgoingMediaRefusalIn, type ContentDropsModule, type DropStorage } fro
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
+import type { CreatorQuestionsModule } from './modules/creator-questions';
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
@@ -109,6 +110,7 @@ import { wireConversations } from './wiring/conversations';
 import { wireCreatorArchive } from './wiring/creator-archive';
 import { wireCreatorLimits } from './wiring/creator-limits';
 import { wireCreatorMessages } from './wiring/creator-messages';
+import { wireCreatorQuestions } from './wiring/creator-questions';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
@@ -158,6 +160,7 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  readonly creatorQuestions: CreatorQuestionsModule;
   readonly releases: ReleasesModule;
   /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
   readonly customOrders: CustomOrdersModule;
@@ -288,6 +291,8 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the clock of « Demander à la modèle » (ADR 0207). */
+  readonly questionsClock?: () => Date;
   /** Tests only: the releases' clock. */
   readonly releasesClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
@@ -497,6 +502,13 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     allCreatorIds: persona.allCreatorIds,
     notify: notifications.module.notify,
     agencyTimeZone,
+  });
+  const creatorQuestions = wireCreatorQuestions(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    creatorLimits: creatorLimits.module,
+    creatorMessages: creatorMessages.module,
+    notify: notifications.module.notify,
+    ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
   const creatorDecisions = createCreatorDecisionsModule({
     db: shared.db,
@@ -760,6 +772,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    creatorQuestions: creatorQuestions.module,
     releases,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
@@ -812,6 +825,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...scripts.tasks,
     ...creatorTasks.tasks,
     ...customOrders.tasks,
+    ...creatorQuestions.tasks,
     ...creatorWeek.tasks,
     ...weeklyReview.tasks,
     ...morningBrief.tasks,
@@ -1021,6 +1035,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,
+      ...creatorQuestions.routes,
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,

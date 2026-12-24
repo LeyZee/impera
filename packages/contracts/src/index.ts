@@ -30,6 +30,7 @@ export * from './creator-space';
 export * from './creator-tasks';
 export * from './creator-limits';
 export * from './creator-messages';
+export * from './creator-questions';
 export * from './creator-decisions';
 export * from './engagement';
 export * from './instagram-captions';
