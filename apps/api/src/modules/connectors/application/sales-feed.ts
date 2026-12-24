@@ -52,14 +52,15 @@ import {
 } from '../domain/errors';
 import { proposeImports } from '../domain/model-import';
 import { sightingChanges } from '../domain/model-sightings';
-import type { Clock, JobLogger } from '../domain/ports';
 import { estimateNextPayout, payoutReadsFrom, payoutRuleOf } from '../domain/next-payout';
+import type { Clock, JobLogger } from '../domain/ports';
 import {
   buildCheckReport,
   isCleanMatch,
   readDashboardExport,
   type CheckSources,
 } from '../domain/reliability-check';
+import { salesFeedTimeZone } from '../domain/sale-days';
 import {
   errorKindOf,
   unknownValueSignals,
@@ -76,7 +77,6 @@ import {
   type SalesLedger,
   type StoredSalesFeedKey,
 } from '../domain/sales-feed';
-import { salesFeedTimeZone } from '../domain/sale-days';
 import { SALES_FEED_ERROR_MESSAGES, salesFeedMessage } from '../domain/sales-feed-messages';
 import type { TeamImportStore } from '../domain/team-import';
 import { trackingLinkDayRows, trackingLinkRows } from '../domain/tracking-links';
@@ -536,7 +536,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   async function askedRefundsOf(platform: Platform, since: Date): Promise<ReadonlySet<string> | null> {
     const now = clock.now().getTime();
     const kept = askedRefunds.get(platform);
-    if (kept !== undefined && kept.since === since.getTime()) {
+    if (kept?.since === since.getTime()) {
       const known = await kept.answer;
       if (now - kept.at < (known === null ? ASKED_REFUNDS_RETRY_MS : ASKED_REFUNDS_TTL_MS)) return known;
     }

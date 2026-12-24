@@ -38,7 +38,7 @@ export function NextPayoutCard({ zone }: { zone: string }): JSX.Element | null {
         }
         sum={
           payout.deferred ? (
-            <span className="py-next__sum">Reporté</span>
+            <span className="py-next__sum">{payout.amountMinor > 0 ? 'Reporté' : 'Rien'}</span>
           ) : (
             <span className="py-next__sum nv-num">
               <small>environ</small> {about(payout.amountMinor)}

@@ -133,6 +133,8 @@ describe('« Prochain virement » (ADR 0204)', () => {
 
   it('says it when refunds take more than the sales bring', async () => {
     const text = await drawn({ amountMinor: -1_200, deferred: true, vatMinor: 0 });
+    // Nothing waits for later: « Reporté » would promise it.
+    expect(document.querySelector('.py-next__sum')?.textContent).toBe('Rien');
     expect(text).toContain('Rien le 1er janvier : les remboursements dépassent les ventes');
     expect(text).toContain('À rattraper\nenviron 12 €');
     expect(text).not.toContain('Rien n’est perdu');
