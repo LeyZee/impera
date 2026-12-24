@@ -336,10 +336,25 @@ describe('Reveal sales feed adapter, tracking links (ADR 0177 § 6)', () => {
           clicks: day.clicks,
           newSubscribers: day.newSubscribers,
           revenueInclVat: day.revenueTtc,
+          revenueNet: day.netRevenue,
         })),
     );
     expect(days.value).toEqual(expected);
   });
+
+  it.each(['absent', 'odd'] as const)(
+    'reads the links and their days all the same when their net is %s: it says « not given », never zero',
+    async (as) => {
+      const { crm, feed } = setup();
+      crm.setNetRevenue(as);
+      const links = await feed.trackingLinks();
+      const days = await feed.trackingLinkDays({ from: '2026-10-20', to: '2026-10-21' });
+      if (!links.ok || !days.ok) throw new Error('read failed');
+      expect(links.value.length).toBe(TRACKING_LINKS.length);
+      expect(days.value.length).toBeGreaterThan(0);
+      expect([...links.value, ...days.value].every((row) => row.revenueNet === null)).toBe(true);
+    },
+  );
 
   it('reads the tracking links as it reads the rest: a 429 waits, a refused key is refused', async () => {
     const limited = setup();

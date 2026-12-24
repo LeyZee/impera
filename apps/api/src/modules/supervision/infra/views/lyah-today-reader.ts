@@ -65,7 +65,13 @@ export async function lyahFactsOf(
           and c.last_inbound_at < ${toAt}::timestamptz - interval '30 minutes'
           and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
           and not exists (select 1 from drafts d
-                   where d.conversation_id = c.id and d.status = 'pending')) as fans_waiting,
+                   where d.conversation_id = c.id and d.status = 'pending')
+          -- Her short silence holds after his latest message (Charles 23/12/2026): quiet on purpose, not waiting.
+          and not exists (select 1 from conversation_events ss
+                   where ss.conversation_id = c.id and ss.type = 'reply_deferred'
+                     and ss.payload ->> 'reason' = 'short_silence'
+                     and (ss.payload ->> 'until')::timestamptz > ${toAt}::timestamptz
+                     and ss.created_at >= c.last_inbound_at)) as fans_waiting,
       (select coalesce(sum(l.cost_micro_usd), 0) from llm_calls l
         where l.creator_id = ${creatorId}::uuid
           and l.created_at >= ${fromAt}::timestamptz

@@ -1627,7 +1627,7 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
-  margin-bottom: var(--nv-space-3);
+  margin-block: var(--nv-space-3);
 }
 .py-give__label {
   min-width: 0;
