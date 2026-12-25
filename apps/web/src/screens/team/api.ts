@@ -7,6 +7,7 @@ import {
   ExtensionVersionsSchema,
   InvitationLinkCreatedSchema,
   MemberDepartureListSchema,
+  MemberDepartureSchema,
   REAUTHENTICATION_ERROR_CODE,
   TEAM_MEMBER_ERROR_CODES,
   TeamMemberListSchema,
@@ -190,6 +191,10 @@ async function send<T>(
 /** `POST /v1/team/members` (owner): the account, the record and the first rate; the link comes next. */
 export const createMember = (body: CreateTeamMemberBody): Promise<Outcome<TeamMember>> =>
   send('/v1/team/members', body, (json) => TeamMemberSchema.parse(json));
+
+/** `POST /v1/team/departures/:departureId/reveal-removed` (owner, recent sign-in): « Accès Reveal retiré ». */
+export const tickRevealRemoved = (departureId: string): Promise<Outcome<MemberDeparture>> =>
+  send(`/v1/team/departures/${departureId}/reveal-removed`, {}, (json) => MemberDepartureSchema.parse(json));
 
 /** `POST /v1/team/members/:memberId/invitation-link` (owner, recent sign-in): a new link cancels the one before. */
 export const createInvitationLink = (

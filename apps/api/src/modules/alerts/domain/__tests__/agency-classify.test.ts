@@ -358,6 +358,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       title: 'Important',
       body: 'La facture d’un relevé validé de la quinzaine du 16 au 31 oct. n’a pas été émise : le prestataire n’a pas accepté de mandat de facturation. Le relevé reste validé.',
       link: { label: 'Ouvrir la quinzaine', path: '/paie/quinzaine?quinzaine=2026-10-16' },
+      tag: 'invoice-not-issued:2026-10-16:no_mandate',
     });
     const credit = classify({
       kind: 'invoice_not_issued',

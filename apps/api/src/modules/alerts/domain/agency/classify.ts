@@ -569,6 +569,8 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `${signal.document === 'invoice' ? 'La facture d’un relevé validé de' : 'Un avoir dû par'} ${periodText(signal.period)} n’a pas été ${signal.document === 'invoice' ? 'émise' : 'émis'} : ${INVOICE_NOT_ISSUED_TEXT[signal.reason]}. Le relevé reste validé.`,
         link: { label: 'Ouvrir la quinzaine', path: `/paie/quinzaine?quinzaine=${signal.period}` },
+        // One cause holds every member's document of a closed fortnight: the phone shows it once, not once a member.
+        tag: `invoice-not-issued:${signal.period}:${signal.reason}`,
       };
     // Important, not urgent: nothing was replaced and nothing altered was served; the owner looks into it.
     case 'invoice_pdf_conflict':
