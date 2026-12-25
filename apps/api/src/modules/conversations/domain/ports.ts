@@ -1174,6 +1174,8 @@ export type ComposeResult =
       readonly retryAt?: Date;
       /** Her short silence still holds (Charles 23/12/2026): the brain read nothing that ends it, his message waits. */
       readonly silenceHolds?: true;
+      /** A media of his could not be read for now: looked at again a little later before a human takes over. */
+      readonly mediaRetry?: true;
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];

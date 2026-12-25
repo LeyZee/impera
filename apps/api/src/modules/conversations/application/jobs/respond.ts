@@ -34,7 +34,7 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
+import { deferredRespondAt, nextMediaLook, waitLeftMs } from '../../domain/rules';
 import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
@@ -764,6 +764,24 @@ export function createRespondJob({
         await deferForSilence(tx, locked, holding, payload, clock.now());
         logger.info({ until: holding.until.toISOString() }, 'respond: short silence, deferred');
         return;
+      }
+      // The platform or the vision failed for a moment: the conversation stays pending and the same job looks again.
+      if (result.kind === 'held' && result.mediaRetry === true) {
+        const tries = payload.mediaTries ?? 0;
+        const again = nextMediaLook(tries, clock.now());
+        if (again !== null) {
+          await tx.jobs.enqueue(
+            'conversation.respond',
+            { ...payload, mediaTries: tries + 1 },
+            {
+              queueName: queueNameFor(locked.id),
+              jobKey: jobKeyFor('conversation.respond', locked.id),
+              runAt: again,
+            },
+          );
+          logger.info({ tries: tries + 1 }, 'respond: his media not read, looked at again');
+          return;
+        }
       }
       const meta: EventMeta = { actor: 'ai', correlationId: payload.correlationId, at: clock.now() };
       let conversation = await recordAvailability(

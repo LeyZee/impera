@@ -1164,6 +1164,8 @@ describe('createDraftComposer', () => {
         reason: 'handoff',
         detail,
         costUsd: 0,
+        // Only what may work a moment later is worth another look.
+        ...(detail.includes('sense_failed') && { mediaRetry: true }),
       });
     }
     expect(seen.voiceCalls).toBe(0);

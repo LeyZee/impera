@@ -27,3 +27,9 @@ La revue du 10/12 a constaté que Lyah ne voit ni les photos ni les vidéos que 
 La description ne vit que le temps du tour qui répond. Au tour suivant, une photo envoyée sans texte devenait un message vide, et un média parti côté créatrice n'apparaissait nulle part : « tu as aimé ma photo ? » ou « trop belle » n'avaient plus de sens pour Lyah.
 
 Le code écrit désormais une note : quel média, jamais ce qu'il montrait, avec la consigne de ne rien décrire au-delà de la conversation. Sur un message du fan, elle est entre crochets hors de son bloc ; pour un média parti côté créatrice juste avant sa réponse, elle est dans « le moment », jamais dans un tour d'elle. Le point 2 ne change pas : ni le fichier ni sa description ne sont écrits en base.
+
+Trois autres points du même jour :
+
+- **Un troisième modèle.** Gemini, puis Grok sur images extraites, puis Mistral Large 4 de la même façon (`lastFallback` du rôle `sense`) : deux fournisseurs en panne le même jour ne laissent plus un média sans lecture.
+- **De nouveaux regards avant un humain.** Quand la plateforme ou tous les modèles échouent sur le moment (`fetch_failed`, `sense_failed`, `describe_failed`), la conversation reste en attente et le même job regarde encore deux fois, à court délai. Un média verrouillé, trop gros, d'un format inconnu ou incertain part toujours tout de suite à un humain. Un nouveau message du fan repart de zéro.
+- **L'alerte dit pourquoi.** Un relais `media_unscreened` sonne comme un arrêt de Lyah pour l'équipe de la créatrice, et l'alerte de l'agence dit qu'un média n'a pas pu être vu.

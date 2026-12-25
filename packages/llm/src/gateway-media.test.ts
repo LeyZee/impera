@@ -179,8 +179,22 @@ describe('sense', () => {
     expect(!result.ok && result.error.attempts.map((a) => a.outcome)).toEqual([
       'missing_key',
       'unsupported_input',
+      'missing_key',
     ]);
     expect(grok.doGenerateCalls).toHaveLength(0);
+  });
+
+  it('asks Mistral last, when neither Gemini nor Grok can read his photo', async () => {
+    const mistral = answering(JSON.stringify(SENSED));
+    const { gateway } = setup({ 'mistral-large-4': mistral });
+
+    const result = await gateway.sense({
+      origin: 'fan',
+      media: { kind: 'image', mediaType: 'image/jpeg', data: JPEG },
+    });
+
+    expect(result.ok && result.value.meta).toMatchObject({ model: 'mistral-large-4', isFallback: true });
+    expect(userParts(mistral).some((part) => part.type === 'file')).toBe(true);
   });
 });
 

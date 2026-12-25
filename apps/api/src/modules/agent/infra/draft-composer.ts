@@ -398,6 +398,8 @@ type AgentComposeResult = (
       readonly retryAt?: Date;
       /** Her short silence still holds: the brain read nothing that ends it, his message waits for its end. */
       readonly silenceHolds?: true;
+      /** A media of his could not be read for now (the platform, the vision): worth another look a little later. */
+      readonly mediaRetry?: true;
     }
 ) & {
   readonly desire?: ScoredDesire;
@@ -664,6 +666,9 @@ const EMPTY = 'no_voice';
 const failureDetail = (error: LlmFailure): readonly string[] =>
   error.attempts.map((a) => `${a.model}: ${a.outcome}`);
 
+/** What stops a look for a moment only: the platform or every vision model down. The rest would fail again. */
+const MAY_BE_SEEN_LATER: ReadonlySet<string> = new Set(['fetch_failed', 'sense_failed', 'describe_failed']);
+
 const UNSEEN = (detail: readonly string[] = []): AgentComposeResult => ({
   kind: 'held',
   reason: 'handoff',
@@ -723,7 +728,15 @@ async function seeHisMedia(
     }
     const described: MediaDescription[] = [];
     for (const result of await Promise.all(toSee.map((m) => sight.see(m)))) {
-      if (!result.ok) return { unseen: UNSEEN([result.error]) };
+      if (!result.ok) {
+        const unseen = UNSEEN([result.error]);
+        return {
+          unseen:
+            unseen.kind === 'held' && MAY_BE_SEEN_LATER.has(result.error)
+              ? { ...unseen, mediaRetry: true }
+              : unseen,
+        };
+      }
       // Described but not seen (black, blurred, cut) or seen without certainty: a minor could hide there.
       if (result.value.notVisible) return { unseen: UNSEEN(['not_visible']) };
       if (result.value.confidenceLow) return { unseen: UNSEEN(['confidence_low']) };

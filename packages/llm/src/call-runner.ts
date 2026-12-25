@@ -305,7 +305,6 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     leastOutputTokens = 0,
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
     const roleConfig = deps.roleConfig?.(role) ?? deps.config.roles[role];
-    const { fallback } = roleConfig;
     const targets: { ref: ModelRef; isFallback: boolean; maxOutputTokens: number; timeoutMs: number }[] = [
       {
         ref: roleConfig,
@@ -315,13 +314,15 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       },
     ];
     // The fallback's own room and patience when it has them (a thinking model needs more of both), else the role's.
-    if (fallback !== undefined)
+    for (const fallback of [roleConfig.fallback, roleConfig.lastFallback]) {
+      if (fallback === undefined) continue;
       targets.push({
         ref: { provider: fallback.provider, model: fallback.model },
         isFallback: true,
         maxOutputTokens: Math.max(fallback.maxOutputTokens ?? roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
       });
+    }
     const attempts: LlmFailure['attempts'][number][] = [];
     const askedAt = now().getTime();
 
