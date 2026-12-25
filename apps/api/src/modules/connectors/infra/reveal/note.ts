@@ -4,7 +4,7 @@ import { KYC_SLOT_LABELS } from '@impera/contracts';
  * The agency's block of a Reveal client note (spec § 5, reveal-connector-inventory.md): the canvas lines « Prénom »,
  * « Localisation », « Âge », « Métier », « Passions », « Envies », « Situation », each `<label> : <value>`. The note
  * is replaced whole by Reveal (`PATCH …/note`), so the adapter rewrites these lines only and keeps every other line
- * word for word. Pure: the note is never logged nor kept (ADR 0018 § 1).
+ * word for word. Pure: the note is never logged (ADR 0018 § 1).
  */
 
 const LABELS: readonly string[] = Object.values(KYC_SLOT_LABELS);

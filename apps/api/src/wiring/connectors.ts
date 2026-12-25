@@ -39,6 +39,8 @@ export function wireConnectors(
     readonly ingest: ConnectorsDeps['ingest'];
     /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
     readonly seniority?: ConnectorsDeps['seniority'];
+    /** `fans`' copy of the team's note about each fan (ADR 0018, avenant du 25/12/2026). */
+    readonly fanNotes?: ConnectorsDeps['fanNotes'];
     /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07), late bound. */
     readonly handOffUnreadable?: ConnectorsDeps['handOffUnreadable'];
     /** `team`'s invitation from a link proposal (ADR 0076 § 3), late bound: `team` is wired after this module. */
@@ -85,6 +87,7 @@ export function wireConnectors(
     adminDb,
     ingest: deps.ingest,
     ...(deps.seniority !== undefined && { seniority: deps.seniority }),
+    ...(deps.fanNotes !== undefined && { fanNotes: deps.fanNotes }),
     ...(deps.handOffUnreadable !== undefined && { handOffUnreadable: deps.handOffUnreadable }),
     ...(deps.welcomeTexts !== undefined && { welcomeTexts: deps.welcomeTexts }),
     registry: deps.registry ?? {
@@ -196,6 +199,12 @@ export function wireConnectors(
         JOB_PAYLOADS['connector.read_link_hours'],
         logger,
         (_payload, context) => module.jobs.readLinkHours(context.logger),
+      ),
+      'connector.read_fan_notes': defineTask(
+        'connector.read_fan_notes',
+        JOB_PAYLOADS['connector.read_fan_notes'],
+        logger,
+        (_payload, context) => module.jobs.readFanNotes(context.logger),
       ),
       'connector.read_instagram': defineTask(
         'connector.read_instagram',
