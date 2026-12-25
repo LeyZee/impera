@@ -392,7 +392,7 @@ function Loaded({
   const facts = [known?.age, known?.city, known?.rows.find((row) => row.field === 'job')?.text]
     .filter((fact) => fact != null)
     .join(', ');
-  const toCheck = card.data === undefined ? 0 : fanChecksCount(card.data.fields);
+  const toCheck = card.data === undefined ? 0 : fanChecksCount(card.data);
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
   const grave = isHuman ? graveHandoffOf(read) : null;
   const [confirming, setConfirming] = useState(false);

@@ -8,6 +8,7 @@ import {
   type FanCardValue,
   type FanCardView,
   type FanFlags,
+  type FanPlatformNoteView,
   type FanStanding,
 } from '@impera/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -106,6 +107,7 @@ const onCard = (
     now?: Date;
     assist?: CopilotAssist | null;
     flags?: FanFlags | null;
+    note?: FanPlatformNoteView;
     sheet?: Partial<SheetState>;
     saleOpen?: boolean;
     sold?: Sold | null;
@@ -123,7 +125,7 @@ const onCard = (
   standing: patch.standing === undefined ? standingOf({}, null) : patch.standing,
   cardOn: true,
   opensCreators: true,
-  card: view,
+  card: { ...view, note: patch.note ?? null },
   flags: patch.flags === undefined ? {} : patch.flags,
   sheet: { ...SHEET_AT_REST, ...patch.sheet },
   newSince: patch.newSince ?? null,
@@ -351,6 +353,32 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     root.querySelector<HTMLButtonElement>('[data-sheet="note"]')?.click();
     expect(actions.sheet.startNote).toHaveBeenCalledOnce();
     expect(text(draw(onCard(marc)).root, '.cp-notes summary')).toBe('NotesAucune');
+  });
+
+  it('shows the note written on the platform: its lines in his sheet, a gap to settle, the rest in the notes', () => {
+    const note = (canvas: FanPlatformNoteView['canvas']): FanPlatformNoteView => ({
+      fanId: marc.fanId,
+      canvas,
+      others: ['Timide au début', 'Écrit le soir'],
+    });
+    const { root, actions } = draw(
+      onCard(
+        { ...marc, fields: marc.fields.map((one) => ({ ...one, toCheck: [] })) },
+        { note: note([{ slot: 'job', value: 'pompier' }]) },
+      ),
+    );
+    expect(text(root, '[data-field="job"] .nv-fan__check')).toContain('Dans Reveal : «\u00a0Pompier\u00a0»');
+    root.querySelector<HTMLButtonElement>('[data-sheet="take-job"]')?.click();
+    expect(actions.sheet.choose).toHaveBeenCalledWith(
+      'job',
+      expect.objectContaining({ take: { items: ['pompier'] } }),
+      true,
+    );
+    expect(text(root, '.cp-notes li')).toBe('Timide au début\nÉcrit le soirÉcrit dans Reveal');
+    // His age is never written from the panel: the gap is said, the CRM settles it.
+    const age = draw(onCard(marc, { note: note([{ slot: 'age', value: '52' }]) })).root;
+    expect(text(age, '[data-field="age"]')).toContain('À trancher dans Messages, sur Impera.');
+    expect(age.querySelector('[data-sheet="take-age"]')).toBeNull();
   });
 
   describe('typing on his sheet', () => {

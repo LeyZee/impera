@@ -360,8 +360,8 @@ function noteField(note: SheetNote, actions: SheetActions): HTMLElement {
 
 /** What the team wrote on him, folded: how many, and how the latest begins (Design, 25/12). */
 export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActions): HTMLElement {
-  const { notes } = sheet;
-  const [latest] = notes;
+  const { notes, platformNote } = sheet;
+  const count = notes.length + (platformNote === null ? 0 : 1);
   const fold = h(
     'details',
     { class: 'cp-fold cp-notes nv-fan', 'data-group': 'notes', open: state.notesOpen },
@@ -372,19 +372,27 @@ export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActi
         'span',
         { class: 'cp-fold__title' },
         'Notes',
-        notes.length === 0 ? null : h('span', { class: 'cp-notes__count' }, ` ${String(notes.length)}`),
+        count === 0 ? null : h('span', { class: 'cp-notes__count' }, ` ${String(count)}`),
       ),
-      h('span', { class: 'cp-fold__sum' }, latest?.value ?? 'Aucune'),
+      h('span', { class: 'cp-fold__sum' }, platformNote ?? notes[0]?.value ?? 'Aucune'),
       h('span', { class: 'cp-fold__chevron', 'aria-hidden': 'true' }, icon('chevronRight', 16)),
     ),
     h(
       'div',
       { class: 'cp-notes__body' },
-      notes.length === 0
+      count === 0
         ? null
         : h(
             'ul',
             { class: 'cp-lines' },
+            platformNote === null
+              ? null
+              : h(
+                  'li',
+                  {},
+                  h('span', { class: 'cp-lines__written' }, platformNote),
+                  source('Écrit dans Reveal'),
+                ),
             ...notes.map((note) => h('li', {}, note.value, source(fanNoteLine(note, now)))),
           ),
       state.note === null

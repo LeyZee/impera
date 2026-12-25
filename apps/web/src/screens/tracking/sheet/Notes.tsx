@@ -1,8 +1,14 @@
-import { FAN_NOTE_MAX, fanNoteLine, isFanNote, type FanCardOther } from '@impera/contracts';
+import {
+  FAN_NOTE_MAX,
+  fanNoteLine,
+  fanPlatformNoteOf,
+  isFanNote,
+  type FanCardOther,
+} from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { fanCardKey, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
+import { keepFanCard, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
 
 import { More } from './More';
 import { addFanNote } from './api';
@@ -32,7 +38,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
   const takeOff = async (note: FanCardOther): Promise<void> => {
     leaving.current = null;
     const result = await retractFanCardOther(creatorId, fanId, { factId: note.factId });
-    if (result.ok) client.setQueryData(fanCardKey(creatorId, fanId), result.view);
+    if (result.ok) keepFanCard(client, { creatorId, fanId }, result.view);
     else setRefusal(result.message);
     setRemoved((shown) => (shown === note ? null : shown));
   };
@@ -55,6 +61,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
 
   // The card says itself, below, that it could not be read.
   if (card.data === undefined) return null;
+  const fromPlatform = fanPlatformNoteOf(card.data.note);
   const notes = card.data.others.filter((one) => isFanNote(one) && one.factId !== removed?.factId);
   const now = new Date();
 
@@ -63,7 +70,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
     setRefusal(null);
     const result = await change;
     setBusy(false);
-    if (result.ok) client.setQueryData(fanCardKey(creatorId, fanId), result.view);
+    if (result.ok) keepFanCard(client, { creatorId, fanId }, result.view);
     else setRefusal(result.message);
     return result.ok;
   };
@@ -171,8 +178,9 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
           </p>
         )}
       </div>
+      {fromPlatform === null ? null : <PlatformNote text={fromPlatform} />}
       {notes.length === 0 ? (
-        text === null && removed === null ? (
+        text === null && removed === null && fromPlatform === null ? (
           <p className="fs-quiet">Aucune note de l’équipe</p>
         ) : null
       ) : (
@@ -208,5 +216,31 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
         />
       )}
     </section>
+  );
+}
+
+/** The lines of the note written on the platform read without opening it. */
+const NOTE_LINES = 4;
+
+/** What the team wrote on him on the platform, first of the notes: read here, changed there. */
+function PlatformNote({ text }: { text: string }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const long = text.split('\n').length > NOTE_LINES || text.length > 240;
+  return (
+    <>
+      <p className="fs-platform" data-short={long && !open ? 'true' : undefined}>
+        {text}
+      </p>
+      <p className="fs-quiet fs-platform__from">Écrit dans Reveal</p>
+      {long ? (
+        <More
+          label={open ? 'Voir moins' : 'Voir toute la note de Reveal'}
+          open={open}
+          onToggle={() => {
+            setOpen(!open);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

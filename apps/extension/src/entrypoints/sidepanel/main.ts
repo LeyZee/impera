@@ -3,11 +3,13 @@ import './sidepanel.css';
 
 import {
   CRM_RAILS,
+  fanCardAfter,
   type CopilotAssist,
   type CopilotDraftView,
   type CopilotVerdictBody,
   type DraftId,
   type FanFlags,
+  type FanSheetCard,
   type RejectReason,
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
@@ -129,6 +131,10 @@ function setGesture(next: Gesture): void {
   redraw();
 }
 
+/** His card as read, with the note written on the platform; null when there is none to show. */
+const shownCard = (): FanSheetCard | null =>
+  card?.kind === 'card' ? { ...card.card, note: card.note ?? null } : null;
+
 /** His sheet (25/12): what he opens, keeps, corrects or notes; written by the service worker, which holds the link. */
 const desk = sheetDesk({
   send: async (ask) => {
@@ -136,10 +142,11 @@ const desk = sheetDesk({
     const written = CardWrittenSchema.safeParse(answer);
     return written.success ? written.data : CARD_UNREACHABLE;
   },
-  card: () => (card?.kind === 'card' ? card.card : null),
+  card: () => shownCard(),
   masked: () => isMasked(standing, assistNow()),
-  onCard: (written) => {
-    card = { kind: 'card', card: written };
+  onCard: (written, field) => {
+    const { note, ...view } = fanCardAfter(shownCard() ?? undefined, written, field);
+    card = { kind: 'card', card: view, note: note ?? undefined };
     cardReadAt = Date.now();
     // What he just wrote is not news to him.
     newSince = newestOf(written.fields) ?? newSince;
@@ -456,7 +463,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     standing,
     cardOn,
     opensCreators: opensCreators === true,
-    card: card === null ? null : card.kind === 'card' ? card.card : card.kind,
+    card: card === null || card.kind === 'card' ? shownCard() : card.kind,
     flags,
     sheet: desk.state(),
     newSince,
@@ -574,7 +581,9 @@ async function refresh(): Promise<void> {
     if (mine !== turn) return;
     if (newSince === null && answer.kind === 'card')
       newSince = newestOf(answer.card.fields) ?? new Date().toISOString();
-    card = answer;
+    // Not read this time: what was read before stays, so nothing of his sheet comes and goes.
+    card =
+      answer.kind === 'card' ? { ...answer, note: answer.note ?? shownCard()?.note ?? undefined } : answer;
     cardReadAt = Date.now();
   }
   show(cardScreen(true));

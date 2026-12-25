@@ -19,9 +19,10 @@ import {
   type FanCardSource,
   type FanCardValue,
   type FanCardView,
+  type FanPlatformNoteView,
   type SetFanCardFieldBody,
 } from './fan-card';
-import type { FanFlags } from './fans';
+import { KYC_SLOT_LABELS, type FanFlags, type KycSlot } from './fans';
 
 /**
  * The fan's one sheet (« ok maquette », Charles, 25/12/2026): what « Messages » and the copilot panel both draw, from
@@ -158,9 +159,110 @@ export const fanNoteLine = (note: FanCardOther, now: Date): string =>
 /** A line of « Autres » a person wrote is a note of the team; the others are what the AI kept outside the fields. */
 export const isFanNote = (other: FanCardOther): boolean => other.source === 'noted';
 
-/** What the AI read since that says otherwise, and the two ways out of it (ADR 0085 § 6). */
+/* ── The note written on the platform ── */
+
+/** His card as the screens read it, with what the team wrote on him on the platform (ADR 0018, avenant du 25/12). */
+export interface FanSheetCard extends FanCardView {
+  /** Null: none, or not read. */
+  readonly note: FanPlatformNoteView | null;
+}
+
+/** A field of his card, and what the platform's note says of it. */
+export interface FanSheetEntry extends FanCardEntry {
+  readonly note?: readonly string[];
+}
+
+/** « 38 », « 38 ans »: the only ages the card takes. */
+const AGE = /^(\d{1,2})\s*(?:ans?)?$/iu;
+
+/** A canvas line as the items of its field; null when the field cannot hold it (« la trentaine »). */
+function noteItems(slot: KycSlot, value: string): string[] | null {
+  if (slot === 'age') {
+    const years = AGE.exec(value.trim())?.[1];
+    return years === undefined ? null : [years];
+  }
+  const items = fanItemsOf(value.replaceAll('·', ','), fanCardFieldSpec(slot).shape === 'list');
+  return items.length === 0 ? null : items.slice(0, FAN_CARD_ITEMS_MAX);
+}
+
+/** His card's fields with what the note says of each. */
+export function fanEntriesOf(card: Pick<FanSheetCard, 'fields' | 'note'>): readonly FanSheetEntry[] {
+  const said = new Map<FanCardField, string[]>();
+  for (const { slot, value } of card.note?.canvas ?? []) {
+    const items = noteItems(slot, value);
+    if (items !== null) said.set(slot, items);
+  }
+  if (said.size === 0) return card.fields;
+  const fields = [...new Set([...card.fields.map(({ field }) => field), ...said.keys()])];
+  return fields.map((field) => {
+    const entry = fanCardEntry(card.fields, field);
+    const note = said.get(field);
+    return note === undefined ? entry : { ...entry, note };
+  });
+}
+
+/** What the note says besides the fields, a line each: shown among the team's notes, changed on the platform only. */
+export const fanPlatformNoteOf = (note: FanPlatformNoteView | null): string | null => {
+  if (note === null) return null;
+  const lines = [
+    ...note.canvas
+      .filter(({ slot, value }) => noteItems(slot, value) === null)
+      .map(({ slot, value }) => `${KYC_SLOT_LABELS[slot]} : ${value}`),
+    ...note.others,
+  ];
+  return lines.length === 0 ? null : lines.join('\n');
+};
+
+/**
+ * Whether a person who just wrote a field settled what the platform's note says of it: yes, unless something the AI
+ * read waited there too. That one was asked first, so the note's own gap is asked next, never dropped unseen.
+ */
+export const settlesNote = (
+  before: { readonly toCheck: readonly unknown[] } | undefined,
+  after: { readonly current: unknown } | undefined,
+): boolean => (before?.toCheck.length ?? 0) === 0 || (after?.current ?? null) === null;
+
+/** His card after a change: the field a person just wrote is settled, the note says no more of it. */
+export function fanCardAfter(
+  before: FanSheetCard | undefined,
+  view: FanCardView,
+  field: FanCardField | null,
+): FanSheetCard {
+  const note = before?.note ?? null;
+  const settled =
+    field !== null &&
+    settlesNote(
+      before?.fields.find((entry) => entry.field === field),
+      view.fields.find((entry) => entry.field === field),
+    );
+  return {
+    ...view,
+    note:
+      note === null || !settled
+        ? note
+        : { ...note, canvas: note.canvas.filter(({ slot }) => slot !== field) },
+  };
+}
+
+/** What his sheet holds of a field: his card's value, else what the note says. */
+const itemsKept = ({ current, note }: FanSheetEntry): readonly string[] => current?.items ?? note ?? [];
+
+const plain = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr-FR').trim();
+
+/** What the note says that his card does not: nothing once a value of the card holds its words. */
+const noteAdds = ({ field, current, note = [] }: FanSheetEntry): string[] => {
+  const kept = (current?.items ?? []).map(plain);
+  return current === null
+    ? []
+    : note.filter((item) =>
+        field === 'age' ? !kept.includes(item) : !kept.some((one) => one.includes(plain(item))),
+      );
+};
+
+/** What the AI read since, or the platform's note, that says otherwise, and the two ways out (ADR 0085 § 6). */
 export interface FanSheetCheck {
-  /** « Lyah a lu « Serveur » ». */
+  /** « Lyah a lu « Serveur » », « Dans Reveal : « Serveur » ». */
   readonly says: string;
   /** His words it was read in, when they can still be read. */
   readonly quote: string | null;
@@ -198,6 +300,8 @@ export interface FanSheet {
   /** What the AI kept outside the fields. */
   readonly others: readonly FanCardOther[];
   readonly notes: readonly FanCardOther[];
+  /** The rest of the note written on the platform, a line each. */
+  readonly platformNote: string | null;
 }
 
 /** Said in the place of what is intimate while his age is in doubt (ADR 0141 § 9). */
@@ -212,37 +316,58 @@ export interface FanSheetContext {
   readonly now: Date;
 }
 
-export function fanCardEntry(entries: readonly FanCardEntry[], field: FanCardField): FanCardEntry {
+export function fanCardEntry(entries: readonly FanSheetEntry[], field: FanCardField): FanSheetEntry {
   return entries.find((one) => one.field === field) ?? { field, current: null, toCheck: [] };
 }
 
-function checkOf({ field, current, toCheck }: FanCardEntry): FanSheetCheck | null {
+function noteCheckOf(entry: FanSheetEntry): FanSheetCheck | null {
+  const { field, current } = entry;
+  const said = noteAdds(entry);
+  if (current === null || said.length === 0) return null;
+  // A list only grows: what the card knows besides is still true.
+  const adds = fanCardFieldSpec(field).shape === 'list';
+  return {
+    says: `Dans Reveal : «\u00a0${fanValueText(field, said)}\u00a0»`,
+    quote: null,
+    keep: { items: current.items },
+    take: { items: adds ? [...current.items, ...said].slice(0, FAN_CARD_ITEMS_MAX) : said },
+    takeWord: adds ? 'Ajouter' : 'Remplacer',
+    takenWord: adds ? 'Ajouté' : 'Remplacé',
+  };
+}
+
+function checkOf(entry: FanSheetEntry): FanSheetCheck | null {
+  const { field, toCheck } = entry;
   const [newest] = toCheck;
-  if (newest === undefined) return null;
-  const kept = current?.items ?? [];
+  if (newest === undefined) return noteCheckOf(entry);
+  const kept = itemsKept(entry);
   // A reading never takes away a thing he refuses: it is added to what is known.
   const adds = field === 'limits' && kept.length > 0;
   const items = adds ? [...new Set([...kept, ...newest.items])].slice(0, FAN_CARD_ITEMS_MAX) : newest.items;
   return {
     says: `Lyah a lu «\u00a0${fanValueText(field, newest.items)}\u00a0»`,
     quote: newest.sourceQuote,
-    keep: current === null ? { clear: true } : { items: current.items },
+    keep: kept.length === 0 ? { clear: true } : { items: [...kept] },
     take: { items },
     takeWord: adds ? 'Ajouter' : 'Remplacer',
     takenWord: adds ? 'Ajouté' : 'Remplacé',
   };
 }
 
-function rowOf(entry: FanCardEntry, now: Date): FanSheetRow | null {
+/** Where a value of the platform's note comes from, said as the other sources are. */
+const FROM_NOTE = 'Écrit dans Reveal';
+
+function rowOf(entry: FanSheetEntry, now: Date): FanSheetRow | null {
   const { field, current } = entry;
   const check = checkOf(entry);
-  if (current === null && check === null) return null;
+  const items = itemsKept(entry);
+  if (items.length === 0 && check === null) return null;
   return {
     field,
     label: FAN_SHEET_LABELS[field],
-    text: current === null ? null : fanValueText(field, current.items),
+    text: items.length === 0 ? null : fanValueText(field, items),
     guessed: current?.source === 'inferred',
-    source: current === null ? null : fanSourceLine(current, now),
+    source: current !== null ? fanSourceLine(current, now) : items.length === 0 ? null : FROM_NOTE,
     quote: current?.sourceQuote ?? null,
     observedAt: current?.observedAt ?? null,
     check,
@@ -263,13 +388,14 @@ const mayAsk = (flags: FanFlags | null): boolean =>
   flags.ageDisputed === undefined;
 
 export function fanSheetOf(
-  view: Pick<FanCardView, 'fields' | 'others'>,
+  view: Pick<FanSheetCard, 'fields' | 'others' | 'note'>,
   { flags, masked = false, now }: FanSheetContext,
 ): FanSheet {
-  const entry = (field: FanCardField): FanCardEntry => fanCardEntry(view.fields, field);
+  const entries = fanEntriesOf(view);
+  const entry = (field: FanCardField): FanSheetEntry => fanCardEntry(entries, field);
   const said = (field: FanCardField): string | null => {
-    const { current } = entry(field);
-    return current === null ? null : fanValueText(field, current.items);
+    const items = itemsKept(entry(field));
+    return items.length === 0 ? null : fanValueText(field, items);
   };
   const hidden = (field: FanCardField): boolean =>
     masked && field !== 'limits' && fanCardFieldSpec(field).group === 'intimate';
@@ -281,9 +407,9 @@ export function fanSheetOf(
   // His age confirmed by a person with no number on the card: he is an adult, and nobody asks again (IA-12).
   const adult = flags?.ageConfirmedAt !== undefined && flags.ageDisputed === undefined;
   const known = (field: FanCardField): boolean =>
-    entry(field).current !== null || entry(field).toCheck.length > 0 || (field === 'age' && adult);
+    itemsKept(entry(field)).length > 0 || entry(field).toCheck.length > 0 || (field === 'age' && adult);
   // Who he is reads over the table; it takes a line of it only while something waits for a person there.
-  const waiting = IDENTITY.filter((field) => entry(field).toCheck.length > 0);
+  const waiting = IDENTITY.filter((field) => checkOf(entry(field)) !== null);
   const inTable = [...waiting, ...ROWS];
   // Never a doubt read as a fact; a weak sign has its own words where each screen says it.
   const contested = flags?.ageDisputed !== undefined && flags.ageDisputed.weak !== true;
@@ -311,12 +437,13 @@ export function fanSheetOf(
     })).filter(({ rows }) => rows.length > 0),
     others: view.others.filter((other) => !isFanNote(other)),
     notes: view.others.filter(isFanNote),
+    platformNote: fanPlatformNoteOf(view.note),
   };
 }
 
 /** How many fields wait for a person: said on the way to his sheet. */
-export const fanChecksCount = (entries: readonly FanCardEntry[]): number =>
-  entries.filter((entry) => entry.toCheck.length > 0).length;
+export const fanChecksCount = (card: Pick<FanSheetCard, 'fields' | 'note'>): number =>
+  fanEntriesOf(card).filter((entry) => checkOf(entry) !== null).length;
 
 /* ── The form ── */
 
@@ -333,15 +460,15 @@ export interface FanFormField {
  * remplir ». `age` only where his age is already corrected today (the CRM).
  */
 export function fanFormOf(
-  entries: readonly FanCardEntry[],
+  entries: readonly FanSheetEntry[],
   { age, masked = false }: { readonly age: boolean; readonly masked?: boolean },
 ): { readonly first: readonly FanFormField[]; readonly rest: readonly FanFormField[] } {
-  const unknown = fanCardEntry(entries, 'first_name').current === null;
+  const unknown = itemsKept(fanCardEntry(entries, 'first_name')).length === 0;
   const open = (field: FanCardField): boolean =>
     (age || field !== 'age') &&
     !(masked && field !== 'limits' && fanCardFieldSpec(field).group === 'intimate');
   const asked = ASKS.map(({ field }) => field).filter(
-    (field) => field !== 'age' && fanCardEntry(entries, field).current === null,
+    (field) => field !== 'age' && itemsKept(fanCardEntry(entries, field)).length === 0,
   );
   const first = (unknown ? asked.slice(0, ASKS_MAX) : FORM).filter(open);
   const all = [
@@ -349,11 +476,10 @@ export function fanFormOf(
     ...FAN_CARD_FIELDS.map(({ field }) => field).filter((field) => !FORM.includes(field)),
   ];
   const line = (field: FanCardField): FanFormField => {
-    const { current } = fanCardEntry(entries, field);
     return {
       field,
       label: FAN_SHEET_LABELS[field],
-      text: current === null ? '' : formText(field, current.items),
+      text: formText(field, itemsKept(fanCardEntry(entries, field))),
       list: fanCardFieldSpec(field).shape === 'list',
     };
   };
@@ -380,11 +506,11 @@ type FanFormEdit =
  * refuses, which Lyah goes by: asked once more before it is written.
  */
 function fanFormEdit(
-  entries: readonly FanCardEntry[],
+  entries: readonly FanSheetEntry[],
   field: FanCardField,
   text: string,
 ): FanFormEdit | null {
-  const kept = fanCardEntry(entries, field).current?.items ?? [];
+  const kept = itemsKept(fanCardEntry(entries, field));
   const list = fanCardFieldSpec(field).shape === 'list';
   if (text.trim() === formText(field, kept).trim()) return null;
   const items = fanItemsOf(text, list);
@@ -409,7 +535,7 @@ export interface FanFormPlan {
 
 /** What saving the form writes: only the fields touched, those already written (`written`) left out. */
 export function planFanForm(
-  entries: readonly FanCardEntry[],
+  entries: readonly FanSheetEntry[],
   texts: FanFormTexts,
   written: readonly FanCardField[],
 ): FanFormPlan {

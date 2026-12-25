@@ -1,5 +1,6 @@
 import {
   FAN_SHEET_MASKED,
+  fanEntriesOf,
   fanSheetOf,
   fanSourceLine,
   fanValueText,
@@ -16,7 +17,7 @@ import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { useFanFlags } from '../FanLimits';
 
 import { FanForm } from './FanForm';
-import { FanCardRefused, fanCardKey, retractFanCardOther, setFanCardField, useFanCard } from './api';
+import { FanCardRefused, keepFanCard, retractFanCardOther, setFanCardField, useFanCard } from './api';
 
 import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
@@ -70,7 +71,7 @@ export function FanCard({
   const write = async (made: Choice): Promise<void> => {
     waiting.current = null;
     const change = await setFanCardField(creatorId, fanId, made.field, made.body);
-    if (change.ok) client.setQueryData(fanCardKey(creatorId, fanId), change.view);
+    if (change.ok) keepFanCard(client, { creatorId, fanId }, change.view, made.field);
     else setRefusal({ field: made.field, message: change.message });
     setChoice((shown) => (shown === made ? null : shown));
   };
@@ -155,7 +156,7 @@ export function FanCard({
         <FanForm
           creatorId={creatorId}
           fanId={fanId}
-          entries={view.fields}
+          entries={fanEntriesOf(view)}
           masked={masked}
           bar={bar}
           onDone={(changed) => {
@@ -239,7 +240,7 @@ export function FanCard({
                             factId: other.factId,
                           });
                           if (!change.ok) return change.message;
-                          client.setQueryData(fanCardKey(creatorId, fanId), change.view);
+                          keepFanCard(client, { creatorId, fanId }, change.view);
                           return null;
                         }}
                       />

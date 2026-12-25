@@ -39,8 +39,9 @@ const known = view({ first_name: ['Marc'], job: ['cuisinier'], limits: ['les voc
   'serveur',
 ]);
 const written: CardWritten = { kind: 'written', card: known };
+const read = { ...known, note: null };
 const checkOfJob = () => {
-  const check = fanSheetOf(known, { flags: {}, now: new Date() }).rows.find(
+  const check = fanSheetOf(read, { flags: {}, now: new Date() }).rows.find(
     (row) => row.field === 'job',
   )?.check;
   if (check == null) throw new Error('no check');
@@ -58,7 +59,7 @@ describe('his sheet in the panel, what the chatter does (« ok maquette » of 25
     vi.useFakeTimers();
     vi.resetAllMocks();
     send.mockResolvedValue(written);
-    desk = sheetDesk({ send, card: () => known, masked: () => false, onCard, redraw });
+    desk = sheetDesk({ send, card: () => read, masked: () => false, onCard, redraw });
     desk.show(alpha);
   });
   afterEach(() => {
@@ -80,7 +81,7 @@ describe('his sheet in the panel, what the chatter does (« ok maquette » of 25
       field: 'job',
       body: { items: ['cuisinier'] },
     });
-    expect(onCard).toHaveBeenCalledWith(known);
+    expect(onCard).toHaveBeenCalledWith(known, 'job');
     expect(desk.state().choice).toBeNull();
   });
 

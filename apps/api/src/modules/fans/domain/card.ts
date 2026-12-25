@@ -181,7 +181,7 @@ export interface CardValue {
   readonly sourceMessageId: MessageId | null;
 }
 
-interface CardEntry {
+export interface CardEntry {
   readonly field: FanCardField;
   readonly current: CardValue | null;
   readonly toCheck: readonly CardValue[];
