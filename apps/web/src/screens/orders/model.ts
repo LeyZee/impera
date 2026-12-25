@@ -106,6 +106,16 @@ export function leftWords(instant: string, now: Date): string | null {
   return 'moins d’une heure';
 }
 
+/**
+ * Whether the next gesture on it is hers now: an answer, something paid to make, or a cam over whose outcome she has
+ * not said. A cam to come is in her agenda; one paid with no hour yet waits on the agency.
+ */
+export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
+  if (order.step === 'decide') return true;
+  if (order.step !== 'todo') return false;
+  return order.cam === null ? !isCam(order.format) : Date.parse(order.cam.endsAt) <= now.getTime();
+}
+
 /** A made order past its time to deliver. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
   order.step === 'todo' && order.deliverBy !== null && leftWords(order.deliverBy, now) === null;

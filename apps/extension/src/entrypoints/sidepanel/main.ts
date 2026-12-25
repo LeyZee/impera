@@ -3,6 +3,7 @@ import './sidepanel.css';
 
 import {
   CRM_RAILS,
+  type CopilotAssist,
   type CopilotDraftView,
   type CopilotVerdictBody,
   type DraftId,
@@ -16,7 +17,7 @@ import { newestOf } from '../../lib/copilot/card';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
 import { conversationUrlOf, openConversationOf } from '../../lib/copilot/open-conversation';
 import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
-import { standingOf, withheldOf, type Standing } from '../../lib/copilot/standing';
+import { standingOf, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
 import { changedOrigin, DEFAULT_CRM_ADDRESS } from '../../lib/crm-address';
 import { ADDRESS_KEY, BUILT_IN_CRM, storedOrigin } from '../../lib/crm-origin-store';
@@ -89,13 +90,17 @@ interface Gesture {
   readonly body: CopilotVerdictBody | null;
 }
 let gesture: Gesture | null = null;
+
+/** What the agent computed, read with the last answer; none while it writes. */
+const assistNow = (): CopilotAssist | null =>
+  view?.state === 'none' || view?.state === 'ready' ? (view.assist ?? null) : null;
+/** Why no text may be copied now, as the panel says it: his limits, and the server's own cuts. */
+const withheld = (): Withheld | null => withheldOf(standing, assistNow()?.cuts);
 /** The tab under the draft (Charles 21/11, piste C): for this conversation only, « L’essentiel » first. */
 let tab: PanelTab = 'essentials';
 /** « N à découvrir » open (Design 16/11, lot 0141-3): for this conversation only. */
 let discoverOpen = false;
 let camsOpen = false;
-/** « Où on en est » past its three signals: for this conversation only (ADR 0141). */
-let signalsOpen = false;
 /** The French of a draft in another language, unfolded: kept for the whole shift, a chatter who needs it needs it on every draft. */
 let translationOpen = false;
 /** What he spent at the last read, to see a sale paid between two reads (maquette v4, cadre 9). */
@@ -168,7 +173,7 @@ const copy = (text: string): Promise<boolean> =>
  * not read.
  */
 async function place(edited: boolean): Promise<void> {
-  if (view?.state !== 'ready' || gesture?.done !== null || withheldOf(standing) !== null) return;
+  if (view?.state !== 'ready' || gesture?.done !== null || withheld() !== null) return;
   const { draftId } = gesture;
   const bubbles = edited
     ? gesture.text
@@ -190,15 +195,16 @@ async function place(edited: boolean): Promise<void> {
   await count(draftId, body);
 }
 
-/** `a` again, after a placing: the next bubble. The gesture was counted once, with the first. */
-async function copyNext(): Promise<void> {
+/** `a` again, after a placing: the next bubble, or the one the clipboard refused. Counted once, with the first. */
+async function copyNext(again = false): Promise<void> {
   const done = gesture?.done;
-  if (gesture === null || done?.outcome !== 'placed' || withheldOf(standing) !== null) return;
-  const next = done.bubbles[done.copied];
+  if (gesture === null || done?.outcome !== 'placed' || withheld() !== null) return;
+  const at = again ? done.copied - 1 : done.copied;
+  const next = done.bubbles[at];
   if (next === undefined) return;
   const copyFailed = await copy(next);
   if (gesture.done !== done) return;
-  setGesture({ ...gesture, done: { ...done, copied: done.copied + 1, copyFailed }, doneAt: Date.now() });
+  setGesture({ ...gesture, done: { ...done, copied: at + 1, copyFailed }, doneAt: Date.now() });
 }
 
 /**
@@ -242,15 +248,12 @@ const actions = {
     // Kept without a redraw: the fold is already as he left it.
     translationOpen = open;
   },
-  showSignals: () => {
-    signalsOpen = true;
-    redraw();
-  },
   place: (edited: boolean) => void place(edited),
   copyNext: () => void copyNext(),
+  copyAgain: () => void copyNext(true),
   recount,
   edit: () => {
-    if (view?.state !== 'ready' || gesture?.done !== null || withheldOf(standing) !== null) return;
+    if (view?.state !== 'ready' || gesture?.done !== null || withheld() !== null) return;
     setGesture({ ...gesture, mode: 'editing', text: view.draft.bubbles.join('\n') });
     document.querySelector<HTMLTextAreaElement>('.cp-draft__area')?.focus();
   },
@@ -354,7 +357,8 @@ document.addEventListener('keydown', (event) => {
   if (gesture?.mode !== 'idle') return;
   const run = {
     a: () => {
-      if (gesture?.done?.outcome === 'placed') actions.copyNext();
+      if (gesture?.done?.copyFailed === true) actions.copyAgain();
+      else if (gesture?.done?.outcome === 'placed') actions.copyNext();
       else actions.place(false);
     },
     e: actions.edit,
@@ -441,9 +445,8 @@ function cardScreen(cardOn: boolean): PanelScreen {
     newSince,
     draft: draftPart(),
     // A server that does not send it yet draws the panel as before (ADR 0141).
-    assist: view?.state === 'none' || view?.state === 'ready' ? (view.assist ?? null) : null,
+    assist: assistNow(),
     discoverOpen,
-    signalsOpen,
     sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
     next: nextFan,
     nextOpen,
@@ -478,7 +481,6 @@ async function refresh(): Promise<void> {
     tab = 'essentials';
     discoverOpen = false;
     camsOpen = false;
-    signalsOpen = false;
     moneySeen = null;
     sold = null;
     ageDoubt = 'idle';

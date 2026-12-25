@@ -291,6 +291,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.creator_notices'] },
   },
+  // What the team is told on its phones (EQ-12, audit du 24/12/2026): a shift given, moved or starting, a swap, a leave,
+  // what a creator told her agency. Every minute, since a shift starts on one. The run looks back half an hour.
+  {
+    task: 'notifications.team_notices',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.team_notices'] },
+  },
   // The agency's net on a fan's order (audit du 06/12, point 1): each order past her « Temps pour répondre », one event per
   // order; nothing while no delay is typed. No backfill: the next run sees them all.
   {

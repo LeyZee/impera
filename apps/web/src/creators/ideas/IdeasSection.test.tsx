@@ -131,16 +131,16 @@ describe('Idées du jour', () => {
   it('says when there is no idea, and never offers a day after today', async () => {
     serve({ [IDEAS]: list([]) });
     show();
-    expect(await screen.findByText('Pas d’idée aujourd’hui')).toBeTruthy();
+    expect(await screen.findByText(/^Pas d’idée aujourd’hui\./u)).toBeTruthy();
     // Recette 11/11: no promise of a 7 a.m. job that does not run yet (VEI-03).
-    expect(screen.getByText(IDEAS_NOT_MADE_YET)).toBeTruthy();
+    expect(screen.getByText((said) => said.includes(IDEAS_NOT_MADE_YET))).toBeTruthy();
     expect(screen.queryByText(/Chaque matin à 7 h/u)).toBeNull();
     // Recette L08-B02: no job makes them, so never « pas encore produites » as if they were on their way.
     expect(IDEAS_NOT_MADE_YET).toMatch(/pas encore en service/u);
     expect(screen.queryByText(/ne sont pas encore produites/u)).toBeNull();
     expect(screen.getByRole('button', { name: 'Jour suivant' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Jour précédent' }));
-    expect(await screen.findByText('Pas d’idée ce jour-là')).toBeTruthy();
+    expect(await screen.findByText(/^Pas d’idée ce jour-là\./u)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Aujourd’hui' })).toBeTruthy();
   });
 

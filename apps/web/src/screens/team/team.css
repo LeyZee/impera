@@ -1125,3 +1125,8 @@
   gap: 4px;
   margin: 4px 0;
 }
+
+/* « Accès Reveal à retirer »: the button keeps its own width under the words. */
+.tm-reveal-gone__tick {
+  justify-self: start;
+}

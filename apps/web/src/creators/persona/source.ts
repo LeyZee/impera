@@ -17,6 +17,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { firstDraft, schemaIssues, type Draft, type FieldIssue } from './model';
 
+import type { Read } from '@/lib/query-client';
+
 /**
  * Where the persona screen reads from: her stored versions (`GET /v1/creators/:id/persona`), at format 2 (ADR 0079),
  * or, while she has none or no creator is known, the placeholder of the repository (`personas/placeholder/v0.1.0.yaml`,
@@ -63,6 +65,13 @@ export async function fetchPersonaOverview(creatorId: string): Promise<PersonaOv
   if (!response.ok) throw new Error(`GET persona: ${String(response.status)}`);
   return PersonaOverviewSchema.parse(await response.json());
 }
+
+/** Her stored versions, for a reader who only asks whether her sheet was saved since something she said. */
+export const personaVersionsQuery = (creatorId: string): Read<PersonaOverview> => ({
+  queryKey: ['persona-versions', creatorId],
+  queryFn: () => fetchPersonaOverview(creatorId),
+  retry: 1,
+});
 
 /** Parses the YAML text of a format-2 persona file; throws when it does not pass `PersonaV2Schema`. */
 export async function parsePersonaYaml(text: string): Promise<PersonaV2> {

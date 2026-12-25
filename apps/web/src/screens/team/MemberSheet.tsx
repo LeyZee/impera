@@ -7,6 +7,7 @@ import { Icon } from '../../shell/Icon';
 
 import { EditMemberPanel, RatePanel, StatusPanel } from './EditMember';
 import { MemberFigures } from './MemberFigures';
+import { RevealRemoved } from './RevealRemoved';
 import { ShareLink } from './ShareLink';
 import { addNote, useNotes, useRates, useTimeZoneChanges } from './api';
 import {
@@ -140,6 +141,8 @@ export function MemberSheet({
             {canManage ? ' ; son départ se fait par «\u00a0Changer le statut\u00a0».' : '.'}
           </p>
         ))}
+
+        {canManage && gone ? <RevealRemoved memberId={member.id} name={member.displayName} /> : null}
 
         <MemberFigures member={member} sold={sold} preset={preset} ahead={ahead} reserved={reserved} />
 
