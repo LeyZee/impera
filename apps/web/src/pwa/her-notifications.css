@@ -143,18 +143,26 @@
   text-align: right;
 }
 
-/* One column: what she sets most first, discretion and this device last. */
-@media (max-width: 1099px) {
-  .hnt__rings > .hnt__side {
-    display: contents;
-  }
-  .hnt__last {
-    order: 1;
-  }
+/* Several hours: they open where she chose them. */
+.hnt__hours {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  min-height: 44px;
+  color: var(--nv-ink);
+  font-weight: var(--nv-weight-medium);
+  text-align: right;
+  text-decoration: none;
 }
+/* A computer: discretion and this device stand under her sales, read last all the same. */
 @media (min-width: 1100px) {
   .hnt__rings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .hnt__side--end {
+    grid-row: 1 / span 2;
+    grid-column: 2;
   }
 }
 @media (max-width: 720px) {

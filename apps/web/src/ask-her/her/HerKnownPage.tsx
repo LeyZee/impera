@@ -19,14 +19,13 @@ import {
   sayOfHerself,
   useHerQuestions,
 } from '../api';
-import { AUDIENCE_WORDS, failureWords, quoted } from '../words';
+import { AUDIENCE_WORDS, failureWords, quoted, momentsWords } from '../words';
 
 import { WhoAndHowLong } from './WhoAndHowLong';
 import '../ask-her.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
-import { clockOf } from '@/scheduling/time';
 import type { Outcome } from '@/screens/agenda/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
@@ -39,13 +38,6 @@ type Window =
   | { readonly kind: 'moments' }
   | { readonly kind: 'close' }
   | { readonly kind: 'reopen'; readonly id: string; readonly subject: string };
-
-/** « 12 h et 19 h ». */
-export const momentsWords = (moments: readonly number[]): string =>
-  moments
-    .map(clockOf)
-    .join(', ')
-    .replace(/, ([^,]*)$/u, ' et $1');
 
 /** « Ce que ton équipe sait de toi »: hers to read, change and close whenever she wants (maquette validée le 24/12). */
 export function HerKnownPage(): JSX.Element {

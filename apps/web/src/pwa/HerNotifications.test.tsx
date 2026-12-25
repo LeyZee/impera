@@ -261,7 +261,7 @@ describe('Notifications, the creator’s: what rings', () => {
     });
   });
 
-  it('changes the hour of her moment, turns it off, and back on', async () => {
+  it('changes the hour of her moment, turns it off, and gives it back', async () => {
     const writes = serve();
     await show();
     fireEvent.click(await screen.findByRole('combobox', { name: /^Heure de ton moment/u }));
@@ -279,16 +279,24 @@ describe('Notifications, the creator’s: what rings', () => {
       expect(written(writes, `${HERS}/moments`)).toEqual([
         { moments: [1200] },
         { moments: [] },
-        { moments: [1080] },
+        { moments: [1200] },
       ]);
     });
   });
 
   it('leaves several moments to the page where she chose them', async () => {
-    serve({ moments: [660, 1020] });
+    const writes = serve({ moments: [540, 840, 1080] });
     await show();
-    const link = await screen.findByRole('link', { name: /^11\sh et 17\sh$/u });
+    const link = await screen.findByRole('link', { name: /^9\sh, 14\sh et 18\sh$/u });
     expect(link.getAttribute('href')).toBe('/aujourdhui/ce-que-ton-equipe-sait');
+    expect(screen.getByRole('heading', { name: 'Tes moments' })).toBeTruthy();
+    expect(screen.getByText('Tout ce qu’on te demande, à ces heures-là')).toBeTruthy();
+    // Off, then on again: her three hours come back, not the first one offered.
+    fireEvent.click(screen.getByRole('switch', { name: 'Ton moment' }));
+    expect(await screen.findByRole('heading', { name: 'Tes deux moments' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Ton moment' }));
+    await screen.findByRole('heading', { name: 'Tes moments' });
+    expect(written(writes, `${HERS}/moments`)).toEqual([{ moments: [] }, { moments: [540, 840, 1080] }]);
   });
 
   it('turns off what rings at once, her reminder with it, and leaves her other sorts as they are', async () => {

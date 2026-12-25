@@ -25,7 +25,7 @@ import { useThisDevice, type ThisDevice } from './this-device';
 import './her-notifications.css';
 
 import { readHersAgain, saveMoments, useHerQuestions } from '@/ask-her/api';
-import { failureWords } from '@/ask-her/words';
+import { failureWords, momentsWords } from '@/ask-her/words';
 import { useMorningSettings, useSaveMorningSettings } from '@/her-morning/api';
 import { cn } from '@/lib/utils';
 import { amountInput, parseAmount } from '@/reports/model';
@@ -33,6 +33,7 @@ import { ViewChoice } from '@/scheduling/ViewChoice';
 import { addDays, clockAt, clockOf, dayOf, lengthOf, longDay, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { hourLabel } from '@/screens/dashboard/agency/view';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import { Switch } from '@/shell/Switch';
 import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
@@ -43,6 +44,15 @@ import { markNotificationsSeen } from '@/shell/unseen-notifications';
  * then what came, or what rings. Each choice saves at once, and the agency sees none of them.
  */
 type View = 'received' | 'rings';
+
+/** Turned on without hours to give back, her moment is at the end of the afternoon. */
+const FIRST_MOMENTS: readonly number[] = [18 * 60];
+
+interface KeptMoments {
+  readonly kept: readonly number[];
+  readonly onKeep: (moments: readonly number[]) => void;
+}
+
 const VIEWS = [
   { id: 'received', label: 'Reçues' },
   { id: 'rings', label: 'Ce qui sonne' },
@@ -51,6 +61,8 @@ const VIEWS = [
 export function HerNotifications(): JSX.Element {
   const [view, setView] = useState<View>('received');
   const device = useThisDevice();
+  // The hours she turned off here, given back if she changes her mind before leaving the page.
+  const [kept, setKept] = useState<readonly number[]>(FIRST_MOMENTS);
   // Opened, her list is read: the number on the app's icon goes, on every device at its next notification.
   useEffect(() => {
     void markInboxSeen();
@@ -73,14 +85,12 @@ export function HerNotifications(): JSX.Element {
           <div className="hnt__side">
             <Pause />
             <Sales />
-            <div className="hnt__last">
-              <Discretion device={device} />
-            </div>
           </div>
-          <div className="hnt__side">
-            <Moments />
+          <div className="hnt__side hnt__side--end">
+            <Moments kept={kept} onKeep={setKept} />
             <AtOnce />
           </div>
+          <Discretion device={device} />
         </div>
       )}
     </div>
@@ -358,11 +368,12 @@ function BigSale({
 const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: hourLabel(hour) }));
 
 /** « Ton matin » and « Ton moment »: the two hours her phone rings for all that can wait. */
-function Moments(): JSX.Element {
+function Moments(props: KeptMoments): JSX.Element {
+  const several = (useHerQuestions().data?.moments.length ?? 0) > 1;
   return (
-    <SettingCard title="Tes deux moments">
+    <SettingCard title={several ? 'Tes moments' : 'Tes deux moments'}>
       <Morning />
-      <HerMoment />
+      <HerMoment {...props} />
     </SettingCard>
   );
 }
@@ -404,11 +415,8 @@ function Morning(): JSX.Element {
   );
 }
 
-/** Turned on again, her moment starts at the end of the afternoon. */
-const FIRST_MOMENT = 18 * 60;
-
 /** The same hours as « Tes moments » of her team's questions: one setting, which she may cut in several there. */
-function HerMoment(): JSX.Element {
+function HerMoment({ kept, onKeep }: KeptMoments): JSX.Element {
   const client = useQueryClient();
   const hers = useHerQuestions();
   const save = useMutation({
@@ -424,13 +432,20 @@ function HerMoment(): JSX.Element {
   return (
     <SettingLine
       name="Ton moment"
-      value={first === undefined ? IN_HER_DAY : 'Tout ce qu’on te demande, en une fois'}
+      value={
+        first === undefined
+          ? IN_HER_DAY
+          : moments.length > 1
+            ? 'Tout ce qu’on te demande, à ces heures-là'
+            : 'Tout ce qu’on te demande, en une fois'
+      }
       below={<Refused error={save.error} />}
     >
       <div className="hnt__both">
         {first === undefined ? null : moments.length > 1 ? (
-          <Link to="/aujourdhui/ce-que-ton-equipe-sait" className="nv-btn nv-btn--plain nv-btn--sm nv-num">
-            {moments.map(clockOf).join(' et ')}
+          <Link to="/aujourdhui/ce-que-ton-equipe-sait" className="hnt__hours nv-num">
+            {momentsWords(moments)}
+            <Icon name="next" />
           </Link>
         ) : (
           <Select
@@ -448,7 +463,8 @@ function HerMoment(): JSX.Element {
           checked={first !== undefined}
           label="Ton moment"
           onChange={(on) => {
-            save.mutate(on ? [FIRST_MOMENT] : []);
+            if (!on) onKeep(moments);
+            save.mutate(on ? kept : []);
           }}
         />
       </div>
@@ -614,7 +630,11 @@ function Silence({ saved }: { saved: NotificationPreferences }): JSX.Element {
   return (
     <SettingLine
       name="Silence"
-      value={on ? 'Seuls tes rendez-vous, ton matin et ton moment sonnent' : 'Tout sonne à toute heure'}
+      value={
+        on
+          ? 'Seuls tes moments, tes rendez-vous et ce qui est pour le soir même sonnent'
+          : 'Tout sonne à toute heure'
+      }
       below={
         on || save.error !== null ? (
           <>
