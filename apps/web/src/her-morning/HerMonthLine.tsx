@@ -13,10 +13,13 @@ import { Icon } from '@/shell/Icon';
 export function HerMonthLine({ now }: { now: Date }): JSX.Element | null {
   const month = useCreatorEarnings('month', null).data;
   if (month === undefined) return null;
-  const { names, total } = herMonth(month, null, dayOf(now, SALES_ZONE));
+  const { names, total, beside } = herMonth(month, null, dayOf(now, SALES_ZONE));
   return (
     <Link to="/chiffres" className="nv-plate hmo-month">
-      <span>Ta part de {names.now}</span>
+      <span>
+        Ta part de {names.now}
+        {beside === null ? null : <small>{beside}</small>}
+      </span>
       <b className="nv-num">{total}</b>
       <Icon name="next" />
     </Link>

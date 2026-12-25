@@ -632,7 +632,7 @@ function AskForm({
       return;
     }
     await readTeamAgain(client);
-    onSent(id);
+    onSent(outcome.value.id);
   };
   return (
     <form

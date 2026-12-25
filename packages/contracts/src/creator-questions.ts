@@ -47,7 +47,7 @@ const MinuteOfDaySchema = z.number().int().min(0).max(1439);
 
 /** Words that carry no subject: « Tu as des tatouages ? » and « T'as un tatouage » ask the same thing. */
 const EMPTY_WORDS = new Set(
-  'a ai as avez est es ete etre ce cet cette ces que qu qui quoi quel quelle quels quelles de des du un une le la les l d s c j t n m il elle elles ils on son sa ses ton ta tes tu te toi moi me je se si y et ou en au aux dans sur avec pour pas ne plus lui leur mon ma mes nos vos fait fais faire deja encore comment combien quand vrai vraiment'.split(
+  'a ai as avez est es ete etre ce cet cette ces que qu qui quoi quel quelle quels quelles de des du un une le la les l d s c j t n m il elle elles ils on son sa ses ton ta tes tu te toi moi me je se si y et ou en au aux dans sur avec pour pas ne plus lui leur mon ma mes nos vos fait fais faire deja encore comment comme combien quand vrai vraiment'.split(
     ' ',
   ),
 );

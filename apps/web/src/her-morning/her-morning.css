@@ -149,6 +149,12 @@
   color: var(--nv-ink);
   text-decoration: none;
 }
+.hmo-month small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
 .hmo-month b {
   margin-inline-start: auto;
   font-weight: 600;

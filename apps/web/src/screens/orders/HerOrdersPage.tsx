@@ -239,6 +239,8 @@ function OrderDetail({
   onDeposit: (id: CustomOrderId) => void;
 }): JSX.Element {
   const id = useId();
+  // On her phone the page's own way back leads to the list already.
+  const herPhone = useHerApp();
   const queryClient = useQueryClient();
   const suggested = order.suggestedMinor === null ? '' : String(Math.round(order.suggestedMinor / 100));
   const [price, setPrice] = useState(suggested);
@@ -316,7 +318,7 @@ function OrderDetail({
 
   return (
     <article className="nv-plate ho-detail" aria-labelledby={`${id}-title`}>
-      {onBack === undefined ? null : (
+      {onBack === undefined || herPhone ? null : (
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ho-back" onClick={onBack}>
           <Icon name="back" />
           Commandes de fans

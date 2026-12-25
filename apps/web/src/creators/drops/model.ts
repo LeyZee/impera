@@ -172,12 +172,15 @@ export const redoingLine = (count: number): string =>
 
 /** « Déjà reçu » on a drop that holds files she had already sent (recette L08-B05); `null` when none. */
 export function duplicatesLine(
-  row: Pick<HerDropRow, 'duplicates' | 'photos' | 'videos' | 'vocals'>,
+  row: Pick<HerDropRow, 'category' | 'duplicates' | 'photos' | 'videos' | 'vocals'>,
 ): string | null {
   if (row.duplicates === 0) return null;
   const all = row.photos + row.videos + row.vocals;
   if (row.duplicates >= all)
-    return 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent, à ne pas publier deux fois.';
+    // For one fan, nothing is published: what matters is that he gets his own.
+    return row.category === 'custom_order'
+      ? 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent. Vérifie que c’est bien pour lui.'
+      : 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent, à ne pas publier deux fois.';
   return row.duplicates === 1
     ? 'Un de ses fichiers est déjà dans sa médiathèque, reçu dans un dépôt précédent.'
     : `${String(row.duplicates)} de ses fichiers sont déjà dans sa médiathèque, reçus dans un dépôt précédent.`;

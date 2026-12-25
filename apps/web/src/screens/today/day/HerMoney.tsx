@@ -62,6 +62,7 @@ export function HerMoney({
             <Link to="/chiffres" className="cnl-hero__value hrd-value">
               {read.total}
             </Link>
+            {plain && read.beside !== null ? <span className="cnl-hero__versus">{read.beside}</span> : null}
             {read.unsold ? (
               <span className="cnl-hero__versus">Ta première vente du mois allumera la ligne</span>
             ) : read.against === null || (plain && read.before === null) ? null : (

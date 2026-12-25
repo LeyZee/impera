@@ -129,6 +129,11 @@
   flex-direction: column;
   padding: var(--nv-space-1) var(--nv-plate-pad);
 }
+/* In a window of her phone, which names it: nothing folded, the same air between its parts. */
+.hrd-alone {
+  display: grid;
+  gap: var(--nv-space-4);
+}
 /* Neither of its two parts could be read: no empty card. */
 .hrd-team:empty {
   display: none;
