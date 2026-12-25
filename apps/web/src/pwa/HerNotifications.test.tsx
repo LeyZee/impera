@@ -106,6 +106,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('Notifications, the creator’s: what came', () => {
@@ -131,6 +132,8 @@ describe('Notifications, the creator’s: what came', () => {
     expect(written(writes, `${V1}/inbox/seen`)).toHaveLength(1);
     expect(clearAppBadge).toHaveBeenCalledOnce();
     Reflect.deleteProperty(navigator, 'clearAppBadge');
+    // Her phone's menu has no bell to do it: the dot of Aujourd'hui goes because her page was opened.
+    expect(localStorage.getItem('impera.notifications.seen')).toBe(String(Date.now()));
   });
 
   it.each([
