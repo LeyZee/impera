@@ -70,6 +70,7 @@ Ce qui coupe, ce qui le déclenche et qui décide ne changent pas. Remplace la p
 - **Sur le fan** : le bandeau de sa conversation porte « Vérifier » pour le propriétaire et un manager : ce qui a été relevé, « Réactiver » (l'ancienne « Fausse alerte » ou « Lever le doute », raison écrite obligatoire), « Bloquer et signaler » et son guide. Ce que le fan dit ensuite ne réactive jamais rien.
 - **La liste** : le filtre « Âge à vérifier » des fans d'une créatrice (`GET /v1/fans?filter=age_check`), signaux faibles compris, pour y passer de temps en temps.
 - **Les comptes « sans réponse »** (« Réponds à N fans », la pastille de Messages, « Attendent ») : un fan que son âge arrête n'y est plus, puisque personne ne doit lui écrire ; sa ligne dit « À l'arrêt ». Un signal faible y reste.
+- **« À traiter »** suit la même règle : ni son brouillon, ni son envoi raté, ni sa commande, ni son silence n'y sont tant que son âge l'arrête. Ce que Lyah a passé à une personne pour sa sécurité y reste.
 - **Signal faible** : aucune notification. Sa conversation dit « Âge à vérifier. », jamais « Ne lui écris pas. », puisque les chatteurs peuvent lui répondre.
 - **Doute réel ou aveu** : une notification au propriétaire, aux managers de la créatrice et au chatteur en poste, puis plus de rappel. Le rappel ne reste que si la marque qui coupe le fan n'a pas pu s'écrire (rien ne le retient alors).
 - **Demande de levée d'un chatteur** : une notification au propriétaire, puisque plus aucun écran d'accueil ne la porte.

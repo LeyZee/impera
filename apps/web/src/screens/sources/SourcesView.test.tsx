@@ -1,13 +1,33 @@
 // @vitest-environment jsdom
-import type { FanSourcesRead } from '@impera/contracts';
+import { CreatorIdSchema, type FanSourcesRead } from '@impera/contracts';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SourcesView } from './SourcesView';
 import { MONTH, NOW } from './fixture';
 
-const CREATOR = '00000000-0000-4000-8000-00000000a001';
+// No router here: a link is its address and what it aims at.
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    hash = '',
+    children,
+    className,
+  }: {
+    to: string;
+    hash?: string;
+    children?: ReactNode;
+    className?: string;
+  }) => (
+    <a href={`${to}#${hash}`} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+const CREATOR = CreatorIdSchema.parse('00000000-0000-4000-8000-00000000a001');
 const sent = vi.fn<(method: string, path: string, body: unknown) => void>();
 
 function serve(read: FanSourcesRead | null): void {
@@ -24,7 +44,7 @@ function serve(read: FanSourcesRead | null): void {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) => Promise.resolve(answer(input, init)));
 }
 
-function show(source: 'instagram' | null = null): { opened: ReturnType<typeof vi.fn> } {
+function show(source: 'instagram' | 'telegram' | null = null): { opened: ReturnType<typeof vi.fn> } {
   const opened = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -133,6 +153,70 @@ describe('SourcesView', () => {
       await screen.findByRole('heading', { name: 'Ils cliquent surtout de 20\u00a0h à 23\u00a0h' }),
     ).toBeTruthy();
     expect(screen.getByText('1,21 €')).toBeTruthy();
+  });
+
+  it('gives a network its own address to the channel, then lets him copy it', async () => {
+    serve(MONTH);
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /TikTok.*Compter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Créer l’adresse' }));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledWith('POST', `/v1/creators/${CREATOR}/telegram-channel/invites`, {
+        place: 'tiktok',
+      });
+    });
+    cleanup();
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /^X.*61\s?entrées/ }));
+    expect(within(await screen.findByRole('dialog')).getByText('https://t.me/+exemple-x')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copier l’adresse' })).toBeTruthy();
+  });
+
+  it('puts the keyboard on « Copier » once the address is made, and says so', async () => {
+    serve({ ...MONTH, channelArrivals: [] });
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /^X.*Compter/ }));
+    const create = await screen.findByRole('button', { name: 'Créer l’adresse' });
+    serve(MONTH);
+    fireEvent.click(create);
+    const copy = await screen.findByRole('button', { name: 'Copier l’adresse' });
+    expect(document.activeElement).toBe(copy);
+    expect(screen.getByRole('status').textContent).toBe('Adresse créée.');
+    expect(screen.getByText(/Mets cette adresse dans ta page pour X,/)).toBeTruthy();
+    fireEvent.keyDown(copy, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leads to her sheet while her channel is not chosen', async () => {
+    serve({ ...MONTH, channelArrivals: null });
+    show('telegram');
+    const link = await screen.findByRole('link', { name: 'Choisir son canal' });
+    expect(link.getAttribute('href')).toBe('/creatrices#telegram');
+    expect(screen.queryByRole('button', { name: /Compter/ })).toBeNull();
+  });
+
+  it('says why the bot made no address, in the server’s own words', async () => {
+    serve(MONTH);
+    show('telegram');
+    fireEvent.click(await screen.findByRole('button', { name: /TikTok.*Compter/ }));
+    const message = 'Le bot n’a pas le droit d’inviter.';
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        Response.json(
+          {
+            error: {
+              code: 'telegram_channel_invite_conflict',
+              message,
+              details: { kind: 'no_right' },
+              requestId: 'r1',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Créer l’adresse' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
   });
 
   it('shows her links alone while nothing is tracked, and a way to retry when nothing answers', async () => {

@@ -1,6 +1,8 @@
 import type {
   AgencyPeriod,
+  ConversationSummary,
   CreatorId,
+  CreatorTodo,
   FanListFilter,
   FanListItem,
   FanListSort,
@@ -8,6 +10,8 @@ import type {
   FanPaid,
   FanPurchase,
 } from '@impera/contracts';
+
+import { taskOf, type Task } from '@/screens/tracking/view';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
 export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
@@ -101,11 +105,6 @@ export function shortWhen(at: string | null, now: Date): string {
   const days = Math.floor(minutes / (24 * 60));
   if (days < 7) return `il y a ${String(days)}\u00a0j`;
   return then.getFullYear() === now.getFullYear() ? DAY_MONTH.format(then) : DAY_MONTH_YEAR.format(then);
-}
-
-/** « 1 fan », « 42 fans », with a thin space in the thousands. */
-export function countLine(total: number): string {
-  return `${new Intl.NumberFormat('fr-FR').format(total)} ${total > 1 ? 'fans' : 'fan'}`;
 }
 
 /** A duration, short: « 12 min », « 3 h », « 2 j ». */
@@ -220,59 +219,76 @@ export function byUrgency<T extends FanListItem>(items: readonly T[], now: Date)
     .map(({ item }) => item);
 }
 
+/**
+ * The order inside a group of « À répondre », the one of a chatter's list (Design, 24/12): who wrote last first; among
+ * those who touched a phrase alone, who waits longest first.
+ */
+export function answerOrder<T extends Pick<FanListItem, 'waitingSince' | 'lastMessageAt'>>(
+  items: readonly T[],
+  touchedAlone: boolean,
+): T[] {
+  const at = (item: T): number => Date.parse(item.waitingSince ?? item.lastMessageAt ?? '') || 0;
+  return items.toSorted((a, b) => (touchedAlone ? at(a) - at(b) : at(b) - at(a)));
+}
+
 /** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */
-export type AnswerGroup = 'nobody' | 'ready' | 'lyah' | 'human' | 'calm';
+export type AnswerGroup = 'failed' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'human' | 'calm';
 
-/** Lyah at work, beside her answers that are ready: her violet, quieter. */
-const LYAH_ON_IT = 'color-mix(in oklab, var(--nv-mean-lyah) 50%, var(--nv-surface-raised))';
-
-export const ANSWER_GROUPS: readonly {
-  readonly key: AnswerGroup;
-  /** The group's title. */
-  readonly title: string;
-  /** What each of its lines says under the wait. */
-  readonly says: string;
-  readonly colour: string;
-}[] = [
-  { key: 'nobody', title: 'Personne ne répond', says: 'sans réponse', colour: 'var(--nv-danger)' },
-  { key: 'ready', title: 'Une réponse est prête', says: 'réponse prête', colour: 'var(--nv-mean-lyah)' },
-  { key: 'lyah', title: 'Lyah s’en occupe', says: 'avec Lyah', colour: LYAH_ON_IT },
-  { key: 'human', title: 'Quelqu’un a la main', says: 'pris en main', colour: 'var(--nv-mean-team)' },
-  { key: 'calm', title: 'Répondus, mais sans Lyah', says: 'répondu', colour: 'var(--nv-mean-other)' },
+/** The groups of a chatter's list, in the same order: one fan never stands in two places (Design, 24/12). */
+export const ANSWER_GROUPS: readonly { readonly key: AnswerGroup; readonly title: string }[] = [
+  { key: 'failed', title: 'Pas parti' },
+  { key: 'ready', title: 'Une réponse est prête' },
+  { key: 'mine', title: 'Tu as la main' },
+  { key: 'nobody', title: 'Personne ne répond' },
+  { key: 'lyah', title: 'Lyah s’en occupe' },
+  { key: 'human', title: 'Quelqu’un a la main' },
+  { key: 'calm', title: 'Répondus, mais sans Lyah' },
 ];
 
+const GROUP_OF_TASK: Readonly<Record<Task, AnswerGroup | null>> = {
+  failed: 'failed',
+  ready: 'ready',
+  mine: 'mine',
+  nobody: 'nobody',
+  // Said by its line, and by the filter: nobody answers him either.
+  touched: 'nobody',
+  lyah: 'lyah',
+  theirs: 'human',
+  care: null,
+  quiet: null,
+};
+
+/**
+ * His group is what his conversation says, so that the list and the conversation beside it never disagree. How long he
+ * has waited does not move him: his time says it. Only without his conversation do the wait and who holds him decide.
+ */
 export function answerGroupOf(
   item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched' | 'conversationId'>,
   now: Date,
-  /** The conversations where Lyah's answer waits for a yes. */
-  ready: ReadonlySet<string> = new Set(),
+  {
+    summary,
+    todo,
+    outage = false,
+  }: {
+    readonly summary?: ConversationSummary | undefined;
+    /** What « À traiter » says of him. */
+    readonly todo?: CreatorTodo['kind'] | undefined;
+    /** No model answers: she takes care of nobody. */
+    readonly outage?: boolean;
+  } = {},
 ): AnswerGroup {
   if (item.waitingSince === null) return 'calm';
-  if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
-  if (waitOf(item, now).tone === 'bad') return 'nobody';
-  return item.holder === 'human' ? 'human' : 'lyah';
+  const said = summary === undefined ? null : GROUP_OF_TASK[taskOf(summary, outage)];
+  if (said !== null) return said;
+  if (todo === 'send_failed') return 'failed';
+  if (todo === 'awaiting_approval') return 'ready';
+  if (item.touched || waitOf(item, now).tone === 'bad') return 'nobody';
+  if (item.holder === 'human') return 'human';
+  return outage ? 'nobody' : 'lyah';
 }
 
 /** What « À répondre » is narrowed to: one creator, and those who only touched a ready-made phrase. */
 export interface AnswerView {
   readonly creatorId: CreatorId | null;
   readonly touched: boolean;
-}
-
-/** The creators a title names one by one; past it, the figure alone. */
-const NAMED_MAX = 3;
-
-/** « 12 chez Lina, 10 chez Maya », the most first; « 12 » when the screen already says whose, or they are too many. */
-export function sharedOut(
-  items: readonly { readonly creatorId: string }[],
-  nameOf: (creatorId: string) => string,
-  said: boolean,
-): string {
-  const by = new Map<string, number>();
-  for (const { creatorId } of items) by.set(creatorId, (by.get(creatorId) ?? 0) + 1);
-  if (said || by.size > NAMED_MAX) return String(items.length);
-  return [...by]
-    .toSorted(([, a], [, b]) => b - a)
-    .map(([creatorId, count]) => `${String(count)} chez ${nameOf(creatorId)}`)
-    .join(', ');
 }

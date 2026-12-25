@@ -104,11 +104,21 @@ describe('her memory of an evening, written by the agent (ADR 0198 § 2)', () =>
     expect(await createMemoryWriter({ gateway: budget.gateway }).write(INPUT)).toEqual({
       ok: false,
       reason: 'budget',
+      outcomes: [],
     });
-    const down = gatewayAnswering(err({ code: 'all_models_failed', attempts: [] }));
+    const down = gatewayAnswering(
+      err({
+        code: 'all_models_failed',
+        attempts: [
+          { provider: 'xai', model: 'grok-4.7', outcome: 'invalid_output' },
+          { provider: 'mistral', model: 'mistral-large', outcome: 'timeout' },
+        ],
+      }),
+    );
     expect(await createMemoryWriter({ gateway: down.gateway }).write(INPUT)).toEqual({
       ok: false,
       reason: 'failed',
+      outcomes: ['invalid_output', 'timeout'],
     });
   });
 });

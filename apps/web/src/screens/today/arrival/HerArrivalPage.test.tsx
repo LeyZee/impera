@@ -168,8 +168,10 @@ describe('« Tes premiers messages »', () => {
       expect(drop.disabled).toBe(false);
     });
     fireEvent.click(drop);
-    expect(await screen.findByText('Vocal déposé, l’agence le met en place')).toBeDefined();
+    const told = await screen.findByText('Vocal déposé, l’agence le met en place');
     expect(screen.queryByRole('dialog')).toBeNull();
+    // Its button is gone: the keyboard is on what became of the vocal.
+    expect(document.activeElement).toBe(told);
     expect(screen.queryByRole('button', { name: 'Déposer mon vocal' })).toBeNull();
     expect(sent).toMatchObject([
       {
@@ -208,7 +210,9 @@ describe('« Tes premiers messages »', () => {
   it('says she reread the versions she sees, once', async () => {
     const sent = show([FIRST, SECOND]);
     fireEvent.click(await screen.findByRole('button', { name: 'J’ai tout relu' }));
-    expect(await screen.findByText('Tu les as relus.')).toBeDefined();
+    // The button is gone: the keyboard is on what replaced it.
+    const told = await screen.findByText('Tu les as relus.');
+    expect(document.activeElement).toBe(told);
     expect(sent).toEqual([{ url: '/v1/creator-space/arrival/read', body: { ids: [FIRST.id, SECOND.id] } }]);
   });
 
