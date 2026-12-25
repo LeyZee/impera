@@ -280,6 +280,8 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
     expect(await screen.findByText('Une histoire inventée')).toBeDefined();
     expect(screen.getByText('Une chemise bleue')).toBeDefined();
     expect(screen.getByText('Quel prénom ?')).toBeDefined();
+    // What he spent helped her decide: it is no longer said.
+    expect(screen.queryByText('Chez toi')).toBeNull();
     expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
 });
