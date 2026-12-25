@@ -332,10 +332,13 @@ function OrderDetail({
               <dd>{line.value}</dd>
             </div>
           ))}
-          <div>
-            <dt>Chez toi</dt>
-            <dd className="nv-num">{euros(order.fanSpentMinor)} dépensés</dd>
-          </div>
+          {/* What he spent helps her decide, not make it. */}
+          {order.step === 'todo' || order.step === 'done' ? null : (
+            <div>
+              <dt>Chez toi</dt>
+              <dd className="nv-num">{euros(order.fanSpentMinor)} dépensés</dd>
+            </div>
+          )}
         </dl>
       </div>
 

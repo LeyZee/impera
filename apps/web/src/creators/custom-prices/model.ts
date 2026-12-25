@@ -158,7 +158,7 @@ export const DELAY_FIELDS: readonly {
   {
     key: 'camSoonMinutes',
     label: '« Tout de suite »',
-    hint: 'Si elle peut commencer dans ce délai, Lyah propose « tout de suite ».',
+    hint: 'Si elle peut commencer dans ce délai, Lyah propose «\u00a0tout\u00a0de\u00a0suite\u00a0».',
     unit: 'min',
     min: 0,
     max: CUSTOM_DELAY_MINUTES_MAX,

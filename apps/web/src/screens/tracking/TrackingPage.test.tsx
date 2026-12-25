@@ -1815,6 +1815,19 @@ describe('« Demander à Léa » in the conversation (ADR 0210)', () => {
     });
   });
 
+  it('keeps one lit button: the draft steps back while it is open', async () => {
+    wide();
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    const send = await screen.findByRole('button', { name: 'Envoyer' });
+    expect(send.classList.contains('nv-btn--neon')).toBe(true);
+    const button = await screen.findByRole('button', { name: 'Demander à Léa' });
+    fireEvent.click(button);
+    expect(send.classList.contains('nv-btn--soft')).toBe(true);
+    fireEvent.click(button);
+    expect(send.classList.contains('nv-btn--neon')).toBe(true);
+  });
+
   it('opens over the conversation on a narrower screen, and Escape closes it', async () => {
     serve({ ...read, questions: team() });
     renderPage(OPEN);
