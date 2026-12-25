@@ -1,6 +1,8 @@
 # Lancer le CRM en local
 
-Pour essayer le dashboard sur son PC (Windows, macOS ou Linux), avec une base Postgres locale. Rien ne part vers Reveal ni vers un fan : sans connecteur (P0-06), aucun message n'entre ni ne sort. Parcours vérifié le 17/10 sur le code de P0-05 (migration, compte, connexion, `/ready`), avec un Postgres local plutôt que Docker.
+Pour essayer le dashboard sur son PC (Windows, macOS ou Linux), avec une base Postgres locale. Rien ne part vers Reveal ni vers un fan : sans compte Reveal relié, aucun message n'entre ni ne sort, et l'écriture reste fermée par défaut sur chaque compte. Pour voir des conversations sans aucune clé, le [bac à sable](../recette/bac-a-sable.md) simule Reveal et les modèles d'IA.
+
+Parcours vérifié le 17/10 (migration, compte, connexion, `/ready`), avec un Postgres local plutôt que Docker ; noms d'écrans et commandes relus dans le code le 25/12/2026.
 
 ## Une fois
 
@@ -26,11 +28,11 @@ Pour essayer le dashboard sur son PC (Windows, macOS ou Linux), avec une base Po
 
    La commande affiche trois lignes : chacune remplace dans `.env` la ligne qui commence par le même nom.
    - `AUTH_SECRET` signe les cookies du dashboard (Better Auth).
-   - `CREDENTIALS_ENCRYPTION_KEYS` chiffre les clés d'IA collées dans Réglages › Modèles IA › Services. Sans elle, ces clés restent en mémoire et disparaissent à chaque redémarrage.
+   - `CREDENTIALS_ENCRYPTION_KEYS` chiffre les clés d'IA collées dans Réglages › Modèles et budget. Sans elle, ces clés restent en mémoire et disparaissent à chaque redémarrage.
    - `SESSION_ENCRYPTION_KEYS` chiffre la session Reveal que l'extension déposera.
    - Ces clés ne se changent plus ensuite : une clé perdue rend illisible ce qu'elle a chiffré.
 
-   Les clés d'IA (`LLM_XAI_API_KEY`, `LLM_GOOGLE_API_KEY`, `SPEECH_ELEVENLABS_API_KEY`) peuvent rester vides : le service correspondant est alors simplement non configuré, et on peut coller sa clé plus tard dans Réglages › Modèles IA › Services.
+   Les clés d'IA (`LLM_XAI_API_KEY`, `LLM_GOOGLE_API_KEY`, `SPEECH_ELEVENLABS_API_KEY`) peuvent rester vides : le service correspondant est alors simplement non configuré, et on peut coller sa clé plus tard dans Réglages › Modèles et budget.
 
    Les autres valeurs de l'exemple conviennent en local. Les mots de passe `change-me` sont ceux de la base Docker, qui n'est publiée que sur cette machine (`127.0.0.1:5432`) : ces mots de passe sont publics, la base ne doit jamais répondre au réseau local. L'API n'écoute elle aussi que sur cette machine (`HOST`, vide = `localhost`). `WEB_ORIGIN` et `AUTH_BASE_URL` pointent sur le dashboard (`http://localhost:5173`).
 
@@ -49,7 +51,7 @@ Pour essayer le dashboard sur son PC (Windows, macOS ou Linux), avec une base Po
    pnpm owner:create --email charles@example.com --name Charles
    ```
 
-6. Créer la créatrice (une créatrice, une persona) : ses conversations s'y rattachent et l'écran Suivi la liste.
+6. Créer la créatrice (une créatrice, une persona) : ses conversations s'y rattachent et l'écran Créatrices la liste.
 
    ```powershell
    pnpm creator:create --name "<nom affiché>"
@@ -74,7 +76,7 @@ Pour vérifier l'API seule : http://localhost:3000/ready doit répondre `"status
 
 Un compte plateforme ne peut rien envoyer tant que sa garde d'écriture est fermée (`connector_config.writes`, à `false` par défaut) : un brouillon approuvé échoue alors en `connector_writes_disabled`, sans rien envoyer. On ne l'ouvre que sur le compte fan de test, à la main, en base.
 
-Quatre commandes d'exploitation, chacune laisse une ligne dans `audit_log` :
+Les commandes d'exploitation les plus utiles, chacune laisse une ligne dans `audit_log` :
 
 ```powershell
 pnpm ops:kill-switch --on --scope global --reason "essai"   # plus aucune réponse ni envoi ; --off pour lever

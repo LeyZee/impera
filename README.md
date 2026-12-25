@@ -131,7 +131,7 @@ Au **25 décembre 2026** :
 
 | État | Quoi |
 |---|---|
-| **En ligne** | Le CRM de l'agence, l'extension copilote, les sources des fans, la publication sur Telegram et Reveal |
+| **En ligne** | Le CRM de l'agence, l'extension copilote, les sources des fans, la publication sur Telegram, la préparation des stories, posts et messages groupés à programmer dans Reveal |
 | **Prêt, à mettre en ligne** | L'écran Messages repensé, l'appli téléphone de la créatrice, « Demander à la modèle » |
 | **Codé, pas encore allumé** | Lyah sur les vraies conversations, et sa mémoire longue des fans |
 | **En préparation** | Une seule fiche du fan pour Messages et le copilote, « Demander » depuis le copilote, la publication sur Instagram et X |
@@ -183,7 +183,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 
 | Écran | À quoi il sert |
 |---|---|
-| **À publier** | Les posts préparés, à relire avant qu'ils partent. Une « sortie » prépare ensemble une story, un post et un message groupé ([ADR 0205](docs/adr/0205-one-release-story-post-mass-dm.md)) |
+| **À publier** | Les posts préparés, à relire avant qu'ils partent. Une « sortie » prépare ensemble une story, un post et un message groupé, à programmer dans Reveal ([ADR 0205](docs/adr/0205-one-release-story-post-mass-dm.md)) |
 | **Calendrier** | La semaine de publication, réseau par réseau |
 | **Sources** | D'où viennent les fans et ce qu'ils dépensent ([ADR 0206](docs/adr/0206-where-the-fans-come-from.md)) |
 
@@ -230,7 +230,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 |---|---|
 | **Modèles et budget** | Les clés des services d'IA, chiffrées et jamais réaffichées, et le plafond du jour |
 | **Plateformes, Bots Telegram** | Les comptes branchés et leur état |
-| **Assistants connectés** | Un assistant IA externe qui lit les chiffres et peut freiner Lyah (serveur MCP), révocable à tout moment |
+| **Assistants connectés** | Un assistant IA externe qui lit les chiffres (serveur MCP), révocable à tout moment. Lui laisser freiner Lyah demande un interrupteur, éteint par défaut |
 | **Qui prévenir** | Qui reçoit quelle alerte |
 | **Règles de paie, Facturation** | Les taux et les mentions, saisis par l'agence |
 | **Sauvegardes** | L'export quotidien chiffré, et une alerte s'il manque |

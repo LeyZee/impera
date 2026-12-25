@@ -1,5 +1,21 @@
 # Roadmap
 
+> Avenant du 25/12/2026 : où en est chaque phase, relu dans le code. Le tableau d'origine reste plus bas, tel qu'écrit le 17/10.
+>
+> | Phase | Où elle en est |
+> |---|---|
+> | **0** Fondations | Faite |
+> | **1** Spike Reveal | Faite |
+> | **2** Connecteur Reveal | En production depuis le 04/12/2026. L'envoi reste fermé par défaut, compte par compte |
+> | **3** Moteur IA en copilote, vente comprise | Codé. Lyah n'est pas encore allumée sur les vraies conversations |
+> | **4** Supervision | Faite : Dashboard, Messages, panneau de l'extension, budget d'IA, alertes, notifications |
+> | **5** Mode auto progressif et PWA | L'appli de la créatrice et l'éditeur de persona sont codés ; le mode Automatique existe, verrouillé (ADR 0019) |
+> | **6** Commerce avancé | Codé pour l'essentiel : coffre décrit, commandes de fans, ventes par vendeur, message groupé d'une sortie (ADR 0205) |
+> | **7** Instagram | Commencé : lecture seule des chiffres, idées et légendes. La publication n'est pas branchée |
+> | **8** Plateforme propre | Pas commencée |
+>
+> L'équipe et la paie, prévues en parallèle, sont en service. L'état court et à jour est dans le [README](../README.md), section « Où on en est ».
+
 Dernière revue : 2026-10-17 (vente avancée en phase 3, Grok 4.7, plus d'Inbox). Chaque phase a un critère d'acceptation vérifiable ; on ne passe pas à la suivante sans. Les fiches de tâches sont dans `sessions/tasks/`.
 
 > Avenant du 04/12/2026 (audit des guides) : ce tableau dit l'ordre d'origine, pas l'état. Le produit est codé bien au-delà de la phase 3 (copilote, équipe et paie, espace de la créatrice, coffre, publication Telegram, stories Reveal, protection des mineurs) et tourne en ligne depuis le 04/12/2026. L'état réel de chaque fiche : `docs/sessions/etat-des-fiches.md`. La section « Ce qui dépend de Charles » ci-dessous est périmée ; ce qui reste à lui est suivi hors du dépôt.
@@ -21,6 +37,8 @@ Dernière revue : 2026-10-17 (vente avancée en phase 3, Grok 4.7, plus d'Inbox)
 Transversal : sessions d'hygiène `H-xx` toutes les ~10 tâches ; revue du modèle de menaces à chaque phase ; test de restauration trimestriel ; rotation des secrets semestrielle.
 
 ## Ce qui dépend de Charles
+
+> Liste d'origine, périmée. Avenant du 25/12/2026 : le dépôt s'appelle `LeyZee/impera` (ADR 0062) et il est public ; l'hébergement est un serveur Hostinger avec une base Supabase (ADR 0152), ni Neon ni Hetzner.
 
 - Accès créatrice Reveal (phase 1).
 - Lecture des CGU Reveal sur l'automatisation (phase 1, décision B/C).

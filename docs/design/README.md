@@ -1,10 +1,26 @@
-# Guide design : Impera « Liquid Glass »
+# Guide design : Impera
 
 Dernière revue : 2026-10-25 (images refaites depuis le CRM). Fiche : D-01. Code : `packages/design-system` (ADR 0015).
 
 > **Changé en partie depuis le 04/12/2026** ([ADR 0179](../adr/0179-nuit-pro-flat-surfaces-grid-and-templates.md), « Nuit pro », choisi par Charles) : le verre et les capsules quittent le contenu et les contrôles de page, la mise en page suit [`nuit-pro.md`](nuit-pro.md). Le texte ci-dessous reste valable pour ce que Nuit pro ne change pas, et pour les écrans pas encore migrés.
+>
+> **Avenant du 25/12/2026** : tous les écrans du CRM sont passés à Nuit pro (harmonisation terminée le 25/12). Pour un écran nouveau, lis d'abord [`nuit-pro.md`](nuit-pro.md) ; quand les deux pages se contredisent, elle gagne. Le « Liquid Glass » qui donnait son nom à ce guide ne vaut plus que pour ce qui flotte et pour la barre du téléphone.
 
 ## En images
+
+### Aujourd'hui (Nuit pro, 25/12/2026)
+
+![Dashboard, thème Nuit](../readme/ecrans/dashboard-nuit.webp)
+
+![Dashboard, thème Jour](../readme/ecrans/dashboard-jour.webp)
+
+![Messages : les fans qui attendent, la conversation, la fiche du fan](../readme/ecrans/messages-nuit.webp)
+
+![Sur téléphone : l'appli de la créatrice et la journée du chatteur](../readme/ecrans/telephones-nuit.webp)
+
+### Avant Nuit pro (23/10/2026)
+
+Gardées comme trace de la première refonte. Ne pas s'en servir comme modèle, sauf la palette, la typographie et le logo, à vérifier dans `tokens.css`.
 
 Captures du CRM refait (23/10), prises dans Chromium à 2×, mouvement réduit, avec des données inventées (prénoms fictifs, aucune vraie conversation). La palette et la typographie sont rendues depuis le package lui-même : les valeurs affichées sont lues dans `tokens.css` au moment de la capture. Si une image et le CSS divergent, le CSS a raison et l'image est à refaire.
 
