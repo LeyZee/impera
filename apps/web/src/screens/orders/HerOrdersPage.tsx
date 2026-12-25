@@ -255,6 +255,8 @@ function OrderDetail({
   // A made order of hers to do (maquette v4, « Une vidéo à faire »): its time left, its drop, and « pas à temps ».
   const madeToDo = order.step === 'todo' && !cam;
   const late = isLate(order, now);
+  // The agency's word leads her page: it is why she opens it. It says « À refaire » itself, the line under the title goes.
+  const redo = madeToDo && order.drop === null ? order.redo : null;
   // « Je n'y arriverai pas à temps » is asked twice, like « Il n'est pas venu ».
   const [warning, setWarning] = useState(false);
   const tellLate = async (): Promise<void> => {
@@ -305,7 +307,7 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        {madeToDo && order.drop !== null ? null : (
+        {(madeToDo && order.drop !== null) || (redo !== null && !late) ? null : (
           <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
             {order.step === 'decide'
               ? order.answerBy === null
@@ -315,6 +317,12 @@ function OrderDetail({
           </p>
         )}
       </header>
+      {redo === null ? null : (
+        <div className="nv-note nv-note--warn">
+          <p className="nv-note__title">À refaire</p>
+          <p>{redo}</p>
+        </div>
+      )}
 
       <div className="ho-block">
         <dl className="ho-facts">
@@ -482,12 +490,6 @@ function OrderDetail({
         </>
       ) : madeToDo ? (
         <>
-          {order.redo === null ? null : (
-            <div className="nv-note nv-note--warn">
-              <p className="nv-note__title">À refaire</p>
-              <p>{order.redo}</p>
-            </div>
-          )}
           {late ? (
             <p className="nv-note nv-note--warn" role="alert">
               Le délai de livraison est passé : dépose-la dès que tu peux.

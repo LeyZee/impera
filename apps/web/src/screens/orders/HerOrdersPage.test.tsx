@@ -264,8 +264,11 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
         <HerOrdersPage selected={again.id} onSelect={vi.fn()} now={() => NOW} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText('Une phrase inventée')).toBeDefined();
+    const why = await screen.findByText('Une phrase inventée');
     expect(screen.getByText('À refaire')).toBeDefined();
+    // It leads the page, right under the title, and is said once there: the row alone keeps its line.
+    expect(why.closest('.nv-note')?.previousElementSibling?.tagName).toBe('HEADER');
+    expect(screen.getAllByText('À refaire : l’agence t’a laissé un mot')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
 
