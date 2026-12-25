@@ -18,8 +18,8 @@ import { z } from 'zod';
 
 import type { XConnection, XResult } from '../../application/x-connection';
 
-/** A consent, a paste: far below a person's pace. */
-const CALLS_PER_MINUTE = 20;
+/** A consent, a paste: above a person's pace. Two limiters never share the same bounds (rate-limit-store.ts). */
+const CALLS_PER_MINUTE = 15;
 
 export interface XRoutesOptions {
   /** `requireRole('owner')`: he alone connects her X account (ADR 0177 § 1). */
