@@ -519,7 +519,7 @@ function questionBody(question: TeamQuestion, state: AskState, actions: AskActio
 }
 
 /** The question he opened, while it is still there. */
-export const openedQuestion = (state: AskState): TeamQuestion | undefined => {
+const openedQuestion = (state: AskState): TeamQuestion | undefined => {
   const { view } = state;
   return view.at === 'question' ? state.team?.questions.find((one) => one.id === view.id) : undefined;
 };
