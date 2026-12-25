@@ -1,9 +1,12 @@
 import {
   AddFanNoteBodySchema,
   CreatorIdSchema,
+  DomainError,
+  FAN_CARD_FIELD_FORBIDDEN,
   FanCardFieldSchema,
   FanCardViewSchema,
   FanIdSchema,
+  PanelFanCardFieldSchema,
   SetFanCardFieldBodySchema,
 } from '@impera/contracts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -17,6 +20,12 @@ import { readerAs, type FanAccess } from './flag-routes';
 
 /** A whole sheet saved writes a field at a time: room for two in a minute, a wrong link counted. Fails closed. */
 const WRITE_LIMIT = { max: 60, timeWindow: '1 minute', skipOnError: false };
+
+class FanCardFieldForbidden extends DomainError {
+  constructor() {
+    super(FAN_CARD_FIELD_FORBIDDEN, 'Son âge se corrige dans le CRM');
+  }
+}
 
 const CreatorQuerySchema = z.object({ creatorId: CreatorIdSchema });
 
@@ -55,6 +64,8 @@ export function createExtensionCardRoutes(
         const { creatorId } = request.query;
         const { id: fanId, field } = request.params;
         const author = await readerAs(door.personOf(request), request.ip, creatorId, fanId, access, 'card');
+        // Only what the panel offers: a link never writes his age.
+        if (!PanelFanCardFieldSchema.safeParse(field).success) throw new FanCardFieldForbidden();
         return cardView(
           access,
           creatorId,

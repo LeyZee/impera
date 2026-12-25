@@ -102,28 +102,35 @@ function line(row: FanSheetRow, { state, newSince }: SheetScreen, actions: Sheet
         'div',
         { class: 'nv-fan__check', role: 'group', 'aria-label': `${label} : à vérifier` },
         says,
-        h(
-          'span',
-          { class: 'nv-fan__do' },
-          press(
-            {
-              class: soft,
-              'data-sheet': `keep-${field}`,
-              'aria-label': row.text === null ? `Laisser vide : ${label}` : `Garder ${row.text}`,
-            },
-            () => {
-              actions.choose(field, check, false);
-            },
-            'Garder',
-          ),
-          press(
-            { class: soft, 'data-sheet': `take-${field}`, 'aria-label': `${check.takeWord} : ${check.says}` },
-            () => {
-              actions.choose(field, check, true);
-            },
-            check.takeWord,
-          ),
-        ),
+        // His age is never written through the link: both readings are said, the CRM settles it.
+        field === 'age'
+          ? source('À trancher dans Messages, sur Impera.')
+          : h(
+              'span',
+              { class: 'nv-fan__do' },
+              press(
+                {
+                  class: soft,
+                  'data-sheet': `keep-${field}`,
+                  'aria-label': row.text === null ? `Laisser vide : ${label}` : `Garder ${row.text}`,
+                },
+                () => {
+                  actions.choose(field, check, false);
+                },
+                'Garder',
+              ),
+              press(
+                {
+                  class: soft,
+                  'data-sheet': `take-${field}`,
+                  'aria-label': `${check.takeWord} : ${check.says}`,
+                },
+                () => {
+                  actions.choose(field, check, true);
+                },
+                check.takeWord,
+              ),
+            ),
       ),
     );
   }

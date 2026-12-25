@@ -5,6 +5,7 @@ import {
   FAN_CARD_ITEMS_MAX,
   FAN_CARD_LEAD_LABELS,
   FAN_CARD_OTHER_NOT_FOUND,
+  FAN_CARD_FIELD_FORBIDDEN,
   FAN_CARD_VALUE_INVALID,
   FAN_CARD_VALUE_MAX,
   FAN_CARD_VALUE_UNPROCESSABLE,
@@ -437,6 +438,8 @@ export const joinMediaWords = (price: string | null): string =>
 export function fanCardError(status: number, body: unknown): string {
   const answer = ApiErrorSchema.safeParse(body);
   const code = answer.success ? answer.data.error.code : null;
+  if (code === FAN_CARD_FIELD_FORBIDDEN)
+    return 'Son âge se corrige dans Messages, sur Impera : rien n’a été écrit.';
   if (code === FAN_CARD_VALUE_UNPROCESSABLE || status === 422)
     return 'La fiche ne garde ni adresse, ni numéro, ni e‑mail, ni compte ailleurs : rien n’a été écrit.';
   if (code === FAN_CARD_VALUE_INVALID || status === 400)

@@ -257,6 +257,15 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(root.querySelector('[role="tab"]')).toBeNull();
   });
 
+  it('says his age was read otherwise without settling it: the link never writes it (Sécurité, 25/12)', () => {
+    const age = { current: value(['34']), toCheck: [value(['38'], { source: 'inferred' })] };
+    const { root } = draw(onCard(card({ age })));
+    const check = root.querySelector('[data-field="age"] .nv-fan__check');
+    expect(check?.textContent).toContain('38 ans');
+    expect(check?.textContent).toContain('À trancher dans Messages, sur Impera.');
+    expect(check?.querySelector('button')).toBeNull();
+  });
+
   it('calls him by his name on the platform until his first name is known, and says what to ask', () => {
     const { root, actions } = draw(onCard(card({}), { fanName: 'fan_invente' }));
     expect(text(root, '.nv-fan__name')).toBe('fan_invente');

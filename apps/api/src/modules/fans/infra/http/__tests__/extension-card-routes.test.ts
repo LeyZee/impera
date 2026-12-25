@@ -97,6 +97,22 @@ describe('/v1/fans/extension/:id/card (Charles, 25/12)', () => {
     expect(addNote).not.toHaveBeenCalled();
   });
 
+  it('refuses his age, which stays a gesture of the CRM, and takes every other field of the card', async () => {
+    const { app, editCard } = await serve();
+    const headers = { 'x-extension-link': ON_SHIFT };
+    for (const payload of [{ items: ['38'] }, { clear: true }]) {
+      const answer = await app.inject({ ...field, url: of('age'), payload, headers });
+      expect(answer.json<unknown>()).toEqual({ code: 'fan_card_field_forbidden' });
+    }
+    expect(editCard).not.toHaveBeenCalled();
+    const others = FAN_CARD_FIELDS.map((one) => one.field).filter((one) => one !== 'age');
+    for (const one of others)
+      expect(
+        (await app.inject({ ...field, url: of(one), payload: { clear: true }, headers })).statusCode,
+      ).toBe(200);
+    expect(editCard).toHaveBeenCalledTimes(others.length);
+  });
+
   it('takes no field outside the card, and no other shape', async () => {
     const { app, editCard } = await serve();
     const headers = { 'x-extension-link': ON_SHIFT };
