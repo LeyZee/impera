@@ -15,10 +15,9 @@ const PARIS = 'Europe/Paris';
 describe('his sheet in words (écran Messages, 24/12)', () => {
   it('says what he is worth, and nothing rather than a word that says nothing', () => {
     const standing = { spentMinor: 5_000, lastPurchaseAt: null };
-    expect(standingWords({ ...standing, tier: 'very_good' })).toBe('dépensés, très bon payeur');
+    expect(standingWords({ ...standing, tier: 'very_good' })).toBe('très bon payeur');
     expect(standingWords({ ...standing, tier: null })).toBe('dépensés');
-    expect(standingWords({ ...standing, spentMinor: 0, tier: 'new' })).toBe('Nouveau');
-    expect(standingWords({ ...standing, spentMinor: 0, tier: null })).toBeNull();
+    expect(standingWords({ ...standing, spentMinor: 0, tier: 'new' })).toBe('nouveau');
   });
 
   it('says since when it counts what was offered to him, in the singular when it is one', () => {

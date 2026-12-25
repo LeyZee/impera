@@ -1,6 +1,6 @@
 /*
- * The fan's sheet (« ok maquette » and « L'après », Charles, 24/12): his money, the notes, what he buys, what is known
- * of him. Titles above lines, labels and sources quiet; the only tint is the media's icon (`.tr-type`).
+ * The fan's sheet (« ok maquette » and « L'après », Charles, 24/12 and 25/12): who he is (`nv-fan`, the design
+ * system's), the notes, what he buys. Titles above lines, labels and sources quiet; the only tint is the media's icon (`.tr-type`).
  */
 .fs-body {
   flex: 1 1 auto;
@@ -17,8 +17,23 @@
 .fs-body[data-more] {
   mask-image: linear-gradient(black calc(100% - 40px), transparent);
 }
+/* The foot: who answers him, or the form's buttons while he corrects. */
+.fs-slot,
+.fs-under {
+  flex: none;
+}
+.fs-slot:not(:empty) + .fs-under {
+  display: none;
+}
+.fs-saving {
+  padding: var(--nv-space-3) 20px;
+  border-top: 1px solid var(--nv-hairline);
+}
 .fs-in {
   padding: 20px 20px 24px;
+}
+.fs-part > .nv-fan__rows {
+  margin-top: var(--nv-space-3);
 }
 .fs-part + .fs-part {
   margin-top: 20px;
@@ -47,24 +62,16 @@
   font-weight: 400;
 }
 
-/* ── What he is worth ── */
-.fs-money {
+/* ── What he buys: his last purchases, facing what he unlocked of what was offered ── */
+.fs-sales {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
-.fs-money__sum {
-  margin: 0;
-  font-size: var(--nv-text-large-title);
-  line-height: 40px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-.fs-money__sum[data-none] {
-  font-size: var(--nv-text-title-2);
-  line-height: 28px;
-  letter-spacing: -0.01em;
+.fs-sales > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 .fs-ring {
   display: grid;
@@ -271,6 +278,19 @@
   font-weight: 600;
 }
 
+/* ── The form and what the AI kept outside the fields ── */
+.fs-form {
+  padding-top: var(--nv-space-3);
+}
+/* One line that grows with its words. */
+.fs-grow.nv-field__control {
+  field-sizing: content;
+  resize: none;
+}
+.fs-other {
+  padding: var(--nv-space-1) 0;
+}
+
 /* ── Its head, over the conversation ── */
 .fs-top {
   display: flex;
@@ -284,7 +304,7 @@
   margin: 0;
 }
 @media (max-width: 1439px) {
-  .fs-in {
+  :is(.fs-in, .fs-saving) {
     padding-inline: var(--nv-space-4);
   }
   .fs-foot,

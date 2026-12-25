@@ -1,9 +1,8 @@
-import { FAN_NOTE_MAX, type FanCardOther } from '@impera/contracts';
+import { FAN_NOTE_MAX, fanNoteLine, isFanNote, type FanCardOther } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { fanCardKey, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
-import { isNote, sourceLine } from '../card/model';
 
 import { More } from './More';
 import { addFanNote } from './api';
@@ -56,7 +55,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
 
   // The card says itself, below, that it could not be read.
   if (card.data === undefined) return null;
-  const notes = card.data.others.filter((one) => isNote(one) && one.factId !== removed?.factId);
+  const notes = card.data.others.filter((one) => isFanNote(one) && one.factId !== removed?.factId);
   const now = new Date();
 
   const run = async (change: Promise<CardChange>): Promise<boolean> => {
@@ -182,7 +181,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
             <li key={note.factId}>
               <span>
                 {note.value}
-                <small className="nv-num">{sourceLine(note, now).replace(/^Noté par /u, '')}</small>
+                <small className="nv-num">{fanNoteLine(note, now)}</small>
               </span>
               <button
                 type="button"

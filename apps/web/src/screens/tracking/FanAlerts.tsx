@@ -1,10 +1,10 @@
+import { fanCardEntry, fanValueText } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { useFanFlags } from './FanLimits';
 import { FragileProposal, useFragileTodo } from './FragileProposal';
 import { FanFlagsRefused } from './api';
 import { useFanCard } from './card/api';
-import { entryOf, valueText } from './card/model';
 import { alertsOf } from './flags-model';
 
 import { Icon } from '@/shell/Icon';
@@ -19,12 +19,15 @@ export function FanAlerts({
   fanId,
   canDecide,
   canSetLimits,
+  sheetOpen,
 }: {
   creatorId: string;
   fanId: string;
   /** A creator reads his limits, never what is known of him (ADR 0023). */
   canDecide: boolean;
   canSetLimits: boolean;
+  /** His sheet is beside the conversation: what he does not want is its first line, never said twice (25/12). */
+  sheetOpen: boolean;
 }): JSX.Element | null {
   const flags = useFanFlags(creatorId, fanId);
   const card = useFanCard(creatorId, fanId, canDecide);
@@ -34,7 +37,8 @@ export function FanAlerts({
   // His age has its own banner right above (`AgeStop`), a weak signal included: never said twice (Design, 04/12).
   const alerts =
     flags.data === undefined ? [] : alertsOf(flags.data.flags).filter((alert) => alert.age !== true);
-  const refuses = card.data === undefined ? null : entryOf(card.data.fields, 'limits').current;
+  const refuses =
+    card.data === undefined || sheetOpen ? null : fanCardEntry(card.data.fields, 'limits').current;
   const unread =
     flags.data !== undefined || !flags.isError
       ? null
@@ -65,7 +69,7 @@ export function FanAlerts({
         <li className="tr-alert tr-alert--care">
           <Icon name="blocked" />
           <strong>Il ne veut pas</strong>
-          <span>{valueText('limits', refuses.items)}</span>
+          <span>{fanValueText('limits', refuses.items)}</span>
         </li>
       )}
       {proposal === undefined ? null : (
