@@ -1,4 +1,4 @@
-import { and, eq, schema, sql, withAdmin, type Database, type Transaction } from '@impera/db';
+import { and, eq, schema, sql, withAdmin, type Database } from '@impera/db';
 
 import { addDays, calendarDayIn, wallClockToInstant } from '../../../scheduling/pure';
 import { availabilityWindows, type Interval } from '../../domain/availability';
@@ -14,10 +14,10 @@ const CAM_HORIZON_DAYS = 14;
 
 /**
  * Her dispos cam from `asked` and her timed tasks over them, two weeks ahead; null for no such creator. `after`, one of
- * her days, closes everything up to its end.
+ * her days, closes everything up to its end. The one door of both reads below through the service role (ADR 0087 § 5).
  */
 async function hersFrom(
-  tx: Transaction,
+  adminDb: Database,
   creatorId: string,
   asked: Date,
   after: string | null,
@@ -27,46 +27,51 @@ async function hersFrom(
   readonly windows: readonly Interval[];
   readonly hers: readonly Interval[];
 } | null> {
-  const [creator] = await tx
-    .select({ timeZone: schema.creators.timezone })
-    .from(schema.creators)
-    .where(eq(schema.creators.id, creatorId));
-  if (creator === undefined) return null;
-  const reopens = after === null ? null : wallClockToInstant(addDays(after, 1), 0, creator.timeZone);
-  const from = reopens !== null && reopens > asked ? reopens : asked;
-  const today = calendarDayIn(from, creator.timeZone);
-  const open = await tx
-    .select()
-    .from(availabilities)
-    .where(
-      and(
-        eq(availabilities.creatorId, creatorId),
-        eq(availabilities.opensTo, 'cam'),
-        sql`${availabilities.archivedAt} is null`,
-      ),
+  return withAdmin(adminDb, async (tx) => {
+    const [creator] = await tx
+      .select({ timeZone: schema.creators.timezone })
+      .from(schema.creators)
+      .where(eq(schema.creators.id, creatorId));
+    if (creator === undefined) return null;
+    const reopens = after === null ? null : wallClockToInstant(addDays(after, 1), 0, creator.timeZone);
+    const from = reopens !== null && reopens > asked ? reopens : asked;
+    const today = calendarDayIn(from, creator.timeZone);
+    const open = await tx
+      .select()
+      .from(availabilities)
+      .where(
+        and(
+          eq(availabilities.creatorId, creatorId),
+          eq(availabilities.opensTo, 'cam'),
+          sql`${availabilities.archivedAt} is null`,
+        ),
+      );
+    // The day before too: a dispo cam of last night may run past midnight.
+    const windows = availabilityWindows(
+      open.map(availabilityOf),
+      addDays(today, -1),
+      addDays(today, CAM_HORIZON_DAYS),
+      creator.timeZone,
     );
-  // The day before too: a dispo cam of last night may run past midnight.
-  const windows = availabilityWindows(
-    open.map(availabilityOf),
-    addDays(today, -1),
-    addDays(today, CAM_HORIZON_DAYS),
-    creator.timeZone,
-  );
-  const until = windows.reduce((latest, window) => Math.max(latest, window.endsAt.getTime()), from.getTime());
-  const timed = await tx
-    .select({ startsAt: tasks.startsAt, endsAt: tasks.endsAt })
-    .from(tasks)
-    .where(
-      and(
-        eq(tasks.creatorId, creatorId),
-        eq(tasks.kind, 'timed'),
-        sql`${tasks.archivedAt} is null and ${tasks.startsAt} < ${new Date(until)} and ${tasks.endsAt} > ${from}`,
-      ),
+    const until = windows.reduce(
+      (latest, window) => Math.max(latest, window.endsAt.getTime()),
+      from.getTime(),
     );
-  const hers = timed.flatMap((row) =>
-    row.startsAt === null || row.endsAt === null ? [] : [{ startsAt: row.startsAt, endsAt: row.endsAt }],
-  );
-  return { from, timeZone: creator.timeZone, windows, hers };
+    const timed = await tx
+      .select({ startsAt: tasks.startsAt, endsAt: tasks.endsAt })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.creatorId, creatorId),
+          eq(tasks.kind, 'timed'),
+          sql`${tasks.archivedAt} is null and ${tasks.startsAt} < ${new Date(until)} and ${tasks.endsAt} > ${from}`,
+        ),
+      );
+    const hers = timed.flatMap((row) =>
+      row.startsAt === null || row.endsAt === null ? [] : [{ startsAt: row.startsAt, endsAt: row.endsAt }],
+    );
+    return { from, timeZone: creator.timeZone, windows, hers };
+  });
 }
 
 /**
@@ -85,11 +90,10 @@ export function createCamRoomReader(adminDb: Database): (
     readonly after: string | null;
   },
 ) => Promise<Interval | null> {
-  return (creatorId, { minutes, busy, after, from }) =>
-    withAdmin(adminDb, async (tx) => {
-      const read = await hersFrom(tx, creatorId, from, after);
-      return read === null ? null : firstPlacement(minutes, read.windows, [...read.hers, ...busy], read.from);
-    });
+  return async (creatorId, { minutes, busy, after, from }) => {
+    const read = await hersFrom(adminDb, creatorId, from, after);
+    return read === null ? null : firstPlacement(minutes, read.windows, [...read.hers, ...busy], read.from);
+  };
 }
 
 /**
@@ -102,11 +106,10 @@ export function createCamOpeningsReader(
   creatorId: string,
   ask: { readonly from: Date; readonly busy: readonly Interval[] },
 ) => Promise<{ readonly timeZone: string; readonly parts: readonly Interval[] }> {
-  return (creatorId, { from, busy }) =>
-    withAdmin(adminDb, async (tx) => {
-      const read = await hersFrom(tx, creatorId, from, null);
-      return read === null
-        ? { timeZone: 'Europe/Paris', parts: [] }
-        : { timeZone: read.timeZone, parts: freeParts(read.windows, [...read.hers, ...busy], read.from) };
-    });
+  return async (creatorId, { from, busy }) => {
+    const read = await hersFrom(adminDb, creatorId, from, null);
+    return read === null
+      ? { timeZone: 'Europe/Paris', parts: [] }
+      : { timeZone: read.timeZone, parts: freeParts(read.windows, [...read.hers, ...busy], read.from) };
+  };
 }
