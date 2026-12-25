@@ -17,6 +17,7 @@ import {
 import { agoWords, momentWords, whenRead, type AskedCreator } from '../../lib/copilot/questions';
 import { h } from '../../lib/dom';
 import { icon } from '../../lib/icons';
+import { quote, unbroken } from '../../lib/words';
 
 /**
  * « Demander » in the panel (ADR 0210; « ok maquette accès » de Charles le 24/12): the button of the header, her answer
@@ -171,15 +172,15 @@ export function answerBlock(
     ? []
     : [
         ['Demandé par', `${story.askedBy}, ${agoWords(story.askedAt, now)}`],
-        ...(story.fanSaid === null ? [] : [['Le fan disait', `«\u00a0${story.fanSaid}\u00a0»`] as const]),
-        ...(story.toldSince === null ? [] : [['On lui a dit', `«\u00a0${story.toldSince}\u00a0»`] as const]),
+        ...(story.fanSaid === null ? [] : [['Le fan disait', quote(story.fanSaid)] as const]),
+        ...(story.toldSince === null ? [] : [['On lui a dit', quote(story.toldSince)] as const]),
       ];
   const heading = words === null ? `${creator.name} n’en parle pas` : `${creator.name} a répondu`;
   return h(
     'section',
     { class: 'cp-ask__answer', 'aria-label': heading },
     title(heading),
-    muted(question.question),
+    muted(unbroken(question.question)),
     h('p', { class: 'cp-ask__value', 'data-line': question.id }, words ?? 'Change de sujet avec lui.'),
     words === null || toFans ? null : keepIt(),
     lines.length === 0
@@ -302,7 +303,7 @@ function results(state: AskState, team: TeamQuestions, actions: AskActions): HTM
     return nodes(
       section(
         title(question.mine ? 'Tu l’as déjà demandé' : `${question.askedBy ?? 'L’agence'} l’a déjà demandé`),
-        h('p', {}, `«\u00a0${question.question}\u00a0»`),
+        h('p', {}, quote(question.question)),
         muted(`${whenRead(creator.name, question.readAt, now)}.`),
       ),
       question.mine ? null : askLine(question.question, null, 'Le demander aussi pour ce fan', false),
@@ -491,7 +492,7 @@ function questionBody(question: TeamQuestion, state: AskState, actions: AskActio
   if (question.state === 'answered')
     return [
       section(
-        muted(question.question),
+        muted(unbroken(question.question)),
         h('p', { class: 'cp-ask__big', 'data-line': question.id }, question.answer ?? ''),
         question.audience === 'team'
           ? keepIt()

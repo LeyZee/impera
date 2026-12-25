@@ -1030,7 +1030,8 @@ button.cp-queue__row {
 }
 .cp-ask__story > div {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  /* The columns of his sheet right under it. */
+  grid-template-columns: 104px minmax(0, 1fr);
   gap: var(--nv-space-3);
   align-items: baseline;
 }
