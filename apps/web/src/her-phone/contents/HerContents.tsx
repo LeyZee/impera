@@ -2,6 +2,7 @@ import type {
   ContentDrop,
   ContentDropId,
   ContentStock,
+  CustomOrderId,
   DropCategory,
   RedoneDrop,
   StockMedium,
@@ -64,6 +65,7 @@ const PAGE = 60;
 export function HerContents({
   asked = null,
   tile = null,
+  orderId = null,
   onAsked,
   first = 'way',
 }: {
@@ -71,6 +73,8 @@ export function HerContents({
   asked?: string | null;
   /** A kind of content to drop, from a link (`?depot=`). */
   tile?: DropCategory | null;
+  /** A fan's paid order to answer, from a link (`?commande=`). */
+  orderId?: CustomOrderId | null;
   /** The sheet is open on it: the address forgets it, so that « retour » does not open it again. */
   onAsked?: () => void;
   first?: ContentsTab;
@@ -80,14 +84,15 @@ export function HerContents({
   const stock = useStock(DOOR);
   const requests = content.data?.requests;
   useEffect(() => {
-    if (tile !== null) openDrop({ kind: 'drop', category: tile, request: null });
+    if (orderId !== null) openDrop({ kind: 'order', order: orderId });
+    else if (tile !== null) openDrop({ kind: 'drop', category: tile, request: null });
     else if (asked === null || requests === undefined) return;
     else {
       const request = requests.find((one) => one.id === asked);
       openDrop(request === undefined ? { kind: 'list' } : { kind: 'brief', request: request.id });
     }
     onAsked?.();
-  }, [asked, tile, requests, onAsked]);
+  }, [asked, tile, orderId, requests, onAsked]);
   const index = TABS.findIndex(([key]) => key === tab);
   return (
     <Page className="hp-page">

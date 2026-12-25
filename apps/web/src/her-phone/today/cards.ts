@@ -6,6 +6,8 @@ import type {
   RedoneDrop,
 } from '@impera/contracts';
 
+import { rankOf } from '../orders';
+
 import { isLate, waitsOnHer } from '@/screens/orders/model';
 import type { TodoLine } from '@/screens/today/day/todo';
 
@@ -67,8 +69,7 @@ export function cardsOf({
   const ordered = (late: boolean): Card[] =>
     orders
       .filter((order) => waitsOnHer(order, now) && isLate(order, now) === late)
-      // Someone who waits for a yes comes before what is already hers to make.
-      .sort((a, b) => Number(b.step === 'decide') - Number(a.step === 'decide'))
+      .sort((a, b) => rankOf(a, now) - rankOf(b, now))
       .map((order) => ({ kind: 'order', key: order.id, order, late }));
   const cards: Card[] = [
     ...lines.filter((line) => line.late).map(lineCard),

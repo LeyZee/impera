@@ -1,7 +1,7 @@
 import {
   ContentDropFileIdSchema,
   ContentDropIdSchema,
-  DropCategorySchema,
+  StockDropCategorySchema,
   DropMediaKindSchema,
   DropStateSchema,
   STOCK_MEDIA_LIMIT,
@@ -68,7 +68,7 @@ export function contentStockOf(
     rows.filter((row) => row.category === 'whale_gift' && !provenGift(row)).map((row) => row.fileId),
   );
   const media: StockMedium[] = rows.map((row) => {
-    const category = DropCategorySchema.parse(row.category);
+    const category = StockDropCategorySchema.parse(row.category);
     return {
       dropId: ContentDropIdSchema.parse(row.dropId),
       fileId: ContentDropFileIdSchema.parse(row.fileId),

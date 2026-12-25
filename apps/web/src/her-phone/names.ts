@@ -15,4 +15,5 @@ export const PHONE_NAMES: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'Vocal du bip',
   voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'À vendre',
+  custom_order: 'Commande',
 };

@@ -1,4 +1,4 @@
-import type { CreatorRhythm, DropCategory, StockCategory, StockStatus } from '@impera/contracts';
+import type { CreatorRhythm, StockDropCategory, StockCategory, StockStatus } from '@impera/contracts';
 
 /*
  * Coffre Impera (ADR 0163): what she dropped, by use, against the rhythm the agency asks of her. Her rhythm and its
@@ -33,8 +33,8 @@ const BONUS: StockRule = { mode: 'bonus', unit: 'file' };
  * A category whose use is a whole drop (a boudoir session, a script): counted by drop whether or not a pace is set, so
  * that a script of sixteen media is one script out, never sixteen (recette L08-B09).
  */
-const BY_DROP: ReadonlySet<DropCategory> = new Set(['feed_shoot', 'script']);
-const bonusOf = (category: DropCategory): StockRule =>
+const BY_DROP: ReadonlySet<StockDropCategory> = new Set(['feed_shoot', 'script']);
+const bonusOf = (category: StockDropCategory): StockRule =>
   BY_DROP.has(category) ? { mode: 'bonus', unit: 'drop' } : BONUS;
 
 /**
@@ -42,7 +42,7 @@ const bonusOf = (category: DropCategory): StockRule =>
  * enters, never a value of this public code (CLAUDE.md, rule 8 bis). Without a rhythm nothing is asked: every category
  * is shown, none lacking. A pace of zero asks nothing either.
  */
-export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<DropCategory, StockRule>> {
+export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<StockDropCategory, StockRule>> {
   const days = (unit: 'drop' | 'file', perDay: number, targetDays: number): StockRule =>
     perDay > 0 ? { mode: 'days', unit, perDay, targetDays } : { mode: 'bonus', unit };
   const count = (unit: 'drop' | 'file', target: number): StockRule =>
@@ -85,7 +85,7 @@ export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<Drop
 }
 
 /** Where a category goes out, for the screen's groups (Reveal, Instagram, Telegram). */
-const STOCK_PLATFORM_OF: Readonly<Record<DropCategory, StockCategory['platform']>> = {
+const STOCK_PLATFORM_OF: Readonly<Record<StockDropCategory, StockCategory['platform']>> = {
   feed_video: 'reveal',
   feed_shoot: 'reveal',
   reveal_story: 'reveal',
@@ -102,7 +102,7 @@ const STOCK_PLATFORM_OF: Readonly<Record<DropCategory, StockCategory['platform']
 };
 
 /** The order of the screen: Reveal, then Instagram, then Telegram, each in the order of its day. */
-export const STOCK_ORDER: readonly DropCategory[] = [
+export const STOCK_ORDER: readonly StockDropCategory[] = [
   'feed_video',
   'feed_shoot',
   'reveal_story',
@@ -143,9 +143,9 @@ const round1 = (value: number): number => Math.floor(value * 10) / 10;
 
 /** A category of her stock, its stock read against its rule (ADR 0163 § 3). Pure. */
 export function stockCategory(
-  category: DropCategory,
+  category: StockDropCategory,
   counts: StockCounts,
-  rules: Readonly<Record<DropCategory, StockRule>>,
+  rules: Readonly<Record<StockDropCategory, StockRule>>,
 ): StockCategory {
   const rule = rules[category];
   const units = rule.unit === 'drop' ? counts.stockDrops : counts.stockFiles;

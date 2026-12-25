@@ -3,6 +3,8 @@ import {
   type ContentDrop,
   type ContentDropFile,
   type ContentRequest,
+  type CreatorCustomOrder,
+  type CustomOrderId,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   type ContentDropId,
@@ -64,6 +66,7 @@ import { PHONE_NAMES } from '@/her-phone/names';
 import { useGrowingArea } from '@/lib/growing-area';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useHerOrders } from '@/screens/orders/api';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
 import { StateWord } from '@/shell/StateWord';
@@ -76,6 +79,8 @@ import './content.css';
 interface Opened {
   readonly category: DropCategory;
   readonly request: ContentRequest | null;
+  /** The fan's order it is for: the agency receives it under that fan's name. */
+  readonly order?: CreatorCustomOrder;
 }
 
 /**
@@ -86,6 +91,7 @@ export function ContentPage({
   onOpenScript,
   asked: askedId = null,
   tile = null,
+  orderId = null,
   onAsked,
 }: {
   /** Her script, card by card (SC-02 lot b2). */
@@ -94,6 +100,8 @@ export function ContentPage({
   asked?: string | null;
   /** A tile to open the sheet on, from her coffre's or her day's « Déposer » (`?depot=`, recette MOD-06). */
   tile?: DropCategory | null;
+  /** A fan's paid order to open the sheet on, from « Commandes de fans » (`?commande=`). */
+  orderId?: CustomOrderId | null;
   /** The sheet opened on it: the address forgets it, so that « retour » does not open it again. */
   onAsked?: () => void;
 }): JSX.Element {
@@ -142,9 +150,18 @@ export function ContentPage({
     openedTile.current = tile;
     setOpened({ category: tile, request: null });
   }, [tile]);
+  // « Déposer la vidéo » of a fan's order: the sheet opens on it, never on a category she would have to choose.
+  const herOrders = useHerOrders();
+  const openedOrder = useRef<CustomOrderId | null>(null);
+  const order = herOrders.data?.find((one) => one.id === orderId && one.step === 'todo' && one.drop === null);
+  useEffect(() => {
+    if (order === undefined || openedOrder.current === order.id) return;
+    openedOrder.current = order.id;
+    setOpened({ category: 'custom_order', request: null, order });
+  }, [order]);
   const closeSheet = (): void => {
     setOpened(null);
-    if (askedId !== null || tile !== null) onAsked?.();
+    if (askedId !== null || tile !== null || orderId !== null) onAsked?.();
   };
   const moving =
     content.data === undefined ? [] : onTheirWay(content.data.drops).filter((drop) => !released.has(drop.id));
@@ -305,6 +322,7 @@ export function ContentPage({
         <DropSheet
           category={opened.category}
           request={opened.request}
+          order={opened.order ?? null}
           onClose={closeSheet}
           onDropped={(drop, files) => {
             closeSheet();

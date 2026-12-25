@@ -12,6 +12,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { KindMark } from './KindMark';
 import { VoiceRecorder } from './VoiceRecorder';
 import { PHONE_NAMES } from './names';
+import { paidWords, toMake } from './orders';
 import { Row, Rows } from './parts';
 import { shareSent } from './sending';
 import { closeDrop, openDrop, say, useDropAsk, type DropAsk } from './store';
@@ -34,6 +35,8 @@ import {
   toShoot,
 } from '@/screens/content/model';
 import { useLiveSends } from '@/screens/content/sends';
+import { HER_ORDERS_KEY, useHerOrders } from '@/screens/orders/api';
+import { awaitsDrop, isLate, titleOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -95,7 +98,28 @@ export function HerDrop(): JSX.Element {
 function Asked({ ask, onSent }: { ask: DropAsk; onSent: (drop: ContentDrop) => void }): JSX.Element | null {
   const client = useQueryClient();
   const content = useContent().data;
+  const orders = useHerOrders().data;
   if (ask.kind === 'list') return <DropList />;
+  if (ask.kind === 'order') {
+    // Being read: nothing yet, rather than a list that would jump.
+    if (orders === undefined) return null;
+    const order = orders.find((one) => one.id === ask.order && awaitsDrop(one));
+    if (order === undefined) return <DropList />;
+    return (
+      <DropSheet
+        category="custom_order"
+        request={null}
+        order={order}
+        onClose={closeDrop}
+        onDropped={(drop, files) => {
+          closeDrop();
+          landDrop(client, drop, files);
+          void client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
+          onSent(drop);
+        }}
+      />
+    );
+  }
   const request =
     ask.request === null
       ? null
@@ -139,7 +163,9 @@ function DropList(): JSX.Element {
   const content = useContent();
   const navigate = useNavigate();
   const sends = useLiveSends();
-  const today = dayOf(useNow(), readerZone());
+  const now = useNow();
+  const today = dayOf(now, readerZone());
+  const paid = toMake(useHerOrders().data ?? [], now);
   const { data } = content;
   const asked = data === undefined ? [] : toShoot(data.requests, data.drops);
   const redo = data === undefined ? [] : toRedo(data.redone, data.drops);
@@ -188,7 +214,25 @@ function DropList(): JSX.Element {
           </Rows>
         </Part>
       )}
-      <Part title={asked.length + redo.length === 0 ? 'Que veux-tu envoyer ?' : 'Autre chose'}>
+      {paid.length === 0 ? null : (
+        <Part title={paid.length === 1 ? 'Un fan attend' : 'Des fans attendent'}>
+          <Rows>
+            {paid.map((order) => (
+              <Row
+                key={order.id}
+                icon="sales"
+                title={titleOf(order)}
+                detail={paidWords(order, now)}
+                warn={order.redo !== null || isLate(order, now)}
+                onOpen={() => {
+                  openDrop({ kind: 'order', order: order.id });
+                }}
+              />
+            ))}
+          </Rows>
+        </Part>
+      )}
+      <Part title={asked.length + redo.length + paid.length === 0 ? 'Que veux-tu envoyer ?' : 'Autre chose'}>
         <div className="hp-kinds">
           {DROP_TILES.map((category) => (
             <Kind key={category} category={category} />

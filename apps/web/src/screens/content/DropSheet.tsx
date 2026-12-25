@@ -1,4 +1,5 @@
 import {
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
@@ -10,6 +11,7 @@ import {
   type ContentDrop,
   type ContentDropFileId,
   type ContentRequest,
+  type CreatorCustomOrder,
   type DropCategory,
   type DropMediaKind,
   type DropMime,
@@ -38,9 +40,14 @@ import {
   weightOf,
 } from './model';
 
+import { detailLines } from '@/creators/custom-orders/model';
 import { useHerApp } from '@/her-phone/app-context';
 import { PHONE_NAMES } from '@/her-phone/names';
+import { HER_ORDERS_KEY } from '@/screens/orders/api';
+import { whatOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
+
+const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** A file she chose, with the type it goes up as and why it would not go, if it would not. */
 interface Chosen {
@@ -101,6 +108,10 @@ export const requestGoneSentence = (category: DropCategory): string =>
     ? 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Rien n’est parti.'
     : 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Tu peux l’envoyer quand même comme contenu libre, depuis sa tuile.';
 
+/** The fan's order no longer waits for this drop: answered already, or closed by the agency meanwhile. */
+const ORDER_GONE =
+  'Cette commande n’attend plus rien : elle est déjà déposée ou l’agence l’a fermée. Rien n’est parti.';
+
 /** Not a refusal the server explained, nor a network failure: the send did not go. */
 const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 
@@ -112,6 +123,7 @@ const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 export function DropSheet({
   category,
   request,
+  order = null,
   purpose = null,
   record,
   onClose,
@@ -119,6 +131,8 @@ export function DropSheet({
 }: {
   category: DropCategory;
   request: ContentRequest | null;
+  /** The fan's order it answers: named, never priced again, and never offered to anyone else. */
+  order?: CreatorCustomOrder | null;
   purpose?: DropPurpose | null;
   /** Another way to give a file than her gallery (her voice, recorded on her phone): it joins the list like the rest. */
   record?: ((add: (file: File) => void) => ReactNode) | undefined;
@@ -226,6 +240,7 @@ export function DropSheet({
       sentence: said === '' ? null : said,
       requestId: request?.id ?? null,
       readyVideoId: typed ? readyVideoId : null,
+      customOrderId: order?.id ?? null,
       files,
     })
       .then((drop) => {
@@ -246,6 +261,9 @@ export function DropSheet({
           setFailed(requestGoneSentence(category));
           // Her list reads the request as it is now: its card leaves « À tourner ».
           void client.invalidateQueries({ queryKey: CONTENT_KEY });
+        } else if (error instanceof Refused && error.code === CONTENT_DROP_ORDER_UNPROCESSABLE) {
+          setFailed(ORDER_GONE);
+          void client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
         } else {
           setFailed(NOT_SENT);
         }
@@ -257,13 +275,37 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={purpose?.title ?? (herApp ? PHONE_NAMES : DROP_CATEGORY_LABELS)[category]}
-      lead={purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason)}
+      title={
+        order === null
+          ? (purpose?.title ?? (herApp ? PHONE_NAMES : DROP_CATEGORY_LABELS)[category])
+          : `Pour ${order.fanName}`
+      }
+      lead={
+        order !== null
+          ? `${capital(whatOf(order))}. L’agence la reçoit et la lui envoie.`
+          : (purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason))
+      }
       busy={busy}
       className="ct-sheet"
       onClose={onClose}
     >
       <div className="ct-form">
+        {order?.redo == null ? null : (
+          <div className="nv-note nv-note--warn">
+            <p className="nv-note__title">À refaire</p>
+            <p>{order.redo}</p>
+          </div>
+        )}
+        {order === null || detailLines(order, true).length === 0 ? null : (
+          <dl className="ct-order-facts">
+            {detailLines(order, true).map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd>{line.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {purpose === null ? null : <p className="nv-bubble nv-bubble--creator ct-words">{purpose.words}</p>}
         {typed ? (
           <div className="nv-field">
@@ -520,9 +562,17 @@ export function DropSheet({
               <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={onClose}>
                 Annuler
               </button>
-              <button type="button" className="nv-btn nv-btn--neon" disabled={!ready || busy} onClick={send}>
-                {busy ? 'Un instant…' : 'Déposer'}
-              </button>
+              {/* One neon at a time: her gallery's until a file is chosen, then this one's. */}
+              {chosen.length === 0 ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={!ready || busy}
+                  onClick={send}
+                >
+                  {busy ? 'Un instant…' : 'Déposer'}
+                </button>
+              )}
             </>
           )}
         </div>

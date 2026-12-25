@@ -3,16 +3,18 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { PHONE_NAMES } from '../names';
+import { paidWords } from '../orders';
 import { openDrop } from '../store';
 
 import { answersOnCard, litOf, type Card } from './cards';
 
+import { pieceOf } from '@/creators/custom-orders/model';
 import { readerZone } from '@/scheduling/time';
 import { TASK_ICONS } from '@/screens/agenda/category';
 import { DROP_FOR, firstSentence } from '@/screens/agenda/day-model';
 import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { dueOf } from '@/screens/content/model';
-import { beforeWords, isCam, isLate, leftWords, whatOf } from '@/screens/orders/model';
+import { awaitsDrop, beforeWords, isCam, whatOf } from '@/screens/orders/model';
 import type { TodoGo, TodoLine } from '@/screens/today/day/todo';
 import { Icon } from '@/shell/Icon';
 import type { IconName } from '@/shell/icons';
@@ -173,13 +175,35 @@ function Shown({
         <Face
           icon={isCam(order.format) ? 'video' : 'sales'}
           when={words.when}
-          late={late}
+          late={late || order.redo !== null}
           title={words.title}
-          detail={capital(whatOf(order))}
+          detail={order.redo ?? capital(whatOf(order))}
         >
-          <Link to="/agenda/commandes" search={{ commande: order.id }} className={button(lit)}>
-            {words.gesture}
-          </Link>
+          {awaitsDrop(order) ? (
+            <div className="hp-task__pair">
+              <button
+                type="button"
+                className={button(lit)}
+                onClick={() => {
+                  openDrop({ kind: 'order', order: order.id });
+                }}
+              >
+                {words.gesture}
+              </button>
+              <Link
+                to="/agenda/commandes"
+                search={{ commande: order.id }}
+                className="nv-btn nv-btn--lg nv-btn--soft hp-task__more"
+                aria-label={`Voir la commande de ${order.fanName}`}
+              >
+                <Icon name="info" size={20} />
+              </Link>
+            </div>
+          ) : (
+            <Link to="/agenda/commandes" search={{ commande: order.id }} className={button(lit)}>
+              {words.gesture}
+            </Link>
+          )}
         </Face>
       );
     }
@@ -327,13 +351,9 @@ function orderWords(order: CreatorCustomOrder, now: Date): { when: string; title
       gesture: 'Répondre',
     };
   return {
-    when: isLate(order, now)
-      ? 'En retard'
-      : order.deliverBy === null
-        ? 'Payé, à faire'
-        : `Payé, ${leftWords(order.deliverBy, now) ?? 'à faire'}`,
+    when: paidWords(order, now),
     title: `La commande de ${order.fanName}`,
-    gesture: 'Voir la commande',
+    gesture: `Déposer la ${pieceOf(order).toLowerCase()}`,
   };
 }
 

@@ -2,7 +2,7 @@
 import type { Me } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
@@ -36,10 +36,15 @@ const creator: Me = {
 const asked = requestOf({ dueOn: '2026-11-05', reason: 'La séance promise' });
 const onItsWay = dropOf({ category: 'feed_shoot', state: 'ready', files: [fileOf()] });
 
-function serve(content: object = { requests: [asked], drops: [onItsWay] }, hers: object = {}): void {
+function serve(
+  content: object = { requests: [asked], drops: [onItsWay] },
+  hers: object = {},
+  orders: readonly object[] = [],
+): void {
   const answers: readonly (readonly [string, unknown])[] = [
     ['/v1/creator-space/content', { redone: [], ...content }],
     ['/v1/creator-space/questions', { toAnswer: [], known: [], closed: [], moments: [], served: 0, ...hers }],
+    ['/v1/creator-space/custom-orders', { orders }],
     ['/v1/creator-space/stock', { asOf: '2026-11-05T11:00:00.000Z', categories: [], media: [] }],
     ['/v1/creator-space/agenda?', agendaOf({})],
     [
@@ -139,6 +144,57 @@ describe('Aujourd’hui', () => {
     fireEvent.click(within(card).getByRole('link', { name: 'Répondre' }));
     expect(await screen.findByRole('heading', { name: 'Tu as un animal ?' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/aujourdhui/questions');
+  });
+});
+
+describe('a fan’s paid order', () => {
+  const paid = {
+    id: '0192f3a0-0000-7000-8000-000000000011',
+    fanName: 'Tom',
+    step: 'todo',
+    state: 'deposit_paid',
+    format: 'video',
+    minutes: 3,
+    details: {},
+    suggestedMinor: null,
+    priceMinor: null,
+    depositMinor: null,
+    fanSpentMinor: 0,
+    answerBy: null,
+    cam: null,
+    deliverBy: null,
+    lateTold: false,
+    drop: null,
+    redo: null,
+    createdAt: '2026-11-05T09:00:00.000Z',
+    updatedAt: '2026-11-05T09:00:00.000Z',
+  };
+
+  it('is dropped over the page she is on: from the order itself, and from « + »', async () => {
+    const again = {
+      ...paid,
+      id: '0192f3a0-0000-7000-8000-000000000012',
+      fanName: 'Léo',
+      redo: 'Plus de lumière',
+    };
+    serve({ requests: [], drops: [] }, {}, [paid, again]);
+    const router = open(`/agenda/commandes?commande=${paid.id}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Déposer la vidéo' }));
+    expect(await screen.findByRole('dialog', { name: 'Pour Tom' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/agenda/commandes');
+    act(closeDrop);
+    fireEvent.click(await screen.findByRole('button', { name: 'Déposer' }));
+    const list = await screen.findByRole('dialog', { name: 'Déposer' });
+    const rows = await within(list).findAllByRole('button', { name: / · vidéo/u });
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Léo'),
+      expect.stringContaining('Tom'),
+    ]);
+    const [first] = rows;
+    if (first === undefined) throw new Error('no order under « + »');
+    fireEvent.click(first);
+    const sheet = await screen.findByRole('dialog', { name: 'Pour Léo' });
+    expect(within(sheet).getByText('Plus de lumière')).toBeTruthy();
   });
 });
 

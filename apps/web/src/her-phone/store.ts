@@ -1,4 +1,4 @@
-import type { ContentRequestId, DropCategory } from '@impera/contracts';
+import type { ContentRequestId, CustomOrderId, DropCategory } from '@impera/contracts';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -6,11 +6,12 @@ import { useSyncExternalStore } from 'react';
  * outside the pages, which open them from where she is: she never leaves her page to drop something.
  */
 
-/** What the sheet opens on: its list, one request read first, or straight on the choice of files. */
+/** What the sheet opens on: its list, one request read first, a fan's paid order, or straight on the choice of files. */
 export type DropAsk =
   | { readonly kind: 'list' }
   | { readonly kind: 'brief'; readonly request: ContentRequestId }
   | { readonly kind: 'cannot'; readonly request: ContentRequestId }
+  | { readonly kind: 'order'; readonly order: CustomOrderId }
   | { readonly kind: 'drop'; readonly category: DropCategory; readonly request: ContentRequestId | null };
 
 /** A word that passes: « C'est fait », with the way back when there is one. */

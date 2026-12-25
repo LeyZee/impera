@@ -5,15 +5,21 @@ import {
   type CreatorCustomOrder,
   type DropCategory,
 } from '@impera/contracts';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { closeDrop, useDropAsk } from '../store';
 
 import { Deck } from './Deck';
 import { cardsOf, type Card } from './cards';
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
+  Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }));
 
 const again = (key: string, category: DropCategory): Card => ({
@@ -76,6 +82,8 @@ describe('her fans’ orders, one card each', () => {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -108,6 +116,18 @@ describe('her fans’ orders, one card each', () => {
     expect(screen.getByText('La cam est passée')).toBeTruthy();
   });
 
+  it('opens the drop of a paid order from its card, and says what the agency wants done again', () => {
+    const paid = order(1, { ...PAID, redo: 'Plus de lumière, même tenue' });
+    render(deck(cardsFor([paid])));
+    expect(screen.getByText('À refaire')).toBeTruthy();
+    expect(screen.getByText('Plus de lumière, même tenue')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir la commande de Tom' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Déposer la vidéo' }));
+    const { result } = renderHook(useDropAsk);
+    expect(result.current).toEqual({ kind: 'order', order: paid.id });
+    closeDrop();
+  });
+
   it('keeps quiet on what waits for the fan, for the agency or for its hour', () => {
     expect(
       cardsFor([
@@ -119,6 +139,14 @@ describe('her fans’ orders, one card each', () => {
           cam: { startsAt: '2026-11-05T20:00:00.000Z', endsAt: '2026-11-05T20:20:00.000Z' },
         }),
         order(4, { step: 'done', state: 'delivered' }),
+        order(5, {
+          ...PAID,
+          drop: {
+            id: ContentDropIdSchema.parse('00000000-0000-4000-8000-000000000009'),
+            ready: false,
+            at: NOW.toISOString(),
+          },
+        }),
       ]),
     ).toEqual([]);
   });

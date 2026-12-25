@@ -1,0 +1,108 @@
+/* Créatrices › Contenu › Scripts › Résultats (ADR 0129): one card per script, its paid steps as ink bars. */
+.rs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--nv-space-3) var(--nv-space-5);
+}
+.rs-head h2,
+.rs-head p,
+.rs-card h3,
+.rs-card p {
+  margin: 0;
+}
+.rs-none {
+  margin: 0;
+  padding: var(--nv-plate-pad);
+}
+.rs-list,
+.rs-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.rs-card {
+  padding: var(--nv-plate-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.rs-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-2) var(--nv-space-5);
+}
+.rs-perfan {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.rs-perfan b {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-title-2);
+}
+.rs-answer {
+  text-wrap: balance;
+}
+.rs-step {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) 8.5em;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  border-radius: var(--nv-radius-sm);
+}
+/* Both on the scale of the fans the script starts with: the fall reads from one line to the next. */
+.rs-step__bar {
+  position: relative;
+  height: 12px;
+}
+.rs-step__bar > * {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: var(--nv-radius-xs);
+}
+.rs-step__bar > i {
+  width: calc(var(--rs-sent) * 100%);
+  background: color-mix(in srgb, var(--nv-ink) 22%, transparent);
+}
+.rs-step__bar > b {
+  width: calc(var(--rs-bought) * 100%);
+  background: var(--nv-ink);
+}
+.rs-step__rate,
+.rs-step__weak {
+  color: var(--nv-ink-muted);
+}
+.rs-step__rate {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-3);
+}
+.rs-step__rate b {
+  min-width: 2.8em;
+  color: var(--nv-ink);
+  text-align: right;
+}
+.rs-step__weak {
+  grid-column: 2 / -1;
+}
+.rs-step__rate:not(:has(b))::after {
+  content: '';
+  min-width: 2.8em;
+}
+@media (max-width: 520px) {
+  .rs-step {
+    grid-template-columns: 4.5em minmax(0, 1fr);
+  }
+  .rs-step__rate {
+    grid-column: 2;
+    justify-content: space-between;
+  }
+}

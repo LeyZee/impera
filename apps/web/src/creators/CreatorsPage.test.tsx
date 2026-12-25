@@ -476,6 +476,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'profil',
       'acces',
       'part',
+      'time-waster',
       'fans-brules',
       // Her words watched, Alertes before the navigation of 06/12.
       'mots-surveilles',

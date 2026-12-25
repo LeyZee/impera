@@ -41,6 +41,7 @@ import { HelpPage } from './help/HelpPage';
 import { HerContents } from './her-phone/contents/HerContents';
 import { HerGains } from './her-phone/gains/HerGains';
 import { usePhone } from './her-phone/phone';
+import { openDrop } from './her-phone/store';
 import { pageChange, pageChangesPlay } from './her-phone/transition';
 import { HerDayPage } from './her-phone/week/HerDayPage';
 import { HerWeek } from './her-phone/week/HerWeek';
@@ -722,11 +723,16 @@ const herOrders = createRoute({
   component: function HerOrders() {
     const { commande } = herOrders.useSearch();
     const navigate = herOrders.useNavigate();
+    const phone = usePhone();
     return (
       <HerOrdersPage
         selected={commande ?? null}
         onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
-        onDeposit={() => void navigate({ to: '/contenu' })}
+        onDeposit={(id) => {
+          // On her phone the sheet opens over the order: she never leaves her page to drop something.
+          if (phone) openDrop({ kind: 'order', order: id });
+          else void navigate({ to: '/contenu', search: { commande: id } });
+        }}
       />
     );
   },
@@ -792,29 +798,44 @@ const content = createRoute({
   // the coffre's and her day's, on a tile of hers (recette MOD-06).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { readonly demande?: string; readonly depot?: DropCategory } => {
+  ): { readonly demande?: string; readonly depot?: DropCategory; readonly commande?: CustomOrderId } => {
     const { demande, depot } = search;
+    const order = CustomOrderIdSchema.safeParse(search['commande']);
     const tile = DROP_TILES.find((category) => category === depot);
     return {
       ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
       ...(tile === undefined ? {} : { depot: tile }),
+      ...(order.success ? { commande: order.data } : {}),
     };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande, depot } = content.useSearch();
+    const { demande, depot, commande } = content.useSearch();
     const phone = usePhone();
-    const forget = useCallback(() => void navigate({ to: '/contenu', replace: true }), [navigate]);
+    const forget = useCallback(
+      () =>
+        // From a fan's order on a computer, back to it: it says at once what became of it.
+        void (commande === undefined || phone
+          ? navigate({ to: '/contenu', replace: true })
+          : navigate({ to: '/agenda/commandes', search: { commande }, replace: true })),
+      [navigate, commande, phone],
+    );
     return (
       <>
         {phone ? (
-          <HerContents asked={demande ?? null} tile={depot ?? null} onAsked={forget} />
+          <HerContents
+            asked={demande ?? null}
+            tile={depot ?? null}
+            orderId={commande ?? null}
+            onAsked={forget}
+          />
         ) : (
           <ContentPage
             onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
             asked={demande ?? null}
             tile={depot ?? null}
+            orderId={commande ?? null}
             onAsked={forget}
           />
         )}

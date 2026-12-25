@@ -124,6 +124,7 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
         const redo = await tx
           .selectDistinct({
             id: drops.id,
+            orderId: drops.customOrderId,
             creatorId: drops.creatorId,
             timeZone: creators.timezone,
             day: sql<string>`(coalesce(${files.redoAt}, ${drops.withdrawnAt}) at time zone ${creators.timezone})::date::text`,
@@ -236,7 +237,12 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
           ...redo.map((row) => ({
             creatorId: row.creatorId,
             timeZone: row.timeZone,
-            subject: { kind: 'drop_redo' as const, dropId: row.id, day: row.day },
+            subject: {
+              kind: 'drop_redo' as const,
+              dropId: row.id,
+              day: row.day,
+              isOrder: row.orderId !== null,
+            },
           })),
           ...reminded.map((row) => ({
             creatorId: row.creatorId,

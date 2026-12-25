@@ -746,3 +746,6 @@ export interface Thumbnailer {
  * line, offered or not, in his order; none when no grid is saved. Never shown to her with a price.
  */
 export type ReadyVideoLines = (creatorId: string) => Promise<readonly ReadyVideoLine[]>;
+
+/** Whether a fan's order waits for her drop now (custom orders, the module that owns it): hers, made, to do. */
+export type OrderTakesDrop = (creatorId: string, orderId: string) => Promise<boolean>;
