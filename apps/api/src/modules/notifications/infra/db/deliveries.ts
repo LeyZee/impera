@@ -112,6 +112,39 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
       );
       return taken.filter((one) => one.reason !== 'sale').length;
     },
+    async lastMoment(userId) {
+      const [last] = await withMember(db, userId, (tx) =>
+        tx
+          .select({ at: deliveries.decidedAt })
+          .from(deliveries)
+          .where(
+            and(
+              eq(deliveries.userId, userId),
+              eq(deliveries.reason, 'creator_moment'),
+              eq(deliveries.decision, 'rang'),
+            ),
+          )
+          .orderBy(sql`${deliveries.decidedAt} desc`)
+          .limit(1),
+      );
+      return last?.at ?? null;
+    },
+    async rangAtOnce(userId, since) {
+      const rows = await withMember(db, userId, (tx) =>
+        tx
+          .select({ key: deliveries.objectKey, at: deliveries.decidedAt })
+          .from(deliveries)
+          .where(
+            and(
+              eq(deliveries.userId, userId),
+              inArray(deliveries.reason, ['creator_now', 'creator_tonight']),
+              sql`${deliveries.decision} <> 'silent'`,
+              sql`${deliveries.decidedAt} > ${since.toISOString()}::timestamptz`,
+            ),
+          ),
+      );
+      return new Map(rows.map((row) => [row.key, row.at]));
+    },
   };
 }
 

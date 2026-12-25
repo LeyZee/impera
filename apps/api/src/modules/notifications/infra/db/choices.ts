@@ -34,14 +34,19 @@ export function createChoicesStore(db: Database): ChoicesStore {
             ? DEFAULT_NOTIFICATION_CHOICES
             : { ...DEFAULT_NOTIFICATION_CHOICES, sales: 'none' };
         if (row === undefined) return { ...defaults, pausedUntil: null };
-        const { sales, bigSaleMinor, discreet, pausedUntil } = row;
+        const { sales, bigSaleMinor, discreet, camReminderMinutes, pausedUntil } = row;
         return {
-          ...NotificationChoicesSchema.parse({ sales: sales ?? defaults.sales, bigSaleMinor, discreet }),
+          ...NotificationChoicesSchema.parse({
+            sales: sales ?? defaults.sales,
+            bigSaleMinor,
+            discreet,
+            camReminderMinutes,
+          }),
           pausedUntil,
         };
       }),
-    put: (userId, { sales, bigSaleMinor, discreet }: NotificationChoices) =>
-      write(userId, { sales, bigSaleMinor, discreet }),
+    put: (userId, { sales, bigSaleMinor, discreet, camReminderMinutes }: NotificationChoices) =>
+      write(userId, { sales, bigSaleMinor, discreet, camReminderMinutes }),
     pause: (userId, until) => write(userId, { pausedUntil: until }),
     inboxSeen: (userId, at) => write(userId, { inboxSeenAt: at }),
     unread: (userId) =>

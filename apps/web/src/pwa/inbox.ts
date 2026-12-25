@@ -57,6 +57,10 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   payout_change: 'safety',
   own_cam_start: 'day',
   creator_morning: 'money',
+  creator_moment: 'day',
+  creator_now: 'day',
+  creator_tonight: 'day',
+  own_cam_change: 'day',
 };
 
 export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {

@@ -146,7 +146,7 @@ function Known({ hers, onOpen }: { hers: HerQuestions; onOpen: (window: Window) 
               <small>
                 {hers.moments.length === 0
                   ? 'Ton téléphone ne sonne pas, elles t’attendent ici'
-                  : 'Ton téléphone sonne là, une seule fois, s’il y a une question'}
+                  : 'Ton téléphone sonne là, une seule fois, s’il y a du nouveau'}
               </small>
             </span>
             <b className="nv-num ah-row__end">
@@ -407,8 +407,8 @@ function MomentsForm({
   return (
     <div className="tm-dialog__body">
       <p className="ah-muted">
-        Ton téléphone sonne à ces heures-là, une seule fois, et seulement s’il y a une question. Absente, tu
-        ne reçois rien.
+        Ton téléphone sonne à ces heures-là, une seule fois, et seulement s’il y a du nouveau pour toi.
+        Absente, tu ne reçois rien.
       </p>
       {slots.map((slot, index) => (
         <div key={slot.key} className="ah-moment">

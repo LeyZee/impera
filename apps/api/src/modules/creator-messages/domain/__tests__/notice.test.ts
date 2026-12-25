@@ -2,8 +2,8 @@ import type { NotificationRequest, ToAgencyMessage } from '@impera/contracts';
 import { CreatorIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { tellAgency, tellHer } from '../../application/tell';
-import { answerNotice, toAgencyNotice } from '../notice';
+import { tellAgency } from '../../application/tell';
+import { toAgencyNotice } from '../notice';
 import type { MessagePhones } from '../ports';
 
 const AT = new Date('2026-11-27T10:00:00Z');
@@ -44,7 +44,7 @@ function told(): { asked: NotificationRequest[]; deps: Parameters<typeof tellAge
   };
 }
 
-describe('« Écrire à l’agence » rings the other side (recette 27/11, G4 and G13)', () => {
+describe('« Écrire à l’agence » rings the agency (recette 27/11, G13)', () => {
   it('says who wrote and what kind, never her words', () => {
     expect(toAgencyNotice('Nora', 'worry')).toEqual({
       title: 'Nora · Un souci',
@@ -52,7 +52,6 @@ describe('« Écrire à l’agence » rings the other side (recette 27/11, G4 an
       url: '/',
     });
     expect(JSON.stringify(toAgencyNotice('Nora', 'worry'))).not.toContain(MESSAGE.body);
-    expect(answerNotice().url).toBe('/aujourdhui#agence');
   });
 
   it('tells her owners and her managers once each, keyed on the message', async () => {
@@ -64,19 +63,5 @@ describe('« Écrire à l’agence » rings the other side (recette 27/11, G4 an
       ['owner-1', 'team', `creator-message:${MESSAGE.id}`, 'Europe/Paris'],
       ['manager-1', 'team', `creator-message:${MESSAGE.id}`, 'Africa/Porto-Novo'],
     ]);
-  });
-
-  it('tells her of an answer, and nothing while there is none', async () => {
-    const { asked, deps } = told();
-    expect(await tellHer(deps, MESSAGE, AT)).toBe(0);
-    expect(asked).toEqual([]);
-    const answered = { ...MESSAGE, answer: 'Réponse inventée.', answeredAt: '2026-11-27T09:30:00.000Z' };
-    expect(await tellHer(deps, answered, AT)).toBe(1);
-    expect(asked[0]).toMatchObject({
-      userId: 'nora-phone',
-      objectKey: `creator-message-answer:${MESSAGE.id}`,
-      message: { title: 'L’agence t’a répondu' },
-    });
-    expect(JSON.stringify(asked)).not.toContain('Réponse inventée.');
   });
 });

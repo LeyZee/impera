@@ -35,6 +35,10 @@
 .hnt__hour {
   width: 96px;
 }
+/* « 30 min », « 17 h 30 »: longer than an hour. */
+.hnt .hnt__hour--long {
+  width: 120px;
+}
 .hnt .hnt__hour .nv-field__control {
   width: 100%;
   text-align: left;
@@ -139,6 +143,15 @@
   text-align: right;
 }
 
+/* One column: what she sets most first, discretion and this device last. */
+@media (max-width: 1099px) {
+  .hnt__rings > .hnt__side {
+    display: contents;
+  }
+  .hnt__last {
+    order: 1;
+  }
+}
 @media (min-width: 1100px) {
   .hnt__rings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -163,7 +176,7 @@
     grid-column: 1 / -1;
     padding-top: var(--nv-space-2);
   }
-  .hnt__both .hnt__hour {
+  .hnt__both .hnt__hour:not(.hnt__hour--long) {
     width: 88px;
   }
 }

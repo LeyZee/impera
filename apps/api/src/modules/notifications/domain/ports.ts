@@ -1,4 +1,5 @@
 import type {
+  CreatorId,
   Currency,
   NotificationChoices,
   NotificationKinds,
@@ -9,6 +10,7 @@ import type {
   PushSubscriptionInput,
 } from '@impera/contracts';
 
+import type { WaitingOnHer } from './creator-moment';
 import type { CreatorNotice } from './creator-notices';
 import type { DeliveryTiming } from './delivery-timing';
 import type { NotificationDecision } from './policy';
@@ -116,6 +118,10 @@ export interface DeliveryRegistry {
    * morning tells those.
    */
   takeHeld(userId: string, at: Date): Promise<number>;
+  /** When « Ton moment » last rang for the account; null when it never did. */
+  lastMoment(userId: string): Promise<Date | null>;
+  /** What already rang on its own for the account since then (« Tout de suite »), by its key: when. */
+  rangAtOnce(userId: string, since: Date): Promise<ReadonlyMap<string, Date>>;
 }
 
 /**
@@ -143,12 +149,22 @@ export interface CreatorSaleSource {
   saleOf(eventId: string): Promise<CreatorSale | null>;
 }
 
+/** All that waits on a creator, read at her moment. */
+export interface HerWaiting {
+  readonly waiting: Omit<WaitingOnHer, 'questions'>;
+  /** When each of them came, and the keys it may have rung under on its own already. */
+  readonly came: readonly { readonly at: Date; readonly keys: readonly string[] }[];
+}
+
 export interface CreatorNoticeSource {
   /**
-   * What the agency asked of the creators not archived between `from` and `to`, read by the job's role: requests for
-   * content still open, propositions of the agency still undecided, weeks validated, orders to answer or paid, drops to do again. Each with her zone and accounts.
+   * What cannot wait, of the creators not archived, between `from` and `to`, read by the job's role: contents still
+   * asked, orders to answer, paid or cancelled, and every paid cam that may still have to be reminded at `to`. Each with
+   * her zone and accounts.
    */
   between(from: Date, to: Date): Promise<readonly CreatorNotice[]>;
+  /** What waits on one creator at `at`; `since`: her last notification of a moment, for what is only told once. */
+  waitingOn(creatorId: CreatorId, since: Date, at: Date): Promise<HerWaiting>;
 }
 
 export interface TeamNoticeSource {

@@ -28,6 +28,7 @@ vi.mock('@/scheduling/time', async (importOriginal) => ({
 
 const V1 = '/v1/notifications';
 const MORNING = '/v1/creator-space/morning/settings';
+const HERS = '/v1/creator-space/questions';
 
 interface Call {
   readonly url: string;
@@ -37,15 +38,27 @@ interface Call {
 /** The server keeps what is written; `refused` answers its writes with a 503. Returns the writes. */
 function serve({
   choices = {},
+  moments = [1080],
   inbox = [],
   refused = '',
-}: { choices?: object; inbox?: unknown[]; refused?: string } = {}): Call[] {
+}: { choices?: object; moments?: number[]; inbox?: unknown[]; refused?: string } = {}): Call[] {
   const kept = new Map<string, object>([
     [`${V1}/preferences`, { quietHours: { startMinute: 1320, endMinute: 480 }, dailyCap: 6 }],
     [`${V1}/kinds`, { agency_request: true, week_to_validate: true, earnings: true, lives: true }],
-    [`${V1}/choices`, { sales: 'first', bigSaleMinor: null, discreet: false, pausedUntil: null, ...choices }],
+    [
+      `${V1}/choices`,
+      {
+        sales: 'first',
+        bigSaleMinor: null,
+        discreet: false,
+        camReminderMinutes: null,
+        pausedUntil: null,
+        ...choices,
+      },
+    ],
     [`${V1}/inbox`, { items: inbox }],
     [MORNING, { enabled: true, hour: 9, nextAt: '2026-12-24T08:00:00.000Z' }],
+    [HERS, { toAnswer: [], known: [], closed: [], moments, served: 0 }],
   ]);
   const writes: Call[] = [];
   vi.stubGlobal(
@@ -61,6 +74,10 @@ function serve({
       writes.push({ url, body });
       if (url === refused) return Promise.resolve(new Response(null, { status: 503 }));
       if (url === `${V1}/inbox/seen`) return Promise.resolve(new Response(null, { status: 204 }));
+      if (url === `${HERS}/moments`) {
+        kept.set(HERS, { ...kept.get(HERS), ...body });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
       if (url === `${V1}/pause`) {
         kept.set(`${V1}/choices`, { ...kept.get(`${V1}/choices`), pausedUntil: body['until'] });
         return Promise.resolve(Response.json(kept.get(`${V1}/choices`)));
@@ -203,7 +220,7 @@ describe('Notifications, the creator’s: what rings', () => {
     fireEvent.blur(amount);
     await waitFor(() => {
       expect(written(writes, `${V1}/choices`)).toEqual([
-        { sales: 'first', bigSaleMinor: 1250, discreet: false },
+        { sales: 'first', bigSaleMinor: 1250, discreet: false, camReminderMinutes: null },
       ]);
     });
     fireEvent.click(screen.getByRole('radio', { name: /^Aucune/u }));
@@ -215,6 +232,7 @@ describe('Notifications, the creator’s: what rings', () => {
         sales: 'none',
         bigSaleMinor: 1250,
         discreet: false,
+        camReminderMinutes: null,
       });
     });
   });
@@ -229,31 +247,74 @@ describe('Notifications, the creator’s: what rings', () => {
     );
     expect(screen.getByRole('switch', { name: 'Notifications discrètes' })).toHaveProperty('checked', false);
     expect(written(writes, `${V1}/choices`)).toEqual([
-      { sales: 'first', bigSaleMinor: null, discreet: true },
+      { sales: 'first', bigSaleMinor: null, discreet: true, camReminderMinutes: null },
     ]);
   });
 
   it('turns her morning off, which stays in Aujourd’hui', async () => {
     const writes = serve();
     await show();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Ton bilan d’hier' }));
-    expect(await screen.findByText('Éteint, tu le retrouves dans Aujourd’hui')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Ton matin' }));
+    expect(await screen.findByText('Éteint, tu retrouves tout dans Aujourd’hui')).toBeTruthy();
     await waitFor(() => {
       expect(written(writes, MORNING)).toEqual([{ enabled: false, hour: 9 }]);
     });
   });
 
-  it('turns a sort of the agency’s off, and leaves her others as they are', async () => {
+  it('changes the hour of her moment, turns it off, and back on', async () => {
     const writes = serve();
     await show();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Demandes et rappels' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: /^Heure de ton moment/u }));
+    fireEvent.click(await screen.findByRole('option', { name: /^20\sh$/u }));
+    const turn = await screen.findByRole('switch', { name: 'Ton moment' });
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /^Heure de ton moment/u }).textContent).toMatch(/20\sh/u);
+    });
+    fireEvent.click(turn);
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: /^Heure de ton moment/u })).toBeNull();
+    });
+    fireEvent.click(screen.getByRole('switch', { name: 'Ton moment' }));
+    await waitFor(() => {
+      expect(written(writes, `${HERS}/moments`)).toEqual([
+        { moments: [1200] },
+        { moments: [] },
+        { moments: [1080] },
+      ]);
+    });
+  });
+
+  it('leaves several moments to the page where she chose them', async () => {
+    serve({ moments: [660, 1020] });
+    await show();
+    const link = await screen.findByRole('link', { name: /^11\sh et 17\sh$/u });
+    expect(link.getAttribute('href')).toBe('/aujourdhui/ce-que-ton-equipe-sait');
+  });
+
+  it('turns off what rings at once, her reminder with it, and leaves her other sorts as they are', async () => {
+    const writes = serve();
+    await show();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Tout de suite' }));
     await waitFor(() => {
       expect(written(writes, `${V1}/kinds`)).toEqual([
         { agency_request: false, week_to_validate: true, earnings: true, lives: true },
       ]);
     });
-    // Nothing on the server rings for a live: no switch pretends so.
-    expect(screen.queryByText(/live/iu)).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText('Ton rappel avant un rendez-vous')).toBeNull();
+    });
+  });
+
+  it('chooses how long before an appointment her phone rings, or leaves it to her team', async () => {
+    const writes = serve();
+    await show();
+    expect(await screen.findByText('Réglé par ton équipe')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: /^Combien de temps avant/u }));
+    fireEvent.click(await screen.findByRole('option', { name: /^30\smin$/u }));
+    await waitFor(() => {
+      expect(written(writes, `${V1}/choices`)).toMatchObject([{ camReminderMinutes: 30 }]);
+    });
+    expect(await screen.findByText('Le temps de te préparer, même la nuit')).toBeTruthy();
   });
 
   it('saves her silence at each choice, and never offers an empty one', async () => {
