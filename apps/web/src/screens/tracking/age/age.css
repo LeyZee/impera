@@ -10,6 +10,13 @@
   background: color-mix(in srgb, var(--_c) 14%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_c) 40%, transparent);
 }
+/* « Vérifier » unfolded: the banner scrolls in its own height, the thread and the draft under it stay in sight. */
+.ag-stop:has(> div > .ag-decide > [aria-expanded='true']) {
+  flex: 0 1000 auto;
+  min-height: 12rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .ag-stop--doubt {
   --_c: var(--nv-warning);
 }
@@ -117,4 +124,15 @@
   font-size: var(--nv-text-caption);
   font-weight: 600;
   color: var(--_hit);
+}
+/* The decision unfolds under the banner's words, the whole width of the banner. */
+.ag-decide {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 8px;
+  container: age-decision / inline-size;
+}
+.ag-stop > div:has(.ag-decide > section) {
+  grid-column: 1 / -1;
 }

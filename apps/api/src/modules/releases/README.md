@@ -2,9 +2,9 @@
 
 Une séance de la créatrice sort en trois **parties** au plus : une story, un post, un Mass DM. L'agence dit oui une fois, écarte ce qu'elle veut, programme chaque partie à la main dans Reveal, puis le déclare ici. Le module n'envoie rien et ne vérifie rien dans Reveal : « programmée » et « en ligne » sont ce qu'une personne a dit.
 
-**Peut dépendre de.** Aucun autre module. Le droit d'un média à sortir (`mediaRefusal`) est branché par la racine de composition sur `content-drops`.
+**Peut dépendre de.** `content-drops` et `scheduling`, par leur `pure.ts` seulement : les règles d'une légende, les jours et les heures. Les séances prêtes, celles retirées, le droit d'un média à sortir, la voix de la créatrice et la notification aux propriétaires sont branchés par `wiring/releases.ts`.
 
-**État.** Le serveur : contrat (`packages/contracts`, `releases.ts`), tables et RLS (`releases`, `release_parts`), règles pures (`domain/parts.ts`), routes, porte `preparing`. Personne n'appelle encore cette porte et aucun écran ne lit ces routes : en production, il n'y a pas de sortie.
+**État.** Serveur et écrans d'une sortie, préparation automatique et réglage par l'API. Pas encore d'écran pour ce réglage : sans lui, rien n'est préparé.
 
 ## Où en est une partie
 
@@ -26,7 +26,12 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 - `POST /v1/creators/:creatorId/releases/:id/approve`, `PATCH …/:id`, `PATCH …/parts/:part`, `POST …/parts/:part/say`.
 - `GET /v1/creator-space/releases`, `POST …/:id/parts/:part/withdraw`, `POST …/:id/parts/:part/words`.
 
-## Avant de préparer de vraies sorties
+- `GET /v1/release-days` : pour chaque créatrice à portée, ses jours et ses heures, le prochain jour sans sortie et ce qui lui manque (une séance, une fiche active). Le propriétaire et le manager de sa liste lisent.
+- `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures, par le propriétaire seul.
 
-- Un dépôt retiré par la créatrice doit retirer aussi les parties de sa sortie déjà programmées.
-- Un retrait dû que le manager n'a pas traité doit prévenir le propriétaire avant l'heure (ADR 0205 § 4).
+## Tâches
+
+- `releases.prepare` (tous les quarts d'heure, `application/prepare.ts`) : la prochaine séance devient une sortie (ADR 0205 § 7). Une issue par créatrice : `off`, `full`, `nothing`, `no_persona`, `budget`, `unfit`, `refused`, `prepared`.
+- `releases.watch` (chaque minute, `application/watch.ts`) : une séance retirée retire ses parties (`media_gone` si c'est l'agence, `withdrawn` si c'est elle), puis le propriétaire entend parler d'un retrait que personne n'a fait.
+
+Les deux tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie et de retirer une partie, rien d'autre.

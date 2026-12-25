@@ -215,6 +215,7 @@ function renderPage(
   selfScope = false,
   nothingListed?: string,
   only: string | null = null,
+  agency = false,
 ): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
@@ -235,6 +236,7 @@ function renderPage(
           only={only}
           selfScope={selfScope}
           nothingListed={nothingListed}
+          agency={agency}
         />
       );
     },
@@ -693,16 +695,15 @@ describe('TrackingPage', () => {
       todos: { status: 200, body: { items, creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } },
     });
     renderPage();
-    expect(
-      await screen.findByText(/^Lyah indisponible depuis 14\sh\s05, un humain répond\.$/u),
-    ).toBeDefined();
+    expect(await screen.findByText(/^Lyah est en panne depuis 14\sh\s05$/u)).toBeDefined();
     const queue = await screen.findByRole('list', { name: 'À traiter' });
     expect(within(queue).getAllByRole('listitem')[0]?.textContent).toContain('Lyah indisponible · 2 fans');
     expect(screen.queryByText(/Lyah de retour/u)).toBeNull();
     expect(screen.queryByRole('button', { name: /Rendre la main à Lyah \(/u })).toBeNull();
     // Nothing under the title: the mode's promise would be false, and the banner says the outage once.
     expect(screen.queryByText(/En copilote/u)).toBeNull();
-    expect(screen.getAllByText(/Lyah indisponible depuis/u)).toHaveLength(1);
+    expect(screen.getAllByText(/Lyah est en panne depuis/u)).toHaveLength(1);
+    expect(screen.getByText('Ses fans attendent ta réponse.')).toBeDefined();
   });
 
   it('narrows the list to the fans of a group on a click, and gives it back whole (recette 27/11, G14, PRO-10)', async () => {
@@ -905,7 +906,7 @@ describe('the reader of Suivi', () => {
     expect(within(panel).queryByText(/réponse écartée/u)).toBeNull();
   });
 
-  it('sends the draft as written on Valider, then reads the conversation again', async () => {
+  it('sends the draft as written on « Envoyer », then reads the conversation again', async () => {
     let approved = false;
     const posted = serve({
       ...withDraft,
@@ -921,7 +922,7 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     const queueReads = (): number =>
       vi.mocked(fetch).mock.calls.filter(([input]) => input === '/v1/dashboard/todos').length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     const before = queueReads();
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Brouillon à valider' })).toBeNull();
@@ -943,8 +944,8 @@ describe('the reader of Suivi', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPage(OPEN);
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
-    // « Valider » would only fail: it is not offered.
-    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    // « Envoyer » would only fail: it is not offered.
+    expect(within(panel).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     fireEvent.click(within(panel).getByRole('button', { name: 'Copier pour Reveal' }));
     expect(await within(panel).findByText('1 sur 2 copiée')).toBeDefined();
     expect(writeText).toHaveBeenLastCalledWith('Coucou toi');
@@ -958,7 +959,7 @@ describe('the reader of Suivi', () => {
     });
   });
 
-  it('offers no copy for Reveal, nor Valider, to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
+  it('offers no copy for Reveal, nor « Envoyer », to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
     const posted = serve({
       ...withDraft,
       detail: () => ({ status: 200, body: waiting({ sendable: false, ageMuted: true }) }),
@@ -968,11 +969,11 @@ describe('the reader of Suivi', () => {
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
     expect(within(panel).getByText(/ce brouillon ne part pas, ni ici ni dans Reveal/u)).toBeDefined();
     expect(within(panel).queryByRole('button', { name: 'Copier pour Reveal' })).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     expect(posted).toEqual([]);
   });
 
-  it('says the emergency stop above the list, and keeps the draft from Valider while it holds (recette CHAT-07)', async () => {
+  it('says the emergency stop above the list, and keeps the draft from « Envoyer » while it holds (recette CHAT-07)', async () => {
     const posted = serve({ ...withDraft, stopped: true, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
     expect(
@@ -980,7 +981,7 @@ describe('the reader of Suivi', () => {
     ).toContain('Les envois sont en pause\u00a0: préviens ton responsable si ça dure.');
     const draft = await screen.findByRole('region', { name: 'Brouillon à valider' });
     expect(within(draft).getByText(/attend qu’il soit levé/u)).toBeDefined();
-    expect(within(draft).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(within(draft).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     expect(screen.getAllByText('Arrêt actif')).toHaveLength(2);
     // Her line says the stop, never « Réponse prête »: nothing can be decided until it is lifted.
     const list = screen.getByRole('region', { name: 'À toi' });
@@ -1045,7 +1046,7 @@ describe('the reader of Suivi', () => {
       }),
     });
     renderPage(OPEN);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Ce message ne peut pas partir : une promesse de rencontre. Retouche-le ou refuse-le.',
     );
@@ -1375,11 +1376,46 @@ describe('the reader of Suivi', () => {
       },
     });
     renderPage(OPEN);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Brouillon à valider' })).toBeNull();
     });
     expect(screen.getByText(/La conversation a changé entre-temps/u)).toBeDefined();
+  });
+
+  it('names the tier of a chatter’s fan in his list, where no amount comes (Sécurité, 24/12)', async () => {
+    const priced = (id: string, tier: 'good' | 'new') =>
+      conversation(id, {
+        lastInboundAt: '2026-10-17T20:00:00.000Z',
+        standing: { tier, spentMinor: null, lastPurchaseAt: null },
+      });
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [priced('1', 'good'), priced('2', 'new')], nextCursor: null } },
+    });
+    renderPage(undefined, true, false, true);
+    const group = await screen.findByRole('region', { name: 'Personne ne répond' });
+    expect(
+      [...group.querySelectorAll('.ws-fan')].map((line) => line.querySelector('.ws-fan__spent')?.textContent),
+    ).toEqual(['Bon payeur', undefined]);
+  });
+
+  it('shows who only touched a phrase with the one gesture left, and never says somebody answers him (24/12)', async () => {
+    const touched = { touched: true, lastInboundAt: '2026-10-17T20:00:00.000Z' };
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1', touched)], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ state: 'idle', openDrafts: [], ...touched }) }),
+      messages: [{ ...FAN_MESSAGE, touched: true }],
+    });
+    renderPage(OPEN, true, false, true);
+    expect(await screen.findByRole('link', { name: /Répondre dans Reveal/u })).toBeDefined();
+    expect(screen.getByText('Phrase toute faite, touchée')).toBeDefined();
+    expect(screen.getByText('Il attend ta réponse')).toBeDefined();
+    expect(screen.queryByText(/^Répond : /u)).toBeNull();
+    // The mark stays with its last word on a phone.
+    expect(screen.getByText('Salut, ça va ?').textContent).toBe('Salut, ça va\u00a0?');
+    expect(screen.getByRole('heading', { name: /^Ont touché une phrase ?1$/u })).toBeDefined();
   });
 
   it('says why a retouched text cannot be sent, under the field', async () => {
@@ -1392,7 +1428,7 @@ describe('the reader of Suivi', () => {
     expect(screen.getByText('10 bulles au plus, une par ligne : il y en a 11.')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Garder ce texte' })).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.getByRole('button', { name: 'Valider' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDefined();
   });
 
   it('shows what did not leave after a send failed for good, and why', async () => {
@@ -1434,7 +1470,7 @@ describe('the reader of Suivi', () => {
     expect(await screen.findByText('Coucou toi, tu es là ?')).toBeDefined();
     expect(screen.getByText('N’est pas parti')).toBeDefined();
     // What to do is at the foot of the conversation, with the gesture.
-    expect(screen.getByRole('heading', { name: 'Ta réponse n’est pas partie' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'La réponse n’est pas partie' })).toBeDefined();
     expect(
       screen.getByText('L’envoi a échoué, rien n’est parti : l’envoi est désactivé pour ce compte Reveal'),
     ).toBeDefined();
@@ -1602,7 +1638,7 @@ describe('the reader of Suivi', () => {
     expect(
       await screen.findByText('Un humain a la main : rends-la à Lyah pour décider de ce brouillon.'),
     ).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
   });
 
   it('puts a chatter’s « Signaler un doute sur l’âge » in the fan’s sheet, never in the thread (L03-24)', async () => {
@@ -1617,7 +1653,7 @@ describe('the reader of Suivi', () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     // His own Suivi, as ChatterTrackingPage mounts it (selfScope).
     renderPage(OPEN, true, true, true);
-    expect(await screen.findByRole('button', { name: 'Valider' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Envoyer' })).toBeDefined();
     expect(screen.queryByText('Tu lis seulement : l’équipe décide.')).toBeNull();
     // The fan's limits: read, changed by the owner and the managers only.
     expect(await screen.findByRole('switch', { name: /Ventes gelées/u })).toHaveProperty('disabled', true);
@@ -1629,7 +1665,7 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     // One retry first (a blip is not an outage), then the reader says so.
     expect(await screen.findByText('Le serveur ne répond pas', undefined, { timeout: 4_000 })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
   });
 });
 
@@ -1988,6 +2024,29 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(pill.dataset['tone']).toBe('danger');
   });
 
+  it('says « À l’arrêt », never since when he waits, on the agency’s line of a fan nobody writes to (ADR 0178 § 8)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: {
+          items: [
+            conversation('1', {
+              state: 'human',
+              ageMuted: true,
+              ageState: 'doubt',
+              lastInboundAt: '2026-10-22T10:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    renderPage('/suivi', true, true, false, undefined, null, true);
+    const when = await screen.findByText('À l’arrêt', { selector: '.ws-fan__when' });
+    expect(when.getAttribute('data-tone')).toBeNull();
+    expect(screen.getByText('Âge à vérifier', { selector: '.ws-fan *' })).toBeDefined();
+  });
+
   it('says in the reader that nobody will answer him, and offers to take the hand (CHAT-25, PRO-03)', async () => {
     serve({
       ...fanWaiting,
@@ -2080,9 +2139,9 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
     // Nothing for him to do: out of « Attendent », with the quiet ones in « Tous ».
     expect(screen.getByRole('heading', { name: 'Personne n’attend' })).toBeDefined();
-    expect(screen.queryByRole('region', { name: 'Rien à faire' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Quelqu’un a la main' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Tous' }));
-    expect(screen.getByRole('region', { name: 'Rien à faire' }).textContent).toContain('Fan 1');
+    expect(screen.getByRole('region', { name: 'Quelqu’un a la main' }).textContent).toContain('Fan 1');
   });
 
   it('lets a chatter give back a handoff nobody took: he is the one on shift (EQ-13)', async () => {
@@ -2127,7 +2186,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage(OPEN, true, false, true);
-    expect(await screen.findByRole('button', { name: 'Valider' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Envoyer' })).toBeDefined();
     expect(document.querySelector('.tr-is-reading')).not.toBeNull();
     // His shift ends: the next read of the conversation is refused.
     shiftOver = true;
@@ -2139,7 +2198,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       expect(document.querySelector('.tr-is-reading')).toBeNull();
     });
     expect(screen.getByRole('heading', { name: 'Messages' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
   });
 
   it('says the emergency stop at the top, in a chatter’s words, and offers to try again (CHAT-07)', async () => {
@@ -2155,7 +2214,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       }),
     });
     renderPage(OPEN, true, false, true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     expect(
       // The matcher reads the no-break space before « : » as a space.
       await screen.findByText(

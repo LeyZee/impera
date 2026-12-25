@@ -5,6 +5,7 @@ import {
   agreementOf,
   boostsOf,
   clickPeak,
+  doorsOf,
   feedersOf,
   findingsOf,
   freeLinks,
@@ -141,6 +142,43 @@ describe('what the figures rest on', () => {
     expect(isLate(MONTH.readAt, NOW)).toBe(false);
     expect(isLate('2026-11-30T10:00:00.000Z', NOW)).toBe(true);
     expect(isLate(null, NOW)).toBe(false);
+  });
+});
+
+describe('who enters her channel (ADR 0206 § 9)', () => {
+  const rowsOf = (read: typeof MONTH, name: string) =>
+    laneViews(read).find((one) => one.name === name)?.tips.before.rows ?? [];
+  const entries = [
+    { place: 'x' as const, address: 'https://t.me/+a', from: MONTH.span.from, joined: 61 },
+    { place: 'threads' as const, address: 'https://t.me/+b', from: MONTH.span.from, joined: 97 },
+  ];
+
+  it('says it beside the clicks of each network, with the day it starts when it is a later one', () => {
+    expect(rowsOf(MONTH, 'X')).toContainEqual(['Entrés dans le canal', '61']);
+    expect(rowsOf(MONTH, 'Threads')).toContainEqual([
+      'Entrés dans le canal depuis le 12\u00a0novembre',
+      '97',
+    ]);
+    expect(rowsOf({ ...MONTH, channelArrivals: [] }, 'X').map(([word]) => word)).toEqual([
+      'Visites',
+      'Clics vers le canal',
+    ]);
+  });
+
+  it('adds them up only when every network is counted over the same days', () => {
+    const words = (read: typeof MONTH) => rowsOf(read, 'Canal Telegram').map(([, value]) => value);
+    expect(words({ ...MONTH, channelArrivals: entries })).toEqual(['224', '158']);
+    expect(words({ ...MONTH, channelArrivals: entries.slice(0, 1) })).toEqual(['224']);
+    expect(words(MONTH)).toEqual(['224']);
+  });
+
+  it('lists the networks counted, the most entered first, then those to count', () => {
+    expect(doorsOf(MONTH).map(({ place, entered, since }) => [place, entered, since])).toEqual([
+      ['threads', 97, '2026-11-12'],
+      ['x', 61, null],
+      ['tiktok', null, null],
+    ]);
+    expect(doorsOf({ ...MONTH, channelArrivals: null }).every(({ entered }) => entered === null)).toBe(true);
   });
 });
 

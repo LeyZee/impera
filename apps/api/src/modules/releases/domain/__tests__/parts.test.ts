@@ -13,8 +13,11 @@ import {
   approve,
   assertEditable,
   assertRewordable,
+  bySoonestOut,
+  dropGone,
   goesOutInPublic,
   isUnconfirmed,
+  ownerHearsOf,
   say,
   urgencyOf,
   withdraw,
@@ -193,10 +196,70 @@ describe('texts, hours and what presses', () => {
     expect(urgencyOf(all('scheduled'), BEFORE)).toBe(3);
   });
 
+  it('reads what goes out soonest first, by the hours still held, then what left, the latest first', () => {
+    const on = (day: number, state: ReleasePartState, late = 0): PartStanding[] => [
+      part('story', state, { at: new Date(Date.UTC(2026, 0, day, 10)) }),
+      part('post', state, { at: new Date(Date.UTC(2026, 0, day + late, 12)) }),
+    ];
+    const [tomorrow, later, lastWeek, yesterday] = [
+      on(11, 'approved'),
+      on(12, 'to_review'),
+      on(3, 'online'),
+      on(9, 'online'),
+    ];
+    expect([lastWeek, later, yesterday, tomorrow].sort(bySoonestOut(BEFORE))).toEqual([
+      tomorrow,
+      later,
+      yesterday,
+      lastWeek,
+    ]);
+    // Its first part set aside, only the post's evening counts.
+    const moved = on(11, 'to_review', 3).map((one) =>
+      one.kind === 'story' ? { ...one, state: 'set_aside' as const } : one,
+    );
+    expect([moved, later].sort(bySoonestOut(BEFORE))).toEqual([later, moved]);
+  });
+
   it('what a stranger sees stays soft', () => {
     expect(goesOutInPublic('fans', 'story')).toBe(true);
     expect(goesOutInPublic('fans', 'post')).toBe(false);
     expect(goesOutInPublic('fans', 'mass_dm')).toBe(false);
     expect(goesOutInPublic('everyone', 'mass_dm')).toBe(true);
+  });
+});
+
+describe('the session gone from her drops (ADR 0205 § 4)', () => {
+  it('takes every part back: what is in Reveal is to delete there, the rest is simply out', () => {
+    const parts = [part('story', 'online'), part('post', 'scheduled'), part('mass_dm', 'approved')];
+    const changes = dropGone(parts, 'media_gone', BEFORE);
+    expect(states(changes)).toEqual({ story: 'removal_due', post: 'removal_due', mass_dm: 'removed' });
+    expect(changes.map((change) => [change.removalReason, change.wasOnline])).toEqual([
+      ['media_gone', true],
+      ['media_gone', false],
+      ['media_gone', false],
+    ]);
+  });
+
+  it('leaves a message already received, and what was taken back before', () => {
+    const gone = [
+      part('story', 'removal_due', { removalReason: 'withdrawn' }),
+      part('post', 'removal_due', { removalReason: 'media_gone' }),
+      part('mass_dm', 'scheduled'),
+    ];
+    expect(dropGone(gone, 'media_gone', at(15))).toEqual([]);
+    // The post had missed its evening: now for good.
+    const missed = [part('mass_dm', 'removal_due', { removalReason: 'post_not_online' })];
+    expect(dropGone(missed, 'withdrawn', BEFORE)[0]).toMatchObject({
+      state: 'removal_due',
+      removalReason: 'withdrawn',
+    });
+  });
+
+  it('is heard by the owner halfway to the hour, at once when it is out or its hour passed', () => {
+    const due = { since: at(8), at: at(12), wasOnline: false };
+    expect(ownerHearsOf(due, at(9))).toBe(false);
+    expect(ownerHearsOf(due, at(10))).toBe(true);
+    expect(ownerHearsOf({ ...due, wasOnline: true }, at(8))).toBe(true);
+    expect(ownerHearsOf({ ...due, since: at(13) }, at(13))).toBe(true);
   });
 });

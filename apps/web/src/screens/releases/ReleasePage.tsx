@@ -2,6 +2,7 @@ import type { Release, ReleaseId } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
 
+import { DaysLine } from './DaysSection';
 import { ReleaseCard } from './ReleaseCard';
 import { useReleases } from './api';
 
@@ -71,7 +72,12 @@ export function ReleasePage({ releaseId, home }: { releaseId: ReleaseId; home: R
     <Page>
       <PageHeader eyebrow={<BackHome home={home} />} title="Sortie" />
       <OneRelease releaseId={releaseId} home={home}>
-        {(release) => <ReleaseCard release={release} zone={readerZone()} now={now} />}
+        {(release) => (
+          <div className="rl-page">
+            <ReleaseCard release={release} zone={readerZone()} now={now} />
+            <DaysLine creatorId={release.creatorId} />
+          </div>
+        )}
       </OneRelease>
     </Page>
   );

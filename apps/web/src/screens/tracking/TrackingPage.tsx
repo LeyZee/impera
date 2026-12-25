@@ -1,18 +1,9 @@
-import type { ConversationSummary, CreatorTodo } from '@impera/contracts';
-import { placeSegmentThumb } from '@impera/design-system';
+import { FAN_TIER_WORDS, type ConversationSummary, type CreatorTodo, type FanTier } from '@impera/contracts';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type JSX,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
-import { FanGroup, focusLine, lastWords, waitingTitle, type FanLineView } from './FanList';
+import { FanGroup, OutageBan, focusLine, lastWords, waitingTitle, type FanLineView } from './FanList';
 import { Reader } from './Reader';
 import { AGENCY_SUIVI, suiviEyebrow } from './SuiviNav';
 import { fetchConversations, fetchSendingStop, giveBack, todosAcrossQuery } from './api';
@@ -30,7 +21,6 @@ import {
   mergeConversations,
   onlyConversations,
   orderLines,
-  outageWords,
   outageZone,
   readListOrder,
   searchLines,
@@ -48,6 +38,7 @@ import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queu
 import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces } from '@/lib/utils';
+import { ViewChoice } from '@/scheduling/ViewChoice';
 import { useToTalk } from '@/screens/today/to-talk/api';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
@@ -77,9 +68,6 @@ const SAID_BY_LINE: ReadonlySet<CreatorTodo['kind']> = new Set([
   'unanswered',
   'send_failed',
 ]);
-
-/** Arrow keys of a radio group and the way they move. */
-const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /**
  * Suivi : d'abord ce qui attend un humain (la file « à traiter », calculée par le serveur), puis toutes les
@@ -263,12 +251,13 @@ export function TrackingPage({
   // No model answers (recette 27/11, A9): said once above everything, at her clock when her creators share one.
   const aiOutage = queue.data?.aiOutage ?? null;
   const flat = isSearching || chosenOrder !== 'recent';
-  const tasks = groupByTask(narrowedLines).map((group) => ({
+  const outage = aiOutage !== null;
+  const tasks = groupByTask(narrowedLines, outage).map((group) => ({
     ...group,
-    lines: nowFirst(group.lines, nowConversation),
+    lines: group.task === 'touched' ? group.lines : nowFirst(group.lines, nowConversation),
   }));
   const waitingTasks = tasks.filter((group) => isTodo(group.task));
-  const waitingCount = groupByTask(lines)
+  const waitingCount = groupByTask(lines, outage)
     .filter((group) => isTodo(group.task))
     .reduce((sum, group) => sum + group.lines.length, 0);
   const groups: readonly { readonly title: string | null; readonly lines: readonly Line[] }[] = selfScope
@@ -279,7 +268,7 @@ export function TrackingPage({
       : waitingTasks
     : flat
       ? [{ title: null, lines: narrowedLines }]
-      : groupByHand(narrowedLines, false, canDecide).map((group) => ({
+      : groupByHand(narrowedLines, false, canDecide, outage).map((group) => ({
           title: HAND_TITLES[group.hand],
           lines: group.lines,
         }));
@@ -294,7 +283,7 @@ export function TrackingPage({
         todos.find((t) => t.conversationId === shownId)?.creatorId ??
         null);
   // « Fan suivant »: the next one a person must answer, in the order of the list; never one Lyah or someone else has.
-  const queueIds: string[] = groupByTask(shown)
+  const queueIds: string[] = groupByTask(shown, outage)
     .filter((group) => isTodo(group.task) && group.task !== 'mine')
     .flatMap((group) => group.lines.map((line) => line.conversation.id));
   const at = shownId === null ? -1 : queueIds.indexOf(shownId);
@@ -307,11 +296,15 @@ export function TrackingPage({
       creatorName,
       tint: creators.find((creator) => creator.id === creatorId)?.tint ?? null,
       todo: todoOf(conversation.id),
-      situation: rowSituation(conversation, selfScope, isStopped(creatorId)),
+      situation: rowSituation(conversation, selfScope, isStopped(creatorId), outage),
       isNow: conversation.id === nowConversation,
       now,
     });
 
+  const outageBan =
+    aiOutage === null ? null : (
+      <OutageBan outage={aiOutage} zone={outageZone(creators.map((creator) => creator.timezone))} />
+    );
   const nameOfOpen = creators.find((creator) => creator.id === open)?.displayName;
   const oneName = creators.length === 1 ? creators[0]?.displayName : undefined;
   return (
@@ -340,14 +333,6 @@ export function TrackingPage({
           liftsStop={liftsStop}
           creatorId={stoppedCreators.length === 1 ? stoppedCreators[0]?.id : undefined}
         />
-      )}
-      {aiOutage === null ? null : (
-        <Panel className="tr-stop">
-          <p className="tr-stop__in" role="status">
-            <span className="nv-orb nv-tone--bad" aria-hidden="true" />
-            <strong>{outageWords(aiOutage, outageZone(creators.map((creator) => creator.timezone)))}</strong>
-          </p>
-        </Panel>
       )}
       {stopUnread && stoppedNames.length === 0 ? (
         <Panel className="tr-stop">
@@ -450,10 +435,13 @@ export function TrackingPage({
               </Panel>
             )}
             {lines.length === 0 ? (
-              <Notice
-                title="Aucune conversation pour l’instant."
-                text="La première apparaît ici dès qu’un fan écrit sur Reveal."
-              />
+              <>
+                {outageBan}
+                <Notice
+                  title="Aucune conversation pour l’instant."
+                  text="La première apparaît ici dès qu’un fan écrit sur Reveal."
+                />
+              </>
             ) : (
               <>
                 <div className="ws-list__head">
@@ -461,11 +449,11 @@ export function TrackingPage({
                     <h2 className="nv-h2 ws-list__title nv-num">{waitingTitle(waitingCount)}</h2>
                   ) : null}
                   {selfScope ? (
-                    <Segments
+                    <ViewChoice
                       label="Qui montrer"
                       options={[
-                        { value: 'waiting', label: 'Attendent' },
-                        { value: 'all', label: 'Tous' },
+                        { id: 'waiting', label: 'Attendent' },
+                        { id: 'all', label: 'Tous' },
                       ]}
                       value={everyone ? 'all' : 'waiting'}
                       onChange={(next) => {
@@ -505,6 +493,7 @@ export function TrackingPage({
                   )}
                 </div>
                 <div className="ws-list__rows" role="group" aria-label="Conversations">
+                  {outageBan}
                   {isSearching && narrowedLines.length === 0 ? (
                     <p className="ws-none">Aucun fan ne porte ce pseudo dans la liste.</p>
                   ) : null}
@@ -591,74 +580,6 @@ export function TrackingPage({
         </div>
       )}
     </Page>
-  );
-}
-
-/** Two views of one list, side by side: the arrows move between them, as in any radio group. */
-function Segments<V extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly { readonly value: V; readonly label: string }[];
-  value: V;
-  onChange: (value: V) => void;
-}): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-  const index = options.findIndex((option) => option.value === value);
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const step = STEPS[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const next = options[(index + step + options.length) % options.length];
-    if (next === undefined) return;
-    ref.current?.querySelector<HTMLButtonElement>(`[data-option="${next.value}"]`)?.focus();
-    onChange(next.value);
-  };
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    // First paint in place; later changes slide.
-    placeSegmentThumb(
-      element,
-      index,
-      options.length,
-      placed.current ? (thumbRef.current ?? undefined) : undefined,
-    );
-    placed.current = true;
-  }, [index, options.length]);
-
-  return (
-    <div
-      className="nv-seg nv-glass nv-glass--thin"
-      role="radiogroup"
-      aria-label={label}
-      ref={ref}
-      onKeyDown={onKeyDown}
-    >
-      <span className="nv-seg__thumb nv-glass nv-glass--thin" ref={thumbRef} aria-hidden="true" />
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          className="nv-seg__opt"
-          data-option={option.value}
-          aria-checked={option.value === value}
-          tabIndex={option.value === value ? 0 : -1}
-          onClick={() => {
-            onChange(option.value);
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -832,10 +753,15 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
 }
 
 /** Where a line stands: a draft held by her emergency stop never says « Réponse prête » (CHAT-07). */
-function rowSituation(conversation: ConversationSummary, selfScope: boolean, stopped: boolean): Situation {
+function rowSituation(
+  conversation: ConversationSummary,
+  selfScope: boolean,
+  stopped: boolean,
+  outage: boolean,
+): Situation {
   return stopped && conversation.state === 'awaiting_approval'
     ? STOP_SITUATION
-    : situationOf(conversation, selfScope);
+    : situationOf(conversation, selfScope, outage);
 }
 
 /** The line Aujourd'hui names « Maintenant » first, the others in their order (L03-11). */
@@ -881,10 +807,12 @@ function lineView({
           : null;
   const waits = fanWaits(conversation);
   const nobody =
-    situation.hand === 'yours' &&
-    waits &&
-    conversation.state !== 'awaiting_approval' &&
-    conversation.heldBy !== 'you';
+    situation.hand === 'touched' ||
+    (situation.hand === 'yours' &&
+      !conversation.ageMuted &&
+      waits &&
+      conversation.state !== 'awaiting_approval' &&
+      conversation.heldBy !== 'you');
   const minutes =
     conversation.lastInboundAt === null
       ? null
@@ -894,7 +822,14 @@ function lineView({
     conversationId: conversation.id,
     name: conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName,
     creator: { displayName: creatorName, tint },
-    when: isNow ? 'Maintenant' : minutes === null ? '' : duration(minutes),
+    // His age stops everyone: he waits for nobody's answer (ADR 0178 § 8).
+    when: conversation.ageMuted
+      ? 'À l’arrêt'
+      : isNow
+        ? 'Maintenant'
+        : minutes === null
+          ? ''
+          : duration(minutes),
     tone: isNow
       ? 'strong'
       : failed || (todo !== undefined && toneOf(todo) === 'bad')
@@ -906,8 +841,13 @@ function lineView({
     reasonTone: aged ? (conversation.ageState === 'disputed' ? 'danger' : 'warn') : null,
     words: lastWords(conversation.lastMessage) ?? (minutes === null ? 'Pas encore écrit' : null),
     spentMinor: conversation.standing?.spentMinor ?? 0,
+    tier: conversation.standing?.spentMinor === null ? tierWords(conversation.standing.tier) : null,
   };
 }
+
+/** « Bon payeur »; nothing for a fan who never bought. */
+const tierWords = (tier: FanTier | null): string | null =>
+  tier === null || tier === 'new' ? null : FAN_TIER_WORDS[tier];
 
 /**
  * What a chatter is told once above his list: the hand he gave back went through (CHAT-08), or the conversation he read

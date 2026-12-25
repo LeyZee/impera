@@ -1,8 +1,10 @@
 import {
   FAN_SOURCE_SPANS,
+  type CreatorId,
   type FanChanges,
   type FanSourceSpan,
   type FanSourcesRead,
+  type LinkPlacement,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
 import { useMemo, useState, type JSX, type ReactNode } from 'react';
@@ -12,7 +14,15 @@ import { Glyph } from './Glyph';
 import { SourceView } from './SourceView';
 import { VisibilityCard } from './VisibilityCard';
 import { useFanSources } from './api';
-import { FindingDialog, HoursDialog, MinimumDialog, PlaceDialog, TableDialog, TrustDialog } from './dialogs';
+import {
+  DoorDialog,
+  FindingDialog,
+  HoursDialog,
+  MinimumDialog,
+  PlaceDialog,
+  TableDialog,
+  TrustDialog,
+} from './dialogs';
 import {
   agreementOf,
   findingsOf,
@@ -53,11 +63,15 @@ const spanOf = (id: string): FanSourceSpan => FAN_SOURCE_SPANS.find((days) => St
 
 type Window =
   | { readonly kind: 'hours' | 'minimum' | 'place' | 'trust' | 'table' }
+  | { readonly kind: 'door'; readonly place: LinkPlacement }
   | { readonly kind: 'finding'; readonly finding: Exclude<Finding, { kind: 'unplaced' }> };
 
 /** « +8 % »: green when it rises; a fall is a fact, in ink, never an alarm. */
 const delta = (change: FanChanges[keyof FanChanges]): ReactNode =>
   change === null ? null : <em data-up={change > 0 ? '' : undefined}>{deltaText(change)}</em>;
+
+/** Whole at every step of the count: a number of fans never shows decimals on its way (recette 24/12). */
+const wholeNumber = (value: number): string => frNumber(Math.round(value));
 
 function headsView(
   read: FanSourcesRead,
@@ -69,7 +83,7 @@ function headsView(
   return [
     {
       label: 'Visitent ses pages',
-      value: figure(heads.visits, frNumber),
+      value: figure(heads.visits, wholeNumber),
       note:
         heads.visits === null ? (
           'pas encore lues'
@@ -81,10 +95,10 @@ function headsView(
           </>
         ),
     },
-    { label: 'Arrivent sur Reveal', value: figure(heads.arrived, frNumber), note: delta(changes.arrived) },
+    { label: 'Arrivent sur Reveal', value: figure(heads.arrived, wholeNumber), note: delta(changes.arrived) },
     {
       label: 'Deviennent fans',
-      value: figure(heads.fans, frNumber),
+      value: figure(heads.fans, wholeNumber),
       note:
         unlinkedFans !== null && unlinkedFans > 0
           ? `dont ${frNumber(unlinkedFans)} sans lien`
@@ -152,7 +166,7 @@ export function SourcesView({
   onSource,
   now = new Date(),
 }: {
-  creatorId: string;
+  creatorId: CreatorId;
   creatorName: string;
   /** The source opened, kept in the address. */
   source: TrackingLinkPlacement | null;
@@ -198,6 +212,8 @@ export function SourcesView({
   const windows =
     open === null ? null : open.kind === 'finding' ? (
       <FindingDialog creatorId={creatorId} finding={open.finding} read={read} onClose={close} />
+    ) : open.kind === 'door' ? (
+      <DoorDialog creatorId={creatorId} read={read} place={open.place} onClose={close} />
     ) : open.kind === 'hours' ? (
       <HoursDialog creatorId={creatorId} read={read} onClose={close} />
     ) : open.kind === 'minimum' ? (
@@ -218,11 +234,15 @@ export function SourcesView({
     return (
       <>
         <SourceView
+          creatorId={creatorId}
           read={read}
           source={source}
           period={period}
           onHours={() => {
             setOpen({ kind: 'hours' });
+          }}
+          onDoor={(place) => {
+            setOpen({ kind: 'door', place });
           }}
           onBack={() => {
             onSource(null);

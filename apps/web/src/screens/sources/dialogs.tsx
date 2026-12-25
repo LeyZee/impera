@@ -7,12 +7,13 @@ import {
   type FanBoostKind,
   type FanSourceLink,
   type FanSourcesRead,
+  type LinkPlacement,
   type TrackingLinkPlacement,
 } from '@impera/contracts';
-import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { useWriting, type Writing } from './api';
-import { agreementOf, feedersOf, freeLinks, isLate, type Finding, type LaneView } from './model';
+import { agreementOf, doorsOf, feedersOf, freeLinks, isLate, type Finding, type LaneView } from './model';
 import {
   agoWords,
   BOOST_NAME,
@@ -20,6 +21,8 @@ import {
   exactEuros,
   frNumber,
   longDay,
+  PLACE_NAME,
+  PLACE_SAID,
   ratioWords,
   SOURCE_NAME,
   wholeEuros,
@@ -82,6 +85,67 @@ function Foot({
         </button>
       </div>
     </>
+  );
+}
+
+/** The address of a network to her channel: made by the bot in one gesture, then to copy where the network leads. */
+export function DoorDialog({
+  creatorId,
+  read,
+  place,
+  onClose,
+}: {
+  creatorId: string;
+  read: FanSourcesRead;
+  place: LinkPlacement;
+  onClose: () => void;
+}): JSX.Element {
+  const writing = useWriting(creatorId);
+  const shown = useRef<HTMLParagraphElement>(null);
+  const given = useRef<HTMLDivElement>(null);
+  const address = doorsOf(read).find((door) => door.place === place)?.address ?? null;
+  const [asked] = useState(address === null);
+  const name = PLACE_NAME[place];
+  // The form leaves with its button, and the focus with them: it goes to the next gesture, inside the window.
+  useEffect(() => {
+    if (asked && address !== null) given.current?.querySelector('button')?.focus();
+  }, [asked, address]);
+  return (
+    <Dialog
+      title={`${name}, vers le canal`}
+      lead={
+        address === null
+          ? 'Ce réseau reçoit sa propre adresse du canal. Telegram compte alors ceux qui entrent par là.'
+          : `Mets cette adresse dans ta page pour ${PLACE_SAID[place]}, à la place de celle du canal.`
+      }
+      busy={writing.busy}
+      onClose={onClose}
+    >
+      <p className="sr-only" role="status">
+        {asked && address !== null ? 'Adresse créée.' : ''}
+      </p>
+      {address === null ? (
+        <form
+          className="tm-dialog__body"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void writing.invite(place);
+          }}
+        >
+          <Foot writing={writing} save="Créer l’adresse" onClose={onClose} />
+        </form>
+      ) : (
+        <div className="tm-dialog__body" ref={given}>
+          <p className="src-address" ref={shown}>
+            {address}
+          </p>
+          <CopyButton text={address} label="Copier l’adresse" shown={shown} />
+          <p className="src-note">
+            Ne la mets nulle part ailleurs : tous ceux qui entrent par elle comptent pour ce réseau.
+          </p>
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -304,6 +368,8 @@ export function BoostDialog({
   const [removing, setRemoving] = useState(false);
   const id = useId();
   const paidMinor = parseEuros(paid);
+  // Not while the cents are still being typed: « 12, » is on its way.
+  const wrongAmount = paidMinor === null && !/^(?:[\d\s]+[,.])?$/u.test(paid.trim());
   const { result } = boost ?? { result: null };
   const close = (done: boolean): void => {
     if (done) onClose();
@@ -374,10 +440,16 @@ export function BoostDialog({
               inputMode="decimal"
               autoComplete="off"
               value={paid}
+              aria-invalid={wrongAmount}
               onChange={(event) => {
                 setPaid(event.target.value);
               }}
             />
+            {wrongAmount ? (
+              <p className="tm-hint tm-hint--error" role="alert">
+                Un montant en euros, par exemple 12,50.
+              </p>
+            ) : null}
           </div>
         </div>
         {kind === 'stories' && day >= today ? (

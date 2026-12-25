@@ -11,6 +11,7 @@ import { useFanFlags } from './FanLimits';
 import { spentWords } from './FanList';
 import { FanSheet } from './FanSheet';
 import { MediaType } from './MediaType';
+import { AgeDecision } from './age/AgeDecision';
 import { AgeStop, isAgeMuted } from './age/AgeStop';
 import { AlertContext } from './age/AlertContext';
 import { ChatterAge } from './age/ChatterAge';
@@ -21,6 +22,7 @@ import {
   fetchConversation,
   giveBack,
   takeOver,
+  todosAcrossQuery,
   type ConversationRead,
   type Decision,
 } from './api';
@@ -41,7 +43,7 @@ import { useThreeColumns } from './useThreeColumns';
 import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
 
 import { useCreatorsOverview } from '@/creators/overview/api';
-import { initialOf } from '@/lib/utils';
+import { frenchSpaces, initialOf } from '@/lib/utils';
 import { LyahName } from '@/shell/LyahName';
 import { OpenReveal } from '@/shell/OpenReveal';
 import { Switch } from '@/shell/Switch';
@@ -264,6 +266,8 @@ function Loaded({
   const why = isHuman ? whyHuman(read, mine) : null;
   // The same words as the list and « À traiter »: an idle conversation whose fan waits is « Sans réponse » (PRO-03).
   // A draft the stop holds says so, as its line does (recette CHAT-07, v2).
+  // No model answers (A9): she prepares nothing, whatever the state still says.
+  const outage = useQuery({ ...todosAcrossQuery, enabled: canDecide }).data?.aiOutage != null;
   const situation =
     stopAhead && drafts.state === 'awaiting_approval'
       ? STOP_SITUATION
@@ -274,8 +278,10 @@ function Loaded({
               lastInboundAt: detail.lastInboundAt,
               lastOutboundAt: detail.lastOutboundAt,
               heldBy: detail.heldBy,
+              touched: detail.touched,
             },
             selfScope,
+            outage,
           ),
           // Never said to a creator, who never reads his care mode (ADR 0063).
           canDecide && detail.careSince !== null,
@@ -284,8 +290,9 @@ function Loaded({
   const canGiveBack = canDecide && !(selfScope && detail.heldBy === 'other');
   const pendingDraft = detail.openDrafts.some((draft) => draft.status === 'pending');
   // Nobody will answer him (a draft refused, the hand given back with nothing new): a person must, in Reveal (CHAT-25).
-  const fanWaits =
-    situation.hand === 'yours' && (drafts.state === 'idle' || drafts.state === 'paused') && !pendingDraft;
+  const fanWaits = situation.label === 'Sans réponse' && situation.hand === 'yours' && !pendingDraft;
+  // He only touched a ready-made phrase: what is left to do is to write to him, whoever's hand it was.
+  const touched = situation.hand === 'touched' && !pendingDraft;
   // The agent stepped back for a reason a person must read: said at the top, in amber (CHAT-24).
   const handoff = isHuman && latestHandChange(read) === 'handoff_requested';
   const now = new Date();
@@ -321,9 +328,15 @@ function Loaded({
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
   });
   const spent = detail.standing?.spentMinor ?? 0;
-  const answers = answersWords(responder, { mine, failed: drafts.failed !== null, fanWaits, holderName });
+  const answers = answersWords(responder, {
+    mine,
+    failed: drafts.failed !== null,
+    fanWaits: fanWaits || touched,
+    holderName,
+    outage,
+  });
   const client = useQueryClient();
-  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
+  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide right there (`AgeDecision`).
   const chatterAge =
     canDecide && selfScope && flags.data !== undefined ? (
       <ChatterAge
@@ -511,6 +524,13 @@ function Loaded({
   // His age waits on a person: nobody writes to him, his banner above says what to do.
   const silent = muted || detail.ageMuted;
   const whose = holderName ?? 'Un humain';
+  /** What did not leave, by who wrote it: said once, the same in the conversation and in his sheet. */
+  const failedTitle =
+    drafts.failed === null
+      ? null
+      : drafts.failed.finalBubbles === null
+        ? 'La réponse de Lyah n’est pas partie'
+        : 'La réponse n’est pas partie';
   const foot =
     pending !== null ? (
       <>
@@ -530,18 +550,24 @@ function Loaded({
     ) : silent || !canDecide ? null : isHuman ? (
       handFoot()
     ) : drafts.failed !== null ? (
-      <Foot title="Ta réponse n’est pas partie" says="Copie le texte et envoie-le depuis Reveal.">
+      <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
         <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
         <OpenReveal />
         {handButton}
       </Foot>
-    ) : fanWaits ? (
+    ) : fanWaits || touched ? (
       <Foot
         title="Il attend ta réponse"
-        says="Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même."
+        says={
+          touched
+            ? 'La suite de la bienvenue ne partira pas.'
+            : outage
+              ? 'Lyah est en panne, elle ne prépare rien pour lui.'
+              : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
+        }
       >
         <OpenReveal lit label="Répondre dans Reveal" />
-        {handButton}
+        {touched ? null : handButton}
       </Foot>
     ) : responder === 'lyah' || responder === 'lyah_proposes' ? (
       waits ? (
@@ -576,7 +602,7 @@ function Loaded({
   const lyahFoot =
     !canDecide || selfScope || aiSwitch !== undefined ? null : (
       <LyahFoot
-        on={lyahOn}
+        on={lyahOn && !outage}
         says={
           silent
             ? 'Non, son âge est en doute'
@@ -586,16 +612,19 @@ function Loaded({
                 : detail.heldBy === null
                   ? 'Non, elle t’a passé la main'
                   : `Non, ${holderName ?? 'un humain'} a la main`
-              : !lyahOn
-                ? 'Non, elle est coupée pour cette créatrice'
-                : fanWaits
-                  ? 'Oui, à son prochain message'
-                  : responder === 'lyah'
-                    ? 'Oui, elle répond seule'
-                    : 'Oui, après ton accord'
+              : outage && (lyahOn || failedTitle !== null)
+                ? 'En panne pour l’instant'
+                : (failedTitle ??
+                  (!lyahOn
+                    ? 'Non, elle est coupée pour cette créatrice'
+                    : fanWaits || touched
+                      ? 'Rien de préparé pour ce message'
+                      : responder === 'lyah'
+                        ? 'Oui, elle répond seule'
+                        : 'Oui, après ton accord'))
         }
-        // Nothing to turn while nobody may write to him, or while she is cut for the whole creator.
-        onTurn={silent || (!isHuman && !lyahOn) ? null : hand.pending ? 'busy' : turnLyah}
+        // Nothing to turn while nobody may write to him, or while she is cut for the whole creator, or down.
+        onTurn={silent || (!isHuman && (!lyahOn || outage)) ? null : hand.pending ? 'busy' : turnLyah}
       />
     );
 
@@ -689,9 +718,12 @@ function Loaded({
         </p>
       )}
       {/* His age waits on a person (ADR 0178): nobody writes to him, said before anything else. */}
-      {flags.data !== undefined && isAgeMuted(flags.data.flags) ? (
-        <AgeStop flags={flags.data.flags}>{chatterAge}</AgeStop>
-      ) : null}
+      {flags.data === undefined ? null : (
+        <AgeStop flags={flags.data.flags}>
+          {muted ? chatterAge : null}
+          {canDecide ? <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} /> : null}
+        </AgeStop>
+      )}
       {alertAt === null ? null : (
         <AlertContext
           creatorId={creatorId}
@@ -718,7 +750,6 @@ function Loaded({
         fanId={detail.fanId}
         canDecide={canDecide}
         canSetLimits={canDecide && !selfScope}
-        muted={muted}
       />
       <div
         className="tr-reader__body"
@@ -749,16 +780,14 @@ function Loaded({
                 >
                   {item.text === '' ? (
                     item.media.length === 0 ? (
-                      <em>Média</em>
+                      'Média'
                     ) : null
                   ) : (
-                    <span className="tr-text">{item.text}</span>
+                    <span className="tr-text">{frenchSpaces(item.text)}</span>
                   )}
                   {item.media.map((media, index) => (
                     <span key={index} className="tr-media">
-                      <MediaType kind={media.kind}>
-                        <em>{media.label}</em>
-                      </MediaType>
+                      <MediaType kind={media.kind}>{media.label}</MediaType>
                       {media.description === null ? null : ` · ${media.description}`}
                     </span>
                   ))}
@@ -767,6 +796,7 @@ function Loaded({
                       Média payant · {item.ppv.price} · {item.ppv.isPaid ? 'acheté' : 'pas encore acheté'}
                     </span>
                   )}
+                  {item.touched ? <span className="tr-ppv">Phrase toute faite, touchée</span> : null}
                 </div>
                 {endsRun(items, index) ? (
                   <p className={`tr-time tr-time--${item.from}`}>
@@ -898,12 +928,14 @@ function answersWords(
     readonly failed: boolean;
     readonly fanWaits: boolean;
     readonly holderName: string | null;
+    readonly outage: boolean;
   },
 ): string {
   if (facts.mine) return 'tu as la main';
   if (responder === 'chatter') return `${facts.holderName ?? 'un humain'} a la main`;
   if (facts.failed) return 'réponse pas partie';
   if (facts.fanWaits) return 'personne ne lui répond';
+  if (facts.outage && responder !== 'nobody') return 'Lyah est en panne';
   if (responder === 'lyah') return 'Lyah répond seule';
   if (responder === 'lyah_proposes') return 'Lyah propose, tu valides';
   return 'personne ne lui répond';
@@ -935,7 +967,7 @@ function CopyText({ bubbles }: { bubbles: readonly string[] }): JSX.Element {
   return (
     <button
       type="button"
-      className="nv-btn nv-btn--soft tr-copy"
+      className="nv-btn nv-btn--neon tr-copy"
       aria-live="polite"
       onClick={() => void copy()}
     >

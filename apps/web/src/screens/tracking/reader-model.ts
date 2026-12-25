@@ -43,6 +43,8 @@ export type ThreadItem =
       readonly from: 'fan' | 'creator';
       /** Who wrote it: said once, under the last bubble of the run. */
       readonly author: MessageView['author'];
+      /** Inbound only: a ready-made phrase he touched, not words of his own. */
+      readonly touched: boolean;
       readonly text: string;
       /** Its media: what kind, and what it shows once the media module described it (SUIVI-26). */
       readonly media: readonly {
@@ -169,6 +171,7 @@ export function threadOf(
         id: message.id,
         from: message.direction === 'inbound' ? 'fan' : 'creator',
         author: message.author,
+        touched: message.touched,
         text: message.text,
         media: message.media.map((m) => ({
           kind: m.kind,

@@ -82,6 +82,7 @@ export const read = (facts: Partial<FanSourceFacts>): FanSourcesRead =>
     trails: [],
     redirectDays: [],
     redirectHours: [],
+    channelArrivals: null,
     firstLinkDay: null,
     minutes: new Map([
       ['instagram', 420],

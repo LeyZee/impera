@@ -1,6 +1,6 @@
 import { FAN_NOTE_MAX, type FanCardOther } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { fanCardKey, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
 import { isNote, sourceLine } from '../card/model';
@@ -11,9 +11,12 @@ import { addFanNote } from './api';
 /** The notes read without opening anything. */
 const SHOWN = 2;
 
+/** How long « Annuler » stays: the note only goes then, so that undone it keeps its author and its date. */
+const UNDO_MS = 8_000;
+
 /**
  * What the team wrote on him, the newest first, and the way to add to it. The agent reads it too. Taking a note off
- * is one gesture, undone right where it was: nothing is deleted, the server keeps who took it off.
+ * is one gesture, undone right where it was for a few seconds; nothing is deleted, the server keeps who took it off.
  */
 export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }): JSX.Element | null {
   const card = useFanCard(creatorId, fanId, true);
@@ -24,10 +27,36 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
   const [refusal, setRefusal] = useState<string | null>(null);
   const [removed, setRemoved] = useState<FanCardOther | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  /** The note taken off the screen and not yet off his card. */
+  const leaving = useRef<{ readonly note: FanCardOther; readonly timer: number } | null>(null);
+
+  const takeOff = async (note: FanCardOther): Promise<void> => {
+    leaving.current = null;
+    const result = await retractFanCardOther(creatorId, fanId, { factId: note.factId });
+    if (result.ok) client.setQueryData(fanCardKey(creatorId, fanId), result.view);
+    else setRefusal(result.message);
+    setRemoved((shown) => (shown === note ? null : shown));
+  };
+  const takeOffNow = (): void => {
+    if (leaving.current === null) return;
+    window.clearTimeout(leaving.current.timer);
+    void takeOff(leaving.current.note);
+  };
+  // Another fan, another screen: what was taken off goes at once.
+  const onLeave = useRef(takeOffNow);
+  useEffect(() => {
+    onLeave.current = takeOffNow;
+  });
+  useEffect(
+    () => () => {
+      onLeave.current();
+    },
+    [],
+  );
 
   // The card says itself, below, that it could not be read.
   if (card.data === undefined) return null;
-  const notes = card.data.others.filter(isNote);
+  const notes = card.data.others.filter((one) => isNote(one) && one.factId !== removed?.factId);
   const now = new Date();
 
   const run = async (change: Promise<CardChange>): Promise<boolean> => {
@@ -49,17 +78,19 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
     const note = (text ?? '').trim();
     if (note === '' || busy) return;
     if (!(await run(addFanNote(creatorId, fanId, note)))) return;
-    setRemoved(null);
+    takeOffNow();
     close();
   };
-  const remove = async (note: FanCardOther): Promise<void> => {
-    if (await run(retractFanCardOther(creatorId, fanId, { factId: note.factId }))) {
-      setRemoved(note);
-      addRef.current?.focus();
-    }
+  const remove = (note: FanCardOther): void => {
+    takeOffNow();
+    setRefusal(null);
+    setRemoved(note);
+    leaving.current = { note, timer: window.setTimeout(() => void takeOff(note), UNDO_MS) };
+    addRef.current?.focus();
   };
-  const undo = async (note: FanCardOther): Promise<void> => {
-    if (!(await run(addFanNote(creatorId, fanId, note.value)))) return;
+  const undo = (): void => {
+    if (leaving.current !== null) window.clearTimeout(leaving.current.timer);
+    leaving.current = null;
     setRemoved(null);
     addRef.current?.focus();
   };
@@ -79,7 +110,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
             aria-label="Ajouter une note"
             onClick={() => {
               setText('');
-              setRemoved(null);
+              takeOffNow();
               setRefusal(null);
             }}
           >
@@ -134,8 +165,8 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
       <div role="status">
         {removed === null ? null : (
           <p className="fs-undo">
-            <span>Note retirée, Lyah ne la lit plus.</span>
-            <button type="button" className="fs-link" disabled={busy} onClick={() => void undo(removed)}>
+            <span>Note retirée</span>
+            <button type="button" className="fs-link" onClick={undo}>
               Annuler
             </button>
           </p>
@@ -158,7 +189,9 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
                 className="fs-link"
                 disabled={busy}
                 aria-label={`Retirer la note : ${note.value}`}
-                onClick={() => void remove(note)}
+                onClick={() => {
+                  remove(note);
+                }}
               >
                 Retirer
               </button>

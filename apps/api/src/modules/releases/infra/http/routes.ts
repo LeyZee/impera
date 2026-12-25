@@ -7,18 +7,27 @@ import {
   HerReleaseSchema,
   HerReleasesSchema,
   HerWordsBodySchema,
+  ReleaseDaysListSchema,
   ReleaseParamsSchema,
   ReleasePartParamsSchema,
   ReleaseSchema,
+  ReleaseSettingsParamsSchema,
+  ReleaseSettingsSchema,
   ReleasesSchema,
   SayReleasePartBodySchema,
+  type ReleaseDays,
   type UserRole,
 } from '@impera/contracts';
 import { NotACreatorAccount } from '@impera/db';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import type { AgencyReleases, HerReleasesStore, ReleaseActor } from '../../domain/ports';
+import type {
+  AgencyReleases,
+  HerReleasesStore,
+  ReleaseActor,
+  ReleaseSettingsStore,
+} from '../../domain/ports';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -26,6 +35,9 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 export interface ReleaseRoutesDeps {
   readonly agency: AgencyReleases;
   readonly hers: HerReleasesStore;
+  readonly settings: Pick<ReleaseSettingsStore, 'write'>;
+  /** Her days as the screens read them, for each creator in this person's reach. */
+  readonly days: (actor: ReleaseActor, now: Date) => Promise<ReleaseDays[]>;
   readonly requireRole: RequireRole;
   readonly clock: () => Date;
 }
@@ -57,7 +69,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
  * sends anything to Reveal.
  */
 export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsyncZod {
-  const { agency, hers, clock } = deps;
+  const { agency, hers, settings, days, clock } = deps;
   return (app) => {
     // A chatter and a manager share the `operator` role: the store tells them apart.
     const agencyOnly = { preValidation: deps.requireRole('owner', 'operator') };
@@ -151,6 +163,26 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
           request.body.said,
           clock(),
         ),
+    );
+
+    // When Impera prepares them (§ 7): the owner enters it, her manager reads it.
+    app.get(
+      '/release-days',
+      { ...agencyOnly, schema: { response: { 200: ReleaseDaysListSchema } } },
+      async (request) => ({ creators: await days(actorOf(request), clock()) }),
+    );
+
+    app.put(
+      '/creators/:creatorId/release-settings',
+      {
+        preValidation: deps.requireRole('owner'),
+        schema: {
+          params: ReleaseSettingsParamsSchema,
+          body: ReleaseSettingsSchema,
+          response: { 200: ReleaseSettingsSchema },
+        },
+      },
+      (request) => settings.write(actorOf(request), request.params.creatorId, request.body),
     );
 
     app.get(

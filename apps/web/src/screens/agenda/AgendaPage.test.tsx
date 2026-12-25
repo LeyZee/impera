@@ -345,6 +345,16 @@ describe('Agenda, the creator’s (CR-05)', () => {
     expect(await screen.findByRole('region', { name: 'Qui répond à tes fans' })).toBeDefined();
   });
 
+  it('no longer names today someone whose shift is over', async () => {
+    vi.setSystemTime(new Date('2026-11-04T17:30:00Z'));
+    serve(() => true);
+    show();
+    const card = await screen.findByRole('region', { name: 'Qui répond à tes fans' });
+    expect([...card.querySelectorAll('li')].map((one) => one.textContent)).toEqual([
+      expect.stringMatching(/^AAwa22\sh – 2\sh$/u),
+    ]);
+  });
+
   it('shows no switch when nobody is planned on her accounts', async () => {
     serve(() => true, []);
     show();

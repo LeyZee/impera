@@ -166,6 +166,8 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
     flagsView = { fanId, flags: { ageConfirmedAt: '2026-10-23T10:00:00.000Z' }, mayConfirmDisputedAge: true };
     renderCard();
     expect(await within(field(await known(), /^Son âge/u)).findByText('Majeur (confirmé)')).toBeTruthy();
+    // Known already: nothing to add.
+    expect(within(field(await known(), /^Son âge/u)).getByRole('button').textContent).toBe('Corriger');
   });
 
   it('corrects a field in one gesture and shows the card the server answers', async () => {

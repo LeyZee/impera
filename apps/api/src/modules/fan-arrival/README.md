@@ -7,6 +7,7 @@ Ce qu'un nouvel abonné reçoit, dans l'ordre, et combien écrivent. L'agence co
 - **Vu dans Reveal** : la relève lit, avec la bio, les phrases au choix et le premier message de bienvenue (`platform_accounts.arrival_seen`), les seuls que la plateforme donne. L'écran les croit plutôt que ce que l'agence dit avoir collé.
 - **L'essai** : le dernier collage qui change quelque chose l'ouvre ; deux semaines avant, deux semaines après, le jour du collage ne compte pour aucun côté. Le verdict dit seulement si l'écart dépasse le hasard, jamais pourquoi.
 - **Peut dépendre de** : `scheduling` (les jours dans son fuseau, par `pure.ts`).
-- **Table** : `arrival_texts`, une ligne par version, jamais modifiée ni effacée, FORCE RLS.
-- **Routes** : `GET /v1/creators/:creatorId/arrival`, `POST /v1/creators/:creatorId/arrival/texts` (propriétaire, manager actif qui l'a dans sa liste).
+- **Elle relit** : dans son espace, la dernière version de chacun de ses messages de bienvenue, sans aucun chiffre ; « J'ai relu » vaut pour la version lue, un texte changé redemande.
+- **Tables** : `arrival_texts`, une ligne par version, et `arrival_reads`, les versions qu'elle a relues ; jamais modifiées ni effacées, FORCE RLS.
+- **Routes** : `GET /v1/creators/:creatorId/arrival`, `POST /v1/creators/:creatorId/arrival/texts` (propriétaire, manager actif qui l'a dans sa liste) ; `GET /v1/creator-space/arrival`, `POST /v1/creator-space/arrival/read` (elle).
 - **Lu par** : la relève (`connectors`, branché par la racine de composition), qui reconnaît ainsi les deuxième et troisième messages de bienvenue.
