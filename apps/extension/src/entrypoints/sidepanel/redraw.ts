@@ -18,6 +18,36 @@ export function drawnKey(screen: PanelScreen): string {
   );
 }
 
+/** Draws the panel, and only when what it says changed. */
+export interface Painter {
+  readonly show: (next: PanelScreen) => void;
+  /** What was drawn is no longer there: the next `show` draws, whatever it says. */
+  readonly forget: () => void;
+}
+
+export function createPainter(
+  paint: (screen: PanelScreen) => void,
+  drawer: { readonly isOpen: () => boolean; readonly leave: () => void },
+): Painter {
+  let drawn = '';
+  return {
+    show: (next) => {
+      if (drawer.isOpen()) {
+        // Behind the drawer the panel keeps up without drawing; a CRM that misses one answer never takes his words away.
+        if (next.kind === 'conversation' || next.kind === 'down') return;
+        drawer.leave();
+      }
+      const key = drawnKey(next);
+      if (key === drawn) return;
+      drawn = key;
+      paint(next);
+    },
+    forget: () => {
+      drawn = '';
+    },
+  };
+}
+
 /**
  * Whether what a gesture left is still said once its draft is gone from the CRM (refused, or sent and reconciled): a
  * while, and as long as bubbles are left to copy, so the chatter reads it and finishes (EXT-23).
