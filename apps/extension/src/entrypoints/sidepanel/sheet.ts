@@ -15,6 +15,7 @@ import {
 import type { SheetActions, SheetForm, SheetNote, SheetState } from '../../lib/copilot/sheet-desk';
 import { h } from '../../lib/dom';
 import { icon } from '../../lib/icons';
+import { unbroken } from '../../lib/words';
 
 /**
  * His sheet in the panel (« ok maquette » of 25/12/2026): the same lines, in the same order and with the same words as in
@@ -56,7 +57,7 @@ const source = (...words: (string | Node)[]): HTMLElement =>
 
 /** His words a value rests on (ADR 0085 § 5): shown as his; nothing when there are none. */
 const quoted = (text: string | null): HTMLElement | null =>
-  text === null ? null : source('Il a écrit ', h('q', {}, text));
+  text === null ? null : source('Il a écrit ', h('q', {}, unbroken(text)));
 
 export const isNew = (observedAt: string | null, newSince: string | null): boolean =>
   observedAt !== null && newSince !== null && Date.parse(observedAt) > Date.parse(newSince);
