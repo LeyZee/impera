@@ -65,8 +65,19 @@ describe('reading by the agency key', () => {
       logger,
     );
   };
-  const atReveal = (messages: readonly FakeExportMessage[], id = 'conv_1', memberId = 'fan_1') => {
-    crm.conversations.set({ id, modelId: MODEL, memberId, messages });
+  const atReveal = (
+    messages: readonly FakeExportMessage[],
+    id = 'conv_1',
+    memberId = 'fan_1',
+    note?: string,
+  ) => {
+    crm.conversations.set({
+      id,
+      modelId: MODEL,
+      memberId,
+      messages,
+      ...(note === undefined ? {} : { note }),
+    });
   };
   const stored = () =>
     test.admin.db
@@ -75,6 +86,14 @@ describe('reading by the agency key', () => {
       .where(eq(schema.messages.platformAccountId, accountId))
       .orderBy(schema.messages.platformCreatedAt);
   const ids = async () => (await stored()).map((message) => message.platformMessageId);
+  /** The team's notes kept, whoever the fan. */
+  const keptNotes = async () =>
+    (
+      await test.admin.db
+        .select({ text: schema.fanPlatformNotes.text })
+        .from(schema.fanPlatformNotes)
+        .where(eq(schema.fanPlatformNotes.creatorId, creatorId))
+    ).map((row) => row.text);
   const accountRow = async () => {
     const [row] = await test.admin.db
       .select()
@@ -190,7 +209,7 @@ describe('reading by the agency key', () => {
   });
 
   it('reads on where the session stopped, once its messages are found under the same ids', async () => {
-    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')], 'conv_1', 'fan_1', 'note inventée');
     atReveal([fan('n_1', 50, 'Coucou toi')], 'conv_2', 'fan_2');
     await run();
 
@@ -203,6 +222,7 @@ describe('reading by the agency key', () => {
     const fresh = await stored();
     expect(fresh.at(-1)?.origin).toBe('hook');
     expect(await jobs('conversation.respond')).toHaveLength(2);
+    expect(await keptNotes()).toEqual(['note inventée']);
     expect(JSON.stringify(sink.lines)).not.toMatch(/note inventée|Tu es là/u);
 
     // The same minute again: nothing twice, no conversation opened again.
@@ -210,6 +230,36 @@ describe('reading by the agency key', () => {
     await run(1);
     expect(await ids()).toHaveLength(6);
     expect(crm.calls.slice(opened).map((call) => call.path)).toEqual(['/v1/export/conversations']);
+  });
+
+  it('copies every note once a day, whatever the session, and never another model’s', async () => {
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ sessionState: 'valid' })
+      .where(eq(schema.platformAccounts.id, accountId));
+    const read = async (hours: number) => {
+      now = new Date(now.getTime() + hours * 60 * MINUTE);
+      await app.modules.connectors.jobs.readFanNotes(logger);
+      return keptNotes();
+    };
+    atReveal(known, 'conv_1', 'fan_1', 'Métier : infirmier\nInsta : @leo.test\nNote inventée');
+    // Nobody Impera knows, and a conversation without a message.
+    atReveal([], 'conv_2', 'fan_2', 'Un inconnu');
+    expect(await read(0)).toEqual(['Métier : infirmier\nNote inventée']);
+    atReveal(known, 'conv_1', 'fan_1', 'Métier : barman');
+    expect(await read(1)).toEqual(['Métier : infirmier\nNote inventée']);
+    expect(await read(23)).toEqual(['Métier : barman']);
+    // Emptied at Reveal, emptied here.
+    atReveal(known, 'conv_1', 'fan_1');
+    expect(await read(24)).toEqual(['']);
+    // The model linked by hand is not the one of her session: its notes are not hers.
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ sessionOwner: 'model_test_09' })
+      .where(eq(schema.platformAccounts.id, accountId));
+    atReveal(known, 'conv_1', 'fan_1', 'Celle d’une autre');
+    expect(await read(24)).toEqual(['']);
+    expect(JSON.stringify(sink.lines)).not.toMatch(/infirmier|barman|leo\.test/u);
   });
 
   it('stores nothing when the export knows the same messages under other ids', async () => {

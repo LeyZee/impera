@@ -98,6 +98,18 @@ export interface FanStore {
   ): Promise<KeptLanguage>;
 }
 
+/** The team's notes about her fans on the platform, copied (ADR 0018, avenant du 25/12/2026), with `withTenant`. */
+export interface PlatformNoteStore {
+  /** Replaces what changed, among the fans she knows seen since `seenSince`; returns how many were written. */
+  keep(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+    when: { readonly seenSince: Date; readonly at: Date },
+  ): Promise<number>;
+  /** His note, `null` when there is none or it says nothing. */
+  of(creatorId: CreatorId, fanId: FanId): Promise<string | null>;
+}
+
 /** Storage of her facts about a fan, implemented in `infra/` with `withTenant`; append-only (data-model.md). */
 export interface FactStore {
   /** Facts not superseded yet; the caller filters what has expired. */

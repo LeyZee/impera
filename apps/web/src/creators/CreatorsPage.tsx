@@ -74,7 +74,7 @@ export function CreatorsPage({
   tab: CreatorTab;
   /** The creator in the address; none, or one the list does not hold, shows the list. */
   creatorId: CreatorId | null;
-  /** The day her Aperçu opens on, from the address (`jour`). */
+  /** The day her Aperçu, or her Semaine, opens on, from the address (`jour`). */
   day?: string | null;
   onCreator: (id: CreatorId) => void;
   /** Her vault folder opened in Médias, from the address (`dossier`). */
@@ -257,7 +257,16 @@ export function CreatorsPage({
     if (shown === 'arrival' && current !== undefined)
       return <ArrivalPage key={current.id} creatorId={current.id} />;
     if (shownTab === 'week' && current !== undefined) {
-      return <WeekTab key={current.id} creator={current} shown={shown} sheets={sheets} isOwner={isOwner} />;
+      return (
+        <WeekTab
+          key={`${current.id} ${day ?? ''}`}
+          creator={current}
+          shown={shown}
+          sheets={sheets}
+          isOwner={isOwner}
+          day={day}
+        />
+      );
     }
     if (shown === 'fans' && current !== undefined) {
       // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.

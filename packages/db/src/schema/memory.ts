@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -14,7 +15,16 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { createdAt, creatorReadsOnly, enumCheck, enumText, id, tenantPolicy, timestampTz } from './columns';
+import {
+  closedToCreator,
+  createdAt,
+  creatorReadsOnly,
+  enumCheck,
+  enumText,
+  id,
+  tenantPolicy,
+  timestampTz,
+} from './columns';
 import { conversations, messages } from './conversations';
 import { fans } from './fans';
 import { creators } from './tenancy';
@@ -56,6 +66,34 @@ export const fanFacts = pgTable(
       .where(sql`${t.supersededBy} is null`),
     tenantPolicy(t.creatorId),
     ...creatorReadsOnly(),
+  ],
+);
+
+/**
+ * The note the team writes about a fan on the platform, copied (ADR 0018, avenant du 25/12/2026): one per fan, replaced
+ * when it changes there, empty once emptied there. The agency's words: a creator's account never reads them (ADR 0063).
+ * Purged with his facts.
+ */
+export const fanPlatformNotes = pgTable(
+  'fan_platform_notes',
+  {
+    fanId: uuid('fan_id').primaryKey(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    text: text('text').notNull(),
+    /** When Impera last saw it change. */
+    changedAt: timestampTz('changed_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'fan_platform_notes_fan_fk',
+      columns: [t.fanId, t.creatorId],
+      foreignColumns: [fans.id, fans.creatorId],
+    }),
+    check('fan_platform_notes_text_check', sql`char_length(${t.text}) <= 4000`),
+    tenantPolicy(t.creatorId),
+    closedToCreator(),
   ],
 );
 

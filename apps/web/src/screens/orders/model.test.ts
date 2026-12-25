@@ -1,7 +1,17 @@
-import { CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
+import { ContentDropIdSchema, CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { beforeWords, groupsOf, lateLeadOf, leadOf, leftWords, rowLine, titleOf } from './model';
+import {
+  beforeWords,
+  groupsOf,
+  isLate,
+  lateLeadOf,
+  leadOf,
+  leftWords,
+  rowLine,
+  titleOf,
+  waitsOnHer,
+} from './model';
 
 /* Invented fans, prices and hours, never a real creator's (ADR 0010). */
 const ZONE = 'Europe/Paris';
@@ -26,6 +36,8 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -66,6 +78,9 @@ describe('her fans’ orders, as her app says them', () => {
   });
 
   it('says on each row what she must keep in mind', () => {
+    expect(rowLine(order({ step: 'todo', state: 'deposit_paid', redo: 'Un mot' }), ZONE, NOW)).toBe(
+      'À refaire : l’agence t’a laissé un mot',
+    );
     expect(rowLine(order({ format: 'call' }), ZONE, NOW)).toBe('L’heure se fixe quand il paie');
     expect(
       rowLine(
@@ -96,6 +111,7 @@ describe('her fans’ orders, as her app says them', () => {
 
   it('says first, on top, the orders late to deliver', () => {
     const late = (n: number) => ({
+      agency: [],
       decide: [],
       payment: [],
       todo: Array.from({ length: n }, () =>
@@ -106,5 +122,27 @@ describe('her fans’ orders, as her app says them', () => {
     expect(lateLeadOf(late(0), NOW)).toBeNull();
     expect(lateLeadOf(late(1), NOW)).toBe('1 commande en retard : dépose-la dès que tu peux.');
     expect(lateLeadOf(late(2), NOW)).toBe('2 commandes en retard : dépose-les dès que tu peux.');
+  });
+
+  it('leaves what she dropped to the agency: no longer hers, never late', () => {
+    const drop = {
+      id: ContentDropIdSchema.parse('0190a1b2-0000-7000-8000-0000000000d1'),
+      at: '2030-03-04T12:00:00.000Z',
+      ready: true,
+    };
+    const dropped = order({
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      deliverBy: '2030-03-04T17:00:00.000Z',
+      drop,
+    });
+    expect(isLate(dropped, NOW)).toBe(false);
+    expect(waitsOnHer(dropped, NOW)).toBe(false);
+    expect(groupsOf([dropped]).agency).toEqual([dropped]);
+    // Still going up from her phone: hers until it is there.
+    const going = { ...dropped, drop: { ...drop, ready: false } };
+    expect(groupsOf([going]).todo).toEqual([going]);
+    expect(isLate(going, NOW)).toBe(false);
   });
 });

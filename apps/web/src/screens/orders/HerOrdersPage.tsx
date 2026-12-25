@@ -21,9 +21,9 @@ import {
 } from './model';
 import './her-orders.css';
 
-import { detailLines } from '@/creators/custom-orders/model';
+import { detailLines, pieceOf } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
-import { readerZone } from '@/scheduling/time';
+import { clockAt, dayOf, dayWordOf, readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -43,7 +43,7 @@ export function HerOrdersPage({
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
   /** « Déposer la vidéo »: her Contenu, where she drops it. */
-  onDeposit?: () => void;
+  onDeposit?: (id: CustomOrderId) => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -184,7 +184,7 @@ function OrderDetail({
   now: Date;
   /** Back to the list, on a phone; none where the order leads the list. */
   onBack?: () => void;
-  onDeposit: () => void;
+  onDeposit: (id: CustomOrderId) => void;
 }): JSX.Element {
   const id = useId();
   const queryClient = useQueryClient();
@@ -195,7 +195,7 @@ function OrderDetail({
   const typed = minorOfEuros(price);
   const priceMinor = typeof typed === 'number' && typed >= 100 ? typed : null;
   const cam = isCam(order.format);
-  const lines = detailLines(order);
+  const lines = detailLines(order, true);
 
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
@@ -274,23 +274,27 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
-          {order.step === 'decide'
-            ? order.answerBy === null
-              ? 'Le fan attend ta réponse.'
-              : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
-            : rowLine(order, zone, now)}
-        </p>
+        {madeToDo && order.drop !== null ? null : (
+          <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
+            {order.step === 'decide'
+              ? order.answerBy === null
+                ? 'Le fan attend ta réponse.'
+                : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
+              : rowLine(order, zone, now)}
+          </p>
+        )}
       </header>
 
       <div className="ho-block">
         <dl className="ho-facts">
-          <div>
-            <dt>Sa demande</dt>
-            <dd className="ho-cap">
-              {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
-            </dd>
-          </div>
+          {order.step === 'decide' ? (
+            <div>
+              <dt>Sa demande</dt>
+              <dd className="ho-cap">
+                {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
+              </dd>
+            </div>
+          ) : null}
           {lines.map((line) => (
             <div key={line.label}>
               <dt>{line.label}</dt>
@@ -426,8 +430,30 @@ function OrderDetail({
             </div>
           )}
         </>
+      ) : madeToDo && order.drop !== null ? (
+        <>
+          <p className="nv-note" role="status">
+            {order.drop.ready
+              ? `Reçue ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)}. Tu n’as rien d’autre à faire.`
+              : 'En route : garde l’appli ouverte jusqu’au bout.'}
+          </p>
+          {order.drop.ready ? (
+            <p className="ho-muted">Une erreur ? Dis-le à l’agence, elle te la redemandera.</p>
+          ) : (
+            // A send cut on the way is taken up again from her Contenu, never a dead end here.
+            <Link to="/contenu" className="nv-btn nv-btn--plain nv-btn--sm">
+              Suivre l’envoi
+            </Link>
+          )}
+        </>
       ) : madeToDo ? (
         <>
+          {order.redo === null ? null : (
+            <div className="nv-note nv-note--warn">
+              <p className="nv-note__title">À refaire</p>
+              <p>{order.redo}</p>
+            </div>
+          )}
           {late ? (
             <p className="nv-note nv-note--warn" role="alert">
               Le délai de livraison est passé : dépose-la dès que tu peux.
@@ -467,8 +493,14 @@ function OrderDetail({
             </>
           ) : (
             <div className="ho-acts">
-              <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
-                {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  onDeposit(order.id);
+                }}
+              >
+                Déposer la {pieceOf(order).toLowerCase()}
               </button>
               {order.lateTold || late ? null : (
                 <button
@@ -489,7 +521,9 @@ function OrderDetail({
               L’agence est prévenue : elle voit avec toi et avec le fan.
             </p>
           ) : null}
-          <p className="ho-muted ho-fine">Dépose-la dans Contenu : l’agence la récupère et la lui envoie.</p>
+          <p className="ho-muted ho-fine">
+            L’agence la reçoit avec son nom et la lui envoie : tu n’as rien d’autre à faire.
+          </p>
         </>
       ) : said !== null ? (
         <p className="nv-note" role="status">

@@ -9,8 +9,7 @@ import { createRevealCrmClient, type RevealCrmOptions, type RevealRoute } from '
 
 /**
  * Reveal's conversation export (`/v1/export/conversations`, ADR 0050), its shape seen on the real answers on 24/12/2026
- * (names and kinds of fields only). The conversation's `note` is left out on purpose: what the team writes about a fan
- * at Reveal is not kept (ADR 0018).
+ * (names and kinds of fields only).
  */
 
 const CONVERSATIONS = '/v1/export/conversations';
@@ -28,8 +27,16 @@ const ConversationSchema = z.object({
   memberUserName: z.string(),
   memberFirstname: z.string().nullable(),
   modelIsUnread: z.boolean(),
+  note: z.string().nullish(),
   createdAt: z.iso.datetime({ offset: true }),
   lastMessageAt: z.iso.datetime({ offset: true }),
+});
+
+/** What the reading of the notes needs, and no more: an old conversation without a message has no last date. */
+const NoteSchema = z.object({
+  modelId: z.string().min(1),
+  memberId: z.string().min(1),
+  note: z.string().nullish(),
 });
 
 const MessageSchema = z.object({
@@ -58,6 +65,10 @@ type WireMessage = z.output<typeof MessageSchema>;
 const HER_SIDE: ReadonlySet<string> = new Set(['model', 'agencyMember']);
 
 const ref = (id: string): ExternalRef => ({ platform: 'reveal', id });
+
+/** The export names every conversation's note, `null` for none; a field gone says nothing, and nothing is emptied. */
+const noteOf = ({ note }: { readonly note?: string | null | undefined }): { readonly note?: string } =>
+  note === undefined ? {} : { note: note ?? '' };
 
 /** Who wrote it; `null` when the export does not know: the session's copy will say it, it is never guessed. */
 function sideOf(author: WireMessage['author']): 'fan' | 'hers' | null {
@@ -122,7 +133,27 @@ export function createRevealConversations(
             unreadCount: conversation.modelIsUnread ? 1 : 0,
             lastMessageAt: new Date(conversation.lastMessageAt).toISOString(),
             startedAt: new Date(conversation.createdAt).toISOString(),
+            ...noteOf(conversation),
           })),
+      };
+    },
+
+    async notesPage(after) {
+      const read = await get(
+        CONVERSATIONS,
+        { modelId, take: CONVERSATIONS_TAKE, cursor: after ?? undefined },
+        z.object({ data: z.array(NoteSchema), pageInfo: PageInfoSchema }),
+      );
+      if (!read.ok) return read;
+      const { data, pageInfo } = read.value;
+      return {
+        ok: true,
+        value: {
+          notes: data
+            .filter((conversation) => conversation.modelId === modelId)
+            .map((conversation) => ({ fanRef: ref(conversation.memberId), ...noteOf(conversation) })),
+          next: pageInfo.hasNextPage && pageInfo.endCursor !== after ? pageInfo.endCursor : null,
+        },
       };
     },
 
