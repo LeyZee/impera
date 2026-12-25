@@ -14,8 +14,9 @@ savoir, ou ferme le sujet.
 - `infra/http/` : `/v1/creators/:creatorId/questions` (l'équipe), `/v1/creator-space/questions` (elle),
   `/v1/creator-questions/agency` (l'agence), `/v1/creator-questions/mine` (ce qu'un chatteur a demandé, pour son
   « Aujourd'hui »).
+- `infra/http/extension-routes.ts` : les mêmes gestes depuis le panneau copilote, avec le lien de l'extension (ADR 0086).
 
-La recherche (`searchHer`), le sujet d'une question (`questionSubject`) et ce qu'un sujet fermé couvre (`underClosed`) sont dans `packages/contracts` : l'écran et le
+La recherche (`searchHer`, `findHer`), le sujet d'une question (`questionSubject`) et ce qu'un sujet fermé couvre (`underClosed`) sont dans `packages/contracts` : l'écran et le
 serveur lisent pareil, sans IA. Le maximum par jour et le délai avant alerte sont saisis par le propriétaire : tant que le
 maximum n'est pas saisi, personne ne peut rien demander.
 
