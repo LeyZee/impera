@@ -268,4 +268,47 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
     expect(screen.getByText('À refaire')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
+
+  it('keeps what he wants under her eyes once his video is paid', async () => {
+    const order: CreatorCustomOrder = {
+      ...base,
+      id: PAID,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 5,
+      ticket: {
+        content: {
+          kind: 'video',
+          minutes: 5,
+          tone: 'soft',
+          story: 'Une histoire inventée',
+          outfit: 'Une chemise bleue',
+          words: null,
+          place: null,
+          when: 'week',
+        },
+        said: [],
+        hits: [],
+        urgent: false,
+        quoteMinor: null,
+        infos: [{ question: 'Quel prénom ?', answer: 'Léo' }],
+        herStartsAt: null,
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ orders: [order] })))),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={PAID} onSelect={vi.fn()} now={() => NOW} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Une histoire inventée')).toBeDefined();
+    expect(screen.getByText('Une chemise bleue')).toBeDefined();
+    expect(screen.getByText('Quel prénom ?')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
+  });
 });
