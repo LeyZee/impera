@@ -1,9 +1,9 @@
-import type { FanSales } from '@impera/contracts';
+import type { ExternalMedia } from '@impera/contracts';
 import type { JSX, ReactNode } from 'react';
 
 import { Icon } from '@/shell/Icon';
 
-type MediaKind = NonNullable<FanSales['prefers']>['media'];
+type MediaKind = ExternalMedia['kind'];
 
 /** The icon of a kind of media; a kind without one is only written. */
 const MEDIA_ICONS: Readonly<Partial<Record<MediaKind, 'photo' | 'video'>>> = {

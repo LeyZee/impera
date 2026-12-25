@@ -77,6 +77,14 @@ describe('fanSalesOf', () => {
     expect(fanSalesOf([purchase(1, 500), purchase(2, 500)], []).usualTime).toBeNull();
   });
 
+  it('guesses no kind for a media read by the key, which says none', () => {
+    const unknown = Array.from({ length: 8 }, (_, n) => offer(n + 1, n > 0, { media: ['unknown'] }));
+    const sales = fanSalesOf([], unknown);
+    expect(sales.offers).toEqual({ offered: 8, bought: 7 });
+    expect(sales.missed?.media).toBeNull();
+    expect(sales.prefers).toBeNull();
+  });
+
   it('reads what he unlocked, what he left, and the media he takes', () => {
     const offers = [
       ...[1, 2, 3, 4, 5, 6].map((n) => offer(n, true)),

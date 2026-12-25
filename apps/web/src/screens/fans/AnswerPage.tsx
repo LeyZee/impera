@@ -36,10 +36,11 @@ import {
   type FanLineView,
 } from '@/screens/tracking/FanList';
 import { Reader } from '@/screens/tracking/Reader';
+import { StopNotice, useStops } from '@/screens/tracking/StopNotice';
 import { fetchConversations, todosAcrossQuery } from '@/screens/tracking/api';
 import { todoLabel } from '@/screens/tracking/reader-model';
 import '@/screens/tracking/tracking.css';
-import { outageZone } from '@/screens/tracking/view';
+import { STOP_SITUATION, outageZone } from '@/screens/tracking/view';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -78,6 +79,7 @@ const REFRESH_MS = 30_000;
 export function AnswerPage({
   nav,
   canAddCreator,
+  liftsStop = false,
   opened,
   onOpen,
   view,
@@ -85,6 +87,8 @@ export function AnswerPage({
 }: {
   nav: ReactNode;
   canAddCreator: boolean;
+  /** The owner lifts an emergency stop; a manager is told to warn him (recette CHAT-07). */
+  liftsStop?: boolean;
   /**
    * The line open, when the address holds it (recette 04/12, L07-11), with the way to change it; left out, the page
    * keeps it itself.
@@ -97,6 +101,8 @@ export function AnswerPage({
 }): JSX.Element {
   const waiting = useWaiting();
   const creators = useCreators();
+  // Her stop holds every draft of this list too: said above it, as « Toutes » does (recette du 25/12).
+  const stops = useStops(creators.data ?? []);
   const now = useNow();
   const [own, setOwn] = useState<Open | null>(null);
   const open = opened === undefined ? own : opened;
@@ -182,11 +188,13 @@ export function AnswerPage({
           ? STATE_WORDS[state].label
           : isFailed
             ? 'Pas parti'
-            : item.touched && !touched
-              ? 'Phrase touchée'
-              : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
-                ? todoLabel(todo)
-                : null,
+            : group === 'ready' && stops.isStopped(item.creatorId)
+              ? STOP_SITUATION.label
+              : item.touched && !touched
+                ? 'Phrase touchée'
+                : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
+                  ? todoLabel(todo)
+                  : null,
       reasonTone: stateTone === 'bad' ? 'danger' : stateTone === 'warn' ? 'warn' : null,
       words: lastWords(summary?.lastMessage ?? null),
       spentMinor: item.paidEver.eurMinor,
@@ -276,6 +284,7 @@ export function AnswerPage({
   return (
     <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader title={screenLabel('/suivi')} tabs={nav} />
+      <StopNotice stops={stops} liftsStop={liftsStop} />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
           <Empty
