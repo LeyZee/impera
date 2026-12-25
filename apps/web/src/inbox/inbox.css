@@ -128,6 +128,10 @@
   .inb__line[data-later]:is(:hover, :focus-within) {
     --_go: hidden;
   }
+  /* A line that leads nowhere has no chevron: its level leaves the same room, « Plus tard » would cover it. */
+  .inb__line[data-later] > div .inb__when {
+    margin-inline-end: var(--nv-space-5);
+  }
 }
 /* Under a finger the chevron stays, as on every line; « Plus tard » stands before it, the level goes under the words. */
 @media (hover: none) {
@@ -219,8 +223,8 @@
     color: var(--nv-ink);
   }
 }
-.inb__chores {
-  margin: var(--nv-space-4) 0 var(--nv-space-1);
+h3.inb__chores {
+  margin: var(--nv-space-6) 0 var(--nv-space-2);
 }
 .inb__aside {
   display: flex;
