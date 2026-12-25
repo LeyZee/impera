@@ -6,12 +6,16 @@ import {
   type FanCardEntry,
   type FanCardField,
   type FanCardValue,
+  type FanPlatformNoteView,
 } from './fan-card';
 import {
   agoWords,
   FAN_SHEET_LABELS,
+  fanCardAfter,
   fanCardError,
+  fanCardWithNote,
   fanChecksCount,
+  fanEntriesOf,
   fanFormOf,
   fanSheetOf,
   fanSourceLine,
@@ -19,8 +23,10 @@ import {
   planFanForm,
 } from './fan-sheet';
 import { FanFlagsSchema } from './fans';
+import { FanIdSchema } from './ids';
 
 /* Everything here is invented. */
+const fanId = FanIdSchema.parse('01920000-0000-7000-8000-000000000001');
 const now = new Date('2026-11-08T18:00:00Z');
 const value = (items: string[], patch: Partial<FanCardValue> = {}): FanCardValue => ({
   items,
@@ -38,8 +44,16 @@ const known = (field: FanCardField, ...items: string[]): FanCardEntry => ({
   toCheck: [],
 });
 const flags = FanFlagsSchema.parse({});
-const sheet = (fields: FanCardEntry[], context: Partial<Parameters<typeof fanSheetOf>[1]> = {}) =>
-  fanSheetOf({ fields, others: [] }, { flags, now, ...context });
+const sheet = (
+  fields: FanCardEntry[],
+  context: Partial<Parameters<typeof fanSheetOf>[1]> = {},
+  note: FanPlatformNoteView | null = null,
+) => fanSheetOf({ fields, others: [], note }, { flags, now, ...context });
+const written = (canvas: FanPlatformNoteView['canvas'], ...others: string[]): FanPlatformNoteView => ({
+  fanId,
+  canvas,
+  others,
+});
 
 describe('the fan’s one sheet (Charles, 25/12)', () => {
   it('says who he is, then the same lines in the same order, what he does not want first', () => {
@@ -123,8 +137,11 @@ describe('the fan’s one sheet (Charles, 25/12)', () => {
       take: { items: ['serveur'] },
       takeWord: 'Remplacer',
       takenWord: 'Remplacé',
+      keepWord: 'Garder',
+      keptWord: 'Gardé',
+      folded: false,
     });
-    expect(fanChecksCount([waiting, known('age', '30')])).toBe(1);
+    expect(fanChecksCount({ fields: [waiting, known('age', '30')], note: null })).toBe(1);
     // Cleared by a person: keeping it leaves it empty.
     const cleared = sheet([{ ...waiting, current: null }]).rows[0];
     expect([cleared?.text, cleared?.check?.keep]).toEqual([null, { clear: true }]);
@@ -205,5 +222,100 @@ describe('« Corriger »', () => {
     expect(fanCardError(422, body('fan_card_value_unprocessable'))).toMatch(/ni adresse, ni numéro/u);
     expect(fanCardError(400, body('fan_card_value_invalid'))).toMatch(/ne va pas dans cette case/u);
     expect(fanCardError(0, null)).toMatch(/^Le serveur ne répond pas/u);
+  });
+});
+
+describe('the note written on the platform (ADR 0018, avenant du 25/12/2026)', () => {
+  it('fills what his card does not know, and says where it comes from', () => {
+    const his = sheet(
+      [known('job', 'cuisinier')],
+      {},
+      written(
+        [
+          { slot: 'first_name', value: 'karim' },
+          { slot: 'age', value: '38 ans' },
+          { slot: 'hobbies', value: 'la moto, la pêche' },
+        ],
+        'Écrit surtout le soir',
+        'Timide au début',
+      ),
+    );
+    expect([his.name, his.age]).toEqual(['Karim', '38 ans']);
+    expect(his.rows.map(({ label, text, source, check }) => [label, text, source, check])).toEqual([
+      ['Métier', 'Cuisinier', 'Dit par lui, il y a 3 jours', null],
+      ['Passions', 'La moto, la pêche', 'Écrit dans Reveal', null],
+    ]);
+    expect(his.ask).toBe('sa ville et sa situation');
+    expect(his.platformNote).toBe('Écrit surtout le soir\nTimide au début');
+  });
+
+  it('never replaces his card by itself: the gap is said, and a person settles it', () => {
+    const fields = [known('job', 'cuisinier'), known('hobbies', 'la moto'), known('age', '38')];
+    const note = written([
+      { slot: 'job', value: 'Serveur' },
+      { slot: 'hobbies', value: 'moto, pêche' },
+      { slot: 'age', value: '41' },
+    ]);
+    const his = sheet(fields, {}, note);
+    expect(his.rows.map(({ field, text, check }) => [field, text, check?.says, check?.take])).toEqual([
+      ['age', '38 ans', 'Reveal\u00a0: «\u00a041 ans\u00a0»', { items: ['41'] }],
+      ['job', 'Cuisinier', 'Reveal\u00a0: «\u00a0Serveur\u00a0»', { items: ['Serveur'] }],
+      ['hobbies', 'La moto', 'Reveal\u00a0: «\u00a0Pêche\u00a0»', { items: ['la moto', 'pêche'] }],
+    ]);
+    expect(his.rows.map(({ check }) => [check?.keepWord, check?.takeWord, check?.keep])).toEqual([
+      ['Garder', 'Remplacer', { items: ['38'] }],
+      ['Garder', 'Remplacer', { items: ['cuisinier'] }],
+      ['Ignorer', 'Ajouter', { items: ['la moto'] }],
+    ]);
+    expect(fanChecksCount({ fields, note })).toBe(3);
+    const now = { fanId, fields, others: [] };
+    expect(fanChecksCount(fanCardAfter({ ...now, note }, now, 'job'))).toBe(2);
+    // Something the AI read waited there and was asked first: the note's gap is asked next.
+    const waited = { ...known('job', 'cuisinier'), toCheck: [value(['chef'])] };
+    expect(fanCardAfter({ ...now, fields: [waited], note }, now, 'job').note).toEqual(note);
+  });
+
+  it('says a note never read, keeps the one read before, and is silent when there is none to read', () => {
+    const view = { fanId, fields: [], others: [] };
+    const note = written([{ slot: 'job', value: 'pompier' }]);
+    const failed = fanCardWithNote(view, undefined, undefined);
+    expect(fanSheetOf(failed, { flags: {}, now }).platformUnread).toBe(true);
+    // Still unread the next time, and after a change of his card; read at last, nothing is said.
+    expect(fanCardWithNote(view, undefined, failed).noteUnread).toBe(true);
+    expect(fanCardAfter(failed, view, 'job').noteUnread).toBe(true);
+    const read = fanCardWithNote(view, note, failed);
+    expect(read).toEqual({ ...view, note });
+    expect(fanCardWithNote(view, undefined, read)).toEqual(read);
+    expect(fanCardWithNote(view, null, undefined).noteUnread).toBeUndefined();
+  });
+
+  it('says nothing when his card already holds its words, case and accents aside', () => {
+    const his = sheet(
+      [known('job', 'Infirmier de nuit'), known('location', 'Orléans')],
+      {},
+      written([
+        { slot: 'job', value: 'infirmier' },
+        { slot: 'location', value: 'orleans' },
+      ]),
+    );
+    expect(his.rows.map(({ check }) => check)).toEqual([null]);
+  });
+
+  it('keeps among the notes an age the card cannot hold', () => {
+    const his = sheet([], {}, written([{ slot: 'age', value: 'la trentaine' }]));
+    expect([his.age, his.platformNote]).toEqual([null, 'Âge : la trentaine']);
+  });
+
+  it('masks what is intimate in it too while his age is in doubt', () => {
+    const his = sheet([], { masked: true }, written([{ slot: 'desires', value: 'les tenues rouges' }]));
+    expect(his.rows).toEqual([]);
+  });
+
+  it('is in the form as he reads it: untouched it writes nothing, emptied it is cleared', () => {
+    const entries = fanEntriesOf({ fields: [], note: written([{ slot: 'job', value: 'serveur' }]) });
+    const form = fanFormOf(entries, { age: false });
+    expect([...form.first, ...form.rest].find(({ field }) => field === 'job')?.text).toBe('serveur');
+    expect(planFanForm(entries, { job: 'serveur' }, []).edits).toEqual([]);
+    expect(planFanForm(entries, { job: '' }, []).edits).toEqual([{ field: 'job', body: { clear: true } }]);
   });
 });

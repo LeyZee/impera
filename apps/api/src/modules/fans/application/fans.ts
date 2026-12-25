@@ -1,6 +1,7 @@
 import {
   FanIdSchema,
   newId,
+  settlesNote,
   type CreatorId,
   type ClearableFanFlagName,
   type FanCardField,
@@ -22,6 +23,7 @@ import {
   planOtherRetraction,
   type Card,
   type CardEdit,
+  type CardEntry,
 } from '../domain/card';
 import { cardLinesOf, proposalsOfRead, type ReadSource } from '../domain/card-read';
 import { FanNotFound } from '../domain/errors';
@@ -63,7 +65,7 @@ import {
   type FlagBrake,
   type FlagChange,
 } from '../domain/flags';
-import { keptNote, platformNoteLines, type PlatformNoteLines } from '../domain/platform-note';
+import { keptNote, platformNoteLines, withoutSettled, type PlatformNoteLines } from '../domain/platform-note';
 
 /** A person's command about a fan whose age is in doubt (ADR 0178): always a person, never the policy. */
 interface PersonCommand {
@@ -103,7 +105,10 @@ export interface FansService {
     account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
     notes: readonly { readonly platformFanId: string; readonly note: string }[],
   ): Promise<number>;
-  /** The team's note about him on the platform, by line; `null` when there is none. */
+  /**
+   * The team's note about him on the platform, by line, without those a person settled on his sheet: what the sheet
+   * shows and what the engine reads. `null` when there is none; 404 unknown.
+   */
   platformNote(creatorId: CreatorId, fanId: FanId): Promise<PlatformNoteLines | null>;
   /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
   language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
@@ -264,6 +269,9 @@ export interface FansService {
   ageCases(creatorId: CreatorId, userId: UserId): Promise<AgeCase[] | null>;
 }
 
+const entryOf = (card: Card, field: FanCardField): CardEntry | undefined =>
+  card.fields.find((entry) => entry.field === field);
+
 export function createFansService(
   store: FanStore,
   facts: FactStore,
@@ -272,6 +280,10 @@ export function createFansService(
   now: () => Date = () => new Date(),
   ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
+  const platformNote: FansService['platformNote'] = async (creatorId, fanId) => {
+    const note = await notes.of(creatorId, fanId);
+    return note === null ? null : withoutSettled(platformNoteLines(note.text), note.setAside);
+  };
   return {
     ageCases,
     upsertFanByPlatformId: (sighting) => store.upsert(sighting, newId(FanIdSchema)),
@@ -302,11 +314,19 @@ export function createFansService(
     editCard: async (creatorId, fanId, field, edit, author) => {
       const at = now();
       // Planned under the fan's lock (404 unknown); a refused value throws there and nothing is written.
-      await facts.write(creatorId, fanId, (current, pending) =>
-        planCardEdit(field, edit, current, pending, author, at),
-      );
+      let before: CardEntry | undefined;
+      await facts.write(creatorId, fanId, (current, pending) => {
+        before = entryOf(cardOf(current, pending, at), field);
+        return planCardEdit(field, edit, current, pending, author, at);
+      });
       const { active, pending, names } = await facts.card(creatorId, fanId);
-      return cardOf(active, pending, at, names);
+      const card = cardOf(active, pending, at, names);
+      // Kept, replaced or cleared, what the platform's note says of this field now no longer counts.
+      const line = settlesNote(before, entryOf(card, field))
+        ? (await platformNote(creatorId, fanId))?.canvas.find(({ slot }) => slot === field)
+        : undefined;
+      if (line !== undefined) await notes.setAside(creatorId, fanId, line.slot, line.value);
+      return card;
     },
     retractOther: async (creatorId, fanId, factId, author) => {
       const at = now();
@@ -331,10 +351,7 @@ export function createFansService(
         { seenSince: factRetentionCutoff(at), at },
       );
     },
-    platformNote: async (creatorId, fanId) => {
-      const note = await notes.of(creatorId, fanId);
-      return note === null ? null : platformNoteLines(note);
-    },
+    platformNote,
     activeFacts: async (creatorId, fanId) => selectActiveFacts(await facts.current(creatorId, fanId), now()),
     kycToLearn: async (creatorId, fanId, slots) =>
       kycSlotsToLearn(slots, await facts.current(creatorId, fanId), now()),
