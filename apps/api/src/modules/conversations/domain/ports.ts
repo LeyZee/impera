@@ -80,6 +80,7 @@ import type {
   VerifyResult,
   CopilotSwitches,
   Platform,
+  KycSlot,
 } from '@impera/contracts';
 
 import type { CustomOrderTurn } from '../../custom-orders/pure';
@@ -201,7 +202,8 @@ interface ConversationRepository {
   /** The creator's conversations in id order, after `after`: what the daily age sweep pages through. */
   idsAfter(after: ConversationId | null, limit: number): Promise<readonly ConversationId[]>;
   /** The creator's conversations in this state, the one whose fan wrote first at the head. */
-  idsInState(state: ConversationState): Promise<readonly ConversationId[]>;
+  /** The longest wait first; with `writtenSince`, only where the fan's last message is that recent. */
+  idsInState(state: ConversationState, writtenSince?: Date): Promise<readonly ConversationId[]>;
   /**
    * The conversation of the fan this platform id names on this account (ADR 0156 § 2: a sale names him, not the
    * conversation), the one he last wrote in; `null` when no fan or no conversation of his is known.
@@ -495,6 +497,8 @@ export type BlockedReason = 'creator_archived' | 'kill_switch' | 'session_expire
 
 interface RespondGate {
   blockedReason(conversation: ConversationKey): Promise<BlockedReason | null>;
+  /** The account is read with the agency key and up to date at `now`: a draft written now knows his last words. */
+  isReadByKey(conversation: ConversationKey, now: Date): Promise<boolean>;
   /** His limits as they are now (`fans.flags`), read in the transaction; `null` when they cannot be read. */
   fanFlags(conversation: ConversationKey): Promise<FanFlags | null>;
 }
@@ -799,6 +803,16 @@ export interface FanDirectory {
   }>;
   /** What she reads of her memory before answering him (ADR 0198 § 4.1), one line each; none when there is none. */
   memoryLines(creatorId: CreatorId, fanId: FanId, now: Date): Promise<readonly string[]>;
+  /** The team's note about him on the platform (ADR 0018), its canvas lines apart; `null` when there is none. */
+  platformNote(
+    creatorId: CreatorId,
+    fanId: FanId,
+  ): Promise<{
+    readonly canvas: readonly { readonly slot: KycSlot; readonly value: string }[];
+    readonly others: readonly string[];
+    /** The only thing read of the note while `FAN_PLATFORM_NOTE` is off: an age under 18 written there. */
+    readonly doubtedAge?: number;
+  } | null>;
   /** Her active facts about this fan, as the engine reads them (sorted, 40 at most). */
   activeFacts(
     creatorId: CreatorId,
@@ -1262,7 +1276,12 @@ export interface MemoryWriter {
         /** Elements left out by code before it is kept (ADR 0198 § 3.5), counted only. */
         readonly withheld: number;
       }
-    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
+    | {
+        readonly ok: false;
+        readonly reason: 'budget' | 'failed';
+        /** What each model tried did (`invalid_output` for a cut answer), never its text. */
+        readonly outcomes: readonly string[];
+      }
   >;
 }
 

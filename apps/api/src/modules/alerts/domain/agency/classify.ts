@@ -422,9 +422,9 @@ const READ_DOWN_TEXT: Readonly<Record<ConnectionDownReason, string>> = {
   unreachable:
     'Reveal ne répond plus depuis plusieurs minutes : Lyah ne lit plus les fans et ne leur répond plus.',
   session_expired:
-    'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
+    'La session Reveal de Lyah a expiré : elle ne répond plus aux fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
   refused:
-    'Reveal refuse la session de Lyah : elle ne lit plus les fans. Reconnecte le compte Reveal de Lyah, puis « Synchroniser ».',
+    'Reveal refuse la session de Lyah : elle ne répond plus aux fans. Reconnecte le compte Reveal de Lyah, puis « Synchroniser ».',
   low_credit: 'La lecture de Reveal est coupée : Lyah ne lit plus les fans et ne leur répond plus.',
 };
 
@@ -574,6 +574,8 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `${signal.document === 'invoice' ? 'La facture d’un relevé validé de' : 'Un avoir dû par'} ${periodText(signal.period)} n’a pas été ${signal.document === 'invoice' ? 'émise' : 'émis'} : ${INVOICE_NOT_ISSUED_TEXT[signal.reason]}. Le relevé reste validé.`,
         link: { label: 'Ouvrir la quinzaine', path: `/paie/quinzaine?quinzaine=${signal.period}` },
+        // One cause holds every member's document of a closed fortnight: the phone shows it once, not once a member.
+        tag: `invoice-not-issued:${signal.period}:${signal.reason}`,
       };
     // Important, not urgent: nothing was replaced and nothing altered was served; the owner looks into it.
     case 'invoice_pdf_conflict':

@@ -229,7 +229,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'session_expired' }),
     ).toMatchObject({
       topic: 'urgent',
-      body: 'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
+      body: 'La session Reveal de Lyah a expiré : elle ne répond plus aux fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
     });
     expect(
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'unreachable' }),
@@ -249,6 +249,11 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       title: 'Urgent · Lecture Reveal coupée',
       url: '/',
       tag: 'connection:reveal_read',
+    });
+    const expired = { ...down, reason: 'session_expired' } as const;
+    const expiredNotice = classify(expired);
+    expect(expiredNotice === null ? null : agencyMessage(expired, expiredNotice, null)).toMatchObject({
+      title: 'Urgent · Session Reveal expirée',
     });
     const back = { kind: 'connection_back', service: 'reveal_read' } as const;
     const backNotice = classify(back);
@@ -359,6 +364,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       title: 'Important',
       body: 'La facture d’un relevé validé de la quinzaine du 16 au 31 oct. n’a pas été émise : le prestataire n’a pas accepté de mandat de facturation. Le relevé reste validé.',
       link: { label: 'Ouvrir la quinzaine', path: '/paie/quinzaine?quinzaine=2026-10-16' },
+      tag: 'invoice-not-issued:2026-10-16:no_mandate',
     });
     const credit = classify({
       kind: 'invoice_not_issued',

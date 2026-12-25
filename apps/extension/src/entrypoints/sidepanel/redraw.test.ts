@@ -28,7 +28,6 @@ const screen = (now: string, text = ''): PanelScreen => ({
   },
   assist: null,
   discoverOpen: false,
-  signalsOpen: false,
   now: new Date(now),
 });
 

@@ -778,8 +778,7 @@
 
 /* « À toi » (`inbox`): the card is narrow beside the month, a line says its title and one detail, whole, and all of it
    is the way in. `--_go*` place its chevron beside « Plus tard ». */
-.db-todo__list--narrow
-  :is(.db-todo__dot, .db-todo__where, .db-todo__who, .db-todo__detail ~ .db-todo__detail) {
+.db-todo__list--narrow :is(.db-todo__dot, .db-todo__where, .db-todo__detail ~ .db-todo__detail) {
   display: none;
 }
 .db-todo__list--narrow .db-todo__item + .db-todo__item {

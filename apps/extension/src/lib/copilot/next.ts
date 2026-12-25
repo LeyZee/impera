@@ -54,3 +54,6 @@ export function waitWords(minutes: number): string {
   const rest = minutes % 60;
   return `attend depuis ${String(hours)}\u00a0h${rest === 0 ? '' : `\u00a0${String(rest).padStart(2, '0')}`}`;
 }
+
+/** The same, short, beside a name at the foot: « 4 min », « 1 h 12 ». */
+export const shortWait = (minutes: number): string => waitWords(minutes).replace('attend depuis ', '');

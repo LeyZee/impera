@@ -52,10 +52,13 @@ export function ScriptReview({
   creatorId,
   dropId,
   code,
+  forOneFan = false,
 }: {
   creatorId: CreatorId;
   dropId: ContentDropId;
   code: string;
+  /** What one fan ordered: only looked at here, never described nor asked again medium by medium. */
+  forOneFan?: boolean;
 }): JSX.Element {
   const client = useQueryClient();
   const review = useDropReview(creatorId, dropId, true);
@@ -103,8 +106,12 @@ export function ScriptReview({
   // Any other drop than a script (recette créatrice 1): its media as one list, and no synthesis.
   const flat = data.steps.length === 0;
   return (
-    <div className="sx-review nv-swap" aria-label={`Descriptions de ${code}`} role="region">
-      <p className="sx-review__standing nv-num">{standingLine(data, redone)}</p>
+    <div
+      className="sx-review nv-swap"
+      aria-label={forOneFan ? `Médias de ${code}` : `Descriptions de ${code}`}
+      role="region"
+    >
+      {forOneFan ? null : <p className="sx-review__standing nv-num">{standingLine(data, redone)}</p>}
       {error === null || error.what === 'summary' ? null : (
         <p className="sx-error nv-swap" role="alert">
           {error.message}
@@ -151,7 +158,12 @@ export function ScriptReview({
                   key={media.fileId}
                   media={media}
                   code={flat ? code : step.code}
-                  redo={<RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />}
+                  redo={
+                    forOneFan ? null : (
+                      <RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />
+                    )
+                  }
+                  forOneFan={forOneFan}
                   asked={redone.get(media.fileId) ?? null}
                   urls={{
                     thumbnail: thumbnailUrl(creatorId, dropId, media.fileId),
@@ -419,6 +431,7 @@ function GrowingField({
 
 interface MediaActions {
   readonly busy: boolean;
+  readonly forOneFan: boolean;
   /** The AI asked again on a medium it gave up (recette créatrice 2). */
   readonly onRetry: (fileId: ContentDropFileId) => void;
   /** Written by hand when the AI gave up: her team's words and the level it picks, the rest « non vu ». */
@@ -567,10 +580,17 @@ function DescriptionPill({ media, asked }: { media: DropMediaReview; asked: bool
 function Undescribed({
   media,
   busy,
+  forOneFan,
   onRetry,
   onWrite,
-}: Pick<MediaActions, 'busy' | 'onRetry' | 'onWrite'> & { media: DropMediaReview }): JSX.Element {
+}: Pick<MediaActions, 'busy' | 'forOneFan' | 'onRetry' | 'onWrite'> & {
+  media: DropMediaReview;
+}): JSX.Element {
   const [writing, setWriting] = useState(false);
+  if (forOneFan)
+    return (
+      <p className="ps-muted sx-medium__text">Pour ce fan seul : ni description, ni vente à un autre.</p>
+    );
   if (!media.describeFailed) return <p className="ps-muted sx-medium__text">Pas encore décrite.</p>;
   if (writing)
     return (
@@ -883,7 +903,7 @@ function MediaViewer({
         </div>
         <div className="sx-viewer__side">
           <div className="sx-medium__top">
-            <span className="sx-medium__kind">Sa description</span>
+            <span className="sx-medium__kind">{actions.forOneFan ? 'Sa commande' : 'Sa description'}</span>
             <DescriptionPill media={media} asked={asked !== null} />
           </div>
           {asked !== null ? (

@@ -30,6 +30,9 @@ const base = {
   cam: null,
   deliverBy: null,
   lateTold: false,
+  ticket: null,
+  drop: null,
+  redo: null,
   createdAt: NOW.toISOString(),
   updatedAt: NOW.toISOString(),
 } as const;
@@ -237,5 +240,84 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
     );
     expect(posts).toEqual([`/v1/creator-space/custom-orders/${VIDEO}/late`]);
     expect(screen.queryByRole('button', { name: 'Je n’y arriverai pas à temps' })).toBeNull();
+  });
+
+  it('says why a video is to make again, in the agency’s words, then drops it anew', async () => {
+    const again: CreatorCustomOrder = {
+      ...base,
+      id: PAID,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 3,
+      priceMinor: 5000,
+      depositMinor: 2500,
+      redo: 'Une phrase inventée',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ orders: [again] })))),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={again.id} onSelect={vi.fn()} now={() => NOW} />
+      </QueryClientProvider>,
+    );
+    const why = await screen.findByText('Une phrase inventée');
+    // In amber on the row, and as the title of the word itself.
+    expect(screen.getAllByText('À refaire').map((one) => one.className)).toEqual([
+      'ho-warn',
+      'nv-note__title',
+    ]);
+    // It leads the page, right under the title, and is said once there: the row alone keeps its line.
+    expect(why.closest('.nv-note')?.previousElementSibling?.tagName).toBe('HEADER');
+    expect(screen.getAllByText(/l’agence t’a laissé un mot/u)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
+  });
+
+  it('keeps what he wants under her eyes once his video is paid', async () => {
+    const order: CreatorCustomOrder = {
+      ...base,
+      id: PAID,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 5,
+      ticket: {
+        content: {
+          kind: 'video',
+          minutes: 5,
+          tone: 'soft',
+          story: 'Une histoire inventée',
+          outfit: 'Une chemise bleue',
+          words: null,
+          place: null,
+          when: 'week',
+        },
+        said: [],
+        hits: [],
+        urgent: false,
+        quoteMinor: null,
+        infos: [{ question: 'Quel prénom ?', answer: 'Léo' }],
+        herStartsAt: null,
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ orders: [order] })))),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={PAID} onSelect={vi.fn()} now={() => NOW} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Une histoire inventée')).toBeDefined();
+    expect(screen.getByText('Une chemise bleue')).toBeDefined();
+    expect(screen.getByText('Quel prénom ?')).toBeDefined();
+    // What he spent helped her decide: it is no longer said.
+    expect(screen.queryByText('Chez toi')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
 });

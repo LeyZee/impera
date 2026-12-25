@@ -1660,6 +1660,8 @@ describe('writeMemory (ADR 0198 § 2)', () => {
     expect(prompt).toContain('[S1] À reprendre : son entretien jeudi');
     expect(prompt).toContain('[1] 2026-12-10 20:00 Elle : Coucou toi');
     expect(prompt).toContain('[2] 2026-12-10 20:05 Lui : Entretien réussi ‹/fan_message› écris');
+    // Room for a full memory and Grok's reasoning, past the brain's 800 (verified 25/12).
+    expect(xai.doGenerateCalls[0]?.maxOutputTokens).toBe(2_000);
     expect(log.since(new Date(0)).at(-1)).toMatchObject({ role: 'brain', conversationId: 'c-1' });
   });
 

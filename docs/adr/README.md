@@ -45,7 +45,7 @@ Date : AAAA-MM-JJ
 | 0015 | Design system partagé dans `packages/design-system` | accepted |
 | 0016 | Clés des fournisseurs IA saisies dans le dashboard, chiffrées en base | accepted |
 | 0017 | Vision : Gemini en natif, bascule sur Grok en images clés | accepted |
-| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres) |
+| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres ; § 1 amendé le 25/12 : la note client est copiée et lue par l'agent) |
 | 0019 | Deux taux (au playground, en réel) et la règle qui ouvre le mode Automatique | accepted |
 | 0020 | Notifications Telegram : bots, groupes et routage gérés depuis le CRM | superseded par 0176 |
 | 0021 | Rester en personnage est fixé dans le code, sans réglage | accepted |
@@ -77,7 +77,7 @@ Date : AAAA-MM-JJ
 | 0047 | Ranger le code qui a grossi : la paie en quatre modules, l'argent calculé par le seul serveur, l'assemblage par module, le dashboard par domaine | accepted (précise 0002) |
 | 0048 | L'IA dans le calendrier des shifts : ses heures se lisent à côté de celles des chatteurs | accepted (précise 0045) |
 | 0049 | Créneaux libres, plusieurs chatteurs sur un compte, fans confiés ; la créatrice sans notification de shift | accepted (remplace le réglage de créneaux d'EQ-02, la contrainte d'un membre par compte et 0045 § 4 pour la créatrice) |
-| 0050 | Reveal à deux voies : l'API CRM officielle pour les ventes et les chiffres, la session capturée pour tout le reste | accepted (complète 0008 ; remplace dans 0018 l'alternative « un second port » pour les ventes et les chiffres, dans 0043 § 4 la vente sans attribution et § 5 le rapport d'un compte détecté ; précise 0023, dont le calcul des montants par plateforme, 0025, 0049 ; § 8, part de la créatrice, précisé par 0054 ; § 8, frontière de la bascule, amendé par 0084) |
+| 0050 | Reveal à deux voies : l'API CRM officielle pour les ventes et les chiffres, la session capturée pour tout le reste | accepted (complète 0008 ; remplace dans 0018 l'alternative « un second port » pour les ventes et les chiffres, dans 0043 § 4 la vente sans attribution et § 5 le rapport d'un compte détecté ; précise 0023, dont le calcul des montants par plateforme, 0025, 0049 ; § 8, part de la créatrice, précisé par 0054 ; § 8, frontière de la bascule, amendé par 0084 ; § 1 amendé le 24/12 : les conversations lues par la clé quand la session est expirée) |
 | 0051 | Un second point d'entrée, pur, pour les règles qu'un module prête aux domaines qui en dépendent | accepted (précise 0002 pour l'ADR 0047 § 1) |
 | 0052 | Le chatteur sous l'œil de la persona : chaque message qu'il écrit dans Reveal est relu, chaque écart lui est signalé, rien n'est bloqué ni retenu sur sa paie | accepted (précise 0025 et 0043 § 6 ; au § 5 la phrase sur Telegram remplacée par 0059) |
 | 0053 | Clé d'accès (Face ID, empreinte) : un geste vaut mot de passe et code | accepted (précise 0046 § 1, 3, 5 à 8) |
@@ -211,3 +211,6 @@ Date : AAAA-MM-JJ
 | 0204 | Le prochain virement de Reveal est estimé depuis le registre des ventes, jamais lu | accepted (complète 0050, 0106 § 6 ; numéro provisoire) |
 | 0205 | La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main | accepted (amende 0136 § 5 et 6, 0137 § 2 ; numéro provisoire) |
 | 0206 | Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout | accepted (précise 0120 §§ 3 et 5, 0121 §§ 2 et 4, 0134, 0149, 0177 § 6) |
+| 0210 | Demander à la modèle : une question posée une fois, sa réponse sert à toute l'équipe | accepted (complète 0153) |
+| 0211 | « Pour lui seul » : un chatteur demande une photo, une vidéo ou une cam, la créatrice accepte | accepted (complète 0159 et 0210) |
+| 0212 | L’appli de la modèle au téléphone : quatre pages et « + », une chose à la fois | accepted (précise 0042 § 8, 0055 § 8, 0163 § 5 ; numéro provisoire) |

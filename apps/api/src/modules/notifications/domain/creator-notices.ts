@@ -1,10 +1,11 @@
 import type { NotificationKind, PushMessage } from '@impera/contracts';
 
 /**
- * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Five things ring:
+ * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. These ring:
  * a request for content (the agency's, the stock's or a trend idea's), a script the cadence asks, a proposition of the
  * agency for her agenda, her week validated by the owner, ready for her to accept, and a fan's order or cam waiting for
- * her answer (audit des workflows du 06/12, point 1). Each one is told once per
+ * her answer (audit des workflows du 06/12, point 1); since the audit of 24/12, a drop to do again and an order just
+ * paid too. Each one is told once per
  * account (its object key), on the sort she may turn off. The lock screen says what to do and by when, never what the
  * request says: its words stay in the app.
  */
@@ -19,6 +20,18 @@ export type CreatorNoticeSubject =
   | { readonly kind: 'proposition'; readonly suggestionId: string }
   /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
   | { readonly kind: 'fan_order'; readonly orderId: string }
+  /** What she missed of that order is answered (ADR 0211), the first time, the second…: she may say yes or no. */
+  | { readonly kind: 'fan_order_info'; readonly orderId: string; readonly answers: number }
+  /** He paid what she said yes to (audit du 24/12/2026): it is hers to do now. */
+  | { readonly kind: 'order_paid'; readonly orderId: string }
+  /** « À refaire » on her drop, whole or some of its files: once per drop and day, however many files. */
+  | {
+      readonly kind: 'drop_redo';
+      readonly dropId: string;
+      readonly day: string;
+      /** What a fan ordered: the agency's sentence is on his order, not in Contenu. */
+      readonly isOrder: boolean;
+    }
   /**
    * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
    * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
@@ -98,6 +111,12 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `week:${subject.week}`;
     case 'fan_order':
       return `fan_order:${subject.orderId}`;
+    case 'fan_order_info':
+      return `fan_order_info:${subject.orderId}:${String(subject.answers)}`;
+    case 'order_paid':
+      return `order_paid:${subject.orderId}`;
+    case 'drop_redo':
+      return `drop_redo:${subject.dropId}:${subject.day}`;
     case 'cam_reminder':
       return `cam_reminder:${subject.orderId}:${subject.startsAt}`;
   }
@@ -130,6 +149,32 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
         url: ORDERS_SCREEN,
       };
+    case 'fan_order_info':
+      // As generic as the order itself: neither what she asked nor what he says.
+      return {
+        title: 'Il te manquait une info, elle est là',
+        body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
+      };
+    case 'order_paid':
+      return {
+        title: 'Un fan a payé sa commande',
+        body: 'Ouvre tes commandes pour voir la suite.',
+        url: ORDERS_SCREEN,
+      };
+    case 'drop_redo':
+      // The agency's words stay in the app, under the drop itself, or on the fan's order it answers.
+      if (subject.isOrder)
+        return {
+          title: 'Une commande est à refaire',
+          body: 'L’agence t’a laissé un mot dans Commandes de fans.',
+          url: ORDERS_SCREEN,
+        };
+      return {
+        title: 'Un contenu est à refaire',
+        body: 'L’agence t’a laissé un mot dans Contenu.',
+        url: CONTENT_SCREEN,
+      };
     case 'cam_reminder':
       // Generic too: neither his name, nor the hour, nor an amount; the hour is in the app, at the top of her orders.
       return {
@@ -145,3 +190,21 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       };
   }
 }
+
+interface OrderNotice {
+  readonly reason: ReturnType<typeof creatorNoticeReason>;
+  readonly objectKey: string;
+  readonly message: PushMessage;
+}
+const noticeOf = (subject: CreatorNoticeSubject): OrderNotice => ({
+  reason: creatorNoticeReason(subject),
+  objectKey: creatorNoticeKey(subject),
+  message: creatorNoticeMessage(subject),
+});
+
+/** What rings her for one fan's order, whoever tells it first: one key, so that she is never told twice. */
+export const fanOrderNotice = (orderId: string): OrderNotice => noticeOf({ kind: 'fan_order', orderId });
+
+/** What rings her once a detail she missed is given: one key an answer, apart from the order's. */
+export const fanOrderInfoNotice = (orderId: string, answers: number): OrderNotice =>
+  noticeOf({ kind: 'fan_order_info', orderId, answers });

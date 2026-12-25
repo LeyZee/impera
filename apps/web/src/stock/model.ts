@@ -2,6 +2,7 @@ import type {
   ContentStock,
   HerDay,
   DropCategory,
+  StockDropCategory,
   StockCategory,
   StockDescriptionState,
   StockMedium,
@@ -20,7 +21,7 @@ import type { IconName } from '@/shell/icons';
  * A category's name on the coffre: what she shoots, in her words, the plural of Contenu's name for it, so the coffre and
  * Contenu read as one place (recette L04-06). No agency word (« Mass DM »).
  */
-export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
+export const STOCK_NAMES: Readonly<Record<StockDropCategory, string>> = {
   feed_video: 'Feed · Vidéos short',
   feed_shoot: 'Feed · Séances boudoir',
   reveal_story: 'Stories Reveal',
@@ -38,7 +39,7 @@ export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
 };
 
 /** What it is for, in one sentence: the rhythm the agency asks and what it feeds. */
-export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
+export const STOCK_USES: Readonly<Record<StockDropCategory, string>> = {
   feed_video: 'Des vidéos courtes pour le feed public. Le soir, la même part sur Telegram.',
   feed_shoot: 'Chaque séance nourrit les posts du feed, les relances et les cadeaux.',
   reveal_story: 'En bonus : sa story reprend la vidéo du feed, avec sa propre légende.',
@@ -58,7 +59,7 @@ export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
  * The same, as she reads it on her own coffre: to her, never of her (recette MOD-11). What only the agency weighs stays
  * in its words.
  */
-export const HER_USES: Readonly<Record<DropCategory, string>> = {
+export const HER_USES: Readonly<Record<StockDropCategory, string>> = {
   ...STOCK_USES,
   feed_video: 'Des vidéos courtes pour le fil public de Reveal : l’agence les publie pour toi.',
   feed_shoot: 'Chaque séance nourrit tes posts du feed, tes relances et tes cadeaux.',
@@ -73,7 +74,7 @@ export const HER_USES: Readonly<Record<DropCategory, string>> = {
 };
 
 /** The rule the code holds for it, said beside its card; none for the categories without one. */
-export const STOCK_RULES: Partial<Readonly<Record<DropCategory, string>>> = {
+export const STOCK_RULES: Partial<Readonly<Record<StockDropCategory, string>>> = {
   feed_video: 'Jamais vers Instagram',
   feed_shoot: 'Jamais vers Instagram',
   reveal_story: 'Jamais vers Instagram',
@@ -86,7 +87,7 @@ export const STOCK_RULES: Partial<Readonly<Record<DropCategory, string>>> = {
 };
 
 /** Each category's colour: the design system's thirteen content hues, in their fixed order (Charles, 21/11). */
-export const STOCK_COLOURS: Readonly<Record<DropCategory, string>> = {
+export const STOCK_COLOURS: Readonly<Record<StockDropCategory, string>> = {
   feed_video: 'var(--nv-content-1)',
   feed_shoot: 'var(--nv-content-2)',
   reveal_story: 'var(--nv-content-3)',
@@ -104,7 +105,7 @@ export const STOCK_COLOURS: Readonly<Record<DropCategory, string>> = {
 };
 
 /** Each category's mark beside its name: what the medium is or what it is for, one drawing per meaning (shell/icons). */
-export const STOCK_ICONS: Readonly<Record<DropCategory, IconName>> = {
+export const STOCK_ICONS: Readonly<Record<StockDropCategory, IconName>> = {
   feed_video: 'video',
   feed_shoot: 'session',
   reveal_story: 'story',
@@ -120,13 +121,17 @@ export const STOCK_ICONS: Readonly<Record<DropCategory, IconName>> = {
   telegram_post: 'message',
 };
 
+/** A drop's mark: its stock's, or the message of the fan it was ordered by. */
+export const dropIcon = (category: DropCategory): IconName =>
+  category === 'custom_order' ? 'message' : STOCK_ICONS[category];
+
 export const PLATFORM_NAMES: Readonly<Record<StockCategory['platform'], string>> = {
   reveal: 'Reveal',
   instagram: 'Instagram',
   telegram: 'Telegram',
 };
 
-const UNIT_WORDS: Readonly<Record<DropCategory, readonly [string, string]>> = {
+const UNIT_WORDS: Readonly<Record<StockDropCategory, readonly [string, string]>> = {
   feed_video: ['vidéo', 'vidéos'],
   feed_shoot: ['séance', 'séances'],
   reveal_story: ['story', 'stories'],
@@ -143,7 +148,7 @@ const UNIT_WORDS: Readonly<Record<DropCategory, readonly [string, string]>> = {
 };
 
 /** « 1 séance », « 3 séances ». */
-export const unitsOf = (category: DropCategory, count: number): string =>
+export const unitsOf = (category: StockDropCategory, count: number): string =>
   `${String(count)} ${UNIT_WORDS[category][count > 1 ? 1 : 0]}`;
 
 /** « 4 j », « 2,5 j », « 14 j + » past two weeks. */
@@ -205,7 +210,7 @@ export function dryDay(days: number, now: Date): string {
  * What she can drop today: the tiles of her Contenu, and her scripts (asked by the agency). Instagram and Telegram
  * open to her with their connection; until then their categories ask nothing of her.
  */
-export const HER_CATEGORIES: ReadonlySet<DropCategory> = new Set([
+export const HER_CATEGORIES: ReadonlySet<StockDropCategory> = new Set([
   ...DROP_OUTPUTS.flatMap((output) => output.categories),
   'script',
 ]);
@@ -295,7 +300,7 @@ const descriptionsLine = (count: number): string =>
  * Media in stock per category, counted from the one list every screen reads: the headline, the donut and the
  * category view never disagree.
  */
-export function mediaCountOf(stock: ContentStock, category: DropCategory): { readonly inStock: number } {
+export function mediaCountOf(stock: ContentStock, category: StockDropCategory): { readonly inStock: number } {
   return {
     inStock: stock.media.filter((one) => one.category === category && one.standing === 'stock').length,
   };
@@ -421,7 +426,7 @@ export interface HerFocus {
   readonly when: 'today' | 'week' | 'stock' | null;
   readonly title: string;
   readonly lead: string;
-  readonly category: DropCategory | null;
+  readonly category: StockDropCategory | null;
   readonly bonus: readonly StockCategory[];
   /** Her coffre holds every advance the agency set: the only answer drawn in green. */
   readonly full: boolean;

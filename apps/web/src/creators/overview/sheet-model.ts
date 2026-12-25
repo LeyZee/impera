@@ -93,7 +93,7 @@ export function apercuTodos({
       key: 'session',
       urgent: true,
       title: 'Session Reveal expirée',
-      detail: 'Rien n’est lu ni envoyé : reconnecte-la depuis l’extension',
+      detail: 'Lyah n’envoie rien : reconnecte-la depuis l’extension',
       place: null,
       gesture: 'Reconnecter',
     });

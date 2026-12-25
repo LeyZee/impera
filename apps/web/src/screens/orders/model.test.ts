@@ -1,12 +1,24 @@
-import { CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
+import { ContentDropIdSchema, CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { beforeWords, groupsOf, lateLeadOf, leadOf, leftWords, rowLine, titleOf } from './model';
+import {
+  beforeWords,
+  groupsOf,
+  isLate,
+  isPressing,
+  lateLeadOf,
+  leadOf,
+  leftWords,
+  rowLine,
+  titleOf,
+  waitsOnHer,
+} from './model';
 
 /* Invented fans, prices and hours, never a real creator's (ADR 0010). */
 const ZONE = 'Europe/Paris';
 const NOW = new Date('2030-03-04T18:00:00.000Z'); // 19 h in Paris.
 
+const plain = (words: string): string => words.replace(/\s/gu, ' ');
 let counter = 0;
 function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
   counter += 1;
@@ -26,6 +38,9 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    ticket: null,
+    drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -34,7 +49,7 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
 
 describe('her fans’ orders, as her app says them', () => {
   it('names an order by its fan and what he asks', () => {
-    expect(titleOf(order({ fanName: 'Nathan', format: 'video_call_dressed', minutes: 15 }))).toBe(
+    expect(plain(titleOf(order({ fanName: 'Nathan', format: 'video_call_dressed', minutes: 15 })))).toBe(
       'Nathan · cam habillée, 15 min',
     );
     expect(titleOf(order({ fanName: 'Tom', format: null, minutes: null }))).toBe('Tom · demande à préciser');
@@ -65,7 +80,42 @@ describe('her fans’ orders, as her app says them', () => {
     expect(leadOf(groupsOf([]), ZONE, NOW)).toBe('Aucune réponse à donner.');
   });
 
+  it('puts the cam of tonight he pays now first, in the words of its own page', () => {
+    const ticket = {
+      content: {
+        kind: 'cam',
+        minutes: 60,
+        startsAt: '2030-03-04T20:30:00.000Z',
+        tone: 'talk',
+        story: 'Une histoire inventée',
+        outfit: null,
+        main: null,
+      },
+      said: [],
+      hits: [],
+      urgent: true,
+      quoteMinor: null,
+      infos: [],
+      herStartsAt: null,
+    } satisfies CreatorCustomOrder['ticket'];
+    const cam = order({ fanName: 'C', minutes: 60, ticket });
+    const limit = order({ fanName: 'A', answerBy: '2030-03-04T18:10:00.000Z' });
+    expect(groupsOf([limit, cam]).decide.map((one) => one.fanName)).toEqual(['C', 'A']);
+    expect(plain(titleOf(cam))).toBe('C · une cam de 1 h');
+    expect(plain(rowLine(cam, ZONE, NOW))).toBe('Il la voudrait ce soir à 21 h 30');
+    // Once she asked something, the answer is no longer hers to give.
+    const asked = { ...ticket, infos: [{ question: 'Laquelle ?', answer: null }] };
+    expect(isPressing(cam)).toBe(true);
+    expect(isPressing(order({ ticket: asked }))).toBe(false);
+    expect(waitsOnHer(cam, NOW)).toBe(true);
+    expect(waitsOnHer(order({ ticket: asked }), NOW)).toBe(false);
+    expect(leadOf(groupsOf([order({ ticket: asked })]), ZONE, NOW)).toBe('Aucune réponse à donner.');
+  });
+
   it('says on each row what she must keep in mind', () => {
+    expect(rowLine(order({ step: 'todo', state: 'deposit_paid', redo: 'Un mot' }), ZONE, NOW)).toBe(
+      'À refaire : l’agence t’a laissé un mot',
+    );
     expect(rowLine(order({ format: 'call' }), ZONE, NOW)).toBe('L’heure se fixe quand il paie');
     expect(
       rowLine(
@@ -96,6 +146,7 @@ describe('her fans’ orders, as her app says them', () => {
 
   it('says first, on top, the orders late to deliver', () => {
     const late = (n: number) => ({
+      agency: [],
       decide: [],
       payment: [],
       todo: Array.from({ length: n }, () =>
@@ -106,5 +157,27 @@ describe('her fans’ orders, as her app says them', () => {
     expect(lateLeadOf(late(0), NOW)).toBeNull();
     expect(lateLeadOf(late(1), NOW)).toBe('1 commande en retard : dépose-la dès que tu peux.');
     expect(lateLeadOf(late(2), NOW)).toBe('2 commandes en retard : dépose-les dès que tu peux.');
+  });
+
+  it('leaves what she dropped to the agency: no longer hers, never late', () => {
+    const drop = {
+      id: ContentDropIdSchema.parse('0190a1b2-0000-7000-8000-0000000000d1'),
+      at: '2030-03-04T12:00:00.000Z',
+      ready: true,
+    };
+    const dropped = order({
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      deliverBy: '2030-03-04T17:00:00.000Z',
+      drop,
+    });
+    expect(isLate(dropped, NOW)).toBe(false);
+    expect(waitsOnHer(dropped, NOW)).toBe(false);
+    expect(groupsOf([dropped]).agency).toEqual([dropped]);
+    // Still going up from her phone: hers until it is there.
+    const going = { ...dropped, drop: { ...drop, ready: false } };
+    expect(groupsOf([going]).todo).toEqual([going]);
+    expect(isLate(going, NOW)).toBe(false);
   });
 });

@@ -551,7 +551,7 @@ export class RevealApiConnector implements PlatformConnector {
   /**
    * The agency's block of the client note (spec § 5): Reveal replaces the note whole, so it is read again just before
    * and only the canvas lines change, on the note as read now, never on an older read (a chatter may have written in
-   * between). The same block twice writes once: nothing is sent when the note already says it. Never kept, never
+   * between). The same block twice writes once: nothing is sent when the note already says it. Never
    * logged (ADR 0018 § 1).
    */
   async setFanNote(fanRef: ExternalRef, text: string): Promise<void> {

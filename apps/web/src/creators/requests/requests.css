@@ -273,3 +273,54 @@
     align-self: flex-end;
   }
 }
+
+/* Her stock of scripts (ADR 0128 § C): the answer first, then the rule as one sentence, a box at each number. */
+.rq-stock,
+.rq-stock__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.rq-stock__form {
+  gap: var(--nv-space-2);
+}
+.rq-stock__form p,
+.rq-stock__answer p {
+  margin: 0;
+}
+.rq-stock__answer {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.rq-stock__ring {
+  flex: none;
+}
+.rq-stock__lead {
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  font-weight: 600;
+}
+.rq-stock__rule {
+  line-height: 52px;
+}
+/* A box never leaves its unit at the end of a line. */
+.rq-stock__box {
+  white-space: nowrap;
+}
+.rq-stock__box .rq-cadence__input.nv-field__control {
+  display: inline-block;
+  width: 56px;
+  height: 36px;
+  line-height: 1.2;
+  min-height: 0;
+  padding: 0 var(--nv-space-2);
+}
+@media (max-width: 639px) {
+  .rq-stock__box .rq-cadence__input.nv-field__control {
+    height: 44px;
+  }
+}
+.rq-stock__save {
+  align-self: flex-start;
+}
