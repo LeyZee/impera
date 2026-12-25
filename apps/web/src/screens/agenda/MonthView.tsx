@@ -1,11 +1,12 @@
 import type { CreatorAccountShift, CreatorAgenda } from '@impera/contracts';
 import type { JSX, KeyboardEvent } from 'react';
 
-import { CATEGORY_EMOJI } from './category';
+import { TASK_ICONS } from './category';
 import { monthDays, monthLinesOf, monthOf } from './grid';
 import { repliesOn } from './replies';
 
 import { addDays, clockOf, dayNumber, longDay } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
 
 const WEEKDAY_SHORT = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] as const;
 /** What a cell shows before « +2 »: the day opens in Jour for the rest. */
@@ -102,7 +103,7 @@ export function MonthView({
                     data-proposed={line.proposed ? 'true' : undefined}
                     aria-hidden="true"
                   >
-                    <span>{CATEGORY_EMOJI[line.category]}</span>
+                    <Icon name={TASK_ICONS[line.category]} />
                     {line.start === null ? null : <span className="nv-num">{clockOf(line.start)}</span>}
                     <span className="ag-mini__title">{line.title}</span>
                   </span>
