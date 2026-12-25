@@ -246,6 +246,7 @@ export function createDrizzleSalesLedger(
                     agencyMinor: sale.amounts.agency,
                     creatorMinor: sale.amounts.creator,
                     seller: sellerOf(
+                      sale.type,
                       sale.platformChatterId,
                       sale.platformChatterId === null ? undefined : chatterLinks.get(sale.platformChatterId),
                     ),

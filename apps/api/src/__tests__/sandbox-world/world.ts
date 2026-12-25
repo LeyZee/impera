@@ -143,8 +143,8 @@ const SaleBodySchema = z.object({
   lateMinutes: z.number().int().min(1).max(1440).optional(),
 });
 
-/** Sales Reveal gives to nobody: subscriptions, renewals, payment links, boudoir, Mass DM. */
-const SOLD_BY_NOBODY = new Set(['subscription', 'renewal', 'payment_link', 'boudoir', 'mass_dm']);
+/** Sales Reveal gives to nobody; a Mass DM now names the member who made it (12/2026). */
+const SOLD_BY_NOBODY = new Set(['subscription', 'renewal', 'payment_link', 'boudoir']);
 
 /** Posts a delivery to Impera on this machine; anywhere else is refused as unreachable. */
 async function deliverLocally(url: string, body: string, headers: Record<string, string>): Promise<number> {
@@ -399,14 +399,15 @@ export function createWorld(
   });
 
   const KeyBody = z.object({
-    state: z.enum(['revoked', 'restored', 'no_sales', 'no_stats', 'no_webhooks', 'limited']),
+    state: z.enum(['revoked', 'restored', 'no_sales', 'no_stats', 'no_webhooks', 'no_export', 'limited']),
     modelIds: z.array(z.string().min(1)).min(1).optional(),
   });
   app.post('/__/reveal/key', (request, reply) => {
     const body = KeyBody.safeParse(request.body);
     if (!body.success) {
       return reply.code(400).send({
-        error: 'state : revoked, restored, no_sales, no_stats, no_webhooks ou limited (avec modelIds)',
+        error:
+          'state : revoked, restored, no_sales, no_stats, no_webhooks, no_export ou limited (avec modelIds)',
       });
     }
     const { state, modelIds } = body.data;
@@ -415,6 +416,7 @@ export function createWorld(
     else if (state === 'no_sales') crm.withhold('sales');
     else if (state === 'no_stats') crm.withhold('stats');
     else if (state === 'no_webhooks') crm.withhold('webhooks');
+    else if (state === 'no_export') crm.withhold('export');
     else crm.limitTo(modelIds ?? ['model_recette_lina']);
     return body.data;
   });
@@ -431,6 +433,31 @@ export function createWorld(
     if (!body.success) return reply.code(400).send({ error: 'on : true ou false' });
     crm.setCountTimeout(body.data.on);
     return body.data;
+  });
+
+  // What the agency key reads while a session is expired (ADR 0050): a conversation as it stands now.
+  const ConversationBody = z.object({
+    id: z.string().min(1).max(64),
+    modelId: z.string().min(1).max(64).default('model_recette_lina'),
+    memberId: z.string().min(1).max(64),
+    note: z.string().max(4000).optional(),
+    messages: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(64),
+          from: z.enum(['member', 'model', 'agencyMember', 'unknown']),
+          content: z.string().max(4000),
+          createdAt: z.iso.datetime(),
+        }),
+      )
+      .max(500),
+  });
+  app.post('/__/reveal/conversations', (request, reply) => {
+    const body = ConversationBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'id, memberId et messages attendus' });
+    const { note, ...conversation } = body.data;
+    crm.conversations.set({ ...conversation, ...(note === undefined ? {} : { note }) });
+    return { id: conversation.id, messages: conversation.messages.length };
   });
 
   const WebhookControl = z.object({
