@@ -13,22 +13,10 @@ import {
   type FanCardEntry,
   type FanCardField,
   type FanCardFieldSpec,
-  type FanCardGroup,
+  type FanCardOther,
   type FanCardSource,
   type FanCardValue,
 } from '@impera/contracts';
-
-/**
- * The fan's card in the Suivi (ADR 0085, lot c): the fields in three groups, each value with where it comes from and
- * how old it is, « à vérifier » under a field where the AI read something else than a chatter noted.
- */
-
-export const CARD_GROUPS: readonly { readonly group: FanCardGroup; readonly title: string }[] = [
-  // A group some of whose fields stand among the essentials on top names what its fold holds (Design 21/11).
-  { group: 'him', title: 'Le reste sur lui' },
-  { group: 'about_her', title: 'Ce qu’il aime chez elle' },
-  { group: 'intimate', title: 'Le reste, côté intime' },
-];
 
 /** The two fields whose values are a closed list: chosen in one tap, never typed. */
 export type ClosedField = Extract<FanCardField, 'intensity' | 'lead'>;
@@ -101,35 +89,46 @@ export const ESSENTIALS: readonly FanCardField[] = [
   'life_events',
 ];
 
-export const essentialSpecs = (): readonly FanCardFieldSpec[] =>
-  ESSENTIALS.flatMap((field) => FAN_CARD_FIELDS.filter((spec) => spec.field === field));
-
-/** The specs of a group the essentials do not already show, in the card's order. */
-export const fieldsOf = (group: FanCardGroup): readonly FanCardFieldSpec[] =>
-  FAN_CARD_FIELDS.filter((spec) => spec.group === group && !ESSENTIALS.includes(spec.field));
-
 /** The entry of a field, an empty one when the server has none for it. */
 export function entryOf(entries: readonly FanCardEntry[], field: FanCardField): FanCardEntry {
   return entries.find((one) => one.field === field) ?? { field, current: null, toCheck: [] };
 }
 
-/**
- * « 0 sur 9 », and how many wait for a chatter: the folded line of a group, on the fields the fold shows when opened
- * (the essentials stand on top, outside it). The fold that leaves essentials out says so in its title (« Le reste sur
- * lui »), so its count never reads as « nothing known » under a first name (Design, recette du 21/11), the same count
- * as the extension's panel.
- */
-export function groupLine(
-  entries: readonly FanCardEntry[],
-  group: FanCardGroup,
-): { readonly filled: string; readonly toCheck: number } {
-  const specs = fieldsOf(group);
-  const known = specs.filter((spec) => entryOf(entries, spec.field).current !== null).length;
-  const toCheck = specs.filter((spec) => entryOf(entries, spec.field).toCheck.length > 0).length;
-  return { filled: `${String(known)} sur ${String(specs.length)}`, toCheck };
+/** A field of his card with what is known of it. */
+export interface CardLine {
+  readonly spec: FanCardFieldSpec;
+  readonly entry: FanCardEntry;
 }
 
-/** How many fields of the whole card wait for a chatter: said on the sheet's folded line. */
+/**
+ * The card split in two: what is known, the essentials first, and what is left to learn. A field where the AI read
+ * something against a cleared one is known: it waits for a chatter. So is the age of a fan a person confirmed (IA-12).
+ */
+export function sortedCard(
+  entries: readonly FanCardEntry[],
+  ageConfirmed: boolean,
+): { readonly known: readonly CardLine[]; readonly unknown: readonly CardLine[] } {
+  const rank = (spec: FanCardFieldSpec): number => {
+    const at = ESSENTIALS.indexOf(spec.field);
+    return at === -1 ? ESSENTIALS.length : at;
+  };
+  const lines = FAN_CARD_FIELDS.toSorted((a, b) => rank(a) - rank(b)).map((spec) => ({
+    spec,
+    entry: entryOf(entries, spec.field),
+  }));
+  const isKnown = ({ spec, entry }: CardLine): boolean =>
+    entry.current !== null || entry.toCheck.length > 0 || (spec.field === 'age' && ageConfirmed);
+  return { known: lines.filter(isKnown), unknown: lines.filter((line) => !isKnown(line)) };
+}
+
+/** « 4 choses à apprendre », « Une chose à apprendre ». */
+export const toLearnWords = (count: number): string =>
+  count === 1 ? 'Une chose à apprendre' : `${String(count)} choses à apprendre`;
+
+/** A line a person of the team wrote on him, told apart from what the AI kept outside the card's fields. */
+export const isNote = (other: FanCardOther): boolean => other.source === 'noted';
+
+/** How many fields of the whole card wait for a chatter: said on the way to his sheet. */
 export const toCheckCount = (entries: readonly FanCardEntry[]): number =>
   entries.filter((entry) => entry.toCheck.length > 0).length;
 

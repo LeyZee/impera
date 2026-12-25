@@ -1,13 +1,18 @@
-import { ConversationIdSchema, type FanListItem, type FanListState } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  ConversationSummarySchema,
+  type ConversationSummary,
+  type FanListItem,
+  type FanListState,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   capsuleOf,
-  countLine,
   boughtWords,
   answerGroupOf,
+  answerOrder,
   paidLines,
-  sharedOut,
   shortWhen,
   shownStates,
   waitOf,
@@ -16,6 +21,21 @@ import {
 
 const NOW = new Date('2026-11-16T12:00:00Z');
 const ago = (minutes: number): string => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+
+const SUMMARY = ConversationSummarySchema.parse({
+  id: '0192f3a0-0000-7000-8000-0000000000d1',
+  fanId: '0192f3a0-0000-7000-8000-0000000000f1',
+  fanDisplayName: 'Fan 1',
+  state: 'idle',
+  mode: 'copilot',
+  lastInboundAt: ago(22),
+  lastOutboundAt: null,
+  unreadCount: 1,
+  updatedAt: ago(22),
+  desire: null,
+  heldBy: null,
+  careSince: null,
+});
 
 describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
   it('says each currency as it is, and « — » for nothing', () => {
@@ -40,11 +60,6 @@ describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
       more: 1,
     });
     expect(shownStates([])).toEqual({ shown: [], more: 0 });
-  });
-
-  it('counts the fans in words', () => {
-    expect(countLine(1)).toBe('1 fan');
-    expect(countLine(42)).toBe('42 fans');
   });
 });
 
@@ -127,13 +142,29 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     expect(answerGroupOf({ ...waits, touched: true }, NOW)).toBe('nobody');
   });
 
-  it('shares a group out by creator, the most first, unless the screen says whose they are', () => {
-    const of = (ids: string) => ids.split(' ').map((creatorId) => ({ creatorId }));
-    const name = (id: string) => ({ a: 'Lina', b: 'Maya' })[id] ?? id;
-    expect(sharedOut(of('a b b'), name, false)).toBe('2 chez Maya, 1 chez Lina');
-    expect(sharedOut(of('a a'), name, false)).toBe('2 chez Lina');
-    expect(sharedOut(of('a a'), name, true)).toBe('2');
-    expect(sharedOut(of('a b c d'), name, false)).toBe('4');
+  it('says of a line what his conversation says, whatever the list of who waits knew (Design, 24/12)', () => {
+    const waits = { ...base, waitingSince: ago(22) };
+    const of = (patch: Partial<ConversationSummary>, outage = false) =>
+      answerGroupOf(waits, NOW, { summary: { ...SUMMARY, ...patch }, todo: undefined, outage });
+    expect(of({ state: 'human', heldBy: 'you' })).toBe('mine');
+    expect(of({ state: 'human', heldBy: 'other' })).toBe('human');
+    expect(of({ state: 'error' })).toBe('failed');
+    expect(of({ state: 'idle' })).toBe('nobody');
+    expect(of({ state: 'awaiting_approval' })).toBe('ready');
+    expect(of({ state: 'drafting' })).toBe('lyah');
+    // No model answers: whoever Lyah was on waits for a person.
+    expect(of({ state: 'drafting' }, true)).toBe('nobody');
+    expect(of({ state: 'idle', touched: true })).toBe('nobody');
+  });
+
+  it('orders a group as a chatter’s list does: the last to write first, the longest wait among phrases (24/12)', () => {
+    const wait = (minutes: number) => ({ waitingSince: ago(minutes), lastMessageAt: ago(minutes) });
+    const minutes = (alone: boolean) =>
+      answerOrder([wait(8), wait(3), wait(40)], alone).map((item) =>
+        Math.round((NOW.getTime() - Date.parse(item.waitingSince)) / 60_000),
+      );
+    expect(minutes(false)).toEqual([3, 8, 40]);
+    expect(minutes(true)).toEqual([40, 8, 3]);
   });
 
   it('says his last purchase and the scripts he bought', () => {
