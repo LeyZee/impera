@@ -140,11 +140,22 @@ export function quoteLine(order: Pick<CustomOrderView, 'card'>): string {
   return 'Hors de sa grille : à elle de fixer le prix.';
 }
 
-/** Her price and what he pays first: « 50 € · acompte 25 € », « 50 € payés d’avance », « 20 € à la livraison ». */
-export function priceLine(order: Pick<CustomOrderView, 'priceMinor' | 'depositMinor'>): string | null {
+/** Said as paid only once he paid: an order closed before that never reads « payés ». */
+const upfrontWords = (state: CustomOrderView['state']): string =>
+  state === 'deposit_paid' || state === 'delivered'
+    ? 'payés d’avance'
+    : state === 'creator_yes'
+      ? 'à payer d’avance'
+      : 'd’avance';
+
+/** Her price and what he pays first: « 50 € · acompte 25 € », « 50 € à payer d’avance », « 20 € à la livraison ». */
+export function priceLine(
+  order: Pick<CustomOrderView, 'state' | 'priceMinor' | 'depositMinor'>,
+): string | null {
   if (order.priceMinor === null) return null;
   if (order.depositMinor === null) return `${euros(order.priceMinor)} à la livraison`;
-  if (order.depositMinor === order.priceMinor) return `${euros(order.priceMinor)} payés d’avance`;
+  if (order.depositMinor === order.priceMinor)
+    return `${euros(order.priceMinor)} ${upfrontWords(order.state)}`;
   return `${euros(order.priceMinor)} · acompte ${euros(order.depositMinor)}`;
 }
 
