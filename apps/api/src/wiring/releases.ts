@@ -41,6 +41,7 @@ export function wireReleases(
     requireRole: shared.requireRole,
     mediaRefusal: outgoingMediaRefusalIn,
     sessions: (creatorId) => deps.contentDrops().releasable.sessions(creatorId),
+    sessionAsked: (creatorId, due) => deps.contentDrops().releasable.sessionAsked(creatorId, due),
     withdrawnAmong: (creatorId, dropIds) => deps.contentDrops().releasable.withdrawnAmong(creatorId, dropIds),
     persona: async (creatorId) => {
       const stored = await deps.activePersona(creatorId);

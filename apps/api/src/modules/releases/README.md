@@ -26,11 +26,12 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 - `POST /v1/creators/:creatorId/releases/:id/approve`, `PATCH …/:id`, `PATCH …/parts/:part`, `POST …/parts/:part/say`.
 - `GET /v1/creator-space/releases`, `POST …/:id/parts/:part/withdraw`, `POST …/:id/parts/:part/words`.
 
-- `GET` et `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures. Le propriétaire écrit, le manager de sa liste lit.
+- `GET /v1/release-days` : pour chaque créatrice à portée, ses jours et ses heures, le prochain jour sans sortie et ce qui lui manque (une séance, ou une séance déjà demandée qu'on attend, une fiche active). Le propriétaire et le manager de sa liste lisent.
+- `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures, par le propriétaire seul.
 
 ## Tâches
 
-- `releases.prepare` (tous les quarts d'heure, `application/prepare.ts`) : la prochaine séance devient une sortie (ADR 0205 § 7). Une issue par créatrice : `off`, `full`, `nothing`, `no_persona`, `budget`, `unfit`, `refused`, `prepared`.
+- `releases.prepare` (tous les quarts d'heure, `application/prepare.ts`) : la prochaine séance devient une sortie (ADR 0205 § 7). Une issue par créatrice : `off`, `full`, `nothing`, `no_persona`, `budget`, `unavailable` (l'IA en panne, rien de facturé), `unfit`, `refused`, `prepared`.
 - `releases.watch` (chaque minute, `application/watch.ts`) : une séance retirée retire ses parties (`media_gone` si c'est l'agence, `withdrawn` si c'est elle), puis le propriétaire entend parler d'un retrait que personne n'a fait.
 
 Les deux tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie et de retirer une partie, rien d'autre.

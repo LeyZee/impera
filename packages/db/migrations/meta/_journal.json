@@ -1954,6 +1954,20 @@
       "when": 1798142620480,
       "tag": "0366_release_preparing",
       "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1798148326700,
+      "tag": "0367_arrival_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1798154830765,
+      "tag": "0368_telegram_arrivals",
+      "breakpoints": true
     }
   ]
 }

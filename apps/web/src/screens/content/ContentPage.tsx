@@ -17,7 +17,6 @@ import { CategoryIcon } from './CategoryIcon';
 import { ContentNav } from './ContentNav';
 import { DropSheet } from './DropSheet';
 import {
-  CONTENT_KEY,
   Refused,
   refuseRequest,
   replaceDropFile,
@@ -26,6 +25,7 @@ import {
   useScriptDrop,
   withdrawDrop,
 } from './api';
+import { landDrop, rereadDrops, useSendsHeld } from './land';
 import {
   CATEGORY_HINTS,
   DROP_OUTPUTS,
@@ -57,10 +57,9 @@ import {
   type LiveSend,
 } from './model';
 import { progressOf, scriptCards } from './script-model';
-import { holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
+import { holds, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
 import { useGrowingArea } from '@/lib/growing-area';
-import { lookAgainAtHerCase } from '@/rewards/api';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
@@ -108,21 +107,9 @@ export function ContentPage({
   /** The drop she just sent from the sheet: the page goes to it, so that she sees it leave (recette CRE-09). */
   const [landed, setLanded] = useState<ContentDropId | null>(null);
 
-  // A send under way survives neither a reload nor leaving the page: the browser asks before.
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent): void => {
-      if (isSending()) event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, []);
-
+  useSendsHeld();
   const reread = (): void => {
-    void client.invalidateQueries({ queryKey: CONTENT_KEY });
-    // A drop arrived may earn her something: her case is read again once the game has looked (CRE-06).
-    lookAgainAtHerCase(client);
+    rereadDrops(client);
   };
 
   const asked = content.data === undefined ? [] : toShoot(content.data.requests, content.data.drops);
@@ -320,17 +307,7 @@ export function ContentPage({
           onDropped={(drop, files) => {
             closeSheet();
             setLanded(drop.id);
-            client.setQueryData(CONTENT_KEY, (old: typeof content.data) =>
-              old === undefined
-                ? old
-                : { ...old, drops: [drop, ...old.drops.filter((d) => d.id !== drop.id)] },
-            );
-            for (const sent of drop.files) {
-              const file = files.get(sent.id);
-              if (file !== undefined && sent.state === 'awaiting')
-                void queueSend(drop.id, sent.id, file, reread);
-            }
-            reread();
+            landDrop(client, drop, files);
           }}
         />
       )}

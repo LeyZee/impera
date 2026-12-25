@@ -1,4 +1,5 @@
 import {
+  ContentRequestIdSchema,
   CreatorIdSchema,
   HerReleaseSchema,
   HerReleasesSchema,
@@ -6,7 +7,8 @@ import {
   newId,
   ok,
   ReleaseSchema,
-  ReleaseSettingsReadSchema,
+  ReleaseDaysListSchema,
+  ReleaseSettingsSchema,
   ReleasesSchema,
   TeamMemberIdSchema,
   type NewRelease,
@@ -21,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { addDays } from '../modules/scheduling/pure';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
@@ -357,16 +360,51 @@ describe('her releases (ADR 0205)', () => {
     const url = `/creators/${ines}/release-settings`;
     const settings = { days: [7, 1], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
     const read = async (who: Who) =>
-      ReleaseSettingsReadSchema.parse((await call('GET', url, who)).json()).settings;
-    expect(await read('owner')).toBeNull();
+      ReleaseDaysListSchema.parse((await call('GET', '/release-days', who)).json()).creators;
+    // The releases of the test before already wait for a yes.
+    const none = { settings: null, next: null, prepared: true };
+    // By name, each with the creators in their reach alone.
+    expect(await read('owner')).toMatchObject([{ creatorId: ines, ...none }, { creatorId: nora }]);
+    expect((await read('manager')).map((one) => one.creatorId)).toEqual([nora]);
     for (const who of ['elsewhere', 'manager', 'chatter', 'ines'] as const)
       expect((await call('PUT', url, who, settings)).statusCode).toBe(403);
     expect((await call('PUT', url, 'owner', { ...settings, massDmMinute: 1111 })).statusCode).toBe(400);
     for (let twice = 0; twice < 2; twice += 1)
-      expect((await call('PUT', url, 'owner', settings)).statusCode).toBe(200);
-    expect(await read('elsewhere')).toEqual({ ...settings, days: [1, 7] });
-    for (const who of ['manager', 'chatter', 'ines'] as const)
-      expect((await call('GET', url, who)).statusCode).toBe(403);
+      expect(ReleaseSettingsSchema.parse((await call('PUT', url, 'owner', settings)).json()).days).toEqual([
+        1, 7,
+      ]);
+    expect(await read('elsewhere')).toMatchObject([
+      { creatorId: ines, settings: { ...settings, days: [1, 7] }, next: { lacks: 'session' } },
+    ]);
+    // Asked of her once: nobody is told to ask it again, until its day has passed (recette 24/12).
+    const next = (await read('owner'))[0]?.next?.day ?? '';
+    const request = { creatorId: ines, category: 'feed_shoot' as const, reason: 'Pour la sortie' };
+    await test.admin.db.insert(schema.contentRequests).values({
+      ...request,
+      id: newId(ContentRequestIdSchema),
+      dueOn: '2020-01-01',
+      origin: 'agency',
+      createdBy: ownerId,
+    });
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
+    const [open] = await test.admin.db
+      .insert(schema.contentRequests)
+      .values({
+        ...request,
+        id: newId(ContentRequestIdSchema),
+        dueOn: addDays(next, -1),
+        origin: 'agency',
+        createdBy: ownerId,
+      })
+      .returning({ id: schema.contentRequests.id });
+    expect((await read('elsewhere'))[0]?.next?.lacks).toBe('session_asked');
+    await test.admin.db
+      .update(schema.contentRequests)
+      .set({ state: 'cancelled', decidedAt: new Date() })
+      .where(eq(schema.contentRequests.id, open?.id ?? ''));
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
+    for (const who of ['chatter', 'ines'] as const)
+      expect((await call('GET', '/release-days', who)).statusCode).toBe(403);
     const lines = await test.admin.db
       .select({ details: schema.auditLog.details })
       .from(schema.auditLog)

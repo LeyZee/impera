@@ -109,10 +109,13 @@ export function Choices<T>({
 export function Weekdays({
   value,
   invalid,
+  short = false,
   onChange,
 }: {
   value: readonly number[];
   invalid: boolean;
+  /** « Mar », « Mer » rather than two « M » side by side. */
+  short?: boolean;
   onChange: (weekdays: number[]) => void;
 }): JSX.Element {
   const id = useId();
@@ -148,7 +151,7 @@ export function Weekdays({
               );
             }}
           >
-            {letter}
+            {short ? `${letter}${name.slice(1, 3)}` : letter}
           </button>
         ))}
       </div>

@@ -104,6 +104,7 @@ const GESTURES: Readonly<Record<TodoGo['to'], (go: TodoGo) => string>> = {
   content: () => 'Déposer',
   script: () => 'Ouvrir le script',
   week: (go) => (go.to === 'week' && go.proposals ? 'Répondre' : 'Ouvrir ma semaine'),
+  arrival: (go) => (go.to === 'arrival' && go.voice ? 'Déposer' : 'Relire'),
 };
 
 function essentialThing(line: DayLine, onTick: () => void): Thing {
@@ -152,6 +153,12 @@ function Way({
           {...(go.request === null ? {} : { search: { demande: go.request } })}
           className={className}
         >
+          {children}
+        </Link>
+      );
+    case 'arrival':
+      return (
+        <Link to="/aujourdhui/premiers-messages" className={className}>
           {children}
         </Link>
       );

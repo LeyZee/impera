@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type JSX } from 'react';
 
 import { NoCreator } from '../DashboardPage';
-import { MinorCases } from '../minor/MinorCases';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
 
@@ -158,9 +157,6 @@ export function AgencyPage({
   };
   return (
     <div className="db own ovw ovw--grid" ref={page}>
-      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12): one red line, stuck to the top
-          while the page scrolls, that opens the cases (ADR 0178). */}
-      <MinorCases creators={creators.data ?? []} enabled part="banner" />
       <PageHeader
         title="Dashboard"
         actions={
@@ -182,10 +178,9 @@ export function AgencyPage({
         />
       ) : null}
 
-      {/* An urgency passes before everything, the page's whole width (maquette, état urgent): a fan whose age waits on
-          a person (ADR 0178), the read of Reveal cut. Nothing when nothing is urgent. */}
+      {/* An urgency passes before everything, the page's whole width (maquette, état urgent): the read of Reveal cut.
+          Nothing when nothing is urgent. A fan's age is said on his conversation, never here (ADR 0178 § 8). */}
       <div className="ovw-urgent">
-        <MinorCases creators={creators.data ?? []} enabled part="cards" />
         <RevealCutCard view={view} opensSettings={forOwner} />
       </div>
 

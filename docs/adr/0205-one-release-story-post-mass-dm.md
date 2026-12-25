@@ -49,11 +49,11 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 ### 7. La préparation (Charles, 24/12/2026, carte : « Oui, textes par l'IA »)
 
 - Tous les quarts d'heure, une créatrice à la fois, la plus ancienne **séance boudoir** prête, jamais copiée dans Reveal, dont chaque photo et vidéo a une description validée, devient une sortie `fans` à relire. Une séance par créatrice et par passage, une sortie par jour au plus, sept jours d'avance au plus.
-- **Les jours et les heures sont un réglage** du propriétaire par créatrice (`release_settings`). Sans réglage, ou sans jour coché, rien n'est préparé et rien n'est payé. Un manager le lit.
+- **Les jours et les heures sont un réglage** du propriétaire par créatrice (`release_settings`). Sans réglage, ou sans jour coché, rien n'est préparé et rien n'est payé. Un manager le lit. L'écran (Diffusion › À publier) dit le prochain jour sans sortie et ce qui lui manque, une séance ou une fiche active : c'est le serveur qui le calcule, sans IA (`GET /v1/release-days`).
 - **Le code choisit, le modèle écrit.** Le post prend la séance entière. La story prend le média le plus doux. Le Mass DM prend une autre photo douce ou suggestive s'il y en a une. Sans média qui convienne, la partie n'existe pas. L'accroche de la story et celle du post viennent de la rotation (ADR 0190).
 - Une séance qui montre plus que suggestif n'est pas préparée : la nudité ne sort qu'en contenu vendu. Le propriétaire en est prévenu une fois.
 - Le prompt `voice/release` rend le titre, ce que Lyah pourra en dire et les textes. Le code les relit : ni prix, ni lien, ni nudité, ni lieu, jamais deux fois le même texte. Le Mass DM parle à une seule personne, finit par une question et ne prétend pas être pour lui seul. Refusés, ils sont réécrits une fois.
-- **Le coût est borné** : deux appels par essai, deux essais par séance à plusieurs heures d'écart, puis le propriétaire est prévenu et la séance reste à faire à la main. Un essai est compté avant d'être payé. Le plafond d'IA du jour s'applique, et l'usage se lit à part (« Textes des sorties »).
+- **Le coût est borné** : deux appels par essai, deux essais par séance à plusieurs heures d'écart, puis le propriétaire est prévenu et la séance reste à faire à la main. Un essai est compté avant d'être payé ; il ne l'est plus quand aucun modèle n'a répondu et que rien n'a été facturé (panne, quota vide), sinon deux pannes laissaient la séance à la main pour de bon. Le plafond d'IA du jour s'applique, et l'usage se lit à part (« Textes des sorties »).
 - Rien ne sort : la sortie attend le oui de l'agence comme si une personne l'avait préparée.
 - Pas encore : le choix « pour tout le monde » au dépôt. Toute sortie préparée est pour ses fans.
 

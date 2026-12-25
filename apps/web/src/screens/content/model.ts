@@ -464,7 +464,8 @@ export function linesOf(drop: ContentDrop): ContentDropFile[] {
   );
 }
 
-const ACCEPT_BY_KIND: Readonly<Record<DropMediaKind, string>> = {
+/** What a picker offers for one kind; `audio/*` opens a phone's files, never its gallery. */
+export const ACCEPT_BY_KIND: Readonly<Record<DropMediaKind, string>> = {
   image: 'image/*,.heic,.heif',
   video: 'video/*,.mov,.m4v,.3gp,.mkv,.webm,.avi',
   audio: 'audio/*,.m4a,.mp3,.aac',

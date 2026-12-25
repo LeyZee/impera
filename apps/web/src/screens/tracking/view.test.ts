@@ -7,16 +7,16 @@ import {
   duration,
   fanWaits,
   groupByHand,
+  groupByTask,
+  isTodo,
   lastMessageAgo,
   mergeConversations,
   orderLines,
   outageZone,
   parseTrackingSearch,
-  sharedLabel,
   sharedMode,
   situationOf,
   statusClass,
-  subline,
   withCare,
 } from './view';
 
@@ -95,22 +95,6 @@ describe('lastMessageAgo', () => {
 });
 
 describe('subline, sharedMode and statusClass', () => {
-  it('says when he last wrote in a few words, never the mode', () => {
-    expect(subline(conversation('1'), NOW)).toEqual({ text: 'Pas encore écrit', band: null });
-    const auto = conversation('2', {
-      mode: 'auto',
-      lastInboundAt: '2026-10-17T20:55:00Z',
-      lastOutboundAt: '2026-10-17T20:56:00Z',
-    });
-    expect(subline(auto, NOW)).toEqual({ text: 'Il y a 5 min', band: null });
-    expect(
-      subline(
-        conversation('3', { lastInboundAt: '2026-10-17T20:59:40Z', lastOutboundAt: '2026-10-17T20:59:50Z' }),
-        NOW,
-      ).text,
-    ).toBe('À l’instant');
-  });
-
   it('finds the mode all lines share, or none', () => {
     const line = (mode: 'copilot' | 'auto') => ({
       conversation: conversation('1', { mode }),
@@ -145,6 +129,31 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(at('disputed')).toEqual({ hand: 'yours', label: 'Âge contesté', pill: 'tr-status--danger' });
     expect(at('reported')).toEqual({ hand: 'yours', label: 'Bloqué et signalé', pill: 'nv-status--idle' });
     expect(at('doubt').label).toBe('Âge à vérifier');
+  });
+
+  it('puts who only touched a phrase under those who wrote, unless Lyah or someone is on him (24/12)', () => {
+    const touched = (state: ConversationSummary['state'], patch: Partial<ConversationSummary> = {}) =>
+      situationOf(conversation('1', { state, touched: true, ...answered, ...patch }), true).hand;
+    // An automatic message after the phrase is no answer: the server says he still waits.
+    expect(touched('idle')).toBe('touched');
+    expect(touched('human')).toBe('touched');
+    expect(touched('human', { heldBy: 'you' })).toBe('yours');
+    expect(touched('human', { heldBy: 'other' })).toBe('quiet');
+    expect(touched('awaiting_approval')).toBe('yours');
+    expect(touched('drafting')).toBe('agent');
+    const lines = [
+      { conversation: conversation('1', { touched: true, ...answered }) },
+      { conversation: conversation('2', unanswered) },
+    ];
+    expect(groupByHand(lines, true).map((group) => group.hand)).toEqual(['yours', 'touched']);
+    // Who waits longest first.
+    const [recent, old] = ['2026-10-14T21:00:00.000Z', '2026-10-14T09:00:00.000Z'].map(
+      (lastInboundAt, n) => ({
+        conversation: conversation(String(n + 3), { touched: true, lastInboundAt, lastOutboundAt: null }),
+      }),
+    );
+    if (recent === undefined || old === undefined) throw new Error('two lines');
+    expect(groupByHand([recent, old], true)[0]?.lines).toEqual([old, recent]);
   });
 
   it('says « Mode soin » instead of « Rien à faire » under his care mode, never over a task (Design 21/11)', () => {
@@ -231,12 +240,35 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
   });
 });
 
-describe('sharedLabel (PIL-10)', () => {
-  it('names the state every line says, from two lines up', () => {
-    expect(sharedLabel(['Un humain répond', 'Un humain répond'])).toBe('Un humain répond');
-    expect(sharedLabel(['Un humain répond', 'Réponse prête'])).toBeNull();
-    expect(sharedLabel(['Un humain répond'])).toBeNull();
-    expect(sharedLabel([])).toBeNull();
+describe('groupByTask (écran Messages, 24/12)', () => {
+  it('puts a chatter’s fans under what he has to do, what did not leave first, and leaves empty groups out', () => {
+    const line = (id: string, patch: Partial<ConversationSummary>) => ({
+      conversation: conversation(id, patch),
+    });
+    const wrote = { lastInboundAt: '2026-10-17T20:00:00Z', lastOutboundAt: null };
+    const groups = groupByTask([
+      line('1', { state: 'idle' }),
+      line('2', { state: 'awaiting_approval', ...wrote }),
+      line('3', { state: 'error', ...wrote }),
+      line('4', { state: 'human', heldBy: 'you', ...wrote }),
+      line('5', { state: 'drafting', ...wrote }),
+    ]);
+    expect(groups.map((g) => [g.task, g.lines.map((l) => l.conversation.fanDisplayName)])).toEqual([
+      ['failed', ['Fan 3']],
+      ['ready', ['Fan 2']],
+      ['mine', ['Fan 4']],
+      ['lyah', ['Fan 5']],
+      ['quiet', ['Fan 1']],
+    ]);
+    expect(groups.filter((g) => isTodo(g.task))).toHaveLength(3);
+  });
+
+  it('keeps the answer of a fan with a weak signal on his age to give, and nothing for one nobody writes to', () => {
+    const taskWith = (fields: Partial<ConversationSummary>): string | undefined =>
+      groupByTask([{ conversation: conversation('9', { state: 'awaiting_approval', ...fields }) }])[0]?.task;
+    expect(taskWith({ ageState: 'doubt', ageMuted: false })).toBe('ready');
+    expect(taskWith({ ageState: 'doubt', ageMuted: true })).toBe('quiet');
+    expect(taskWith({ ageState: 'disputed', ageMuted: true })).toBe('quiet');
   });
 });
 
@@ -285,6 +317,19 @@ describe('parseTrackingSearch and « À répondre » (recette 04/12, L07-11)', (
     expect(parseTrackingSearch({ fan })).toEqual({});
     expect(parseTrackingSearch({ fan: '<script>', creatrice: creator })).toEqual({});
   });
+
+  it('keeps what the list is narrowed to, a creator or who touched a phrase, with the line open (24/12)', () => {
+    const fan = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    const narrowed = { chez: creator, filtre: 'phrase' };
+    expect(parseTrackingSearch(narrowed)).toEqual(narrowed);
+    expect(parseTrackingSearch({ fan, creatrice: creator, ...narrowed })).toEqual({
+      fan,
+      creatrice: creator,
+      ...narrowed,
+    });
+    expect(parseTrackingSearch({ chez: 'Nora', filtre: 'tout' })).toEqual({});
+  });
 });
 
 describe('bubblesFromText', () => {
@@ -306,15 +351,6 @@ describe('bubblesFromText', () => {
 });
 
 describe('the desire score in the list (P3-12)', () => {
-  it('ends the subline with the band in a word when it says something, never « neutre »', () => {
-    expect(subline(conversation('1', { desire: { score: 45, band: 'playful' } }), NOW)).toEqual({
-      text: 'Pas encore écrit',
-      band: 'joueur',
-    });
-    expect(subline(conversation('1', { desire: { score: 82, band: 'hot' } }), NOW).band).toBe('chaud');
-    expect(subline(conversation('1', { desire: { score: 12, band: 'neutral' } }), NOW).band).toBeNull();
-  });
-
   it('orders the hottest first, keeps the order of equal scores, and puts the unscored last', () => {
     const line = (id: string, score: number | null) => ({
       conversation: conversation(id, {

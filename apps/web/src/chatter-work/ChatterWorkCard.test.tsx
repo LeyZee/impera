@@ -67,6 +67,13 @@ describe('« Son travail dans Reveal »', () => {
     expect(said()).toContain('Trop peu pour comparer');
   });
 
+  it('says « Comme avant » once, without the same percent again (recette 24/12)', async () => {
+    show(readWork({ buyersChange: { kind: 'change', by: 0, before: 20 } }));
+    const { said } = await card();
+    expect(said()).toContain('Comme avant');
+    expect(said()).not.toContain('20 % avant');
+  });
+
   it('explains a ring to the keyboard as to the mouse', async () => {
     show(readWork());
     const { region } = await card();

@@ -210,9 +210,31 @@ export const ReleaseSettingsSchema = z
   });
 export type ReleaseSettings = z.infer<typeof ReleaseSettingsSchema>;
 
-/** `GET /v1/creators/:creatorId/release-settings`: `null` until the owner enters them. */
-export const ReleaseSettingsReadSchema = z.strictObject({ settings: ReleaseSettingsSchema.nullable() });
-export type ReleaseSettingsRead = z.infer<typeof ReleaseSettingsReadSchema>;
+/**
+ * What a day chosen by the owner still lacks for its release to be prepared; `null`: a session is ready for it.
+ * `session_asked`: none is ready, and one is already asked of her for before that day.
+ */
+export const RELEASE_DAY_LACKS = ['session', 'session_asked', 'persona'] as const;
+export type ReleaseDayLack = (typeof RELEASE_DAY_LACKS)[number];
+
+/** One creator's days as the screens read them (ADR 0205 § 7). */
+export const ReleaseDaysSchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  creatorName: z.string().min(1),
+  timeZone: z.string().min(1),
+  /** `null` until the owner enters them. */
+  settings: ReleaseSettingsSchema.nullable(),
+  /** The next day chosen that has no release yet; `null` when no day is chosen, or when every one has its release. */
+  next: z.strictObject({ day: z.iso.date(), lacks: z.enum(RELEASE_DAY_LACKS).nullable() }).nullable(),
+  /** A release of hers is already prepared for today or later: it keeps its hours whatever is saved now. */
+  prepared: z.boolean(),
+});
+export type ReleaseDays = z.infer<typeof ReleaseDaysSchema>;
+
+/** `GET /v1/release-days`: the creators in the reader's reach, by name. */
+export const ReleaseDaysListSchema = z.strictObject({ creators: z.array(ReleaseDaysSchema) });
+export type ReleaseDaysList = z.infer<typeof ReleaseDaysListSchema>;
+
 export const ReleaseSettingsParamsSchema = z.strictObject({ creatorId: CreatorIdSchema });
 
 /**

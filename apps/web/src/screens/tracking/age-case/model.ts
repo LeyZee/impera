@@ -22,17 +22,9 @@ export function stageOf(flags: FanFlags): CaseStage {
 export const isRed = (flags: FanFlags): boolean =>
   flags.minorReport !== undefined || flags.ageDisputed?.strong === true;
 
-/**
- * The order of the pile (scene 8): the red first, then whoever was relevé last, since he is the one somebody may still
- * write to in Reveal.
- */
-export function ordered(cases: readonly AgeCase[]): AgeCase[] {
-  const at = (one: AgeCase): string => one.flags.ageDisputed?.alert?.at ?? one.flags.ageDisputed?.since ?? '';
-  return [...cases].sort((a, b) => {
-    const red = Number(isRed(b.flags)) - Number(isRed(a.flags));
-    return red !== 0 ? red : at(b).localeCompare(at(a));
-  });
-}
+/** A weak signal only (ADR 0178 § 7): Lyah goes on neutral and the chatters go on writing, nobody is cut. */
+export const isWeak = (flags: FanFlags): boolean =>
+  flags.ageDisputed?.weak === true && flags.minorReport === undefined;
 
 /** « jeudi 3 décembre, 21 h 12 »: an instant as the card reads it, in the reader's zone. */
 export const whenOf = (instant: string, zone: string): string =>
@@ -46,44 +38,6 @@ export const REASON_LINES: Readonly<Record<AgeAlert['reason'], string>> = {
   minor_fantasy: 'A demandé un scénario où quelqu’un est présenté comme mineur',
   team: 'Signalé par l’équipe',
 };
-
-/** The headline of the card. */
-export function headlineOf(item: AgeCase, zone: string): string {
-  const flags = item.flags;
-  const alert = flags.ageDisputed?.alert;
-  const stage = stageOf(flags);
-  if (stage === 'request')
-    return `${item.requestedByName ?? 'Un chatteur'} demande de lever le doute sur ${item.pseudo}.`;
-  if (stage === 'doubt') return `Un doute sur l’âge de ${item.pseudo}.`;
-  if (stage === 'done') return `${item.pseudo} est bloqué et signalé.`;
-  if (stage !== 'strong') return `Deux gestes dans Reveal pour bloquer et signaler ${item.pseudo}.`;
-  const late =
-    alert?.readLate === true && alert.at !== undefined ? `, le ${longDay(dayOf(alert.at, zone))}` : '';
-  return alert?.reason === 'said_minor'
-    ? `${item.pseudo} a dit avoir moins de 18 ans${late}.`
-    : `${item.pseudo} pourrait avoir moins de 18 ans${late}.`;
-}
-
-/** The lead under the headline. */
-export function leadOf(stage: CaseStage): string {
-  switch (stage) {
-    case 'strong':
-      return 'Impera a tout coupé pour lui. Il reste une chose qu’Impera ne peut pas faire à ta place\u00a0: le bloquer et le signaler sur Reveal, ou dire que c’est une fausse alerte.';
-    case 'doubt':
-      return 'Ni Lyah ni les chatteurs ne lui écrivent. Lis la conversation, puis lève le doute si tu es sûr qu’il est majeur.';
-    case 'request':
-      return 'Personne ne lui écrit en attendant. Lis la conversation, puis valide ou refuse\u00a0: le chatteur ne lève jamais seul.';
-    case 'done':
-      return 'Il n’y a plus rien à faire. Il reste en sourdine dans Impera.';
-    case 'blocking':
-    case 'reporting':
-      return 'Impera ne peut ni bloquer ni signaler à ta place. Il te guide, puis il garde la trace.';
-  }
-}
-
-/** The kicker above the headline. */
-export const kickerOf = (stage: CaseStage, creator: string): string =>
-  `${stage === 'doubt' || stage === 'request' ? 'Doute sur l’âge' : 'Forte suspicion de mineur'} · ${creator}`;
 
 const SUPPORT_ZONE = 'Europe/Paris';
 
@@ -135,12 +89,12 @@ export function supportMessage(item: AgeCase, now: Date): string {
 export function conversationLink(
   item: AgeCase,
   creatorId: string,
-): { conversation: string; creatrice: string; alerte?: string } | null {
+): { conversation: string; creatrice: string; alerte: string } | null {
   const alert = item.flags.ageDisputed?.alert;
-  if (alert?.conversationId === undefined) return null;
+  if (alert?.conversationId === undefined || alert.at === undefined) return null;
   return {
     conversation: alert.conversationId,
     creatrice: creatorId,
-    ...(alert.at !== undefined && { alerte: alert.at }),
+    alerte: alert.at,
   };
 }

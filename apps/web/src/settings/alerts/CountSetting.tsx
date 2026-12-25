@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router';
-import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { ALERTS_ERRORS, alertsErrorKind } from './api';
 
@@ -60,6 +60,15 @@ export function CountSetting({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const parsed = parseCount(input, max);
+  const field = useRef<HTMLInputElement>(null);
+  const change = useRef<HTMLButtonElement>(null);
+  // The button and the form replace each other: the keyboard follows, or it would start again at the top of the page.
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing) field.current?.focus();
+    else if (wasEditing.current) change.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   const save = async (next: number | null): Promise<void> => {
     setBusy(true);
@@ -103,11 +112,11 @@ export function CountSetting({
                   </label>
                   <div className="al-delay__row">
                     <input
+                      ref={field}
                       id={`${id}-count`}
                       className="nv-field__control nv-glass nv-num al-delay__input"
                       inputMode="numeric"
                       autoComplete="off"
-                      data-autofocus
                       value={input}
                       aria-invalid={touched && parsed === null}
                       aria-describedby={`${id}-hint`}
@@ -164,6 +173,7 @@ export function CountSetting({
     >
       {count === undefined || editing ? null : (
         <button
+          ref={change}
           type="button"
           className="nv-btn nv-btn--soft nv-btn--sm"
           aria-label={`${words.name} : ${count === null ? 'régler' : 'changer'}`}
