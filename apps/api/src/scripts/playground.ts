@@ -19,7 +19,7 @@ import {
 
 import {
   createJsonlCalibrationStore,
-  guardSettingsOf,
+  composerFields,
   languagesOf,
   describeSituation,
   isTimeZone,
@@ -104,13 +104,11 @@ const currentVersion = { voicePrompt: voicePromptVersion, voiceModel: DEFAULT_LL
 // The demo persona is invented: no correction becomes an example of a creator's voice (recette AGE-07).
 const examples: VoiceExample[] = [];
 
+const her = composerFields(persona, []);
 const session = createPlaygroundSession({
+  ...her.persona,
+  alertKeywords: her.alertKeywords,
   gateway,
-  creatorName: persona.creatorName,
-  personaSheet: persona.personaSheet,
-  guardSettings: guardSettingsOf(persona),
-  splitMessages: persona.splitMessages,
-  playsJealous: persona.playsJealous,
   voiceExamples: examples,
   languages: languagesOf(persona),
   timeZone: values.fuseau,
