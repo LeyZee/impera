@@ -1347,6 +1347,23 @@ describe('createDraftComposer', () => {
     expect(seen.voiceCalls).toBe(0);
   });
 
+  it('ranks a sign on a media first, even seen without certainty or beside one that failed', async () => {
+    const unsure: MediaDescription = { ...PHOTO, confidenceLow: true, flags: ['possible_minor'] };
+    const { draftComposer } = composer({}, sightOf({ 'm-2': unsure }).sight);
+    const image = (platformMediaId: string) => ({
+      kind: 'image' as const,
+      platformMediaId,
+      isLocked: false,
+    });
+    for (const media of [[image('m-2')], [image('missing'), image('m-2')]]) {
+      expect(await draftComposer.compose(withMedia('', media))).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['possible_minor'],
+      });
+    }
+  });
+
   it('ranks a flagged media as such even when no voice model has a key', async () => {
     const flagged: MediaDescription = { ...PHOTO, flags: ['possible_minor'] };
     const { draftComposer } = composer({ hasKey: false }, sightOf({ 'm-1': flagged }).sight);

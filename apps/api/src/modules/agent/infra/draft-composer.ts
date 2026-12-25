@@ -727,7 +727,12 @@ async function seeHisMedia(
       });
     }
     const described: MediaDescription[] = [];
-    for (const result of await Promise.all(toSee.map((m) => sight.see(m)))) {
+    const looks = await Promise.all(toSee.map((m) => sight.see(m)));
+    // A sign on one of them ranks first, even seen without certainty or beside one that failed: read as a media merely
+    // unseen, it would go back to her once a chatter answered (ADR 0195).
+    const readable = looks.flatMap((result) => (result.ok ? [result.value] : []));
+    if (readable.some((media) => media.flags.length > 0)) return { seen: [readable] };
+    for (const result of looks) {
       if (!result.ok) {
         const unseen = UNSEEN([result.error]);
         return {
