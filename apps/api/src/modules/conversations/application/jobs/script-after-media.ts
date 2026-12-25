@@ -21,7 +21,7 @@ import { fanNotesOf, HISTORY_LIMIT } from './respond';
 export interface ScriptAfterMediaDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
-  readonly fans: Pick<FanDirectory, 'activeFacts'>;
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'platformNote'>;
   readonly composer?: DraftComposer;
   /** Her hours (P3-14): out of them the message falls, it is never put off (ADR 0112 § 9 bis). */
   readonly replyHours?: ReplyHours;
@@ -93,6 +93,7 @@ export function createScriptAfterMediaJob({ uow, clock, fans, composer, replyHou
     if (read === null) return;
 
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
+    const platformNote = await fans.platformNote(read.conversation.creatorId, read.conversation.fanId);
     const hours = replyHours === undefined ? null : await replyHours.of(read.conversation.creatorId);
     const input: ComposeInput = {
       creatorId: read.conversation.creatorId,
@@ -104,7 +105,7 @@ export function createScriptAfterMediaJob({ uow, clock, fans, composer, replyHou
       platformAccountId: read.conversation.platformAccountId,
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
-      fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
+      fan: { ...read.stats, ...fanNotesOf(notes, read.history, platformNote) },
       afterMedia: {
         trigger: payload.trigger,
         scriptRef: payload.scriptRef,

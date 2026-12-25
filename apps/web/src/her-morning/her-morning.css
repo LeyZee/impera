@@ -201,8 +201,8 @@
     content: '.';
     font-size: var(--nv-text-headline);
   }
-  .hmo__seen {
-    padding-inline: 12px;
+  .hmo .hmo__seen {
+    padding-inline: var(--nv-space-3);
   }
   .hmo__total small {
     font-size: var(--nv-text-callout);

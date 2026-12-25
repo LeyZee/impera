@@ -19,7 +19,8 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
-import { awaitsCamTime } from '@/creators/custom-orders/model';
+import { awaitsCamTime, isArrived, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
+import { euros } from '@/creators/custom-prices/model';
 import { sharesOffRate } from '@/creators/rate/model';
 import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
@@ -68,6 +69,8 @@ export interface TodoItem {
   readonly creatorId?: CreatorId;
   /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
   readonly sheet?: CreatorSheet;
+  /** With `sheet`: the day it opens on, for a sheet that has one. */
+  readonly day?: string;
   /** With `/sorties/$releaseId`: which one. */
   readonly releaseId?: ReleaseId;
 }
@@ -188,7 +191,7 @@ export function salesFeedItems(
 
 /**
  * Lyah's platform sessions (audit métier, robustesse, 06/12): one line per account whose token is dead, in red (Lyah
- * neither reads nor answers there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
+ * answers nobody there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
  * in amber with the hours left. Each leads to « Reconnecter Reveal », whose steps end on the extension's
  * « Synchroniser ». An account whose expiry cannot be read says nothing until it dies.
  */
@@ -211,7 +214,7 @@ export function aiSessionItems(
           : `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expire dans ${plural(hours, 'h', 'h')}`,
         detail: [
           dead
-            ? 'Lyah ne lit ni ne répond plus sur ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
+            ? 'Lyah ne répond plus aux fans de ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
             : 'Reconnecte-toi au compte de Lyah, puis « Synchroniser » dans l’extension avant qu’il expire.',
         ],
         to: '/aide/reveal',
@@ -426,6 +429,49 @@ export function camTimeItems(
   });
 }
 
+/**
+ * What she dropped for a paid order and that its fan has not had yet (audit des workflows, 24/12): one line per creator,
+ * to her Commandes where « Marquer envoyée » closes it.
+ */
+export function orderDropItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, orders }) => {
+    const arrived = (orders ?? []).filter(isArrived);
+    const [first] = arrived;
+    if (first === undefined) return [];
+    const left = leftToAskMinor(first);
+    return [
+      {
+        key: `order-drop-${creatorId}`,
+        // He has paid and waits: before the agency's own accounts.
+        tone: 'warn',
+        title:
+          arrived.length === 1
+            ? `La ${pieceOf(first).toLowerCase()} de ${first.fanName} est prête à envoyer`
+            : `${String(arrived.length)} commandes de ${name} à envoyer`,
+        detail: [
+          arrived.length === 1
+            ? left === null
+              ? 'Tout est payé'
+              : `Reste ${euros(left)} à demander`
+            : arrived.map((order) => order.fanName).join(', '),
+        ],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
 /** Scripts named under a line of scripts that wait for Reveal, at most: the rest is on her « Vers Reveal ». */
 const COPY_NAMED = 3;
 
@@ -488,7 +534,11 @@ export function departureRevealItem(
     key: 'departure-reveal',
     tone: old ? 'danger' : 'warn',
     title: `Accès Reveal à retirer : ${plural(open.length, 'membre parti', 'membres partis')}`,
-    detail: ['Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'],
+    detail: [
+      open.length === 1
+        ? 'Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'
+        : 'Retire leurs comptes membres dans Reveal, puis coche « Accès Reveal retiré » sur la fiche de chacun.',
+    ],
     to: null,
     where: 'Équipe',
     members: open.slice(0, 3).map((one) => ({ memberId: one.memberId, name: nameOf(one.memberId) })),

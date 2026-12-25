@@ -1,6 +1,6 @@
 {
-  "id": "92b57f40-64fb-48bc-90f8-85204988776d",
-  "prevId": "12029e7a-3a8a-49cd-b825-131ad0eff78d",
+  "id": "6f25fdb5-9ef4-4623-9da7-19983c8d9918",
+  "prevId": "b40eff20-0509-4663-a36e-198ee93aaa05",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2139,6 +2139,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "custom_order_id": {
+          "name": "custom_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2200,6 +2206,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "content_drops_custom_order_live_unique": {
+          "name": "content_drops_custom_order_live_unique",
+          "columns": [
+            {
+              "expression": "custom_order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"content_drops\".\"custom_order_id\" is not null and \"content_drops\".\"state\" <> 'withdrawn'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -2253,6 +2275,15 @@
           "tableFrom": "content_drops",
           "tableTo": "content_requests",
           "columnsFrom": ["request_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "content_drops_custom_order_fk": {
+          "name": "content_drops_custom_order_fk",
+          "tableFrom": "content_drops",
+          "tableTo": "custom_orders",
+          "columnsFrom": ["custom_order_id", "creator_id"],
           "columnsTo": ["id", "creator_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -2329,11 +2360,11 @@
       "checkConstraints": {
         "content_drops_category_check": {
           "name": "content_drops_category_check",
-          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
+          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
         },
         "content_drops_corrected_from_check": {
           "name": "content_drops_corrected_from_check",
-          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
+          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
         },
         "content_drops_ready_video_check": {
           "name": "content_drops_ready_video_check",
@@ -2374,6 +2405,10 @@
         "content_drops_exported_check": {
           "name": "content_drops_exported_check",
           "value": "(\"content_drops\".\"exported_at\" is null) = (\"content_drops\".\"exported_by\" is null)\n        and (\"content_drops\".\"exported_at\" is null or \"content_drops\".\"category\" <> 'script' or \"content_drops\".\"script_number\" is not null)"
+        },
+        "content_drops_custom_order_check": {
+          "name": "content_drops_custom_order_check",
+          "value": "(\"content_drops\".\"category\" = 'custom_order') = (\"content_drops\".\"custom_order_id\" is not null)\n        and (\"content_drops\".\"custom_order_id\" is null or \"content_drops\".\"request_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -13812,6 +13847,83 @@
       },
       "isRLSEnabled": false
     },
+    "public.fan_platform_notes": {
+      "name": "fan_platform_notes",
+      "schema": "",
+      "columns": {
+        "fan_id": {
+          "name": "fan_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_platform_notes_creator_id_creators_id_fk": {
+          "name": "fan_platform_notes_creator_id_creators_id_fk",
+          "tableFrom": "fan_platform_notes",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_platform_notes_fan_fk": {
+          "name": "fan_platform_notes_fan_fk",
+          "tableFrom": "fan_platform_notes",
+          "tableTo": "fans",
+          "columnsFrom": ["fan_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"fan_platform_notes\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"fan_platform_notes\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "fan_platform_notes_text_check": {
+          "name": "fan_platform_notes_text_check",
+          "value": "char_length(\"fan_platform_notes\".\"text\") <= 4000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.fan_summaries": {
       "name": "fan_summaries",
       "schema": "",
@@ -14655,91 +14767,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.notification_choices": {
-      "name": "notification_choices",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "sales": {
-          "name": "sales",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "big_sale_minor": {
-          "name": "big_sale_minor",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discreet": {
-          "name": "discreet",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "paused_until": {
-          "name": "paused_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "inbox_seen_at": {
-          "name": "inbox_seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_choices_user_id_user_id_fk": {
-          "name": "notification_choices_user_id_user_id_fk",
-          "tableFrom": "notification_choices",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "own_rows": {
-          "name": "own_rows",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "\"notification_choices\".\"user_id\" = nullif(current_setting('app.user_id', true), '')",
-          "withCheck": "\"notification_choices\".\"user_id\" = nullif(current_setting('app.user_id', true), '')"
-        }
-      },
-      "checkConstraints": {
-        "notification_choices_sales_check": {
-          "name": "notification_choices_sales_check",
-          "value": "\"notification_choices\".\"sales\" in ('all', 'first', 'none')"
-        },
-        "notification_choices_big_sale_check": {
-          "name": "notification_choices_big_sale_check",
-          "value": "\"notification_choices\".\"big_sale_minor\" between 1 and 1000000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.notification_deliveries": {
       "name": "notification_deliveries",
       "schema": "",
@@ -14797,12 +14824,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "decided_at": {
           "name": "decided_at",
@@ -14871,7 +14892,7 @@
         },
         "notification_deliveries_reason_check": {
           "name": "notification_deliveries_reason_check",
-          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start', 'creator_morning')"
+          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start')"
         }
       },
       "isRLSEnabled": false
@@ -27794,7 +27815,13 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "custom_orders_creator_unique": {
+          "name": "custom_orders_creator_unique",
+          "nullsNotDistinct": false,
+          "columns": ["id", "creator_id"]
+        }
+      },
       "policies": {
         "tenant_isolation": {
           "name": "tenant_isolation",

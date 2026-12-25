@@ -25,6 +25,8 @@ import { KnownLine } from '@/ask-her/her/KnownLine';
 import { HerMonthLine } from '@/her-morning/HerMonthLine';
 import { HerMorningCard } from '@/her-morning/HerMorningCard';
 import { useHerMorning } from '@/her-morning/api';
+import { usePhone } from '@/her-phone/phone';
+import { HerToday } from '@/her-phone/today/HerToday';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, longDay, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -45,10 +47,22 @@ import './creator-today.css';
 
 /**
  * Aujourd'hui, the creator's (CR-02, ADR 0042 § 8; maquette validée par Charles le 23/12): the page she opens in the
- * morning (CREA-19). Yesterday until she has seen it, then her part of the month; the one thing to do, beside who answers her fans; her day, her week and her
- * advance in rings; then what she tells her team, by their display name alone (ADR 0023). Read in her own time.
+ * morning (CREA-19). Yesterday until she has seen it, then her part of the month; the one thing to do, beside who
+ * answers her fans; her day, her week and her advance in rings; then what she tells her team, by their display name
+ * alone (ADR 0023). Read in her own time. Her phone has its own page (`HerToday`).
  */
-export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element {
+export function CreatorTodayPage({
+  name = '',
+  viewed = false,
+}: {
+  name?: string;
+  /** Read in a view: this device is the viewer's. */
+  viewed?: boolean;
+}): JSX.Element {
+  return usePhone() ? <HerToday name={name} viewed={viewed} /> : <DeskToday name={name} />;
+}
+
+function DeskToday({ name }: { name: string }): JSX.Element {
   const now = useNow();
   const today = dayOf(now, readerZone());
   // Her agenda and who answers her fans are two reads of one server: when it is silent, the page says it once, on top,

@@ -75,6 +75,14 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe('Tout est publié');
   });
 
+  it('never offers a fan’s order to publish: it goes out from the order', () => {
+    const [row] = herDrops(content([dropOf({ category: 'custom_order', files: [fileOf()] })]));
+    expect([row?.label, row?.standing]).toEqual(['Commande d’un fan', 'for_order']);
+    const rows = row === undefined ? [] : [row];
+    expect(summaryLine(rows)).toBe('Un dépôt à envoyer à un fan');
+    expect(summaryLine([...rows, ...rows])).toBe('2 dépôts à envoyer à des fans');
+  });
+
   it('says what a drop holds', () => {
     expect(holdsLine({ photos: 2, videos: 1, vocals: 0, bytes: 13_000_000 })).toBe(
       '2 photos · 1 vidéo · 13 Mo',

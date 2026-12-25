@@ -1,6 +1,7 @@
-import { JOB_PAYLOADS } from '@impera/contracts';
+import { ContentDropIdSchema, CustomOrderIdSchema, JOB_PAYLOADS } from '@impera/contracts';
 
 import { defineTask } from '../jobs';
+import { orderDropSentIn, type ContentDropsModule } from '../modules/content-drops';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
@@ -13,7 +14,12 @@ import type { Routes, Shared, TasksNamed } from './shared';
  */
 export function wireCustomOrders(
   shared: Shared,
-  deps: { readonly creatorTasks: CreatorTasksModule; readonly creatorLimits: CreatorLimitsModule },
+  deps: {
+    readonly creatorTasks: CreatorTasksModule;
+    readonly creatorLimits: CreatorLimitsModule;
+    /** Late bound: her drops ask whether an order waits, the orders ask what she dropped for them. */
+    readonly contentDrops: () => Pick<ContentDropsModule, 'orderAnswers'>;
+  },
 ): {
   readonly module: CustomOrdersModule;
   readonly routes: readonly Routes[];
@@ -26,6 +32,29 @@ export function wireCustomOrders(
     camAgenda: {
       room: (creatorId, ask) => deps.creatorTasks.camRoom(creatorId, ask),
       absence: (creatorId, at) => deps.creatorLimits.reads.creatorAbsence(creatorId, at),
+    },
+    drops: {
+      answers: async (creatorId, orderIds) =>
+        new Map(
+          [...(await deps.contentDrops().orderAnswers(creatorId, orderIds))].map(
+            ([orderId, { drop, redo }]) =>
+              [
+                CustomOrderIdSchema.parse(orderId),
+                {
+                  drop:
+                    drop === null
+                      ? null
+                      : {
+                          id: ContentDropIdSchema.parse(drop.id),
+                          at: drop.at.toISOString(),
+                          ready: drop.ready,
+                        },
+                  redo,
+                },
+              ] as const,
+          ),
+        ),
+      sentIn: (tx, actor, orderId, now) => orderDropSentIn(tx, actor.userId, orderId, now),
     },
   });
   return {

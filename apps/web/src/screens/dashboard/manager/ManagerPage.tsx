@@ -5,7 +5,7 @@ import { useState, type JSX } from 'react';
 import { NoCreator } from '../DashboardPage';
 import { Comparable, Settled } from '../agency/AgencyInsights';
 import { CreatorsTable } from '../agency/CreatorsTable';
-import { DigTiles } from '../agency/Dig';
+import { anySpeaks, DigTiles } from '../agency/Dig';
 import { MoneyGoes } from '../agency/MoneyParts';
 import { wholeEuros } from '../agency/Objectives';
 import { Card } from '../agency/Overview';
@@ -82,6 +82,13 @@ export function ManagerPage({
   const refused = insights.error instanceof NotYours;
   const data = refused || insights.data?.creators.length === 0 ? undefined : insights.data;
   const revenue = data?.totals.current.revenueMinor ?? 0;
+  // Who sold is drawn above.
+  const toDig =
+    data === undefined
+      ? []
+      : digItems({ insights: data, steering: steering.data, burned: burned.data, opensTracking, tip }).filter(
+          (item) => item.key !== 'sellers',
+        );
   return (
     <div className="db own ovw mg">
       <PageHeader title="Dashboard" />
@@ -160,20 +167,11 @@ export function ManagerPage({
                 to={(id) => sheetOf(list, id)}
               />
             </Card>
-            <Card title="Pour creuser">
-              <DigTiles
-                // Who sold is drawn above.
-                items={digItems({
-                  insights: data,
-                  steering: steering.data,
-                  burned: burned.data,
-                  opensTracking,
-                  tip,
-                }).filter((item) => item.key !== 'sellers')}
-                opened={opened}
-                onOpen={setOpened}
-              />
-            </Card>
+            {anySpeaks(toDig) ? (
+              <Card title="Pour creuser">
+                <DigTiles items={toDig} opened={opened} onOpen={setOpened} />
+              </Card>
+            ) : null}
           </Settled.Provider>
         </Comparable.Provider>
       )}

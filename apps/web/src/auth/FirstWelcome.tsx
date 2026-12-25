@@ -8,6 +8,8 @@ import { PublicBrand } from './PublicBrand';
 import './first-welcome.css';
 
 import { useCreators } from '@/creators/api';
+import { usePhone } from '@/her-phone/phone';
+import { HerWelcome } from '@/her-phone/welcome/HerWelcome';
 import { isStandalone, platformOf } from '@/pwa/install';
 import { pushState } from '@/pwa/push';
 import { useMyShifts } from '@/scheduling/api';
@@ -63,6 +65,17 @@ export function FirstWelcome({
   onGo: (to: string) => void;
 }): JSX.Element {
   const name = firstNameOf(user);
+  const phone = usePhone();
+  // On her phone, one thing a screen (maquette du 24/12).
+  if (role === 'creator' && phone)
+    return (
+      <HerWelcome
+        name={name}
+        onDone={() => {
+          onGo(asked ?? '/aujourdhui');
+        }}
+      />
+    );
   return (
     <main className="nv-aura fw">
       <section className="nv-plate nv-plate--pad fw__card" aria-labelledby="fw-title">

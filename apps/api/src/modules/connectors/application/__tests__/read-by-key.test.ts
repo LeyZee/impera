@@ -66,9 +66,11 @@ function world(count: number) {
       state.opened.push(conversation.id);
       return Promise.resolve({ ok: true, value: state.messages });
     },
+    notesPage: () => Promise.resolve({ ok: true, value: { notes: [], next: null } }),
   };
   const job = createReadByKeyJob({
     store: {
+      linked: () => Promise.resolve(account),
       readable: () => Promise.resolve(account),
       storedConversations: () => Promise.resolve([]),
       recordProof: () => Promise.resolve(),

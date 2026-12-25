@@ -31,7 +31,7 @@ export interface FollowUpDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   /** Her facts about the fan, and her memory of him (ADR 0198 § 4). */
-  readonly fans: Pick<FanDirectory, 'activeFacts' | 'memoryLines'>;
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'platformNote' | 'memoryLines'>;
   /** `FAN_MEMORY` (ADR 0198 § 8): on, her memory of him is read before a follow-up. */
   readonly fanMemory?: boolean;
   readonly composer?: DraftComposer;
@@ -172,6 +172,7 @@ export function createFollowUpJob({
     if (read === null || composer === undefined) return;
 
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
+    const platformNote = await fans.platformNote(read.conversation.creatorId, read.conversation.fanId);
     const hours = replyHours === undefined ? null : await replyHours.of(read.conversation.creatorId);
     const now = clock.now();
     // A thread of his life to take up is what a follow-up says best (ADR 0198 § 4.1).
@@ -190,7 +191,7 @@ export function createFollowUpJob({
       history: read.history,
       fan: {
         ...read.stats,
-        ...fanNotesOf(notes, read.history),
+        ...fanNotesOf(notes, read.history, platformNote),
         ...(memories.length > 0 && { memories }),
       },
       followUp: { step: payload.step, steps, silentSince: anchor },

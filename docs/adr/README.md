@@ -45,7 +45,7 @@ Date : AAAA-MM-JJ
 | 0015 | Design system partagé dans `packages/design-system` | accepted |
 | 0016 | Clés des fournisseurs IA saisies dans le dashboard, chiffrées en base | accepted |
 | 0017 | Vision : Gemini en natif, bascule sur Grok en images clés | accepted |
-| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres) |
+| 0018 | Port connecteur étendu : scripts natifs, notes, coffre, médias, garde d'écriture | accepted (l'alternative « un second port » remplacée par 0050 pour les ventes et les chiffres ; § 1 amendé le 25/12 : la note client est copiée et lue par l'agent) |
 | 0019 | Deux taux (au playground, en réel) et la règle qui ouvre le mode Automatique | accepted |
 | 0020 | Notifications Telegram : bots, groupes et routage gérés depuis le CRM | superseded par 0176 |
 | 0021 | Rester en personnage est fixé dans le code, sans réglage | accepted |
@@ -212,3 +212,4 @@ Date : AAAA-MM-JJ
 | 0205 | La sortie : une séance devient une story, un post et un Mass DM, validés d'un seul oui et programmés à la main | accepted (amende 0136 § 5 et 6, 0137 § 2 ; numéro provisoire) |
 | 0206 | Diffusion › Sources : d'où viennent les fans, ce que rapporte une heure, et le chemin d'un lien suivi jusqu'au bout | accepted (précise 0120 §§ 3 et 5, 0121 §§ 2 et 4, 0134, 0149, 0177 § 6) |
 | 0210 | Demander à la modèle : une question posée une fois, sa réponse sert à toute l'équipe | accepted (complète 0153) |
+| 0212 | L’appli de la modèle au téléphone : quatre pages et « + », une chose à la fois | accepted (précise 0042 § 8, 0055 § 8, 0163 § 5 ; numéro provisoire) |

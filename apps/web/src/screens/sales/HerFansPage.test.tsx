@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HerFansPage } from './HerFansPage';
 import { DEMO_INSIGHTS } from './insights-fixture';
 
+import { computer } from '@/test/viewport';
+
 vi.mock('./FiguresNav', () => ({ FiguresNav: () => null }));
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
@@ -106,10 +108,7 @@ function show(selected: string | null, onSelect = vi.fn()): ReturnType<typeof vi
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true })),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   scrollIntoView.mockClear();
   Element.prototype.scrollIntoView = scrollIntoView;
   vi.useFakeTimers({ toFake: ['Date'] });

@@ -232,7 +232,7 @@ const SALE_WORDS: readonly { readonly ring: SaleRing; readonly name: string; rea
     name: 'La première du jour',
     hint: 'Les autres mettent à jour un seul bandeau, sans bruit',
   },
-  { ring: 'none', name: 'Aucune', hint: 'Tu les retrouves dans Chiffres' },
+  { ring: 'none', name: 'Aucune', hint: 'Tu les retrouves dans Gains' },
 ];
 
 /** Which of her sales ring, and from what amount one rings again after the first. */

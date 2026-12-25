@@ -12,6 +12,8 @@ import {
 } from 'react';
 
 import { useGuidesBeside } from '@/help/beside';
+import { HerPageHead } from '@/her-phone/HerPageHead';
+import { useHerApp } from '@/her-phone/app-context';
 import { cn } from '@/lib/utils';
 import { isScreenName } from '@/shell/nav';
 import { Empty } from '@/shell/states';
@@ -95,6 +97,7 @@ export function PageHeader({
   const heading = bySection ? section : title;
   const guides = useGuidesBeside();
   const above = bySection ? eyebrowBeside(eyebrow, section) : eyebrow;
+  if (useHerApp()) return <HerPageHead title={title} lead={lead} actions={actions} controls={controls} />;
   return (
     <header className="nv-page__head" data-tabs={tabs === undefined ? undefined : ''}>
       <div className="nv-page__title">

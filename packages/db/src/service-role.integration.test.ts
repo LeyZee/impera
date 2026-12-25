@@ -49,6 +49,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   // Her memories of a fan go with his facts, a year after his last contact (ADR 0198 § 8).
   fan_memories: ['delete'],
   fan_threads: ['delete'],
+  // The team's note about him on the platform too (ADR 0018, avenant du 25/12/2026).
+  fan_platform_notes: ['delete'],
   invitation_links: ['insert', 'update'],
   invoice_counters: ['insert', 'update'],
   invoice_events: ['insert'],

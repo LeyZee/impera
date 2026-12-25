@@ -157,6 +157,7 @@ export function Workshop({
   const segments = (next: ScriptSegment[], select?: string): void => {
     setDraft({ ...draft, segments: next });
     setNotice(null);
+    setProblem(null);
     setGone(null);
     if (select !== undefined) {
       setSelected(select);
@@ -169,6 +170,7 @@ export function Workshop({
   const edit = (patch: Partial<Draft>): void => {
     setDraft({ ...draft, ...patch });
     setNotice(null);
+    setProblem(null);
     setGone(null);
   };
 
@@ -285,24 +287,26 @@ export function Workshop({
   };
 
   const wrong = draft.segments.filter((segment) => issues.has(segment.key)).length;
-  const state: { tone: 'warn' | 'dirty' | 'ok'; text: string } =
-    notice !== null
-      ? { tone: 'ok', text: notice }
-      : blocked
-        ? {
-            tone: 'warn',
-            text:
-              wrong === 0
-                ? issues.has('color')
-                  ? 'Couleur à corriger'
-                  : 'À corriger'
-                : `${String(wrong)} étape${wrong > 1 ? 's' : ''} à corriger`,
-          }
-        : dirty
-          ? { tone: 'dirty', text: 'Modifications non enregistrées' }
-          : basedOn === null
-            ? { tone: 'dirty', text: 'Pas encore enregistrée' }
-            : { tone: 'ok', text: 'Tout est enregistré' };
+  const state: { tone: 'failed' | 'warn' | 'dirty' | 'ok'; text: string } =
+    problem !== null
+      ? { tone: 'failed', text: problem }
+      : notice !== null
+        ? { tone: 'ok', text: notice }
+        : blocked
+          ? {
+              tone: 'warn',
+              text:
+                wrong === 0
+                  ? issues.has('color')
+                    ? 'Couleur à corriger'
+                    : 'À corriger'
+                  : `${String(wrong)} étape${wrong > 1 ? 's' : ''} à corriger`,
+            }
+          : dirty
+            ? { tone: 'dirty', text: 'Modifications non enregistrées' }
+            : basedOn === null
+              ? { tone: 'dirty', text: 'Pas encore enregistrée' }
+              : { tone: 'ok', text: 'Tout est enregistré' };
   const swatch = customColor ? null : presetOf(draft.color);
   const presetName =
     SCRIPT_COLOR_PRESETS.find((preset) => preset.key === presetOf(draft.color))?.name ?? null;
@@ -402,6 +406,9 @@ export function Workshop({
               <button type="button" onClick={correct}>
                 {state.text}
               </button>
+            ) : state.tone === 'failed' ? (
+              // Beside the button that asked, the one place in sight on every view of a phone.
+              <span role="alert">{state.text}</span>
             ) : (
               <>
                 {state.tone === 'dirty' ? <span className="ps-dot" data-dot="warn" /> : null}
@@ -431,7 +438,7 @@ export function Workshop({
           </button>
         </div>
       </div>
-      {frozen || headIssues.length > 0 || problem !== null ? (
+      {frozen || headIssues.length > 0 ? (
         <div className="stw-notes">
           {frozen ? (
             <p className="ps-hint">
@@ -444,11 +451,6 @@ export function Workshop({
               {issue}
             </p>
           ))}
-          {problem === null ? null : (
-            <p className="ps-error" role="alert">
-              {problem}
-            </p>
-          )}
         </div>
       ) : null}
 

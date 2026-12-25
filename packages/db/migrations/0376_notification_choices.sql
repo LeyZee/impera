@@ -1,7 +1,6 @@
 -- A creator's notifications (ADR 0042 § 7 and ADR 0202, amended): what rings of her sales, the discretion of a locked
 -- screen, a pause and the last reading of her list, each account its own row only (own_rows, forced), nothing for the
--- service role; « Ton matin » among the reasons; and the rest of the words sent, beside their title. Number provisional,
--- given by Bilan at the merge.
+-- service role; « Ton matin » among the reasons; and the rest of the words sent, beside their title.
 CREATE TABLE "notification_choices" (
 	"user_id" text PRIMARY KEY NOT NULL,
 	"sales" text,

@@ -311,12 +311,17 @@ function MyShift({
       {/* Away from the team, a shift still ahead is not his: said as the agency reads it (recette L08-A06). */}
       {held || phase === 'past' ? null : <p className="my-shift__note">{UNHELD_LINE}</p>}
       {/* Only « En poste » says something the day and its place do not (EQ-18). */}
-      {phase === 'live' && held ? (
+      {phase !== 'live' || !held ? null : shift.checkedInAt === null ? (
+        // Planned is not on post: the words of his own Aujourd'hui, as the agency reads him (recette 25/12).
+        <p>
+          <StateWord tone="warn">Poste à prendre</StateWord>
+        </p>
+      ) : (
         <p className="my-shift__live">
           <span className="nv-dot nv-tone--ok nv-dot--live" />
           En poste
         </p>
-      ) : null}
+      )}
       {phase !== 'past' || report.kind === 'unread' ? null : (
         <button
           type="button"
