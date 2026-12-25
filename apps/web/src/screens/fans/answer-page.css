@@ -23,17 +23,6 @@
   display: grid;
   justify-items: end;
 }
-.ans-ai {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin-inline-start: auto;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.ans-ai > span {
-  border: 0;
-}
 @media (min-width: 1240px) {
   .ans-layout {
     grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(280px, 320px);
