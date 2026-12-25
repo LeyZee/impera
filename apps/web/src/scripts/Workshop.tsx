@@ -69,6 +69,14 @@ const SAVE_PROBLEMS: Record<Exclude<SaveResult['kind'], 'saved' | 'invalid'>, st
   failed: 'Le serveur ne répond pas. Réessaie dans un instant, rien n’est perdu.',
 };
 
+/** The arrows over the ready-made colours, as in any radio group. */
+const SWATCH_STEPS: Readonly<Record<string, 1 | -1>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
 /** What a phone shows of the workshop, one at a time (`workshop.css`): the stack, the stage picked, or its card. */
 type PhoneView = 'stack' | 'stage' | 'card';
 
@@ -295,6 +303,7 @@ export function Workshop({
           : basedOn === null
             ? { tone: 'dirty', text: 'Pas encore enregistrée' }
             : { tone: 'ok', text: 'Tout est enregistré' };
+  const swatch = customColor ? null : presetOf(draft.color);
   const presetName =
     SCRIPT_COLOR_PRESETS.find((preset) => preset.key === presetOf(draft.color))?.name ?? null;
 
@@ -474,19 +483,31 @@ export function Workshop({
             <div className="stw-look__part">
               <span className="nv-field__label">Couleur des cartons</span>
               <div className="stw-swatches" role="radiogroup" aria-label="Couleur du script">
-                {SCRIPT_COLOR_PRESETS.map((preset) => (
+                {SCRIPT_COLOR_PRESETS.map((preset, at) => (
                   <button
                     key={preset.key}
                     type="button"
                     role="radio"
                     className="stw-swatch"
-                    aria-checked={!customColor && presetOf(draft.color) === preset.key}
+                    aria-checked={preset.key === swatch}
+                    // One stop for the tab key, the arrows inside (a radio group).
+                    tabIndex={(swatch === null ? at === 0 : preset.key === swatch) ? 0 : -1}
                     title={preset.name}
                     aria-label={preset.name}
                     style={{ background: scriptGradient(preset.color) }}
                     onClick={() => {
                       setCustomColor(false);
                       edit({ color: preset.color });
+                    }}
+                    onKeyDown={(event) => {
+                      const step = SWATCH_STEPS[event.key];
+                      if (step === undefined) return;
+                      event.preventDefault();
+                      const all =
+                        event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('.stw-swatch');
+                      const next = all?.[(at + step + all.length) % all.length];
+                      next?.focus();
+                      next?.click();
                     }}
                   />
                 ))}

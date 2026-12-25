@@ -187,6 +187,24 @@ describe('the workshop of a structure', () => {
     expect(screen.queryByRole('button', { name: 'Couleur unie' })).toBeNull();
   });
 
+  it('walks the ready-made colours with the arrows, one stop for the tab key', () => {
+    serve();
+    renderWorkshop();
+    const swatches = screen.getAllByRole('radio').filter((radio) => radio.className === 'stw-swatch');
+    const [first, second] = swatches;
+    const last = swatches.at(-1);
+    if (first === undefined || second === undefined || last === undefined) throw new Error('swatches');
+    fireEvent.click(first);
+    expect(swatches.filter((one) => one.tabIndex === 0)).toEqual([first]);
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(second);
+    expect(second.getAttribute('aria-checked')).toBe('true');
+    expect(swatches.filter((one) => one.tabIndex === 0)).toEqual([second]);
+    fireEvent.keyDown(second, { key: 'ArrowLeft' });
+    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(last);
+  });
+
   it('names the empty field, and leads « Enregistrer » to it rather than shut (recette COUV-10)', () => {
     const calls = serve();
     renderWorkshop();

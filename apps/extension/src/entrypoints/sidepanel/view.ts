@@ -553,7 +553,7 @@ function camPlate(
       ? null
       : h(
           'details',
-          { class: 'cp-fold cp-cam__others', open },
+          { class: 'cp-fold cp-cam__others', 'data-group': 'cams', open },
           foldHead(`${String(others.length)} autre${several} cam${several}`, null),
           ...others.map((cam) => h('div', { class: 'cp-cam__other' }, ...camLines(cam, now, null))),
         );
