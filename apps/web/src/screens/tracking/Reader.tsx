@@ -22,6 +22,7 @@ import {
   ConversationGone,
   fetchConversation,
   giveBack,
+  sendingStopQuery,
   takeOver,
   todosAcrossQuery,
   type ConversationRead,
@@ -34,6 +35,7 @@ import {
   draftsOf,
   endsRun,
   graveHandoffOf,
+  heldByRefusal,
   messageTime,
   stoppedText,
   threadOf,
@@ -70,7 +72,6 @@ export function Reader({
   alertAt = null,
   canDecide,
   selfScope = false,
-  stopAhead = false,
   onClose,
   onReleased,
   onClosedToYou,
@@ -89,8 +90,6 @@ export function Reader({
   canDecide: boolean;
   /** A team member whose scope is `self` (a chatter): see `TrackingPage`. */
   selfScope?: boolean;
-  /** The stop already holds her messages (recette CHAT-07): Valider waits, the banner above the list says why. */
-  stopAhead?: boolean;
   onClose: () => void;
   /**
    * The hand was given back by a member whose scope is `self` and the conversation left his list (off shift): the
@@ -181,7 +180,6 @@ export function Reader({
         alertAt={alertAt}
         canDecide={canDecide}
         selfScope={selfScope}
-        stopAhead={stopAhead}
         settle={settle}
         released={released}
         creatorLink={creatorLink}
@@ -227,7 +225,6 @@ function Loaded({
   alertAt,
   canDecide,
   selfScope,
-  stopAhead,
   settle,
   released,
   creatorLink,
@@ -248,7 +245,6 @@ function Loaded({
   alertAt: string | null;
   canDecide: boolean;
   selfScope: boolean;
-  stopAhead: boolean;
   settle: () => Promise<void>;
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
   released: ((fan: string) => Promise<boolean>) | undefined;
@@ -259,12 +255,17 @@ function Loaded({
   onNext: (() => void) | undefined;
 }): JSX.Element {
   const { detail } = read;
+  // The stop already holds her messages (recette CHAT-07): no draft is offered, wherever the reader is opened from.
+  const stopAhead = useQuery(sendingStopQuery(creatorId)).data === true;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
   const drafts = draftsOf(read);
   const isHuman = drafts.state === 'human';
   // His own hand is said to him (EQ-13): routed to him, or his takeover not given back.
   const mine = detail.heldBy === 'you';
   const why = isHuman ? whyHuman(read, mine) : null;
+  // Her draft was refused: she did not step back, and in Copilote she proposes again once he is answered (ADR 0086).
+  const refused = isHuman && detail.heldBy === null && heldByRefusal(read);
+  const proposesAgain = refused && detail.mode === 'copilot' && detail.careSince === null;
   // The same words as the list and « À traiter »: an idle conversation whose fan waits is « Sans réponse » (PRO-03).
   // A draft the stop holds says so, as its line does (recette CHAT-07, v2).
   // No model answers (A9): she prepares nothing, whatever the state still says.
@@ -475,9 +476,11 @@ function Loaded({
         says={
           <>
             {why === null ? null : <strong className={handoff ? 'tr-warn' : undefined}>{`${why}. `}</strong>}
-            {canGiveBack
-              ? 'Lyah ne lui écrit plus.'
-              : 'Lyah ne lui écrit plus. C’est à lui de rendre la main.'}
+            {proposesAgain
+              ? 'Son brouillon est refusé. Réponds-lui, et Lyah proposera de nouveau à son prochain message.'
+              : canGiveBack
+                ? 'Lyah ne lui écrit plus.'
+                : 'Lyah ne lui écrit plus. C’est à lui de rendre la main.'}
           </>
         }
       >
@@ -609,7 +612,9 @@ function Loaded({
               ? mine
                 ? 'Non, tu as la main'
                 : detail.heldBy === null
-                  ? 'Non, elle t’a passé la main'
+                  ? refused
+                    ? 'Non, son brouillon est refusé'
+                    : 'Non, elle t’a passé la main'
                   : `Non, ${holderName ?? 'un humain'} a la main`
               : outage && (lyahOn || failedTitle !== null)
                 ? 'En panne pour l’instant'
