@@ -157,7 +157,7 @@ describe('Semaine › Commandes de fans (maquette « Suivi »)', () => {
     onComputer();
     serve();
     show(null);
-    expect(await screen.findByRole('heading', { name: /^Un appel de 10\smin, / })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Un\sappel\sde\s10\smin, / })).toBeDefined();
     expect(screen.getByRole('region', { name: 'À toi' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Retour aux commandes' })).toBeNull();
   });
