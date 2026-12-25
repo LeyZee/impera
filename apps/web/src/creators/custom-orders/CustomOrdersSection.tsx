@@ -12,7 +12,7 @@ import './custom-orders.css';
 
 /**
  * Créatrices › Contenu › Commandes (ADR 0159 § A, trous béants point 6): her custom orders up to
- * « livrée », the one waiting on her answer first. The owner answers and moves each step; an active manager who
+ * « livrée », what is ready to send first, then the one waiting on her answer. The owner answers and moves each step; an active manager who
  * follows her reads them. « Toutes » shows the delivered and closed ones too.
  */
 export function CustomOrdersSection({
@@ -68,6 +68,8 @@ export function CustomOrdersSection({
                 order={order}
                 zone={timezone}
                 canAnswer={canAnswer}
+                // One neon per screen (Design, 25/12): the first card's gesture, soft on the others.
+                leading={i === 0}
                 supplementName={supplementName}
               />
             </li>
@@ -79,7 +81,7 @@ export function CustomOrdersSection({
 }
 
 /**
- * What waits on her first, then what runs, then the rest; inside what runs, the paid cams without an hour or paused, then the
+ * What the agency can send now first (he has paid), then what waits on her, then what runs, then the rest; inside what runs, the paid cams without an hour or paused, then the
  * cams booked, the soonest first (Charles, 27/11: « un suivi des cams »); else the latest first.
  */
 function sorted(orders: readonly CustomOrderView[]): CustomOrderView[] {
@@ -92,13 +94,14 @@ function sorted(orders: readonly CustomOrderView[]): CustomOrderView[] {
         : Infinity;
   return orders.toSorted(
     (a, b) =>
+      Number(isArrived(b)) - Number(isArrived(a)) ||
       rank[STATE_TONES[a.state]] - rank[STATE_TONES[b.state]] ||
       (camAt(a) === camAt(b) ? 0 : camAt(a) < camAt(b) ? -1 : 1) ||
       Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
   );
 }
 
-/** The heading: what waits on her answer, or how many orders move along. */
+/** The heading: what the agency has to send, what waits on her answer, or how many orders move along. */
 function headline(
   orders: readonly CustomOrderView[] | undefined,
   scope: CustomOrdersScope,
@@ -106,6 +109,9 @@ function headline(
   creatorName: string,
 ): string {
   if (orders === undefined) return 'Commandes sur mesure';
+  const toSend = orders.filter(isArrived).length;
+  if (toSend > 0)
+    return toSend === 1 ? '1 commande à envoyer au fan' : `${String(toSend)} commandes à envoyer aux fans`;
   if (waiting === 1) return `1 demande attend la réponse de ${creatorName}`;
   if (waiting > 1) return `${String(waiting)} demandes attendent la réponse de ${creatorName}`;
   const untimed = orders.filter(awaitsCamTime).length;
@@ -113,9 +119,6 @@ function headline(
     return untimed === 1
       ? '1 cam payée attend son heure'
       : `${String(untimed)} cams payées attendent leur heure`;
-  const toSend = orders.filter(isArrived).length;
-  if (toSend > 0)
-    return toSend === 1 ? '1 commande à envoyer au fan' : `${String(toSend)} commandes à envoyer aux fans`;
   const paused = orders.filter(isCamPaused).length;
   if (paused > 0)
     return paused === 1 ? '1 cam payée est en pause' : `${String(paused)} cams payées sont en pause`;

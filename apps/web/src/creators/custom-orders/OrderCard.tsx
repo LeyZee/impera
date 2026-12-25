@@ -63,6 +63,7 @@ export function OrderCard({
   order,
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   canAnswer,
+  leading = true,
   supplementName = () => null,
 }: {
   creatorId: CreatorId;
@@ -70,6 +71,8 @@ export function OrderCard({
   /** Her zone: a cam's hour is said in her time; the reader's own when unknown (« À traiter »). */
   zone?: string;
   canAnswer: boolean;
+  /** Its main gesture carries the neon: one card per screen. */
+  leading?: boolean;
   /** A supplement's name from her grid, when the reader may read it; null says « 1 supplément ». */
   supplementName?: (id: string) => string | null;
 }): JSX.Element {
@@ -131,7 +134,7 @@ export function OrderCard({
         </p>
       )}
       {canAnswer && isCam(order) && order.state === 'deposit_paid' && !order.paused ? (
-        <CamTime creatorId={creatorId} order={order} zone={zone} />
+        <CamTime creatorId={creatorId} order={order} zone={zone} leading={leading} />
       ) : null}
 
       {order.drop === null || !isToMake(order) ? null : (
@@ -176,13 +179,21 @@ export function OrderCard({
 
       {arrived ? null : money}
 
-      {canAnswer ? <Actions creatorId={creatorId} order={order} /> : null}
+      {canAnswer ? <Actions creatorId={creatorId} order={order} leading={leading} /> : null}
     </article>
   );
 }
 
 /** The owner's buttons: her answer with its price, then each step. One gesture at a time, its error said below. */
-function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrderView }): JSX.Element | null {
+function Actions({
+  creatorId,
+  order,
+  leading,
+}: {
+  creatorId: CreatorId;
+  order: CustomOrderView;
+  leading: boolean;
+}): JSX.Element | null {
   const queryClient = useQueryClient();
   const fieldId = useId();
   const proposed = proposedMinor(order);
@@ -270,7 +281,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
             </div>
             <button
               type="button"
-              className="nv-btn nv-btn--neon nv-btn--sm"
+              className={`nv-btn nv-btn--sm ${leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
               disabled={busy || !priceOk}
               onClick={() => {
                 if (typeof price === 'number')
@@ -300,7 +311,7 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           <button
             key={action.to}
             type="button"
-            className={`nv-btn nv-btn--sm ${action.to === 'cancelled' ? 'nv-btn--plain' : arrived ? 'nv-btn--neon' : 'nv-btn--soft'}`}
+            className={`nv-btn nv-btn--sm ${action.to === 'cancelled' ? 'nv-btn--plain' : arrived && leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
             disabled={busy}
             onClick={() => {
               void run(() => advanceCustomOrder(creatorId, order.id, { to: action.to }));

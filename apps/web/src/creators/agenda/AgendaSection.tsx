@@ -32,6 +32,7 @@ import { AskDialog, RequestCard } from '@/creators/requests/RequestsSection';
 import { requestGroups } from '@/creators/requests/model';
 import { useCreatorContent } from '@/creators/scripts/api';
 import { WeekPlanPanel } from '@/creators/week/WeekPlanPanel';
+import { useAgencyCreatorWeek } from '@/creators/week/api';
 import { useUnreadableTimes } from '@/scheduling/TimeField';
 import { addDays, cityOf, dayOf, mondayOf, readerZone, weekdayOf, weekLabel } from '@/scheduling/time';
 import {
@@ -86,6 +87,8 @@ export function AgendaSection({
   const [opened, setOpened] = useState<WeekEntry | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const query = useAgencySuggestions(creatorId, week);
+  // Her week waits for the owner: « Valider et envoyer » alone carries the neon (Design, 25/12).
+  const toValidate = useAgencyCreatorWeek(creatorId, week).data?.state === 'draft' && canValidate;
   // Nothing asked of her, nothing proposed: one card says it, not two (Design, 21/12).
   const progress = useCreatorProgress(creatorId, week).data;
   const idle = query.data?.items.length === 0 && progress !== undefined && isQuiet(progressOf(progress));
@@ -154,7 +157,7 @@ export function AgendaSection({
             {canAsk ? (
               <button
                 type="button"
-                className="nv-btn nv-btn--neon"
+                className={`nv-btn ${toValidate ? 'nv-btn--soft' : 'nv-btn--neon'}`}
                 onClick={() => {
                   setNotice(null);
                   setAsking(true);

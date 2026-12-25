@@ -142,6 +142,9 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
 export function summaryLine(rows: readonly HerDropRow[]): string {
   const waiting = rows.filter((row) => row.standing === 'to_publish').length;
   if (waiting > 0) return waiting === 1 ? 'Un dépôt à publier' : `${String(waiting)} dépôts à publier`;
+  const toSend = rows.filter((row) => row.standing === 'for_order').length;
+  if (toSend > 0)
+    return toSend === 1 ? 'Un dépôt à envoyer à un fan' : `${String(toSend)} dépôts à envoyer à des fans`;
   return rows.every((row) => row.standing === 'out') ? 'Tout est publié' : 'Rien à publier pour l’instant';
 }
 
