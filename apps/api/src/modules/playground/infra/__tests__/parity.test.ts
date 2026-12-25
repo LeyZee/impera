@@ -68,6 +68,7 @@ const FIELDS = {
   fanText: 'given',
   naturalForm: 'given',
   voiceLeads: 'given',
+  plainTalk: 'given',
   guardConfirm: 'given',
   media: 'given',
   fanNotes: 'given',
