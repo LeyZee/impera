@@ -4,4 +4,4 @@ Pas fait : rien.
 Décisions : ADR 0018, avenant du 25/12/2026, §§ 4, 6 à 9.
 Découvertes : rien.
 Candidats à suppression : rien.
-Vérifié : voir la PR.
+Vérifié : tests du domaine, des deux écrans et de la base (isolement, authentification, origine) ; le vrai panneau et le vrai écran Messages sur des fans inventés, Nuit et Jour, 320 px au PC, une valeur longue et le clavier compris.

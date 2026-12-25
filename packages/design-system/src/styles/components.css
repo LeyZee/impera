@@ -4800,6 +4800,10 @@ button.nv-tile:focus-visible {
   line-height: 20px;
   text-align: start;
 }
+/* A long value wraps beside its chevron, never over it. */
+.nv-fan__gap > svg {
+  flex: none;
+}
 .nv-fan__check:has(> .nv-fan__gap) {
   justify-items: start;
   padding-top: 0;
