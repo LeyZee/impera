@@ -24,6 +24,8 @@ function order(id: number, patch: Partial<CreatorCustomOrder>): CreatorCustomOrd
     deliverBy: null,
     lateTold: false,
     ticket: null,
+    drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,

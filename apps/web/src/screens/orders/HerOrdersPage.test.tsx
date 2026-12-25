@@ -31,6 +31,8 @@ const base = {
   deliverBy: null,
   lateTold: false,
   ticket: null,
+  drop: null,
+  redo: null,
   createdAt: NOW.toISOString(),
   updatedAt: NOW.toISOString(),
 } as const;
@@ -238,5 +240,32 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
     );
     expect(posts).toEqual([`/v1/creator-space/custom-orders/${VIDEO}/late`]);
     expect(screen.queryByRole('button', { name: 'Je n’y arriverai pas à temps' })).toBeNull();
+  });
+
+  it('says why a video is to make again, in the agency’s words, then drops it anew', async () => {
+    const again: CreatorCustomOrder = {
+      ...base,
+      id: PAID,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 3,
+      priceMinor: 5000,
+      depositMinor: 2500,
+      redo: 'Une phrase inventée',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ orders: [again] })))),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={again.id} onSelect={vi.fn()} now={() => NOW} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Une phrase inventée')).toBeDefined();
+    expect(screen.getByText('À refaire')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
 });

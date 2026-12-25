@@ -300,6 +300,8 @@ describe('a ticket, hers', () => {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    drop: null,
+    redo: null,
     ticket: ticket(over),
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),

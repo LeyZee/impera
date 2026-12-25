@@ -1,4 +1,5 @@
 import {
+  AskedDropCategorySchema,
   CONTENT_REQUEST_ORIGINS,
   CONTENT_REQUEST_STATES,
   DROP_CATEGORIES,
@@ -32,6 +33,7 @@ import {
 
 import { user } from './auth';
 import { createdAt, enumCheck, enumText, id, tenantJobRead, timestampTz, updatedAt } from './columns';
+import { customOrders } from './custom-orders';
 import { mediaAssets } from './media';
 import { scriptStructureVersions, scriptStructures } from './scripts';
 import { creators } from './tenancy';
@@ -98,7 +100,7 @@ export const contentRequests = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    enumCheck('content_requests', t.category, DROP_CATEGORIES),
+    enumCheck('content_requests', t.category, AskedDropCategorySchema.options),
     enumCheck('content_requests', t.origin, CONTENT_REQUEST_ORIGINS),
     enumCheck('content_requests', t.state, CONTENT_REQUEST_STATES),
     check('content_requests_reason_check', sql`char_length(${t.reason}) between 1 and 160`),
@@ -207,6 +209,11 @@ export const contentDrops = pgTable(
      * name. Given at the drop, and only there: no category is corrected to or from a typed video.
      */
     readyVideoId: text('ready_video_id'),
+    /**
+     * The fan's order it answers (`custom_order` alone, and always for it): written at the drop, never changed
+     * (`guard_content_drop_change`). Withdrawn, the order is hers to do again.
+     */
+    customOrderId: uuid('custom_order_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -216,6 +223,11 @@ export const contentDrops = pgTable(
     check(
       'content_drops_ready_video_check',
       sql`${t.readyVideoId} is null or (${t.category} = 'sale_video' and ${t.readyVideoId} ~ '^rv_[0-9a-f]{8}$')`,
+    ),
+    check(
+      'content_drops_custom_order_check',
+      sql`(${t.category} = 'custom_order') = (${t.customOrderId} is not null)
+        and (${t.customOrderId} is null or ${t.requestId} is null)`,
     ),
     enumCheck('content_drops', t.state, DROP_STATES),
     check(
@@ -267,6 +279,15 @@ export const contentDrops = pgTable(
     uniqueIndex('content_drops_request_live_unique')
       .on(t.requestId)
       .where(sql`${t.requestId} is not null and ${t.state} <> 'withdrawn'`),
+    // Her own fan's order, never another creator's: the key ties the two, whatever the reader's policies show.
+    foreignKey({
+      name: 'content_drops_custom_order_fk',
+      columns: [t.customOrderId, t.creatorId],
+      foreignColumns: [customOrders.id, customOrders.creatorId],
+    }),
+    uniqueIndex('content_drops_custom_order_live_unique')
+      .on(t.customOrderId)
+      .where(sql`${t.customOrderId} is not null and ${t.state} <> 'withdrawn'`),
     index('content_drops_creator_created_idx').on(t.creatorId, t.createdAt),
     pgPolicy('creator_read', { for: 'select', using: hers(t.creatorId) }),
     // Her drop, by her, sending; from a request only if it is hers, open, of this category.

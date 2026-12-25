@@ -1,6 +1,14 @@
-import { herLimitLines, herSheetGroups, JOB_PAYLOADS, type CreatorId } from '@impera/contracts';
+import {
+  ContentDropIdSchema,
+  CustomOrderIdSchema,
+  herLimitLines,
+  herSheetGroups,
+  JOB_PAYLOADS,
+  type CreatorId,
+} from '@impera/contracts';
 
 import { defineTask } from '../jobs';
+import { orderDropSentIn, type ContentDropsModule } from '../modules/content-drops';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
@@ -24,6 +32,8 @@ export function wireCustomOrders(
     readonly notify: NotificationsModule['notify'];
     readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
     readonly clock?: () => Date;
+    /** Late bound: her drops ask whether an order waits, the orders ask what she dropped for them. */
+    readonly contentDrops: () => Pick<ContentDropsModule, 'orderAnswers'>;
   },
 ): {
   readonly module: CustomOrdersModule;
@@ -59,6 +69,29 @@ export function wireCustomOrders(
         );
     },
     ...(deps.clock !== undefined && { clock: deps.clock }),
+    drops: {
+      answers: async (creatorId, orderIds) =>
+        new Map(
+          [...(await deps.contentDrops().orderAnswers(creatorId, orderIds))].map(
+            ([orderId, { drop, redo }]) =>
+              [
+                CustomOrderIdSchema.parse(orderId),
+                {
+                  drop:
+                    drop === null
+                      ? null
+                      : {
+                          id: ContentDropIdSchema.parse(drop.id),
+                          at: drop.at.toISOString(),
+                          ready: drop.ready,
+                        },
+                  redo,
+                },
+              ] as const,
+          ),
+        ),
+      sentIn: (tx, actor, orderId, now) => orderDropSentIn(tx, actor.userId, orderId, now),
+    },
   });
   return {
     module,

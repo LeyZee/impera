@@ -14,6 +14,8 @@ import { unreachable } from '../../domain/cam';
 import { isOverdue } from '../../domain/delivery';
 import { unansweredOrders } from '../../domain/unanswered';
 
+import type { OrderDrops } from './agency-store';
+
 /**
  * A paid cam still to come with such a fan is paused (Charles 18/12/2026, « Mettre en pause, tu décides »): its slot
  * is freed, so it leaves her agenda, and the agency is told (`custom_order_held`, why `paused`) to decide of a refund.
@@ -66,6 +68,25 @@ async function pauseCams(adminDb: Database, db: Database, now: Date, correlation
   return told;
 }
 
+/** Those of these orders whose drop has not reached the agency: hers done, what is left is the agency's to send. */
+async function notDropped<T extends { readonly id: string; readonly creatorId: string }>(
+  drops: OrderDrops,
+  orders: readonly T[],
+): Promise<T[]> {
+  const kept: T[] = [];
+  for (const creatorId of new Set(orders.map((order) => order.creatorId))) {
+    const hers = orders.filter((order) => order.creatorId === creatorId);
+    const answers = await drops.answers(
+      CreatorIdSchema.parse(creatorId),
+      hers.map((order) => CustomOrderIdSchema.parse(order.id)),
+    );
+    kept.push(
+      ...hers.filter((order) => answers.get(CustomOrderIdSchema.parse(order.id))?.drop?.ready !== true),
+    );
+  }
+  return kept;
+}
+
 /**
  * `custom_orders.unanswered` (audit des workflows du 06/12, point 1), on the admin connection: every fan's order of a
  * creator not archived that waits for her answer past her « Temps pour répondre » publishes `custom_order_unanswered`
@@ -79,6 +100,7 @@ async function pauseCams(adminDb: Database, db: Database, now: Date, correlation
 export function createUnansweredCheck(
   adminDb: Database,
   db: Database,
+  drops: OrderDrops,
 ): {
   run(now: Date, correlationId: string): Promise<number>;
 } {
@@ -146,7 +168,7 @@ export function createUnansweredCheck(
         const answerHoursOf = new Map(
           creatorIds.map((id) => [id, delaysOf.get(id)?.answerHours ?? null] as const),
         );
-        const overdue = made.filter((order) => {
+        const past = made.filter((order) => {
           const state = CustomOrderStateSchema.parse(order.state);
           const format = CustomFormatSchema.safeParse(order.format);
           return isOverdue(
@@ -155,6 +177,7 @@ export function createUnansweredCheck(
             now,
           );
         });
+        const overdue = await notDropped(drops, past);
         const told = [
           ...unansweredOrders(waiting, answerHoursOf, now).map((order) => ({
             creatorId: order.creatorId,

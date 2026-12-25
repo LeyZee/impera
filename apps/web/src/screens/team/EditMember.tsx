@@ -12,11 +12,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { DepartureFields, LEAVES_NOW, type DepartureWhen } from './Departure';
 import {
   changeStatus,
   DEPARTURES_KEY,
   MEMBERS_KEY,
   PLATFORM_REMOVALS_KEY,
+  scheduleDeparture,
   setCommission,
   updateMember,
   useRates,
@@ -445,8 +447,10 @@ export function RatePanel({
 const LEAVING = (name: string): string =>
   `${name} n’aura plus accès à Impera : ses créatrices lui sont retirées et ses sessions fermées. Sa fiche, ses rapports et ses relevés restent. Son relevé final, celui de la quinzaine de son départ, lui verse tout ce qui lui reste dû, même sous le minimum de versement. Ce changement est définitif.`;
 
-/** What a departure leaves to do by hand until the departure itself is built (EQ-14): nothing reads as settled. */
-const LEFT_TO_DO: readonly string[] = ['Son compte membre sur Reveal est à retirer à la main.'];
+/** Left to a hand, whenever he leaves. */
+const BY_HAND = 'À faire à la main : retirer son compte dans Reveal. Impera te le rappellera.';
+/** No notice tells him he leaves: it is the owner's to say (ADR 0166). */
+const NOT_TOLD = (name: string): string => `Impera ne prévient pas ${name} : à toi de le lui dire.`;
 
 /** Away or suspended, the same effect: a narrow access, no new shift, the creators kept for the return. */
 const AWAY = (name: string): string =>
@@ -480,7 +484,14 @@ function useShiftsLeft(member: TeamMember): { failed: boolean; from: string; shi
 }
 
 /** His shifts still to come: nobody holds them once he is away or gone, and the planning shows them to fill (EQP-03). */
-function ShiftsLeft({ member }: { member: TeamMember }): JSX.Element | null {
+function ShiftsLeft({
+  member,
+  from = null,
+}: {
+  member: TeamMember;
+  /** The hour a planned departure takes effect: the shifts before it are still his. */
+  from?: string | null;
+}): JSX.Element | null {
   const left = useShiftsLeft(member);
   // Unread is not « none »: the owner is sent to the planning rather than told nothing is left.
   if (left.failed) {
@@ -493,7 +504,7 @@ function ShiftsLeft({ member }: { member: TeamMember }): JSX.Element | null {
       </p>
     );
   }
-  const count = left.shifts.filter((shift) => shift.startsAt > left.from).length;
+  const count = left.shifts.filter((shift) => shift.startsAt > (from ?? left.from)).length;
   if (count === 0) return null;
   return (
     <p className="tm-warn nv-swap">
@@ -575,12 +586,13 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
   const [status, setStatus] = useState<TeamMemberStatus>(member.status);
   const [sure, setSure] = useState(false);
   const leaving = status === 'left';
-  const ready = status !== member.status && (!leaving || sure);
+  const [when, setWhen] = useState<DepartureWhen>(LEAVES_NOW);
+  const ready = status !== member.status && (!leaving || ((when.later || sure) && when.endsAt !== undefined));
 
   return (
     <Dialog
       title={`Statut de ${member.displayName}`}
-      lead={STATUS_LEAD(member.displayName)}
+      lead={leaving ? undefined : STATUS_LEAD(member.displayName)}
       busy={busy}
       onClose={onClose}
     >
@@ -591,7 +603,12 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
           onSubmit={(event) => {
             event.preventDefault();
             if (!ready) return;
-            void run(() => changeStatus(member.id, status)).then((done) => {
+            const { endsAt, reason } = when;
+            void run<unknown>(() =>
+              leaving && endsAt !== undefined
+                ? scheduleDeparture(member.id, { endsAt, reason })
+                : changeStatus(member.id, status),
+            ).then((done) => {
               if (done) onClose();
             });
           }}
@@ -616,16 +633,22 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
             <p className="tm-hint nv-swap">{AWAY(member.displayName)}</p>
           ) : null}
           {status !== 'active' && !leaving ? <ShiftsLeft member={member} /> : null}
-          {leaving ? (
+          {leaving ? <DepartureFields when={when} onChange={setWhen} /> : null}
+          {leaving && when.later ? (
+            <div className="nv-note tm-leave__plan nv-swap">
+              <p>Jusque-là, rien ne change et tu peux annuler.</p>
+              <p>Ensuite, son accès est fermé et son relevé final lui verse tout ce qui lui reste dû.</p>
+              <p>{BY_HAND}</p>
+              <p>{NOT_TOLD(member.displayName)}</p>
+            </div>
+          ) : null}
+          {leaving && when.later ? <ShiftsLeft member={member} from={when.endsAt ?? null} /> : null}
+          {leaving && !when.later ? (
             <div className="nv-confirm nv-swap" role="group" aria-label="Confirmer le départ">
               <div id={`${id}-leaving`} className="sc-confirm__text">
                 <p>{LEAVING(member.displayName)}</p>
-                <p>Impera ne le fait pas encore :</p>
-                <ul className="tm-todo">
-                  {LEFT_TO_DO.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
+                <p>{BY_HAND}</p>
+                <p>{NOT_TOLD(member.displayName)}</p>
               </div>
               <ShiftsLeft member={member} />
               <label className="tm-sure">
@@ -646,8 +669,8 @@ export function StatusPanel({ member, onClose }: { member: TeamMember; onClose: 
             busy={busy}
             problem={problem}
             ready={ready}
-            label={leaving ? 'Confirmer le départ' : 'Enregistrer'}
-            destructive={leaving}
+            label={!leaving ? 'Enregistrer' : when.later ? 'Prévoir le départ' : 'Confirmer le départ'}
+            destructive={leaving && !when.later}
             onClose={onClose}
           />
         </form>
