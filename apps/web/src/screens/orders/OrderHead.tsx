@@ -86,7 +86,7 @@ export function OrderHead({
   return (
     <header className="ho-head">
       <OrderTitle order={order} look={stand.look} place={place}>
-        {titleOf(order, zone, now)}
+        {titleOf(order, zone, now).replace(/ de (?=\d)/u, ' de\u00a0')}
         {order.step === 'decide' && stand.look === 'full' ? '\u00a0?' : ''}
       </OrderTitle>
       {steps === null ? null : (
