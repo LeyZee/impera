@@ -52,6 +52,21 @@ function StrandLight({ of, share, rose }: { of: Strand; share: number; rose?: bo
   );
 }
 
+/** The logo's laurel. `handed` when the tubes have just closed: it waits for them; a ring found full opens at once. */
+function Laurel({ handed }: { handed: boolean }): JSX.Element {
+  // Said once, as it opens: the ring stops being just fed while its last leaves still light.
+  const [waits] = useState(handed);
+  return (
+    <g className="neon-ring__laurel" data-handed={waits ? '' : undefined}>
+      {LAUREL.map((d, row) => (
+        <g key={d} style={{ '--_i': row }}>
+          <Light d={d} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** How long the ring that was just fed keeps its halo. */
 const FED_MS = 1100;
 
@@ -114,15 +129,7 @@ export function NeonRing({
           <StrandLight of={ROSE_STRAND} share={part} rose />
           <StrandLight of={RED_STRAND} share={part} />
         </g>
-        {full ? (
-          <g className="neon-ring__laurel">
-            {LAUREL.map((d, row) => (
-              <g key={d} style={{ '--_i': row }}>
-                <Light d={d} />
-              </g>
-            ))}
-          </g>
-        ) : null}
+        {full ? <Laurel handed={fed} /> : null}
       </svg>
       <span className="neon-ring__middle" aria-hidden="true">
         {children}

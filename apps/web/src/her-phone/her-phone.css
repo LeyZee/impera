@@ -475,7 +475,6 @@
   .hp-progress {
     display: grid;
     justify-items: center;
-    gap: var(--nv-space-2);
     color: var(--nv-ink-muted);
   }
   .hp-progress p {
@@ -494,11 +493,40 @@
     color: var(--nv-ink-muted);
     font-size: var(--nv-text-callout);
   }
-  .hp-progress .hp-progress__full {
+  /* The words that come with the laurel. Their row opens and closes with them, its gap inside it: the list under her
+   * thumb never jumps, when she finishes nor when she undoes. */
+  .hp-progress__full {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
     color: var(--nv-ink);
     font-weight: 600;
-    /* It comes with the laurel, and makes its room slowly: the list never jumps under her thumb. */
-    animation: hp-full 480ms 700ms var(--nv-ease-out) backwards;
+    transition:
+      grid-template-rows 300ms var(--nv-ease-out),
+      opacity 200ms,
+      visibility 300ms;
+  }
+  .hp-progress__full > p {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hp-progress__full > p::before {
+    content: '';
+    display: block;
+    height: var(--nv-space-2);
+  }
+  .hp-progress__full[data-on] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+    transition:
+      grid-template-rows 480ms 700ms var(--nv-ease-out),
+      opacity 480ms 700ms,
+      visibility 0s 700ms;
+  }
+  .hp-progress__more {
+    margin-top: var(--nv-space-2);
   }
   .hp-progress__more .nv-icon {
     transition: transform var(--nv-dur-base) var(--nv-ease-out);
@@ -1235,16 +1263,6 @@
     transform: translateX(var(--hp-way, 0));
   }
 }
-@keyframes hp-full {
-  from {
-    max-height: 0;
-    margin-top: calc(-1 * var(--nv-space-2));
-    opacity: 0;
-  }
-  to {
-    max-height: 2em;
-  }
-}
 @keyframes hp-word {
   from {
     opacity: 0;
@@ -1252,9 +1270,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hp-progress__full,
+  .hp-progress__full[data-on] {
+    transition: none;
+  }
   :root[data-app='creator'] .tm-dialog,
   .hp-word,
-  .hp-progress .hp-progress__full,
   .hp-bars__plot > i {
     animation: none;
   }

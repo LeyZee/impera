@@ -83,6 +83,22 @@ describe('NeonRing', () => {
     expect(shines()).toBe(false);
   });
 
+  it('opens the laurel at once when it is found full, and after its tubes when it fills under her eyes', () => {
+    const waits = (): boolean | undefined =>
+      screen.getByRole('img').querySelector('.neon-ring__laurel')?.hasAttribute('data-handed');
+    const { rerender } = render(<NeonRing share={1} label="x" glow="full" />);
+    expect(waits()).toBe(false);
+    rerender(<NeonRing share={0.8} label="x" glow="full" />);
+    expect(waits()).toBeUndefined();
+    rerender(<NeonRing share={1} label="x" glow="full" />);
+    expect(waits()).toBe(true);
+    // Its last leaves light after the ring stops being just fed: the wait does not change under them.
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(waits()).toBe(true);
+  });
+
   it('surges once when it is fed, and never beside a curve that holds the light', () => {
     const { rerender } = render(<NeonRing share={0.2} label="x" glow="always" />);
     const surges = (): boolean => screen.getByRole('img').hasAttribute('data-fed');

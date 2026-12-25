@@ -139,11 +139,17 @@
   .neon-ring__pair {
     transition: opacity 700ms 520ms;
   }
+  .neon-ring__laurel {
+    --_wait: 0ms;
+  }
+  .neon-ring__laurel[data-handed] {
+    --_wait: 480ms;
+  }
   .neon-ring__laurel > g {
-    animation: neon-open 420ms calc(var(--_i) * 65ms + 480ms) var(--nv-ease-out) backwards;
+    animation: neon-open 420ms calc(var(--_i) * 65ms + var(--_wait)) var(--nv-ease-out) backwards;
   }
   .neon-ring__laurel .neon__halo {
-    animation: neon-surge 1100ms calc(var(--_i) * 65ms + 480ms) var(--nv-ease-out);
+    animation: neon-surge 1100ms calc(var(--_i) * 65ms + var(--_wait)) var(--nv-ease-out);
   }
   /* A tube hesitates before it holds, once. */
   .neon-braid__link :is(.neon__halo, .neon__tube, .neon__heart) {

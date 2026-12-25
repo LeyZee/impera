@@ -466,7 +466,11 @@ function Progress({
           <span>sur {total}</span>
         </NeonRing>
       )}
-      {total > 0 && done >= total ? <p className="hp-progress__full">Ta semaine est allumée</p> : null}
+      {total === 0 ? null : (
+        <div className="hp-progress__full" data-on={done >= total ? '' : undefined}>
+          <p>Ta semaine est allumée</p>
+        </div>
+      )}
       {past === null ? null : (
         <button
           type="button"
