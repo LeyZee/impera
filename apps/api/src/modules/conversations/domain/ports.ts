@@ -803,6 +803,8 @@ export interface FanDirectory {
   ): Promise<{
     readonly canvas: readonly { readonly slot: KycSlot; readonly value: string }[];
     readonly others: readonly string[];
+    /** The only thing read of the note while `FAN_PLATFORM_NOTE` is off: an age under 18 written there. */
+    readonly doubtedAge?: number;
   } | null>;
   /** Her active facts about this fan, as the engine reads them (sorted, 40 at most). */
   activeFacts(

@@ -36,6 +36,7 @@ import type {
   UnitOfWork,
 } from '../../domain/ports';
 import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
+import { ageInDigits } from '../../domain/team-note';
 import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
@@ -175,9 +176,10 @@ export function fanNotesOf(
   const canvas = platformNote?.canvas ?? [];
   const noted = canvas.map(({ slot, value }) => ({ key: slot, value, kind: 'inferred' }));
   const ages = [...facts, ...noted].flatMap((fact) => {
-    const digits = fact.key === 'age' ? /^\s*(\d{1,2})\s*(?:ans?)?\s*$/u.exec(fact.value)?.[1] : undefined;
-    return digits === undefined ? [] : [{ years: Number(digits), stated: statedAge(fact, history) }];
+    const years = fact.key === 'age' ? ageInDigits(fact.value) : undefined;
+    return years === undefined ? [] : [{ years, stated: statedAge(fact, history) }];
   });
+  if (platformNote?.doubtedAge !== undefined) ages.push({ years: platformNote.doubtedAge, stated: false });
   // The lines of his card with a value, and when each was learned: a fan resumed learns what her persona allows a day.
   const kyc = facts.filter(
     (fact) => fact.value.trim() !== '' && KycSlotSchema.options.some((slot) => slot === fact.key),
