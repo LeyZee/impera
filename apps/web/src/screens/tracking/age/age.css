@@ -136,3 +136,13 @@
 .ag-stop > div:has(.ag-decide > section) {
   grid-column: 1 / -1;
 }
+/* Its icon stays beside the title: what to do next is in sight without a scroll. */
+.ag-stop:has(.ag-decide > section) > .ag-stop__i {
+  grid-area: 1 / 1;
+}
+.ag-stop > div:has(.ag-decide > section) {
+  grid-row: 1;
+}
+.ag-stop > div:has(.ag-decide > section) > :is(b, span) {
+  margin-inline-start: 52px;
+}

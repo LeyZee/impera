@@ -1276,6 +1276,10 @@
   --ws-foot-end: 20px;
   padding: var(--nv-space-4) 24px var(--ws-foot-end);
 }
+/* « Vérifier » unfolded on a fan nobody writes to: his draft cannot leave, so the guide takes its place until folded. */
+.tr-layout > .tr-reader > [role='alert']:has([aria-expanded='true']) ~ .tr-reader__foot {
+  display: none;
+}
 /* On a short screen the draft scrolls under its buttons: what to do is never out of sight. */
 .tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty) {
   position: sticky;
