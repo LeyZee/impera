@@ -188,7 +188,7 @@ export function salesFeedItems(
 
 /**
  * Lyah's platform sessions (audit métier, robustesse, 06/12): one line per account whose token is dead, in red (Lyah
- * neither reads nor answers there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
+ * answers nobody there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
  * in amber with the hours left. Each leads to « Reconnecter Reveal », whose steps end on the extension's
  * « Synchroniser ». An account whose expiry cannot be read says nothing until it dies.
  */
@@ -211,7 +211,7 @@ export function aiSessionItems(
           : `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expire dans ${plural(hours, 'h', 'h')}`,
         detail: [
           dead
-            ? 'Lyah ne lit ni ne répond plus sur ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
+            ? 'Lyah ne répond plus aux fans de ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
             : 'Reconnecte-toi au compte de Lyah, puis « Synchroniser » dans l’extension avant qu’il expire.',
         ],
         to: '/aide/reveal',

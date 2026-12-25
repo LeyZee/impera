@@ -10,6 +10,8 @@ Rejeu de l'audit des workflows (départ d'un membre, absences, limites, congés,
 - planning du chatteur : un shift commencé se lisait « En poste » alors que le poste n'était pas pris, quand Aujourd'hui et l'agence disaient le contraire. Il dit « Poste à prendre » ;
 - « Accès Reveal à retirer » parlait d'un seul compte pour plusieurs départs.
 
+Rejeu de la lecture par la clé quand la session Reveal expire (#1425), session expirée posée dans la démo : l'À toi et Mise en route disaient encore que Lyah ne lit plus rien. Ils disent, comme le Dashboard, qu'elle ne répond plus aux fans.
+
 **Vérifié sans défaut.** Structures (pont, retrait et « Annuler », champs vides), L'équipe côté chatteur, « Ses alertes », Réglages › Alertes, proposer une tâche, demander un contenu, Ajouter. Playground : bouderie puis excuse, argent difficile, mot d'alerte, régénérer, rejouer d'un message. Panneau de l'extension face à un faux Reveal : brouillon, copie bulle par bulle, retouche, refus, file.
 
 **Découvertes.** Tant qu'une version de structure n'est demandée à personne, l'enregistrement la réécrit sur place : deux écrans ouverts sur la même structure s'écrasent sans le dire. Non corrigé.
