@@ -84,8 +84,8 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     expect(folderName({ folderRef: null, folderName: null })).toBe('Hors dossier');
     expect(folderName({ folderRef: 'f3', folderName: null })).toBe('Dossier sans nom');
     expect(folderName({ folderRef: 'f2', folderName: 'Nuit 🌙' })).toBe('Nuit 🌙');
-    expect(momentTag({ folderRef: 'f1', moment: 'day' })).toEqual({ label: '☀️ Jour', tone: 'declared' });
-    expect(momentTag({ folderRef: 'f2', moment: 'night' })).toEqual({ label: '🌙 Nuit', tone: 'declared' });
+    expect(momentTag({ folderRef: 'f1', moment: 'day' })).toEqual({ label: 'Jour', tone: 'declared' });
+    expect(momentTag({ folderRef: 'f2', moment: 'night' })).toEqual({ label: 'Nuit', tone: 'declared' });
     expect(momentTag({ folderRef: 'f3', moment: null })).toEqual({ label: 'À classer', tone: 'inferred' });
     // The root has no name to change: it is never à classer.
     expect(momentTag({ folderRef: null, moment: null })).toBeNull();

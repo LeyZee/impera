@@ -1,6 +1,6 @@
 # creator-questions
 
-« Demander à la modèle » (ADR 0207). Un chatteur qui ne trouve pas quelque chose sur elle, ni dans sa fiche ni dans ce
+« Demander à la modèle » (ADR 0210). Un chatteur qui ne trouve pas quelque chose sur elle, ni dans sa fiche ni dans ce
 qu'elle a déjà dit, le lui demande une fois pour tout le monde. Elle répond aux moments qu'elle a choisis, dit qui peut le
 savoir, ou ferme le sujet.
 

@@ -307,7 +307,7 @@ export async function bookCam(
   orderId: CustomOrderId,
   minutes: number,
   now: Date,
-  /** The hour a ticket already agreed with him (ADR 0208): that one or none, never another behind his back. */
+  /** The hour a ticket already agreed with him (ADR 0211): that one or none, never another behind his back. */
   agreed: string | null = null,
 ): Promise<{ camStartsAt: Date; camEndsAt: Date } | Record<string, never>> {
   await lockCams(tx, creatorId);
@@ -393,7 +393,7 @@ export async function decideOrder(
   const ticket = CustomTicketSchema.safeParse(current.ticket);
   let moved: { ticket: CustomTicket } | Record<string, never> = {};
   // Her yes is to one hour, his or « Une autre heure »: it is kept for him while he pays, so it must be free now. Two
-  // answers of hers at once wait for each other: no two fans are ever told yes for the same hour (ADR 0208).
+  // answers of hers at once wait for each other: no two fans are ever told yes for the same hour (ADR 0211).
   const hour = ticket.success ? (body.startsAt ?? ticketStart(ticket.data)) : null;
   if (
     ticket.success &&

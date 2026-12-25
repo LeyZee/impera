@@ -82,7 +82,7 @@ export interface CreatorOrderStore {
     orderId: CustomOrderId,
     now: Date,
   ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
-  /** « Il me manque une info » (ADR 0208): one thing asked to whoever has the fan, before she answers a ticket. */
+  /** « Il me manque une info » (ADR 0211): one thing asked to whoever has the fan, before she answers a ticket. */
   askInfo(userId: UserId, orderId: CustomOrderId, question: string, now: Date): Promise<void>;
   /** « Une autre heure »: where a cam of these minutes fits in her own dispos. */
   slots(userId: UserId, minutes: number, now: Date): Promise<TicketSlots>;

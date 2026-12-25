@@ -210,7 +210,7 @@ export interface GridDraft {
   readonly supplements: readonly SupplementDraft[];
   readonly readyVideos: readonly ReadyVideoDraft[];
   readonly delays: Readonly<Record<DelayKey, string>>;
-  /** What a chatter asks the fan when he has not said it, box by box of a ticket (ADR 0208). */
+  /** What a chatter asks the fan when he has not said it, box by box of a ticket (ADR 0211). */
   readonly askHim: Readonly<Partial<Record<TicketBox, string>>>;
 }
 

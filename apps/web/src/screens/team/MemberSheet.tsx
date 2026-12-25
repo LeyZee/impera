@@ -7,6 +7,7 @@ import { Icon } from '../../shell/Icon';
 
 import { EditMemberPanel, RatePanel, StatusPanel } from './EditMember';
 import { MemberFigures } from './MemberFigures';
+import { RevealRemoved } from './RevealRemoved';
 import { ShareLink } from './ShareLink';
 import { addNote, useNotes, useRates, useTimeZoneChanges } from './api';
 import {
@@ -25,6 +26,7 @@ import {
 } from './model';
 import { Avatar, StatusWord } from './parts';
 
+import { ChatterWorkCard } from '@/chatter-work/ChatterWorkCard';
 import { localTime } from '@/creators/persona/model';
 import { countryFlag, countryName } from '@/lib/country';
 import { useGrowingArea } from '@/lib/growing-area';
@@ -140,6 +142,8 @@ export function MemberSheet({
           </p>
         ))}
 
+        {canManage && gone ? <RevealRemoved memberId={member.id} name={member.displayName} /> : null}
+
         <MemberFigures member={member} sold={sold} preset={preset} ahead={ahead} reserved={reserved} />
 
         {/* What changes once a member is in: the owner's, and nothing for one who left (EQ-10). */}
@@ -180,6 +184,14 @@ export function MemberSheet({
       {seesSetup && !gone && (canManage || member.teamRole === 'chatter') ? (
         <MemberSetupBlock memberId={member.id} />
       ) : null}
+
+      {/* What Reveal counted of his work (ADR 0092, avenant du 24/12/2026): not of oneself, nor of another manager. */}
+      {gone || isSelf || reserved ? null : (
+        <ChatterWorkCard
+          subject={{ kind: 'member', id: member.id, name: member.displayName, owner: canManage }}
+          creators={creators}
+        />
+      )}
 
       <div className="nv-plate tm-card tm-lines">
         {/* Where his work is: the record is not a dead end (EQ-11). */}

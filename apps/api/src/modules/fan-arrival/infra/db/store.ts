@@ -5,6 +5,7 @@ import {
   inArray,
   schema,
   sql,
+  withCreatorAccount,
   withTenant,
   withTenantMember,
   type Database,
@@ -17,6 +18,7 @@ import type { Arrival } from '../../domain/rate';
 import type { TextVersion } from '../../domain/trial';
 
 const texts = schema.arrivalTexts;
+const reads = schema.arrivalReads;
 
 /** A page never holds a connection of the small server longer than this. */
 const STATEMENT_TIMEOUT = '15s';
@@ -105,6 +107,30 @@ async function arrivalsOf(
 
 export function createDrizzleArrivalStore(db: Database): ArrivalStore {
   return {
+    hers: (userId) =>
+      withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const versions = await tx
+          .select()
+          .from(texts)
+          .where(eq(texts.creatorId, creatorId))
+          .orderBy(texts.createdAt, texts.id);
+        const read = await tx.select({ id: reads.textId }).from(reads).where(eq(reads.creatorId, creatorId));
+        return { versions: versions.map(versionOf), read: new Set(read.map((one) => one.id)) };
+      }),
+
+    reread: (userId, ids) =>
+      withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const hers = await tx
+          .select({ id: texts.id })
+          .from(texts)
+          .where(and(eq(texts.creatorId, creatorId), inArray(texts.id, [...ids])));
+        if (hers.length === 0) return;
+        await tx
+          .insert(reads)
+          .values(hers.map(({ id }) => ({ creatorId, textId: id, readBy: userId })))
+          .onConflictDoNothing();
+      }),
+
     read: (creatorId, userId, since) =>
       withTenantMember(db, creatorId, userId, async (tx, scope) => {
         if (scope === 'self') return null;

@@ -229,11 +229,6 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
 
     const reads = createRouterReads(test.service.db, () => Promise.resolve('Europe/Paris'));
     const relays = (await reads.waitingSafety(minutesAgo(65))).filter((one) => one.creatorId === creatorId);
-    expect(relays.map((one) => [one.conversationId, one.minor]).toSorted()).toEqual(
-      [
-        [inDoubt, true],
-        [unmarked, true],
-      ].toSorted(),
-    );
+    expect(relays.map((one) => [one.conversationId, one.minor])).toEqual([[unmarked, true]]);
   });
 });

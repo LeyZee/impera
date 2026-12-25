@@ -35,7 +35,7 @@ function askerOf(request: FastifyRequest, creatorId: CreatorId): CustomPriceActo
 }
 
 /**
- * « Pour lui seul » (ADR 0208), her team's: `/v1/creators/:creatorId/tickets`. The price her grid gives leaves alone,
+ * « Pour lui seul » (ADR 0211), her team's: `/v1/creators/:creatorId/tickets`. The price her grid gives leaves alone,
  * never the grid; her free hours leave without what keeps her busy.
  */
 export function createTicketRoutes(

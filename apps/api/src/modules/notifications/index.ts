@@ -1,4 +1,6 @@
 /** Public entry point of the `notifications` module (CR-01, ADR 0042 § 7). Other modules import this file only. */
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { NotificationOutcome, NotificationRequest } from '@impera/contracts';
 import type { Database, EncryptionKey } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -6,10 +8,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { notifyCreatorNotices } from './application/creator-notices';
 import { notifyCreatorSale } from './application/creator-sale';
 import { notify, recap, type NotifyDeps } from './application/notify';
+import { notifyTeamNotices } from './application/team-notices';
 import { createCreatorNoticeSource } from './infra/db/creator-notices';
 import { createCreatorSaleSource } from './infra/db/creator-sales';
 import { createDeliveryRegistry, createInboxReader } from './infra/db/deliveries';
 import { createPreferencesStore, createServerKeyStore, createSubscriptionStore } from './infra/db/stores';
+import { createTeamNoticeSource } from './infra/db/team-notices';
 import { createNotificationRoutes, type RequireRole } from './infra/http/routes';
 import { createPushSender } from './infra/push-sender';
 
@@ -23,6 +27,8 @@ export interface NotificationsDeps {
   /** WEB_ORIGIN: how a push service reaches whoever sends (RFC 8292). */
   readonly webOrigin: string;
   readonly requireRole: RequireRole;
+  /** The agency's time zone, where its owners read a day and an hour. */
+  readonly agencyTimeZone: () => Promise<string>;
   readonly fetch?: typeof fetch;
 }
 
@@ -50,6 +56,11 @@ export interface NotificationsModule {
    * her (a request, a script, a proposition, her week ready); null when push is off.
    */
   readonly creatorNotices: ((at: Date) => Promise<readonly NotificationOutcome[]>) | null;
+  /**
+   * The task of `notifications.team_notices` (EQ-12, audit du 24/12/2026): the owners, the managers and the members
+   * told of what waits on them or changed for them; null when push is off.
+   */
+  readonly teamNotices: ((at: Date) => Promise<readonly NotificationOutcome[]>) | null;
 }
 
 export function createNotificationsModule(deps: NotificationsDeps): NotificationsModule {
@@ -61,10 +72,12 @@ export function createNotificationsModule(deps: NotificationsDeps): Notification
           subscriptions: createSubscriptionStore(deps.db, deps.adminDb),
           preferences: createPreferencesStore(deps.db),
           sender: createPushSender(deps.webOrigin, deps.fetch),
+          sleep: (ms) => sleep(ms),
           registry: createDeliveryRegistry(deps.db),
         };
   const sales = createCreatorSaleSource(deps.adminDb);
   const notices = createCreatorNoticeSource(deps.adminDb);
+  const teamNotices = createTeamNoticeSource(deps.adminDb, deps.agencyTimeZone);
   return {
     name: 'notifications',
     routes: createNotificationRoutes(devices, deps.requireRole, createInboxReader(deps.db)),
@@ -84,5 +97,13 @@ export function createNotificationsModule(deps: NotificationsDeps): Notification
         ? null
         : (at) =>
             notifyCreatorNotices({ notices, notify: (request, when) => notify(devices, request, when) }, at),
+    teamNotices:
+      devices === null
+        ? null
+        : (at) =>
+            notifyTeamNotices(
+              { notices: teamNotices, notify: (request, when) => notify(devices, request, when) },
+              at,
+            ),
   };
 }

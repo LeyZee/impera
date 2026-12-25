@@ -84,7 +84,7 @@ export async function sayLate(id: CustomOrderId): Promise<CreatorCustomOrder> {
   return CreatorCustomOrderSchema.parse(await response.json());
 }
 
-/** Her days where a cam that long fits, for « Une autre heure » on a ticket (ADR 0208). */
+/** Her days where a cam that long fits, for « Une autre heure » on a ticket (ADR 0211). */
 export function useHerSlots(minutes: number | null): UseQueryResult<TicketSlots> {
   return useQuery({
     queryKey: [...HER_ORDERS_KEY, 'slots', minutes],

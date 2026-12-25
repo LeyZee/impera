@@ -80,7 +80,7 @@ function renderTab(): void {
 }
 
 const lineOf = async (title: string): Promise<HTMLElement> => {
-  const found = await screen.findByText(title, { selector: '.ca-line__title' });
+  const found = await screen.findByText(title, { selector: '.nv-disclosure__title' });
   const item = found.closest('li');
   if (item === null) throw new Error(`no line for ${title}`);
   return item;
@@ -100,10 +100,12 @@ describe('Créatrices › Alertes (ADR 0150)', () => {
     }
     const safety = await lineOf('Relais de sécurité');
     expect(within(safety).queryAllByRole('radiogroup')).toHaveLength(0);
-    expect(within(safety).getByText('Reçoit toujours')).toBeTruthy();
+    expect(within(safety).getByText('Tout le monde, toujours')).toBeTruthy();
     expect(within(safety).getByText(/même la nuit/u)).toBeTruthy();
 
     const sale = await lineOf('Vente');
+    // Read without opening the line: who rings, then who gets it without sound.
+    expect(within(sale).getByText('Toi · manager, chatteur en sourdine')).toBeTruthy();
     const groups = within(sale).getAllByRole('radiogroup');
     expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
       'Vente, Propriétaire',
@@ -127,9 +129,8 @@ describe('Créatrices › Alertes (ADR 0150)', () => {
       'Compte sans personne, Manager',
     ]);
     const closed = uncovered.querySelector('.ca-role__closed');
-    expect(closed?.textContent).toBe('Chatteur en shift : Jamais');
+    expect(closed?.textContent).toMatch(/^Jamais/u);
     expect(closed?.getAttribute('tabindex')).toBeNull();
-    expect(within(uncovered).getByText(/Jamais envoyée à un chatteur/u)).toBeTruthy();
     fireEvent.click(within(groups[1] ?? uncovered).getByRole('radio', { name: 'Sourdine' }));
     await waitFor(() => {
       expect(writes).toHaveLength(1);

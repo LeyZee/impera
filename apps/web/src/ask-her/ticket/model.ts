@@ -25,7 +25,7 @@ import { euros } from '@/creators/custom-prices/model';
 import { clockAt, dayOf, dayWordOf, lengthOf } from '@/scheduling/time';
 
 /*
- * « Pour lui seul » as the screens say it (ADR 0208; maquette validée par Charles le 24/12): the boxes a chatter fills
+ * « Pour lui seul » as the screens say it (ADR 0211; maquette validée par Charles le 24/12): the boxes a chatter fills
  * and she reads, what is still missing, where it stands. Pure, so each sentence is tested once. What to ask the fan and
  * her prices come from the server: nothing of the agency is written here.
  */

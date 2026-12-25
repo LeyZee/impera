@@ -32,6 +32,9 @@ export { proposalsOfRead, type ReadSource } from './domain/card-read';
 export type { FactProposal } from './domain/facts';
 export type { FlagBrake } from './domain/flags';
 export { FIGURE_KEYS, fanFigures, type FigureKey } from './domain/figures';
+export { checkedMemory, memoryLines, type MemorySource, type StoredMemory } from './domain/memories';
+export { ageMutedSql } from './infra/age-muted';
+export { touchedOnlySql } from './infra/touched';
 
 /** Public entry point of the `fans` module (ADR 0002). Other modules import this file only. */
 export interface FansModule extends FansService, FanMemoryService {

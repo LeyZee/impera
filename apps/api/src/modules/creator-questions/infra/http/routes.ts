@@ -68,7 +68,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * « Demander à la modèle » (ADR 0207): her team under `/v1/creators/:creatorId/questions`, hers under
+ * « Demander à la modèle » (ADR 0210): her team under `/v1/creators/:creatorId/questions`, hers under
  * `/v1/creator-space/questions`, the agency's eye under `/v1/creator-questions/agency`.
  */
 export function createQuestionRoutes(deps: QuestionRoutesDeps): FastifyPluginAsyncZod {

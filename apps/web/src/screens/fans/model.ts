@@ -1,5 +1,8 @@
 import type {
   AgencyPeriod,
+  ConversationSummary,
+  CreatorId,
+  CreatorTodo,
   FanListFilter,
   FanListItem,
   FanListSort,
@@ -7,6 +10,8 @@ import type {
   FanPaid,
   FanPurchase,
 } from '@impera/contracts';
+
+import { taskOf, type Task } from '@/screens/tracking/view';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
 export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
@@ -18,6 +23,7 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
     never_paid: 'N’ont jamais payé',
     unanswered: 'Sans réponse',
     no_ai: 'Sans Lyah',
+    age_check: 'Âge à vérifier',
   };
   return labels[filter];
 }
@@ -31,6 +37,7 @@ export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
   never_paid: 'Tous ses fans ont déjà payé.',
   unanswered: 'Personne n’attend de réponse.',
   no_ai: 'Lyah répond à tous ses fans.',
+  age_check: 'Aucun âge à vérifier.',
 };
 
 export const SORT_LABELS: Readonly<Record<FanListSort, string>> = {
@@ -51,10 +58,16 @@ export const STATE_WORDS: Readonly<
   Record<FanListState, { readonly label: string; readonly tone: 'bad' | 'warn' | 'info' }>
 > = {
   age_disputed: { label: 'Âge contesté', tone: 'bad' },
+  age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
+  age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
+
+/** Nobody writes to him because of his age: never for a weak signal alone (ADR 0178 § 7). */
+const ageStops = (item: Pick<FanListItem, 'states'>): boolean =>
+  item.states.includes('age_disputed') || item.states.includes('age_doubt');
 
 /** Two states at most on a line, the urgent first; the others counted (« +2 »). */
 export function shownStates(states: readonly FanListState[]): {
@@ -92,11 +105,6 @@ export function shortWhen(at: string | null, now: Date): string {
   const days = Math.floor(minutes / (24 * 60));
   if (days < 7) return `il y a ${String(days)}\u00a0j`;
   return then.getFullYear() === now.getFullYear() ? DAY_MONTH.format(then) : DAY_MONTH_YEAR.format(then);
-}
-
-/** « 1 fan », « 42 fans », with a thin space in the thousands. */
-export function countLine(total: number): string {
-  return `${new Intl.NumberFormat('fr-FR').format(total)} ${total > 1 ? 'fans' : 'fan'}`;
 }
 
 /** A duration, short: « 12 min », « 3 h », « 2 j ». */
@@ -142,12 +150,16 @@ export function whoLine(
  * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
  */
 export function waitOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
+  // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
+  if (ageStops(item)) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
+  // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
-    item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
+    item.touched ||
+    (item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code'));
   return { text: since(item.waitingSince, now), tone: forgotten ? 'bad' : 'warn' };
 }
 
@@ -183,13 +195,13 @@ export type Capsule = 'on' | 'off' | 'locked' | 'none';
 export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
   if (item.conversationId === null || item.holder === 'none') return 'none';
   if (item.holder !== 'human') return 'on';
-  if (item.hold?.by === 'code' || item.states.includes('age_disputed')) return 'locked';
+  if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
   return 'off';
 }
 
 /** Why a capsule is locked, as its tip says it. */
 export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return item.states.includes('age_disputed')
+  return ageStops(item)
     ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
     : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }
@@ -207,35 +219,76 @@ export function byUrgency<T extends FanListItem>(items: readonly T[], now: Date)
     .map(({ item }) => item);
 }
 
+/**
+ * The order inside a group of « À répondre », the one of a chatter's list (Design, 24/12): who wrote last first; among
+ * those who touched a phrase alone, who waits longest first.
+ */
+export function answerOrder<T extends Pick<FanListItem, 'waitingSince' | 'lastMessageAt'>>(
+  items: readonly T[],
+  touchedAlone: boolean,
+): T[] {
+  const at = (item: T): number => Date.parse(item.waitingSince ?? item.lastMessageAt ?? '') || 0;
+  return items.toSorted((a, b) => (touchedAlone ? at(a) - at(b) : at(b) - at(a)));
+}
+
 /** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */
-export type AnswerGroup = 'nobody' | 'ready' | 'lyah' | 'human' | 'calm';
+export type AnswerGroup = 'failed' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'human' | 'calm';
 
-/** Lyah at work, beside her answers that are ready: her violet, quieter. */
-const LYAH_ON_IT = 'color-mix(in oklab, var(--nv-mean-lyah) 50%, var(--nv-surface-raised))';
-
-export const ANSWER_GROUPS: readonly {
-  readonly key: AnswerGroup;
-  /** The group's title. */
-  readonly title: string;
-  /** What each of its lines says under the wait. */
-  readonly says: string;
-  readonly colour: string;
-}[] = [
-  { key: 'nobody', title: 'Personne ne répond', says: 'sans réponse', colour: 'var(--nv-danger)' },
-  { key: 'ready', title: 'Une réponse est prête', says: 'réponse prête', colour: 'var(--nv-mean-lyah)' },
-  { key: 'lyah', title: 'Lyah s’en occupe', says: 'avec Lyah', colour: LYAH_ON_IT },
-  { key: 'human', title: 'Quelqu’un a la main', says: 'pris en main', colour: 'var(--nv-mean-team)' },
-  { key: 'calm', title: 'Répondus, mais sans Lyah', says: 'répondu', colour: 'var(--nv-mean-other)' },
+/** The groups of a chatter's list, in the same order: one fan never stands in two places (Design, 24/12). */
+export const ANSWER_GROUPS: readonly { readonly key: AnswerGroup; readonly title: string }[] = [
+  { key: 'failed', title: 'Pas parti' },
+  { key: 'ready', title: 'Une réponse est prête' },
+  { key: 'mine', title: 'Tu as la main' },
+  { key: 'nobody', title: 'Personne ne répond' },
+  { key: 'lyah', title: 'Lyah s’en occupe' },
+  { key: 'human', title: 'Quelqu’un a la main' },
+  { key: 'calm', title: 'Répondus, mais sans Lyah' },
 ];
 
+const GROUP_OF_TASK: Readonly<Record<Task, AnswerGroup | null>> = {
+  failed: 'failed',
+  ready: 'ready',
+  mine: 'mine',
+  nobody: 'nobody',
+  // Said by its line, and by the filter: nobody answers him either.
+  touched: 'nobody',
+  lyah: 'lyah',
+  theirs: 'human',
+  care: null,
+  quiet: null,
+};
+
+/**
+ * His group is what his conversation says, so that the list and the conversation beside it never disagree. How long he
+ * has waited does not move him: his time says it. Only without his conversation do the wait and who holds him decide.
+ */
 export function answerGroupOf(
-  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'conversationId'>,
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched' | 'conversationId'>,
   now: Date,
-  /** The conversations where Lyah's answer waits for a yes. */
-  ready: ReadonlySet<string> = new Set(),
+  {
+    summary,
+    todo,
+    outage = false,
+  }: {
+    readonly summary?: ConversationSummary | undefined;
+    /** What « À traiter » says of him. */
+    readonly todo?: CreatorTodo['kind'] | undefined;
+    /** No model answers: she takes care of nobody. */
+    readonly outage?: boolean;
+  } = {},
 ): AnswerGroup {
   if (item.waitingSince === null) return 'calm';
-  if (item.conversationId !== null && ready.has(item.conversationId)) return 'ready';
-  if (waitOf(item, now).tone === 'bad') return 'nobody';
-  return item.holder === 'human' ? 'human' : 'lyah';
+  const said = summary === undefined ? null : GROUP_OF_TASK[taskOf(summary, outage)];
+  if (said !== null) return said;
+  if (todo === 'send_failed') return 'failed';
+  if (todo === 'awaiting_approval') return 'ready';
+  if (item.touched || waitOf(item, now).tone === 'bad') return 'nobody';
+  if (item.holder === 'human') return 'human';
+  return outage ? 'nobody' : 'lyah';
+}
+
+/** What « À répondre » is narrowed to: one creator, and those who only touched a ready-made phrase. */
+export interface AnswerView {
+  readonly creatorId: CreatorId | null;
+  readonly touched: boolean;
 }

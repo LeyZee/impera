@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The boxes of a ticket « Pour lui seul » (ADR 0208), apart from the ticket: her grid names them too. */
+/** The boxes of a ticket « Pour lui seul » (ADR 0211), apart from the ticket: her grid names them too. */
 
 export const TICKET_KINDS = ['photo', 'video', 'cam'] as const;
 export const TicketKindSchema = z.enum(TICKET_KINDS);

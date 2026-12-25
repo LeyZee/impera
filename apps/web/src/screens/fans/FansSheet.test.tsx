@@ -40,6 +40,7 @@ const fan = (n: number, displayName: string, patch: Record<string, unknown> = {}
   lastPurchase: null,
   hold: null,
   scripts: { played: 0, bought: 0 },
+  touched: false,
   states: [],
   ...patch,
 });
@@ -60,6 +61,7 @@ const PAGE = {
       paidEver: { eurMinor: 4500, usdMinor: 0 },
       lastPurchase: { at: ago(2 * 24 * 60), amountMinor: 2500, currency: 'EUR' },
       scripts: { played: 2, bought: 1 },
+      touched: false,
     }),
     fan(3, 'mathis', {
       holder: 'human',
@@ -71,7 +73,7 @@ const PAGE = {
   nextCursor: null,
   total: 3,
   sharedFansKnown: false,
-  counts: { unanswered: 1, noAi: 2 },
+  counts: { unanswered: 1, noAi: 2, ageCheck: 3, touched: 0 },
 };
 
 interface Call {

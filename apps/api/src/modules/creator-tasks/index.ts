@@ -86,7 +86,7 @@ export interface CreatorTasksModule {
       readonly after: string | null;
     },
   ) => Promise<Interval | null>;
-  /** Every free part of her dispos cam from `from`, two weeks ahead (ADR 0208), under the same rules as `camRoom`. */
+  /** Every free part of her dispos cam from `from`, two weeks ahead (ADR 0211), under the same rules as `camRoom`. */
   readonly camOpenings: (
     creatorId: string,
     ask: { readonly from: Date; readonly busy: readonly Interval[] },

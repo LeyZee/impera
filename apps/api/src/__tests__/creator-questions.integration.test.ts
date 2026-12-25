@@ -37,10 +37,10 @@ const SAYS = 'Ne fait plus : Fumer';
 type Who = 'owner' | 'manager' | 'stranger' | 'first' | 'second' | 'off' | 'nora' | 'ines';
 
 /**
- * « Demander à la modèle » (ADR 0207) through the real app: asked once for everybody, answered by her at her moments,
+ * « Demander à la modèle » (ADR 0210) through the real app: asked once for everybody, answered by her at her moments,
  * told with its story to whoever holds the fan. Invented people, questions and settings only (ADR 0010).
  */
-describe('what her team asks her (ADR 0207)', () => {
+describe('what her team asks her (ADR 0210)', () => {
   let test: TestDb;
   let app: App;
   let server: Server;

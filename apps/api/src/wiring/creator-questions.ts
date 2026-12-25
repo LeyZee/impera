@@ -11,7 +11,7 @@ import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 import type { Routes, Shared, TasksNamed } from './shared';
 
 /**
- * « Demander à la modèle » (ADR 0207): nothing is asked while she is away (`creator-limits`), and her phone and the
+ * « Demander à la modèle » (ADR 0210): nothing is asked while she is away (`creator-limits`), and her phone and the
  * agency's are those of « Écrire à l'agence » (`creator-messages`). What her sheet says under a question is read again
  * here, from her active version and what she no longer does.
  */
@@ -44,7 +44,7 @@ export function wireCreatorQuestions(
       const sheet = active === null ? null : chatterSheetOf(active.persona, at.toISOString().slice(0, 10));
       return herSheetGroups(sheet, stops).flatMap(({ facts }) => facts.map(sheetLineOf));
     },
-    // A ticket (ADR 0208) waits for the same moments of hers as a question.
+    // A ticket (ADR 0211) waits for the same moments of hers as a question.
     ticketsWaiting: deps.customOrders.ticketsWaiting,
     phones: deps.creatorMessages.phones,
     notify: deps.notify,

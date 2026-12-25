@@ -53,7 +53,7 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import { outgoingMediaRefusalIn, type ContentDropsModule, type DropStorage } from './modules/content-drops';
+import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
@@ -72,7 +72,7 @@ import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
 import type { PlaygroundModule } from './modules/playground';
 import type { ProvidersModule } from './modules/providers';
-import { createReleasesModule, type ReleasesModule } from './modules/releases';
+import type { ReleasesModule } from './modules/releases';
 import type { RewardsModule } from './modules/rewards';
 import { createShiftAccessReader, type SchedulingModule } from './modules/scheduling';
 import type { ScriptsModule } from './modules/scripts';
@@ -130,6 +130,7 @@ import { wirePlayground } from './wiring/playground';
 import { wireProviders } from './wiring/providers';
 import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
+import { wireReleases } from './wiring/releases';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
 import { wireScreenUsage } from './wiring/screen-usage';
@@ -275,6 +276,8 @@ export interface AppOptions {
   readonly channelVoice?: Pick<LlmGateway, 'channelPost'>;
   /** Tests only: another voice than the gateway's for the captions of her Reels (ADR 0164 § 9). */
   readonly captionVoice?: Pick<LlmGateway, 'proposeCaptions'>;
+  /** Tests only: another voice than the gateway's for the texts of her releases (ADR 0205 § 7). */
+  readonly releaseVoice?: Pick<LlmGateway, 'writeRelease'>;
   /** The worker serves no HTTP, so it starts no playground (its sessions live in the API's memory). */
   readonly withPlayground?: boolean;
   /** Tests plug the invoices' two buckets here, to read what the jobs wrote; the configuration's otherwise. */
@@ -291,7 +294,7 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
-  /** Tests only: the clock of « Demander à la modèle » (ADR 0207). */
+  /** Tests only: the clock of « Demander à la modèle » (ADR 0210). */
   readonly questionsClock?: () => Date;
   /** Tests only: the releases' clock. */
   readonly releasesClock?: () => Date;
@@ -471,7 +474,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     logger,
     ...(sandbox !== null && { baseUrls: sdkBaseUrlsOf(sandbox) }),
   });
-  const persona = wirePersona(shared);
+  const creatorLimits = wireCreatorLimits(shared);
+  const persona = wirePersona(shared, { creatorLimits: creatorLimits.module });
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
   const team = wireTeam(shared, {
     persona: persona.module,
@@ -479,15 +483,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.teamClock !== undefined && { now: options.teamClock }),
   });
   // Before the planning: her calendar link's feed reads her agenda (CR-05 lot c2).
-  const notifications = wireNotifications(shared);
+  const notifications = wireNotifications(shared, { agencyTimeZone: () => agencyTimeZone() });
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     // Late bound: the orders look for a cam's room in her agenda, and her agenda shows the cams booked.
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
-  const creatorLimits = wireCreatorLimits(shared);
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
   // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
@@ -526,10 +529,24 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
-  const releases = createReleasesModule({
-    db: shared.db,
-    requireRole: shared.requireRole,
-    mediaRefusal: outgoingMediaRefusalIn,
+  const releases = wireReleases(shared, {
+    gateway: options.releaseVoice ?? llm.gateway,
+    contentDrops: () => contentDrops.module,
+    activePersona: persona.activePersona,
+    allCreatorIds: persona.allCreatorIds,
+    // The owners hear of a removal nobody did, by an Impera notification; nothing while push is off.
+    tellOwners: async (notice, at) => {
+      const notify = notifications.module.notify;
+      if (notify === null) return;
+      await createOwnersNotify({
+        adminDb: adminDb.db,
+        agencyTimeZone,
+        notify,
+        onFailure: (step, error) => {
+          logger.error({ err: error, step }, 'releases: an owner was not told');
+        },
+      })(notice, at);
+    },
     ...(options.releasesClock !== undefined && { clock: options.releasesClock }),
   });
   // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
@@ -601,6 +618,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const scripts = wireScripts(shared, {
     persona: persona.module,
+    activePersona: persona.activePersona,
     contentDrops: contentDrops.module,
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
@@ -635,6 +653,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     llm,
     persona: persona.module,
     activePersona: persona.activePersona,
+    personaVersion: persona.personaVersion,
     connectors: connectors.module,
     scripts: scripts.module,
     personaPath: fromRepoRoot(config.PLAYGROUND_PERSONA_PATH ?? 'personas/demo/v0.8.0.yaml'),
@@ -681,7 +700,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const aiUsage = wireAiUsage(shared, llm, () => providers.module.voiceQuota());
   const trends = wireTrends(shared, {
     gateway: options.trendVision ?? llm.gateway,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     agenda: creatorTasks.module,
     contentDrops: contentDrops.module,
   });
@@ -720,7 +739,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
-  const fanSources = wireFanSources(shared);
+  const fanSources = wireFanSources(shared, telegram.module);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
@@ -781,7 +800,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorWeek: creatorWeek.module,
     creatorDecisions,
     creatorQuestions: creatorQuestions.module,
-    releases,
+    releases: releases.module,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
@@ -829,6 +848,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...notifications.tasks,
     ...contentDrops.tasks,
     ...instagramCaptions.tasks,
+    ...releases.tasks,
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
@@ -1051,7 +1071,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...morningBrief.routes,
       ...fanSources.routes,
       creatorDecisions.routes,
-      releases.routes,
+      releases.module.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
       ...contractors.routes,

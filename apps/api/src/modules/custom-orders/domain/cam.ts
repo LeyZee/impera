@@ -59,7 +59,7 @@ export function bookedAsBusy(booked: readonly CamInterval[], marginMinutes: numb
 }
 
 /**
- * The hour her yes keeps for a fan who has not paid yet (ADR 0208), so that nobody else is promised it: `holdMinutes`
+ * The hour her yes keeps for a fan who has not paid yet (ADR 0211), so that nobody else is promised it: `holdMinutes`
  * from her yes as Charles types it, or until the hour itself while it is empty. Null once nothing is kept any more.
  */
 export function heldCam(

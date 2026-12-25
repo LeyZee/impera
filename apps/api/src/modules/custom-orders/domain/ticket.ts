@@ -15,7 +15,7 @@ import {
 
 import type { CamInterval } from './cam';
 
-/** « Pour lui seul » (ADR 0208), pure: where a cam fits, what her grid says of it, what the order keeps in short. */
+/** « Pour lui seul » (ADR 0211), pure: where a cam fits, what her grid says of it, what the order keeps in short. */
 
 const STEP_MS = 30 * 60_000;
 const MINUTE_MS = 60_000;

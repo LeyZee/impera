@@ -48,7 +48,7 @@ const HOME: View = { at: 'home' };
 const NONE: readonly FanLine[] = [];
 
 /**
- * « Demander à la modèle » (ADR 0207; maquette validée par Charles le 24/12), beside the conversation, in the place of
+ * « Demander à la modèle » (ADR 0210; maquette validée par Charles le 24/12), beside the conversation, in the place of
  * the fan's sheet. What is known of her comes first: the question goes to her only when nothing answers it.
  */
 export function AskHerDrawer({

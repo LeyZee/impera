@@ -82,6 +82,7 @@ export const JOB_NAMES = [
   'alerts.remind_sessions',
   'notifications.creator_sale',
   'notifications.creator_notices',
+  'notifications.team_notices',
   'creator_tasks.remind',
   'custom_orders.deposit',
   'custom_orders.unanswered',
@@ -130,6 +131,8 @@ export const JOB_NAMES = [
   'content_drops.make_thumbnail',
   'content_drops.thumbnail_backlog',
   'instagram_captions.propose',
+  'releases.prepare',
+  'releases.watch',
   'scripts.ask_scripts',
   'scripts.import_platform_scripts',
   'scripts.settle_creations',
@@ -191,6 +194,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'alerts.remind_sessions': 'Rappel de reconnexion des sessions',
   'notifications.creator_sale': 'Notification de vente à la créatrice',
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
+  'notifications.team_notices': 'Planning, réponses et demandes dites à l’équipe',
   'creator_tasks.remind': 'Rappels de l’agenda',
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'custom_orders.unanswered': 'Commandes de fans sans réponse de la créatrice',
@@ -237,6 +241,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'content_drops.summarize_script': 'Synthèse des scripts tournés',
   'content_drops.describe_backlog': 'Rattrapage des descriptions',
   'instagram_captions.propose': 'Légendes proposées pour ses Reels',
+  'releases.prepare': 'Sorties préparées depuis ses séances',
+  'releases.watch': 'Séances retirées et retraits de Reveal à faire',
   'content_drops.make_thumbnail': 'Vignettes des médias déposés',
   'content_drops.thumbnail_backlog': 'Rattrapage des vignettes',
   'scripts.ask_scripts': 'Demandes de scripts',
@@ -469,6 +475,11 @@ export const JOB_PAYLOADS = {
    * she may turn off. A run missed is caught by the next one within the half hour.
    */
   'notifications.creator_notices': z.object({}),
+  /**
+   * EQ-12 (audit du 24/12/2026): what the creators, the members and the agency did in the last half hour, told to
+   * whoever has the next gesture (`notifications` module), once per account and object.
+   */
+  'notifications.team_notices': z.object({}),
   /**
    * The reminder she chose for a task at an hour (CR-05 lot b3): enqueued with the task's write under the key
    * `creator_tasks.remind:<taskId>`, at its start less her minutes. `startsAt` is the start it was scheduled for: a
@@ -752,6 +763,10 @@ export const JOB_PAYLOADS = {
     mediaAssetId: MediaAssetIdSchema,
     correlationId: z.string().min(1),
   }),
+  /** Every quarter of an hour: her next session described and validated becomes a release to read (ADR 0205 § 7). */
+  'releases.prepare': z.object({}),
+  /** Every minute: a session taken out of her drops takes its release back, and the owners hear of a removal nobody did (ADR 0205 § 4). */
+  'releases.watch': z.object({}),
   /**
    * A script she sent, told step by step with its synthesis once each of its media is described (ADR 0083 § 6).
    * Enqueued when she sends it and after each of its media is described, under `content_drops.summarize_script:<id>`;
@@ -914,6 +929,8 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.creator_sale': 5,
   // Every five minutes, and each notification rings once: the next run is the retry.
   'notifications.creator_notices': 1,
+  // Every minute, and each notification rings once: the next run is the retry.
+  'notifications.team_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
   // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.
@@ -995,6 +1012,9 @@ export const JOB_MAX_ATTEMPTS = {
   'content_drops.describe_file': 5,
   // Every model failed: a few tries; a spent budget is not a failure, the job puts itself off.
   'instagram_captions.propose': 5,
+  /** The next run finds the same session or the same removal: no retry of its own. */
+  'releases.prepare': 1,
+  'releases.watch': 1,
   // The same: every model failed, or its answer did not tell the script's steps; a spent budget puts it off.
   'content_drops.summarize_script': 5,
   // Each hour: the next run is the retry.

@@ -25,7 +25,7 @@ describe('the agency’s net on a fan’s order (audit du 06/12, point 1)', () =
     expect(unansweredOrders(orders, new Map(), NOW)).toEqual([]);
   });
 
-  it('tells a cam of tonight at once, delay typed or not (ADR 0208)', () => {
+  it('tells a cam of tonight at once, delay typed or not (ADR 0211)', () => {
     const orders = [{ id: 'tonight', creatorId: 'zoe', updatedAt: NOW, urgent: true }];
     expect(unansweredOrders(orders, new Map([['zoe', null]]), NOW)).toHaveLength(1);
   });

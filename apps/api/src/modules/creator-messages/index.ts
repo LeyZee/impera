@@ -13,7 +13,7 @@ export interface CreatorMessagesModule {
   readonly name: 'creator-messages';
   /** Mounted under `/v1`: her `/creator-space/messages`; the agency's `/creator-messages/waiting` and answers. */
   readonly routes: FastifyPluginAsyncZod;
-  /** Whose phone rings for a word between her and the agency: `creator-questions` rings the same ones (ADR 0207). */
+  /** Whose phone rings for a word between her and the agency: `creator-questions` rings the same ones (ADR 0210). */
   readonly phones: MessagePhones;
 }
 

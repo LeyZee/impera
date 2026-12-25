@@ -66,7 +66,7 @@ export interface CustomOrdersModule {
     fanId: FanId,
     now: Date,
   ) => Promise<{ readonly cam: AgreedCam; readonly slot: CamSlot | null } | null>;
-  /** How many tickets wait on her and did not ring at once (ADR 0208): told at the moments she chose. */
+  /** How many tickets wait on her and did not ring at once (ADR 0211): told at the moments she chose. */
   readonly ticketsWaiting: (creatorId: CreatorId) => Promise<number>;
   /** Her cams booked with fans that meet `[from, to)`, for her agenda: when and the fan's pseudo, under her tenant. */
   readonly bookedCamsOf: (

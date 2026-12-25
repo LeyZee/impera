@@ -248,7 +248,7 @@ export const DecideCustomOrderBodySchema = z.discriminatedUnion('decision', [
   z.object({
     decision: z.literal('yes'),
     priceMinor: z.number().int().min(100).max(CUSTOM_PRICE_MAX_MINOR),
-    /** « Une autre heure » for the cam of a ticket (ADR 0208): she says yes to that one. */
+    /** « Une autre heure » for the cam of a ticket (ADR 0211): she says yes to that one. */
     startsAt: z.iso.datetime().optional(),
   }),
   z.object({ decision: z.literal('no') }),
@@ -359,7 +359,7 @@ export const CreatorCustomOrderSchema = z.object({
   deliverBy: z.iso.datetime().nullable(),
   /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
   lateTold: z.boolean(),
-  /** What a chatter wrote for her, whole (ADR 0208); null for an order Lyah gathered. Never who wrote it. */
+  /** What a chatter wrote for her, whole (ADR 0211); null for an order Lyah gathered. Never who wrote it. */
   ticket: CustomTicketSchema.nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -45,7 +45,7 @@ Une fois l'heure de début passée, elle dit dans son app comment la cam s'est p
 
 Une commande faite (pas une cam) est à elle de faire une fois payée, ou dès son oui si rien n'est payé d'avance. Elle est due son « Délai de livraison » plus tard (`delays.deliveryDays`) : son app montre le temps qui reste, puis « En retard ». « Déposer la vidéo » ouvre son Contenu ; « Je n'y arriverai pas à temps » publie `custom_order_late` (`by: 'creator'`). Le passage du filet publie le même événement pour une commande dont le délai est passé (`by: 'overdue'`). Une seule fois par commande (index unique), quelle que soit la source. L'alerte « Vidéo en retard » va au propriétaire et aux managers, jamais à un chatteur. Rien ne bouge dans la commande ; sans délai saisi, rien n'est jamais dû ni en retard.
 
-## « Pour lui seul », le ticket d'un chatteur (`domain/ticket.ts`, `infra/db/ticket-store.ts`, ADR 0208)
+## « Pour lui seul », le ticket d'un chatteur (`domain/ticket.ts`, `infra/db/ticket-store.ts`, ADR 0211)
 
 Un chatteur en shift remplit un ticket pour le fan qu'il tient ; il devient une commande « Attend sa réponse » avec `ticket` non nul, et suit ensuite le circuit d'une commande de Lyah. Au moment d'écrire, le serveur relit tout sous verrou : le fan joignable, aucune autre demande en attente, « Elle le fait » dans la grille, ses limites case par case (`limitHits`, moins les mots écartés par le chatteur), et l'heure toujours libre. Les mots du fan joints sont lus en base par leur identifiant, jamais reçus du navigateur.
 

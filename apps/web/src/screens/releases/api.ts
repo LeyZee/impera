@@ -2,16 +2,21 @@ import {
   ApiErrorSchema,
   HerReleaseSchema,
   HerReleasesSchema,
+  ReleaseDaysListSchema,
   ReleaseSchema,
+  ReleaseSettingsSchema,
   ReleasesSchema,
   type EditReleasePartBody,
   type HerRelease,
+  type CreatorId,
   type Release,
+  type ReleaseDays,
   type ReleaseId,
   type ReleasePartKind,
   type ReleaseSaying,
+  type ReleaseSettings,
 } from '@impera/contracts';
-import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
 
@@ -50,6 +55,7 @@ async function send<T>(url: string, schema: z.ZodType<T>, method = 'GET', body?:
 }
 
 export const RELEASES_KEY = ['releases'] as const;
+const DAYS_KEY = [...RELEASES_KEY, 'days'] as const;
 export const HER_RELEASES_KEY = ['creator-space', 'releases'] as const;
 
 /** What passes its hour, or is taken back by her, changes with the minute: read again while the screen is open. */
@@ -65,6 +71,28 @@ export function useReleases(enabled = true): UseQueryResult<Release[]> {
     retryDelay: 400,
   });
 }
+
+/** Her days and hours, the next one to come and what it lacks: the server's to say (ADR 0205 § 7). */
+export function useReleaseDays(): UseQueryResult<ReleaseDays[]> {
+  return useQuery({
+    // Under the releases: a gesture on one may free its day, or take it.
+    queryKey: DAYS_KEY,
+    queryFn: async () => (await send('/v1/release-days', ReleaseDaysListSchema)).creators,
+    refetchInterval: AGAIN_MS,
+    retry: 1,
+    retryDelay: 400,
+  });
+}
+
+/** What her next day lacks is the server's to say: read again once a session is asked of her. */
+export const readDaysAgain = (client: QueryClient): Promise<void> =>
+  client.invalidateQueries({ queryKey: DAYS_KEY });
+
+export const saveReleaseSettings = (
+  creatorId: CreatorId,
+  settings: ReleaseSettings,
+): Promise<ReleaseSettings> =>
+  send(`/v1/creators/${creatorId}/release-settings`, ReleaseSettingsSchema, 'PUT', settings);
 
 export function useHerReleases(): UseQueryResult<HerRelease[]> {
   return useQuery({
@@ -113,7 +141,11 @@ export interface Gesture<T> {
   readonly run: (gesture: () => Promise<T>) => Promise<boolean>;
 }
 
-function useGesture<T extends { readonly id: ReleaseId }>(key: readonly string[]): Gesture<T> {
+function useGesture<T>(
+  key: readonly string[],
+  /** Shows what the server answered, before the gesture is said done. */
+  show: (client: QueryClient, after: T) => Promise<void> | void,
+): Gesture<T> {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -122,9 +154,7 @@ function useGesture<T extends { readonly id: ReleaseId }>(key: readonly string[]
     setBusy(true);
     setRefusal(null);
     try {
-      const after = await gesture();
-      // As the server answers it, at once; the whole list is then read again.
-      client.setQueryData<T[]>(key, (list) => list?.map((one) => (one.id === after.id ? after : one)));
+      await show(client, await gesture());
       return true;
     } catch (error) {
       setRefusal(error instanceof ReleaseRefused ? error.message : FAILED);
@@ -137,5 +167,15 @@ function useGesture<T extends { readonly id: ReleaseId }>(key: readonly string[]
   return { busy, refusal, run };
 }
 
-export const useReleaseGesture = (): Gesture<Release> => useGesture<Release>(RELEASES_KEY);
-export const useHerReleaseGesture = (): Gesture<HerRelease> => useGesture<HerRelease>(HER_RELEASES_KEY);
+/** As the server answers it, at once; the whole list is then read again. */
+function useListGesture<T extends { readonly id: ReleaseId }>(key: readonly string[]): Gesture<T> {
+  return useGesture<T>(key, (client, after) => {
+    client.setQueryData<T[]>(key, (list) => list?.map((one) => (one.id === after.id ? after : one)));
+  });
+}
+
+export const useReleaseGesture = (): Gesture<Release> => useListGesture<Release>(RELEASES_KEY);
+export const useHerReleaseGesture = (): Gesture<HerRelease> => useListGesture<HerRelease>(HER_RELEASES_KEY);
+/** The day to come is the server's to say: read again before the dialog closes. */
+export const useDaysGesture = (): Gesture<ReleaseSettings> =>
+  useGesture<ReleaseSettings>(RELEASES_KEY, readDaysAgain);

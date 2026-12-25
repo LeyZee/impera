@@ -22,7 +22,7 @@ const CAM = {
   main: null,
 };
 
-describe('a ticket « Pour lui seul » (ADR 0208)', () => {
+describe('a ticket « Pour lui seul » (ADR 0211)', () => {
   it('goes to her whole or not at all', () => {
     expect(TicketContentSchema.safeParse(CAM).success).toBe(true);
     for (const box of ['minutes', 'startsAt', 'tone', 'story', 'outfit', 'main'] as const)

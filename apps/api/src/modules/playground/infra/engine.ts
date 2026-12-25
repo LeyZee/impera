@@ -82,6 +82,8 @@ export interface EngineDeps {
   readonly voiceLeads?: true;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
   readonly ageTwoLevels?: true;
+  /** The guards in two stages (`GUARD_CONFIRM`), as her real drafts read them; absent, off. */
+  readonly guardConfirm?: true;
   /** The same gateway with another voice model, for a comparison; undefined for an unknown model. */
   readonly gatewayForVoice: (voiceModel: string) => LlmGateway | undefined;
   readonly persona: PersonaForModels;
@@ -235,22 +237,18 @@ function toAnswer(turn: PlaygroundTurn, usdPerEur: number): PlaygroundAnswer {
 export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
   // Her persona read as her real drafts read it (`composerFields`, audit du 27/11): the base style's texts and form,
   // her jealousy, her bank's examples, chosen by the same function.
-  const her = composerFields(
+  const fields = composerFields(
     deps.persona,
     deps.bank ?? [],
     deps.profileBio ?? null,
     deps.baseStyle ?? null,
-  ).persona;
+  );
+  const her = fields.persona;
   const { guardSettings } = her;
   const session = createPlaygroundSession({
+    ...her,
     gateway: deps.gateway,
-    creatorName: her.creatorName,
-    personaSheet: her.personaSheet,
-    ...(her.profileBio !== undefined && { profileBio: her.profileBio }),
-    guardSettings,
-    ...(her.splitMessages !== undefined && { splitMessages: her.splitMessages }),
-    ...(her.playsJealous !== undefined && { playsJealous: her.playsJealous }),
-    ...(her.agencyStyle !== undefined && { agencyStyle: her.agencyStyle }),
+    alertKeywords: fields.alertKeywords,
     languages: languagesOf(deps.persona),
     // Her examples only when her own version is played: never the invented persona's, never another creator's.
     voiceExamples:
@@ -267,6 +265,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     ...(deps.naturalForm === true && { naturalForm: true }),
     ...(deps.voiceLeads === true && { voiceLeads: true }),
     ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
+    ...(deps.guardConfirm === true && { guardConfirm: true }),
     sexualizationLimits: deps.persona.sexualizationLimits,
     followUps: deps.persona.followUps,
     objectionReplies: deps.persona.objectionReplies,
@@ -296,8 +295,17 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     }
   };
 
+  /**
+   * The ratings of who is played, never the two mixed (audit du 25/12): an invented persona well rated says nothing of
+   * her, and a rating of hers would pull the invented one.
+   */
+  const isOfHer = (record: CalibrationRecord): boolean =>
+    deps.played === undefined
+      ? record.personaVersionId === undefined
+      : record.personaVersionId !== undefined && record.creatorId === deps.played.creatorId;
+
   const rate = () => {
-    const report = rateReport(deps.records, deps.version);
+    const report = rateReport(deps.records.filter(isOfHer), deps.version);
     return {
       rate: report.current.rate ?? null,
       rated: report.current.rated,

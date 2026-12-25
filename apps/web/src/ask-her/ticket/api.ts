@@ -23,7 +23,7 @@ import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react
 
 import { NOT_SENT } from '@/screens/agenda/api';
 
-/** « Pour lui seul » (ADR 0208), her team's: `/v1/creators/:id/tickets`, parsed with the contract. */
+/** « Pour lui seul » (ADR 0211), her team's: `/v1/creators/:id/tickets`, parsed with the contract. */
 
 const TICKETS_KEY = ['creator-tickets'] as const;
 const base = (creatorId: CreatorId): string => `/v1/creators/${creatorId}/tickets`;

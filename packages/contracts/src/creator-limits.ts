@@ -14,6 +14,9 @@ export const ABSENCE_DAYS_MAX = 60;
 /** Her note on an absence, and what she no longer does, in characters. */
 export const LIMIT_TEXT_MAX = 200;
 
+/** What she no longer does, lines standing at once: whoever writes in her name reads them all, so none is ever cut. */
+export const STOPS_MAX = 50;
+
 const days = (from: string, to: string): number => (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
 
 /** A replay sends the same id: written once (idempotence). */
@@ -80,3 +83,6 @@ export const LimitParamsSchema = z.strictObject({ id: LimitIdSchema });
 
 /** The day an absence starting today or later may start: none in the past. */
 export const ABSENCE_IN_PAST_UNPROCESSABLE = 'absence_in_past_unprocessable';
+
+/** She already has `STOPS_MAX` lines standing: one is taken back before another is added. */
+export const STOPS_FULL_UNPROCESSABLE = 'creator_stops_full_unprocessable';

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { arrivalOf, rateOf, textOf } from './fixture';
 import {
-  answeredWords,
   daysWords,
   delayWords,
   draftOf,
@@ -41,8 +40,6 @@ describe('its figures in words', () => {
     expect(delayWords(90)).toBe('90\u00a0secondes après');
     expect(delayWords(3_600)).toBe('1\u00a0heure après');
     expect(delayWords(null)).toBeNull();
-    expect(answeredWords(rateOf())).toBe('On a répondu à 30 des 40 qui n’ont rien écrit d’autre');
-    expect(answeredWords(rateOf({ touched: 0, touchedAnswered: 0 }))).toBeNull();
   });
 });
 

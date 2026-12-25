@@ -14,6 +14,7 @@ import { useId, useState, type JSX } from 'react';
 
 import {
   changeStatus,
+  DEPARTURES_KEY,
   MEMBERS_KEY,
   PLATFORM_REMOVALS_KEY,
   setCommission,
@@ -81,6 +82,8 @@ function useWrite(lead: string): {
       await Promise.all([
         client.invalidateQueries({ queryKey: MEMBERS_KEY }),
         client.invalidateQueries({ queryKey: PLATFORM_REMOVALS_KEY }),
+        // « Parti » is a departure: « Accès Reveal retiré » shows on his page at once.
+        client.invalidateQueries({ queryKey: DEPARTURES_KEY }),
       ]);
       return true;
     }

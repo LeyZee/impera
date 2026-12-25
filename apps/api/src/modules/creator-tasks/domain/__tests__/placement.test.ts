@@ -62,7 +62,7 @@ describe('the first room of a validated idea (VEI-01 d)', () => {
   });
 });
 
-describe('what is left of her dispos (ADR 0208)', () => {
+describe('what is left of her dispos (ADR 0211)', () => {
   it('reads two dispos that touch as one, and takes out what keeps her busy', () => {
     const dispos = [span('19:00', '21:00'), span('17:00', '19:00')];
     expect(freeParts(dispos, [span('18:00', '18:20')], at('09:00'))).toEqual([

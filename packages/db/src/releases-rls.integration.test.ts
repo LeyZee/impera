@@ -9,7 +9,14 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { withAdmin, withCreatorAccount, withTenant, withTenantJob, withTenantMember } from './client';
+import {
+  withAdmin,
+  withCreatorAccount,
+  withTenant,
+  withTenantJob,
+  withTenantMember,
+  type Transaction,
+} from './client';
 import * as s from './schema';
 import { createTestDb, type TestDb } from './test/test-db';
 
@@ -167,7 +174,13 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
     for (const member of [chatter, elsewhere])
       expect(await asTeam(member, set('post', { state: 'approved' }))).toEqual([]);
     expect(await withCreatorAccount(test.app.db, inesUser, set('post', { herWords: 'Autre' }))).toEqual([]);
-    expect(await preparing(nora, set('post', { state: 'approved' }))).toEqual([]);
+    // The code that prepares takes a part back, and moves it no other way.
+    for (const values of [
+      { state: 'approved' },
+      { text: 'Autre texte.' },
+      { state: 'removal_due', removalReason: 'post_not_online' },
+    ])
+      expect(await failure(preparing(nora, set('post', values)))).toMatch(/row-level security/u);
   });
 
   it('she proposes her words and takes a part back, and touches nothing else', async () => {
@@ -219,5 +232,61 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
     expect(await failure(asTeam(owner, set('story', { saidBy: owner })))).toMatch(
       /release_parts_said_check/u,
     );
+  });
+
+  it('the code takes back the part of a session gone, for good', async () => {
+    const gone = { state: 'removal_due', removalReason: 'media_gone' };
+    expect(await preparing(ines, set('mass_dm', gone))).toEqual([]);
+    expect(await preparing(nora, set('mass_dm', gone))).toHaveLength(1);
+    expect(await failure(asTeam(owner, set('mass_dm', { state: 'approved', removalReason: null })))).toMatch(
+      /never goes out again/u,
+    );
+    expect(await asTeam(manager, set('mass_dm', { state: 'removed' }))).toHaveLength(1);
+  });
+
+  it('the owner enters her days and hours, her manager and the code read them, nobody else', async () => {
+    const st = s.releaseSettings;
+    const entered = { days: [2, 4], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
+    const enter = (by: string, more = {}) =>
+      asTeam(by, (tx) => tx.insert(st).values({ creatorId: nora, updatedBy: by, ...entered, ...more }));
+    expect(await failure(enter(manager))).toMatch(/row-level security/u);
+    expect(await failure(enter(owner, { days: [8] }))).toMatch(/release_settings_days_check/u);
+    expect(await failure(enter(owner, { massDmMinute: 1111 }))).toMatch(/release_settings_minutes_check/u);
+    await enter(owner);
+    const change = (tx: Transaction) => tx.update(st).set({ days: [] }).returning({ id: st.creatorId });
+    for (const read of [
+      asTeam(owner, (tx) => tx.select().from(st)),
+      asTeam(manager, (tx) => tx.select().from(st)),
+      preparing(nora, (tx) => tx.select().from(st)),
+    ])
+      expect(await read).toHaveLength(1);
+    for (const none of [
+      asTeam(chatter, (tx) => tx.select().from(st)),
+      asTeam(elsewhere, (tx) => tx.select().from(st)),
+      asNora((tx) => tx.select().from(st)),
+      preparing(ines, (tx) => tx.select().from(st)),
+      asTeam(manager, change),
+      preparing(nora, change),
+      asNora(change),
+    ])
+      expect(await none).toEqual([]);
+    expect(await asTeam(owner, change)).toHaveLength(1);
+    expect(await failure(asTeam(owner, (tx) => tx.delete(st)))).toMatch(/permission denied/u);
+  });
+
+  it('the tries of a session are the code’s alone', async () => {
+    const tries = s.releaseAttempts;
+    const note = (creatorId: string, dropId: string) => (tx: Transaction) =>
+      tx.insert(tries).values({ dropId, creatorId, tries: 1, triedAt: new Date() });
+    await preparing(nora, note(nora, drops.nora));
+    expect(await failure(preparing(nora, note(ines, drops.ines)))).toMatch(/row-level security/u);
+    expect(await failure(asTeam(owner, note(nora, drops.nora)))).toMatch(/row-level security/u);
+    expect(await preparing(nora, (tx) => tx.select().from(tries))).toHaveLength(1);
+    for (const none of [
+      asTeam(owner, (tx) => tx.select().from(tries)),
+      asNora((tx) => tx.select().from(tries)),
+      preparing(ines, (tx) => tx.select().from(tries)),
+    ])
+      expect(await none).toEqual([]);
   });
 });
