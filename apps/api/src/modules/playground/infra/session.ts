@@ -920,6 +920,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           }),
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        // A weak signal of his age, the two levels on: one natural question to know him, as her real drafts ask it.
+        ...(deps.ageTwoLevels === true && his.weakSince !== null && { ageInquiry: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble }),
