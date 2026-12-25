@@ -1305,7 +1305,7 @@ describe('colour and the moment to sell (ADR 0141 § 4 bis; Design 16/11, lot 01
     expect(root.querySelector<HTMLElement>('.nv-heat')?.dataset['lit']).toBe('true');
   });
 
-  it('lets the flame burn while the sparks of a sale fly, then rest', () => {
+  it('lets the flame burn while the sparks of a sale fly, then stop', () => {
     const sold = { amountMinor: 1_500, stepName: null, seenAt: now.getTime() - 100 };
     const money = { tier: null, spentMinor: 6_000, lastPurchaseAt: '2026-11-08T17:59:00Z' };
     const flying = draw(
@@ -1313,9 +1313,10 @@ describe('colour and the moment to sell (ADR 0141 § 4 bis; Design 16/11, lot 01
     ).root;
     const party = flying.querySelector<HTMLElement>('.nv-heat');
     expect(party?.dataset['party']).toBe('true');
-    // The word keeps saying the truth: after a purchase he rests.
+    // The word keeps saying the truth: the flame does not burn; the pause after a purchase is the server's to say
+    // (audit des règles, 25/12/2026), none of the panel's own.
     expect(party?.dataset['lit']).toBe('false');
-    expect(party?.dataset['rest']).toBe('true');
+    expect(party?.dataset['rest']).toBeUndefined();
     const later = draw(
       onCard(card({}), [], {
         draft: ready(),
@@ -1324,7 +1325,6 @@ describe('colour and the moment to sell (ADR 0141 § 4 bis; Design 16/11, lot 01
         sold: { ...sold, seenAt: now.getTime() - 4_000 },
       }),
     ).root;
-    expect(later.querySelector<HTMLElement>('.nv-heat')?.dataset['rest']).toBe('true');
     expect(later.querySelector<HTMLElement>('.nv-heat')?.dataset['party']).toBeUndefined();
   });
 
