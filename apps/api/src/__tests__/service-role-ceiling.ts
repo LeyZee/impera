@@ -154,6 +154,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * whose job lists their accounts over every creator, ids only (+1), then 313 with the hours a chatter may offer a fan for a
  * cam (ADR 0211), the free parts of one creator's dispos cam, read only (+1), then 315 with the two passes over every
  * creator's orders (ADR 0211 § 7), ids and hours read only, each written under its creator's tenant: what is not paid in
- * time closes, and a cam she has said nothing of is told to the agency (+2).
+ * time closes, and a cam she has said nothing of is told to the agency (+2), then 325 with her X account (ADR 0177 § 1),
+ * three tables closed to the app role (+10).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 315;
+export const SERVICE_ROLE_TOTAL_AT_START = 325;
