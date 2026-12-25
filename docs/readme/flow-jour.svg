@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" role="img" aria-label="Le trajet d’un message de fan : lire, comprendre, décider, écrire, garder, puis copilote ou automatique">
+<style>text{font-family:Geist,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#1b1016}.m{fill:#5e5157}.a{fill:#6d43d9}.c{fill:#ffffff;stroke:#ddd5d8;stroke-width:1.5}.l{stroke:#8a7f84;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}</style>
+<rect x="1" y="1" width="1198" height="428" rx="16" fill="#faf7f8" stroke="#ddd5d8" stroke-width="1.5"/>
+<rect class="c" x="38" y="40" width="169" height="150" rx="12"/>
+<text x="54" y="116" font-size="23" font-weight="600">Le fan écrit</text><text class="m" x="54" y="146" font-size="17">texte, photo,</text><text class="m" x="54" y="168" font-size="17">vidéo, vocal</text>
+<path class="l" d="M211 115h13m-5 -5l5 5l-5 5"/>
+<rect class="c" x="229" y="40" width="169" height="150" rx="12"/>
+<circle cx="250" cy="67" r="5" fill="#6d43d9"/><text class="a" x="263" y="73" font-size="17">Modèle d’IA</text>
+<text x="245" y="116" font-size="23" font-weight="600">Lire</text><text class="m" x="245" y="146" font-size="17">ce que montrent</text><text class="m" x="245" y="168" font-size="17">ses médias</text>
+<path class="l" d="M402 115h13m-5 -5l5 5l-5 5"/>
+<rect class="c" x="420" y="40" width="169" height="150" rx="12"/>
+<circle cx="441" cy="67" r="5" fill="#6d43d9"/><text class="a" x="454" y="73" font-size="17">Modèle d’IA</text>
+<text x="436" y="116" font-size="23" font-weight="600">Comprendre</text><text class="m" x="436" y="146" font-size="17">ce qu’il veut,</text><text class="m" x="436" y="168" font-size="17">ce qui inquiète</text>
+<path class="l" d="M593 115h13m-5 -5l5 5l-5 5"/>
+<rect class="c" x="611" y="40" width="169" height="150" rx="12"/>
+<rect x="627" y="62" width="10" height="10" rx="2" fill="#1b1016"/><text x="645" y="73" font-size="17">Code testé</text>
+<text x="627" y="116" font-size="23" font-weight="600">Décider</text><text class="m" x="627" y="146" font-size="17">répondre, vendre</text><text class="m" x="627" y="168" font-size="17">ou attendre</text>
+<path class="l" d="M784 115h13m-5 -5l5 5l-5 5"/>
+<rect class="c" x="802" y="40" width="169" height="150" rx="12"/>
+<circle cx="823" cy="67" r="5" fill="#6d43d9"/><text class="a" x="836" y="73" font-size="17">Modèle d’IA</text>
+<text x="818" y="116" font-size="23" font-weight="600">Écrire</text><text class="m" x="818" y="146" font-size="17">dans la voix</text><text class="m" x="818" y="168" font-size="17">de la créatrice</text>
+<path class="l" d="M975 115h13m-5 -5l5 5l-5 5"/>
+<rect class="c" x="993" y="40" width="169" height="150" rx="12"/>
+<rect x="1009" y="62" width="10" height="10" rx="2" fill="#1b1016"/><text x="1027" y="73" font-size="17">Code testé</text>
+<text x="1009" y="116" font-size="23" font-weight="600">Garder</text><text class="m" x="1009" y="146" font-size="17">relire, corriger</text><text class="m" x="1009" y="168" font-size="17">ou bloquer</text>
+<path class="l" d="M1077.5 198v22H312v16m-5 -5l5 5l5 -5M888 220v16m-5 -5l5 5l5 -5"/>
+<rect class="c" x="38" y="250" width="548" height="140" rx="12"/><text x="62" y="294" font-size="24" font-weight="600">Copilote</text><text class="m" x="62" y="330" font-size="19">Un chatteur relit le brouillon, le retouche ou le refuse,</text><text class="m" x="62" y="357" font-size="19">puis l’envoie lui-même.</text>
+<rect class="c" x="614" y="250" width="548" height="140" rx="12"/><text x="638" y="294" font-size="24" font-weight="600">Automatique</text><text class="m" x="638" y="330" font-size="19">Lyah envoie seule, au rythme d’une personne.</text><text class="m" x="638" y="357" font-size="19">Verrouillé tant qu’elle n’a pas fait ses preuves.</text>
+</svg>
