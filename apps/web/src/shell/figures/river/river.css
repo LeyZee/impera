@@ -180,6 +180,14 @@
   height: 18px;
   color: var(--_c);
 }
+.river__hub[data-tight] {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: 17px;
+}
 .river__hub.is-on {
   border-color: var(--_c);
 }
