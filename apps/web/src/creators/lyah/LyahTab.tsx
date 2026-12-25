@@ -1,6 +1,9 @@
 import type { CreatorId } from '@impera/contracts';
 import { useCallback, useEffect, useState, type JSX, type ReactNode } from 'react';
 
+import { AudienceSection } from '../audience/AudienceSection';
+import { useAudience } from '../audience/api';
+import { audienceWords, neverRead } from '../audience/model';
 import { CopilotSection } from '../copilot/CopilotSection';
 import { FanTiersSection } from '../fan-tiers/FanTiersSection';
 import { HoursSection } from '../hours/HoursSection';
@@ -17,6 +20,8 @@ import { Sections, useSection, type SectionItem } from '../sections/Sections';
 
 import './lyah.css';
 
+import type { AgentState } from '@/agent/state';
+
 interface LyahGroup extends SectionItem {
   /** Applied by the code to the letter: « Règle stricte » beside the title. */
   readonly code?: boolean;
@@ -29,6 +34,7 @@ interface LyahGroup extends SectionItem {
 
 /** The groups of the tab, in the order of a conversation (maquette validée le 10/12, « ok maquette onglets »). */
 export const LYAH_GROUPS: readonly LyahGroup[] = [
+  { id: 'lyah-qui', label: 'Avec qui elle parle', apart: true },
   {
     id: 'lyah-quand',
     label: 'Quand elle répond',
@@ -81,7 +87,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
 ];
 
 /**
- * Créatrices › sa fiche › Lyah, the owner's alone: everything Lyah applies for her, in seven groups, since the audit des
+ * Créatrices › sa fiche › Lyah, the owner's alone: everything Lyah applies for her, in eight groups, since the audit des
  * onglets (10/12). Before, it lay in three places: this tab (copilot, hours), « Réglages de Lyah » under Persona and
  * four cards of Compte. Each group says how it is saved: with her persona, as a new version (sales, follow-ups, how
  * she writes, her limits), or at once (her hours, the texts of the scripts, by fan, for the chatters).
@@ -94,6 +100,7 @@ export function LyahTab({
   onElsewhere,
   head,
   headCalls,
+  agent = null,
 }: {
   creatorId: CreatorId;
   creatorName: string;
@@ -106,26 +113,39 @@ export function LyahTab({
   head: ReactNode;
   /** That head holds the page's one neon: what saves her settings steps back. */
   headCalls: boolean;
+  /** How she is now, as the head says it: « Avec qui elle parle » says who has her fans. */
+  agent?: AgentState | null;
 }): JSX.Element {
   const [personaDirty, setPersonaDirty] = useState(false);
   const [changed, setChanged] = useState<readonly string[]>([]);
   const [hoursDirty, setHoursDirty] = useState(false);
+  const [audienceDirty, setAudienceDirty] = useState(false);
   const markPersona = useCallback((now: boolean) => {
     setPersonaDirty(now);
   }, []);
   const markHours = useCallback((now: boolean) => {
     setHoursDirty(now);
   }, []);
-  const dirty = personaDirty || hoursDirty;
+  const markAudience = useCallback((now: boolean) => {
+    setAudienceDirty(now);
+  }, []);
+  const dirty = personaDirty || hoursDirty || audienceDirty;
   useEffect(() => {
     onDirty(dirty);
   }, [dirty, onDirty]);
 
   const hours = useAgentHours(creatorId);
+  const audience = useAudience(creatorId);
   const groups = LYAH_GROUPS.map((group) =>
     group.id === 'lyah-quand' && hours.data !== undefined
       ? { ...group, state: replyWords(hours.data.hours) }
-      : group,
+      : group.id === 'lyah-qui' && audience.data !== undefined
+        ? {
+            ...group,
+            state: audienceWords(audience.data),
+            warn: neverRead(audience.data) && !audience.data.everyone,
+          }
+        : group,
   );
   const section = useSection(groups);
   const { current, pick } = section;
@@ -133,6 +153,7 @@ export function LyahTab({
   // Where changes wait, said on the list: what is typed in a group stays when another one is read.
   const unsaved = LYAH_GROUPS.filter(
     (group) =>
+      (group.id === 'lyah-qui' && audienceDirty) ||
       (group.id === 'lyah-quand' && hoursDirty) ||
       (group.holds ?? []).some((part) => hasChange(changed, part)),
   ).map((group) => group.id);
@@ -150,6 +171,15 @@ export function LyahTab({
       <div className="ly-version" hidden={shown?.apart === true && !personaDirty}>
         {blocks.head}
       </div>
+      <Group current={current} id="lyah-qui">
+        <AudienceSection
+          creatorId={creatorId}
+          creatorName={creatorName}
+          timezone={timezone}
+          agent={agent}
+          onDirty={markAudience}
+        />
+      </Group>
       <Group current={current} id="lyah-quand">
         <HoursSection creatorId={creatorId} creatorName={creatorName} onDirty={markHours} />
       </Group>

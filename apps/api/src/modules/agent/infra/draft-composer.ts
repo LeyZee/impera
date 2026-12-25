@@ -36,6 +36,7 @@ import {
 import {
   briefAlerts,
   keywordAlerts,
+  someoneElseAlert,
   noticeOf,
   phraseAlerts,
   settleAlerts,
@@ -46,6 +47,7 @@ import {
 } from '../domain/alerts';
 import type { TimeWasterLevel } from '../domain/attention';
 import type { FanAvailabilityRecord } from '../domain/availability';
+import { feelsSomeoneElse } from '../domain/bot-doubt';
 import { helpBubble, helpLanguageOf } from '../domain/care';
 import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
@@ -211,7 +213,10 @@ export interface AgentComposeInput {
     readonly brainNotes?: readonly string[];
     /** Her memory of him (ADR 0198 § 4), one line each; absent or empty: none. */
     readonly memories?: readonly string[];
+    /** Paid messages Impera holds: nothing of what he bought before it. */
     readonly spentMinor: number;
+    /** What he bought in her sales register, subscription left out; absent, not read. */
+    readonly registerBoughtMinor?: number;
     readonly firstMessageAt: Date | null;
     /**
      * His conversation existed before Impera (« fan repris », 03/12/2026), with his seniority as the platform gave it;
@@ -566,16 +571,19 @@ export interface ScriptSource {
   ): Promise<ScriptHistoryView>;
 }
 
-/** Her scripts for this message: what the source reads, and nothing readable when it cannot (fail closed). */
-async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): Promise<ScriptsInput> {
-  const { platformAccountId, platformConversationId } = input;
-  const closed: ScriptsInput = {
-    conversationRef: platformConversationId ?? input.conversationId,
+/** What he bought from her, her register first: a whale from before Impera is never told as « rien acheté ». */
+const boughtMinorOf = (fan: AgentComposeInput['fan']): number =>
+  Math.max(fan.spentMinor, fan.registerBoughtMinor ?? 0);
+
+/** Nothing to sell him: no catalogue, no history. */
+function closedScripts(input: AgentComposeInput): ScriptsInput {
+  return {
+    conversationRef: input.platformConversationId ?? input.conversationId,
     catalogue: [],
     history: null,
     latest: input.scriptRun ?? null,
     countsHisMessage: (input.waited ?? 0) === 0,
-    spentMinor: input.fan.spentMinor,
+    spentMinor: boughtMinorOf(input.fan),
     pricing: {
       biggestPurchaseMinor: input.fan.biggestPurchaseMinor ?? null,
       ...(input.fan.staircase !== undefined && { setting: input.fan.staircase }),
@@ -585,6 +593,12 @@ async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): 
       teased: input.scriptAbandon.teased,
     }),
   };
+}
+
+/** Her scripts for this message: what the source reads, and nothing readable when it cannot (fail closed). */
+async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): Promise<ScriptsInput> {
+  const { platformAccountId, platformConversationId } = input;
+  const closed = closedScripts(input);
   if (deps.scripts === undefined || platformAccountId === undefined || platformConversationId === undefined)
     return closed;
   try {
@@ -1128,7 +1142,7 @@ async function quietTurn(
       now: input.now,
       timeZone,
       ...relationshipOfFan(input, timeZone, her.deps.persona.resumedKyc),
-      spentCents: input.fan.spentMinor,
+      spentCents: boughtMinorOf(input.fan),
       ...(input.hours !== undefined && { night: input.hours.night }),
     },
     trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1207,7 +1221,9 @@ const firedWith = (
   settings: AlertSettings,
   chatter: boolean,
 ): FiredAlert[] =>
-  brief === undefined ? [...coded] : [...coded, ...briefAlerts(brief, asked, settings.systemOn, chatter)];
+  brief === undefined
+    ? [...coded]
+    : [...coded, ...briefAlerts(brief, asked, settings.systemOn, chatter, coded)];
 
 /**
  * A result with what ADR 0090 journals: a custom order that now waits for the team (taken by a chatter, or answered
@@ -1649,15 +1665,30 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const { settings } = read;
       // Her words, in code and at no cost (P4-01): one that pauses hands him over before any model. The journal names
       // the word she declared, never his.
-      const coded = keywordAlerts(fanText, withHer.alertKeywords ?? [], settings);
+      const chatter = await onShift(deps, input);
+      // « C'est plus toi »: a doubt on who writes, told to a human whatever she answers. Care comes first.
+      const someoneElse =
+        !careForced &&
+        feelsSomeoneElse(
+          sinceAnswer.map((m) => m.text),
+          input.history.length - sinceAnswer.length,
+        );
+      const coded = [
+        ...keywordAlerts(fanText, withHer.alertKeywords ?? [], settings),
+        ...(someoneElse ? someoneElseAlert(settings.systemOn, chatter) : []),
+      ];
       const early = settleAlerts(coded);
       if (early.pause !== null)
         return withNotices(
-          { ...HANDOFF, cause: early.pause.cause, trigger: early.pause.trigger, detail: ['alert_keyword'] },
+          {
+            ...HANDOFF,
+            cause: early.pause.cause,
+            trigger: early.pause.trigger,
+            detail: [early.pause.cause === 'identity_doubt' ? 'feels_someone_else' : 'alert_keyword'],
+          },
           early.notices,
         );
       const asked = phraseAlerts(settings, coded, brainAlertId, BRAIN_ALERTS_MAX);
-      const chatter = await onShift(deps, input);
       if (voiceUnavailable(deps.gateway)) {
         if (careForced) return careUnanswered(known.signs, ['no voice key'], 0);
         return { kind: 'held', reason: 'llm_unavailable', detail: ['no voice key'], costUsd: 0 };
@@ -1672,8 +1703,11 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           ...(described.length > 0 && { media: described.map((description) => ({ description })) }),
         };
       });
-      const offer = await offerInput(withHer, input, stop.flags);
-      const scripts = await scriptsInput(deps, input);
+      // Nothing is sold to a fan who feels someone else writes: no offer, no step, and his words refuse none.
+      const offer = someoneElse ? undefined : await offerInput(withHer, input, stop.flags);
+      const scripts = someoneElse
+        ? { ...closedScripts(input), countsHisMessage: false }
+        : await scriptsInput(deps, input);
       const waited = (input.waited ?? 0) >= 1;
       const timeZone = await deps.timeZoneOf(input.creatorId);
       // Her short silence holds (Charles 23/12/2026): the brain still reads each message of his, and a risk that needs
@@ -1690,6 +1724,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(someoneElse && { someoneElse }),
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
@@ -1732,7 +1767,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           now: input.now,
           timeZone,
           ...relationshipOfFan(input, timeZone, withHer.persona.resumedKyc),
-          spentCents: input.fan.spentMinor,
+          spentCents: boughtMinorOf(input.fan),
           ...(input.hours !== undefined && { night: input.hours.night }),
         },
         trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1792,7 +1827,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         saleTrouble: {
           seen: input.saleTrouble ?? NO_SALE_TROUBLE,
           // He bought from her: Reveal's spending, or a step of hers recorded paid.
-          hasBought: input.fan.spentMinor > 0 || paidStepOf(input.scriptRun),
+          hasBought: boughtMinorOf(input.fan) > 0 || paidStepOf(input.scriptRun),
         },
       });
       if (silence.held)

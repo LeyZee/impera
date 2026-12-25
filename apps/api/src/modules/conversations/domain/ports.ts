@@ -228,6 +228,11 @@ interface ConversationRepository {
    * last word on the hand, past the agency's delay, and nothing about him forbids it. Read again under the lock.
    */
   isAgentStopDue(id: ConversationId, due: AgentStopDue): Promise<boolean>;
+  /**
+   * Whether the conversation waits for a person only because the creator had no active persona, and is Lyah's again
+   * (ADR 0209 § 5): she has one now and the fan is entrusted. Read again under the lock.
+   */
+  isPersonaHoldDue(id: ConversationId): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */
@@ -268,21 +273,25 @@ export interface AgentStopDue {
 }
 
 /** A conversation where the system stopped Lyah and nobody took it, due back to her (ADR 0195 § 2). */
-interface AgentStopHold {
+export interface AgentStopHold {
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
 }
 
 /**
  * The conversations due back to Lyah now, read across creators on the admin connection in one read with the agency's
- * delay: `null` while the owner has set no delay (nothing comes back on its own). At most `limit`.
+ * delay. `stops`: `null` while the owner has set no delay (no stop comes back on its own). `personaHolds`: those a
+ * missing persona left to a person (ADR 0209 § 5), whatever the delay, the latest to write first. At most `limit` each.
  */
 export interface AgentStopHolds {
   due(
     now: Date,
     budgetDayStart: Date,
     limit: number,
-  ): Promise<{ readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null>;
+  ): Promise<{
+    readonly stops: { readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null;
+    readonly personaHolds: readonly AgentStopHold[];
+  }>;
 }
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */
@@ -410,6 +419,11 @@ interface EventWriter {
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
    */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /**
+   * Her fans who told the agent « c'est plus toi » today on her clock (`identity_doubt`, read in code), since her agent
+   * was last switched: what « Tout couper après » counts (ADR 0209).
+   */
+  someoneElseToday(now: Date): Promise<number>;
   /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
   fanSignsSince(
     conversationId: ConversationId,
@@ -605,6 +619,21 @@ export interface Transaction {
   readonly scriptRuns: ScriptRunRepository;
   /** His custom order (ADR 0159), kept by the custom-orders module; absent, no store is wired. */
   readonly customOrders?: CustomOrderJournal;
+  /** Which fans the agency entrusts to the agent (ADR 0209); absent, all of them. */
+  readonly audience?: AgentAudience;
+}
+
+/** The agency's choice, read under her tenant in the turn's transactions (ADR 0209). */
+interface AgentAudience {
+  of(fanId: FanId): Promise<Entrusted>;
+  /** Fans who feel someone else writes, the same day, before the agent stops for all of hers; `null`: never. */
+  stopAfter(): Promise<number | null>;
+}
+
+interface Entrusted {
+  readonly entrusted: boolean;
+  /** Taken away by hand (« Jamais avec eux »): she does not even finish what she was saying. */
+  readonly excluded: boolean;
 }
 
 /** A turn that says something about his custom order. */
@@ -899,6 +928,8 @@ interface FanStats {
   readonly staircase?: StaircaseSetting;
   /** What he spent in her sales register, refunds out (ADR 0132 § 1); absent, not read. */
   readonly registerSpentMinor?: number;
+  /** The same without his subscription and its renewals: what he bought, before Impera included; absent, not read. */
+  readonly registerBoughtMinor?: number;
   /** Her time-waster rule (ADR 0135), as the agency set it; absent, nobody is a time-waster. */
   readonly timeWaster?: TimeWasterSetting;
   /**

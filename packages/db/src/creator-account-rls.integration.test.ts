@@ -202,6 +202,13 @@ const CREATOR_DECISIONS: Readonly<
   kill_switches: 'closed',
   // Her dated exceptions (ADR 0148 § 3): the agency's setting, like her hours.
   agent_hour_exceptions: 'closed',
+  // Her platform's lists and the fans entrusted to the agent (ADR 0209): the agency's setting.
+  fan_list_reads: 'closed',
+  fan_lists: 'closed',
+  fan_list_members: 'closed',
+  agent_audiences: 'closed',
+  agent_audience_starters: 'closed',
+  agent_audience_exclusions: 'closed',
   custom_alerts: 'closed',
   alert_seen: 'closed',
   system_alert_settings: 'closed',

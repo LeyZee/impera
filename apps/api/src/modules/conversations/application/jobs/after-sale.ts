@@ -15,6 +15,7 @@ import type {
   UnitOfWork,
 } from '../../domain/ports';
 import { aftercareIdempotencyKey, followUpRetry } from '../../domain/rules';
+import { isEntrusted } from '../entrusted';
 import { appendEvent } from '../journal';
 
 import { DEFAULT_CAUSES, fanNotesOf, handoffDetail, HISTORY_LIMIT } from './respond';
@@ -37,6 +38,7 @@ type Skip =
   | 'not_idle'
   | 'fan_wrote'
   | 'already_written'
+  | 'not_entrusted'
   | 'creator_archived'
   | 'kill_switch'
   | 'session_expired';
@@ -55,6 +57,7 @@ async function skipReason(
   if (conversation.state !== 'idle') return 'not_idle';
   if (conversation.lastInboundAt !== null && conversation.lastInboundAt > paidAt) return 'fan_wrote';
   if (await tx.drafts.existsWithKey(idempotencyKey)) return 'already_written';
+  if (!(await isEntrusted(tx, conversation))) return 'not_entrusted';
   return tx.gate.blockedReason(conversation);
 }
 

@@ -13,6 +13,7 @@ import type {
   FetchedMedia,
   Money,
   OutboundMedia,
+  PlatformFanList,
   PlatformScript,
   SendResult,
   SentScriptStep,
@@ -80,7 +81,15 @@ import {
 } from './wire';
 
 /** Page sizes of the official client (reveal-api-observed.md § Pagination): no heavier than a chatter. */
-const TAKE = { conversations: 20, messages: 10, ppv: 10, scripts: 20, vault: 10, transactions: 10 } as const;
+const TAKE = {
+  conversations: 20,
+  messages: 10,
+  ppv: 10,
+  scripts: 20,
+  vault: 10,
+  transactions: 10,
+  listMembers: 20,
+} as const;
 /**
  * How long the links of a folder's small pictures are kept in memory (ADR 0138 § 1): never written anywhere, and
  * shorter than a link's own life, so that a folder opened is listed once for all its pictures.
@@ -175,6 +184,7 @@ const CAPABILITIES: ConnectorCapabilities = {
   vault: true,
   mediaDownload: true,
   vaultPreview: true,
+  fanLists: true,
 };
 
 export interface RevealApiConnectorOptions {
@@ -669,6 +679,43 @@ export class RevealApiConnector implements PlatformConnector {
       if (error instanceof ConnectorError && error.code === 'session_expired') throw error;
       return { bio };
     }
+  }
+
+  /**
+   * Her lists with who is in each (ADR 0209), read only: one call for the lists, then each list's members page by page.
+   * A fan who moves between two pages is counted once; one missed is read at the next hour.
+   */
+  async listFanLists(): Promise<PlatformFanList[]> {
+    const client = this.session();
+    const lists = await client.get('fanLists.list', REVEAL_ENDPOINTS['fanLists.list'].shape, this.modelId, [
+      ['modelId', this.modelId],
+    ]);
+    const read: PlatformFanList[] = [];
+    for (const list of lists) {
+      const fanIds = new Set<string>();
+      for (let pages = 0, skip = 0; ; pages++) {
+        if (pages === MAX_PAGES) throw runaway('fanLists.members');
+        const page: RevealAnswer<'fanLists.members'> = await client.get(
+          'fanLists.members',
+          REVEAL_ENDPOINTS['fanLists.members'].shape,
+          list.id,
+          [
+            ['take', String(TAKE.listMembers)],
+            ['skip', String(skip)],
+          ],
+        );
+        for (const member of page.data) fanIds.add(member.id);
+        skip += page.data.length;
+        if (page.data.length === 0 || skip >= page.total) break;
+      }
+      read.push({
+        id: list.id,
+        name: list.name,
+        kind: list.type === 'dynamic' ? 'automatic' : 'manual',
+        fanIds: [...fanIds],
+      });
+    }
+    return read;
   }
 
   async getFanPpvStats(fanRef: ExternalRef): Promise<FanPpvStats> {

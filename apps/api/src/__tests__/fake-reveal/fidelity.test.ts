@@ -57,6 +57,8 @@ const SAMPLES: Record<EndpointName, { method: Method; url: string; body?: object
     method: 'GET',
     url: '/models/model_test/medias?take=10&vaultFolderId=folder_1&mediaType=All',
   },
+  'fanLists.list': { method: 'GET', url: '/fan-lists?modelId=model_test' },
+  'fanLists.members': { method: 'GET', url: '/fan-lists/list_regulars/members?take=20&skip=0' },
   'transactions.list': { method: 'GET', url: '/transactions/model/model_test?take=10' },
   'notifications.list': { method: 'GET', url: '/users/user_bot/notifications?take=5' },
   'media.uploadUrl': { method: 'GET', url: '/medias/get-upload-url?name=a.mp3&type=audio&size=100' },

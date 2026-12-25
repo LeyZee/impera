@@ -128,6 +128,7 @@ export function whoLine(
 ): { readonly text: string; readonly tone: Tone | null } {
   if (item.holder === 'agent') return { text: 'Lyah répond', tone: null };
   if (item.holder === 'copilot') return { text: 'Lyah, un chatteur valide', tone: null };
+  if (item.holder === 'chatters') return { text: 'Pas confié à Lyah', tone: null };
   if (item.holder === 'none') return { text: 'Pas encore de conversation', tone: null };
   const hold = item.hold;
   if (hold?.by === 'code') {
@@ -147,7 +148,7 @@ export function whoLine(
 
 /**
  * Since when he waits: amber while he waits, red when nobody will answer him (no agent, or the member who holds him is
- * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
+ * gone, or he is not entrusted to her: Design, 24/12). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
  */
 export function waitOf(
   item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched'>,
@@ -159,6 +160,7 @@ export function waitOf(
   // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
     item.touched ||
+    item.holder === 'chatters' ||
     (item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code'));
   return { text: since(item.waitingSince, now), tone: forgotten ? 'bad' : 'warn' };
 }
@@ -194,15 +196,18 @@ export type Capsule = 'on' | 'off' | 'locked' | 'none';
 
 export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
   if (item.conversationId === null || item.holder === 'none') return 'none';
+  if (item.holder === 'chatters') return 'locked';
   if (item.holder !== 'human') return 'on';
   if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
   return 'off';
 }
 
 /** Why a capsule is locked, as its tip says it. */
-export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return ageStops(item)
-    ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
+export function lockWhy(item: Pick<FanListItem, 'states' | 'holder'>): string {
+  if (ageStops(item))
+    return 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.';
+  return item.holder === 'chatters'
+    ? 'Il n’est pas confié à Lyah. Ça se règle sur la fiche de la créatrice : Lyah, « Avec qui elle parle ».'
     : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }
 

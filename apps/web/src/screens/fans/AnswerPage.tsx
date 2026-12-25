@@ -328,6 +328,7 @@ export function AnswerPage({
               creatorId={shown.creatorId}
               conversationId={shown.conversationId}
               canDecide
+              isOwner={canAddCreator}
               backLabel={screenLabel('/suivi')}
               creatorName={
                 <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', shown.creatorId)}>

@@ -71,7 +71,7 @@ describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
     [false, 'nv-btn--neon'],
   ])('saves in soft while her head already holds the one neon (%s)', async (headCalls, tone) => {
     show(vi.fn(), headCalls);
-    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    await screen.findByRole('heading', { name: 'Avec qui elle parle' });
     pick('Comment elle écrit');
     fireEvent.click(screen.getByRole('switch', { name: /Découper ses messages/u }));
     const save = screen.getByRole('button', { name: 'Enregistrer une version' });
@@ -80,7 +80,7 @@ describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
 
   it('names the group first, and shows the version only where it saves something', async () => {
     show();
-    expect(await screen.findByRole('heading', { name: 'Quand elle répond' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Avec qui elle parle' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
     pick('Comment elle écrit');
     expect(screen.getByRole('heading', { name: /^Comment elle écrit/u })).toBeDefined();
@@ -91,7 +91,7 @@ describe('Créatrices › Lyah, one group at a time (audit du 21/12)', () => {
 
   it('keeps a change when another group is read, says where it waits and leaves its save at hand', async () => {
     const onDirty = show();
-    await screen.findByRole('heading', { name: 'Quand elle répond' });
+    await screen.findByRole('heading', { name: 'Avec qui elle parle' });
     pick('Comment elle écrit');
     const cut = screen.getByRole<HTMLInputElement>('switch', { name: /Découper ses messages/u });
     const before = cut.checked;

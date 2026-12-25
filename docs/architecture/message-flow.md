@@ -31,6 +31,7 @@ Exécuté par le worker, strictement en série par conversation :
 
 ```
 0. Garde-fous d'entrée : kill switch ? mode human/paused ? session plateforme expirée ? → event + sortie
+   Fan non confié à Lyah (ADR 0209) ? → sortie, son message reste en attente pour les chatteurs
 1. Contexte  = assembleContext(conversationId)                          [lecture]
      persona active (version), faits actifs du fan, résumé, N derniers messages (budget de tokens),
      médias entrants non décrits, état cooldowns/script, heure locale créatrice
@@ -123,6 +124,8 @@ Le contrôle du Dashboard passe par `PUT /v1/agent/mode { creatorId, mode }` (pr
 - **Copilote** le lève et repasse en copilote toute conversation restée en automatique.
 - **Automatique** n'ouvre que derrière le verrou de l'ADR 0019 : il lève l'interrupteur de la créatrice et passe en automatique toutes ses conversations en copilote. Verrou fermé, il est refusé (409 `agent_mode_conflict`, `details.missing` dit ce qui manque, sous la forme `automatic.missing` du Dashboard). Celui qui le demande, propriétaire ou manager, a donné son mot de passe et son code depuis moins de 10 minutes, sinon 403 `reauthentication_forbidden` et la page les redemande (Charles, recette du 05/11, reco 9) ; il en va de même pour `POST /v1/conversations/:id/mode` en automatique.
 - **À la reprise** (Copilote ou Automatique depuis Arrêt, ou interrupteur levé depuis le terminal, `ops.ts`), chaque fan qui a écrit pendant l'arrêt reçoit sa réponse sans réécrire (`conversation.respond`). Les réponses partent l'une après l'autre : le fan qui attend depuis le plus longtemps tout de suite, puis une toutes les `RESUME_SPACING_SECONDS` (15 s, `packages/contracts`), pour qu'un long arrêt ne réveille pas tous les appels de modèle et tous les envois à la même seconde.
+
+- **Fans confiés** (ADR 0209) : l'interrupteur dit si Lyah écrit, « Avec qui elle parle » dit à qui. Un fan qui entre et vient d'écrire est mis en file comme à une reprise ; un fan qui sort de ses listes au milieu d'un échange tenu par Lyah reçoit la fin de cet échange. Quand assez de fans lui disent le même jour que ce n'est plus elle (nombre saisi par le propriétaire), l'interrupteur de la créatrice se coupe seul.
 
 ### Le verrou de l'Automatique (ADR 0019)
 

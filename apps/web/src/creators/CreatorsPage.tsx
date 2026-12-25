@@ -270,7 +270,14 @@ export function CreatorsPage({
     }
     if (shown === 'fans' && current !== undefined) {
       // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.
-      return <FansSheet key={current.id} creatorId={current.id} creatorName={current.displayName} />;
+      return (
+        <FansSheet
+          key={current.id}
+          creatorId={current.id}
+          creatorName={current.displayName}
+          isOwner={isOwner}
+        />
+      );
     }
     if (shownTab === 'content' && current !== undefined)
       return (
@@ -303,11 +310,12 @@ export function CreatorsPage({
       );
     }
     return shown === 'hours' && current !== undefined ? (
-      // Everything Lyah applies for her, in seven groups (audit des onglets, maquette validée le 10/12).
+      // Everything Lyah applies for her, in eight groups (audit des onglets, maquette validée le 10/12).
       <LyahTab
         key={current.id}
         head={<LyahNow creator={current} user={user} state={lyah} />}
         headCalls={lyah?.kind === 'no_scripts'}
+        agent={lyah}
         creatorId={current.id}
         creatorName={current.displayName}
         timezone={current.timezone}

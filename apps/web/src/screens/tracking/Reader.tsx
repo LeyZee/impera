@@ -45,6 +45,7 @@ import { useThreeColumns } from './useThreeColumns';
 import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
 
 import { useAskHer } from '@/ask-her/team/useAskHer';
+import { FanEntrustment } from '@/creators/audience/FanEntrustment';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
 import { LyahName } from '@/shell/LyahName';
@@ -81,6 +82,7 @@ export function Reader({
   creatorName,
   holderName = null,
   onNext,
+  isOwner = false,
 }: {
   creatorId: string;
   conversationId: string;
@@ -116,6 +118,8 @@ export function Reader({
   holderName?: string | null;
   /** The next fan who waits for this person; left out when there is none. */
   onNext?: (() => void) | undefined;
+  /** The owner reads and changes whether Lyah has this fan, on his sheet (ADR 0209). */
+  isOwner?: boolean;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -187,6 +191,7 @@ export function Reader({
         creatorName={creatorName}
         holderName={holderName}
         onNext={onNext}
+        isOwner={isOwner}
       />
     );
   return (
@@ -232,6 +237,7 @@ function Loaded({
   creatorName,
   holderName,
   onNext,
+  isOwner,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   backLabel: string;
@@ -253,6 +259,7 @@ function Loaded({
   creatorName: ReactNode;
   holderName: string | null;
   onNext: (() => void) | undefined;
+  isOwner: boolean;
 }): JSX.Element {
   const { detail } = read;
   // The stop already holds her messages (recette CHAT-07): no draft is offered, wherever the reader is opened from.
@@ -271,7 +278,12 @@ function Loaded({
   const outage = useQuery({ ...todosAcrossQuery, enabled: canDecide }).data?.aiOutage != null;
   // In Copilote she proposes again once he is answered (ADR 0086); stopped or down, she prepares nothing.
   const proposesAgain =
-    refused && detail.mode === 'copilot' && detail.careSince === null && !stopAhead && !outage;
+    refused &&
+    detail.entrusted &&
+    detail.mode === 'copilot' &&
+    detail.careSince === null &&
+    !stopAhead &&
+    !outage;
   const situation =
     stopAhead && drafts.state === 'awaiting_approval'
       ? STOP_SITUATION
@@ -330,7 +342,10 @@ function Loaded({
     // His limits unreadable: taken as muted, as the buttons stay cut (Sécurité, 04/12).
     ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
+    entrusted: detail.entrusted,
   });
+  // Nobody holds him and he is not hers either (ADR 0209): a person answers him, whoever comes first.
+  const notHers = !detail.entrusted && detail.heldBy === null && responder === 'chatter';
   const spent = detail.standing?.spentMinor ?? 0;
   const answers = answersWords(responder, {
     mine,
@@ -338,6 +353,7 @@ function Loaded({
     fanWaits: fanWaits || touched,
     holderName,
     outage,
+    notHers,
   });
   const ageSettled = useAgeSettled(creatorId);
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide right there (`AgeDecision`).
@@ -485,7 +501,13 @@ function Loaded({
       disabled={hand.pending}
       onClick={() => void toggleHand()}
     >
-      {hand.pending ? 'Envoi au serveur…' : isHuman ? 'Rendre la main à Lyah' : 'Reprendre la main'}
+      {hand.pending
+        ? 'Envoi au serveur…'
+        : isHuman
+          ? detail.entrusted
+            ? 'Rendre la main à Lyah'
+            : 'Rendre la main'
+          : 'Reprendre la main'}
     </button>
   );
 
@@ -579,7 +601,7 @@ function Loaded({
       <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
         <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
         <OpenReveal />
-        {handButton}
+        {notHers ? null : handButton}
       </Foot>
     ) : fanWaits || touched ? (
       <Foot
@@ -587,13 +609,16 @@ function Loaded({
         says={
           touched
             ? 'La suite de la bienvenue ne partira pas.'
-            : outage
-              ? 'Lyah est en panne, elle ne prépare rien pour lui.'
-              : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
+            : notHers
+              ? 'Il n’est pas confié à Lyah.'
+              : outage
+                ? 'Lyah est en panne, elle ne prépare rien pour lui.'
+                : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
         }
       >
         <OpenReveal lit={her.drawer === null} label="Répondre dans Reveal" />
-        {touched ? null : handButton}
+        {/* Nothing to take back from her when he is not hers. */}
+        {touched || notHers ? null : handButton}
       </Foot>
     ) : responder === 'lyah' || responder === 'lyah_proposes' ? (
       waits ? (
@@ -616,6 +641,11 @@ function Loaded({
           {handButton}
         </Foot>
       )
+    ) : notHers ? (
+      <Foot
+        title={detail.lastInboundAt === null ? 'Il n’a pas encore écrit' : 'On lui a répondu, à lui d’écrire'}
+        says="Il n’est pas confié à Lyah."
+      />
     ) : (
       <Foot title="Lyah ne lui répond pas" says="Elle est coupée pour cette créatrice.">
         {handButton}
@@ -625,6 +655,12 @@ function Loaded({
   // Who answers him, at the foot of his sheet, with the switch: the agency's gesture, in one place where the list
   // already carries its own (`aiSwitch`). A chatter takes and gives the hand from the conversation.
   const lyahOn = responder === 'lyah' || responder === 'lyah_proposes';
+  // The owner's word on whether she has him (ADR 0209): in the sheet once she does, at its foot in place of the switch
+  // while she does not, since nothing can be turned on until then.
+  const entrustmentAtFoot = isOwner && !detail.entrusted && !silent;
+  const entrustment = isOwner ? (
+    <FanEntrustment creatorId={creatorId} fanId={detail.fanId} atFoot={entrustmentAtFoot} />
+  ) : null;
   const lyahFoot =
     !canDecide || selfScope || aiSwitch !== undefined ? null : (
       <LyahFoot
@@ -632,27 +668,35 @@ function Loaded({
         says={
           silent
             ? 'Non, son âge est en doute'
-            : isHuman
-              ? mine
-                ? 'Non, tu as la main'
-                : detail.heldBy === null
-                  ? refused
-                    ? 'Non, son brouillon est refusé'
-                    : 'Non, elle t’a passé la main'
-                  : `Non, ${holderName ?? 'un humain'} a la main`
-              : outage && (lyahOn || failedTitle !== null)
-                ? 'En panne pour l’instant'
-                : (failedTitle ??
-                  (!lyahOn
-                    ? 'Non, elle est coupée pour cette créatrice'
-                    : fanWaits || touched
-                      ? 'Rien de préparé pour ce message'
-                      : responder === 'lyah'
-                        ? 'Oui, elle répond seule'
-                        : 'Oui, après ton accord'))
+            : !detail.entrusted
+              ? 'Non, il n’est pas confié à Lyah'
+              : isHuman
+                ? mine
+                  ? 'Non, tu as la main'
+                  : detail.heldBy === null
+                    ? refused
+                      ? 'Non, son brouillon est refusé'
+                      : 'Non, elle t’a passé la main'
+                    : `Non, ${holderName ?? 'un humain'} a la main`
+                : outage && (lyahOn || failedTitle !== null)
+                  ? 'En panne pour l’instant'
+                  : (failedTitle ??
+                    (!lyahOn
+                      ? 'Non, elle est coupée pour cette créatrice'
+                      : fanWaits || touched
+                        ? 'Rien de préparé pour ce message'
+                        : responder === 'lyah'
+                          ? 'Oui, elle répond seule'
+                          : 'Oui, après ton accord'))
         }
         // Nothing to turn while nobody may write to him, or while she is cut for the whole creator, or down.
-        onTurn={silent || (!isHuman && (!lyahOn || outage)) ? null : hand.pending ? 'busy' : turnLyah}
+        onTurn={
+          silent || !detail.entrusted || (!isHuman && (!lyahOn || outage))
+            ? null
+            : hand.pending
+              ? 'busy'
+              : turnLyah
+        }
       />
     );
 
@@ -922,7 +966,8 @@ function Loaded({
             canSetLimits={canDecide && !selfScope}
             // Said above the thread while he must not be written to.
             age={muted ? null : chatterAge}
-            foot={lyahFoot}
+            entrustment={entrustmentAtFoot ? null : entrustment}
+            foot={entrustmentAtFoot ? entrustment : lyahFoot}
             onClose={sheetOver ? closeSheet : undefined}
           />
         </aside>
@@ -1009,9 +1054,12 @@ function answersWords(
     readonly fanWaits: boolean;
     readonly holderName: string | null;
     readonly outage: boolean;
+    /** No person holds him and he is not entrusted to Lyah (ADR 0209). */
+    readonly notHers: boolean;
   },
 ): string {
   if (facts.mine) return 'tu as la main';
+  if (facts.notHers && !facts.failed) return facts.fanWaits ? 'personne ne lui répond' : 'pas confié à Lyah';
   if (responder === 'chatter') return `${facts.holderName ?? 'un humain'} a la main`;
   if (facts.failed) return 'réponse pas partie';
   if (facts.fanWaits) return 'personne ne lui répond';

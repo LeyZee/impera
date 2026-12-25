@@ -57,6 +57,7 @@ export class FakeConnector implements PlatformConnector {
     fanNoteWrite: false,
     creatorNotes: false,
     creatorProfile: false,
+    fanLists: false,
     ppvStats: false,
     scripts: false,
     scriptHistory: false,

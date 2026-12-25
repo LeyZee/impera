@@ -787,6 +787,19 @@ describe('createDraftComposer', () => {
     }
   });
 
+  it('knows what he bought before Impera: her register counts, his paid messages here or not', async () => {
+    const situationFor = async (fan: Partial<(typeof INPUT)['fan']> & { registerBoughtMinor?: number }) => {
+      const run = composer({ brief: BRIEF });
+      await run.draftComposer.compose({ ...INPUT, fan: { ...INPUT.fan, ...fan } });
+      return run.seen.brainInputs?.[0]?.situation ?? '';
+    };
+    expect(await situationFor({ registerBoughtMinor: 43_210 })).toContain('déjà dépensé 432,10 €');
+    expect(await situationFor({ spentMinor: 1_700, registerBoughtMinor: 0 })).toContain(
+      'déjà dépensé 17,00 €',
+    );
+    expect(await situationFor({ registerBoughtMinor: 0 })).toContain('encore rien acheté');
+  });
+
   it('answers by rule his asking if she is an AI, his love, his partner, his proof and his photo (Charles 21/11)', async () => {
     const hintsFor = async (brief: Brief, input: AgentComposeInput = INPUT) => {
       const { draftComposer, seen } = composer({ brief });
@@ -1501,6 +1514,32 @@ describe('createDraftComposer, her alerts (P4-01)', () => {
       kind: 'draft',
       alerts: [{ trigger: doubt, notify: true }],
     });
+  });
+
+  it('hands « c’est plus toi » to a chatter on shift before any model; with none, she answers it and a human is told', async () => {
+    const doubt = { alert: { kind: 'system', code: 'identity_doubt' }, matchedBy: 'rule' } as const;
+    const onShift = watching([], { alerts: HERS, chatter: true });
+    expect(await onShift.draftComposer.compose(wrote('c’est plus toi là'))).toMatchObject({
+      kind: 'held',
+      reason: 'handoff',
+      cause: 'identity_doubt',
+      trigger: doubt,
+      detail: ['feels_someone_else'],
+      costUsd: 0,
+    });
+    // The brain reads the same doubt: told once.
+    const script = { brief: { ...BRIEF, intent: 'asks_if_bot' as const } };
+    const alone = watching([], { alerts: HERS, script, chatter: false });
+    const answered = await alone.draftComposer.compose(wrote('c’est plus toi là'));
+    expect(answered).toMatchObject({ kind: 'draft', alerts: [{ trigger: doubt, notify: true }] });
+    expect(answered).toHaveProperty('alerts.length', 1);
+    const hints = alone.seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+    expect(hints.some((hint) => hint.includes('ce n’est plus elle'))).toBe(false); // the bot question leads
+    const felt = composer({ brief: BRIEF });
+    await felt.draftComposer.compose(wrote('t’as changé'));
+    expect(
+      felt.seen.voiceInputs?.[0]?.brief.toneHints.some((hint) => hint.includes('ce n’est plus elle')),
+    ).toBe(true);
   });
 
   it('keeps the cause of his risk over her alert, which becomes a notice of its own', async () => {

@@ -364,6 +364,8 @@ export const ConnectorCapabilitiesSchema = z.object({
   vaultPreview: z.boolean(),
   /** `getCreatorProfile`: her public profile as every subscriber reads it, read only (ADR 0154). */
   creatorProfile: z.boolean(),
+  /** `listFanLists`: the lists she sorts her fans in, with who is in each, read only (ADR 0209). */
+  fanLists: z.boolean(),
 });
 export type ConnectorCapabilities = z.infer<typeof ConnectorCapabilitiesSchema>;
 

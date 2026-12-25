@@ -30,6 +30,7 @@ import { createLogger } from '../logger';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { entrustEveryone } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -190,6 +191,8 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       { id: creatorId, nameKey: 'nora', displayName: 'Nora', timezone: 'Europe/Paris' },
       { id: otherCreatorId, nameKey: 'lea', displayName: 'Léa', timezone: 'Europe/Paris' },
     ]);
+    await entrustEveryone(app, creatorId);
+    await entrustEveryone(app, otherCreatorId);
     await test.admin.db.insert(schema.platformAccounts).values([
       { id: accountId, creatorId, platform: 'reveal', handle: 'creatrice_test' },
       { id: otherAccountId, creatorId: otherCreatorId, platform: 'reveal', handle: 'creatrice_autre' },

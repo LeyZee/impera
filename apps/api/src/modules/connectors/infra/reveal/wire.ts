@@ -489,6 +489,34 @@ export const REVEAL_ENDPOINTS = {
       totalVideo: z.number().int().min(0),
     }),
   },
+  /** The lists she sorts her fans in (24/12/2026): not paginated, their conditions told by list. */
+  'fanLists.list': {
+    method: 'GET',
+    path: '/fan-lists',
+    shape: z.array(
+      z.strictObject({
+        id,
+        name: z.string(),
+        /** `dynamic` when Reveal fills it by its conditions; a list made by hand was never captured. */
+        type: z.string(),
+        modelId: unread(id),
+        conditions: unread(z.array(z.unknown())),
+        createdAt: unread(iso),
+        updatedAt: unread(iso),
+      }),
+    ),
+  },
+  /** Who is in one list, by `take` and `skip` (no cursor). */
+  'fanLists.members': {
+    method: 'GET',
+    path: '/fan-lists/:id/members',
+    shape: z.strictObject({
+      data: z.array(
+        z.strictObject({ id, userName: unread(z.string()), avatarUrl: unread(z.string().nullable()) }),
+      ),
+      total: z.number().int().min(0),
+    }),
+  },
   'transactions.list': { method: 'GET', path: '/transactions/model/:id', shape: page(WireTransactionSchema) },
   'notifications.list': {
     method: 'GET',

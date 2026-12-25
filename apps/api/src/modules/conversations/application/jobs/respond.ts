@@ -38,9 +38,11 @@ import type {
 import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
 import { ageInDigits } from '../../domain/team-note';
 import { closeAutomaticIfLocked } from '../automatic';
+import { answersHim } from '../entrusted';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
 import { unsounded } from '../sounded';
+import { readsSomeoneElse, stopOnDoubts } from '../stop-on-doubts';
 import {
   ALL_SIGNS_SINCE,
   DEFAULT_TIME_ZONE,
@@ -316,6 +318,11 @@ async function stillPending(
     (await tx.gate.isReadByKey(conversation, now));
   if (blocked !== null && !drafted) {
     logger.info({ blocked }, 'respond: blocked');
+    return false;
+  }
+  // Not entrusted to her (ADR 0209): his message waits for a chatter.
+  if (!(await answersHim(tx, conversation))) {
+    logger.info({}, 'respond: not entrusted to the agent');
     return false;
   }
   return true;
@@ -1043,5 +1050,12 @@ export function createRespondJob({
       }
       logger.info({ reason: result.reason, costUsd: result.costUsd }, 'respond: held');
     });
+    if (readsSomeoneElse(result))
+      await stopOnDoubts(
+        uow,
+        payload.creatorId,
+        { actor: 'system', correlationId: payload.correlationId, at: clock.now() },
+        logger,
+      );
   };
 }

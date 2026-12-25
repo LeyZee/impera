@@ -65,6 +65,8 @@ Chaque ligne a son enregistrement (`recordings/2026-11-10/<nom>.2026-11-10.json`
 | `GET /models/:id/vault-folders` [`vault.folders`] | | `[]` de `{ id, name, imageCount, videoCount, mediaUrl, isSharedForSfs }`, sans pagination | L10 |
 | `GET /models/:id/medias` [`vault.medias`] | `take`, `cursor`, `vaultFolderId`, `mediaType`, `memberId` | médias du coffre + `status[]` relatif au membre (`paid`), `sentForFree`, `description`, `suggestedMinPrice`, `suggestedMaxPrice` ; `totalImage`, `totalVideo` | L10 |
 | `GET /transactions/model/:id` [`transactions.list`] | `take`, `cursor`, `status[]` ∈ `paid`, `refunded`, `refund_asked` | `data[]` : `amount`, `status`, `type`, `memberId`, `agencyMemberId`, répartition (TVA, Reveal 18 %, agence, modèle), `countryCode` | L6 |
+| `GET /fan-lists` [`fanLists.list`] | `modelId` | `[]` de `{ id, name, type, conditions[] }`, sans pagination ; `type` vaut `dynamic` pour une liste remplie par conditions, une liste faite à la main n'a jamais été vue (vu le 24/12, sans enregistrement gardé) | ADR 0209 |
+| `GET /fan-lists/:id/members` [`fanLists.members`] | `take`, `skip` (pas de `cursor`) | `{ data[]: { id, userName, avatarUrl }, total }` (vu le 24/12, sans enregistrement gardé) | ADR 0209 |
 | `GET /users/:id/notifications` [`notifications.list`] | `take`, `since`, `cursor` | `data[]` : `type`, `title`, `content`, `conversationId`, `isRead` | L4 |
 | `GET /users/me/context` | — | le contexte du membre connecté (vu le 19/11) ; `me` n'est pas un identifiant : la capture de session ne s'en sert pas et prend le membre dans les claims du jeton | — |
 

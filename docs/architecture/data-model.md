@@ -558,6 +558,16 @@ script_identities         id, creator_id, platform_script_id (→ platform_scrip
                           (SC-04 lot c8, migration 0211 ; une du brain par version et prompt ; une humaine est validée ;
                           écrite une fois, validée une fois ; RLS forcée, lue et validée par le propriétaire et les
                           managers actifs, fermée à son compte ; le job écrit en rôle de service)
+fan_list_reads            platform_account_id (clé), creator_id, read_at?, asked_at? (« Relire »)
+fan_lists                 id, creator_id, platform_account_id, platform_list_id (unique par compte), name, kind
+                          (automatic|manual), entrusted (cochée), gone_at? (disparue de la plateforme), created_at, updated_at
+fan_list_members          list_id, platform_fan_id (clé), creator_id, platform_account_id ; par l'identifiant de la
+                          plateforme : un fan d'une liste peut n'avoir jamais écrit
+agent_audiences           creator_id (clé), everyone, no_list, starters_only, stop_after ≥ 1?, updated_by, created_at,
+                          updated_at (aucune ligne : Lyah ne répond à personne)
+agent_audience_starters   platform_account_id, platform_fan_id (clé), creator_id (le petit départ, figé)
+agent_audience_exclusions fan_id (clé), creator_id, excluded_by, created_at (« Jamais avec eux »)
+                          (les six : ADR 0209, migration 0378 ; RLS forcée de la créatrice, fermées à son compte)
 ```
 
 La règle 6 de l'ADR 0056 § 1 est tenue en base : la dernière version change sur place tant que `frozen_at` est nul, puis un enregistrement écrit la version suivante (SC-01, migration 0084).

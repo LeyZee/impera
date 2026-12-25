@@ -56,6 +56,7 @@ import type { PlatformScriptsWriter } from './domain/platform-scripts-writer';
 import type {
   Clock,
   ConnectorRegistry,
+  FanListStore,
   FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
@@ -394,6 +395,8 @@ export interface ConnectorsDeps {
   readonly ingest: IngestMessage;
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
+  /** `fans`' keeping of her lists of fans (ADR 0209); absent, the poll never reads them. */
+  readonly fanLists?: FanListStore;
   /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
   readonly fanNotes?: FanNoteStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
@@ -519,6 +522,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const polled = {
     ...accountJobs,
     ...(deps.seniority === undefined ? {} : { seniority: deps.seniority }),
+    ...(deps.fanLists === undefined ? {} : { fanLists: deps.fanLists }),
     ...(deps.handOffUnreadable === undefined ? {} : { handOffUnreadable: deps.handOffUnreadable }),
   };
   const pollJobs = readHealth === undefined ? polled : { ...polled, readHealth };

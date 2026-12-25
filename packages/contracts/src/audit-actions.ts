@@ -636,6 +636,21 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
         ? `a retiré l’exception aux heures de l’agent de ${c.creator(c.entityId)} le ${frenchDay(d.date)}`
         : `a posé une exception aux heures de l’agent de ${c.creator(c.entityId)} le ${frenchDay(d.date)}`,
   ),
+  'creator.agent_audience': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les fans confiés à l’agent de ${c.creator(c.entityId)}`,
+  ),
+  'creator.agent_audience_exclusion': action('agent', z.object({ excluded: z.boolean() }), (d, c) =>
+    d.excluded
+      ? `a retiré un fan à l’agent de ${c.creator(c.entityId)}`
+      : `n’exclut plus un fan de l’agent de ${c.creator(c.entityId)}`,
+  ),
+  'creator.agent_audience_stop': action(
+    'agent',
+    none,
+    (_d, c) => `a changé l’arrêt automatique de l’agent de ${c.creator(c.entityId)}`,
+  ),
   'creator.copilot_switches': action(
     'agent',
     none,

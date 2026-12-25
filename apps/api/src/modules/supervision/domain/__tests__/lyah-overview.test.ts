@@ -164,11 +164,18 @@ describe('lyahOverview', () => {
 
   it('counts who answers the fans of the period, her agent stopped making them nobody’s', () => {
     const talks = [
-      { state: 'idle', mode: 'auto', held: false, ageMuted: false, count: 3 },
-      { state: 'awaiting_approval', mode: 'copilot', held: false, ageMuted: false, count: 2 },
-      { state: 'human', mode: 'auto', held: true, ageMuted: false, count: 1 },
-      { state: 'human', mode: 'auto', held: false, ageMuted: false, count: 4 },
-      { state: 'idle', mode: 'auto', held: false, ageMuted: true, count: 1 },
+      { state: 'idle', mode: 'auto', held: false, entrusted: true, ageMuted: false, count: 3 },
+      {
+        state: 'awaiting_approval',
+        mode: 'copilot',
+        held: false,
+        entrusted: true,
+        ageMuted: false,
+        count: 2,
+      },
+      { state: 'human', mode: 'auto', held: true, entrusted: true, ageMuted: false, count: 1 },
+      { state: 'human', mode: 'auto', held: false, entrusted: true, ageMuted: false, count: 4 },
+      { state: 'idle', mode: 'auto', held: false, entrusted: true, ageMuted: true, count: 1 },
     ] as const;
     const running = overview('night', [
       { ...facts({ talks }), creatorId: newId(CreatorIdSchema), agentStatus: 'auto' },

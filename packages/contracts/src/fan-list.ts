@@ -61,9 +61,10 @@ export type FanPaid = z.infer<typeof FanPaidSchema>;
 
 /**
  * Who holds his conversation: the agent alone (`agent`), the agent with a human checking (`copilot`), a human
- * (`human`, named when it was routed to someone), or nobody yet (`none`: no conversation).
+ * (`human`, named when it was routed to someone), the chatters because he is not entrusted to the agent (`chatters`, ADR
+ * 0209), or nobody yet (`none`: no conversation).
  */
-export const FanHolderSchema = z.enum(['agent', 'copilot', 'human', 'none']);
+export const FanHolderSchema = z.enum(['agent', 'copilot', 'human', 'chatters', 'none']);
 export type FanHolder = z.infer<typeof FanHolderSchema>;
 
 /**

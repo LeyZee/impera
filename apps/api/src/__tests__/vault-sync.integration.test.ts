@@ -311,6 +311,9 @@ describe('vault sync on FakeReveal (fiche vault-sync)', () => {
     expect(history.every((step) => step.stepRef.platform === 'reveal')).toBe(true);
     expect(await reads.lastOfferAt(accountId, 'fan_02')).toBeInstanceOf(Date);
     expect(await reads.lastOfferAt(accountId, 'fan_04')).toBeNull();
+    // The media of what he bought (§ 6 of ADR 0098, avenant du 24/12), none for a fan who never did.
+    expect((await reads.mediaHeOwns(accountId, 'fan_02')).length).toBeGreaterThan(0);
+    expect(await reads.mediaHeOwns(accountId, 'fan_04')).toEqual([]);
     expect(await codeOf(reads.scriptHistory(newId(PlatformAccountIdSchema), 'fan_02'))).toBe(
       'platform_account_not_found',
     );

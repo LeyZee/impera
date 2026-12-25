@@ -36,6 +36,7 @@ describe('a long tab of her sheet, one section at a time (audit du 21/12)', () =
       'button',
     );
     expect(buttons.map((button) => button.getAttribute('aria-label')?.split(', ')[0])).toEqual([
+      'Avec qui elle parle',
       'Quand elle répond',
       'Vers la vente',
       'Relances',
@@ -45,11 +46,12 @@ describe('a long tab of her sheet, one section at a time (audit du 21/12)', () =
       'Pour les chatteurs',
     ]);
     expect(buttons.filter((button) => button.hasAttribute('aria-current'))).toEqual([buttons[0]]);
-    expect(titles()).toEqual(['Quand elle répond']);
+    expect(titles()).toEqual(['Avec qui elle parle']);
   });
 
   it('keeps what was typed in a section left for another', () => {
     render(<Tab />);
+    pick('Quand elle répond');
     fireEvent.change(screen.getByLabelText('Champ Quand elle répond'), { target: { value: 'en cours' } });
     pick('Ses limites');
     expect(titles()).toEqual(['Ses limites']);
@@ -65,7 +67,7 @@ describe('a long tab of her sheet, one section at a time (audit du 21/12)', () =
     rerender(<Tab aimed="lyah-fan" />);
     expect(titles()).toEqual(['Selon le fan']);
     rerender(<Tab aimed="inconnu" />);
-    expect(titles()).toEqual(['Quand elle répond']);
+    expect(titles()).toEqual(['Avec qui elle parle']);
   });
 
   it('says which hidden section holds changes not saved', () => {

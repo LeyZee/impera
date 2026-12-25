@@ -17,6 +17,7 @@ import type {
   UnitOfWork,
 } from '../../domain/ports';
 import { followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
+import { isEntrusted } from '../entrusted';
 import { readProposedFacts } from '../facts';
 import { enqueueFollowUp, followUpJobKey } from '../follow-ups';
 import { appendEvent } from '../journal';
@@ -47,6 +48,7 @@ type Stale =
   | 'fan_wrote'
   | 'not_answered'
   | 'plan_changed'
+  | 'not_entrusted'
   | 'creator_archived'
   | 'kill_switch'
   | 'session_expired';
@@ -68,6 +70,7 @@ async function staleReason(
   if (conversation.lastInboundAt?.getTime() !== anchor.getTime()) return 'fan_wrote';
   if (conversation.lastOutboundAt === null || conversation.lastOutboundAt < anchor) return 'not_answered';
   if (step >= steps) return 'plan_changed';
+  if (!(await isEntrusted(tx, conversation))) return 'not_entrusted';
   return tx.gate.blockedReason(conversation);
 }
 

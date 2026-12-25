@@ -6,6 +6,7 @@ import type {
   ExternalMessage,
   Platform,
   PlatformAccountId,
+  PlatformFanList,
   SessionState,
 } from '@impera/contracts';
 
@@ -268,6 +269,18 @@ export interface FanSeniorityStore {
   seniorityUnread(key: PlatformFanKey): Promise<boolean>;
   /** Keeps the reading, the first time only. */
   recordSeniority(key: PlatformFanKey, seniority: SeniorityReading): Promise<void>;
+}
+
+/** Her lists as kept by the `fans` module (ADR 0209), injected by the composition root as `ingest` is. */
+export interface FanListStore {
+  /** Never read, read longer ago than `olderThan`, or asked again since. */
+  fanListsDue(account: Pick<ConnectorAccount, 'id' | 'creatorId'>, olderThan: Date): Promise<boolean>;
+  /** Replaces what was kept by this read, whole; `false` when it was not believed and the last one stays. */
+  recordFanLists(
+    account: Pick<ConnectorAccount, 'id' | 'creatorId'>,
+    lists: readonly PlatformFanList[],
+    at: Date,
+  ): Promise<boolean>;
 }
 
 /** What a job handler logs through; the composition root passes the job's own logger. */

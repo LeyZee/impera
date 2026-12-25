@@ -26,6 +26,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TrackingPage } from './TrackingPage';
@@ -229,7 +230,7 @@ function renderPage(
     getParentRoute: () => root,
     path: '/suivi',
     validateSearch: parseTrackingSearch,
-    component: function Tracking() {
+    component: function Tracking(): JSX.Element {
       const { conversation, creatrice } = tracking.useSearch();
       const navigate = tracking.useNavigate();
       return (
@@ -2185,6 +2186,25 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       'Personne ne lui répond',
     );
     expect(screen.getAllByRole('button', { name: 'Reprendre la main' })).toHaveLength(1);
+  });
+
+  it('never promises Lyah to a fan who is not entrusted to her (ADR 0209)', async () => {
+    serve({
+      ...fanWaiting,
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'idle', ...waitsAt, openDrafts: [], entrusted: false }),
+      }),
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText(/Il n’est pas confié à Lyah\./u)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Il attend ta réponse' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Répondre dans Reveal' }).getAttribute('href')).toBe(
+      'https://reveal.me/',
+    );
+    expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
+    expect(screen.queryByText(/Lyah n’écrira/u)).toBeNull();
+    expect(screen.queryByText(/un humain a la main/iu)).toBeNull();
   });
 
   it('closes the reader of a chatter off shift once he gave the hand back, and says it went through (CHAT-08)', async () => {
