@@ -129,6 +129,10 @@
   flex-direction: column;
   padding: var(--nv-space-1) var(--nv-plate-pad);
 }
+/* Neither of its two parts could be read: no empty card. */
+.hrd-team:empty {
+  display: none;
+}
 .hrd-fold + .hrd-fold {
   border-top: 1px solid var(--nv-hairline);
 }

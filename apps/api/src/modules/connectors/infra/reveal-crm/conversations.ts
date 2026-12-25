@@ -29,7 +29,8 @@ const ConversationSchema = z.object({
   modelIsUnread: z.boolean(),
   note: z.string().nullish(),
   createdAt: z.iso.datetime({ offset: true }),
-  lastMessageAt: z.iso.datetime({ offset: true }),
+  /** `null` while nobody wrote: nothing to read there. */
+  lastMessageAt: z.iso.datetime({ offset: true }).nullish(),
 });
 
 /** What the reading of the notes needs, and no more: an old conversation without a message has no last date. */
@@ -41,7 +42,11 @@ const NoteSchema = z.object({
 
 const MessageSchema = z.object({
   id: z.string().min(1),
-  content: z.string(),
+  /** Read as empty when missing: one odd message must not stop the reading of every fan. */
+  content: z
+    .string()
+    .nullish()
+    .transform((content) => content ?? ''),
   createdAt: z.iso.datetime({ offset: true }),
   /** Never seen filled: anything in it means deleted. */
   deletedAt: z.unknown(),
@@ -126,15 +131,21 @@ export function createRevealConversations(
         ok: true,
         value: read.value
           .filter((conversation) => conversation.modelId === modelId)
-          .map((conversation): ConversationSnapshot => ({
-            ref: ref(conversation.id),
-            fanRef: ref(conversation.memberId),
-            fanDisplayName: conversation.memberFirstname ?? conversation.memberUserName,
-            unreadCount: conversation.modelIsUnread ? 1 : 0,
-            lastMessageAt: new Date(conversation.lastMessageAt).toISOString(),
-            startedAt: new Date(conversation.createdAt).toISOString(),
-            ...noteOf(conversation),
-          })),
+          .flatMap(({ lastMessageAt, ...conversation }): ConversationSnapshot[] =>
+            lastMessageAt == null
+              ? []
+              : [
+                  {
+                    ref: ref(conversation.id),
+                    fanRef: ref(conversation.memberId),
+                    fanDisplayName: conversation.memberFirstname ?? conversation.memberUserName,
+                    unreadCount: conversation.modelIsUnread ? 1 : 0,
+                    lastMessageAt: new Date(lastMessageAt).toISOString(),
+                    startedAt: new Date(conversation.createdAt).toISOString(),
+                    ...noteOf(conversation),
+                  },
+                ],
+          ),
       };
     },
 

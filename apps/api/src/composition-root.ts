@@ -749,6 +749,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
+    creatorWeek: creatorWeek.module,
+    notify: notifications.module.notify,
     // ADR 0202 § 1: only the owners who turned it on; nothing while push is off.
     announce:
       notifications.module.notify === null

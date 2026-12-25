@@ -6,9 +6,10 @@ import type { Database, EncryptionKey } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { notifyCreatorNotices } from './application/creator-notices';
-import { notifyCreatorSale } from './application/creator-sale';
+import { notifyCreatorSale, type CreatorSaleDeps } from './application/creator-sale';
 import { notify, recap, type NotifyDeps } from './application/notify';
 import { notifyTeamNotices } from './application/team-notices';
+import { createChoicesStore } from './infra/db/choices';
 import { createCreatorNoticeSource } from './infra/db/creator-notices';
 import { createCreatorSaleSource } from './infra/db/creator-sales';
 import { createDeliveryRegistry, createInboxReader } from './infra/db/deliveries';
@@ -27,6 +28,8 @@ export interface NotificationsDeps {
   /** WEB_ORIGIN: how a push service reaches whoever sends (RFC 8292). */
   readonly webOrigin: string;
   readonly requireRole: RequireRole;
+  /** Her sales of the day, read in her own account by the module that holds the register. */
+  readonly salesDay: CreatorSaleDeps['salesDay'];
   /** The agency's time zone, where its owners read a day and an hour. */
   readonly agencyTimeZone: () => Promise<string>;
   readonly fetch?: typeof fetch;
@@ -64,6 +67,7 @@ export interface NotificationsModule {
 }
 
 export function createNotificationsModule(deps: NotificationsDeps): NotificationsModule {
+  const choices = createChoicesStore(deps.db);
   const devices: NotifyDeps | null =
     deps.encryptionKeys === null
       ? null
@@ -74,13 +78,14 @@ export function createNotificationsModule(deps: NotificationsDeps): Notification
           sender: createPushSender(deps.webOrigin, deps.fetch),
           sleep: (ms) => sleep(ms),
           registry: createDeliveryRegistry(deps.db),
+          choices,
         };
   const sales = createCreatorSaleSource(deps.adminDb);
   const notices = createCreatorNoticeSource(deps.adminDb);
   const teamNotices = createTeamNoticeSource(deps.adminDb, deps.agencyTimeZone);
   return {
     name: 'notifications',
-    routes: createNotificationRoutes(devices, deps.requireRole, createInboxReader(deps.db)),
+    routes: createNotificationRoutes(devices, deps.requireRole, createInboxReader(deps.db), choices),
     notify: devices === null ? null : (request, at) => notify(devices, request, at),
     recap: devices === null ? null : (userId, at) => recap(devices, userId, at),
     creatorSale:
@@ -88,7 +93,12 @@ export function createNotificationsModule(deps: NotificationsDeps): Notification
         ? null
         : (eventId, at) =>
             notifyCreatorSale(
-              { sales, notify: (request, when) => notify(devices, request, when) },
+              {
+                sales,
+                choices,
+                salesDay: deps.salesDay,
+                notify: (request, when) => notify(devices, request, when),
+              },
               eventId,
               at,
             ),

@@ -22,6 +22,9 @@ import { ToAgencyCard } from './to-agency/ToAgencyCard';
 
 import { useHerQuestions } from '@/ask-her/api';
 import { KnownLine } from '@/ask-her/her/KnownLine';
+import { HerMonthLine } from '@/her-morning/HerMonthLine';
+import { HerMorningCard } from '@/her-morning/HerMorningCard';
+import { useHerMorning } from '@/her-morning/api';
 import { usePhone } from '@/her-phone/phone';
 import { HerToday } from '@/her-phone/today/HerToday';
 import { useCreatorOnDuty } from '@/scheduling/api';
@@ -44,9 +47,9 @@ import './creator-today.css';
 
 /**
  * Aujourd'hui, the creator's (CR-02, ADR 0042 § 8; maquette validée par Charles le 23/12): the page she opens in the
- * morning (CREA-19). Her part of the month; the one thing to do, beside who answers her fans; her day, her week and her
- * advance in rings; then what she tells her team, by their display name alone (ADR 0023). Read in her own time. Her phone has its own
- * page (`HerToday`).
+ * morning (CREA-19). Yesterday until she has seen it, then her part of the month; the one thing to do, beside who
+ * answers her fans; her day, her week and her advance in rings; then what she tells her team, by their display name
+ * alone (ADR 0023). Read in her own time. Her phone has its own page (`HerToday`).
  */
 export function CreatorTodayPage({
   name = '',
@@ -72,6 +75,7 @@ function DeskToday({ name }: { name: string }): JSX.Element {
   // Tomorrow's too: she sees the evening before what to shoot (recette L04-03).
   const due =
     content === undefined ? [] : dueNow(toShoot(content.requests, content.drops), addDays(today, 1));
+  const { morning, pending } = useHerMorning();
   return (
     <Page className="hrd-page">
       <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" />
@@ -84,12 +88,22 @@ function DeskToday({ name }: { name: string }): JSX.Element {
             }}
           />
         ) : null}
-        <HerMoney name={name} now={now} />
+        {/* Yesterday first, until « C'est vu »; her month then waits in one line (ADR 0202, avenant). */}
+        {pending ? (
+          <Skeleton label="Chargement de tes ventes…">
+            <SkeletonCard lines={3} />
+          </Skeleton>
+        ) : morning === null ? (
+          <HerMoney name={name} now={now} />
+        ) : (
+          <HerMorningCard morning={morning} now={now} />
+        )}
         <div className="first-row hrd-now">
           <div className="hrd-column">
             {/* What waits on her answer comes before the rest, one question at a time (ADR 0164). */}
             <Decisions />
             <Todo now={now} today={today} due={due} quiet={down} />
+            {morning === null ? null : <HerMonthLine now={now} />}
           </div>
           <HerFans now={now} today={today} />
         </div>

@@ -1,5 +1,5 @@
 {
-  "id": "aa957d57-88fe-466c-aae0-59328e8fbd55",
+  "id": "2e393eb7-6f63-428d-811a-cd07a3442e6c",
   "prevId": "6f25fdb5-9ef4-4623-9da7-19983c8d9918",
   "version": "7",
   "dialect": "postgresql",
@@ -14767,6 +14767,91 @@
       },
       "isRLSEnabled": false
     },
+    "public.notification_choices": {
+      "name": "notification_choices",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sales": {
+          "name": "sales",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "big_sale_minor": {
+          "name": "big_sale_minor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discreet": {
+          "name": "discreet",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "paused_until": {
+          "name": "paused_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inbox_seen_at": {
+          "name": "inbox_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notification_choices_user_id_user_id_fk": {
+          "name": "notification_choices_user_id_user_id_fk",
+          "tableFrom": "notification_choices",
+          "tableTo": "user",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "own_rows": {
+          "name": "own_rows",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"notification_choices\".\"user_id\" = nullif(current_setting('app.user_id', true), '')",
+          "withCheck": "\"notification_choices\".\"user_id\" = nullif(current_setting('app.user_id', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "notification_choices_sales_check": {
+          "name": "notification_choices_sales_check",
+          "value": "\"notification_choices\".\"sales\" in ('all', 'first', 'none')"
+        },
+        "notification_choices_big_sale_check": {
+          "name": "notification_choices_big_sale_check",
+          "value": "\"notification_choices\".\"big_sale_minor\" between 1 and 1000000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.notification_deliveries": {
       "name": "notification_deliveries",
       "schema": "",
@@ -14824,6 +14909,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "decided_at": {
           "name": "decided_at",
@@ -14892,7 +14983,7 @@
         },
         "notification_deliveries_reason_check": {
           "name": "notification_deliveries_reason_check",
-          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start')"
+          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start', 'creator_morning')"
         }
       },
       "isRLSEnabled": false
@@ -27703,30 +27794,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ticket": {
-          "name": "ticket",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by_name": {
-          "name": "asked_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27828,24 +27895,6 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "custom_orders_conversation_id_conversations_id_fk": {
-          "name": "custom_orders_conversation_id_conversations_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "conversations",
-          "columnsFrom": ["conversation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "custom_orders_asked_by_user_id_fk": {
-          "name": "custom_orders_asked_by_user_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "custom_orders_fan_creator_fk": {
           "name": "custom_orders_fan_creator_fk",
           "tableFrom": "custom_orders",
@@ -27917,10 +27966,6 @@
         "custom_orders_card_check": {
           "name": "custom_orders_card_check",
           "value": "\"custom_orders\".\"card\" is null or jsonb_typeof(\"custom_orders\".\"card\") = 'object'"
-        },
-        "custom_orders_ticket_check": {
-          "name": "custom_orders_ticket_check",
-          "value": "(\"custom_orders\".\"ticket\" is null and \"custom_orders\".\"asked_by_name\" is null) or (\"custom_orders\".\"ticket\" is not null and jsonb_typeof(\"custom_orders\".\"ticket\") = 'object' and \"custom_orders\".\"asked_by_name\" is not null)"
         }
       },
       "isRLSEnabled": false

@@ -11,6 +11,9 @@ import { FansLine } from './FansLine';
 import { cardsOf } from './cards';
 
 import { useHerQuestions } from '@/ask-her/api';
+import { HerMonthLine } from '@/her-morning/HerMonthLine';
+import { HerMorningCard } from '@/her-morning/HerMorningCard';
+import { useHerMorning } from '@/her-morning/api';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
@@ -58,8 +61,8 @@ export async function sayTicked(
 }
 
 /**
- * Aujourd'hui on her phone (maquette validée par Charles le 24/12), on one screen: her part of the month, what waits on
- * her one card at a time, who answers her fans. Her week, her advance and her settings have their own pages.
+ * Aujourd'hui on her phone (maquette validée par Charles le 24/12), on one screen: yesterday until she has
+ * seen it, then her part of the month; what waits on her one card at a time, who answers her fans. Her week, her advance and her settings have their own pages.
  */
 export function HerToday({ name, viewed = false }: { name: string; viewed?: boolean }): JSX.Element {
   const now = useNow();
@@ -78,6 +81,7 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
   const questions = useHerQuestions().data?.toAnswer.length ?? 0;
   const orders = useHerOrders().data ?? [];
   const sends = useLiveSends();
+  const { morning, pending } = useHerMorning();
   const [open, setOpen] = useState(false);
   // « L'agence t'a répondu » opens here (`/aujourdhui#agence`): her messages, in their window.
   const answered = useLocation({ select: (location) => location.hash === TO_AGENCY_ANCHOR });
@@ -129,7 +133,12 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
         />
       ) : null}
       <FreshnessNote read={read} from={monday} to={sunday} quiet={down} />
-      <HerMoney name={name} now={now} plain />
+      {/* Yesterday first, until « C'est vu »; her month then waits in one line (ADR 0202, avenant). */}
+      {pending ? null : morning === null ? (
+        <HerMoney name={name} now={now} plain />
+      ) : (
+        <HerMorningCard morning={morning} now={now} />
+      )}
       {loading ? (
         <Skeleton label="Chargement de ta journée…">
           <SkeletonCard lines={3} />
@@ -165,6 +174,7 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
       ) : agenda === undefined ? null : (
         <Calm evening={hour >= 18 || hour < 5} />
       )}
+      {morning === null ? null : <HerMonthLine now={now} />}
       <FansLine now={now} today={today} />
       {/* Never above what waits on her: the first launch has asked already (Design, 25/12). */}
       {viewed ? null : <InstallNudge home="/aujourdhui" />}

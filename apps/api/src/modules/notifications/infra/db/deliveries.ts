@@ -17,7 +17,7 @@ const SALE_BURST_WINDOW = '2 minutes';
  */
 export function createDeliveryRegistry(db: Database): DeliveryRegistry {
   return {
-    record(request, at, localDay, decide) {
+    record(request, at, localDay, resolve) {
       return withMember(db, request.userId, async (tx) => {
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtextextended(${`notifications:${request.userId}`}, 0))`,
@@ -33,13 +33,14 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
             // Decided below, in this transaction: a row is never seen undecided.
             decision: 'silent',
             localDay,
+            // Rewritten below too, with the words really sent.
             title: request.message.title,
             url: request.message.url,
             decidedAt: at,
           })
           .onConflictDoNothing({ target: [deliveries.userId, deliveries.reason, deliveries.objectKey] })
           .returning({ id: deliveries.id });
-        if (inserted.length === 0) return { action: 'duplicate' } as const;
+        if (inserted.length === 0) return 'duplicate';
 
         const [counts] = await tx
           .select({
@@ -54,19 +55,29 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
                 and ${deliveries.decidedAt} > ${at}::timestamptz - ${SALE_BURST_WINDOW}::interval
                 and ${deliveries.id} <> ${id}
             )::int`,
+            saleRungToday: sql<boolean>`coalesce(bool_or(
+              ${deliveries.reason} = 'sale'
+                and ${deliveries.decision} = 'rang'
+                and ${deliveries.localDay} = ${localDay}
+            ), false)`,
           })
           .from(deliveries)
           .where(eq(deliveries.userId, request.userId));
-        const decision = decide({
+        const resolved = resolve({
           cappedRungToday: counts?.cappedRungToday ?? 0,
           salesInBurstWindow: counts?.salesInBurstWindow ?? 0,
+          saleRungToday: counts?.saleRungToday ?? false,
         });
+        const { decision, message } = resolved;
         const stored = { ring: 'rang', hold: 'held', group: 'grouped', silent: 'silent' } as const;
         await tx
           .update(deliveries)
           .set({
             decision: stored[decision.action],
             holdUntil: decision.action === 'hold' ? decision.until : null,
+            title: message.title,
+            body: message.body ?? null,
+            url: message.url,
           })
           .where(eq(deliveries.id, id));
         if (decision.action === 'hold') {
@@ -82,7 +93,7 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
             )`,
           );
         }
-        return decision;
+        return resolved;
       });
     },
     async takeHeld(userId, at) {
@@ -97,9 +108,9 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
               sql`${deliveries.holdUntil} <= ${at}::timestamptz`,
             ),
           )
-          .returning({ id: deliveries.id }),
+          .returning({ reason: deliveries.reason }),
       );
-      return taken.length;
+      return taken.filter((one) => one.reason !== 'sale').length;
     },
   };
 }
@@ -117,6 +128,7 @@ export function createInboxReader(db: Database): InboxReader {
             id: deliveries.id,
             reason: deliveries.reason,
             title: deliveries.title,
+            body: deliveries.body,
             url: deliveries.url,
             decision: deliveries.decision,
             decidedAt: deliveries.decidedAt,
@@ -136,8 +148,10 @@ export function createInboxReader(db: Database): InboxReader {
           id: row.id,
           reason: row.reason,
           title: row.title,
+          body: row.body,
           url: row.url,
           quiet: QUIET_DECISIONS.has(row.decision),
+          grouped: row.decision === 'grouped',
           at: row.decidedAt.toISOString(),
         }),
       );
