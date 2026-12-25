@@ -116,7 +116,7 @@ describe('SourcesView', () => {
     serve(MONTH);
     show();
     const link = await screen.findByRole('link', { name: 'Brancher Instagram' });
-    expect(link.getAttribute('href')).toContain('/reglages/ventes');
+    expect(link.getAttribute('href')).toContain('/reglages/ventes#instagram');
     cleanup();
 
     instagram = 'connected';

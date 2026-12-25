@@ -26,7 +26,7 @@ export function ReelsCard({ creatorId }: { creatorId: CreatorId }): JSX.Element 
           Pour savoir quel Reel remplit ses pages, il faut d’abord lire son Instagram.
         </p>
       </div>
-      <Link to="/reglages/ventes" className="nv-btn nv-btn--soft">
+      <Link to="/reglages/ventes" hash="instagram" className="nv-btn nv-btn--soft">
         Brancher Instagram
       </Link>
     </section>
