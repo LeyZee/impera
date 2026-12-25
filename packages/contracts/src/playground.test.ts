@@ -33,10 +33,10 @@ describe('playground contracts', () => {
       reason: 'too_long',
     });
     expect(VerdictSchema.safeParse({ kind: 'corrected', text: '   ' }).success).toBe(false);
-    expect(
-      PlaygroundRatingBodySchema.safeParse({ verdict: { kind: 'validated' }, destination: 'elsewhere' })
-        .success,
-    ).toBe(false);
+    // « Règle / Test » left the screen (25/12/2026): a page still open on the old one rates all the same.
+    expect(PlaygroundRatingBodySchema.parse({ verdict: { kind: 'validated' }, destination: 'rule' })).toEqual(
+      { verdict: { kind: 'validated' } },
+    );
   });
 
   it('accepts her clock as hh:mm only', () => {

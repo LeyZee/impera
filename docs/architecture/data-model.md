@@ -181,7 +181,7 @@ llm_calls   id, creator_id (nullable), role (sense|brain|voice|judge), provider,
 calibration_ratings   id, creator_id, source (playground|live), session_id (playground), draft_id (live, unique),
                       rated_at, voice_prompt, voice_model,
                       verdict_kind (validated|corrected|rejected), verdict jsonb (Verdict), destination
-                      (voice_example|rule|test, nullable), fan_message (playground), bubbles jsonb, moment jsonb
+                      (voice_example, nullable ; rule|test : anciennes notes, plus écrites), fan_message (playground), bubbles jsonb, moment jsonb
                       (RatedMoment, opaque, nullable une fois purgé), moment_purged_at, created_at
   Append-only (trigger) : seule la purge de `moment` après 90 jours est permise, le verdict et la version restent.
   `live` (ADR 0086 § 5, migration 0149) : un vrai brouillon jugé par le panneau copilote, une note par brouillon, la
