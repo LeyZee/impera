@@ -16,7 +16,8 @@ export interface WriteMemoryDeps {
  * the evening. It reads the messages after the last memory of the conversation, the newest `FAN_MEMORY.window` at most;
  * fewer than `FAN_MEMORY.minMessages`, or none of his, it writes nothing and moves nothing. A conversation `barred` (a
  * doubt on his age, a block, nothing to be written to him) has no memory, as its card is not read (revue Sécurité du
- * 06/12). Budget at its alert or no model: not written, the next evening takes them. Replayed, the same memory is
+ * 06/12). Budget at its alert: not written, the next evening takes them. No model answered, or its memory was cut:
+ * logged and failed, the queue tries again (`JOB_MAX_ATTEMPTS`) and a spent job shows in her health. Replayed, the same memory is
  * found already there. Only counts and codes are logged, never a word of his or of the memory.
  */
 export function createWriteMemoryJob({ uow, clock, fans, writer, on }: WriteMemoryDeps) {
@@ -55,9 +56,19 @@ export function createWriteMemoryJob({ uow, clock, fans, writer, on }: WriteMemo
       openThreads: before.openThreads.map((thread, index) => ({ number: index + 1, text: thread.text })),
       messages: messages.map(({ number, from, text, at }) => ({ number, from, text, at })),
     });
-    if (!result.ok) {
+    if (!result.ok && result.reason === 'budget') {
       logger.warn({ reason: result.reason }, 'write_memory: not written, the next evening takes them');
       return;
+    }
+    if (!result.ok) {
+      // A cut or failed memory is never lost in silence (coordinateur 25/12): it is logged with what each model did,
+      // and the job fails so the queue tries again (`JOB_MAX_ATTEMPTS`); spent, it shows in her health on the
+      // Dashboard. Nothing moved: the next evening reads these messages again.
+      logger.warn(
+        { reason: result.reason, outcomes: result.outcomes },
+        'write_memory: not written, tried again',
+      );
+      throw new Error(`write_memory: not written (${result.outcomes.join(', ') || result.reason})`);
     }
     const kept = await fans.keepMemory(
       creatorId,

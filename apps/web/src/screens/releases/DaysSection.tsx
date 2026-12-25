@@ -1,9 +1,10 @@
 import type { CreatorId, ReleaseDays } from '@impera/contracts';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { DaysDialog } from './DaysDialog';
-import { useReleaseDays } from './api';
+import { readDaysAgain, useReleaseDays } from './api';
 import { chosenDays, lineOf, rowsOf, sessionAsked } from './days';
 import './releases.css';
 
@@ -15,6 +16,8 @@ import { useNow } from '@/scheduling/useNow';
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
+
+const focused = (node: HTMLElement | null): void => node?.focus();
 
 /** The one creator whose days nobody ever chose: the page then asks for them first. */
 export const neverSet = (creators: readonly ReleaseDays[] | undefined): boolean =>
@@ -38,6 +41,7 @@ export function DaysSection({
   const [asking, setAsking] = useState<CreatorId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const now = useNow();
+  const client = useQueryClient();
   if (days.isError)
     return (
       <Failure
@@ -113,7 +117,8 @@ export function DaysSection({
         </>
       )}
       {notice === null ? null : (
-        <p className="rl-note" role="status">
+        // « Demander une séance » leaves with the answer: the keyboard waits on what it said.
+        <p className="rl-note" role="status" tabIndex={-1} ref={focused}>
           {notice}
         </p>
       )}
@@ -135,8 +140,11 @@ export function DaysSection({
             setAsking(null);
           }}
           onAsked={(said) => {
-            setAsking(null);
-            setNotice(said);
+            // Read before the dialog closes: the button it came from is gone by then, and the notice takes the focus.
+            void readDaysAgain(client).then(() => {
+              setAsking(null);
+              setNotice(said);
+            });
           }}
         />
       )}
@@ -217,7 +225,12 @@ function DaysRow({
         <p>{detail}</p>
       </div>
       {lacks !== 'session' || onAsk === undefined ? null : (
-        <button type="button" className="nv-btn nv-btn--soft rl-day__ask" onClick={onAsk}>
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft rl-day__ask"
+          aria-label={alone ? undefined : `Demander une séance à ${creator.creatorName}`}
+          onClick={onAsk}
+        >
           Demander une séance
         </button>
       )}
@@ -233,7 +246,7 @@ function DaysRow({
       {onChange === undefined ? null : (
         <button
           type="button"
-          className={`nv-btn ${lacks !== null ? 'nv-btn--plain' : 'nv-btn--soft'} rl-day__change`}
+          className={`nv-btn ${lacks === 'session' || lacks === 'persona' ? 'nv-btn--plain' : 'nv-btn--soft'} rl-day__change`}
           aria-label={`${chosen ? 'Changer' : 'Choisir'} les jours de ${creator.creatorName}`}
           onClick={onChange}
         >

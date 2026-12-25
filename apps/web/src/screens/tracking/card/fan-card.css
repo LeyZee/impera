@@ -1,86 +1,46 @@
-/* What is known of him (ADR 0085, lot c): folded groups laid out like his limits, a hairline between fields. */
+/* What is known of him (ADR 0085, lot c): the label, the value, where it comes from. */
 .tr-card__fields {
-  display: flex;
-  flex-direction: column;
   margin: 0;
-  padding: 0 var(--nv-space-3) var(--nv-space-2);
+  padding: 0;
   list-style: none;
 }
 .tr-card__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 0;
+  padding: var(--nv-space-2) 0;
   font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+  line-height: 20px;
 }
-.tr-card__field + .tr-card__field {
-  border-top: 1px solid var(--nv-hairline);
+.tr-card__unknown > .tr-card__field {
+  padding: var(--nv-space-1) 0;
 }
 .tr-card__head {
   display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 28px;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
 }
 .tr-card__label {
   flex: 1;
   min-width: 0;
   color: var(--nv-ink-muted);
 }
-/* A field's action ends on the plate's text edge, like the counts of the groups under it. */
-.tr-card__head > .nv-btn--plain {
-  padding-inline: var(--nv-space-3);
-  margin-right: calc(-1 * var(--nv-space-3));
+.tr-card__hint,
+.tr-card__source {
+  color: var(--nv-ink-muted);
 }
-/* Beside the conversation, with a pointer, « Corriger » and « Ajouter » show under the pointer or the keyboard's focus:
- * six times the same word read as noise (Charles, 08/11). They keep their room, so nothing moves when they show. */
-@media (hover: hover) {
-  .tr-aside .tr-card__head {
-    position: relative;
-    min-height: 0;
-  }
-  .tr-aside .tr-card__field:not(.tr-card__field--other) .tr-card__head > .nv-btn--plain {
-    position: absolute;
-    inset: 0 0 0 auto;
-    margin-block: auto;
-  }
-  /* « Retirer » stays on every line of « Autres », at its edge: a line one can take off says so without the pointer
-   * (Design, recette du 21/11). */
-  .tr-aside
-    .tr-card__field:not(.tr-card__field--other, :hover, :focus-within)
-    .tr-card__head
-    > .nv-btn--plain {
-    opacity: 0;
-  }
-  /* An unknown field says so at the edge, where « Ajouter » takes its place under the pointer. */
-  .tr-aside .tr-card__field:is(:hover, :focus-within) .tr-card__empty {
-    visibility: hidden;
-  }
+.tr-card__value {
+  margin: 0;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
-/* A line of « Autres » fills its row, so that « Retirer » ends on the edge like « Corriger » and « Ajouter ». */
+/* A line kept outside the card's fields fills its row, so that « Retirer » ends on the edge like « Corriger ». */
 .tr-card__value.tr-card__other {
   flex: 1;
   min-width: 0;
 }
-.tr-card__hint {
-  color: var(--nv-ink-faint);
-}
-.tr-card__value {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  font-weight: 600;
-  color: var(--nv-ink);
-  overflow-wrap: anywhere;
-}
-.tr-card__empty {
-  flex: none;
-  color: var(--nv-ink-faint);
-}
 .tr-card__source {
   margin: 0;
-  color: var(--nv-ink-faint);
 }
 .tr-card__quote {
   display: block;
@@ -136,23 +96,26 @@
 .tr-card__refusal {
   margin: 0;
 }
-/* On a phone and in the fan's column, his words take the width and the gesture goes under them. */
-@media (max-width: 560px) {
-  .tr-card__check-row {
-    flex-wrap: wrap;
-  }
-}
-.tr-aside .tr-card__check-row {
+/* In his sheet his words take the width, and the gesture goes under them. */
+.tr-card__check-row {
   flex-wrap: wrap;
   row-gap: var(--nv-space-1);
 }
-.tr-aside .tr-card__check-text {
+.tr-card__check-text {
   flex-basis: 100%;
 }
-.tr-aside .tr-card__check-row > .nv-btn--plain {
+.tr-card__check-row > .nv-btn--plain {
   margin-left: calc(-1 * var(--nv-space-3));
 }
-/* In the folded band, the essentials open the sheet's body, a hairline under the line above. */
-.tr-sheet__body > .tr-card__essentials {
-  border-top: 1px solid var(--nv-hairline);
+@media (hover: hover) {
+  /* « Corriger » waits for the pointer or the keyboard: the same word on every line read as noise. */
+  .tr-card__field .tr-card__head > button {
+    opacity: 0;
+  }
+  /* What is not known yet shows only its gesture: always there. */
+  :is(.tr-card__unknown > .tr-card__field, .tr-card__field:is(:hover, :focus-within))
+    .tr-card__head
+    > button {
+    opacity: 1;
+  }
 }

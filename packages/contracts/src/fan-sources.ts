@@ -200,6 +200,20 @@ export const FanSourcesReadSchema = z.strictObject({
   /** Every day of the span, in order. */
   days: z.array(FanDaySchema),
   changes: FanChangesSchema,
+  /**
+   * Who entered her Telegram channel by the invitation of each place (ADR 0206 § 9): how many, never who. `from` is the
+   * first day counted. Empty while no invitation was made; null when she has no channel.
+   */
+  channelArrivals: z
+    .array(
+      z.strictObject({
+        place: LinkPlacementSchema,
+        address: z.string().min(1),
+        from: z.iso.date(),
+        joined: count,
+      }),
+    )
+    .nullable(),
   /** Every new subscriber of the span; null when the platform's days were not read. */
   totalFans: count.nullable(),
   /** `totalFans` less the placed sources, never below zero: no amount, the platform gives none (ADR 0206 § 4). */

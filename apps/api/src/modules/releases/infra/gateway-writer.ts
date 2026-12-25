@@ -1,4 +1,4 @@
-import type { LlmGateway } from '@impera/llm';
+import { UNBILLED_OUTCOMES, type LlmGateway } from '@impera/llm';
 
 import type { ReleaseWriter } from '../domain/ports';
 
@@ -18,7 +18,10 @@ export function createGatewayReleaseWriter(gateway: Pick<LlmGateway, 'writeRelea
         trace: { creatorId },
       });
       if (result.ok) return result.value.output;
-      return result.error.code === 'all_models_failed' ? 'failed' : 'budget';
+      if (result.error.code !== 'all_models_failed') return 'budget';
+      return result.error.attempts.every((one) => UNBILLED_OUTCOMES.has(one.outcome))
+        ? 'unavailable'
+        : 'failed';
     },
   };
 }

@@ -48,5 +48,5 @@ Sans `CREDENTIALS_ENCRYPTION_KEYS`, toutes les routes répondent 503 `service_un
 - `application/devices.ts` : abonnement, réglages, livraison, test.
 - `domain/creator-sale.ts` et `application/creator-sale.ts` : le texte de la vente et le job qui prévient ses comptes ; `infra/db/creator-sales.ts` lit la vente et ses comptes.
 - `infra/web-push.ts` : RFC 8291 et RFC 8292 sur `node:crypto`, sans dépendance. Le test rejoue l'exemple de l'annexe A de la RFC 8291 octet pour octet.
-- `infra/push-sender.ts` : l'envoi HTTP (10 s au plus, TTL 24 h). Un 404 ou un 410 retire l'appareil.
+- `infra/push-sender.ts` : l'envoi HTTP (10 s au plus). La durée de validité et l'urgence viennent de la raison (`domain/delivery-timing.ts`) ; un service occupé est réessayé deux fois, un envoi sans réponse à temps jamais. Un 404 ou un 410 retire l'appareil.
 - `infra/db/`, `infra/http/`.

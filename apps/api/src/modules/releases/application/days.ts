@@ -1,7 +1,7 @@
-import type { CreatorId, ReleaseDays } from '@impera/contracts';
+import type { CreatorId, ReleaseDayLack, ReleaseDays } from '@impera/contracts';
 
 import { calendarDayIn } from '../../scheduling/pure';
-import type { PrepareDeps, ReleaseActor, ReleaseSettingsStore } from '../domain/ports';
+import type { PrepareDeps, ReleaseActor, ReleaseSettingsStore, SessionAsked } from '../domain/ports';
 import { chooseMedia, isGivenUp, nextSlot } from '../domain/prepare';
 
 export interface DaysDeps {
@@ -9,6 +9,7 @@ export interface DaysDeps {
   readonly book: Pick<PrepareDeps['book'], 'standing'>;
   readonly sessions: PrepareDeps['sessions'];
   readonly persona: PrepareDeps['persona'];
+  readonly sessionAsked: SessionAsked;
 }
 
 /**
@@ -26,7 +27,7 @@ async function daysOf(deps: DaysDeps, creatorId: CreatorId, now: Date): Promise<
     await deps.book.standing(creatorId);
   const today = calendarDayIn(now, timeZone);
   const slot = settings === null ? null : nextSlot(settings, takenDays, timeZone, now);
-  const lacks = async (): Promise<'session' | 'persona' | null> => {
+  const lacks = async (day: string): Promise<ReleaseDayLack | null> => {
     // One that waits for its second try still counts: it may be written before its day.
     const ready = (await deps.sessions(creatorId)).some(
       (one) =>
@@ -34,7 +35,8 @@ async function daysOf(deps: DaysDeps, creatorId: CreatorId, now: Date): Promise<
         !isGivenUp(attempts.get(one.dropId)) &&
         chooseMedia(one.media) !== null,
     );
-    if (!ready) return 'session';
+    if (!ready)
+      return (await deps.sessionAsked(creatorId, { from: today, before: day })) ? 'session_asked' : 'session';
     return (await deps.persona(creatorId)) === null ? 'persona' : null;
   };
   return {
@@ -42,7 +44,7 @@ async function daysOf(deps: DaysDeps, creatorId: CreatorId, now: Date): Promise<
     creatorName,
     timeZone,
     settings,
-    next: slot === null ? null : { day: slot.day, lacks: await lacks() },
+    next: slot === null ? null : { day: slot.day, lacks: await lacks(slot.day) },
     prepared: [...takenDays].some((day) => day >= today),
   };
 }

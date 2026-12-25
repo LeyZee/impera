@@ -254,7 +254,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
           doNotContact: true,
         },
       }),
-      { inbound: 30, outbound: 29, state: 'human', routedTo: chatter },
+      { inbound: 30, outbound: 31, state: 'human', routedTo: chatter },
     );
     // The chatter took him by hand, and has no shift under way on her: nobody answers him.
     await test.admin.db.insert(schema.conversationEvents).values({
@@ -326,7 +326,10 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       paidEver: { eurMinor: 3000, usdMinor: 0 },
       holder: 'human',
       holderName: 'chatter',
-      states: ['age_disputed', 'do_not_contact'],
+      states: ['age_doubt', 'do_not_contact'],
+      // His age stops everyone: he never counts among those who wait for an answer (Charles, 24/12).
+      unanswered: false,
+      waitingSince: null,
     });
     expect(eve).toMatchObject({ holder: 'none', conversationId: null, lastMessageAt: null });
     // Never a message, never his card: his pseudonym and figures only.
@@ -340,6 +343,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect(await names('filter=lapsed&lapsedDays=60')).toEqual([]);
     expect(await names('filter=never_paid')).toEqual(['Dan', 'Ève']);
     expect(await names('filter=unanswered')).toEqual(['Élodie', 'Dan']);
+    expect(await names('filter=age_check')).toEqual(['Bruno']);
     expect((await list('filter=lapsed')).total).toBe(1);
   });
 
@@ -361,9 +365,14 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       scripts: { played: 0, bought: 0 },
     });
     expect(by.get('Ève')).toMatchObject({ lastPurchase: null, hold: null, waitingSince: null });
-    expect(page.counts).toEqual({ unanswered: 2, noAi: 1, touched: 0 });
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1, ageCheck: 1, touched: 0 });
     // The counts are hers, whatever the filter or the search.
-    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1, touched: 0 });
+    expect((await list('filter=payers&q=zzz')).counts).toEqual({
+      unanswered: 2,
+      noAi: 1,
+      ageCheck: 1,
+      touched: 0,
+    });
   });
 
   it('filters those the agent does not answer, and puts the longest wait first', async () => {

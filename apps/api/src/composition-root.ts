@@ -719,7 +719,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
-  const fanSources = wireFanSources(shared);
+  const fanSources = wireFanSources(shared, telegram.module);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,

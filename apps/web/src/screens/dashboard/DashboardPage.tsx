@@ -13,7 +13,6 @@ import { PeriodControl, SalesPanel, salesSub } from './Sales';
 import { TodoCard } from './TodoCard';
 import { TopFans } from './TopFans';
 import { agentRuns, litParts } from './logic';
-import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
 import { Section, TONE_COLOR } from './parts';
 import { useDashboard, type DashboardView } from './useDashboard';
@@ -297,12 +296,6 @@ function Loaded({
   );
   return (
     <div className="db">
-      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12, ADR 0178). */}
-      <MinorCases
-        creators={[{ id: creatorId, displayName: data.creator.name }]}
-        enabled={forOwner}
-        part="banner"
-      />
       {/* The screen's title, as on every other one: the agent's state is a block under it, never the page's title
           (recette visuelle 16/11, COH-07). */}
       <PageHeader title="Dashboard" />
@@ -351,12 +344,7 @@ function Loaded({
       </header>
 
       {/* Read top to bottom (recette visuelle 16/11, PIL-01 and PIL-04): her agent's state and what waits for a human,
-          then the figures, then what the agency runs. A fan whose age waits on a person comes before all (ADR 0178). */}
-      <MinorCases
-        creators={[{ id: creatorId, displayName: data.creator.name }]}
-        enabled={forOwner}
-        part="cards"
-      />
+          then the figures, then what the agency runs. */}
       {agentHero}
 
       {/* What she has not answered yet, the owner answering in her place (INS-05): here while one ends soon, else under

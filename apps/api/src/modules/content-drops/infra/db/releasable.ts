@@ -2,7 +2,7 @@ import { ContentDropIdSchema, type ContentDropId } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withTenantJob, type Database } from '@impera/db';
 import { z } from 'zod';
 
-const { contentDrops } = schema;
+const { contentDrops, contentRequests } = schema;
 
 /** A photo or a video of a session, as its latest validated description tells it. Never the medium nor its address. */
 interface ReleasableMedia {
@@ -62,6 +62,34 @@ export function releasableSessions(db: Database, creatorId: string): Promise<Rel
       media: MediaRowsSchema.parse(row.media),
     }));
   });
+}
+
+/**
+ * Whether a boudoir session, whoever asked it, is still open for one of these days, with no ready drop answering it.
+ * One whose day has passed says nothing: she may be asked again.
+ */
+export async function sessionAsked(
+  db: Database,
+  creatorId: string,
+  due: { readonly from: string; readonly before: string },
+): Promise<boolean> {
+  const [row] = await withTenantJob(db, creatorId, 'drop_media', (tx) =>
+    tx
+      .select({ id: contentRequests.id })
+      .from(contentRequests)
+      .where(
+        and(
+          eq(contentRequests.creatorId, creatorId),
+          eq(contentRequests.category, 'feed_shoot'),
+          eq(contentRequests.state, 'open'),
+          sql`${contentRequests.dueOn} >= ${due.from} and ${contentRequests.dueOn} < ${due.before}`,
+          sql`not exists (select 1 from ${contentDrops} where ${contentDrops.requestId} = ${contentRequests.id}
+            and ${contentDrops.state} in ('ready', 'scheduled', 'published'))`,
+        ),
+      )
+      .limit(1),
+  );
+  return row !== undefined;
 }
 
 /** Of these drops of hers, those withdrawn, and whether she did it herself or the agency did. */

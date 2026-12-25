@@ -52,10 +52,22 @@ Impera relève chaque heure les clics des liens de redirection et chaque jour le
 - « Par rapport à avant » compare des jours entiers avec autant de jours entiers, aujourd'hui à part. Des jours d'avant non lus : rien n'est dit.
 - Une voie sous le minimum de fans du propriétaire ne désigne ni gagnant ni problème.
 
+### 9. Qui entre dans le canal Telegram, par réseau
+
+(Dans la maquette validée par Charles le 24/12/2026, 13 h 15 : « des totaux, sans garder qui ».)
+
+- **Une adresse d'invitation par endroit**, faite par le bot de l'agence (`createChatInviteLink`), à la demande du propriétaire. Il la colle lui-même dans son service de liens, à la place de l'adresse du canal : Impera n'écrit toujours rien là-bas. Redemandée, la même adresse revient.
+- Telegram dit au bot par quelle adresse une personne est entrée (`chat_member`, demandé par son nom dans `allowed_updates`). L'adaptateur n'en lit que l'adresse et l'heure : **ni l'identité, ni le nom de la personne ne passent dans le domaine, en base ou dans un journal**. Une entrée par un autre chemin n'est pas comptée.
+- **Des totaux par heure**, ajoutés dans la même transaction que l'avancée de la lecture du bot : un lot relu ne compte pas deux fois. Quelqu'un qui part et revient par la même adresse compte deux fois : l'écran dit « entrées ».
+- Le compte commence le jour où l'adresse est faite, et l'écran le dit. La somme de plusieurs réseaux n'est donnée que s'ils sont tous comptés sur les mêmes jours.
+- **L'argent du canal reste non réparti** : on sait qui entre, jamais ce qu'il devient sur la plateforme.
+- Il faut un bot administrateur du canal avec le droit d'inviter. Sans ce droit, l'écran le dit et rien n'est compté.
+
 ## Conséquences
 
 - Trois tables lues et écrites par le propriétaire seul : `fan_source_hours`, `fan_boosts`, `fan_source_settings`. Le montant d'un lien de suivi reste fermé au manager, au chatteur et à la créatrice.
 - Le service de redirection reçoit un appel de plus par passe horaire (un par page de la liste).
+- Deux tables du canal, `telegram_invites` et `telegram_arrivals`, fermées au rôle de l'application comme le canal lui-même. Retirer le bot ou le canal les efface.
 - Ce qu'un réseau amène au canal Telegram et ce que le canal rapporte restent deux mesures séparées.
 
 ## Alternatives écartées
