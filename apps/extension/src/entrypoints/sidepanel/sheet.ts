@@ -24,7 +24,7 @@ import { icon } from '../../lib/icons';
 /** Said in the place of what is intimate while his age is in doubt (ADR 0141 § 9). */
 const MASKED = 'Masqué tant que son âge n’est pas vérifié.';
 
-export const FORM_ID = 'cp-sheet-form';
+const FORM_ID = 'cp-sheet-form';
 
 export interface SheetScreen {
   readonly sheet: FanSheet;

@@ -19,7 +19,7 @@ import type { CardFromPanel, CardWritten } from './card-write';
 /** How long « Annuler » stays: the choice is only written then, so that undone it leaves no trace. */
 export const UNDO_MS = 8_000;
 
-export interface SheetChoice {
+interface SheetChoice {
   readonly field: FanCardField;
   readonly body: SetFanCardFieldBody;
   /** « Gardé », « Remplacé ». */

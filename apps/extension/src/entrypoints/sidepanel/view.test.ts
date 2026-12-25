@@ -1458,9 +1458,11 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
         }),
       }),
     ).root;
-    expect(text(root2, '.cp-attach')).toContain('dans le coffre, hors dossier');
-    expect(root2.querySelectorAll('.cp-attach > *')).toHaveLength(4);
-    expect(root.querySelectorAll('.cp-attach')).toHaveLength(1);
+    // No length to say, and no empty word in its place.
+    expect(root2.querySelector('.cp-attach')?.textContent).toMatch(
+      /^À joindre : [^,]+, dans le coffre, hors dossier$/u,
+    );
+    expect(root.querySelectorAll('.cp-attach__what')).toHaveLength(1);
   });
 
   it('says a length in seconds alone, or whole minutes', () => {
