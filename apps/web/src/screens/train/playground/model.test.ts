@@ -96,7 +96,7 @@ describe('the risk policy as production runs it (AGE-01)', () => {
       waitingReason({ ...plain, hold: { kind: 'no_reply', detail: ['short_silence'] } }).title,
     ).toContain('boude');
     expect(handoffReasons({ ...plain, hold: { kind: 'handoff', detail: ['alert_keyword:avocat'] } })).toEqual(
-      ['mot d’alerte de sa fiche, « avocat »'],
+      ['Mot d’alerte de sa fiche, « avocat »'],
     );
     expect(isCare({ ...plain, hold: { kind: 'care', detail: ['distress'] } })).toBe(true);
     expect([isHandoff(plain), isWaiting(plain), isCare(plain)]).toEqual([false, false, false]);

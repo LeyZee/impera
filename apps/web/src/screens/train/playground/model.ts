@@ -167,7 +167,7 @@ export const sentimentLabel = (code: string): string => SENTIMENTS[code] ?? code
 export const actionLabel = (code: string): string => ACTIONS[code] ?? code;
 export const riskLabel = (code: string): string =>
   code.startsWith(ALERT_WORD)
-    ? `mot d’alerte de sa fiche, « ${code.slice(ALERT_WORD.length)} »`
+    ? `Mot d’alerte de sa fiche, « ${code.slice(ALERT_WORD.length)} »`
     : (RISKS[code] ?? code);
 
 /**
@@ -201,7 +201,7 @@ export function waitingReason(answer: PlaygroundAnswer): { readonly title: strin
   return answer.hold?.detail.includes('short_silence') === true
     ? {
         title: 'Elle boude : il l’a blessée',
-        body: 'Comme en vrai, rien n’est écrit. Elle revient à la fin de son silence, ou dès qu’il s’excuse.',
+        body: 'Comme en vrai, rien n’est écrit. Elle revient à la fin de son silence, ou dès qu’il s’excuse ou achète.',
       }
     : {
         title: 'Elle attend : il a dit qu’il revenait',
