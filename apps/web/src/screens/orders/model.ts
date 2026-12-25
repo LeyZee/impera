@@ -119,6 +119,10 @@ export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
   return order.cam === null ? !isCam(order.format) : Date.parse(order.cam.endsAt) <= now.getTime();
 }
 
+/** Paid, hers to make, and nothing of it dropped yet: a cam is lived, never dropped. */
+export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
+  order.step === 'todo' && order.drop === null && order.cam === null && !isCam(order.format);
+
 /** A made order past its time to deliver, nothing of it dropped yet. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
   order.step === 'todo' &&

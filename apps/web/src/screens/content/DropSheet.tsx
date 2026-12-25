@@ -19,7 +19,7 @@ import {
 } from '@impera/contracts';
 import { prefersReducedMotion } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState, type JSX } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Thumb } from './Thumb';
 import { CONTENT_KEY, Refused, createDrop, useReadyVideoTypes } from './api';
@@ -41,6 +41,8 @@ import {
 } from './model';
 
 import { detailLines } from '@/creators/custom-orders/model';
+import { useHerApp } from '@/her-phone/app-context';
+import { PHONE_NAMES } from '@/her-phone/names';
 import { HER_ORDERS_KEY } from '@/screens/orders/api';
 import { whatOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
@@ -123,6 +125,7 @@ export function DropSheet({
   request,
   order = null,
   purpose = null,
+  record,
   onClose,
   onDropped,
 }: {
@@ -131,9 +134,12 @@ export function DropSheet({
   /** The fan's order it answers: named, never priced again, and never offered to anyone else. */
   order?: CreatorCustomOrder | null;
   purpose?: DropPurpose | null;
+  /** Another way to give a file than her gallery (her voice, recorded on her phone): it joins the list like the rest. */
+  record?: ((add: (file: File) => void) => ReactNode) | undefined;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
+  const herApp = useHerApp();
   const client = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLUListElement>(null);
@@ -269,7 +275,11 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={order === null ? (purpose?.title ?? DROP_CATEGORY_LABELS[category]) : `Pour ${order.fanName}`}
+      title={
+        order === null
+          ? (purpose?.title ?? (herApp ? PHONE_NAMES : DROP_CATEGORY_LABELS)[category])
+          : `Pour ${order.fanName}`
+      }
       lead={
         order !== null
           ? `${capital(whatOf(order))}. L’agence la reçoit et la lui envoie.`
@@ -280,6 +290,12 @@ export function DropSheet({
       onClose={onClose}
     >
       <div className="ct-form">
+        {order?.redo == null ? null : (
+          <div className="nv-note nv-note--warn">
+            <p className="nv-note__title">À refaire</p>
+            <p>{order.redo}</p>
+          </div>
+        )}
         {order === null || detailLines(order, true).length === 0 ? null : (
           <dl className="ct-order-facts">
             {detailLines(order, true).map((line) => (
@@ -349,10 +365,19 @@ export function DropSheet({
             add(picked);
           }}
         />
+        {record === undefined || chosen.length > 0
+          ? null
+          : record((file) => {
+              add([file]);
+            })}
         {untypable ? null : (
           <button
             type="button"
-            className={chosen.length === 0 ? 'nv-btn nv-btn--neon ct-pick' : 'nv-btn nv-btn--soft ct-pick'}
+            className={
+              chosen.length === 0 && record === undefined
+                ? 'nv-btn nv-btn--neon ct-pick'
+                : 'nv-btn nv-btn--soft ct-pick'
+            }
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
@@ -361,7 +386,9 @@ export function DropSheet({
                 ? purpose.pick
                 : 'Changer de fichier'
               : chosen.length === 0
-                ? 'Choisir dans ma galerie'
+                ? record === undefined
+                  ? 'Choisir dans ma galerie'
+                  : 'Choisir un vocal déjà enregistré'
                 : 'Ajouter des fichiers'}
           </button>
         )}
