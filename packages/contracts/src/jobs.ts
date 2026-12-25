@@ -82,6 +82,7 @@ export const JOB_NAMES = [
   'alerts.remind_sessions',
   'notifications.creator_sale',
   'notifications.creator_notices',
+  'notifications.team_notices',
   'creator_tasks.remind',
   'custom_orders.deposit',
   'custom_orders.unanswered',
@@ -193,6 +194,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'alerts.remind_sessions': 'Rappel de reconnexion des sessions',
   'notifications.creator_sale': 'Notification de vente à la créatrice',
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
+  'notifications.team_notices': 'Planning, réponses et demandes dites à l’équipe',
   'creator_tasks.remind': 'Rappels de l’agenda',
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'custom_orders.unanswered': 'Commandes de fans sans réponse de la créatrice',
@@ -473,6 +475,11 @@ export const JOB_PAYLOADS = {
    * she may turn off. A run missed is caught by the next one within the half hour.
    */
   'notifications.creator_notices': z.object({}),
+  /**
+   * EQ-12 (audit du 24/12/2026): what the creators, the members and the agency did in the last half hour, told to
+   * whoever has the next gesture (`notifications` module), once per account and object.
+   */
+  'notifications.team_notices': z.object({}),
   /**
    * The reminder she chose for a task at an hour (CR-05 lot b3): enqueued with the task's write under the key
    * `creator_tasks.remind:<taskId>`, at its start less her minutes. `startsAt` is the start it was scheduled for: a
@@ -922,6 +929,8 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.creator_sale': 5,
   // Every five minutes, and each notification rings once: the next run is the retry.
   'notifications.creator_notices': 1,
+  // Every minute, and each notification rings once: the next run is the retry.
+  'notifications.team_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
   // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.

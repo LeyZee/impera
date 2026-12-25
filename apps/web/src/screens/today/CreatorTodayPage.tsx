@@ -34,6 +34,7 @@ import { planOf } from '@/screens/agenda/model';
 import { useContent } from '@/screens/content/api';
 import { dueNow, toShoot, type ToShoot } from '@/screens/content/model';
 import { useLiveSends } from '@/screens/content/sends';
+import { useHerOrders } from '@/screens/orders/api';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -152,6 +153,7 @@ function Todo({
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
   const questions = useHerQuestions().data?.toAnswer.length ?? 0;
+  const orders = useHerOrders();
   const welcome = useHerArrival().data;
   const drops = useContent().data?.drops;
   const sends = useLiveSends();
@@ -162,9 +164,11 @@ function Todo({
         <SkeletonCard lines={2} />
       </Skeleton>
     );
+  const zone = agenda?.timeZone ?? readerZone();
   const lines = todoOf({
     questions,
     due,
+    orders: orders.data ?? [],
     plan: agenda === undefined ? null : planOf(agenda, agenda.today),
     proposals: agenda?.suggestions.length ?? 0,
     arrival: welcome?.messages.filter((one) => !one.read).length ?? 0,
@@ -172,11 +176,14 @@ function Todo({
     voiceMissing:
       welcome !== undefined && drops !== undefined && isVoiceMissing(welcome.messages, drops, sends),
     today,
-    minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
+    minute: minuteOf(now, zone),
+    zone,
+    now,
   });
   const essential = day?.lines.find((line) => line.essential && line.done < line.target);
   // Never « Rien ne t'attend » over an agenda not read, nor under a question that waits on her (MOD-01).
-  const silent = lines.length === 0 && essential === undefined && (agenda === undefined || asked);
+  const silent =
+    lines.length === 0 && essential === undefined && (agenda === undefined || asked || orders.isError);
   return (
     <>
       {/* A copy kept on her phone says so: being updated, or old, and why (CRE-02). */}
