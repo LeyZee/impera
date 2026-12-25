@@ -1,10 +1,12 @@
 import type { JobPayload } from '@impera/contracts';
 
 import type { JobLogger } from '../domain/ports';
+import { CATCH_UP_AFTER_HOURS } from '../domain/rhythm';
 
 import { recordConnectorFailure } from './failures';
+import { keepNotes } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
-import { CATCH_UP_AFTER_HOURS, loadActiveAccount, type AccountJobDeps } from './poll';
+import { loadActiveAccount, type AccountJobDeps } from './poll';
 
 /** Conversations that moved in this window are re-read. */
 const RECONCILE_WINDOW_HOURS = 24;
@@ -43,6 +45,7 @@ export function createReconcileJob(deps: AccountJobDeps) {
           catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
         });
       }
+      await keepNotes(deps.fanNotes, account, snapshots);
       logger.info(
         { platformAccountId: account.id, conversations: snapshots.length, created },
         'reconcile: done',

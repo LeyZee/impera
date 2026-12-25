@@ -15,6 +15,7 @@ import {
   type FanCardOther,
   type FanFlags,
   type FanSales,
+  type TeamQuestions,
 } from '@impera/contracts';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -31,6 +32,7 @@ import { TrackingPage } from './TrackingPage';
 import { THREE_COLUMNS } from './useThreeColumns';
 import { parseTrackingSearch } from './view';
 
+import { team, teamQuestion } from '@/ask-her/__tests__/fixtures';
 import { apiDashboard } from '@/test/fakes';
 
 /* Invented creators and fans: no real data. */
@@ -118,6 +120,8 @@ function serve(routes: {
   card?: FanCardEntry[];
   /** What the team or the AI noted outside the card's fields. */
   others?: FanCardOther[];
+  /** What the team asked her (`/questions`, ADR 0210); refused, as off shift, when not given. */
+  questions?: TeamQuestions;
   /** What he buys (`/sales`); `null`, as for a fragile fan, when not given. */
   sales?: FanSales;
   /** What happened to the conversation, newest first; none when not given. */
@@ -165,6 +169,8 @@ function serve(routes: {
         reply = routes.flagsRefused === true ? { status: 403 } : flagsView(routes.flags?.before);
       } else if (path === '/v1/creators') {
         reply = typeof routes.creators === 'function' ? routes.creators() : routes.creators;
+      } else if (path.endsWith('/questions')) {
+        reply = routes.questions === undefined ? { status: 403 } : { status: 200, body: routes.questions };
       } else if (path === '/v1/conversations/stop') {
         reply =
           routes.stopped === 'down'
@@ -1761,6 +1767,104 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
   });
 });
 
+describe('« Demander à Léa » in the conversation (ADR 0210)', () => {
+  const ANSWERED = teamQuestion(7, {
+    state: 'answered',
+    answer: 'Une petite vague',
+    audience: 'fans',
+    lasts: 'always',
+    answeredAt: '2026-10-16T12:00:00.000Z',
+  });
+  const read = {
+    ...ONE,
+    conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+    detail: (): Reply => ({ status: 200, body: waiting() }),
+  };
+  const asked = team({
+    questions: [ANSWERED],
+    stories: [
+      {
+        questionId: ANSWERED.id,
+        askedBy: 'Chatteur Un',
+        askedAt: ANSWERED.askedAt,
+        fanSaid: null,
+        toldSince: null,
+        saidAt: null,
+      },
+    ],
+  });
+
+  it('takes the place of his sheet, ready to type in, and gives it back with the focus', async () => {
+    wide();
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    const button = await screen.findByRole('button', { name: 'Demander à Léa' });
+    expect(screen.getByRole('complementary', { name: 'Le fan' })).toBeDefined();
+    fireEvent.click(button);
+    const drawer = screen.getByRole('region', { name: 'Demander à Léa' });
+    expect(document.activeElement).toBe(within(drawer).getByRole('textbox'));
+    expect(screen.queryByRole('complementary', { name: 'Le fan' })).toBeNull();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Fermer' }));
+    expect(screen.getByRole('complementary', { name: 'Le fan' })).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it('opens over the conversation on a narrower screen, and Escape closes it', async () => {
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander à Léa' }));
+    expect(document.querySelector('.tr-aside[data-over] .ah')).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+  });
+
+  it('closes with Escape beside the conversation too, once the search is empty', async () => {
+    wide();
+    serve({ ...read, questions: team() });
+    renderPage(OPEN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander à Léa' }));
+    const search = within(screen.getByRole('region', { name: 'Demander à Léa' })).getByRole<HTMLInputElement>(
+      'textbox',
+    );
+    fireEvent.change(search, { target: { value: 'sa ville' } });
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(search.value).toBe('');
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Demander à Léa' }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Demander à Léa' })).toBeNull();
+  });
+
+  it('says at the foot what she answered for this fan, and the button opens the search beside it', async () => {
+    wide();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN);
+    const button = await screen.findByRole('button', { name: 'Demander à Léa' });
+    expect(document.querySelector('.ah-answer')?.textContent).toContain('Une petite vague');
+    fireEvent.click(button);
+    // Her answer is already under his eyes: the drawer is there to ask something else, and lists it.
+    const drawer = within(screen.getByRole('region', { name: 'Demander à Léa' }));
+    expect(drawer.getByRole('textbox')).toBeDefined();
+    expect(drawer.getByRole('button', { name: /Léa a répondu$/u })).toBeDefined();
+  });
+
+  it('offers nothing to whoever may not read what she said', async () => {
+    serve(read);
+    renderPage(OPEN);
+    await screen.findByRole('button', { name: /^Sa fiche/u });
+    expect(screen.queryByRole('button', { name: /^Demander à/u })).toBeNull();
+    cleanup();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN, false);
+    await screen.findByRole('button', { name: /^Sa fiche/u });
+    expect(screen.queryByRole('button', { name: /^Demander à/u })).toBeNull();
+    expect(document.querySelector('.ah-answer')).toBeNull();
+  });
+});
+
 describe('his desire score in Suivi (P3-12)', () => {
   beforeEach(wide);
 
@@ -2151,6 +2255,103 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     renderPage(OPEN, true, false, true);
     expect(await screen.findByRole('button', { name: 'Rendre la main à Lyah' })).toBeDefined();
     expect(screen.queryByText(/C’est à lui de rendre la main/u)).toBeNull();
+  });
+
+  it('says after a refusal that Lyah proposes again once he is answered, never that she stepped back (ADR 0086)', async () => {
+    const refusal = {
+      seq: 1,
+      actor: 'human:0192f3a0-0000-4000-8000-0000000000e1',
+      createdAt: '2026-10-17T19:05:00Z',
+      type: 'draft_rejected',
+      payload: {
+        draftId: '0192f3a0-0000-7000-8000-0000000000d1',
+        status: 'rejected',
+        reason: 'Trop tôt',
+      },
+    };
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'human', heldBy: null })], nextCursor: null },
+      },
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'human', heldBy: null, openDrafts: [], mode: 'copilot' }),
+      }),
+      events: [refusal],
+    });
+    renderPage(OPEN);
+    expect(
+      await screen.findByText(/Réponds-lui, et Lyah proposera de nouveau à son prochain message\./u),
+    ).toBeDefined();
+    expect(screen.queryByText(/Lyah ne lui écrit plus/u)).toBeNull();
+    expect(screen.queryByText('Non, elle t’a passé la main')).toBeNull();
+  });
+
+  it.each([
+    ['stopped', { stopped: true }, /Rien ne part tant|Ses envois sont en pause|Les envois sont en pause/u],
+    [
+      'down',
+      {
+        todos: {
+          status: 200,
+          body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } },
+        },
+      },
+      /Lyah est en panne depuis/u,
+    ],
+  ])('promises no new draft after a refusal while Lyah is %s (Design, 25/12)', async (_, state, banner) => {
+    serve({
+      ...ONE,
+      ...state,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'human', heldBy: null })], nextCursor: null },
+      },
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'human', heldBy: null, openDrafts: [], mode: 'copilot' }),
+      }),
+      events: [
+        {
+          seq: 1,
+          actor: 'human:0192f3a0-0000-4000-8000-0000000000e1',
+          createdAt: '2026-10-17T19:05:00Z',
+          type: 'draft_rejected',
+          payload: { draftId: '0192f3a0-0000-7000-8000-0000000000d1', status: 'rejected' },
+        },
+      ],
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText(banner)).toBeDefined();
+    expect(await screen.findByText(/Lyah ne lui écrit plus/u)).toBeDefined();
+    expect(screen.queryByText(/Lyah proposera de nouveau/u)).toBeNull();
+  });
+
+  it('keeps « Lyah ne lui écrit plus » after a refusal outside Copilote: only the hand given back brings her (ADR 0086)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'human', heldBy: null })], nextCursor: null },
+      },
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'human', heldBy: null, openDrafts: [], mode: 'auto' }),
+      }),
+      events: [
+        {
+          seq: 1,
+          actor: 'human:0192f3a0-0000-4000-8000-0000000000e1',
+          createdAt: '2026-10-17T19:05:00Z',
+          type: 'draft_rejected',
+          payload: {
+            draftId: '0192f3a0-0000-7000-8000-0000000000d1',
+            status: 'rejected',
+          },
+        },
+      ],
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText(/Lyah ne lui écrit plus/u)).toBeDefined();
   });
 
   it('says a conversation is no longer open to a chatter once his shift ended, and stops reading it (EQ-13)', async () => {

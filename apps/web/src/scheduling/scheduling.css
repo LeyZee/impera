@@ -741,6 +741,12 @@ button.sc-duty__one:active {
     display: none;
   }
 }
+/* Shorter than a line of text: a bare bar, the name in its tip and its label, never half a word. */
+@container (max-height: 15px) {
+  .sc-track > .sc-track__block > * > * {
+    visibility: hidden;
+  }
+}
 /* Beside a place left open: the whole name on two small lines, because half a name does not say who. */
 @container (max-width: 112px) and (min-height: 50px) {
   .sc-track > .sc-track__block > .sc-chip .sc-chip__name {

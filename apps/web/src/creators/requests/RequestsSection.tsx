@@ -34,6 +34,7 @@ import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
 import { namedDay, shotMomentOf } from '@/screens/content/model';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
@@ -496,6 +497,7 @@ export function AskDialog({
           void ask();
         }}
       >
+        <HerTold creatorId={creatorId} creatorName={creatorName} />
         <div className="nv-field">
           <span className="nv-field__label" id={`${id}-cat`}>
             Quoi

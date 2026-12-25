@@ -98,7 +98,7 @@ function messageOf(
   const expiresAt = clock.expiresAt;
   const when =
     clock.state === 'expired' || (expiresAt !== null && expiresAt.getTime() <= now.getTime())
-      ? `La session ${platform} de Lyah a expiré : Lyah ne lit plus rien.`
+      ? `La session ${platform} de Lyah a expiré : Lyah ne répond plus aux fans.`
       : expiresAt === null
         ? `La session ${platform} de Lyah ne dit pas quand elle expire.`
         : `La session ${platform} de Lyah expire à ${clockText(expiresAt, timeZone)}.`;

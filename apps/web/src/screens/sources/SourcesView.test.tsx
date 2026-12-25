@@ -30,6 +30,9 @@ vi.mock('@tanstack/react-router', () => ({
 const CREATOR = CreatorIdSchema.parse('00000000-0000-4000-8000-00000000a001');
 const sent = vi.fn<(method: string, path: string, body: unknown) => void>();
 
+/** Her Instagram account as Réglages reads it; unread unless a test says where it stands. */
+let instagram: 'not_connected' | 'connected' | null = null;
+
 function serve(read: FanSourcesRead | null): void {
   const answer = (input: string, init?: RequestInit): Response => {
     if (init?.method !== undefined) {
@@ -38,6 +41,16 @@ function serve(read: FanSourcesRead | null): void {
     }
     if (input.includes('/fan-sources'))
       return read === null ? new Response(null, { status: 503 }) : Response.json(read);
+    if (input.includes('/settings/instagram/') && instagram !== null)
+      return Response.json({
+        ready: true,
+        state: instagram,
+        username: null,
+        connectedAt: null,
+        expiresAt: null,
+        lastReadAt: null,
+        readingAlert: false,
+      });
     if (input.endsWith('/redirect-links')) return Response.json({ links: [] });
     return new Response(null, { status: 404 });
   };
@@ -57,6 +70,7 @@ function show(source: 'instagram' | 'telegram' | null = null): { opened: ReturnT
 beforeEach(() => {
   onlineManager.setOnline(true);
   sent.mockClear();
+  instagram = null;
   // jsdom has no matchMedia: a wide page, its motion reduced, so that every figure is there at once.
   vi.stubGlobal(
     'matchMedia',
@@ -88,6 +102,30 @@ describe('SourcesView', () => {
     expect(screen.getByText('X : 1 visiteur sur 9 clique')).toBeTruthy();
     expect(screen.getByText(/se recoupent à 96/)).toBeTruthy();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
+
+  it('writes the clicks and their ratio so they never read as a decimal', async () => {
+    serve(MONTH);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Que faire/ }));
+    expect(within(await screen.findByRole('dialog')).getByText('84, soit 1 sur 9')).toBeTruthy();
+  });
+
+  it('leads to her Instagram while it is not connected, and promises nothing once it is', async () => {
+    instagram = 'not_connected';
+    serve(MONTH);
+    show();
+    const link = await screen.findByRole('link', { name: 'Brancher Instagram' });
+    expect(link.getAttribute('href')).toContain('/reglages/ventes');
+    cleanup();
+
+    instagram = 'connected';
+    serve(MONTH);
+    show();
+    await screen.findByRole('region', { name: 'Instagram rapporte le plus' });
+    await waitFor(() => {
+      expect(screen.queryByText('Ce qui a attiré du monde')).toBeNull();
+    });
   });
 
   it('opens a network from its lane', async () => {

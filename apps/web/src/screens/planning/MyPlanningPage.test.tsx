@@ -155,6 +155,8 @@ interface Data {
   withoutLyah?: boolean;
   /** Basile's Friday shift, offered to Théo: the server's planning carries it (recette 05/11, CHAT-05). */
   offered: boolean;
+  /** His night shifts, begun, were never taken: planned, not on post. */
+  untaken?: boolean;
   /** The zone of his record, when it is not the device's. */
   meZone: string | null;
 }
@@ -287,9 +289,19 @@ function serve(
             shifts: thisWeek
               ? [
                   ...(state.earlier ? EARLIER : []),
-                  shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
+                  {
+                    ...shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
+                    checkedInAt: data.untaken === true ? null : '2026-10-27T22:01:00Z',
+                  },
                   shift(102, '2026-10-29T16:00:00Z', '2026-10-29T22:00:00Z'),
-                  ...(state.night ? [shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z')] : []),
+                  ...(state.night
+                    ? [
+                        {
+                          ...shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z'),
+                          checkedInAt: '2026-10-28T19:01:00Z',
+                        },
+                      ]
+                    : []),
                   ...(state.beside ? [shift(109, '2026-10-29T18:00:00Z', '2026-10-29T23:00:00Z')] : []),
                   ...(state.chained
                     ? [
@@ -564,6 +576,18 @@ describe('the chatter’s Planning', () => {
     const chip = await within(tuesday).findByRole('button', { name: /Rapport du .* : écart à expliquer/u });
     expect(chip.textContent).toBe('Écart · À expliquer');
     expect(chip.querySelector('.state-word')?.getAttribute('data-tone')).toBe('warn');
+  });
+
+  it('says a shift begun and not taken as a post to take, never « En poste » (recette 25/12)', async () => {
+    serve({ untaken: true });
+    renderPage();
+    const today = await screen.findByRole('region', { name: 'Aujourd’hui' });
+    const night = within(today).getByRole('listitem');
+    expect(text(night)).toContain('Poste à prendre');
+    expect(night.querySelector('.state-word')?.getAttribute('data-tone')).toBe('warn');
+    expect(text(night)).not.toContain('En poste');
+    expect(text(screen.getByText('Ton poste est à prendre').closest('section'))).toContain('Jusqu’à 7 h');
+    expect(screen.queryByText('Tu es en poste')).toBeNull();
   });
 
   it('says a night shift begun yesterday under way, on the day it began', async () => {

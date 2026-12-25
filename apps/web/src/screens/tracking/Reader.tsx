@@ -22,6 +22,7 @@ import {
   ConversationGone,
   fetchConversation,
   giveBack,
+  sendingStopQuery,
   takeOver,
   todosAcrossQuery,
   type ConversationRead,
@@ -33,6 +34,7 @@ import {
   draftsOf,
   endsRun,
   graveHandoffOf,
+  heldByRefusal,
   messageTime,
   stoppedText,
   threadOf,
@@ -42,6 +44,7 @@ import { bringIntoView, useEndInView } from './scroll';
 import { useThreeColumns } from './useThreeColumns';
 import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
 
+import { useAskHer } from '@/ask-her/team/useAskHer';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
 import { LyahName } from '@/shell/LyahName';
@@ -69,7 +72,6 @@ export function Reader({
   alertAt = null,
   canDecide,
   selfScope = false,
-  stopAhead = false,
   onClose,
   onReleased,
   onClosedToYou,
@@ -88,8 +90,6 @@ export function Reader({
   canDecide: boolean;
   /** A team member whose scope is `self` (a chatter): see `TrackingPage`. */
   selfScope?: boolean;
-  /** The stop already holds her messages (recette CHAT-07): Valider waits, the banner above the list says why. */
-  stopAhead?: boolean;
   onClose: () => void;
   /**
    * The hand was given back by a member whose scope is `self` and the conversation left his list (off shift): the
@@ -180,7 +180,6 @@ export function Reader({
         alertAt={alertAt}
         canDecide={canDecide}
         selfScope={selfScope}
-        stopAhead={stopAhead}
         settle={settle}
         released={released}
         creatorLink={creatorLink}
@@ -226,7 +225,6 @@ function Loaded({
   alertAt,
   canDecide,
   selfScope,
-  stopAhead,
   settle,
   released,
   creatorLink,
@@ -247,7 +245,6 @@ function Loaded({
   alertAt: string | null;
   canDecide: boolean;
   selfScope: boolean;
-  stopAhead: boolean;
   settle: () => Promise<void>;
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
   released: ((fan: string) => Promise<boolean>) | undefined;
@@ -258,16 +255,23 @@ function Loaded({
   onNext: (() => void) | undefined;
 }): JSX.Element {
   const { detail } = read;
+  // The stop already holds her messages (recette CHAT-07): no draft is offered, wherever the reader is opened from.
+  const stopAhead = useQuery(sendingStopQuery(creatorId)).data === true;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
   const drafts = draftsOf(read);
   const isHuman = drafts.state === 'human';
   // His own hand is said to him (EQ-13): routed to him, or his takeover not given back.
   const mine = detail.heldBy === 'you';
   const why = isHuman ? whyHuman(read, mine) : null;
+  // Her draft was refused: she did not step back.
+  const refused = isHuman && detail.heldBy === null && heldByRefusal(read);
   // The same words as the list and « À traiter »: an idle conversation whose fan waits is « Sans réponse » (PRO-03).
   // A draft the stop holds says so, as its line does (recette CHAT-07, v2).
   // No model answers (A9): she prepares nothing, whatever the state still says.
   const outage = useQuery({ ...todosAcrossQuery, enabled: canDecide }).data?.aiOutage != null;
+  // In Copilote she proposes again once he is answered (ADR 0086); stopped or down, she prepares nothing.
+  const proposesAgain =
+    refused && detail.mode === 'copilot' && detail.careSince === null && !stopAhead && !outage;
   const situation =
     stopAhead && drafts.state === 'awaiting_approval'
       ? STOP_SITUATION
@@ -349,7 +353,17 @@ function Loaded({
   // His sheet: its own column on a wide screen (Charles, 08/11), else over the conversation when asked for.
   const beside = useThreeColumns();
   const [asked, setAsked] = useState(false);
-  const sheetOver = asked && !beside;
+  // « Demander » takes the place of his sheet while it is open (maquette validée par Charles le 24/12).
+  const her = useAskHer({
+    creatorId,
+    conversationId: detail.id,
+    enabled: canDecide,
+    lastFanLine: lastFanLineOf(read),
+  });
+  const closeAsk = her.close;
+  const asksHer = her.open;
+  const askOver = asksHer && !beside;
+  const sheetOver = asked && !beside && !askOver;
   const sheetRef = useRef<HTMLButtonElement>(null);
   const closeSheet = (): void => {
     setAsked(false);
@@ -357,16 +371,18 @@ function Loaded({
     requestAnimationFrame(() => sheetRef.current?.focus());
   };
   useEffect(() => {
-    if (!sheetOver) return undefined;
+    if (!sheetOver && !asksHer) return undefined;
     const onKey = (event: KeyboardEvent): void => {
       const writing = event.target instanceof HTMLElement && event.target.matches('input, textarea');
-      if (event.key === 'Escape' && !writing && !event.defaultPrevented) closeSheet();
+      if (event.key !== 'Escape' || writing || event.defaultPrevented) return;
+      if (asksHer) closeAsk();
+      else closeSheet();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [sheetOver]);
+  }, [sheetOver, asksHer, closeAsk]);
   const card = useFanCard(creatorId, detail.fanId, canDecide);
   // Who he is, as his sheet says it: his first name once known, then what a chatter must have in mind.
   const known =
@@ -482,9 +498,11 @@ function Loaded({
         says={
           <>
             {why === null ? null : <strong className={handoff ? 'tr-warn' : undefined}>{`${why}. `}</strong>}
-            {canGiveBack
-              ? 'Lyah ne lui écrit plus.'
-              : 'Lyah ne lui écrit plus. C’est à lui de rendre la main.'}
+            {proposesAgain
+              ? 'Son brouillon est refusé. Réponds-lui, et Lyah proposera de nouveau à son prochain message.'
+              : canGiveBack
+                ? 'Lyah ne lui écrit plus.'
+                : 'Lyah ne lui écrit plus. C’est à lui de rendre la main.'}
           </>
         }
       >
@@ -616,7 +634,9 @@ function Loaded({
               ? mine
                 ? 'Non, tu as la main'
                 : detail.heldBy === null
-                  ? 'Non, elle t’a passé la main'
+                  ? refused
+                    ? 'Non, son brouillon est refusé'
+                    : 'Non, elle t’a passé la main'
                   : `Non, ${holderName ?? 'un humain'} a la main`
               : outage && (lyahOn || failedTitle !== null)
                 ? 'En panne pour l’instant'
@@ -635,7 +655,11 @@ function Loaded({
     );
 
   const reader = (
-    <section className="tr-reader" aria-label="Conversation" data-under={sheetOver ? 'true' : undefined}>
+    <section
+      className="tr-reader"
+      aria-label="Conversation"
+      data-under={sheetOver || askOver ? 'true' : undefined}
+    >
       <div className="tr-reader__top">
         <header className="tr-reader__head">
           <button
@@ -689,6 +713,7 @@ function Loaded({
             {beside || facts === '' ? null : <span className="tr-reader__facts nv-num">{facts}</span>}
           </span>
           {canDecide && !isHuman && !fanWaits && !muted ? aiSwitch : null}
+          {her.button}
           {beside ? null : (
             <button
               ref={sheetRef}
@@ -855,6 +880,8 @@ function Loaded({
           <div ref={endRef} />
         </div>
       </div>
+      {/* Nobody writes to him while his age waits: her words wait too. */}
+      {silent ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
       {foot === null ? null : (
         <div className="tr-reader__foot" ref={draftRef}>
@@ -866,8 +893,19 @@ function Loaded({
   return (
     <>
       {reader}
+      {her.drawer !== null ? (
+        <aside className="tr-aside" data-over={askOver ? 'true' : undefined}>
+          {her.drawer}
+        </aside>
+      ) : null}
       {beside || sheetOver ? (
-        <aside className="tr-aside" aria-label="Le fan" data-over={sheetOver ? 'true' : undefined}>
+        // Hidden, not closed, while « Demander » has its place: a note being written waits there.
+        <aside
+          className="tr-aside"
+          aria-label="Le fan"
+          hidden={her.open}
+          data-over={sheetOver ? 'true' : undefined}
+        >
           <FanSheet
             creatorId={creatorId}
             fanId={detail.fanId}
@@ -886,6 +924,18 @@ function Loaded({
       ) : null}
     </>
   );
+}
+
+/** The fan's last words, while nobody has answered them. */
+function lastFanLineOf({ messages }: ConversationRead): string | null {
+  const last = messages.reduce<ConversationRead['messages'][number] | null>(
+    (one, message) =>
+      one === null || Date.parse(message.platformCreatedAt) >= Date.parse(one.platformCreatedAt)
+        ? message
+        : one,
+    null,
+  );
+  return last?.direction !== 'inbound' || last.text.trim() === '' ? null : last.text;
 }
 
 /** What to do now, in one shape: what it is, a sentence when it adds something, the gestures. */

@@ -17,7 +17,10 @@ export function createReopenJob({ uow, clock }: ReopenDeps) {
   return async (payload: JobPayload<'conversation.reopen'>, logger: JobLogger): Promise<void> => {
     const now = clock.now();
     const waiting = await uow.inTenant(payload.creatorId, async (tx) => {
-      const ids = await tx.conversations.idsInState('pending');
+      const ids = await tx.conversations.idsInState(
+        'pending',
+        payload.writtenSince === undefined ? undefined : new Date(payload.writtenSince),
+      );
       for (const [index, id] of ids.entries()) {
         await tx.jobs.enqueue(
           'conversation.respond',

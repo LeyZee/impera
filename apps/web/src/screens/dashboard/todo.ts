@@ -6,6 +6,7 @@ import {
   type CreatorAgencyRateList,
   type CreatorId,
   type CustomOrderView,
+  type LeaveRequestList,
   type MemberDeparture,
   type OnDuty,
   type PreparedScriptView,
@@ -23,7 +24,7 @@ import { sharesOffRate } from '@/creators/rate/model';
 import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
 import { awaitsDecision, gapWaits, hasGap, vatText } from '@/reports/model';
-import { lateCheckIn, lateWords } from '@/scheduling/model';
+import { lateCheckIn, lateWords, leaveDaysLine } from '@/scheduling/model';
 import { platformName } from '@/scheduling/model';
 import { dayOf } from '@/scheduling/time';
 import { vatGapOf } from '@/settings/pay/PayRulesSection';
@@ -187,7 +188,7 @@ export function salesFeedItems(
 
 /**
  * Lyah's platform sessions (audit métier, robustesse, 06/12): one line per account whose token is dead, in red (Lyah
- * neither reads nor answers there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
+ * answers nobody there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
  * in amber with the hours left. Each leads to « Reconnecter Reveal », whose steps end on the extension's
  * « Synchroniser ». An account whose expiry cannot be read says nothing until it dies.
  */
@@ -210,7 +211,7 @@ export function aiSessionItems(
           : `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expire dans ${plural(hours, 'h', 'h')}`,
         detail: [
           dead
-            ? 'Lyah ne lit ni ne répond plus sur ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
+            ? 'Lyah ne répond plus aux fans de ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
             : 'Reconnecte-toi au compte de Lyah, puis « Synchroniser » dans l’extension avant qu’il expire.',
         ],
         to: '/aide/reveal',
@@ -487,12 +488,33 @@ export function departureRevealItem(
     key: 'departure-reveal',
     tone: old ? 'danger' : 'warn',
     title: `Accès Reveal à retirer : ${plural(open.length, 'membre parti', 'membres partis')}`,
-    detail: ['Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'],
+    detail: [
+      open.length === 1
+        ? 'Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'
+        : 'Retire leurs comptes membres dans Reveal, puis coche « Accès Reveal retiré » sur la fiche de chacun.',
+    ],
     to: null,
     where: 'Équipe',
     members: open.slice(0, 3).map((one) => ({ memberId: one.memberId, name: nameOf(one.memberId) })),
     more: open.length > 3,
   };
+}
+
+/** The leaves asked for and not answered, one line each: the owner's; a manager's list has its own (`waitsOf`). */
+export function leaveItems(list: LeaveRequestList | undefined): TodoItem[] {
+  const names = new Map((list?.members ?? []).map((member) => [member.id, member.displayName]));
+  return (list?.leaveRequests ?? [])
+    .filter((leave) => leave.status === 'pending')
+    .map((leave) => ({
+      key: `leave-${leave.id}`,
+      tone: 'warn',
+      title: `Congé demandé par ${names.get(leave.memberId) ?? 'un membre'}`,
+      detail: [leaveDaysLine(leave)],
+      to: '/equipe/planning',
+      where: 'Planning',
+      members: [],
+      more: false,
+    }));
 }
 
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */
@@ -510,6 +532,7 @@ export function todoItems(
   copies: readonly TodoItem[] = [],
   cams: readonly TodoItem[] = [],
   releases: readonly TodoItem[] = [],
+  told: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     ...salesFeeds,
@@ -519,6 +542,8 @@ export function todoItems(
     ...cams,
     // What goes out under her name has an hour, and may have to be stopped before it.
     ...releases,
+    // What the team or a creator said and that waits for an answer.
+    ...told,
     ...money,
     // A script that waits in Impera sells nothing at Reveal: after the money, before the paperwork.
     ...copies,
