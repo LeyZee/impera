@@ -44,7 +44,14 @@ import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanBoughtMinor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
+import {
+  agentStopHoldDue,
+  ageHoldCleared,
+  cardReadBarred,
+  heldBy,
+  personaHoldDue,
+  refusalHolds,
+} from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -210,6 +217,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), agentStopHoldDue(due)));
+        return row !== undefined;
+      },
+      async isPersonaHoldDue(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), personaHoldDue()));
         return row !== undefined;
       },
     },

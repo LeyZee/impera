@@ -6,6 +6,7 @@ import {
   FanListPageSchema,
   newId,
   PlatformAccountIdSchema,
+  UserIdSchema,
   type AgentAudienceView,
   type ConversationId,
   type CreatorId,
@@ -30,11 +31,21 @@ import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const NO_LOG = { info: () => undefined, warn: () => undefined };
 const DOUBT = 'c’est plus toi qui écris';
+/** Answered as if her creator had no active persona. */
+const NO_PERSONA = 'tu es là ?';
 
 /** Every message gets the fixed draft; one that doubts who writes carries the code's own alert. */
 const composer: DraftComposer = {
-  compose: ({ history }) =>
-    Promise.resolve({
+  compose: ({ history }) => {
+    if (history.at(-1)?.text === NO_PERSONA)
+      return Promise.resolve({
+        kind: 'held',
+        reason: 'handoff',
+        cause: 'persona_inactive',
+        detail: ['persona_inactive'],
+        costUsd: 0,
+      });
+    return Promise.resolve({
       kind: 'draft',
       bubbles: FIXED_BUBBLES,
       softViolations: [],
@@ -48,7 +59,8 @@ const composer: DraftComposer = {
               },
             ]
           : [],
-    }),
+    });
+  },
 };
 
 /* Invented lists and fans (ADR 0010): « Fidèles » and « Curieux » are filled by the platform, « Favoris » by hand. */
@@ -347,5 +359,97 @@ describe('« Avec qui elle parle » (ADR 0209)', () => {
     const second = await writes('bob', DOUBT);
     await respond(second.conversationId);
     expect(await cut()).toBe(true);
+  });
+
+  describe('the conversations a missing persona left to a person (ADR 0209 § 5)', () => {
+    const resume = () => app.modules.conversations.jobs.resumeStopped(NO_LOG);
+    /** Stopped for want of a persona, for as many invented fans, then nobody is entrusted any more. */
+    const stopped = async (fans: readonly string[]) => {
+      await read([{ id: 'l-tous', name: 'Tous', kind: 'manual', fanIds: [...fans] }]);
+      await tick([], { everyone: true });
+      const ids: ConversationId[] = [];
+      for (const fan of fans) {
+        const { conversationId } = await writes(fan, NO_PERSONA);
+        await respond(conversationId);
+        expect((await stateOf(conversationId)).state).toBe('human');
+        ids.push(conversationId);
+      }
+      await tick([]);
+      return ids;
+    };
+    const statesOf = async (ids: readonly ConversationId[]) => {
+      const states: string[] = [];
+      for (const id of ids) states.push((await stateOf(id)).state);
+      return states;
+    };
+
+    it('come back once the fan is entrusted, a few at a time, the latest to write first', async () => {
+      const ids = await stopped(['un', 'deux', 'trois', 'quatre', 'cinq']);
+      await resume();
+      expect(await statesOf(ids)).toEqual(['human', 'human', 'human', 'human', 'human']);
+
+      await tick(['Tous']);
+      await resume();
+      expect(await statesOf(ids)).toEqual(['human', 'pending', 'pending', 'pending', 'pending']);
+      await resume();
+      expect(await statesOf(ids)).toEqual(['pending', 'pending', 'pending', 'pending', 'pending']);
+
+      // Stopped again for the same message: a person, never a loop. Her answer to the next one is a draft to approve.
+      const first = ids[0]!;
+      await respond(first);
+      await resume();
+      expect((await stateOf(first)).state).toBe('human');
+      await writes('un', 'coucou');
+      await resume();
+      await respond(first);
+      expect((await stateOf(first)).state).toBe('awaiting_approval');
+    });
+
+    it('stay with a person who took them, a fan in doubt, reported, not to be written to or in care, and without a persona', async () => {
+      const fans = ['pris', 'doute', 'signale', 'silence', 'soin', 'automatique'];
+      const ids = await stopped(fans);
+      const [taken, doubted, reported, silent, cared, automatic] = ids;
+      const [user] = await test.admin.db.select({ id: schema.user.id }).from(schema.user).limit(1);
+      await app.modules.conversations.takeover({
+        creatorId,
+        conversationId: taken!,
+        userId: UserIdSchema.parse(user?.id),
+        correlationId: 'test',
+      });
+      for (const [id, flags] of [
+        [doubted!, { ageDisputed: { level: 'weak' } }],
+        [reported!, { minorReport: {} }],
+        [silent!, { doNotContact: true }],
+      ] as const)
+        await test.admin.db
+          .update(schema.fans)
+          .set({ flags: sql`${schema.fans.flags} || ${JSON.stringify(flags)}::jsonb` })
+          .where(eq(schema.fans.id, (await stateOf(id)).fanId));
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ careSince: new Date() })
+        .where(eq(schema.conversations.id, cared!));
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ mode: 'auto' })
+        .where(eq(schema.conversations.id, automatic!));
+      await tick(['Tous']);
+      await resume();
+      expect(await statesOf(ids)).toEqual(fans.map(() => 'human'));
+
+      const [free] = await stopped(['libre']);
+      await tick(['Tous']);
+      const personaIs = (isActive: boolean) =>
+        test.admin.db
+          .update(schema.personaVersions)
+          .set({ isActive })
+          .where(eq(schema.personaVersions.creatorId, creatorId));
+      await personaIs(false);
+      await resume();
+      expect((await stateOf(free!)).state).toBe('human');
+      await personaIs(true);
+      await resume();
+      expect((await stateOf(free!)).state).toBe('pending');
+    });
   });
 });

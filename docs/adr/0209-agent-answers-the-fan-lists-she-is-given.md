@@ -36,6 +36,14 @@ Allumer Lyah, c'était l'allumer pour tous les fans d'une créatrice à la fois.
 - Le propriétaire saisit combien de fans, le même jour, peuvent lui dire « c'est plus toi » avant l'arrêt. À ce nombre, son interrupteur se coupe pour toute la créatrice, comme « Couper ». Rien de saisi : jamais d'elle-même.
 - Seule compte la lecture du code (l'alerte de doute sur l'identité), jamais l'avis d'un modèle. Le même fan ne compte qu'une fois. Cette alerte éteinte, l'arrêt ne peut pas compter.
 
+### 5. Elle reprend les conversations qu'une fiche absente avait laissées à un humain
+
+- Décision de Charles, 25/12/2026 (carte « Oui, sur les listes que tu coches »). Sans fiche active, Lyah passe la main (`persona_inactive`) : ces conversations restaient à un humain pour toujours, sans que personne les ait prises.
+- La tâche de l'ADR 0195 (`conversation.resume_stopped`) les lui rend, sans attendre le délai de l'agence, quand tout ceci tient : ce passage est le dernier mot sur la main, la créatrice a une fiche active, le fan est confié, et chaque réponse est un brouillon à valider (Copilote).
+- Jamais si une personne a pris la main depuis, ni pour un doute d'âge (même faible), un signalement, « ne plus lui écrire » ou le mode soin. Jamais deux fois pour le même message.
+- Quelques-unes par minute, les fans qui ont écrit le plus récemment d'abord. S'il attend une réponse, elle lui prépare un brouillon, même si son message est ancien : c'est la personne qui valide qui juge. C'est l'exception au dernier point du § 3.
+- L'ADR 0195 § 2.4 ne vaut donc plus pour la fiche inactive ; les autres causes ne reviennent toujours pas seules.
+
 ## Conséquences
 
 - « Qui répond » dit « un chatteur » pour un fan non confié, sauf si un brouillon de Lyah attend encore son oui.

@@ -226,6 +226,11 @@ interface ConversationRepository {
    * last word on the hand, past the agency's delay, and nothing about him forbids it. Read again under the lock.
    */
   isAgentStopDue(id: ConversationId, due: AgentStopDue): Promise<boolean>;
+  /**
+   * Whether the conversation waits for a person only because the creator had no active persona, and is Lyah's again
+   * (ADR 0209 § 5): she has one now and the fan is entrusted. Read again under the lock.
+   */
+  isPersonaHoldDue(id: ConversationId): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */
@@ -266,21 +271,25 @@ export interface AgentStopDue {
 }
 
 /** A conversation where the system stopped Lyah and nobody took it, due back to her (ADR 0195 § 2). */
-interface AgentStopHold {
+export interface AgentStopHold {
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
 }
 
 /**
  * The conversations due back to Lyah now, read across creators on the admin connection in one read with the agency's
- * delay: `null` while the owner has set no delay (nothing comes back on its own). At most `limit`.
+ * delay. `stops`: `null` while the owner has set no delay (no stop comes back on its own). `personaHolds`: those a
+ * missing persona left to a person (ADR 0209 § 5), whatever the delay, the latest to write first. At most `limit` each.
  */
 export interface AgentStopHolds {
   due(
     now: Date,
     budgetDayStart: Date,
     limit: number,
-  ): Promise<{ readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null>;
+  ): Promise<{
+    readonly stops: { readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null;
+    readonly personaHolds: readonly AgentStopHold[];
+  }>;
 }
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */

@@ -26,6 +26,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
   // +1 for `conversation.resume_stopped` (ADR 0195 § 2): each minute and for no creator, the agency's delay and the
   // conversations the system stopped that nobody took, identifiers only, in one read; each release in her tenant.
+  // The same read also takes those a missing persona left to a person, once entrusted (ADR 0209 § 5).
   'modules/conversations': 4,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).

@@ -87,6 +87,7 @@ function world(
       isHeldByRefusal: () => Promise.resolve(false),
       isAgeHoldCleared: unused,
       isAgentStopDue: unused,
+      isPersonaHoldDue: unused,
     },
     messages: {
       insertIfNew,

@@ -88,6 +88,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       isHeldByRefusal: () => Promise.resolve(false),
       isAgeHoldCleared: unused,
       isAgentStopDue: unused,
+      isPersonaHoldDue: unused,
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),
