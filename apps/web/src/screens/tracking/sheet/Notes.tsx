@@ -6,7 +6,7 @@ import {
   type FanCardOther,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 
 import { keepFanCard, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
 
@@ -219,16 +219,27 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
   );
 }
 
-/** The lines of the note written on the platform read without opening it. */
-const NOTE_LINES = 4;
+/** Folded only from three lines hidden: fewer are read at once rather than behind a button (Design, 25/12). */
+const HIDDEN_LINES = 3;
 
 /** What the team wrote on him on the platform, first of the notes: read here, changed there. */
 function PlatformNote({ text }: { text: string }): JSX.Element {
   const [open, setOpen] = useState(false);
-  const long = text.split('\n').length > NOTE_LINES || text.length > 240;
+  const [long, setLong] = useState(true);
+  const ref = useRef<HTMLParagraphElement>(null);
+  // Measured cut short, before it is seen: how many lines it makes depends on the sheet's width.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null) return;
+    node.dataset['short'] = 'true';
+    const line = parseFloat(getComputedStyle(node).lineHeight);
+    const folds = node.scrollHeight - node.clientHeight >= (HIDDEN_LINES - 0.5) * line;
+    if (!folds || open) delete node.dataset['short'];
+    setLong(folds);
+  }, [text, open]);
   return (
     <>
-      <p className="fs-platform" data-short={long && !open ? 'true' : undefined}>
+      <p ref={ref} className="fs-platform" data-short={long && !open ? 'true' : undefined}>
         {text}
       </p>
       <p className="fs-quiet fs-platform__from">Écrit dans Reveal</p>

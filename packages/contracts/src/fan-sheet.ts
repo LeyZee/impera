@@ -262,7 +262,7 @@ const noteAdds = ({ field, current, note = [] }: FanSheetEntry): string[] => {
 
 /** What the AI read since, or the platform's note, that says otherwise, and the two ways out (ADR 0085 § 6). */
 export interface FanSheetCheck {
-  /** « Lyah a lu « Serveur » », « Dans Reveal : « Serveur » ». */
+  /** « Lyah a lu « Serveur » », « Reveal : « Serveur » ». */
   readonly says: string;
   /** His words it was read in, when they can still be read. */
   readonly quote: string | null;
@@ -272,6 +272,12 @@ export interface FanSheetCheck {
   readonly takeWord: string;
   /** « Remplacé », « Ajouté »: said once done. */
   readonly takenWord: string;
+  /** « Garder »; « Ignorer » where taking would only add: keeping the list and leaving what is offered are one. */
+  readonly keepWord: string;
+  /** « Gardé », « Ignoré ». */
+  readonly keptWord: string;
+  /** Said in one line, its two ways out once opened: what the AI just read waits open, an old note does not (Design). */
+  readonly folded: boolean;
 }
 
 export interface FanSheetRow {
@@ -327,12 +333,15 @@ function noteCheckOf(entry: FanSheetEntry): FanSheetCheck | null {
   // A list only grows: what the card knows besides is still true.
   const adds = fanCardFieldSpec(field).shape === 'list';
   return {
-    says: `Dans Reveal : «\u00a0${fanValueText(field, said)}\u00a0»`,
+    says: `Reveal\u00a0: «\u00a0${fanValueText(field, said)}\u00a0»`,
     quote: null,
     keep: { items: current.items },
     take: { items: adds ? [...current.items, ...said].slice(0, FAN_CARD_ITEMS_MAX) : said },
     takeWord: adds ? 'Ajouter' : 'Remplacer',
     takenWord: adds ? 'Ajouté' : 'Remplacé',
+    keepWord: adds ? 'Ignorer' : 'Garder',
+    keptWord: adds ? 'Ignoré' : 'Gardé',
+    folded: true,
   };
 }
 
@@ -351,6 +360,9 @@ function checkOf(entry: FanSheetEntry): FanSheetCheck | null {
     take: { items },
     takeWord: adds ? 'Ajouter' : 'Remplacer',
     takenWord: adds ? 'Ajouté' : 'Remplacé',
+    keepWord: 'Garder',
+    keptWord: 'Gardé',
+    folded: false,
   };
 }
 

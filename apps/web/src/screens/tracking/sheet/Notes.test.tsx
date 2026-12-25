@@ -57,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -171,6 +172,13 @@ describe('the notes of a fan', () => {
       'Rit facilement',
     ];
     others = [note(11, 'Préfère le soir')];
+    // jsdom lays nothing out: four lines in view, three hidden.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(154);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(88);
+    const styles = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((node) =>
+      Object.assign(styles(node), { lineHeight: '22px' }),
+    );
     renderNotes();
     const text = await screen.findByText(/Timide au début/u);
     expect(screen.getByText('Écrit dans Reveal')).toBeTruthy();
@@ -178,5 +186,12 @@ describe('the notes of a fan', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir toute la note de Reveal' }));
     expect(text.dataset['short']).toBeUndefined();
     expect(screen.getAllByRole('button', { name: /^Retirer/u })).toHaveLength(1);
+  });
+
+  it('reads a note at once when a fold would hide less than three lines', async () => {
+    written = ['Timide au début', 'Écrit le soir'];
+    renderNotes();
+    expect((await screen.findByText(/Timide au début/u)).dataset['short']).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /note de Reveal/u })).toBeNull();
   });
 });

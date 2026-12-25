@@ -136,6 +136,9 @@ describe('the fan’s one sheet (Charles, 25/12)', () => {
       take: { items: ['serveur'] },
       takeWord: 'Remplacer',
       takenWord: 'Remplacé',
+      keepWord: 'Garder',
+      keptWord: 'Gardé',
+      folded: false,
     });
     expect(fanChecksCount({ fields: [waiting, known('age', '30')], note: null })).toBe(1);
     // Cleared by a person: keeping it leaves it empty.
@@ -254,14 +257,14 @@ describe('the note written on the platform (ADR 0018, avenant du 25/12/2026)', (
     ]);
     const his = sheet(fields, {}, note);
     expect(his.rows.map(({ field, text, check }) => [field, text, check?.says, check?.take])).toEqual([
-      ['age', '38 ans', 'Dans Reveal : «\u00a041 ans\u00a0»', { items: ['41'] }],
-      ['job', 'Cuisinier', 'Dans Reveal : «\u00a0Serveur\u00a0»', { items: ['Serveur'] }],
-      ['hobbies', 'La moto', 'Dans Reveal : «\u00a0Pêche\u00a0»', { items: ['la moto', 'pêche'] }],
+      ['age', '38 ans', 'Reveal\u00a0: «\u00a041 ans\u00a0»', { items: ['41'] }],
+      ['job', 'Cuisinier', 'Reveal\u00a0: «\u00a0Serveur\u00a0»', { items: ['Serveur'] }],
+      ['hobbies', 'La moto', 'Reveal\u00a0: «\u00a0Pêche\u00a0»', { items: ['la moto', 'pêche'] }],
     ]);
-    expect(his.rows.map(({ check }) => [check?.takeWord, check?.keep])).toEqual([
-      ['Remplacer', { items: ['38'] }],
-      ['Remplacer', { items: ['cuisinier'] }],
-      ['Ajouter', { items: ['la moto'] }],
+    expect(his.rows.map(({ check }) => [check?.keepWord, check?.takeWord, check?.keep])).toEqual([
+      ['Garder', 'Remplacer', { items: ['38'] }],
+      ['Garder', 'Remplacer', { items: ['cuisinier'] }],
+      ['Ignorer', 'Ajouter', { items: ['la moto'] }],
     ]);
     expect(fanChecksCount({ fields, note })).toBe(3);
     const now = { fanId, fields, others: [] };

@@ -93,7 +93,21 @@ function line(row: FanSheetRow, { state, newSince }: SheetScreen, actions: Sheet
       ),
     );
   else if (check !== null) {
-    const says = source(check.says);
+    const opened = state.gap === field;
+    const says = check.folded
+      ? press(
+          {
+            class: 'nv-fan__open nv-fan__gap',
+            'data-sheet': `gap-${field}`,
+            'aria-expanded': String(opened),
+          },
+          () => {
+            actions.toggleGap(field);
+          },
+          check.says,
+          icon('chevronDown', 16),
+        )
+      : source(check.says);
     const his = quoted(check.quote);
     if (his !== null) says.append(his);
     const soft = 'nv-btn nv-btn--soft nv-btn--sm';
@@ -103,34 +117,41 @@ function line(row: FanSheetRow, { state, newSince }: SheetScreen, actions: Sheet
         { class: 'nv-fan__check', role: 'group', 'aria-label': `${label} : à vérifier` },
         says,
         // His age is never written through the link: both readings are said, the CRM settles it.
-        field === 'age'
-          ? source('À trancher dans Messages, sur Impera.')
-          : h(
-              'span',
-              { class: 'nv-fan__do' },
-              press(
-                {
-                  class: soft,
-                  'data-sheet': `keep-${field}`,
-                  'aria-label': row.text === null ? `Laisser vide : ${label}` : `Garder ${row.text}`,
-                },
-                () => {
-                  actions.choose(field, check, false);
-                },
-                'Garder',
+        check.folded && !opened
+          ? null
+          : field === 'age'
+            ? source('À trancher dans Messages, sur Impera.')
+            : h(
+                'span',
+                { class: 'nv-fan__do' },
+                press(
+                  {
+                    class: soft,
+                    'data-sheet': `keep-${field}`,
+                    'aria-label':
+                      row.text === null
+                        ? `Laisser vide : ${label}`
+                        : check.keepWord === 'Garder'
+                          ? `Garder ${row.text}`
+                          : `${check.keepWord} : ${check.says}`,
+                  },
+                  () => {
+                    actions.choose(field, check, false);
+                  },
+                  check.keepWord,
+                ),
+                press(
+                  {
+                    class: soft,
+                    'data-sheet': `take-${field}`,
+                    'aria-label': `${check.takeWord} : ${check.says}`,
+                  },
+                  () => {
+                    actions.choose(field, check, true);
+                  },
+                  check.takeWord,
+                ),
               ),
-              press(
-                {
-                  class: soft,
-                  'data-sheet': `take-${field}`,
-                  'aria-label': `${check.takeWord} : ${check.says}`,
-                },
-                () => {
-                  actions.choose(field, check, true);
-                },
-                check.takeWord,
-              ),
-            ),
       ),
     );
   }

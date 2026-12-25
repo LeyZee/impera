@@ -60,6 +60,7 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     openCrm: vi.fn(),
     sheet: {
       toggleWhole: vi.fn(),
+      toggleGap: vi.fn(),
       toggleNotes: vi.fn(),
       choose: vi.fn(),
       undo: vi.fn(),
@@ -364,10 +365,12 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     const { root, actions } = draw(
       onCard(
         { ...marc, fields: marc.fields.map((one) => ({ ...one, toCheck: [] })) },
-        { note: note([{ slot: 'job', value: 'pompier' }]) },
+        { note: note([{ slot: 'job', value: 'pompier' }]), sheet: { gap: 'job' } },
       ),
     );
-    expect(text(root, '[data-field="job"] .nv-fan__check')).toContain('Dans Reveal : «\u00a0Pompier\u00a0»');
+    root.querySelector<HTMLButtonElement>('[data-sheet="gap-job"]')?.click();
+    expect(actions.sheet.toggleGap).toHaveBeenCalledWith('job');
+    expect(text(root, '[data-field="job"] .nv-fan__check')).toContain('Reveal\u00a0: «\u00a0Pompier\u00a0»');
     root.querySelector<HTMLButtonElement>('[data-sheet="take-job"]')?.click();
     expect(actions.sheet.choose).toHaveBeenCalledWith(
       'job',
@@ -376,7 +379,10 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     );
     expect(text(root, '.cp-notes li')).toBe('Timide au début\nÉcrit le soirÉcrit dans Reveal');
     // His age is never written from the panel: the gap is said, the CRM settles it.
-    const age = draw(onCard(marc, { note: note([{ slot: 'age', value: '52' }]) })).root;
+    const byAge = note([{ slot: 'age', value: '52' }]);
+    const closed = draw(onCard(marc, { note: byAge })).root;
+    expect(text(closed, '[data-field="age"]')).not.toContain('À trancher');
+    const age = draw(onCard(marc, { note: byAge, sheet: { gap: 'age' } })).root;
     expect(text(age, '[data-field="age"]')).toContain('À trancher dans Messages, sur Impera.');
     expect(age.querySelector('[data-sheet="take-age"]')).toBeNull();
   });

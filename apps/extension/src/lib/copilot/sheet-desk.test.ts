@@ -94,6 +94,15 @@ describe('his sheet in the panel, what the chatter does (« ok maquette » of 25
     expect(desk.state().choice).toBeNull();
   });
 
+  it('opens one gap at a time, and closes it once settled', () => {
+    desk.actions.toggleGap('job');
+    desk.actions.toggleGap('hobbies');
+    expect(desk.state().gap).toBe('hobbies');
+    expect(redraw).toHaveBeenLastCalledWith('[data-sheet="gap-hobbies"]');
+    desk.actions.choose('job', checkOfJob(), false);
+    expect(desk.state().gap).toBeNull();
+  });
+
   it('says why a choice was not written', async () => {
     send.mockResolvedValue({ kind: 'unlinked' });
     desk.actions.choose('job', checkOfJob(), true);

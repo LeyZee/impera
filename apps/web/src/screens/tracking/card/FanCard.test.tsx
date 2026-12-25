@@ -405,16 +405,23 @@ describe('his sheet in « Messages » (Charles, 25/12)', () => {
     view = card({
       first_name: { current: value(['Marc']), toCheck: [] },
       job: { current: value(['cuisinier']), toCheck: [] },
+      hobbies: { current: value(['la moto']), toCheck: [] },
     });
     written = [
       { slot: 'job', value: 'serveur' },
-      { slot: 'hobbies', value: 'la moto' },
+      { slot: 'hobbies', value: 'la pêche' },
+      { slot: 'situation', value: 'marié' },
     ];
     renderCard();
-    expect((await line('Passions')).textContent).toContain('La moto');
+    expect((await line('Situation')).textContent).toContain('Marié');
     const job = await line('Métier');
     expect(job.textContent).toContain('Cuisinier');
-    expect(job.textContent).toContain('Dans Reveal');
+    // One line until it is opened, and one open at a time.
+    expect(screen.queryByRole('button', { name: /^Garder/u })).toBeNull();
+    click(/^Reveal.*La pêche/u);
+    expect(screen.getByRole('button', { name: /^Ignorer/u })).toBeTruthy();
+    click(/^Reveal.*Serveur/u);
+    expect(screen.queryByRole('button', { name: /^Ignorer/u })).toBeNull();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     click('Garder Cuisinier');
     vi.advanceTimersByTime(8_000);
@@ -428,6 +435,6 @@ describe('his sheet in « Messages » (Charles, 25/12)', () => {
     await waitFor(async () => {
       expect((await line('Métier')).textContent).toBe('MétierCuisinier');
     });
-    expect((await line('Passions')).textContent).toContain('La moto');
+    expect((await line('Situation')).textContent).toContain('Marié');
   });
 });

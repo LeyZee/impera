@@ -50,6 +50,8 @@ export interface SheetNote {
 
 export interface SheetState {
   readonly whole: boolean;
+  /** The one gap with the platform's note whose two ways out are open. */
+  readonly gap: FanCardField | null;
   readonly notesOpen: boolean;
   readonly choice: SheetChoice | null;
   readonly refusal: { readonly field: FanCardField; readonly message: string } | null;
@@ -61,6 +63,7 @@ export interface SheetState {
 
 export const SHEET_AT_REST: SheetState = {
   whole: false,
+  gap: null,
   notesOpen: false,
   choice: null,
   refusal: null,
@@ -71,6 +74,7 @@ export const SHEET_AT_REST: SheetState = {
 
 export interface SheetActions {
   readonly toggleWhole: () => void;
+  readonly toggleGap: (field: FanCardField) => void;
   readonly toggleNotes: (open: boolean) => void;
   readonly choose: (field: FanCardField, check: FanSheetCheck, take: boolean) => void;
   readonly undo: () => void;
@@ -240,6 +244,9 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
       toggleWhole: () => {
         set({ whole: !state.whole });
       },
+      toggleGap: (field) => {
+        set({ gap: state.gap === field ? null : field }, `[data-sheet="gap-${field}"]`);
+      },
       // Kept without a redraw: the fold is already as he left it.
       toggleNotes: (open) => {
         state = { ...state, notesOpen: open };
@@ -249,10 +256,10 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
         const choice = {
           field,
           body: take ? check.take : check.keep,
-          said: take ? check.takenWord : 'Gardé',
+          said: take ? check.takenWord : check.keptWord,
         };
         waiting = { choice, timer: setTimeout(() => void write(choice), UNDO_MS) };
-        set({ choice, refusal: null, saved: null }, '[data-sheet="undo"]');
+        set({ choice, gap: null, refusal: null, saved: null }, '[data-sheet="undo"]');
       },
       undo: () => {
         if (waiting !== null) clearTimeout(waiting.timer);
