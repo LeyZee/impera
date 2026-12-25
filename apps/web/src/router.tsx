@@ -512,6 +512,7 @@ const tracking = createRoute({
         <AnswerPage
           nav={<SuiviNav agency />}
           canAddCreator={user.role === 'owner'}
+          liftsStop={user.role === 'owner'}
           opened={openedFan(fan, creatrice)}
           onOpen={(open) =>
             void navigate({
