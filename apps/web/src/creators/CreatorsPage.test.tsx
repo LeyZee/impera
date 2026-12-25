@@ -13,6 +13,7 @@ import { SCRIPT, viewOf } from './scripts/prepared/fixtures';
 import { CREATOR_GONE } from './search';
 
 import { AGENCY_WEEK } from '@/screens/dashboard/agency/fixture';
+import { computer } from '@/test/viewport';
 
 /** A version stored at format 2: the draft is the version itself, nothing moved (ADR 0079 § 5). */
 const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });
@@ -178,10 +179,7 @@ const lineOf = (name: string): Promise<HTMLElement> =>
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true })),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   Element.prototype.scrollIntoView = vi.fn();
   // The shell of a member measures its rail; jsdom has no layout.
   vi.stubGlobal(

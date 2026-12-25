@@ -10,6 +10,7 @@ export function Fold({
   onOpen,
   id,
   box,
+  bare = false,
   children,
 }: {
   title: string;
@@ -18,8 +19,11 @@ export function Fold({
   onOpen?: (open: boolean) => void;
   id?: string;
   box?: Ref<HTMLDetailsElement>;
+  /** Alone in a window that names it already: nothing to fold. */
+  bare?: boolean;
   children: ReactNode;
 }): JSX.Element {
+  if (bare) return <div className="hrd-fold__body">{children}</div>;
   return (
     <details
       ref={box}

@@ -296,9 +296,12 @@ export function published(drops: readonly ContentDrop[]): ContentDrop[] {
   return drops.filter((drop) => drop.state !== 'withdrawn' && isOut(drop));
 }
 
-/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name. */
-export function dropName(drop: ContentDrop): string {
-  const label = DROP_CATEGORY_LABELS[drop.category];
+/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name, `names`'. */
+export function dropName(
+  drop: ContentDrop,
+  names: Readonly<Record<DropCategory, string>> = DROP_CATEGORY_LABELS,
+): string {
+  const label = names[drop.category];
   return drop.category === 'script' && drop.scriptNumber !== null
     ? `${label} ${scriptDropCode(drop.scriptNumber)}`
     : label;
