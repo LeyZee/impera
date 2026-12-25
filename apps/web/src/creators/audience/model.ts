@@ -90,7 +90,7 @@ export function whyWords({ why, listName }: FanEntrustment): string {
     case 'list':
       return `Oui, par ${list}`;
     case 'no_list':
-      return 'Oui, comme aux fans dans aucune liste';
+      return 'Oui, il n’est dans aucune liste';
     case 'excluded':
       return 'Non, il est dans « Jamais avec eux »';
     case 'not_started':

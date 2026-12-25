@@ -260,16 +260,8 @@
   padding: var(--nv-space-3) 20px;
   border-top: 1px solid var(--nv-hairline);
 }
-.fs-foot:empty {
-  display: none;
-}
-/* Whether Lyah has him, in place of her switch while she does not. */
-.fs-foot--entrust > :first-child {
-  flex: 1;
-  min-height: 0;
-  padding-block: 0;
-}
-.fs-foot > p {
+.fs-foot > p,
+.fs-foot__words {
   flex: 1;
   margin: 0;
   font-size: var(--nv-text-body);

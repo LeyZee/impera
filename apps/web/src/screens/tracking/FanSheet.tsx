@@ -125,8 +125,8 @@ export function FanSheet({
           <section className="fs-part fs-limits">
             <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
             {age}
-            {entrustment}
           </section>
+          {entrustment}
         </div>
       </div>
       {foot}

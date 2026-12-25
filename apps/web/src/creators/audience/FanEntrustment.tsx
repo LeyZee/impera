@@ -17,9 +17,12 @@ import './audience.css';
 export function FanEntrustment({
   creatorId,
   fanId,
+  atFoot,
 }: {
   creatorId: string;
   fanId: string;
+  /** At the sheet's foot while he is not hers; else one of its parts. */
+  atFoot: boolean;
 }): JSX.Element | null {
   const read = useEntrustment(creatorId, fanId);
   const client = useQueryClient();
@@ -47,35 +50,61 @@ export function FanEntrustment({
     setBusy(false);
   };
 
-  return (
-    <div className="au-row au-fan">
-      <div className="au-row__words">
-        <p className="au-row__name">Confié à Lyah</p>
-        <p className="au-row__detail">{whyWords(read.data)}</p>
-        {failed ? (
-          <p className="au-notice" data-bad role="alert">
-            Rien n’a changé : réessaie dans un instant.
-          </p>
-        ) : null}
+  const says = whyWords(read.data);
+  const refusal = failed ? (
+    <p className="au-notice" data-bad role="alert">
+      Rien n’a changé : réessaie dans un instant.
+    </p>
+  ) : null;
+  const turns = entrusted || why === 'excluded';
+  const turn = () => void set(entrusted);
+  const lists = {
+    to: '/creatrices',
+    search: creatorsSearch('hours', CreatorIdSchema.parse(creatorId)),
+  } as const;
+  if (atFoot)
+    return (
+      <div className="fs-foot">
+        <div className="fs-foot__words">
+          <strong>Confié à Lyah</strong>
+          <span className="fs-quiet">{says}</span>
+          {refusal}
+        </div>
+        {turns ? (
+          <button type="button" className="nv-btn nv-btn--soft" disabled={busy} onClick={turn}>
+            {entrusted ? 'Ne plus lui confier' : 'Lui confier'}
+          </button>
+        ) : (
+          <Link {...lists} className="nv-btn nv-btn--soft">
+            Voir les listes
+          </Link>
+        )}
       </div>
-      {entrusted || why === 'excluded' ? (
-        <button
-          type="button"
-          className="nv-btn nv-btn--soft"
-          disabled={busy}
-          onClick={() => void set(entrusted)}
-        >
-          {entrusted ? 'Ne plus lui confier' : 'Lui confier'}
-        </button>
-      ) : (
-        <Link
-          to="/creatrices"
-          search={creatorsSearch('hours', CreatorIdSchema.parse(creatorId))}
-          className="nv-btn nv-btn--soft"
-        >
-          Voir les listes
-        </Link>
-      )}
-    </div>
+    );
+  return (
+    <section className="fs-part" aria-labelledby="fs-entrust">
+      <div className="fs-head">
+        <h3 className="nv-h3 fs-title" id="fs-entrust">
+          Confié à Lyah
+        </h3>
+        {turns ? (
+          <button
+            type="button"
+            className="fs-link"
+            aria-label={entrusted ? 'Ne plus le confier à Lyah' : 'Le confier à Lyah'}
+            disabled={busy}
+            onClick={turn}
+          >
+            {entrusted ? 'Retirer' : 'Confier'}
+          </button>
+        ) : (
+          <Link {...lists} className="fs-link">
+            Voir les listes
+          </Link>
+        )}
+      </div>
+      <p className="fs-quiet">{says}</p>
+      {refusal}
+    </section>
   );
 }

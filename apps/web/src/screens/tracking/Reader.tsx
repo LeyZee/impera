@@ -625,8 +625,10 @@ function Loaded({
   const lyahOn = responder === 'lyah' || responder === 'lyah_proposes';
   // The owner's word on whether she has him (ADR 0209): in the sheet once she does, at its foot in place of the switch
   // while she does not, since nothing can be turned on until then.
-  const entrustment = isOwner ? <FanEntrustment creatorId={creatorId} fanId={detail.fanId} /> : null;
   const entrustmentAtFoot = isOwner && !detail.entrusted && !silent;
+  const entrustment = isOwner ? (
+    <FanEntrustment creatorId={creatorId} fanId={detail.fanId} atFoot={entrustmentAtFoot} />
+  ) : null;
   const lyahFoot =
     !canDecide || selfScope || aiSwitch !== undefined ? null : (
       <LyahFoot
@@ -901,9 +903,7 @@ function Loaded({
             // Said above the thread while he must not be written to.
             age={muted ? null : chatterAge}
             entrustment={entrustmentAtFoot ? null : entrustment}
-            foot={
-              entrustmentAtFoot ? <div className="fs-foot fs-foot--entrust">{entrustment}</div> : lyahFoot
-            }
+            foot={entrustmentAtFoot ? entrustment : lyahFoot}
             onClose={sheetOver ? closeSheet : undefined}
           />
         </aside>
