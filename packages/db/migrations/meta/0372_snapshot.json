@@ -1,6 +1,6 @@
 {
-  "id": "fd8376cf-9948-4b2c-9c00-286583f215b8",
-  "prevId": "a1f98bfd-fd8c-490d-8fc9-9152ccc2b5ac",
+  "id": "e8a6b739-c564-4aa5-a2d0-9a6817fe5a44",
+  "prevId": "a143ae72-c3e5-46e5-987c-41431537aa4f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -31511,6 +31511,57 @@
       },
       "isRLSEnabled": false
     },
+    "public.telegram_arrivals": {
+      "name": "telegram_arrivals",
+      "schema": "",
+      "columns": {
+        "invite_id": {
+          "name": "invite_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hour": {
+          "name": "hour",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "joined": {
+          "name": "joined",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "telegram_arrivals_invite_id_telegram_invites_id_fk": {
+          "name": "telegram_arrivals_invite_id_telegram_invites_id_fk",
+          "tableFrom": "telegram_arrivals",
+          "tableTo": "telegram_invites",
+          "columnsFrom": ["invite_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "telegram_arrivals_invite_id_hour_pk": {
+          "name": "telegram_arrivals_invite_id_hour_pk",
+          "columns": ["invite_id", "hour"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "telegram_arrivals_joined_check": {
+          "name": "telegram_arrivals_joined_check",
+          "value": "\"telegram_arrivals\".\"joined\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.telegram_bots": {
       "name": "telegram_bots",
       "schema": "",
@@ -32346,6 +32397,76 @@
         "telegram_deliveries_error_kind_check": {
           "name": "telegram_deliveries_error_kind_check",
           "value": "\"telegram_deliveries\".\"error_kind\" in ('token_shape', 'token_refused', 'bot_exists', 'bot_mismatch', 'bot_conflict', 'chat_unreachable', 'rate_limited', 'unreachable', 'routes_version_conflict', 'chat_removed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.telegram_invites": {
+      "name": "telegram_invites",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "telegram_invites_chat_id_telegram_chats_id_fk": {
+          "name": "telegram_invites_chat_id_telegram_chats_id_fk",
+          "tableFrom": "telegram_invites",
+          "tableTo": "telegram_chats",
+          "columnsFrom": ["chat_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "telegram_invites_chat_place_unique": {
+          "name": "telegram_invites_chat_place_unique",
+          "nullsNotDistinct": false,
+          "columns": ["chat_id", "place"]
+        },
+        "telegram_invites_address_unique": {
+          "name": "telegram_invites_address_unique",
+          "nullsNotDistinct": false,
+          "columns": ["address"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "telegram_invites_place_check": {
+          "name": "telegram_invites_place_check",
+          "value": "\"telegram_invites\".\"place\" in ('bio', 'story_highlight', 'story_daily', 'x', 'threads', 'tiktok', 'telegram_channel', 'other_network')"
         }
       },
       "isRLSEnabled": false

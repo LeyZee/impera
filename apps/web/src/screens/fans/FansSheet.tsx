@@ -38,7 +38,7 @@ const FIRST_FILTERS = [
   ['unanswered', 'Attendent'],
   ['payers', 'Payeurs'],
 ] as const satisfies readonly (readonly [FanListFilter, string])[];
-const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid'];
+const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid', 'age_check'];
 
 /**
  * Créatrices › <elle> › Fans (« ok maquette », 23/12): every fan of hers, one line each, who answers him, what he spent
@@ -68,6 +68,9 @@ export function FansSheet({
   // Who waits first: among them, those nobody will answer before the others.
   const items = sort === 'waiting' && filter !== 'big_payers' ? byUrgency(read, now) : read;
   const first = pages[0];
+  /** The filters whose fans are counted beside their name. */
+  const counted = (one: FanListFilter): number =>
+    one === 'no_ai' ? (first?.counts.noAi ?? 0) : one === 'age_check' ? (first?.counts.ageCheck ?? 0) : 0;
 
   // Beside the list, the first of them is open already: never an empty pane to fill by hand.
   const beside = useBesideList();
@@ -110,8 +113,8 @@ export function FansSheet({
             ...OTHER_FILTERS.map((one) => ({
               value: one,
               label:
-                one === 'no_ai' && first !== undefined && first.counts.noAi > 0
-                  ? `${filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}\u00a0${String(first.counts.noAi)}`
+                counted(one) > 0
+                  ? `${filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}\u00a0${String(counted(one))}`
                   : filterLabel(one, FAN_LAPSED_DAYS_DEFAULT),
             })),
           ]}

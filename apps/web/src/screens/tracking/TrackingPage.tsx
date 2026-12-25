@@ -1,43 +1,34 @@
-import type { ConversationSummary, CreatorTodo } from '@impera/contracts';
-import { placeSegmentThumb } from '@impera/design-system';
+import { FAN_TIER_WORDS, type ConversationSummary, type CreatorTodo, type FanTier } from '@impera/contracts';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type JSX,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
+import { FanGroup, OutageBan, focusLine, lastWords, waitingTitle, type FanLineView } from './FanList';
 import { Reader } from './Reader';
 import { AGENCY_SUIVI, suiviEyebrow } from './SuiviNav';
 import { fetchConversations, fetchSendingStop, giveBack, todosAcrossQuery } from './api';
 import { todoLabel } from './reader-model';
 import {
   duration,
+  fanWaits,
   groupByHand,
+  groupByTask,
+  isTodo,
   HAND_TITLES,
   LIST_ORDER_LABELS,
   LIST_ORDERS,
   MODE_MEANINGS,
-  NOBODY_ANSWERS,
   mergeConversations,
   onlyConversations,
   orderLines,
-  outageWords,
   outageZone,
   readListOrder,
   searchLines,
   sharedMode,
   situationOf,
-  sharedLabel,
   STOP_SITUATION,
   storeListOrder,
-  subline,
-  type Hand,
+  type Line,
   type ListOrder,
   type Situation,
 } from './view';
@@ -46,10 +37,11 @@ import './tracking.css';
 import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queue';
 import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
-import { frenchSpaces, initialOf } from '@/lib/utils';
+import { frenchSpaces } from '@/lib/utils';
+import { ViewChoice } from '@/scheduling/ViewChoice';
 import { useToTalk } from '@/screens/today/to-talk/api';
-import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
+import { Select } from '@/shell/Select';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure } from '@/shell/states';
@@ -60,7 +52,7 @@ const REFRESH_MS = 30_000;
 /** The lines of « À traiter » shown before « Voir les N autres ». */
 const QUEUE_SHOWN = 3;
 
-/** The lines of « Toutes » shown before « Voir les N autres ». */
+/** The lines of a list in one order shown before « Voir les N autres ». */
 const LIST_SHOWN = 14;
 
 /** What « À répondre » already says, fan by fan: never said a second time above « Toutes ». */
@@ -70,8 +62,12 @@ const SAID_BY_ANSWER: ReadonlySet<CreatorTodo['kind']> = new Set([
   'persona_inactive',
 ]);
 
-/** Arrow keys of a radio group and the way they move. */
-const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+/** What his line in the list already says by its group: never a second time above it. */
+const SAID_BY_LINE: ReadonlySet<CreatorTodo['kind']> = new Set([
+  'awaiting_approval',
+  'unanswered',
+  'send_failed',
+]);
 
 /**
  * Suivi : d'abord ce qui attend un humain (la file « à traiter », calculée par le serveur), puis toutes les
@@ -167,7 +163,8 @@ export function TrackingPage({
   const now = useNow();
   const [order, setOrder] = useState<ListOrder>(readListOrder);
   const [search, setSearch] = useState('');
-  const [allLines, setAllLines] = useState(false);
+  /** A chatter's list: who waits for him, or everyone. */
+  const [everyone, setEveryone] = useState(false);
   const beside = useBesideList();
   const [allTodos, setAllTodos] = useState(false);
   /** The group of « À traiter » the list is narrowed to (recette 27/11, G14, PRO-10), by its key. */
@@ -190,11 +187,10 @@ export function TrackingPage({
   const hasMore = queries.some((q) => q.data?.hasMore === true);
   // The order only offers itself once a fan has a desire score: before that, « Les plus chauds » would sort nothing.
   const canOrder = lines.some((l) => l.conversation.desire !== null);
-  const shown = searchLines(orderLines(lines, canOrder ? order : 'recent'), search);
+  const chosenOrder = order === 'hot' && !canOrder ? 'recent' : order;
+  const shown = searchLines(orderLines(lines, chosenOrder), search);
   const isSearching = search.trim() !== '';
-  // The creator's tag only when the list mixes several: on one creator it says nothing (recette 04/12, L03-12).
   const listedCreators = [...new Set(lines.map((line) => line.creatorId))];
-  const showsCreator = listedCreators.length > 1;
   // On his shift, the fan Aujourd'hui says to write to « Maintenant » leads « À toi » here too (L03-11).
   const shiftCreator = selfScope && listedCreators.length === 1 ? (listedCreators[0] ?? null) : null;
   const toTalk = useToTalk(shiftCreator ?? '', shiftCreator !== null).data;
@@ -209,9 +205,21 @@ export function TrackingPage({
     if (queue.isError) void queue.refetch();
   };
   // Each line of the queue carries its creator: its conversation opens with her id.
-  const todos = (queue.data?.items ?? []).filter(
-    (todo) => (!narrowed || todo.creatorId === only) && !(agency && SAID_BY_ANSWER.has(todo.kind)),
+  const scopedTodos = (queue.data?.items ?? []).filter((todo) => !narrowed || todo.creatorId === only);
+  // The agency and a chatter read one list: a fan on it says why he is there on his own line, never twice. What one
+  // failure gives several fans (an outage) and a fan out of the list stay above it.
+  const oneList = agency || selfScope;
+  const listedIds: ReadonlySet<string> = new Set(lines.map((line) => line.conversation.id));
+  const alone = new Set(
+    queueEntries(scopedTodos).flatMap((entry) => (entry.kind === 'one' ? [entry.todo.id] : [])),
   );
+  const todos = scopedTodos.filter(
+    (todo) =>
+      !(agency && SAID_BY_ANSWER.has(todo.kind)) &&
+      !(oneList && alone.has(todo.id) && listedIds.has(todo.conversationId)),
+  );
+  const todoOf = (conversationId: string): CreatorTodo | undefined =>
+    scopedTodos.find((todo) => todo.conversationId === conversationId);
   // « Nothing for you » only once the queue answered: a queue in error or on its way may hide an urgency (relecture #538).
   const isQueueEmpty = queue.isSuccess && todos.length === 0;
   // The gravest first (the server's order): three lines keep the search and the list above the fold; the one open stays.
@@ -242,8 +250,34 @@ export function TrackingPage({
         );
   // No model answers (recette 27/11, A9): said once above everything, at her clock when her creators share one.
   const aiOutage = queue.data?.aiOutage ?? null;
+  const flat = isSearching || chosenOrder !== 'recent';
+  const outage = aiOutage !== null;
+  /** The groups of a list in the order it shows them, « Fan suivant » included. */
+  const tasksOf = (some: readonly Line[]) =>
+    groupByTask(some, outage).map((group) => ({
+      ...group,
+      lines: group.task === 'touched' ? group.lines : nowFirst(group.lines, nowConversation),
+    }));
+  const tasks = tasksOf(narrowedLines);
+  const waitingTasks = tasks.filter((group) => isTodo(group.task));
+  const waitingCount = groupByTask(lines, outage)
+    .filter((group) => isTodo(group.task))
+    .reduce((sum, group) => sum + group.lines.length, 0);
+  const groups: readonly { readonly title: string | null; readonly lines: readonly Line[] }[] = selfScope
+    ? everyone
+      ? flat
+        ? [{ title: null, lines: narrowedLines }]
+        : tasks
+      : waitingTasks
+    : flat
+      ? [{ title: null, lines: narrowedLines }]
+      : groupByHand(narrowedLines, false, canDecide, outage).map((group) => ({
+          title: HAND_TITLES[group.hand],
+          lines: group.lines,
+        }));
+  const ordered = groups.flatMap((group) => group.lines);
   // Beside the list, its first line is open already: never an empty pane to fill by hand.
-  const shownId = selected ?? (agency && beside ? (narrowedLines[0]?.conversation.id ?? null) : null);
+  const shownId = selected ?? (oneList && beside ? (ordered[0]?.conversation.id ?? null) : null);
   const open =
     shownId === null
       ? null
@@ -251,15 +285,30 @@ export function TrackingPage({
         creators.find((c) => c.id === selectedCreator)?.id ??
         todos.find((t) => t.conversationId === shownId)?.creatorId ??
         null);
-  // Folded, the one open stays in sight; one more is shown rather than hidden alone.
-  const foldsLines =
-    agency &&
-    !allLines &&
-    !isSearching &&
-    narrowedLines.length > LIST_SHOWN + 1 &&
-    narrowedLines.findIndex((l) => l.conversation.id === shownId) < LIST_SHOWN;
-  const flatLines = foldsLines ? narrowedLines.slice(0, LIST_SHOWN) : narrowedLines;
+  // « Fan suivant »: the next one a person must answer, in the order of the list; never one Lyah or someone else has.
+  const queueIds: string[] = tasksOf(shown)
+    .filter((group) => isTodo(group.task) && group.task !== 'mine')
+    .flatMap((group) => group.lines.map((line) => line.conversation.id));
+  const at = shownId === null ? -1 : queueIds.indexOf(shownId);
+  const nextId = [...queueIds.slice(at + 1), ...queueIds.slice(0, Math.max(0, at))].find(
+    (id) => id !== shownId,
+  );
+  const viewOf = ({ conversation, creatorId, creatorName }: Line): FanLineView =>
+    lineView({
+      conversation,
+      creatorName,
+      tint: creators.find((creator) => creator.id === creatorId)?.tint ?? null,
+      todo: todoOf(conversation.id),
+      situation: rowSituation(conversation, selfScope, isStopped(creatorId), outage),
+      isNow: conversation.id === nowConversation,
+      now,
+    });
 
+  const outageBan =
+    aiOutage === null ? null : (
+      <OutageBan outage={aiOutage} zone={outageZone(creators.map((creator) => creator.timezone))} />
+    );
+  const nameOfOpen = creators.find((creator) => creator.id === open)?.displayName;
   const oneName = creators.length === 1 ? creators[0]?.displayName : undefined;
   return (
     <Page className={selected === null ? 'tr-page' : 'tr-page tr-is-reading'}>
@@ -287,14 +336,6 @@ export function TrackingPage({
           liftsStop={liftsStop}
           creatorId={stoppedCreators.length === 1 ? stoppedCreators[0]?.id : undefined}
         />
-      )}
-      {aiOutage === null ? null : (
-        <Panel className="tr-stop">
-          <p className="tr-stop__in" role="status">
-            <span className="nv-orb nv-tone--bad" aria-hidden="true" />
-            <strong>{outageWords(aiOutage, outageZone(creators.map((creator) => creator.timezone)))}</strong>
-          </p>
-        </Panel>
       )}
       {stopUnread && stoppedNames.length === 0 ? (
         <Panel className="tr-stop">
@@ -339,8 +380,8 @@ export function TrackingPage({
           text="Les conversations des créatrices qui te sont confiées arrivent ici."
         />
       ) : (
-        <div className="tr-layout">
-          <div className="tr-side">
+        <div className="tr-layout ws">
+          <div className="tr-side ws-list">
             {noticeOf(notice)}
             {/* An unread queue is never silent: an urgency may be missing from it. */}
             {queue.isError ? (
@@ -397,136 +438,103 @@ export function TrackingPage({
               </Panel>
             )}
             {lines.length === 0 ? (
-              <Notice
-                title="Aucune conversation pour l’instant."
-                text="La première apparaît ici dès qu’un fan écrit sur Reveal."
-              />
+              <>
+                {outageBan}
+                <Notice
+                  title="Aucune conversation pour l’instant."
+                  text="La première apparaît ici dès qu’un fan écrit sur Reveal."
+                />
+              </>
             ) : (
-              <Panel className="tr-panel" title={todos.length === 0 ? undefined : 'Toutes les conversations'}>
-                <label className="tr-search">
-                  <span className="sr-only">Chercher un fan par son pseudo</span>
-                  <input
-                    type="search"
-                    className="nv-field__control"
-                    placeholder="Chercher un fan"
-                    value={search}
-                    onChange={(event) => {
-                      setSearch(event.target.value);
-                    }}
-                  />
-                </label>
-                {canOrder ? (
-                  <OrderControl
-                    order={order}
-                    onChange={(next) => {
-                      setOrder(next);
-                      storeListOrder(next);
-                    }}
-                  />
-                ) : null}
-                <div className="nv-scroll">
-                  {isSearching && narrowedLines.length === 0 ? (
-                    <p className="tr-more">Aucun fan ne porte ce pseudo dans la liste.</p>
+              <>
+                <div className="ws-list__head">
+                  {selfScope ? (
+                    <h2 className="nv-h2 ws-list__title nv-num">{waitingTitle(waitingCount)}</h2>
                   ) : null}
-                  {agency ? (
-                    <ul className="nv-list tr-list" aria-label="Conversations">
-                      {flatLines.map(({ conversation, creatorId, creatorName }) => (
-                        <AgencyRow
-                          key={conversation.id}
-                          conversation={conversation}
-                          creatorName={creatorName}
-                          tint={creators.find((creator) => creator.id === creatorId)?.tint ?? null}
-                          stopped={isStopped(creatorId)}
-                          now={now}
-                          isOpen={conversation.id === shownId}
-                          onOpen={() => {
-                            onSelect(conversation.id);
+                  {selfScope ? (
+                    <ViewChoice
+                      label="Qui montrer"
+                      options={[
+                        { id: 'waiting', label: 'Attendent' },
+                        { id: 'all', label: 'Tous' },
+                      ]}
+                      value={everyone ? 'all' : 'waiting'}
+                      onChange={(next) => {
+                        setEveryone(next === 'all');
+                        setSearch('');
+                      }}
+                    />
+                  ) : null}
+                  {selfScope && !everyone ? null : (
+                    <>
+                      <label>
+                        <span className="sr-only">Chercher un fan par son pseudo</span>
+                        <input
+                          type="search"
+                          className="nv-field__control"
+                          placeholder="Chercher un fan"
+                          value={search}
+                          onChange={(event) => {
+                            setSearch(event.target.value);
                           }}
                         />
-                      ))}
-                    </ul>
-                  ) : (
-                    // Grouped by who acts (CHAT-22): the state is said by the group, not on every line.
-                    <div role="group" aria-label="Conversations" className="tr-groups">
-                      {groupByHand(narrowedLines, selfScope, canDecide).map((group) => {
-                        // In « À toi », a state all its lines share is said once, by the title (PIL-10).
-                        const shared =
-                          group.hand === 'yours'
-                            ? sharedLabel(
-                                group.lines.map(
-                                  (line) =>
-                                    rowSituation(line.conversation, selfScope, isStopped(line.creatorId))
-                                      .label,
-                                ),
-                              )
-                            : null;
-                        return (
-                          <section key={group.hand} className="tr-group" aria-label={HAND_TITLES[group.hand]}>
-                            <h3 className="nv-eyebrow tr-group__title">
-                              {HAND_TITLES[group.hand]}
-                              {group.hand === 'yours' || group.hand === 'touched' ? (
-                                <span className="tr-group__count">{group.lines.length}</span>
-                              ) : null}
-                              {shared === null ? null : <span>{shared}</span>}
-                            </h3>
-                            <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
-                              {nowFirst(group.lines, nowConversation).map(
-                                ({ conversation, creatorId, creatorName }) => (
-                                  <Row
-                                    key={conversation.id}
-                                    conversation={conversation}
-                                    hand={group.hand}
-                                    saidByGroup={shared !== null}
-                                    selfScope={selfScope}
-                                    creatorName={showsCreator ? creatorName : undefined}
-                                    isNow={conversation.id === nowConversation}
-                                    stopped={isStopped(creatorId)}
-                                    now={now}
-                                    isOpen={conversation.id === selected}
-                                    onOpen={() => {
-                                      setNotice(null);
-                                      onSelect(conversation.id);
-                                    }}
-                                  />
-                                ),
-                              )}
-                            </ul>
-                          </section>
-                        );
-                      })}
-                    </div>
+                      </label>
+                      <Select
+                        className="ws-order"
+                        ariaLabel="Ranger la liste"
+                        value={chosenOrder}
+                        options={LIST_ORDERS.filter((one) => one !== 'hot' || canOrder).map((one) => ({
+                          value: one,
+                          label: LIST_ORDER_LABELS[one],
+                        }))}
+                        onChange={(next) => {
+                          setOrder(next);
+                          storeListOrder(next);
+                        }}
+                      />
+                    </>
                   )}
-                  {foldsLines ? (
-                    <button
-                      type="button"
-                      className="tr-fold"
-                      onClick={() => {
-                        setAllLines(true);
-                      }}
-                    >
-                      {`Voir les ${String(narrowedLines.length - flatLines.length)} autres`}
-                      <Icon name="expand" />
-                    </button>
+                </div>
+                <div className="ws-list__rows" role="group" aria-label="Conversations">
+                  {outageBan}
+                  {isSearching && narrowedLines.length === 0 ? (
+                    <p className="ws-none">Aucun fan ne porte ce pseudo dans la liste.</p>
                   ) : null}
+                  {selfScope && !everyone && groups.length === 0 ? (
+                    <p className="ws-none">Tous tes fans ont leur réponse. « Tous » les montre.</p>
+                  ) : null}
+                  {groups.map((group) => (
+                    <FanGroup
+                      key={group.title ?? chosenOrder}
+                      title={group.title}
+                      lines={group.lines.map(viewOf)}
+                      {...(group.title === null ? { shown: isSearching ? Infinity : LIST_SHOWN } : {})}
+                      openId={shownId}
+                      onOpen={(id) => {
+                        setNotice(null);
+                        onSelect(id);
+                      }}
+                    />
+                  ))}
                   {hasMore ? (
-                    <p className="tr-more">
+                    <p className="ws-none">
                       {isSearching
                         ? 'Seules les plus récentes sont affichées : la recherche ne porte que sur elles.'
-                        : canOrder && order === 'hot'
-                          ? 'Seules les plus récentes sont affichées : le classement ne porte que sur elles.'
-                          : 'Seules les plus récentes sont affichées.'}
+                        : chosenOrder === 'recent'
+                          ? 'Seules les plus récentes sont affichées.'
+                          : 'Seules les plus récentes sont affichées : le classement ne porte que sur elles.'}
                     </p>
                   ) : null}
                 </div>
-              </Panel>
+              </>
             )}
           </div>
           {shownId === null ? (
-            <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
+            <section className="tr-reader tr-reader--idle" aria-label="Conversation">
               <Empty icon={<Icon name="message" size={20} />} title="Choisis une conversation à gauche." />
             </section>
           ) : open === null ? (
-            <section className="nv-plate tr-reader" aria-label="Conversation">
+            <section className="tr-reader" aria-label="Conversation">
               <Empty title="Cette conversation n’est pas dans la liste." />
             </section>
           ) : (
@@ -540,8 +548,17 @@ export function TrackingPage({
               stopAhead={isStopped(open)}
               // Off shift, only the conversations he holds are listed: the way back says so.
               backLabel={offShift === undefined ? undefined : 'Tes conversations'}
+              creatorName={oneList && listedCreators.length > 1 ? nameOfOpen : undefined}
+              onNext={
+                oneList && nextId !== undefined
+                  ? () => {
+                      onSelect(nextId);
+                    }
+                  : undefined
+              }
               onClose={() => {
                 onSelect(null);
+                if (selected !== null) focusLine(selected);
               }}
               onReleased={
                 selfScope
@@ -566,74 +583,6 @@ export function TrackingPage({
         </div>
       )}
     </Page>
-  );
-}
-
-/**
- * « Récents · Les plus chauds » above the list (P3-12): a choice of the reader, remembered on the device, never the
- * default. « À traiter » stays above it whatever the order.
- */
-function OrderControl({
-  order,
-  onChange,
-}: {
-  order: ListOrder;
-  onChange: (order: ListOrder) => void;
-}): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-  const index = LIST_ORDERS.indexOf(order);
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const step = STEPS[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const next = LIST_ORDERS[(index + step + LIST_ORDERS.length) % LIST_ORDERS.length] ?? order;
-    ref.current?.querySelector<HTMLButtonElement>(`[data-order="${next}"]`)?.focus();
-    onChange(next);
-  };
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    // First paint in place; later changes slide.
-    placeSegmentThumb(
-      element,
-      index,
-      LIST_ORDERS.length,
-      placed.current ? (thumbRef.current ?? undefined) : undefined,
-    );
-    placed.current = true;
-  }, [index]);
-
-  return (
-    <div className="tr-order">
-      <div
-        className="nv-seg nv-glass nv-glass--thin"
-        role="radiogroup"
-        aria-label="Ordre de la liste"
-        ref={ref}
-        onKeyDown={onKeyDown}
-      >
-        <span className="nv-seg__thumb nv-glass nv-glass--thin" ref={thumbRef} aria-hidden="true" />
-        {LIST_ORDERS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            className="nv-seg__opt"
-            data-order={option}
-            aria-checked={option === order}
-            tabIndex={option === order ? 0 : -1}
-            onClick={() => {
-              onChange(option);
-            }}
-          >
-            {LIST_ORDER_LABELS[option]}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -806,20 +755,17 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
   );
 }
 
-/**
- * A conversation of the list: his pseudo first, his messages without an answer and whose fan he is beside it (D-03),
- * when he wrote under it. The state shows only where it tells something: in « À toi », why a person must act; elsewhere
- * the group's title says it, but for a pause and another person's hand (CHAT-22, EQ-13).
- */
 /** Where a line stands: a draft held by her emergency stop never says « Réponse prête » (CHAT-07). */
-function rowSituation(conversation: ConversationSummary, selfScope: boolean, stopped: boolean): Situation {
+function rowSituation(
+  conversation: ConversationSummary,
+  selfScope: boolean,
+  stopped: boolean,
+  outage: boolean,
+): Situation {
   return stopped && conversation.state === 'awaiting_approval'
     ? STOP_SITUATION
-    : situationOf(conversation, selfScope);
+    : situationOf(conversation, selfScope, outage);
 }
-
-/** « Un humain répond » after « À toi · 30 »: the group's title goes on in lower case. */
-const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
 
 /** The line Aujourd'hui names « Maintenant » first, the others in their order (L03-11). */
 function nowFirst<T extends { readonly conversation: ConversationSummary }>(
@@ -831,169 +777,80 @@ function nowFirst<T extends { readonly conversation: ConversationSummary }>(
   return lead === undefined ? lines : [lead, ...lines.filter((line) => line !== lead)];
 }
 
-function Row({
-  conversation,
-  hand,
-  saidByGroup,
-  selfScope,
-  creatorName,
-  isNow = false,
-  stopped,
-  now,
-  isOpen,
-  onOpen,
-}: {
-  conversation: ConversationSummary;
-  /** The fan Aujourd'hui's « À qui parler » names first, said by the same word (recette 04/12, L03-11). */
-  isNow?: boolean;
-  /** The group the line is in: its state is said once, by the group. */
-  hand: Hand;
-  /** Every line of « À toi » says the same: its title says it, the line does not. */
-  saidByGroup: boolean;
-  /** A member whose scope is `self`: another person's hand is said beside it, in the quiet ones. */
-  selfScope: boolean;
-  /** Shown beside his pseudo when the account sees several creators, never cut. */
-  creatorName: string | undefined;
-  /** Her emergency stop is on: a draft waits for it to be lifted, so the line never says « Réponse prête » (CHAT-07). */
-  stopped: boolean;
-  now: Date;
-  isOpen: boolean;
-  onOpen: () => void;
-}): JSX.Element {
-  const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
-  const line = subline(conversation, now);
-  const situation = rowSituation(conversation, selfScope, stopped);
-  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest. His age is
-  // said in the reader's badge, tint included, in every group (Design, 04/12).
-  const ageSaid = conversation.ageState !== null || conversation.ageMuted;
-  const touched = hand === 'touched';
-  const says = ageSaid
-    ? 'pill'
-    : touched
-      ? null
-      : hand === 'yours'
-        ? saidByGroup
-          ? null
-          : 'pill'
-        : conversation.state === 'paused' || conversation.state === 'human'
-          ? 'word'
-          : null;
-  return (
-    <li className="nv-enter">
-      <button
-        type="button"
-        className={touched ? 'nv-convo tr-row tr-row--open tr-row--waits' : 'nv-convo tr-row tr-row--open'}
-        aria-current={isOpen ? 'true' : undefined}
-        onClick={onOpen}
-      >
-        <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-          {initialOf(name)}
-        </span>
-        <span className="nv-convo__main">
-          <span className="nv-convo__name tr-row__name">
-            <span className="tr-row__pseudo">{name}</span>
-            {/* What it counts: his messages since the last answer, which reading does not lower (CHAT-13). */}
-            {conversation.unreadCount > 0 ? (
-              <span
-                className="tr-unread nv-num"
-                aria-label={`${String(conversation.unreadCount)} sans réponse`}
-              >
-                {conversation.unreadCount}
-              </span>
-            ) : null}
-            {creatorName === undefined ? null : (
-              <span className="nv-tag nv-tag--declared tr-row__creator">{creatorName}</span>
-            )}
-            {isNow ? (
-              <span className="nv-tag nv-tag--tint tr-row__now" style={{ '--_c': 'var(--nv-success)' }}>
-                Maintenant
-              </span>
-            ) : null}
-          </span>
-          {touched ? null : (
-            <span className="nv-convo__preview">
-              {line.band === null ? line.text : `${line.text} · ${line.band}`}
-            </span>
-          )}
-        </span>
-        {touched && conversation.lastInboundAt !== null ? (
-          <b className="nv-num tr-line__when tr-line__when--bad">
-            {waitedSince(conversation.lastInboundAt, now)}
-          </b>
-        ) : null}
-        {says === null ? null : (
-          <span className="nv-convo__side">
-            {says === 'pill' ? (
-              <span className={`nv-status ${situation.pill}`}>
-                <span className="nv-status__dot" />
-                {situation.label}
-              </span>
-            ) : (
-              <span className="nv-meta">{situation.label}</span>
-            )}
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
-/** « 14 h »: how long ago he last wrote. */
-const waitedSince = (at: string, now: Date): string =>
-  duration(Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000)));
-
-/** A line of « Toutes »: his pseudo, whose fan he is and his desire, since when he waits and who has to act. */
-function AgencyRow({
+/**
+ * A conversation as a line of the list. In place of his last words, only what his group does not say: his age in doubt,
+ * her stop, a send that failed, a pause, or why Lyah stepped back.
+ */
+function lineView({
   conversation,
   creatorName,
   tint,
-  stopped,
+  todo,
+  situation,
+  isNow,
   now,
-  isOpen,
-  onOpen,
 }: {
   conversation: ConversationSummary;
   creatorName: string;
   tint: number | null;
-  stopped: boolean;
+  todo: CreatorTodo | undefined;
+  situation: Situation;
+  isNow: boolean;
   now: Date;
-  isOpen: boolean;
-  onOpen: () => void;
-}): JSX.Element {
-  const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
-  const { band } = subline(conversation, now);
-  const situation = rowSituation(conversation, false, stopped);
-  const nobody = situation.label === NOBODY_ANSWERS || situation.label === 'Sans réponse';
-  return (
-    <li>
-      <button
-        type="button"
-        className="nv-convo tr-row tr-row--open"
-        aria-current={isOpen ? 'true' : undefined}
-        onClick={onOpen}
-      >
-        <Avatar kind="creator" name={creatorName} tint={tint} size={32} />
-        <span className="nv-convo__main">
-          <span className="nv-convo__name tr-line__name">{name}</span>
-          <span className="nv-convo__preview">
-            {`chez ${creatorName}`}
-            {band === null ? null : `, ${band}`}
-          </span>
-        </span>
-        <span className="nv-convo__side tr-line__side">
-          <b className={nobody ? 'nv-num tr-line__when tr-line__when--bad' : 'nv-num tr-line__when'}>
-            {conversation.lastInboundAt === null
-              ? 'Pas encore écrit'
-              : waitedSince(conversation.lastInboundAt, now)}
-          </b>
-          {situation.hand === 'quiet' ? null : (
-            <span className="tr-line__says">{nobody ? 'sans réponse' : lowerFirst(situation.label)}</span>
-          )}
-        </span>
-      </button>
-    </li>
-  );
+}): FanLineView {
+  const aged = conversation.ageState !== null || conversation.ageMuted;
+  const failed = conversation.state === 'error';
+  const reason =
+    aged || failed || situation === STOP_SITUATION
+      ? situation.label
+      : todo !== undefined && !SAID_BY_LINE.has(todo.kind)
+        ? todoLabel(todo)
+        : conversation.state === 'paused' && !fanWaits(conversation)
+          ? situation.label
+          : null;
+  const waits = fanWaits(conversation);
+  const nobody =
+    situation.hand === 'touched' ||
+    (situation.hand === 'yours' &&
+      !conversation.ageMuted &&
+      waits &&
+      conversation.state !== 'awaiting_approval' &&
+      conversation.heldBy !== 'you');
+  const minutes =
+    conversation.lastInboundAt === null
+      ? null
+      : Math.max(0, Math.floor((now.getTime() - Date.parse(conversation.lastInboundAt)) / 60_000));
+  return {
+    key: conversation.id,
+    conversationId: conversation.id,
+    name: conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName,
+    creator: { displayName: creatorName, tint },
+    // His age stops everyone: he waits for nobody's answer (ADR 0178 § 8).
+    when: conversation.ageMuted
+      ? 'À l’arrêt'
+      : isNow
+        ? 'Maintenant'
+        : minutes === null
+          ? ''
+          : duration(minutes),
+    tone: isNow
+      ? 'strong'
+      : failed || (todo !== undefined && toneOf(todo) === 'bad')
+        ? 'bad'
+        : nobody
+          ? 'strong'
+          : null,
+    reason,
+    reasonTone: aged ? (conversation.ageState === 'disputed' ? 'danger' : 'warn') : null,
+    words: lastWords(conversation.lastMessage) ?? (minutes === null ? 'Pas encore écrit' : null),
+    spentMinor: conversation.standing?.spentMinor ?? 0,
+    tier: conversation.standing?.spentMinor === null ? tierWords(conversation.standing.tier) : null,
+  };
 }
+
+/** « Bon payeur »; nothing for a fan who never bought. */
+const tierWords = (tier: FanTier | null): string | null =>
+  tier === null || tier === 'new' ? null : FAN_TIER_WORDS[tier];
 
 /**
  * What a chatter is told once above his list: the hand he gave back went through (CHAT-08), or the conversation he read

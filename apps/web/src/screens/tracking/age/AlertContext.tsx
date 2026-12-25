@@ -1,9 +1,10 @@
 import type { MessageView } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, type JSX } from 'react';
+
+import { AroundRefused, fetchAround } from '../age-case/api';
 
 import { clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
-import { AroundRefused, fetchAround } from '@/screens/dashboard/minor/api';
 
 /** The message that alerted: the inbound one written at that instant, else the last inbound before it. */
 export function alertingOf(items: readonly MessageView[], at: string): string | null {
@@ -15,6 +16,13 @@ export function alertingOf(items: readonly MessageView[], at: string): string | 
   }
   return found?.id ?? null;
 }
+
+/** The message that alerted, on the page: « Voir le message » comes back to it. */
+const ALERTING_ID = 'ag-alerting-message';
+
+export const showAlertingMessage = (): void => {
+  document.getElementById(ALERTING_ID)?.scrollIntoView({ block: 'center' });
+};
 
 /**
  * The conversation opened on the message that raised a doubt on his age (Charles, 03/12: « directement au message qui a
@@ -39,11 +47,10 @@ export function AlertContext({
     queryFn: () => fetchAround(creatorId, conversationId, at),
     retry: (count, error) => !(error instanceof AroundRefused) && count < 2,
   });
-  const hitRef = useRef<HTMLLIElement>(null);
   const items = query.data ?? [];
   const hit = alertingOf(items, at);
   useEffect(() => {
-    hitRef.current?.scrollIntoView({ block: 'center' });
+    if (hit !== null) showAlertingMessage();
   }, [hit]);
   if (query.data === undefined || items.length === 0) return null;
   const zone = readerZone();
@@ -63,7 +70,7 @@ export function AlertContext({
           return (
             <li
               key={message.id}
-              ref={isHit ? hitRef : undefined}
+              id={isHit ? ALERTING_ID : undefined}
               className={`ag-msg ag-msg--${message.direction === 'inbound' ? 'in' : 'out'}${isHit ? ' is-hit' : ''}`}
             >
               {isHit ? (
@@ -78,6 +85,12 @@ export function AlertContext({
           );
         })}
       </ol>
+      {/* The whole conversation follows: without this line the excerpt reads as its first messages, said twice. */}
+      <p className="ag-cap">
+        <i />
+        Toute la conversation
+        <i />
+      </p>
     </section>
   );
 }

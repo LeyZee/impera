@@ -2,14 +2,13 @@ import type { AgeCase, FanFlags } from '@impera/contracts';
 import { ConversationIdSchema, FanIdSchema, UserIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { conversationLink, headlineOf, isRed, ordered, stageOf, supportMessage } from './model';
+import { conversationLink, isRed, isWeak, stageOf, supportMessage } from './model';
 
 // Invented fans, accounts and dates (CLAUDE.md rule 8 bis).
 const owner = UserIdSchema.parse('0199f2a0-0000-7000-8000-0000000000a1');
 const chatter = UserIdSchema.parse('0199f2a0-0000-7000-8000-0000000000a3');
 const conversationId = ConversationIdSchema.parse('0199f2a0-0000-7000-8000-0000000000c1');
 const creatorId = '0199f2a0-0000-7000-8000-0000000000d1';
-const zone = 'Europe/Paris';
 
 const strong: FanFlags = {
   ageDisputed: {
@@ -54,25 +53,22 @@ describe('stageOf (ADR 0178)', () => {
     expect(isRed({ ...doubt, minorReport: decided })).toBe(true);
   });
 
-  it('piles the red first, then the latest', () => {
-    const items = [
-      caseOf(doubt, 'nico.demo', '2'),
-      caseOf(late, 'sam.demo', '3'),
-      caseOf(strong, 'theo.demo', '1'),
-    ];
-    expect(ordered(items).map((one) => one.pseudo)).toEqual(['theo.demo', 'sam.demo', 'nico.demo']);
+  it('tells a mere suspicion from a doubt that stops everything', () => {
+    const weak: FanFlags = {
+      ageDisputed: {
+        since: '2026-12-03T19:05:00.000Z',
+        by: 'policy',
+        weak: true,
+        alert: { reason: 'age_sign' },
+      },
+    };
+    expect(isWeak(weak)).toBe(true);
+    expect(isWeak(doubt)).toBe(false);
+    expect(isWeak(strong)).toBe(false);
   });
 });
 
-describe('the words of the card', () => {
-  it('says what he said, never his words, and the date of an old case', () => {
-    expect(headlineOf(caseOf(strong), zone)).toBe('theo.demo a dit avoir moins de 18 ans.');
-    expect(headlineOf(caseOf(late, 'sam.demo'), zone)).toBe(
-      'sam.demo a dit avoir moins de 18 ans, le jeudi 12 mars.',
-    );
-    expect(headlineOf(caseOf(doubt, 'nico.demo'), zone)).toBe('Un doute sur l’âge de nico.demo.');
-  });
-
+describe('conversationLink', () => {
   it('opens the conversation on the message that alerted, under its creator', () => {
     expect(conversationLink(caseOf(strong), creatorId)).toEqual({
       conversation: conversationId,

@@ -126,7 +126,7 @@ function useLyahState(): {
           : reveal === 'expired'
             ? `Lyah : ${modeName}. Session Reveal expirée : Lyah ne répond plus aux fans. Ouvrir le détail.`
             : aiOutage !== null
-              ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
+              ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)}. Ouvrir le détail.`
               : reveal === 'late'
                 ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
                 : stalled !== null && live?.mode !== 'stop'

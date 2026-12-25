@@ -24,8 +24,21 @@ import { z } from 'zod';
 
 import { addDays } from '../../domain/days';
 import { FanSourcesError } from '../../domain/errors';
-import { comparedRange, fanSourcesRead, spanOf, subscriberRange, type VisibilityOf } from '../../domain/read';
+import {
+  comparedRange,
+  fanSourcesRead,
+  spanOf,
+  subscriberRange,
+  type DayRange,
+  type VisibilityOf,
+} from '../../domain/read';
 import type { AsOwner, OwnerSession } from '../db/store';
+
+/** How many came into her Telegram channel by the invitation of each place, over those days; null without a channel. */
+export type ChannelArrivals = (
+  creatorId: CreatorId,
+  days: DayRange,
+) => Promise<readonly NonNullable<FanSourcesRead['channelArrivals']>[number][] | null>;
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -52,6 +65,7 @@ export function createFanSourcesRoutes(deps: {
   /** The zone the platform counts its days in. */
   readonly timeZone: string;
   readonly visibility: VisibilityOf | null;
+  readonly channelArrivals: ChannelArrivals;
   readonly clock: () => Date;
 }): FastifyPluginAsyncZod {
   const { asOwner, visibility } = deps;
@@ -78,6 +92,7 @@ export function createFanSourcesRoutes(deps: {
         trails: await session.reads.trails(),
         redirectDays: await session.reads.redirectDays(compared),
         redirectHours: await session.reads.redirectHours(span),
+        channelArrivals: await deps.channelArrivals(creatorId, span),
         firstLinkDay,
         minutes: await session.minutes(),
         settings: await session.settings(),

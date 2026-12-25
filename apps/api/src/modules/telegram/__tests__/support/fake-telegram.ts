@@ -29,6 +29,7 @@ export class FakeTelegram implements BotChannel {
   readonly sent: SentMessage[] = [];
   /** The posts of her channel (ADR 0162), as `FakeTelegramChannel`. */
   readonly published: (ChannelOutgoing & { readonly chatId: string; readonly messageId: number })[] = [];
+  readonly invites: { readonly chatId: string; readonly name: string }[] = [];
   readonly updates: ChannelUpdate[] = [];
   private readonly failures = new Map<string, ChannelFailure[]>();
   private readonly known = new Map<
@@ -45,7 +46,10 @@ export class FakeTelegram implements BotChannel {
     this.known.delete(token);
   }
 
-  failNext(method: 'getMe' | 'getUpdates' | 'send' | 'publish', failure: ChannelFailure): void {
+  failNext(
+    method: 'getMe' | 'getUpdates' | 'createInvite' | 'send' | 'publish',
+    failure: ChannelFailure,
+  ): void {
     const queue = this.failures.get(method) ?? [];
     queue.push(failure);
     this.failures.set(method, queue);
@@ -75,6 +79,15 @@ export class FakeTelegram implements BotChannel {
   getUpdates(token: string, offset: number): ReturnType<BotChannel['getUpdates']> {
     return Promise.resolve(
       this.check('getUpdates', token, () => this.updates.filter((update) => update.updateId >= offset)),
+    );
+  }
+
+  createInvite(token: string, chatId: string, name: string): ReturnType<BotChannel['createInvite']> {
+    return Promise.resolve(
+      this.check('createInvite', token, () => {
+        this.invites.push({ chatId, name });
+        return { address: `https://t.me/+invite${String(this.invites.length)}` };
+      }),
     );
   }
 

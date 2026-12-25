@@ -15,7 +15,6 @@ import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from '.
 import { creatorLinesOf } from '../agency/creator-lines';
 import { digItems } from '../agency/dig-items';
 import { comparable, conclusionWait, DEFAULT_SELECTION } from '../agency/period';
-import { MinorCases } from '../minor/MinorCases';
 import { useDashboard } from '../useDashboard';
 
 import { ForYou } from './ForYou';
@@ -85,11 +84,8 @@ export function ManagerPage({
   const revenue = data?.totals.current.revenueMinor ?? 0;
   return (
     <div className="db own ovw mg">
-      {/* A fan whose age waits on a person comes before all, the page's whole width (ADR 0178). */}
-      <MinorCases creators={list} enabled part="banner" />
       <PageHeader title="Dashboard" />
       <div className="ovw-urgent">
-        <MinorCases creators={list} enabled part="cards" />
         <RevealCutCard view={view} opensSettings={false} />
       </div>
       <TonightCard calendar={calendar} creators={list} now={now} />

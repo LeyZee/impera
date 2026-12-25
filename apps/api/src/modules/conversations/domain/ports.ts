@@ -1251,7 +1251,12 @@ export interface MemoryWriter {
         /** Elements left out by code before it is kept (ADR 0198 § 3.5), counted only. */
         readonly withheld: number;
       }
-    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
+    | {
+        readonly ok: false;
+        readonly reason: 'budget' | 'failed';
+        /** What each model tried did (`invalid_output` for a cut answer), never its text. */
+        readonly outcomes: readonly string[];
+      }
   >;
 }
 

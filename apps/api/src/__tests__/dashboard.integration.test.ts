@@ -368,6 +368,23 @@ describe('GET /v1/dashboard', () => {
     ]);
     expect(todos[1]?.waitingMinutes).toBeGreaterThanOrEqual(39);
 
+    // A real doubt on their age (ADR 0178 § 8): nobody may write to them, so neither his silence nor his failed send
+    // is « à traiter »; a weak signal cuts nobody and keeps its line.
+    const agesOf = (names: readonly string[], disputed: object | null) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(disputed === null ? {} : { ageDisputed: disputed })}::jsonb
+        where creator_id = ${creatorId}::uuid
+          and display_name in (${sql.join(
+            names.map((name) => sql`${name}`),
+            sql`, `,
+          )})`);
+    const doubt = { since: '2026-10-29T10:00:00.000Z', by: 'human' };
+    await agesOf(['Nico', 'Marc'], doubt);
+    expect((await read()).map((t) => t.title)).toEqual(['Leo', 'Sami']);
+    await agesOf(['Nico', 'Marc'], { ...doubt, by: 'policy', weak: true });
+    expect((await read()).map((t) => t.title)).toEqual(['Leo', 'Nico', 'Sami', 'Marc']);
+    await agesOf(['Nico', 'Marc'], null);
+
     // Her hours (P3-14): out of her slots the net is silent, and from her opening it counts again.
     const slotFrom = (minutesAgo: number) => {
       const start = localClock(new Date(Date.now() - minutesAgo * 60_000), 'America/Montreal');
