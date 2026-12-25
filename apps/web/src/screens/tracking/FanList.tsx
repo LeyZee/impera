@@ -15,7 +15,7 @@ const WHOLE_EUROS = new Intl.NumberFormat('fr-FR', {
 /** What he spent, in whole euros: a list is read at a glance. */
 export const spentWords = (minor: number): string => WHOLE_EUROS.format(minor / 100);
 
-const MEDIA_WORDS = { image: 'Photo', video: 'Vidéo', audio: 'Audio' } as const;
+const MEDIA_WORDS = { image: 'Photo', video: 'Vidéo', audio: 'Audio', unknown: 'Média' } as const;
 
 /** « J'ai pensé à toi », « Nous : à demain », « Photo »; `null` when there is nothing to show of it. */
 export function lastWords(last: ConversationSummary['lastMessage']): string | null {

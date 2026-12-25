@@ -2,6 +2,8 @@
 
 Symptômes : `platform_accounts.session_state = expired`, notification « Session Reveal expirée », le connecteur est arrêté (coupe-circuit).
 
+Pendant ce temps, la clé de l'agence lit les messages des fans si elle a l'accès « Export des conversations » et si le modèle est relié (`connector.read_by_key`, ADR 0050) : le CRM reste à jour et le Copilote prépare ses brouillons, mais Lyah n'envoie rien. À vérifier dans les journaux du worker : `key read: done` chaque minute ; `key read: not the session’s messages` veut dire que les identifiants ne correspondent pas et que rien n'a été enregistré ; `missing_access`, que la clé n'a pas l'accès.
+
 La capture de session est le bouton « Synchroniser » du popup de l'extension, sur un onglet Reveal, pour le propriétaire seul (P2-01). Il envoie la session à `POST /v1/connector/sessions` avec la liaison de l'extension (`x-extension-link`). L'aide côté interface est `/aide/reveal` (« Reconnecter Reveal »).
 
 Prévention : chaque jour à l'heure réglée dans Réglages › Alertes › Pilotage (« Reconnexion Reveal », 18 h par défaut), chaque propriétaire reçoit une notification pour chaque compte dont le jeton ne tiendra pas jusqu'au lendemain. Elle revient une heure après si rien n'a bougé, et une relance part 2 h avant la fin d'un jeton (job `alerts.remind_sessions`, avenant du 27/11 à l'ADR 0147). Faire les étapes 1 et 2 à ce moment-là évite l'expiration.

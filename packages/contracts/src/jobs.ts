@@ -62,6 +62,7 @@ export const JOB_NAMES = [
   'connector.dispatch',
   'connector.poll',
   'connector.reconcile',
+  'connector.read_by_key',
   'connector.read_conversation',
   'connector.vault_sync',
   'fans.refresh_summary',
@@ -173,6 +174,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.dispatch': 'Lecture des comptes Reveal',
   'connector.poll': 'Lecture d’un compte Reveal',
   'connector.reconcile': 'Vérification des envois Reveal',
+  'connector.read_by_key': 'Lecture des conversations Reveal par la clé',
   'connector.read_conversation': 'Lecture d’une conversation ouverte dans le copilote',
   'connector.vault_sync': 'Synchronisation du coffre Reveal',
   'fans.refresh_summary': 'Souvenirs des fans écrits par l’IA',
@@ -347,7 +349,12 @@ export const JOB_PAYLOADS = {
    * Her next reply slot opened (P3-14): the fans who wrote while she was out of her hours are answered, the longest
    * wait first. One per creator (`reopenJobKey`): every deferral out of her hours points at it.
    */
-  'conversation.reopen': z.object({ creatorId: CreatorIdSchema, correlationId: z.string().min(1) }),
+  'conversation.reopen': z.object({
+    creatorId: CreatorIdSchema,
+    correlationId: z.string().min(1),
+    /** Only the fans who wrote since then are answered; absent, every fan who waits. */
+    writtenSince: z.iso.datetime().optional(),
+  }),
   /**
    * Her alert words read in what he wrote while the agent does not answer him: at once when a human holds him, her
    * agent is off or her session expired, five minutes later otherwise (what the agent's turn did not reach). The team
@@ -378,6 +385,12 @@ export const JOB_PAYLOADS = {
   'conversation.settle_placed': conversationJob.extend({ draftId: DraftIdSchema }),
   'connector.dispatch': z.object({}),
   'connector.poll': z.object({
+    creatorId: CreatorIdSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    correlationId: z.string().min(1),
+  }),
+  /** The conversations read with the agency key while the account's session is expired (ADR 0050, 24/12/2026). */
+  'connector.read_by_key': z.object({
     creatorId: CreatorIdSchema,
     platformAccountId: PlatformAccountIdSchema,
     correlationId: z.string().min(1),
@@ -895,6 +908,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.dispatch': 1,
   'connector.poll': 3,
   'connector.reconcile': 3,
+  // The dispatcher asks again a minute later.
+  'connector.read_by_key': 1,
   // Asked again by the panel while it stays unknown: no retry of its own.
   'connector.read_conversation': 1,
   'connector.vault_sync': 3,

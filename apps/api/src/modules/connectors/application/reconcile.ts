@@ -1,10 +1,11 @@
 import type { JobPayload } from '@impera/contracts';
 
 import type { JobLogger } from '../domain/ports';
+import { CATCH_UP_AFTER_HOURS } from '../domain/rhythm';
 
 import { recordConnectorFailure } from './failures';
 import { ingestConversation } from './ingest-conversation';
-import { CATCH_UP_AFTER_HOURS, loadActiveAccount, type AccountJobDeps } from './poll';
+import { loadActiveAccount, type AccountJobDeps } from './poll';
 
 /** Conversations that moved in this window are re-read. */
 const RECONCILE_WINDOW_HOURS = 24;

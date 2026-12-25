@@ -228,11 +228,13 @@ async function facts(
     z.object({
       session_state: z.string(),
       last_poll_at: timestamp.nullable(),
+      last_read_at: timestamp.nullable(),
       session_updated_at: timestamp.nullable(),
       paused_until: timestamp.nullable(),
       connector_config: z.unknown(),
     }),
-    sql`select session_state, last_poll_at, session_updated_at, paused_until, connector_config from platform_accounts
+    // The session's read or, while it is expired, the agency key's (ADR 0050): the latest is the last read.
+    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config from platform_accounts
         where platform = 'reveal' order by created_at limit 1`,
   );
   // The read cut (27/11/2026): the breaker's events since the last good read, the first one says since when.
@@ -464,7 +466,7 @@ async function facts(
     decidedThreeWeeksAgo: await decided(tx, creatorId, window, new Date(window.now.getTime() - 21 * DAY_MS)),
     reveal: {
       connected,
-      lastReadAt: account?.last_poll_at ?? null,
+      lastReadAt: account?.last_read_at ?? null,
       sessionSince: account?.session_updated_at ?? null,
       pollEverySeconds: rhythm.pollIntervalSeconds + rhythm.jitterSeconds,
       outage:

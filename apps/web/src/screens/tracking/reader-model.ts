@@ -70,6 +70,8 @@ const MEDIA_LABELS: Readonly<Record<MessageView['media'][number]['kind'], string
   image: 'Photo',
   video: 'Vidéo',
   audio: 'Audio',
+  // Read with the agency key, which gives no kind: said once the session has read it.
+  unknown: 'Média',
 };
 
 const withReason = (text: string, reason: string | undefined): string =>
