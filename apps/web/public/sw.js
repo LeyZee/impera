@@ -12,7 +12,7 @@
 // so the browser always sees a new version. The build stamps VERSION with a digest of the bundle (vite.config.ts),
 // so each deployment that changes the code brings a new worker; bump the base when this file changes.
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `impera-shell-${VERSION}`;
 const ASSETS = `impera-assets-${VERSION}`;
 /** Hashed files kept at most: each deployment adds new ones, the oldest go first. */
@@ -45,22 +45,37 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'apply-update') self.skipWaiting();
 });
 
-// Web Push (CR-01 lot b). The server sends `{ title, body, url, tag, silent }` and never a fan's name nor a message
+// Web Push (CR-01 lot b). The server sends `{ title, body, url, tag, silent, badge }` and never a fan's name nor a message
 // (ADR 0020): what rings on a locked screen is read by anyone near the phone.
 self.addEventListener('push', (event) => {
   const message = readPush(event.data);
   event.waitUntil(
-    self.registration.showNotification(message.title, {
-      body: message.body,
-      tag: message.tag,
-      silent: message.silent,
-      icon: '/icons/icon-192.png',
-      badge: '/icons/badge-96.png',
-      lang: 'fr',
-      data: { url: message.url },
-    }),
+    Promise.all([
+      self.registration.showNotification(message.title, {
+        body: message.body,
+        tag: message.tag,
+        silent: message.silent,
+        // One that rings rings again over the banner it replaces; a silent one updates it without a sound.
+        renotify: message.tag !== undefined && !message.silent,
+        icon: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
+        lang: 'fr',
+        data: { url: message.url },
+      }),
+      countOnIcon(message.count),
+    ]),
   );
 });
+
+/** The number on the app's icon, where the phone has one; without a count, the icon keeps its own. */
+async function countOnIcon(count) {
+  if (count === undefined || !navigator.setAppBadge) return;
+  try {
+    await (count === 0 ? navigator.clearAppBadge() : navigator.setAppBadge(count));
+  } catch {
+    // The notification matters, not its number.
+  }
+}
 
 /** A message as the server sends it; anything else still rings, as plain « Impera ». */
 function readPush(data) {
@@ -77,6 +92,7 @@ function readPush(data) {
     tag: text('tag', 64),
     url: safePath(value.url),
     silent: value.silent === true,
+    count: Number.isInteger(value.badge) && value.badge >= 0 ? value.badge : undefined,
   };
 }
 

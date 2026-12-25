@@ -1,10 +1,12 @@
 import {
-  CREATOR_ORDER_STEPS,
+  infoWanted,
+  ticketStart,
   type CreatorCustomOrder,
   type CreatorOrderStep,
   type CustomFormat,
 } from '@impera/contracts';
 
+import { minutesWords, slotSaid, ticketWhat } from '@/ask-her/ticket/model';
 import { euros } from '@/creators/custom-prices/model';
 import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
 
@@ -13,7 +15,11 @@ import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
  * groups by what she must do, the most urgent first, and the sentence on top. Pure, so each sentence is tested once.
  */
 
-export const STEP_LABELS: Readonly<Record<CreatorOrderStep, string>> = {
+/** Where an order stands for her: its step, or « agency » once what she made of it is with the agency. */
+export type HerGroup = CreatorOrderStep | 'agency';
+
+export const STEP_LABELS: Readonly<Record<HerGroup, string>> = {
+  agency: 'Chez l’agence',
   decide: 'À décider',
   payment: 'Il doit payer',
   todo: 'À faire',
@@ -21,15 +27,20 @@ export const STEP_LABELS: Readonly<Record<CreatorOrderStep, string>> = {
 };
 
 /** What each group says under its title. */
-export const STEP_HINTS: Readonly<Record<CreatorOrderStep, string>> = {
+export const STEP_HINTS: Readonly<Record<HerGroup, string>> = {
+  agency: 'Tu n’as plus rien à faire',
   decide: 'Le fan attend ta réponse',
-  payment: 'Rien n’est bloqué dans ton agenda',
+  payment: 'Rien à faire tant qu’il n’a pas payé',
   todo: 'C’est à toi',
   done: 'Cette semaine',
 };
 
-/** The groups in the order she reads them: what she must answer, then do, then what waits on him. */
-export const GROUP_ORDER: readonly CreatorOrderStep[] = ['decide', 'todo', 'payment', 'done'];
+/** The groups in the order she reads them: what she must answer, then do, then what waits on him or on the agency. */
+export const GROUP_ORDER: readonly HerGroup[] = ['decide', 'todo', 'payment', 'agency', 'done'];
+
+/** Hers is done: what she dropped has arrived, the agency sends it. One still going up is hers until it is there. */
+export const withAgency = (order: Pick<CreatorCustomOrder, 'step' | 'drop'>): boolean =>
+  order.step === 'todo' && order.drop?.ready === true;
 
 /** Her words for a format, shorter than the agency's. */
 export const HER_FORMAT_WORDS: Readonly<Record<CustomFormat, string>> = {
@@ -57,32 +68,41 @@ export const formatWords = (format: CustomFormat | null): string =>
 
 export function whatOf(order: Pick<CreatorCustomOrder, 'format' | 'minutes'>): string {
   const what = formatWords(order.format);
-  return order.minutes === null ? what : `${what}, ${String(order.minutes)} min`;
+  return order.minutes === null ? what : `${what}, ${minutesWords(order.minutes)}`;
 }
 
-/** « Nathan · cam habillée, 15 min ». */
-export const titleOf = (order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes'>): string =>
-  `${order.fanName} · ${whatOf(order)}`;
+/** « Nathan · cam habillée, 15 min »; a ticket as its own page says it, « Nathan · une cam de 1 h ». */
+export const titleOf = (
+  order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes' | 'ticket'>,
+): string => `${order.fanName} · ${order.ticket === null ? whatOf(order) : ticketWhat(order.ticket.content)}`;
+
+/** Whether an answer is hers to give: what she asked back waits on the chatter first. */
+export const asksHer = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  order.step === 'decide' && (order.ticket === null || infoWanted(order.ticket) === null);
+
+/** A cam of tonight he wants to pay now, while the answer is hers to give. */
+export const isPressing = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  asksHer(order) && order.ticket?.urgent === true;
 
 /** The instant that orders a group: her answer's limit, the cam's start; else the newest first. */
 function urgencyOf(order: CreatorCustomOrder): number {
+  if (isPressing(order)) return 0;
   if (order.step === 'decide' && order.answerBy !== null) return Date.parse(order.answerBy);
   if (order.step === 'todo' && order.cam !== null) return Date.parse(order.cam.startsAt);
   return Number.MAX_SAFE_INTEGER - Date.parse(order.updatedAt);
 }
 
 /** Her orders by step, each group the most urgent first. */
-export function groupsOf(
-  orders: readonly CreatorCustomOrder[],
-): Record<CreatorOrderStep, CreatorCustomOrder[]> {
-  const groups: Record<CreatorOrderStep, CreatorCustomOrder[]> = {
+export function groupsOf(orders: readonly CreatorCustomOrder[]): Record<HerGroup, CreatorCustomOrder[]> {
+  const groups: Record<HerGroup, CreatorCustomOrder[]> = {
+    agency: [],
     decide: [],
     payment: [],
     todo: [],
     done: [],
   };
-  for (const order of orders) groups[order.step].push(order);
-  for (const step of CREATOR_ORDER_STEPS) groups[step].sort((a, b) => urgencyOf(a) - urgencyOf(b));
+  for (const order of orders) groups[withAgency(order) ? 'agency' : order.step].push(order);
+  for (const step of GROUP_ORDER) groups[step].sort((a, b) => urgencyOf(a) - urgencyOf(b));
   return groups;
 }
 
@@ -106,9 +126,26 @@ export function leftWords(instant: string, now: Date): string | null {
   return 'moins d’une heure';
 }
 
-/** A made order past its time to deliver. */
+/**
+ * Whether the next gesture on it is hers now: an answer, something paid to make, or a cam over whose outcome she has
+ * not said. A cam to come is in her agenda; one paid with no hour yet waits on the agency.
+ */
+export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
+  if (order.step === 'decide') return asksHer(order);
+  if (order.step !== 'todo' || order.drop !== null) return false;
+  return order.cam === null ? !isCam(order.format) : Date.parse(order.cam.endsAt) <= now.getTime();
+}
+
+/** Paid, hers to make, and nothing of it dropped yet: a cam is lived, never dropped. */
+export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
+  order.step === 'todo' && order.drop === null && order.cam === null && !isCam(order.format);
+
+/** A made order past its time to deliver, nothing of it dropped yet. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
-  order.step === 'todo' && order.deliverBy !== null && leftWords(order.deliverBy, now) === null;
+  order.step === 'todo' &&
+  order.drop === null &&
+  order.deliverBy !== null &&
+  leftWords(order.deliverBy, now) === null;
 
 /** A made order's time to deliver: « À livrer avant jeudi à 20 h · encore 2 jours », « En retard »; null without. */
 export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): string | null {
@@ -117,22 +154,29 @@ export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): st
   return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
-/** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
-export function camWords(instant: string, zone: string, now: Date): string {
-  const word = dayWordOf(instant, zone, dayOf(now, zone));
-  const clock = clockAt(instant, zone);
-  if (word === 'Aujourd’hui') return `aujourd’hui ${clock}`;
-  return `${word.toLowerCase()} ${clock}`;
+/** « À refaire » stands out where it is a row's line; why follows it, quietly. */
+export const REDO_WORD = 'À refaire';
+export const REDO_WHY = ' : l’agence t’a laissé un mot';
+
+/** To make again, and still in time: once late, « En retard » is what it says. */
+export const isRedo = (order: CreatorCustomOrder, now: Date): boolean =>
+  order.step === 'todo' && order.drop === null && order.redo !== null && !isLate(order, now);
+
+/** A made order of hers to do, in a line: late first, then why it is to make again, else its time left. */
+export function makeWords(order: CreatorCustomOrder, zone: string, now: Date): string {
+  if (isRedo(order, now)) return `${REDO_WORD}${REDO_WHY}`;
+  return dueWords(order, zone, now) ?? 'Payé, à faire';
 }
 
 /** The sentence on top: how many answers to give and the first limit, then a cam of today, if any. */
 export function leadOf(
-  groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
+  groups: Record<HerGroup, readonly CreatorCustomOrder[]>,
   zone: string,
   now: Date,
 ): string {
-  const asks = groups.decide.length;
-  const first = groups.decide.find((order) => order.answerBy !== null)?.answerBy ?? null;
+  const waiting = groups.decide.filter(asksHer);
+  const asks = waiting.length;
+  const first = waiting.find((order) => order.answerBy !== null)?.answerBy ?? null;
   const answers =
     asks === 0
       ? 'Aucune réponse à donner.'
@@ -148,7 +192,7 @@ export function leadOf(
 
 /** First on top when some are late to deliver: « 2 commandes en retard : dépose-les dès que tu peux. »; else null. */
 export function lateLeadOf(
-  groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
+  groups: Record<HerGroup, readonly CreatorCustomOrder[]>,
   now: Date,
 ): string | null {
   const late = groups.todo.filter((order) => isLate(order, now)).length;
@@ -160,16 +204,29 @@ export function lateLeadOf(
 
 /** The second line of a row: what she must keep in mind for it. */
 export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
-  if (order.step === 'decide')
+  const agreed = order.ticket === null ? null : ticketStart(order.ticket);
+  if (order.step === 'decide') {
+    if (order.ticket !== null && infoWanted(order.ticket) !== null)
+      return 'On lui demande ce qu’il te manque';
+    if (agreed !== null) return `Il la voudrait ${slotSaid(agreed, zone, now)}`;
     return isCam(order.format) ? 'L’heure se fixe quand il paie' : 'Un prix, puis il paie';
+  }
   if (order.step === 'payment')
     return order.priceMinor === null
       ? 'L’heure se fixe quand il paie'
-      : `Tu as dit oui à ${euros(order.priceMinor)} · ${isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
+      : `Tu as dit oui à ${euros(order.priceMinor)} · ${agreed !== null ? slotSaid(agreed, zone, now) : isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
   if (order.step === 'todo') {
-    if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
+    if (order.cam !== null) return `Cam ${slotSaid(order.cam.startsAt, zone, now)} · sur ton Instagram`;
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
-    return dueWords(order, zone, now) ?? 'Payé, à faire';
+    if (order.drop !== null)
+      return order.drop.ready ? 'Déposée, l’agence la lui envoie' : 'En route vers l’agence';
+    return makeWords(order, zone, now);
   }
-  return order.state === 'delivered' ? 'Faite' : order.state === 'creator_no' ? 'Tu as dit non' : 'Fermée';
+  return order.state === 'delivered'
+    ? order.drop === null
+      ? 'Faite'
+      : 'Envoyée au fan'
+    : order.state === 'creator_no'
+      ? 'Tu as dit non'
+      : 'Fermée';
 }

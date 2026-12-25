@@ -198,7 +198,7 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
 
   it('tells a paid cam back to the agency by why, without the fan nor an amount', () => {
     const orderId = '01900000-0000-7000-8000-0000000000e3';
-    for (const why of ['paused', 'no_show', 'lost'] as const)
+    for (const why of ['paused', 'no_show', 'lost', 'no_slot'] as const)
       expect(classifyEvent('custom_order_held', { orderId, why })).toEqual({
         code: 'custom_order_held',
         conversationId: null,

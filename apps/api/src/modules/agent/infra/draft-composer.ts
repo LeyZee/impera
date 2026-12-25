@@ -1642,8 +1642,13 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
         return protect(deps.limits, input, flags, held);
       }
+      // A weak signal of his age is no distress (Charles 10/12/2026): she goes on neutral, no care draft and no care
+      // episode opened for a math test tomorrow.
       const known: CareKnown = {
-        signs: [...signs, ...(input.care !== undefined ? ['care_open'] : [])],
+        signs: [
+          ...signs.filter((sign) => sign !== 'minor_hint'),
+          ...(input.care !== undefined ? ['care_open'] : []),
+        ],
         helpGiven: input.care?.helpGiven === true,
       };
       const careForced = known.signs.length > 0;

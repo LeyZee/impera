@@ -125,7 +125,11 @@ function world(
       salesState: unused,
     },
     jobs: { enqueue: unused },
-    gate: { blockedReason: () => Promise.resolve(null), fanFlags: unused },
+    gate: {
+      blockedReason: () => Promise.resolve(null),
+      isReadByKey: () => Promise.resolve(false),
+      fanFlags: unused,
+    },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
     audit: { record: unused },
@@ -147,7 +151,7 @@ function world(
   const job = createScriptAfterMediaJob({
     uow,
     clock: { now: () => now },
-    fans: { activeFacts: () => Promise.resolve([]) },
+    fans: { activeFacts: () => Promise.resolve([]), platformNote: () => Promise.resolve(null) },
     composer,
   });
   const logger = { info: () => undefined, warn: () => undefined };

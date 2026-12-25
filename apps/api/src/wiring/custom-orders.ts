@@ -1,9 +1,20 @@
-import { JOB_PAYLOADS } from '@impera/contracts';
+import {
+  ContentDropIdSchema,
+  CustomOrderIdSchema,
+  herLimitLines,
+  herSheetGroups,
+  JOB_PAYLOADS,
+  type CreatorId,
+} from '@impera/contracts';
 
 import { defineTask } from '../jobs';
+import { orderDropSentIn, type ContentDropsModule } from '../modules/content-drops';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
+import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
+import { fanOrderInfoNotice, fanOrderNotice, type NotificationsModule } from '../modules/notifications';
+import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
 import type { Routes, Shared, TasksNamed } from './shared';
 
@@ -13,7 +24,17 @@ import type { Routes, Shared, TasksNamed } from './shared';
  */
 export function wireCustomOrders(
   shared: Shared,
-  deps: { readonly creatorTasks: CreatorTasksModule; readonly creatorLimits: CreatorLimitsModule },
+  deps: {
+    readonly creatorTasks: CreatorTasksModule;
+    readonly creatorLimits: CreatorLimitsModule;
+    readonly persona: PersonaModule;
+    readonly phones: CreatorMessagesModule['phones'];
+    readonly notify: NotificationsModule['notify'];
+    readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
+    readonly clock?: () => Date;
+    /** Late bound: her drops ask whether an order waits, the orders ask what she dropped for them. */
+    readonly contentDrops: () => Pick<ContentDropsModule, 'orderAnswers'>;
+  },
 ): {
   readonly module: CustomOrdersModule;
   readonly routes: readonly Routes[];
@@ -26,6 +47,50 @@ export function wireCustomOrders(
     camAgenda: {
       room: (creatorId, ask) => deps.creatorTasks.camRoom(creatorId, ask),
       absence: (creatorId, at) => deps.creatorLimits.reads.creatorAbsence(creatorId, at),
+      openings: (creatorId, ask) => deps.creatorTasks.camOpenings(creatorId, ask),
+    },
+    limitsOf: async (creatorId, at) => {
+      const [active, stops] = await Promise.all([
+        deps.persona.versions.active(creatorId),
+        deps.creatorLimits.reads.creatorNoLongerDoes(creatorId),
+      ]);
+      const sheet = active === null ? null : chatterSheetOf(active.persona, at.toISOString().slice(0, 10));
+      return herLimitLines(herSheetGroups(sheet, stops));
+    },
+    momentAfter: deps.momentAfter,
+    // A ticket under the key of her usual notice of an order, each answer under its own: never twice.
+    ringHer: async (creatorId, { orderId, answers }, at) => {
+      const { notify } = deps;
+      if (notify === null) return;
+      for (const phone of await deps.phones.hers(creatorId))
+        await notify(
+          { ...phone, ...(answers === 0 ? fanOrderNotice(orderId) : fanOrderInfoNotice(orderId, answers)) },
+          at,
+        );
+    },
+    ...(deps.clock !== undefined && { clock: deps.clock }),
+    drops: {
+      answers: async (creatorId, orderIds) =>
+        new Map(
+          [...(await deps.contentDrops().orderAnswers(creatorId, orderIds))].map(
+            ([orderId, { drop, redo }]) =>
+              [
+                CustomOrderIdSchema.parse(orderId),
+                {
+                  drop:
+                    drop === null
+                      ? null
+                      : {
+                          id: ContentDropIdSchema.parse(drop.id),
+                          at: drop.at.toISOString(),
+                          ready: drop.ready,
+                        },
+                  redo,
+                },
+              ] as const,
+          ),
+        ),
+      sentIn: (tx, actor, orderId, now) => orderDropSentIn(tx, actor.userId, orderId, now),
     },
   });
   return {

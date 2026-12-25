@@ -299,6 +299,12 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
+/* The order that waits on her: the one line of the card that leads somewhere. */
+.ag-glance__order {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ag-glance__text > span b {
   color: var(--nv-ink);
 }
@@ -388,6 +394,13 @@
     box-shadow: 0 0 0 0 transparent;
   }
 }
+.ag-glance__first {
+  display: inline-flex;
+  align-items: center;
+  /* On the line of the words before it, whatever the icon's own baseline. */
+  vertical-align: bottom;
+  max-width: 100%;
+}
 .ag-glance__risk {
   margin: 0;
   font-size: var(--nv-text-footnote);
@@ -447,7 +460,7 @@
   gap: var(--nv-space-2);
 }
 
-/* ── A category: its emoji on a tile of its colour (Charles, 03/11: never a coloured bar on an edge) ─────────── */
+/* ── A category: its icon on a tile of its colour (Charles, 03/11: never a coloured bar on an edge) ─────────── */
 .ag-mark {
   flex: none;
   display: grid;
@@ -455,8 +468,7 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  font-size: 19px;
-  line-height: 1;
+  color: var(--ag-c, var(--nv-ink-muted));
   background: color-mix(in srgb, var(--ag-c, var(--nv-ink-faint)) 20%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-c, var(--nv-ink-faint)) 32%, transparent);
   transition: transform var(--nv-dur-base) var(--nv-ease-spring-bouncy);
@@ -465,13 +477,11 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  font-size: 14px;
 }
 .ag-mark[data-size='lg'] {
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  font-size: 24px;
 }
 .ag-task:hover .ag-mark,
 .ag-slot:hover .ag-mark {
@@ -871,14 +881,14 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--nv-space-2);
 }
-/* Three kinds side by side where there is room, each emoji over its label; one under the other on a phone. */
+/* Three kinds side by side where there is room, each icon over its label; one under the other on a phone. */
 @media (min-width: 560px) {
   .ag-kinds {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ag-kinds > .ag-kind {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'emoji' 'label' 'hint';
+    grid-template-areas: 'icon' 'label' 'hint';
     row-gap: 4px;
   }
 }
@@ -891,7 +901,7 @@
   cursor: pointer;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'emoji label' 'emoji hint';
+  grid-template-areas: 'icon label' 'icon hint';
   /* At the top of the card, the label right above its hint: a card stretched to its neighbour's height no longer
      spreads its two lines apart (relecture des captures, #575). */
   align-content: start;
@@ -915,10 +925,8 @@
   transform: scale(0.98);
 }
 .ag-kind[aria-checked='true'] {
-  background: color-mix(in srgb, var(--nv-neon) 9%, var(--nv-plate));
-  box-shadow:
-    inset 0 0 0 1.5px var(--nv-neon),
-    0 12px 28px -20px var(--nv-neon);
+  background: var(--nv-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
 }
 .ag-kind:focus-visible {
   outline: none;
@@ -926,11 +934,14 @@
     inset 0 0 0 1px var(--nv-plate-edge),
     var(--nv-shadow-focus);
 }
-.ag-kind__emoji {
-  grid-area: emoji;
+.ag-kind[aria-checked='true'] > .ag-kind__icon {
+  color: var(--nv-ink);
+}
+.ag-kind__icon {
+  grid-area: icon;
+  display: grid;
   align-self: center;
-  font-size: 22px;
-  line-height: 1;
+  color: var(--nv-ink-muted);
 }
 .ag-kind b {
   grid-area: label;
@@ -1022,14 +1033,13 @@
 .ag-cat:active {
   transform: scale(0.96);
 }
-.ag-cat__emoji {
+.ag-cat__icon {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  font-size: 18px;
-  line-height: 1;
+  color: var(--ag-c);
   background: color-mix(in srgb, var(--ag-c) 18%, transparent);
   transition: transform var(--nv-dur-base) var(--nv-ease-spring-bouncy);
 }
@@ -1038,7 +1048,7 @@
   background: color-mix(in srgb, var(--ag-c) 14%, var(--nv-plate));
   box-shadow: inset 0 0 0 1.5px var(--ag-c);
 }
-.ag-cat[aria-checked='true'] .ag-cat__emoji {
+.ag-cat[aria-checked='true'] .ag-cat__icon {
   transform: scale(1.12);
   background: color-mix(in srgb, var(--ag-c) 30%, transparent);
 }
@@ -1054,13 +1064,15 @@
   }
   .ag-mark,
   .ag-cat,
-  .ag-cat__emoji,
+  .ag-cat__icon,
   .ag-kind {
     transition: none;
   }
 }
-.ag-emoji {
+.ag-inline {
   margin: 0 4px 0 2px;
+  color: var(--nv-ink-muted);
+  vertical-align: -2px;
 }
 /* Under the heading, not under the tile, where there is room: the card reads as one column. */
 @media (min-width: 600px) {
@@ -1648,4 +1660,17 @@ summary.ag-brief__title:focus-visible {
     min-height: 44px;
     justify-content: center;
   }
+}
+
+/* A form taller than the window keeps its actions in sight: the fields scroll above them. */
+.ag-scope.tm-dialog .tm-dialog__foot {
+  /* 1px short of the glass on three sides: its rim stays drawn around the actions. */
+  --_out: calc(1px - var(--nv-space-5));
+  position: sticky;
+  bottom: var(--_out);
+  z-index: 1;
+  margin: 0 var(--_out) var(--_out);
+  border-radius: 0 0 calc(var(--nv-radius-xl) - 1px) calc(var(--nv-radius-xl) - 1px);
+  padding: var(--nv-space-3) var(--nv-space-5) var(--nv-space-5);
+  background: var(--nv-surface-raised);
 }

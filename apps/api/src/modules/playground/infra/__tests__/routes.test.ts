@@ -348,6 +348,24 @@ describe('/v1/playground', () => {
     expect(asked).toHaveLength(1);
   });
 
+  it('never mixes the invented persona’s ratings with hers (audit du 25/12)', async () => {
+    const { post, app, headers } = await server({ creatorId: MIA });
+    const rateNow = async () =>
+      stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers })).rate.rated;
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(1);
+    await post('/persona', { kind: 'version', creatorId: MIA, versionId: DRAFT });
+    expect(await rateNow()).toBe(0);
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    await post('/messages', { text: 'Ça va ?' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(2);
+    await post('/persona', { kind: 'invented' });
+    expect(await rateNow()).toBe(1);
+  });
+
   it('answers, rates once, and counts the rate', async () => {
     const { app, headers, post, stored } = await server();
     const answer = await post('/messages', { text: 'Salut' });

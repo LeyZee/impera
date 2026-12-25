@@ -708,6 +708,8 @@ function Where({ id, draft, problems, onChange }: StepProps): JSX.Element {
               ))}
             </datalist>
           </>
+        ) : draft.timeZone === '' ? (
+          <span className="tm-hint">Choisis son pays : l’heure de là-bas suivra.</span>
         ) : (
           <div className="tm-zone nv-swap">
             <span className="tm-zone__time">{localTime(draft.timeZone)}</span>

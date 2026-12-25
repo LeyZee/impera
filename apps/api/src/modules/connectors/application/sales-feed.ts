@@ -498,14 +498,16 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         },
         'chatter statistics not read this time: the feed is left as it is',
       );
-      return;
+      // Asked to slow down, nothing more is asked; any other failure here says nothing of the links read next.
+      if (failure.kind === 'rate_limited') return;
+    } else {
+      const chatterRows = chatterStatsRows(platform, byChatter.value, links);
+      await store.recordChatters(chatterRows, clock.now());
+      logger.info(
+        { platform, from: range.from, to: range.to, rows: chatterRows.length },
+        'chatter statistics read',
+      );
     }
-    const chatterRows = chatterStatsRows(platform, byChatter.value, links);
-    await store.recordChatters(chatterRows, clock.now());
-    logger.info(
-      { platform, from: range.from, to: range.to, rows: chatterRows.length },
-      'chatter statistics read',
-    );
 
     // The tracking links and their days (ADR 0177 § 6): two more calls, counted and kept under the same reserve. They
     // only serve steering: missed, the rest of the reading stays, and the next hour reads the same days again.

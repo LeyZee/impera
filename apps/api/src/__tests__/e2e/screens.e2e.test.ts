@@ -123,6 +123,8 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
   creator: [
     '/aujourdhui',
     '/aujourdhui/premiers-messages',
+    '/aujourdhui/questions',
+    '/aujourdhui/ce-que-ton-equipe-sait',
     '/semaine',
     '/agenda/commandes',
     '/contenu',

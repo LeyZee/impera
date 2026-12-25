@@ -142,6 +142,8 @@ Chaque changement écrit sa ligne `kill_switches`, son événement `kill_switch_
 
 Job `connector.reconcile` toutes les 10 min : relit la liste des conversations et les N derniers messages de celles actives, compare avec la base, ingère ce qui manque (idempotent), marque les envois non retrouvés comme `send_failed` si plus vieux que 5 min. C'est le filet de sécurité contre les messages perdus et les envois fantômes.
 
+Session expirée : `connector.read_by_key` (chaque minute, sur la file du compte) lit les messages avec la clé de l'agence et les ingère comme une relève (ADR 0050, avenant du 24/12/2026 au soir). `respond` n'écrit alors un brouillon qu'en Copilote, et rien ne part. Au « Synchroniser » suivant, `conversation.reopen` répond aux fans qui ont écrit entre-temps et attendent encore.
+
 ## 8. Invariants (testés)
 
 1. Deux jobs `respond` ne s'exécutent jamais en parallèle pour la même conversation.

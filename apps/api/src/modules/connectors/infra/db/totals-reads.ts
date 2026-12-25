@@ -83,6 +83,7 @@ function lineOf(row: z.infer<typeof RowSchema>): TotalsLine {
     agency: row.agency_minor,
     creator: row.creator_minor,
     seller: sellerOf(
+      row.sale_type,
       row.platform_chatter_id,
       row.kind === null ? undefined : { kind: row.kind, memberId: row.member_id },
     ),

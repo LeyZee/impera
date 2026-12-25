@@ -3,11 +3,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { TicketDecision } from './TicketDecision';
 import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, useHerOrders } from './api';
 import {
   beforeWords,
   GROUP_ORDER,
   isLate,
+  isPressing,
+  isRedo,
+  REDO_WHY,
+  REDO_WORD,
   groupsOf,
   isCam,
   lateLeadOf,
@@ -21,10 +26,13 @@ import {
 } from './model';
 import './her-orders.css';
 
-import { detailLines } from '@/creators/custom-orders/model';
+import { briefLines } from '@/ask-her/ticket/model';
+import { detailLines, pieceOf } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
-import { readerZone } from '@/scheduling/time';
+import { useHerApp } from '@/her-phone/app-context';
+import { clockAt, dayOf, dayWordOf, readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
+import { UrgentTag } from '@/shell/WaitLine';
 import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -43,7 +51,7 @@ export function HerOrdersPage({
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
   /** « Déposer la vidéo »: her Contenu, where she drops it. */
-  onDeposit?: () => void;
+  onDeposit?: (id: CustomOrderId) => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -53,8 +61,32 @@ export function HerOrdersPage({
   const groups = groupsOf(orders);
   const open = selected === null ? null : (orders.find((order) => order.id === selected) ?? null);
   // Nothing opened: the first that waits on her leads, answered where it stands.
-  const lead = open === null ? groups.decide[0] : undefined;
+  // A ticket is read whole, on a page of its own: it leads as a line to open.
+  const first = open === null ? groups.decide[0] : undefined;
+  const lead = first?.ticket === null ? first : undefined;
   const late = lateLeadOf(groups, at);
+  const herApp = useHerApp();
+  // The ticket she has just answered keeps its page until she leaves it.
+  const [answered, setAnswered] = useState<CustomOrderId | null>(null);
+  if (open !== null && open.ticket !== null && (open.step === 'decide' || answered === open.id))
+    return (
+      <Page width="narrow">
+        <TicketDecision
+          key={open.id}
+          order={open}
+          ticket={open.ticket}
+          zone={zone}
+          now={at}
+          onAnswered={() => {
+            setAnswered(open.id);
+          }}
+          onClose={() => {
+            setAnswered(null);
+            onSelect(null);
+          }}
+        />
+      </Page>
+    );
 
   return (
     <Page className="ho-page">
@@ -66,6 +98,13 @@ export function HerOrdersPage({
           </Link>
         }
         title="Commandes de fans"
+        onBack={
+          open === null
+            ? undefined
+            : () => {
+                onSelect(null);
+              }
+        }
       />
       {query.data === undefined ? (
         query.isError ? (
@@ -120,11 +159,19 @@ export function HerOrdersPage({
                         >
                           <span className="ho-row__text">
                             <b>{titleOf(order)}</b>
-                            <small className={isLate(order, at) ? 'ho-warn' : undefined}>
-                              {rowLine(order, zone, at)}
-                            </small>
+                            {isRedo(order, at) ? (
+                              <small>
+                                <span className="ho-warn">{REDO_WORD}</span>
+                                {REDO_WHY}
+                              </small>
+                            ) : (
+                              <small className={isLate(order, at) ? 'ho-warn' : undefined}>
+                                {rowLine(order, zone, at)}
+                              </small>
+                            )}
                           </span>
                           <span className="ho-row__side">
+                            {isPressing(order) ? <UrgentTag /> : null}
                             {order.step === 'decide' && order.suggestedMinor !== null ? (
                               <b className="ho-num">{euros(order.suggestedMinor)}</b>
                             ) : null}
@@ -147,9 +194,13 @@ export function HerOrdersPage({
               order={open}
               zone={zone}
               now={at}
-              onBack={() => {
-                onSelect(null);
-              }}
+              onBack={
+                herApp
+                  ? undefined
+                  : () => {
+                      onSelect(null);
+                    }
+              }
               onDeposit={onDeposit}
             />
           )}
@@ -167,6 +218,7 @@ const SAID = {
 } as const;
 
 const ANSWER_ERRORS = {
+  hour: 'Cette heure n’est plus libre.',
   already: 'Cette demande a déjà eu sa réponse : la liste est à jour.',
   failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
 } as const;
@@ -182,11 +234,13 @@ function OrderDetail({
   order: CreatorCustomOrder;
   zone: string;
   now: Date;
-  /** Back to the list, on a phone; none where the order leads the list. */
-  onBack?: () => void;
-  onDeposit: () => void;
+  /** Back to the list on a narrow screen; none where the order leads the list, nor in her app, whose arrow does it. */
+  onBack?: (() => void) | undefined;
+  onDeposit: (id: CustomOrderId) => void;
 }): JSX.Element {
   const id = useId();
+  // On her phone the page's own way back leads to the list already.
+  const herPhone = useHerApp();
   const queryClient = useQueryClient();
   const suggested = order.suggestedMinor === null ? '' : String(Math.round(order.suggestedMinor / 100));
   const [price, setPrice] = useState(suggested);
@@ -195,7 +249,9 @@ function OrderDetail({
   const typed = minorOfEuros(price);
   const priceMinor = typeof typed === 'number' && typed >= 100 ? typed : null;
   const cam = isCam(order.format);
-  const lines = detailLines(order);
+  // A chatter's ticket keeps what he wants until it is done: she reads it again when she makes it.
+  const lines =
+    order.ticket === null ? detailLines(order, true) : briefLines(order.ticket, zone, now, 'texts');
 
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
@@ -224,6 +280,8 @@ function OrderDetail({
   // A made order of hers to do (maquette v4, « Une vidéo à faire »): its time left, its drop, and « pas à temps ».
   const madeToDo = order.step === 'todo' && !cam;
   const late = isLate(order, now);
+  // The agency's word leads her page: it is why she opens it. It says « À refaire » itself, the line under the title goes.
+  const redo = madeToDo && order.drop === null ? order.redo : null;
   // « Je n'y arriverai pas à temps » is asked twice, like « Il n'est pas venu ».
   const [warning, setWarning] = useState(false);
   const tellLate = async (): Promise<void> => {
@@ -260,7 +318,7 @@ function OrderDetail({
 
   return (
     <article className="nv-plate ho-detail" aria-labelledby={`${id}-title`}>
-      {onBack === undefined ? null : (
+      {onBack === undefined || herPhone ? null : (
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ho-back" onClick={onBack}>
           <Icon name="back" />
           Commandes de fans
@@ -274,33 +332,46 @@ function OrderDetail({
               : `${order.fanName} te fait une demande`
             : titleOf(order)}
         </h2>
-        <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
-          {order.step === 'decide'
-            ? order.answerBy === null
-              ? 'Le fan attend ta réponse.'
-              : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
-            : rowLine(order, zone, now)}
-        </p>
+        {(madeToDo && order.drop !== null) || (redo !== null && !late) ? null : (
+          <p className={late ? 'ho-muted ho-warn' : 'ho-muted'}>
+            {order.step === 'decide'
+              ? order.answerBy === null
+                ? 'Le fan attend ta réponse.'
+                : `Réponds ${beforeWords(order.answerBy, zone, now)}.`
+              : rowLine(order, zone, now)}
+          </p>
+        )}
       </header>
+      {redo === null ? null : (
+        <div className="nv-note nv-note--warn">
+          <p className="nv-note__title">À refaire</p>
+          <p>{redo}</p>
+        </div>
+      )}
 
       <div className="ho-block">
         <dl className="ho-facts">
-          <div>
-            <dt>Sa demande</dt>
-            <dd className="ho-cap">
-              {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
-            </dd>
-          </div>
+          {order.step === 'decide' ? (
+            <div>
+              <dt>Sa demande</dt>
+              <dd className="ho-cap">
+                {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
+              </dd>
+            </div>
+          ) : null}
           {lines.map((line) => (
             <div key={line.label}>
               <dt>{line.label}</dt>
               <dd>{line.value}</dd>
             </div>
           ))}
-          <div>
-            <dt>Chez toi</dt>
-            <dd className="nv-num">{euros(order.fanSpentMinor)} dépensés</dd>
-          </div>
+          {/* What he spent helps her decide, not make it. */}
+          {order.step === 'todo' || order.step === 'done' ? null : (
+            <div>
+              <dt>Chez toi</dt>
+              <dd className="nv-num">{euros(order.fanSpentMinor)} dépensés</dd>
+            </div>
+          )}
         </dl>
       </div>
 
@@ -426,6 +497,22 @@ function OrderDetail({
             </div>
           )}
         </>
+      ) : madeToDo && order.drop !== null ? (
+        <>
+          <p className="nv-note" role="status">
+            {order.drop.ready
+              ? `Reçue ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)}. Tu n’as rien d’autre à faire.`
+              : 'En route : garde l’appli ouverte jusqu’au bout.'}
+          </p>
+          {order.drop.ready ? (
+            <p className="ho-muted">Une erreur ? Dis-le à l’agence, elle te la redemandera.</p>
+          ) : (
+            // A send cut on the way is taken up again from her Contenu, never a dead end here.
+            <Link to="/contenu" className="nv-btn nv-btn--plain nv-btn--sm">
+              Suivre l’envoi
+            </Link>
+          )}
+        </>
       ) : madeToDo ? (
         <>
           {late ? (
@@ -467,8 +554,14 @@ function OrderDetail({
             </>
           ) : (
             <div className="ho-acts">
-              <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
-                {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  onDeposit(order.id);
+                }}
+              >
+                Déposer la {pieceOf(order).toLowerCase()}
               </button>
               {order.lateTold || late ? null : (
                 <button
@@ -489,7 +582,9 @@ function OrderDetail({
               L’agence est prévenue : elle voit avec toi et avec le fan.
             </p>
           ) : null}
-          <p className="ho-muted ho-fine">Dépose-la dans Contenu : l’agence la récupère et la lui envoie.</p>
+          <p className="ho-muted ho-fine">
+            L’agence la reçoit avec son nom et la lui envoie : tu n’as rien d’autre à faire.
+          </p>
         </>
       ) : said !== null ? (
         <p className="nv-note" role="status">

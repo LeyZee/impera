@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import {
   ABSENCE_IN_PAST_UNPROCESSABLE,
+  STOPS_FULL_UNPROCESSABLE,
+  STOPS_MAX,
   CreatorAbsenceSchema,
   CreatorIdSchema,
   CreatorLimitsSchema,
@@ -168,5 +170,21 @@ describe('what she tells the agency: her absences and what she no longer does', 
     const stops = await reads.creatorNoLongerDoes(nora);
     expect(stops.map((s) => s.what)).toContain('Plus de tenues de sport');
     expect(await reads.creatorNoLongerDoes(ines)).toEqual([]);
+  });
+
+  it('refuses aloud a line past the most that stand, never one sent again', async () => {
+    const lines = Array.from({ length: STOPS_MAX }, (_, n) => ({
+      id: randomUUID(),
+      what: `Plus de tenue numéro ${String(n)}`,
+    }));
+    for (const line of lines)
+      expect((await call('POST', '/v1/creator-space/stops', 'ines', line)).statusCode).toBe(201);
+    const more = await call('POST', '/v1/creator-space/stops', 'ines', {
+      id: randomUUID(),
+      what: 'Une de trop',
+    });
+    expect(more.statusCode).toBe(422);
+    expect(more.json()).toMatchObject({ error: { code: STOPS_FULL_UNPROCESSABLE } });
+    expect((await call('POST', '/v1/creator-space/stops', 'ines', lines[0])).statusCode).toBe(201);
   });
 });

@@ -307,7 +307,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       expect(CustomOrderViewSchema.parse(yes.json())).toMatchObject({ depositMinor: 5000, cam: null });
       // Her yes given: the slot the code would book, the one the agent proposes.
       const proposal = await app.modules.customOrders.camProposal(nora, fan, new Date());
-      expect(proposal?.cam).toEqual({ orderId: id, camKind: 'talk', minutes: 30 });
+      expect(proposal?.cam).toEqual({ orderId: id, camKind: 'talk', minutes: 30, startsAt: null });
       const paid = await call('POST', `${nora}/custom-orders/${id}/advance`, 'owner', { to: 'deposit_paid' });
       const booked = CustomOrderViewSchema.parse(paid.json()).cam;
       expect(booked?.startsAt).toBe(proposal?.slot?.startsAt.toISOString());

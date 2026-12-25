@@ -10,6 +10,8 @@ import {
 } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
+import type { Read } from '@/lib/query-client';
+
 /**
  * Créatrices › Scripts (SC-03 c2b), the owner's and an active manager's: her content as the agency reads it, the
  * archive of a sent script and « Copié dans Reveal ». Every answer is parsed with the contract.
@@ -17,17 +19,19 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 export const contentKey = (creatorId: CreatorId) => ['creators', creatorId, 'content'] as const;
 
+export const creatorContentQuery = (creatorId: CreatorId): Read<CreatorContent> => ({
+  queryKey: contentKey(creatorId),
+  queryFn: async () => {
+    const response = await fetch(`/v1/creators/${creatorId}/content`, { credentials: 'include' });
+    if (!response.ok) throw new Error(`GET content: ${String(response.status)}`);
+    return CreatorContentSchema.parse(await response.json());
+  },
+  retry: 1,
+  retryDelay: 400,
+});
+
 export function useCreatorContent(creatorId: CreatorId): UseQueryResult<CreatorContent> {
-  return useQuery({
-    queryKey: contentKey(creatorId),
-    queryFn: async () => {
-      const response = await fetch(`/v1/creators/${creatorId}/content`, { credentials: 'include' });
-      if (!response.ok) throw new Error(`GET content: ${String(response.status)}`);
-      return CreatorContentSchema.parse(await response.json());
-    },
-    retry: 1,
-    retryDelay: 400,
-  });
+  return useQuery(creatorContentQuery(creatorId));
 }
 
 /** The archive's address: the browser downloads it as it is zipped, never held whole by the page (10 Gio videos). */

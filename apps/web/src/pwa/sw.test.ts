@@ -47,6 +47,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
   stored: Map<string, Map<string, Response>>;
   skipWaiting: ReturnType<typeof vi.fn>;
   showNotification: ReturnType<typeof vi.fn>;
+  navigator: Partial<Record<'setAppBadge' | 'clearAppBadge', ReturnType<typeof vi.fn>>>;
   windows: FakeWindow[];
   openWindow: ReturnType<typeof vi.fn>;
 } {
@@ -84,6 +85,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
   const skipWaiting = vi.fn();
   const showNotification = vi.fn(() => Promise.resolve());
   const windows: FakeWindow[] = [];
+  const navigator = { setAppBadge: vi.fn(), clearAppBadge: vi.fn() };
   const openWindow = vi.fn(() => Promise.resolve(null));
   const self = {
     location: { origin: 'https://crm.test' },
@@ -99,6 +101,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
   const fetchFake = (request: { url: string }): Promise<Response> => network(request.url);
   runInNewContext(swSource, {
     self,
+    navigator,
     caches,
     fetch: fetchFake,
     URL,
@@ -113,6 +116,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
     stored,
     skipWaiting,
     showNotification,
+    navigator,
     windows,
     openWindow,
     fire: (type, partial) => {
@@ -184,7 +188,7 @@ describe('service worker', () => {
     worker.stored.set('someone-else', new Map());
     await Promise.all(worker.fire('install', {}).work);
     await Promise.all(worker.fire('activate', {}).work);
-    expect([...worker.stored.keys()].sort()).toEqual(['impera-shell-v4', 'someone-else']);
+    expect([...worker.stored.keys()].sort()).toEqual(['impera-shell-v5', 'someone-else']);
     worker.fire('message', { data: { type: 'something' } });
     expect(worker.skipWaiting).not.toHaveBeenCalled();
     worker.fire('message', { data: { type: 'apply-update' } });
@@ -217,6 +221,7 @@ describe('service worker', () => {
       body: 'x'.repeat(180),
       tag: 'sale',
       silent: false,
+      renotify: true,
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       lang: 'fr',
@@ -226,7 +231,7 @@ describe('service worker', () => {
     await push({ title: 'Nora · Vente détectée', url: '/suivi', silent: true });
     expect(worker.showNotification).toHaveBeenLastCalledWith(
       'Nora · Vente détectée',
-      expect.objectContaining({ silent: true }),
+      expect.objectContaining({ silent: true, renotify: false }),
     );
     await push({ title: 'Vente', url: '/suivi', silent: 'yes' });
     expect(worker.showNotification).toHaveBeenLastCalledWith(
@@ -238,6 +243,23 @@ describe('service worker', () => {
       'Impera',
       expect.objectContaining({ data: { url: '/' } }),
     );
+  });
+
+  it('counts on the app’s icon what the server counts, and still rings where the icon has no number', async () => {
+    const worker = loadWorker((url) => Promise.resolve(ok(url)));
+    const push = (value: unknown) => Promise.all(worker.fire('push', { data: { json: () => value } }).work);
+    await push({ title: 'À faire', url: '/' });
+    await push({ title: 'À faire', url: '/', badge: '3' });
+    expect(worker.navigator.setAppBadge).not.toHaveBeenCalled();
+    await push({ title: 'À faire', url: '/', badge: 3 });
+    expect(worker.navigator.setAppBadge).toHaveBeenCalledExactlyOnceWith(3);
+    await push({ title: 'À faire', url: '/', badge: 0 });
+    expect(worker.navigator.clearAppBadge).toHaveBeenCalledOnce();
+    worker.navigator.setAppBadge?.mockRejectedValue(new Error('refused'));
+    await push({ title: 'À faire', url: '/', badge: 4 });
+    delete worker.navigator.setAppBadge;
+    await push({ title: 'À faire', url: '/', badge: 5 });
+    expect(worker.showNotification).toHaveBeenCalledTimes(6);
   });
 
   it('opens only a page of the app from a notification, never another site', async () => {

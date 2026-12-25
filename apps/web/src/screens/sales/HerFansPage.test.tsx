@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HerFansPage } from './HerFansPage';
 import { DEMO_INSIGHTS } from './insights-fixture';
 
+import { computer } from '@/test/viewport';
+
 vi.mock('./FiguresNav', () => ({ FiguresNav: () => null }));
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
@@ -106,10 +108,7 @@ function show(selected: string | null, onSelect = vi.fn()): ReturnType<typeof vi
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true })),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   scrollIntoView.mockClear();
   Element.prototype.scrollIntoView = scrollIntoView;
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -169,9 +168,7 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
     ]);
     expect(reader.textContent).not.toMatch(/agent|humain|brouillon|IA/u);
     // Only the way back is a button: no field, no send, no take over.
-    expect([...reader.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
-      '← Tes fans',
-    ]);
+    expect([...reader.querySelectorAll('button')].map((button) => button.textContent)).toEqual([' Tes fans']);
     expect(reader.querySelector('input, textarea')).toBeNull();
     // Each opening is in the audit log: the conversation is read once, not again in the background.
     const opens = fetcher.mock.calls.filter(([url]) => url === `/v1/creator-space/conversations/${CONV_A}`);

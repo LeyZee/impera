@@ -178,6 +178,8 @@ const CREATOR_DECISIONS: Readonly<
   fan_summaries: 'readsOnly',
   fan_memories: 'readsOnly',
   fan_threads: 'readsOnly',
+  // The agency's words about him (ADR 0063).
+  fan_platform_notes: 'closed',
   media_descriptions: {
     exception:
       'she validates and corrects the description of a medium of her own drops (ADR 0162 § 4): restrictive policies carved for it',

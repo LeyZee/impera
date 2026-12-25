@@ -43,6 +43,7 @@ import type {
   ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
+import { withTeamNote } from './domain/team-note';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
 import { createDrizzleAgentStopHolds } from './infra/db/agent-stop-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
@@ -205,6 +206,11 @@ export interface ConversationsDeps {
    */
   readonly fanMemory?: boolean;
   /**
+   * The team's note about a fan on the platform, read before she writes (`FAN_PLATFORM_NOTE`, ADR 0018 § 7). Absent or
+   * false, only an age under 18 written there is read.
+   */
+  readonly fanPlatformNote?: boolean;
+  /**
    * Her alert words read while the agent does not answer him (agent module's adapter); without it, they are read only
    * in the agent's own turn.
    */
@@ -262,6 +268,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
     ...(deps.audience !== undefined && { audience: deps.audience }),
   });
   const clock = deps.clock ?? systemClock;
+  const notedFans = withTeamNote(deps.fans, deps.fanPlatformNote === true);
   const cardRead = cardReadPlan(deps.fanCardFullRead === true);
   const commands = createConversationCommands({
     uow,
@@ -323,7 +330,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         voice: deps.voice,
-        fans: deps.fans,
+        fans: notedFans,
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
@@ -405,7 +412,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       followUp: createFollowUpJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
@@ -414,14 +421,14 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       afterSale: createAfterSaleJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
       scriptAfterMedia: createScriptAfterMediaJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),

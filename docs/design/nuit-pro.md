@@ -74,7 +74,7 @@ Il n'apparaît que là où il filtre l'écran (Dashboard, Créatrices, Suivi ›
 
 ### Coque
 
-Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, flou épais et voile dense pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
+Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, fond presque plein sur un flou épais : au bord d'une bande aussi basse, le flou seul s'efface et laisse lire la page pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
 
 ### Barre d'éditeur
 
@@ -83,6 +83,17 @@ Un écran qui modifie un objet (atelier des structures, fiche avec enregistremen
 ### Navigation
 
 Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Jamais trois. Une action n'est jamais un onglet.
+
+### L'appli de la modèle au téléphone
+
+Sous 820 px, son espace a ses propres écrans (`apps/web/src/her-phone/`, ADR 0212), sur les mêmes couleurs, textes et icônes. Ce qui lui est propre, et à elle seule (`:root[data-app='creator']`) :
+
+- **Arrondis** : cartes 20 px, boutons en pilule, feuilles 28 px en haut, carré d'une icône 12 px.
+- **Une page** : un titre, une chose allumée. Ce qu'on fait est une carte, ce qu'on lit est une ligne (`Row`), avec sa flèche seulement si elle ouvre quelque chose.
+- **Une page ouverte** : retour rond à gauche, nom au centre, jamais d'onglets. `PageHeader` le fait seul.
+- **Une fenêtre** : une feuille qui monte du bas, tirée vers le bas pour la fermer.
+- **Le mot qui passe** (« C'est fait », « Annuler ») : en bas, au-dessus de la barre.
+- **Cible** : 44 px au moins. Un geste a toujours son bouton.
 
 ### Couleur
 

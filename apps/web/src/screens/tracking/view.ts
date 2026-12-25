@@ -93,10 +93,10 @@ export function situationOf(
   const { state } = conversation;
   const pill = statusClass(state);
   // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
-  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  // The owner and a manager have it to settle, until he is blocked and reported; a chatter has nothing to do but wait.
   // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
   const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
-  if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
+  if (age !== null) return { hand: selfScope || age === 'reported' ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (
     conversation.touched === true &&
@@ -227,9 +227,6 @@ export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
   copilot: 'En copilote : chaque réponse de Lyah attend ton accord.',
   auto: 'En automatique : Lyah répond seule.',
 };
-
-/** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
-export const DESIRE_BAND_EMOJIS = { playful: '😏', hot: '🔥' } as const;
 
 /** A pseudo as the search compares it: without case nor accents. */
 const folded = (text: string): string =>

@@ -17,27 +17,23 @@ import type {
   ConnectorAccount,
   EventMeta,
   FanListStore,
+  FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
   JobLogger,
 } from '../domain/ports';
 import { readCameBack, type ReadHealth } from '../domain/read-health';
-import { isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
+import { CATCH_UP_AFTER_HOURS, isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
+import { keepNotes } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 import type { ConnectorResolver } from './resolver';
 
 /** On the very first poll, how far back to read: recent fans get an answer, an old history is not replayed. */
 const FIRST_POLL_LOOKBACK_HOURS = 24;
-
-/**
- * A fan's message older than this when it is read is caught up, not answered (P2-02): after the PC slept, a whole
- * night of messages never sets off one model call per fan at once. A fresh message of his still starts the answer.
- */
-export const CATCH_UP_AFTER_HOURS = 6;
 
 const POLLABLE: readonly SessionState[] = ['valid', 'warning'];
 
@@ -242,6 +238,8 @@ export interface AccountJobDeps {
   readonly seniority?: FanSeniorityStore;
   /** Her lists of fans, read once an hour (ADR 0209); absent, never read. */
   readonly fanLists?: FanListStore;
+  /** The team's notes about her fans, kept as the lists give them; absent, never kept. */
+  readonly fanNotes?: FanNoteStore;
   /** A conversation the platform no longer lets read, held for a human (L09-07); absent, only told. */
   readonly handOffUnreadable?: HandOffUnreadable;
 }
@@ -333,6 +331,7 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
+      await keepNotes(deps.fanNotes, account, snapshots);
       const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
       const allUnreadable = [...issues.unreadable, ...unreadable];
       // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no

@@ -127,7 +127,8 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
         conversation('1', { state: 'human', heldBy: 'you', ageMuted: true, ageState, ...unanswered }),
       );
     expect(at('disputed')).toEqual({ hand: 'yours', label: 'Âge contesté', pill: 'tr-status--danger' });
-    expect(at('reported')).toEqual({ hand: 'yours', label: 'Bloqué et signalé', pill: 'nv-status--idle' });
+    // Nothing left to settle: he leaves « À toi ».
+    expect(at('reported')).toEqual({ hand: 'quiet', label: 'Bloqué et signalé', pill: 'nv-status--idle' });
     expect(at('doubt').label).toBe('Âge à vérifier');
   });
 

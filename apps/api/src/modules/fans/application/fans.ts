@@ -27,6 +27,7 @@ import { cardLinesOf, proposalsOfRead, type ReadSource } from '../domain/card-re
 import { FanNotFound } from '../domain/errors';
 import {
   kycSlotsToLearn,
+  factRetentionCutoff,
   planFacts,
   selectActiveFacts,
   type FactProposal,
@@ -42,6 +43,7 @@ import type {
   KeptLanguage,
   LanguageActor,
   PlatformFanKey,
+  PlatformNoteStore,
 } from '../domain/fan';
 import {
   withAgeDisputed,
@@ -61,6 +63,7 @@ import {
   type FlagBrake,
   type FlagChange,
 } from '../domain/flags';
+import { keptNote, platformNoteLines, type PlatformNoteLines } from '../domain/platform-note';
 
 /** A person's command about a fan whose age is in doubt (ADR 0178): always a person, never the policy. */
 interface PersonCommand {
@@ -95,6 +98,13 @@ export interface FansService {
   seniorityUnread(key: PlatformFanKey): Promise<boolean>;
   /** His seniority as read once on the platform: kept the first time only. */
   recordSeniority(key: PlatformFanKey, seniority: FanSeniority): Promise<void>;
+  /** The team's notes about her fans as just read on the platform (ADR 0018); returns how many changed. */
+  keepPlatformNotes(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+  ): Promise<number>;
+  /** The team's note about him on the platform, by line; `null` when there is none. */
+  platformNote(creatorId: CreatorId, fanId: FanId): Promise<PlatformNoteLines | null>;
   /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
   language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
   /** Code read his language on his message: kept unless a person set it. */
@@ -258,6 +268,7 @@ export function createFansService(
   store: FanStore,
   facts: FactStore,
   flagStore: FlagStore,
+  notes: PlatformNoteStore,
   now: () => Date = () => new Date(),
   ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
@@ -310,6 +321,19 @@ export function createFansService(
       await facts.write(creatorId, fanId, (current, pending) => planFacts(current, [proposal], at, pending));
       const { active, pending, names } = await facts.card(creatorId, fanId);
       return cardOf(active, pending, at, names);
+    },
+    keepPlatformNotes: (account, read) => {
+      const at = now();
+      // A fan whose facts are purged is not remembered through his note either.
+      return notes.keep(
+        account,
+        read.map((one) => ({ ...one, note: keptNote(one.note) })),
+        { seenSince: factRetentionCutoff(at), at },
+      );
+    },
+    platformNote: async (creatorId, fanId) => {
+      const note = await notes.of(creatorId, fanId);
+      return note === null ? null : platformNoteLines(note);
     },
     activeFacts: async (creatorId, fanId) => selectActiveFacts(await facts.current(creatorId, fanId), now()),
     kycToLearn: async (creatorId, fanId, slots) =>

@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CreatorTodayPage } from './CreatorTodayPage';
 
+import { morningOf } from '@/her-morning/fixtures';
 import { agendaOf } from '@/screens/agenda/fixtures';
 import { keepSnapshot, rangeKey } from '@/screens/agenda/offline';
 import { requestOf } from '@/screens/content/fixtures';
@@ -101,6 +102,35 @@ afterEach(() => {
 });
 
 describe('Aujourd’hui, the creator’s (CR-02)', () => {
+  it('opens on yesterday until « C’est vu », then on her month (ADR 0202)', async () => {
+    let waits = true;
+    const seen: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url === '/v1/creator-space/morning')
+          return Promise.resolve(Response.json({ morning: waits ? morningOf() : null }));
+        if (url === '/v1/creator-space/morning/seen') {
+          waits = false;
+          seen.push(typeof init?.body === 'string' ? JSON.parse(init.body) : null);
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return Promise.resolve(new Response('null', { status: 404 }));
+      }),
+    );
+    show();
+    const card = await screen.findByRole('region', { name: 'Hier, mardi 22 décembre' });
+    expect(card.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toContain('33 € pour toi');
+    // Quiet: « Déposer » keeps the one lit place of the page.
+    const done = screen.getByRole('button', { name: 'C’est vu' });
+    expect(done.className).not.toContain('neon');
+    fireEvent.click(done);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'C’est vu' })).toBeNull();
+    });
+    expect(seen).toEqual([{ day: '2026-12-22' }]);
+  });
+
   it('names what the agency asked her that is due today or late, the late first, and « Déposer » opens it (CRE-01)', async () => {
     serve({ current: [], next: [] }, 200, null, {
       requests: [

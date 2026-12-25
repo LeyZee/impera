@@ -48,6 +48,8 @@ export function wireContentDrops(
     readonly onDescribed?: (creatorId: string, mediaAssetId: string, correlationId: string) => Promise<void>;
     /** The owner's « Vidéos déjà tournées » (custom orders): the types a video to sell takes (ADR 0163 § 7). */
     readonly readyVideos?: ReadyVideoLines;
+    /** Whether a fan's order waits for her drop (custom orders). */
+    readonly orderTakesDrop?: (creatorId: string, orderId: string) => Promise<boolean>;
   },
 ): WiredContentDrops {
   const module = createContentDropsModule({
@@ -63,6 +65,7 @@ export function wireContentDrops(
     ...(deps.storage !== undefined && { storage: deps.storage }),
     ...(deps.onDescribed !== undefined && { onDescribed: deps.onDescribed }),
     ...(deps.readyVideos !== undefined && { readyVideos: deps.readyVideos }),
+    ...(deps.orderTakesDrop !== undefined && { orderTakesDrop: deps.orderTakesDrop }),
   });
   return {
     module,
