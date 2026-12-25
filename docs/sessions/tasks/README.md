@@ -131,7 +131,7 @@ Branche : task/<id>-<slug>
 | SCB-01 | Import et envoi des branches d'un script | scripts | in_progress | SC-04 |
 | SCB-04 | Éditeur des scripts à branches | scripts | in_progress | SCB-01 |
 | PUB-01 | Connecteur de publication Telegram : le canal d'actualité de la créatrice | publication | in_progress (ADR 0080, lot A1) | CR-06, P3-07 ; vidéo publique Reveal : CR-08 |
-| PUB-02 | Connecteur de publication Instagram : Reels, stories, photos, avec l'accord de la créatrice | publication | blocked (compte pro, appli Meta) | PUB-01, CR-08 |
+| PUB-02 | Connecteur de publication Instagram : Reels, stories, photos, avec l'accord de la créatrice | publication | in_progress (lot a fait, éteint ; essai réel : compte pro, appli Meta) | PUB-01, CR-08 |
 | PUB-03 | Légende Instagram : la fenêtre visible avant « … plus », vérifiée pour le modèle, montrée à tous | publication | blocked (PUB-02) | PUB-02, ADR 0082 |
 | PUB-04 | Écran Publications : tous les réseaux au même endroit | publication | in_progress (lot 1 en PR, ADR 0181) | PUB-01 ; CR-08, PUB-02, ADR 0177 |
 | MCP-PUB | Publication par un agent externe : préparer, puis publier dans un plafond | MCP | blocked (lot a du MCP) | PROPOSED-mcp-read, PUB-01, PUB-02 |

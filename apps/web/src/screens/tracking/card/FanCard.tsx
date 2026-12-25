@@ -1,392 +1,418 @@
-import type {
-  FanCardEntry,
-  FanCardField,
-  FanCardFieldSpec,
-  FanCardOther,
-  FanCardValue,
-  SetFanCardFieldBody,
+import {
+  FAN_SHEET_MASKED,
+  fanEntriesOf,
+  fanSheetOf,
+  fanSourceLine,
+  fanValueText,
+  type FanCardField,
+  type FanCardOther,
+  type FanFlags,
+  type FanSheetCheck,
+  type FanSheetRow,
+  type SetFanCardFieldBody,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { useFanFlags } from '../FanLimits';
-import { More } from '../sheet/More';
 
-import { FanCardRefused, fanCardKey, retractFanCardOther, setFanCardField, useFanCard } from './api';
-import {
-  CLOSED_CHOICES,
-  editText,
-  isClosed,
-  isNote,
-  itemsOf,
-  itemsProblem,
-  sortedCard,
-  sourceLine,
-  toLearnWords,
-  valueText,
-} from './model';
+import { FanForm } from './FanForm';
+import { FanCardRefused, keepFanCard, retractFanCardOther, setFanCardField, useFanCard } from './api';
 
+import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
 
-import './fan-card.css';
+/** How long « Annuler » stays: the choice is only written then, so that undone it leaves no trace. */
+const UNDO_MS = 8_000;
 
-type Write = (field: FanCardField, body: SetFanCardFieldBody) => Promise<boolean>;
+/** What a person chose where two readings differ, not written yet. */
+interface Choice {
+  readonly field: FanCardField;
+  readonly body: SetFanCardFieldBody;
+  /** « Gardé », « Remplacé ». */
+  readonly said: string;
+}
 
-/** The lines read without opening anything; one that waits for a chatter is always among them. */
-const SHOWN = 6;
+const NO_FLAGS: FanFlags | null = null;
 
 /**
- * « Ce qu'on sait de lui » (ADR 0085, lot c; « ok maquette », 24/12): only what is known, each value with where it
- * comes from and how old it is; what is not known yet waits behind one line. A chatter corrects, adds or clears a
- * field in one gesture, and keeps one value or the other where the AI read something else (§ 6). Never shown to a
- * creator (ADR 0063): the sheet does not render it for her.
+ * His sheet (« ok maquette », Charles, 25/12): who he is, then the same lines in the same order as in the copilot
+ * panel, both drawn from `fanSheetOf`. What is not known is not drawn but asked for, what the AI read otherwise is said
+ * under its line, and « Corriger » opens the whole of it at once. Never shown to a creator (ADR 0063): the sheet does
+ * not render it for her.
  */
-export function FanCard({ creatorId, fanId }: { creatorId: string; fanId: string }): JSX.Element | null {
+export function FanCard({
+  creatorId,
+  fanId,
+  fanName,
+  side,
+  bar,
+}: {
+  creatorId: string;
+  fanId: string;
+  /** His name on the platform: what he is called until his first name is known. */
+  fanName: string;
+  /** What he is worth, facing his name. */
+  side?: ReactNode;
+  /** The sheet's foot, where the form's buttons go while he corrects. */
+  bar: HTMLElement | null;
+}): JSX.Element {
   const card = useFanCard(creatorId, fanId, true);
-  // His age confirmed by a human with no number on the card: « Son âge » says he is an adult (IA-12).
   const flags = useFanFlags(creatorId, fanId);
-  const ageConfirmed =
-    flags.data?.flags.ageConfirmedAt !== undefined && flags.data.flags.ageDisputed === undefined;
   const client = useQueryClient();
-  const [pending, setPending] = useState<FanCardField | null>(null);
   const [whole, setWhole] = useState(false);
-  const [learning, setLearning] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [choice, setChoice] = useState<Choice | null>(null);
+  /** The one gap whose two ways out are open. */
+  const [gap, setGap] = useState<FanCardField | null>(null);
   const [refusal, setRefusal] = useState<{ field: FanCardField; message: string } | null>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const waiting = useRef<{ readonly choice: Choice; readonly timer: number } | null>(null);
 
-  if (card.data === undefined) {
-    if (card.isPending) return null;
+  const write = async (made: Choice): Promise<void> => {
+    waiting.current = null;
+    const change = await setFanCardField(creatorId, fanId, made.field, made.body);
+    if (change.ok) keepFanCard(client, { creatorId, fanId }, change.view, made.field);
+    else setRefusal({ field: made.field, message: change.message });
+    setChoice((shown) => (shown === made ? null : shown));
+  };
+  const writeNow = (): void => {
+    if (waiting.current === null) return;
+    window.clearTimeout(waiting.current.timer);
+    void write(waiting.current.choice);
+  };
+  // Another fan, another screen: what was chosen is written at once.
+  const onLeave = useRef(writeNow);
+  useEffect(() => {
+    onLeave.current = writeNow;
+  });
+  useEffect(
+    () => () => {
+      onLeave.current();
+    },
+    [],
+  );
+
+  const backToEdit = (): void => {
+    requestAnimationFrame(() => editRef.current?.focus());
+  };
+  const choose = (field: FanCardField, check: FanSheetCheck, take: boolean): void => {
+    writeNow();
+    const made = {
+      field,
+      body: take ? check.take : check.keep,
+      said: take ? check.takenWord : check.keptWord,
+    };
+    setRefusal(null);
+    setGap(null);
+    setChoice(made);
+    waiting.current = { choice: made, timer: window.setTimeout(() => void write(made), UNDO_MS) };
+  };
+  const undo = (): void => {
+    if (waiting.current !== null) window.clearTimeout(waiting.current.timer);
+    waiting.current = null;
+    setChoice(null);
+    backToEdit();
+  };
+
+  if (card.data === undefined)
     return (
-      <section className="fs-part" aria-labelledby="fs-known">
-        <h3 className="nv-h3 fs-title" id="fs-known">
-          Ce qu’on sait de lui
-        </h3>
-        {card.error instanceof FanCardRefused ? (
+      <section className="fs-part nv-fan" aria-label="Ce qu’on sait de lui">
+        <Who name={fanName} sub={null} side={side} />
+        {card.isPending ? null : card.error instanceof FanCardRefused ? (
           <p className="fs-quiet">Fiche non lisible pour toi.</p>
         ) : (
           <Failure inline onRetry={() => void card.refetch()} />
         )}
       </section>
     );
-  }
+
   const view = card.data;
   const now = new Date();
-
-  const retract = async (factId: string): Promise<string | null> => {
-    const change = await retractFanCardOther(creatorId, fanId, { factId });
-    if (!change.ok) return change.message;
-    client.setQueryData(fanCardKey(creatorId, fanId), change.view);
-    return null;
-  };
-
-  const write: Write = async (field, body) => {
-    setPending(field);
-    setRefusal(null);
-    const change = await setFanCardField(creatorId, fanId, field, body);
-    setPending(null);
-    if (change.ok) {
-      client.setQueryData(fanCardKey(creatorId, fanId), change.view);
-      return true;
-    }
-    setRefusal({ field, message: change.message });
-    return false;
-  };
-
-  const { known, unknown } = sortedCard(view.fields, ageConfirmed);
-  const others = view.others.filter((other) => !isNote(other));
-  const shown = known.filter(({ entry }, index) => whole || index < SHOWN || entry.toCheck.length > 0);
-  const hidden = known.length + others.length - Math.min(SHOWN, known.length);
-  const row = ({ spec, entry }: (typeof known)[number]): JSX.Element => (
-    <FieldRow
-      key={spec.field}
-      spec={spec}
-      entry={entry}
-      now={now}
-      pending={pending !== null}
-      refusal={refusal?.field === spec.field ? refusal.message : null}
-      write={write}
-      ageConfirmed={ageConfirmed}
+  // Closed until his limits are read, as in the copilot panel: a doubt never shows what is intimate.
+  const doubted = flags.isError || flags.data?.flags.ageDisputed !== undefined;
+  const masked = doubted || flags.data === undefined;
+  const sheet = fanSheetOf(view, { flags: flags.data?.flags ?? NO_FLAGS, masked, now });
+  const { name, age, city } = sheet;
+  const sub = [age, city].filter((part) => part !== null).join(', ');
+  const row = (one: FanSheetRow): JSX.Element => (
+    <Row
+      key={one.field}
+      row={one}
+      whole={whole}
+      choice={choice?.field === one.field ? choice : null}
+      refusal={refusal?.field === one.field ? refusal.message : null}
+      choose={choose}
+      undo={undo}
+      opened={gap === one.field}
+      toggle={() => {
+        setGap(gap === one.field ? null : one.field);
+      }}
     />
   );
 
   return (
-    <section className="fs-part" aria-labelledby="fs-known">
-      <h3 className="nv-h3 fs-title" id="fs-known">
-        Ce qu’on sait de lui
-      </h3>
-      {known.length === 0 && others.length === 0 ? <p className="fs-quiet">Rien encore</p> : null}
-      <ul className="tr-card__fields" aria-labelledby="fs-known">
-        {shown.map(row)}
-        {whole
-          ? others.map((other) => <OtherRow key={other.factId} other={other} now={now} retract={retract} />)
-          : null}
-      </ul>
-      {hidden === 0 ? null : (
-        <More
-          label={
-            whole
-              ? 'Voir moins'
-              : known.length === 0
-                ? `Voir ${hidden === 1 ? 'une autre ligne' : `${String(hidden)} autres lignes`}`
-                : hidden === 1
-                  ? 'Voir l’autre'
-                  : `Voir les ${String(hidden)} autres`
-          }
-          open={whole}
-          onToggle={() => {
-            setWhole(!whole);
+    <section className="fs-part nv-fan" aria-label="Ce qu’on sait de lui">
+      <Who
+        name={name ?? fanName}
+        sub={sub === '' ? (name === null ? 'Prénom pas encore connu' : null) : sub}
+        side={side}
+      />
+      {editing ? (
+        <FanForm
+          creatorId={creatorId}
+          fanId={fanId}
+          entries={fanEntriesOf(view)}
+          masked={masked}
+          bar={bar}
+          onDone={(changed) => {
+            setEditing(false);
+            setSaved(changed);
+            backToEdit();
           }}
         />
-      )}
-      {unknown.length === 0 ? null : (
-        <More
-          label={toLearnWords(unknown.length)}
-          open={learning}
-          onToggle={() => {
-            setLearning(!learning);
-          }}
-        >
-          <ul className="tr-card__fields tr-card__unknown" aria-label="À apprendre">
-            {unknown.map(row)}
-          </ul>
-        </More>
+      ) : (
+        <>
+          <dl className="nv-fan__rows">
+            {sheet.rows.map(row)}
+            {sheet.ask === null ? null : (
+              <div className="nv-fan__row" data-field="ask">
+                <dt className="nv-fan__label">À lui demander</dt>
+                <dd className="nv-fan__value" data-quiet="true">
+                  {sheet.ask}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <div className="nv-fan__foot">
+            {name === null && sheet.rows.length + sheet.groups.length + sheet.others.length === 0 ? null : (
+              <button
+                type="button"
+                className="nv-fan__open"
+                aria-expanded={whole}
+                onClick={() => {
+                  setWhole(!whole);
+                }}
+              >
+                {whole ? 'Voir moins' : 'Toute sa fiche'}
+                <Icon name="expand" />
+              </button>
+            )}
+            <button
+              ref={editRef}
+              type="button"
+              className="nv-fan__link"
+              onClick={() => {
+                writeNow();
+                setRefusal(null);
+                setSaved(false);
+                setEditing(true);
+              }}
+            >
+              {name === null ? 'Noter ce qu’il t’a dit' : 'Corriger'}
+            </button>
+          </div>
+          <p className="sr-only" role="status">
+            {saved ? 'Sa fiche est à jour, Lyah la lit aussi.' : ''}
+          </p>
+          {whole ? (
+            <div>
+              {sheet.groups.map((group) => (
+                <Group key={group.title} title={group.title}>
+                  {group.rows.map(row)}
+                </Group>
+              ))}
+              {doubted ? (
+                <Group title="Intime">
+                  <div className="nv-fan__row" data-field="masked">
+                    <dt className="nv-fan__label">Fantasmes</dt>
+                    <dd className="nv-fan__value" data-quiet="true">
+                      {FAN_SHEET_MASKED}
+                    </dd>
+                  </div>
+                </Group>
+              ) : null}
+              {sheet.others.length === 0 ? null : (
+                <>
+                  <h3 className="nv-h3 nv-fan__group">Autres</h3>
+                  <ul>
+                    {sheet.others.map((other) => (
+                      <OtherRow
+                        key={other.factId}
+                        other={other}
+                        now={now}
+                        retract={async () => {
+                          const change = await retractFanCardOther(creatorId, fanId, {
+                            factId: other.factId,
+                          });
+                          if (!change.ok) return change.message;
+                          keepFanCard(client, { creatorId, fanId }, change.view);
+                          return null;
+                        }}
+                      />
+                    ))}
+                  </ul>
+                </>
+              )}
+              {name === null ? null : (
+                <Group title="Sur Reveal">
+                  <div className="nv-fan__row">
+                    <dt className="nv-fan__label">Pseudo</dt>
+                    <dd className="nv-fan__value">{fanName}</dd>
+                  </div>
+                </Group>
+              )}
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   );
 }
 
-function FieldRow({
-  spec,
-  entry,
-  now,
-  pending,
-  refusal,
-  write,
-  ageConfirmed,
-}: {
-  spec: FanCardFieldSpec;
-  entry: FanCardEntry;
-  now: Date;
-  pending: boolean;
-  refusal: string | null;
-  write: Write;
-  ageConfirmed: boolean;
-}): JSX.Element {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState('');
-  const { current, toCheck } = entry;
-  const items = itemsOf(text, spec.shape);
-  const problem = itemsProblem(items);
-  const stop = (): void => {
-    setEditing(false);
-    setText('');
-  };
-  const settle = (body: SetFanCardFieldBody): void => {
-    void write(spec.field, body).then((ok) => {
-      if (ok) stop();
-    });
-  };
-  const save = (): void => {
-    if (problem === null) settle({ items });
-  };
-  const clear =
-    current === null ? null : (
-      <button
-        type="button"
-        className="nv-btn nv-btn--plain nv-btn--sm"
-        disabled={pending}
-        onClick={() => {
-          settle({ clear: true });
-        }}
-      >
-        Effacer
-      </button>
-    );
-  // An adult confirmed without a number is known already: nothing to add, only to correct.
-  const gesture = current === null && !(ageConfirmed && spec.field === 'age') ? 'Ajouter' : 'Corriger';
-  const cancel = (
-    <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" disabled={pending} onClick={stop}>
-      Annuler
-    </button>
-  );
-  // Said only when there is something to say: an empty line would push the buttons away from the field.
-  const hint = problem ?? (spec.shape === 'list' ? 'Un élément par ligne.' : null);
-
+function Who({ name, sub, side }: { name: string; sub: string | null; side: ReactNode }): JSX.Element {
   return (
-    <li className="tr-card__field">
-      <div className="tr-card__head">
-        <span className="tr-card__label">
-          {spec.label}
-          {/* The hint guides the writing: it shows once the field is opened, not on every empty line. */}
-          {spec.hint === undefined || !editing ? null : <span className="tr-card__hint"> · {spec.hint}</span>}
-        </span>
-        {editing ? null : (
-          <button
-            type="button"
-            className="fs-link"
-            aria-label={`${gesture} : ${spec.label}`}
-            disabled={pending}
-            onClick={() => {
-              setText(current === null ? '' : editText(current.items));
-              setEditing(true);
-            }}
-          >
-            {gesture}
-          </button>
-        )}
+    <div className="nv-fan__who">
+      <div>
+        <h2 className="nv-h2 nv-fan__name">{name}</h2>
+        {sub === null ? null : <p className="nv-fan__sub nv-num">{sub}</p>}
       </div>
+      {side}
+    </div>
+  );
+}
 
-      {!editing && current === null && spec.field === 'age' && ageConfirmed ? (
-        <p className="tr-card__value">Majeur (confirmé)</p>
-      ) : null}
+function Group({ title, children }: { title: string; children: ReactNode }): JSX.Element {
+  return (
+    <>
+      <h3 className="nv-h3 nv-fan__group">{title}</h3>
+      <dl className="nv-fan__rows">{children}</dl>
+    </>
+  );
+}
 
-      {editing && isClosed(spec.field) ? (
-        <div className="tr-card__edit">
-          <div className="tr-card__choices" role="radiogroup" aria-label={spec.label}>
-            {CLOSED_CHOICES[spec.field].map((choice, index) => (
-              <button
-                key={choice.value}
-                // The gesture that opened them is gone: the keyboard lands on the first one.
-                autoFocus={index === 0}
-                type="button"
-                role="radio"
-                className="nv-chip"
-                aria-checked={current?.items[0] === choice.value}
-                disabled={pending}
-                onClick={() => {
-                  if (current?.items[0] === choice.value) stop();
-                  else settle({ items: [choice.value] });
-                }}
-              >
-                {choice.label}
-              </button>
-            ))}
-          </div>
-          <span className="tr-limit__actions">
-            {clear}
-            {cancel}
-          </span>
-        </div>
-      ) : editing ? (
-        <div className="tr-card__edit">
-          {spec.shape === 'one' ? (
-            <input
-              // « Corriger » is gone once clicked: the keyboard lands in the field.
-              autoFocus
-              className="nv-field__control tr-card__input"
-              aria-label={spec.label}
-              value={text}
-              disabled={pending}
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') save();
-                if (event.key === 'Escape') stop();
-              }}
-            />
-          ) : (
-            <textarea
-              autoFocus
-              className="nv-field__control tr-card__input"
-              aria-label={spec.label}
-              aria-describedby={hint === null ? undefined : `tr-card-${spec.field}-hint`}
-              rows={Math.max(2, text.split('\n').length + 1)}
-              value={text}
-              disabled={pending}
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') stop();
-              }}
-            />
-          )}
-          {hint === null ? null : (
-            <span className="tr-card__hint" id={`tr-card-${spec.field}-hint`}>
-              {hint}
-            </span>
-          )}
-          <span className="tr-limit__actions">
+function Row({
+  row,
+  whole,
+  choice,
+  refusal,
+  choose,
+  undo,
+  opened,
+  toggle,
+}: {
+  row: FanSheetRow;
+  whole: boolean;
+  choice: Choice | null;
+  refusal: string | null;
+  choose: (field: FanCardField, check: FanSheetCheck, take: boolean) => void;
+  undo: () => void;
+  /** The gap the platform's note makes, said in one line until it is opened. */
+  opened: boolean;
+  toggle: () => void;
+}): JSX.Element {
+  const { field, label, check } = row;
+  const text =
+    choice === null ? row.text : 'items' in choice.body ? fanValueText(field, choice.body.items) : null;
+  const kept = text ?? 'Rien de noté';
+  return (
+    <div className="nv-fan__row" data-field={field}>
+      <dt className="nv-fan__label">{label}</dt>
+      <dd className="nv-fan__value" data-quiet={text === null ? 'true' : undefined}>
+        {kept}
+        {choice !== null || row.source === null ? null : whole ? (
+          <span className="nv-fan__source nv-num">{row.source}</span>
+        ) : row.guessed ? (
+          <span className="nv-fan__source">Deviné</span>
+        ) : null}
+        {whole && choice === null ? <Quote text={row.quote} /> : null}
+        {choice !== null ? (
+          <div className="nv-fan__done" role="status">
+            <span className="nv-fan__source">{choice.said}</span>
             <button
+              // The two choices are gone once made: the keyboard lands on the way back.
+              autoFocus
               type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              disabled={pending || problem !== null}
-              onClick={save}
+              className="nv-fan__link"
+              aria-label={`Annuler : ${label}`}
+              onClick={undo}
             >
-              Enregistrer
+              Annuler
             </button>
-            {clear}
-            {cancel}
-          </span>
-        </div>
-      ) : current === null ? null : (
-        <p className="tr-card__value">{valueText(spec.field, current.items)}</p>
-      )}
-
-      {current === null || editing ? null : (
-        <>
-          <p className="tr-card__source">{sourceLine(current, now)}</p>
-          <Quote value={current} />
-        </>
-      )}
-
-      {toCheck.length === 0 ? null : (
-        <div className="tr-card__check" role="group" aria-label={`${spec.label} : à vérifier`}>
-          <p className="tr-card__check-title">À vérifier : Lyah a lu autre chose</p>
-          {toCheck.map((value) => (
-            <div key={value.observedAt} className="tr-card__check-row">
-              <span className="tr-card__check-text">
-                « {valueText(spec.field, value.items)} »
-                <span className="tr-card__source"> {sourceLine(value, now)}</span>
-                <Quote value={value} />
+          </div>
+        ) : check === null ? null : (
+          <div className="nv-fan__check" role="group" aria-label={`${label} : à vérifier`}>
+            {check.folded ? (
+              <button
+                type="button"
+                className="nv-fan__open nv-fan__gap"
+                aria-expanded={opened}
+                onClick={toggle}
+              >
+                {check.says}
+                <Icon name="expand" />
+              </button>
+            ) : (
+              <span className="nv-fan__source">
+                {check.says}
+                <Quote text={check.quote} />
               </span>
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                disabled={pending}
-                onClick={() => void write(spec.field, { items: value.items })}
-              >
-                Garder celle-ci
-              </button>
-            </div>
-          ))}
-          {current === null ? null : (
-            <div className="tr-card__check-row">
-              <span className="tr-card__check-text">« {valueText(spec.field, current.items)} »</span>
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                disabled={pending}
-                onClick={() => void write(spec.field, { items: current.items })}
-              >
-                Garder la note
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {refusal === null ? null : (
-        <p className="tr-card__refusal tr-warn" role="alert">
-          {refusal}
-        </p>
-      )}
-    </li>
+            )}
+            {check.folded && !opened ? null : (
+              <span className="nv-fan__do">
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft nv-btn--sm"
+                  aria-label={
+                    row.text === null
+                      ? `Laisser vide : ${label}`
+                      : check.keepWord === 'Garder'
+                        ? `Garder ${row.text}`
+                        : `${check.keepWord} : ${check.says}`
+                  }
+                  onClick={() => {
+                    choose(field, check, false);
+                  }}
+                >
+                  {check.keepWord}
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft nv-btn--sm"
+                  aria-label={`${check.takeWord} : ${check.says}`}
+                  onClick={() => {
+                    choose(field, check, true);
+                  }}
+                >
+                  {check.takeWord}
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+        {refusal === null ? null : (
+          <span className="nv-fan__source nv-fan__problem" role="alert">
+            {refusal}
+          </span>
+        )}
+      </dd>
+    </div>
   );
 }
 
 /** His words a value rests on (ADR 0085 § 5): shown as his, never read as an instruction; nothing when there are none. */
-function Quote({ value }: { value: FanCardValue }): JSX.Element | null {
-  if (value.sourceQuote === null) return null;
+function Quote({ text }: { text: string | null }): JSX.Element | null {
+  if (text === null) return null;
   return (
-    <span className="tr-card__quote">
-      Il a écrit : <q>{value.sourceQuote}</q>
+    <span className="nv-fan__source">
+      Il a écrit <q>{text}</q>
     </span>
   );
 }
 
 /**
- * A line of « Autres » (trou béant 17): what it says, who wrote it and when, and « Retirer » in two steps, since the
+ * A line of « Autres » (trou béant 17): what it says, where it comes from, and « Retirer » in two steps, since the
  * agent stops reading it at once. Nothing is deleted: the history keeps it, in the name of who retracted it.
  */
 function OtherRow({
@@ -396,7 +422,7 @@ function OtherRow({
 }: {
   other: FanCardOther;
   now: Date;
-  retract: (factId: string) => Promise<string | null>;
+  retract: () => Promise<string | null>;
 }): JSX.Element {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -404,7 +430,7 @@ function OtherRow({
   const confirm = (): void => {
     setBusy(true);
     setRefusal(null);
-    void retract(other.factId).then((message) => {
+    void retract().then((message) => {
       setBusy(false);
       // On success the line leaves the card with the new view; on a refusal it stays, with why.
       if (message !== null) {
@@ -415,13 +441,13 @@ function OtherRow({
   };
 
   return (
-    <li className="tr-card__field tr-card__field--other">
-      <div className="tr-card__head">
-        <p className="tr-card__value tr-card__other">{other.value}</p>
+    <li className="nv-fan__value fs-other">
+      <div className="nv-fan__done">
+        <span>{other.value}</span>
         {asking ? null : (
           <button
             type="button"
-            className="fs-link"
+            className="nv-fan__link"
             onClick={() => {
               setAsking(true);
             }}
@@ -430,13 +456,13 @@ function OtherRow({
           </button>
         )}
       </div>
-      <p className="tr-card__source">{sourceLine(other, now)}</p>
+      <span className="nv-fan__source nv-num">{fanSourceLine(other, now)}</span>
       {asking ? (
-        <div className="tr-card__edit">
-          <span className="tr-card__hint">
+        <div className="nv-fan__check">
+          <span className="nv-fan__source">
             Lyah ne la lira plus. Elle reste dans l’historique, à ton nom.
           </span>
-          <span className="tr-limit__actions">
+          <span className="nv-fan__do">
             <button
               type="button"
               className="nv-btn nv-btn--soft nv-btn--sm"
@@ -459,9 +485,9 @@ function OtherRow({
         </div>
       ) : null}
       {refusal === null ? null : (
-        <p className="tr-card__refusal tr-warn" role="alert">
+        <span className="nv-fan__source nv-fan__problem" role="alert">
           {refusal}
-        </p>
+        </span>
       )}
     </li>
   );

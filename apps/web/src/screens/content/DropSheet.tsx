@@ -44,10 +44,8 @@ import { detailLines } from '@/creators/custom-orders/model';
 import { useHerApp } from '@/her-phone/app-context';
 import { PHONE_NAMES } from '@/her-phone/names';
 import { HER_ORDERS_KEY } from '@/screens/orders/api';
-import { whatOf } from '@/screens/orders/model';
+import { nameOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
-
-const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** A file she chose, with the type it goes up as and why it would not go, if it would not. */
 interface Chosen {
@@ -282,7 +280,7 @@ export function DropSheet({
       }
       lead={
         order !== null
-          ? `${capital(whatOf(order))}. L’agence la reçoit et la lui envoie.`
+          ? `${nameOf(order)}. L’agence la reçoit et la lui envoie.`
           : (purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason))
       }
       busy={busy}

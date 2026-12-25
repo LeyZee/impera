@@ -52,7 +52,7 @@ fan_memories    id, creator_id, fan_id, conversation_id, from_message_id, throug
 fan_threads     id, creator_id, fan_id, memory_id, source_message_id, kind (his_life|her_promise), text, due_on date,
                 expires_at, closed_at, closed_by_memory_id, created_at
                 (un sujet à reprendre ; fermé par un souvenir suivant ou expiré, jamais modifié autrement ; ADR 0198)
-fan_platform_notes  fan_id (PK), creator_id, text, changed_at
+fan_platform_notes  fan_id (PK), creator_id, text, changed_at, set_aside
                 (copie de la note que l'équipe écrit sur la plateforme ; remplacée, jamais modifiée ici ; fermée au compte
                 de la créatrice ; purgée avec les faits ; ADR 0018, avenant du 25/12/2026)
 ```

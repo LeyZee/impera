@@ -2,6 +2,7 @@ import {
   ConversationIdSchema,
   FanCardViewSchema,
   FanIdSchema,
+  FanPlatformNoteViewSchema,
   FanSalesViewSchema,
   MessageIdSchema,
   newId,
@@ -369,6 +370,59 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
       .where(eq(schema.fans.id, fan));
     expect(FanSalesViewSchema.parse((await sales(owner)).json()).sales).toBeNull();
     await test.admin.db.update(schema.fans).set({ flags: {} }).where(eq(schema.fans.id, fan));
+  });
+
+  it('shows the note the team wrote on the platform, and says no more a line a person settled', async () => {
+    const note = (cookie: string, creatorId: string = anna) =>
+      server.inject({
+        method: 'GET',
+        url: `/v1/fans/${fan}/platform-note?creatorId=${creatorId}`,
+        headers: { cookie },
+      });
+    const lines = async () => {
+      const { canvas, others } = FanPlatformNoteViewSchema.parse((await note(operator)).json());
+      return { canvas, others };
+    };
+    const copy = (text: string) =>
+      app.modules.fans.keepPlatformNotes({ creatorId: anna, platformAccountId: accountId }, [
+        { platformFanId: 'fan-1', note: text },
+      ]);
+    expect(await lines()).toEqual({ canvas: [], others: [] });
+    await copy('Situation : marié\nTimide au début');
+    const written = { canvas: [{ slot: 'situation', value: 'marié' }], others: ['Timide au début'] };
+    expect(await lines()).toEqual(written);
+
+    // A person writes the field: settled for the screens and for the engine, which read the same.
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect(await lines()).toEqual({ ...written, canvas: [] });
+    expect(await app.modules.fans.platformNote(anna, fan)).toEqual({ ...written, canvas: [] });
+    // The rest of the note changes there: still settled. The line itself changes: it counts again.
+    await copy('Situation : marié\nÉcrit le soir');
+    expect((await lines()).canvas).toEqual([]);
+    await copy('Situation : séparé');
+    expect((await lines()).canvas).toEqual([{ slot: 'situation', value: 'séparé' }]);
+
+    // Something the AI read waits on the same field: settled first, and the note's own gap is asked next.
+    await app.modules.fans.proposeFacts(anna, fan, [
+      {
+        category: 'life',
+        key: 'situation',
+        value: 'pacsé',
+        kind: 'inferred',
+        confidence: 0.9,
+        sourceMessageId: null,
+        observedAt: new Date(Date.now() + 1_000),
+      },
+    ]);
+    expect(entry(await read(operator), 'situation')?.toCheck).toHaveLength(1);
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect((await lines()).canvas).toEqual([{ slot: 'situation', value: 'séparé' }]);
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect((await lines()).canvas).toEqual([]);
+
+    expect((await note(creator)).statusCode).toBe(403);
+    expect((await note(operator, bea)).statusCode).toBe(403);
+    expect((await note(owner, bea)).statusCode).toBe(404);
   });
 
   it('refuses the creator, another creator and an unknown fan', async () => {

@@ -1,4 +1,10 @@
-import { FAN_MEMORY, FactCategorySchema, FanThreadKindSchema, StoredFactKindSchema } from '@impera/contracts';
+import {
+  FAN_MEMORY,
+  FactCategorySchema,
+  FanThreadKindSchema,
+  StoredFactKindSchema,
+  type KycSlot,
+} from '@impera/contracts';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -6,6 +12,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   real,
   text,
@@ -84,6 +91,8 @@ export const fanPlatformNotes = pgTable(
     text: text('text').notNull(),
     /** When Impera last saw it change. */
     changedAt: timestampTz('changed_at').notNull(),
+    /** The canvas lines a person settled on his sheet, by slot, word for word: a line written anew there counts again. */
+    setAside: jsonb('set_aside').$type<Partial<Record<KycSlot, string>>>().notNull().default({}),
   },
   (t) => [
     foreignKey({

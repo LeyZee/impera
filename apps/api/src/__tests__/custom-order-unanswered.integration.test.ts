@@ -56,7 +56,7 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         });
       const grid = (answerHours: number, deliveryDays: number | null = null) => {
         const empty = emptyCustomPriceGrid();
-        return { ...empty, delays: { ...empty.delays, answerHours, deliveryDays } };
+        return { ...empty, delays: { ...empty.delays, answerHours, deliveryDays, payMinutes: 41 } };
       };
       // Her grid in force is the latest version: the older one would let every order wait.
       await tx.insert(schema.customPriceGrids).values([
@@ -179,6 +179,49 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
     expect(late).toEqual([{ creatorId: nora, payload: { orderId: ids.videoLate, by: 'overdue' } }]);
   });
 
+  it('closes an order he has not paid in time, video included, and leaves one still in time', async () => {
+    const yes = (id: string, decidedAt: string) =>
+      withAdmin(test.admin.db, (tx) =>
+        tx
+          .update(schema.customOrders)
+          .set({ state: 'creator_yes', priceMinor: 4000, depositMinor: 2000, decidedAt: at(decidedAt) })
+          .where(eq(schema.customOrders.id, id)),
+      );
+    await yes(ids.videoLate, '2026-11-27T11:00:00Z');
+    await yes(ids.videoOnTime, '2026-11-27T11:50:00Z');
+    // Without a delay typed, nothing closes by itself.
+    await yes(ids.noGrid, '2026-11-20T11:00:00Z');
+    const check = createUnansweredCheck(test.admin.db, test.app.db, NO_DROPS);
+    expect(await check.run(now, 'corr-5')).toBe(1);
+    expect(await check.run(now, 'corr-6')).toBe(0);
+    const states = await withAdmin(test.admin.db, (tx) =>
+      tx.select({ id: schema.customOrders.id, state: schema.customOrders.state }).from(schema.customOrders),
+    );
+    const stateOf = (id: string) => states.find((row) => row.id === id)?.state;
+    expect(stateOf(ids.videoLate)).toBe('expired');
+    expect(stateOf(ids.videoOnTime)).toBe('creator_yes');
+    expect(stateOf(ids.noGrid)).toBe('creator_yes');
+  });
+
+  it('tells once a paid cam that is over and of which she has said nothing', async () => {
+    await withAdmin(test.admin.db, (tx) =>
+      tx
+        .update(schema.customOrders)
+        .set({
+          state: 'deposit_paid',
+          format: 'video_call_talk',
+          camStartsAt: at('2026-11-27T08:00:00Z'),
+          camEndsAt: at('2026-11-27T09:00:00Z'),
+        })
+        .where(eq(schema.customOrders.id, ids.videoLate)),
+    );
+    const check = createUnansweredCheck(test.admin.db, test.app.db, NO_DROPS);
+    // Her two hours to say it are not over yet, then they are.
+    expect(await check.run(at('2026-11-27T10:30:00Z'), 'corr-7')).toBe(0);
+    expect(await check.run(at('2026-11-27T11:30:00Z'), 'corr-8')).toBe(1);
+    expect(await check.run(at('2026-11-27T11:35:00Z'), 'corr-9')).toBe(0);
+  });
+
   it('pauses and tells again a slot the agency places again while the fan is still out of reach', async () => {
     await withAdmin(test.admin.db, (tx) =>
       tx
@@ -195,6 +238,6 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .from(schema.domainEvents)
         .where(eq(schema.domainEvents.type, 'custom_order_held')),
     );
-    expect(held).toHaveLength(2);
+    expect(held).toHaveLength(3);
   });
 });

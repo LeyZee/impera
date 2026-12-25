@@ -2,6 +2,7 @@ import {
   CUSTOM_ANSWER_HOURS_MAX,
   CUSTOM_DELAY_MINUTES_MAX,
   CUSTOM_DELIVERY_DAYS_MAX,
+  CUSTOM_LATE_PAYMENT_DAYS_MAX,
   CUSTOM_MINUTES_MAX,
   CUSTOM_PERCENT_MAX,
   CUSTOM_PRICE_MAX_MINOR,
@@ -166,11 +167,19 @@ export const DELAY_FIELDS: readonly {
   },
   {
     key: 'payMinutes',
-    label: 'Temps pour payer une cam',
-    hint: 'Après son oui, l’heure est gardée au fan ce temps-là. Vide : jusqu’à l’heure de la cam.',
+    label: 'Temps pour payer',
+    hint: 'Après son oui, pour une cam, une vidéo ou une photo. Passé ce délai, la commande se ferme et l’heure se libère. Vide : une cam attend jusqu’à son heure, le reste ne se ferme pas.',
     unit: 'min',
     min: 1,
     max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
+    key: 'latePaymentDays',
+    label: 'Paiement en retard',
+    hint: 'Une commande fermée faute de paiement reprend si le fan paie dans ce délai. Vide : son paiement est à noter à la main.',
+    unit: 'jours',
+    min: 1,
+    max: CUSTOM_LATE_PAYMENT_DAYS_MAX,
   },
   {
     key: 'camReminderMinutes',
@@ -249,6 +258,7 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       camReschedules: text(grid.delays.camReschedules),
       camReminderMinutes: text(grid.delays.camReminderMinutes),
       payMinutes: text(grid.delays.payMinutes),
+      latePaymentDays: text(grid.delays.latePaymentDays),
     },
     askHim: grid.askHim,
   };
@@ -331,6 +341,7 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     camReschedules: null,
     camReminderMinutes: null,
     payMinutes: null,
+    latePaymentDays: null,
   };
   for (const field of DELAY_FIELDS) {
     const value = wholeOf(draft.delays[field.key], field.min, field.max);
