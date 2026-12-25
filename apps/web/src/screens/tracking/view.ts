@@ -198,8 +198,9 @@ export function mergeConversations(
     .sort((a, b) => lastMessageAt(b.conversation) - lastMessageAt(a.conversation));
 }
 
-/** « 5 min », « 3 h », « 2 j »: past a day, days, as everywhere in Suivi. */
+/** « à l'instant », « 5 min », « 3 h », « 2 j »: past a day, days, as everywhere in Suivi. */
 export function duration(minutes: number): string {
+  if (minutes < 1) return 'à l’instant';
   if (minutes < 60) return `${String(minutes)} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${String(hours)} h`;

@@ -83,7 +83,7 @@ export function soldWords(sold: { readonly EUR: number; readonly USD: number }):
 
 /** Why she answers this fan, or not, on his sheet. */
 export function whyWords({ why, listName }: FanEntrustment): string {
-  const list = listName === null ? 'ta liste' : `ta liste ${listName}`;
+  const list = listName === null ? 'ta liste' : `ta liste «\u00a0${listName}\u00a0»`;
   switch (why) {
     case 'everyone':
       return 'Oui, comme à tout le monde';
