@@ -24,6 +24,7 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useSearch,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -230,7 +231,7 @@ function renderPage(
     path: '/suivi',
     validateSearch: parseTrackingSearch,
     component: function Tracking() {
-      const { conversation, creatrice } = tracking.useSearch();
+      const { conversation, creatrice } = parseTrackingSearch(useSearch({ from: '/suivi' }));
       const navigate = tracking.useNavigate();
       return (
         <TrackingPage

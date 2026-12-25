@@ -17,6 +17,7 @@ import { Row, Rows } from './parts';
 import { shareSent } from './sending';
 import { closeDrop, openDrop, say, useDropAsk, type DropAsk } from './store';
 
+import { OrderIcon } from '@/fan-orders/OrderIcon';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { RefuseDialog } from '@/screens/content/ContentPage';
@@ -36,7 +37,7 @@ import {
 } from '@/screens/content/model';
 import { useLiveSends } from '@/screens/content/sends';
 import { HER_ORDERS_KEY, useHerOrders } from '@/screens/orders/api';
-import { awaitsDrop, isLate, titleOf } from '@/screens/orders/model';
+import { awaitsDrop, isLate, kindOf, nameOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -220,8 +221,8 @@ function DropList(): JSX.Element {
             {paid.map((order) => (
               <Row
                 key={order.id}
-                icon="sales"
-                title={titleOf(order)}
+                mark={<OrderIcon kind={kindOf(order)} size="sm" />}
+                title={`${order.fanName} · ${nameOf(order)}`}
                 detail={paidWords(order, now)}
                 warn={order.redo !== null || isLate(order, now)}
                 onOpen={() => {

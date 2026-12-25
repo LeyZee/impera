@@ -46,7 +46,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // only `custom_order_unanswered` to the outbox. +1 (Charles 18/12/2026, « Mettre en pause »): the same run reads,
   // across creators, which paid cams have a fan out of reach; each pause is then written under her own tenant, never
   // by the service role.
-  'modules/custom-orders': 3,
+  'modules/custom-orders': 5,
   'modules/fans': 1,
   'modules/invoicing': 12,
   'modules/mcp': 1,
@@ -149,6 +149,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * closed to the app role (+3), then 311 with what the team is told on its phones (EQ-12, audit du 24/12/2026), a job over
  * every creator and member by nature, read only (+1), then 312 with the creators' own morning (ADR 0202, « Ton matin »),
  * whose job lists their accounts over every creator, ids only (+1), then 313 with the hours a chatter may offer a fan for a
- * cam (ADR 0211), the free parts of one creator's dispos cam, read only (+1).
+ * cam (ADR 0211), the free parts of one creator's dispos cam, read only (+1), then 315 with the two passes over every
+ * creator's orders (ADR 0211 § 7), ids and hours read only, each written under its creator's tenant: what is not paid in
+ * time closes, and a cam she has said nothing of is told to the agency (+2).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 313;
+export const SERVICE_ROLE_TOTAL_AT_START = 315;

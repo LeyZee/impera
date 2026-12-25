@@ -21,6 +21,8 @@ const order = (id: number, fanName: string, startsAt: string | null): CreatorCus
   lateTold: false,
   drop: null,
   redo: null,
+  payBy: null,
+  shareBps: null,
   ticket: null,
   createdAt: '2030-03-01T10:00:00.000Z',
   updatedAt: '2030-03-01T10:00:00.000Z',
