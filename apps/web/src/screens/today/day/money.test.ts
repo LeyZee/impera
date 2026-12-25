@@ -70,6 +70,8 @@ describe('her month on Aujourd’hui (« Le canal »)', () => {
     const read = herMonth({ ...euros, totals: [...euros.totals, ...dollars] }, november, '2026-12-03');
     expect(plain(read.total)).toBe('5 €');
     expect(plain(read.facts[0] ?? null)).toBe('12 $ ce mois-ci');
+    // Her phone keeps the day's facts for Gains, never this one: the amount in large leaves it out.
+    expect(plain(read.beside)).toBe('12 $ ce mois-ci');
   });
 
   it('holds a shorter month’s last total, and elides before a vowel', () => {

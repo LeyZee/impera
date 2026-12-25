@@ -1,6 +1,6 @@
-import type { ContentRequest, CreatorAgenda } from '@impera/contracts';
+import type { ContentRequest, CreatorAgenda, CreatorCustomOrder, CustomOrderId } from '@impera/contracts';
 
-import { clockOf } from '@/scheduling/time';
+import { clockOf, dayOf, minuteOf } from '@/scheduling/time';
 import { shortMinutes } from '@/screens/agenda/HerWeekList';
 import { isPassive, type WeekDay, type WeekLine } from '@/screens/agenda/her-week-list';
 import { planOf, tickOpen, type DayCam } from '@/screens/agenda/model';
@@ -26,6 +26,23 @@ export function phoneDaysOf(
     cams: planOf(agenda, day.day).cams,
     refused: requests.filter((one) => one.state === 'refused' && one.dueOn === day.day),
   }));
+}
+
+/** The order a booked cam comes from, which its line opens; the whole list when none is found. */
+export function orderOf(
+  orders: readonly CreatorCustomOrder[],
+  cam: DayCam,
+  day: string,
+  zone: string,
+): { readonly commande?: CustomOrderId } {
+  const found = orders.find(
+    (order) =>
+      order.cam !== null &&
+      order.fanName === cam.fanName &&
+      dayOf(order.cam.startsAt, zone) === day &&
+      minuteOf(order.cam.startsAt, zone) === cam.start,
+  );
+  return found === undefined ? {} : { commande: found.id };
 }
 
 export const isFree = (day: PhoneDay): boolean =>
