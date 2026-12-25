@@ -33,13 +33,14 @@ import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
-import { CATEGORY_EMOJIS, namedDay, shotMomentOf } from '@/screens/content/model';
+import { namedDay, shotMomentOf } from '@/screens/content/model';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
+import { STOCK_ICONS } from '@/stock/model';
 
 /** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
 const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
@@ -290,7 +291,7 @@ export function RequestCard({
     >
       <div className="rq-card__top">
         <span className="rq-cat" id={`${id}-title`}>
-          <span aria-hidden="true">{CATEGORY_EMOJIS[request.category]}</span>
+          <Icon name={STOCK_ICONS[request.category]} />
           {DROP_CATEGORY_LABELS[request.category]}
         </span>
         <span className={row.due.late ? 'rq-due rq-due--late nv-num' : 'rq-due nv-num'}>
@@ -513,7 +514,7 @@ export function AskDialog({
                   set({ category });
                 }}
               >
-                <span aria-hidden="true">{CATEGORY_EMOJIS[category]}</span>
+                <Icon name={STOCK_ICONS[category]} />
                 {DROP_CATEGORY_LABELS[category]}
               </button>
             ))}

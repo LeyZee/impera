@@ -125,7 +125,7 @@ export function NotTakenDelay(): JSX.Element {
                 <div className="al-line__actions">
                   <button
                     type="submit"
-                    className="nv-btn nv-btn--neon nv-btn--sm"
+                    className="nv-btn nv-btn--soft nv-btn--sm"
                     disabled={busy}
                     aria-busy={busy}
                   >

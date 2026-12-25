@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { acceptSuggestion, AGENDA_KEY, NOT_SENT, type Outcome } from './api';
+import { TASK_ICONS } from './category';
 import { readDayAgain, tickDayItem, useCreatorDay } from './day-api';
 import { DROP_FOR } from './day-model';
 import {
@@ -456,7 +457,7 @@ function markOf(line: WeekLine): IconName {
     case 'task':
     case 'suggestion': {
       const category = line.kind === 'task' ? line.task.category : line.suggestion.category;
-      return category === 'shoot' ? 'photo' : category === 'socials' ? 'message' : 'calendar';
+      return TASK_ICONS[category];
     }
     case 'request':
       return markOfNeed(line.request.category);

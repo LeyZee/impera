@@ -40,6 +40,7 @@ import {
 import { forgetSend, holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -224,7 +225,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
     <Page className="ct-page sk-page">
       <div ref={top} className="sk-top">
         <BackBar onBack={onBack} />
-        <PageHeader eyebrow="📜 Script" title={script.data.name} />
+        <PageHeader eyebrow="Script" title={script.data.name} />
         <div className="sk-progress">
           <div className="sk-progress__row">
             <span className="sk-progress__step nv-num">
@@ -293,7 +294,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
 function BackBar({ onBack }: { onBack: () => void }): JSX.Element {
   return (
     <button type="button" className="nv-btn nv-btn--plain nv-btn--sm sk-back" onClick={onBack}>
-      <span aria-hidden="true">←</span> Contenu
+      <Icon name="back" /> Contenu
     </button>
   );
 }

@@ -227,9 +227,6 @@ export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
   auto: 'En automatique : Lyah répond seule.',
 };
 
-/** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
-export const DESIRE_BAND_EMOJIS = { playful: '😏', hot: '🔥' } as const;
-
 /** A pseudo as the search compares it: without case nor accents. */
 const folded = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr-FR').trim();

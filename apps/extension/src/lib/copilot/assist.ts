@@ -5,7 +5,6 @@ import type {
   CopilotNextMove,
   CopilotSaleBlock,
   CopilotSaleState,
-  DesireBand,
   SaleCondition,
   SaleMoment,
   SaleMomentVerdict,
@@ -13,7 +12,7 @@ import type {
 
 import { hourOf } from '../hour';
 
-import { DESIRE_WORDS, type Standing } from './standing';
+import type { Standing } from './standing';
 
 /**
  * What the agent already computed, said to the chatter without a new AI call (ADR 0141, lot a): what to do now and why,
@@ -21,36 +20,60 @@ import { DESIRE_WORDS, type Standing } from './standing';
  * them. A cut (§ 9) is the server's, said again here; the panel adds its own when it cannot read his limits.
  */
 
-/**
- * One tone per state (§ 12, Design 16/11): red for what the top line says in red, « Âge contesté », « Ne plus lui
- * écrire » and « Ventes gelées »; amber when the sale is blocked otherwise.
- */
-/** `good`: the moment to sell, in the green of success (Design 21/11). */
-export type AssistTone = 'neutral' | 'good' | 'amber' | 'red';
+/** The server's cuts, and the weak doubt on his age, that forbids the sale and not the answer (Charles 10/12). */
+export type PanelCut = CopilotCut | 'age_check';
 
 const REREAD = 'Relis le brouillon avant de l’envoyer.';
 
+/** The two lines of « quoi faire »: the gesture, then why. */
+interface CutLines {
+  readonly what: string;
+  readonly why: string;
+}
+
 /**
- * The one sentence that replaces « quoi faire » under a cut (§ 12): why, never a sale gesture. Said once: the draft
- * adds no line of its own under it. The words are the glossary's (« Âge contesté », « fragile »).
+ * What replaces « quoi faire » under a cut (§ 12): what is left to do, never a sale gesture. The cut itself is named in
+ * the header, in its colour, so the draft adds no line of its own. `draft`: one waits, that he may have to refuse.
  */
-export const CUT_LINES: Readonly<Record<CopilotCut, { readonly text: string; readonly tone: AssistTone }>> = {
-  age_doubt: { text: 'Âge contesté\u00a0: un humain doit le lever avant tout.', tone: 'red' },
-  do_not_contact: { text: 'Ne plus lui écrire\u00a0: on ne lui vend rien.', tone: 'red' },
-  care: { text: `Fan fragile\u00a0: on ne lui vend rien. ${REREAD}`, tone: 'amber' },
-  care_exit: { text: `Fan fragile qui va mieux\u00a0: ni vente ni rien de coquin. ${REREAD}`, tone: 'amber' },
-  sales_frozen: { text: `Ventes gelées\u00a0: on ne lui vend rien. ${REREAD}`, tone: 'red' },
-  limits_unread: {
-    text: 'Limites non lues\u00a0: rien à vendre tant qu’elles ne sont pas lues.',
-    tone: 'amber',
-  },
+export const CUT_LINES: Readonly<Record<PanelCut, (draft: boolean) => CutLines>> = {
+  age_doubt: (draft) => ({
+    what: draft ? 'Refuse ce brouillon' : 'Ne lui écris pas',
+    why: 'Ton responsable décide de la suite.',
+  }),
+  do_not_contact: (draft) => ({
+    what: draft ? 'Refuse ce brouillon' : 'Ne lui écris pas',
+    why: 'Rien ne part vers lui.',
+  }),
+  care: (draft) => ({
+    what: 'Prends soin de lui',
+    why: `Aucune vente.${draft ? ` ${REREAD}` : ''}`,
+  }),
+  age_check: () => ({
+    what: 'Reste neutre avec lui',
+    why: 'Rien d’intime, aucune vente avant d’avoir vérifié.',
+  }),
+  care_exit: (draft) => ({
+    what: 'Vas-y doucement avec lui',
+    why: `Ni vente ni rien de coquin.${draft ? ` ${REREAD}` : ''}`,
+  }),
+  sales_frozen: (draft) => ({
+    what: 'Ne lui vends rien',
+    why: draft ? REREAD : 'Tu peux lui parler, sans rien proposer.',
+  }),
+  limits_unread: (draft) => ({
+    what: 'Attends avant d’écrire',
+    why: `Rien à ${draft ? 'copier' : 'lui envoyer'} tant que ses limites ne se lisent pas.${
+      draft ? ' Tu peux refuser ce brouillon.' : ''
+    }`,
+  }),
 };
 
 /** Several cuts at once: the one said is the gravest. */
-const CUT_ORDER: readonly CopilotCut[] = [
+const CUT_ORDER: readonly PanelCut[] = [
   'age_doubt',
   'do_not_contact',
   'care',
+  'age_check',
   'care_exit',
   'sales_frozen',
   'limits_unread',
@@ -60,11 +83,18 @@ const CUT_ORDER: readonly CopilotCut[] = [
  * The cut the panel says, or null. Closed by default, as for the draft: limits not read, « Ne plus lui écrire » or
  * « Âge contesté » read by the panel itself cut the sale even when the server's view does not say so yet.
  */
-export function cutOf(assist: CopilotAssist | null, standing: Standing): CopilotCut | null {
-  const cuts = new Set(assist?.cuts ?? []);
+export function cutOf(assist: CopilotAssist | null, standing: Standing): PanelCut | null {
+  const cuts = new Set<PanelCut>(assist?.cuts ?? []);
+  // The server cuts on any doubt on his age; the panel tells the weak one apart.
+  if (standing.ageCheck?.level === 'weak') {
+    cuts.delete('age_doubt');
+    cuts.add('age_check');
+  }
   if (standing.unread) cuts.add('limits_unread');
   if (standing.noContact) cuts.add('do_not_contact');
   if (standing.ageDisputed) cuts.add('age_doubt');
+  // Any other stop read by the panel forbids the sale too.
+  if (standing.stops.length > 0) cuts.add('sales_frozen');
   return CUT_ORDER.find((cut) => cuts.has(cut)) ?? null;
 }
 
@@ -95,33 +125,26 @@ export const draftNotes = (reasons: CopilotAssist['reasons']): readonly string[]
   reasons.filter(({ code }) => DRAFT_NOTES.has(code)).map(({ label }) => label);
 
 export interface MoveLines {
-  /** The gesture, verb first, in bold. */
+  /** The gesture, verb first, the largest text of the panel. */
   readonly what: string;
   /** Why, in small: the reason to propose, or the block, then the gesture's reasons; null when there is none. */
   readonly why: string | null;
-  readonly tone: AssistTone;
+  /** The code offers a step and says the moment is good: the title says both. */
+  readonly good: boolean;
 }
 
-/** What the panel knows that says why a step is proposed: his desire and where the script stands. */
+/** What the panel knows that says why a step is proposed: where the script stands. */
 export interface MoveContext {
-  readonly band: DesireBand | null;
   readonly sale: CopilotSaleState | null;
   /** The code's verdict on the moment to sell (§ 4 bis), when the server says it. */
   readonly moment?: SaleMomentVerdict | null;
 }
 
-const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1);
-
-/** « Désir chaud, étape 2 sur 4 »: why a step is proposed, from what is already known, no number invented. */
-function offerWhy({ band, sale }: MoveContext): string | null {
-  const parts = [
-    band === null ? null : `désir ${DESIRE_WORDS[band]}`,
-    sale?.script == null
-      ? null
-      : `étape ${String(sale.script.stepIndex + 1)} sur ${String(sale.script.stepCount)}`,
-  ].filter((part): part is string => part !== null);
-  return parts.length === 0 ? null : capital(parts.join(', '));
-}
+/** « Étape 2 sur 4 »: why a step is proposed, from what is already known; his desire is in the header. */
+const offerWhy = ({ sale }: MoveContext): string | null =>
+  sale?.script == null
+    ? null
+    : `Étape ${String(sale.script.stepIndex + 1)} sur ${String(sale.script.stepCount)}`;
 
 /** « Quoi faire » and « pourquoi », one block of two lines (§ 1, § 2, § 12). */
 export function moveLines(
@@ -149,24 +172,17 @@ export function moveLines(
       .filter(({ code }) => !DRAFT_NOTES.has(code) && !(toHim && code === 'handoff'))
       .map(({ label }) => label),
   ];
+  const whys = why.length === 0 ? null : why.join(' · ');
   // The moment to sell, said as the title with the step and its price of the code (maquette v4, 27/11): the chatter has
   // nothing to work out. Only when the code offers the step and says the moment is good.
   const next = context.sale?.nextStep ?? null;
   if (move.kind === 'offer_step' && context.moment === 'good' && next !== null)
-    return {
-      what: `C’est le moment\u00a0: ${step(next.name)} à ${eurosOf(next.priceMinor)}`,
-      why: why.length === 0 ? null : why.join(' · '),
-      tone: 'good',
-    };
+    return { what: `Propose ${step(next.name)} à ${eurosOf(next.priceMinor)}`, why: whys, good: true };
   return {
-    what: toHim ? 'À toi de répondre' : move.label,
-    why: why.length === 0 ? null : why.join(' · '),
-    tone:
-      move.kind !== 'no_sale'
-        ? 'neutral'
-        : block === 'do_not_contact' || block === 'sales_frozen'
-          ? 'red'
-          : 'amber',
+    // « Répondre » reads as a label; said to him, as every other gesture of the panel.
+    what: toHim ? 'À toi de répondre' : move.kind === 'reply' ? 'Réponds-lui' : move.label,
+    why: whys,
+    good: false,
   };
 }
 
@@ -183,67 +199,26 @@ export function eurosOf(minor: number): string {
 /** A step's name as the panel says it, between guillemets (Design 16/11): « La suite ». */
 const step = (name: string): string => `«\u00a0${name}\u00a0»`;
 
-/**
- * The sale in one line under the core (Design 16/11, lot 0141-3): « Soirée d'essai 2/4 · ensuite « La suite » 15 € ».
- * The script and its step, then the next step and its price; the detail opens under it.
- */
-export function saleLine(
-  sale: CopilotSaleState,
-  { withNext = true }: { readonly withNext?: boolean } = {},
-): string {
-  const now =
-    sale.script === null
-      ? null
-      : `${sale.script.name} ${String(sale.script.stepIndex + 1)}/${String(sale.script.stepCount)}`;
-  const next =
-    sale.nextStep === null || !withNext
-      ? null
-      : `${step(sale.nextStep.name)} ${eurosOf(sale.nextStep.priceMinor)}`;
-  if (now === null && next === null) return 'Rien de vendu ni proposé pour l’instant';
-  if (now === null) return `Prochaine étape ${next ?? ''}`;
-  return next === null ? now : `${now} · ensuite ${next}`;
-}
-
-/** Where a step stands among the script's, for its dot: past, the one in progress, still to come. */
-export type StepDot = 'done' | 'now' | 'next';
-
-/** Most steps a line of dots says; past it, the words « 5/12 » say it alone. */
-const MAX_DOTS = 8;
-
-/** One dot per step of the script in progress (Design 16/11): none without a script, nor for a long one. */
-export function stepDots(sale: CopilotSaleState): readonly StepDot[] {
-  if (sale.script === null || sale.script.stepCount > MAX_DOTS) return [];
-  const { stepIndex, stepCount } = sale.script;
-  return Array.from({ length: stepCount }, (_, index) =>
-    index < stepIndex ? 'done' : index === stepIndex ? 'now' : 'next',
-  );
-}
-
-/** A line of the sale's detail: a value in words, or a list said one pill per element (Design 21/11). */
+/** A line of the sale's tab: a value in words, or a list. */
 export interface SaleRow {
   readonly label: string;
   readonly value: string | readonly string[];
-  /** An offer that waits for his answer, said with the band's hourglass. */
-  readonly waiting?: true;
 }
 
-/**
- * The detail under the sale line (§ 3): what the line does not say, each said once. The script and the next step are
- * on the line itself.
- */
-export function saleRows(
-  sale: CopilotSaleState,
-  { withNext = false }: { readonly withNext?: boolean } = {},
-): SaleRow[] {
+/** The sale, row by row (§ 3): the script and its step, the next one and its price, then what was offered or refused. */
+export function saleRows(sale: CopilotSaleState): SaleRow[] {
   const rows: SaleRow[] = [];
-  // When the line leaves it out (« Ne rien vendre »), the next step and its price are said here instead.
-  if (withNext && sale.nextStep !== null)
+  if (sale.script !== null)
     rows.push({
-      label: 'Prochaine étape',
-      value: `${step(sale.nextStep.name)} ${eurosOf(sale.nextStep.priceMinor)}`,
+      label: 'Script',
+      value: `${sale.script.name}, étape ${String(sale.script.stepIndex + 1)} sur ${String(sale.script.stepCount)}`,
     });
-  if (sale.offerPending) rows.push({ label: 'Offre faite', value: 'Pas encore de réponse', waiting: true });
-  // A pill per step and per objection: the pill bounds the name, no guillemets around it.
+  if (sale.nextStep !== null)
+    rows.push({
+      label: 'Ensuite',
+      value: `${step(sale.nextStep.name)}, ${eurosOf(sale.nextStep.priceMinor)}`,
+    });
+  if (sale.offerPending) rows.push({ label: 'Offre faite', value: 'Pas encore de réponse' });
   if (sale.refusedSteps.length > 0) rows.push({ label: 'Étapes refusées', value: sale.refusedSteps });
   if (sale.usedObjections.length > 0)
     rows.push({ label: 'Objections déjà servies', value: sale.usedObjections });
@@ -326,22 +301,12 @@ const BLOCK_CONDITIONS: Readonly<Partial<Record<CopilotSaleBlock, SaleCondition>
 
 const lowerFirst = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
 
-export interface MomentLine {
-  /** One notch per condition, filled when it is met, the met ones first. */
-  readonly notches: readonly boolean[];
-  /** « Pas encore · il manque son désir », « Bon moment · il demande du contenu lui-même ». */
-  readonly text: string;
-  /** The missing conditions past the first one named, said as a count in a plate (« +1 »), never cut (Design 16/11, lot 0141-6). */
-  readonly more: number;
-  readonly verdict: SaleMomentVerdict;
-}
-
 /**
  * The line under the gesture when the server says the moment to sell (§ 4 bis; Design 16/11): it takes the place of
  * « pourquoi », the verdict, then what is missing in the panel's words. A block of the code that no condition sent says
  * (« Un risque bloque la vente ») is said too, so a « Ne rien vendre » never goes without its reason.
  */
-export function momentLine(moment: SaleMoment, move: CopilotNextMove | null): MomentLine {
+export function momentWords(moment: SaleMoment, move: CopilotNextMove | null): string {
   const sent = new Set(moment.conditions.map(({ code }) => code));
   // The first missing one is named, in the fold's order; the others are only counted.
   const missingCodes = moment.conditions.filter(({ met }) => !met).map(({ code }) => code);
@@ -363,11 +328,6 @@ export function momentLine(moment: SaleMoment, move: CopilotNextMove | null): Mo
     blockWords,
     missing === null ? null : `il manque ${missing}`,
   ].filter((part): part is string => part !== null);
-  return {
-    // The met ones first, the missing ones on the right: the notches fill from the left (Design 16/11, lot 0141-5).
-    notches: moment.conditions.map(({ met }) => met).sort((a, b) => Number(b) - Number(a)),
-    text: parts.join(' · '),
-    more: Math.max(0, missingCodes.length - 1),
-    verdict: moment.verdict,
-  };
+  const more = missingCodes.length - 1;
+  return `${parts.join(' · ')}${more > 0 ? `, et ${String(more)} autre${more > 1 ? 's' : ''}` : ''}`;
 }
