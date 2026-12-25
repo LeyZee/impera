@@ -447,7 +447,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     );
     show(agencyPage);
     const cut = await screen.findByRole('alert');
-    expect(cut.textContent).toMatch(/La lecture de Reveal est coupée/u);
+    expect(cut.textContent).toMatch(/Session Reveal expirée/u);
     expect(within(cut).getByRole('link', { name: 'Reconnecter Reveal' })).toBeTruthy();
     const money = await screen.findByRole('region', { name: HERO });
     expect(cut.compareDocumentPosition(money) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

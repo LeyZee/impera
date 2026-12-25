@@ -66,12 +66,21 @@ async function read<T>(path: string, query: URLSearchParams, parse: (body: unkno
 }
 
 /** Whether the emergency stop holds her messages (recette CHAT-07): said above the list, before any decision. */
-export async function fetchSendingStop(creatorId: string): Promise<boolean> {
+async function fetchSendingStop(creatorId: string): Promise<boolean> {
   const query = new URLSearchParams({ creatorId });
   const response = await fetch(`/v1/conversations/stop?${query.toString()}`, { credentials: 'include' });
   if (!response.ok) throw new Error(`GET /v1/conversations/stop: ${String(response.status)}`);
   return SendingStopSchema.parse(await response.json()).stopped;
 }
+
+/** Her stop under one key, so that a list and the conversation beside it never disagree. */
+export const sendingStopQuery = (
+  creatorId: string,
+): { queryKey: readonly string[]; queryFn: () => Promise<boolean>; refetchInterval: number } => ({
+  queryKey: ['sending-stop', creatorId],
+  queryFn: () => fetchSendingStop(creatorId),
+  refetchInterval: 30_000,
+});
 
 export interface ConversationRead {
   readonly detail: ConversationDetail;

@@ -299,6 +299,12 @@
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
+/* The order that waits on her: the one line of the card that leads somewhere. */
+.ag-glance__order {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ag-glance__text > span b {
   color: var(--nv-ink);
 }

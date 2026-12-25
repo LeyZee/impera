@@ -118,15 +118,15 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.',
+        'Lyah : Copilote. Session Reveal expirée : Lyah ne répond plus aux fans. Ouvrir le détail.',
       );
     });
-    expect(pill.textContent).toBe('Reveal coupé');
+    expect(pill.textContent).toBe('Session expirée');
     expect(pill.dataset['tone']).toBe('bad');
     expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-rail__beat')).toBeNull();
     // The phone's bar has no pill: a red dot on the Dashboard's tab says it there.
-    expect(screen.getByRole('img', { name: 'Lecture de Reveal coupée' })).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Session Reveal expirée' })).not.toBeNull();
   });
 
   it('says the voice waits for its key, not that it is down', async () => {
@@ -408,6 +408,7 @@ describe('AgentPill', () => {
     });
     expect(pill.dataset['tone']).toBe('bad');
     expect(pill.getAttribute('aria-label')).toMatch(/La lecture de Reveal est coupée/u);
+    expect(screen.getByRole('img', { name: 'Lecture de Reveal coupée' })).not.toBeNull();
   });
 
   it('beats its dot once at each read of Reveal, never in a loop (27/11/2026)', async () => {

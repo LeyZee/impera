@@ -71,7 +71,7 @@ export const ALERT_TEXT: Readonly<
   },
   session_expired: {
     title: 'Session expirée',
-    sentence: 'La connexion à la plateforme a expiré : Lyah ne lit plus rien.',
+    sentence: 'La connexion à la plateforme a expiré : Lyah ne répond plus aux fans.',
   },
   uncovered_account: {
     title: 'Compte sans personne',
