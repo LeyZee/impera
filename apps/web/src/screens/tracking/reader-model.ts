@@ -253,6 +253,21 @@ export function whyHuman(
   return null;
 }
 
+/**
+ * Whether a refused draft is the last word on who answers him, as the server reads it (ADR 0086, Charles 23/12): in
+ * Copilote, once a person answered him, Lyah prepares his next answers again without anyone giving her the hand back.
+ */
+export function heldByRefusal(read: { readonly events: readonly ConversationEventView[] }): boolean {
+  const event = read.events.find(
+    (e) =>
+      e.type === 'draft_rejected' ||
+      e.type === 'handoff_requested' ||
+      e.type === 'takeover_started' ||
+      e.type === 'takeover_ended',
+  );
+  return event?.type === 'draft_rejected';
+}
+
 /** The handoffs a person must have checked before the agent writes again: a minor, no consent, distress. */
 const GRAVE_CAUSES: ReadonlySet<string> = new Set(['minor', 'non_consent', 'distress']);
 
