@@ -46,6 +46,7 @@ const DeliverySchema = z.object({
   object_key: z.string(),
   decision: z.string(),
   title: z.string(),
+  body: z.string().nullable(),
   url: z.string(),
 });
 const StatsSchema = z.object({
@@ -528,7 +529,7 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
       role: 'creator',
       creatorIds: [otherCreatorId],
     });
-    // 13 h in Paris, out of her quiet hours: the fourth and fifth sales within two minutes join the grouped one (CR-01).
+    // 13 h in Paris, out of her quiet hours: the first rings, the others update its banner (Charles, 24/12).
     const at = new Date('2026-11-03T12:00:00Z');
     const jobs = await told();
     expect(jobs.map((one) => one.platform_sale_id)).toEqual([
@@ -540,21 +541,22 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     ]);
     const outcomes = [];
     for (const job of jobs) outcomes.push(await creatorSale(job.event_id, at));
-    expect(outcomes).toEqual([['rang'], ['rang'], ['rang'], ['grouped'], ['grouped']]);
+    expect(outcomes).toEqual([['rang'], ['grouped'], ['grouped'], ['grouped'], ['grouped']]);
     // A job run again tells nobody twice.
     for (const job of jobs) expect(await creatorSale(job.event_id, at)).toEqual(['duplicate']);
 
     const deliveries = await test.admin.db.execute(sql`
-      select user_id, object_key, decision, title, url from notification_deliveries order by object_key collate "C"`);
+      select user_id, object_key, decision, title, body, url from notification_deliveries order by object_key collate "C"`);
     const rows = z.array(DeliverySchema.extend({ user_id: z.string() })).parse(deliveries.rows);
     // Hers alone: neither the chatter, nor the owner, nor the other creator; the late sale and the refund told nothing.
     expect(new Set(rows.map((row) => row.user_id))).toEqual(new Set([creatorUser]));
     expect(
-      rows.map(({ object_key, decision, title, url }) => ({
+      rows.map(({ object_key, decision, title, body, url }) => ({
         object_key,
         decision,
-        // Her part in the title: what her list keeps (recette 27/11, G4).
-        title: /^Nouvelle vente · .+ pour toi$/u.test(title) ? 'Nouvelle vente · sa part' : title,
+        // Sales of October told in November: neither the first of the day nor a day's total.
+        title,
+        body: body?.endsWith(' pour toi') === true ? 'sa part' : body,
         url,
       })),
     ).toEqual(
@@ -562,8 +564,9 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
         .sort((a, b) => (a.line_id < b.line_id ? -1 : 1))
         .map((job) => ({
           object_key: job.line_id,
-          decision: jobs.indexOf(job) < 3 ? 'rang' : 'grouped',
-          title: 'Nouvelle vente · sa part',
+          decision: job.platform_sale_id === 'sale_agent' ? 'rang' : 'grouped',
+          title: 'Une nouvelle vente',
+          body: 'sa part',
           url: '/ventes',
         })),
     );

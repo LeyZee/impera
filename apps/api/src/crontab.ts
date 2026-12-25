@@ -209,6 +209,12 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '2 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['morning_brief.announce'] },
   },
+  // « Ton matin » (ADR 0202, avenant): the same, each creator at her own hour, in her own zone.
+  {
+    task: 'morning_brief.announce_creators',
+    match: '2 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['morning_brief.announce_creators'] },
+  },
   {
     task: 'scripts.ask_scripts',
     match: '25 * * * *',

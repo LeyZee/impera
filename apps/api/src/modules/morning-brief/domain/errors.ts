@@ -6,3 +6,10 @@ export class MorningBriefDayInvalid extends DomainError {
     super('morning_brief_day_unprocessable', 'Ce jour n’est pas encore passé');
   }
 }
+
+/** An account of a creator that is linked to none: there is no morning of hers to read. */
+export class CreatorMorningForbidden extends DomainError {
+  constructor() {
+    super('creator_forbidden', 'Ce compte n’est lié à aucune créatrice');
+  }
+}

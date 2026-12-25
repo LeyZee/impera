@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { Currency } from './money';
+
 /**
  * Push notifications (CR-01, ADR 0042 § 7): a device's subscription, an account's preferences, and the message the
  * service worker shows. A message never carries a fan's name nor anything he wrote (ADR 0020): a locked screen is
@@ -96,8 +98,22 @@ export const PushMessageSchema = z.object({
   tag: z.string().max(64).optional(),
   /** Shown without sound nor vibration: an alert « en sourdine » (ADR 0150 § 1). */
   silent: z.boolean().optional(),
+  /** The number on the app's icon: what a creator has not read yet, her sales apart. Absent, the icon stays as it is. */
+  badge: z.number().int().nonnegative().optional(),
 });
 export type PushMessage = z.infer<typeof PushMessageSchema>;
+
+const amountFormat = (currency: Currency, digits: number): Intl.NumberFormat =>
+  new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** « 33 € », « 4,20 € »: an amount as a notification says it, exact as on her screens, the cents only when there are some. */
+export const shortAmount = (minor: number, currency: Currency): string =>
+  amountFormat(currency, minor % 100 === 0 ? 0 : 2).format(minor / 100);
 
 /** `DELETE /v1/notifications/subscriptions`: the device to forget, by its endpoint. */
 export const PushUnsubscribeBodySchema = z.object({ endpoint: z.string().max(2048) });
@@ -167,6 +183,11 @@ export const NOTIFICATION_REASONS = [
    * even in the quiet hours and outside the daily cap, like the start of one's own shift; a cam is often at night.
    */
   'own_cam_start',
+  /**
+   * « Ton matin » (ADR 0202, avenant): yesterday, told to a creator at the hour she chose; so it rings at that hour even
+   * within her quiet hours, outside the daily cap, once a morning.
+   */
+  'creator_morning',
 ] as const;
 export const NotificationReasonSchema = z.enum(NOTIFICATION_REASONS);
 export type NotificationReason = z.infer<typeof NotificationReasonSchema>;
@@ -209,6 +230,12 @@ export const NotificationRequestSchema = z.object({
   message: PushMessageSchema,
   /** The sort she may turn off (ADR 0150 § 16 ter); turned off, it is kept silent, never rung. */
   kind: NotificationKindSchema.optional(),
+  /** A sale she wants to hear after the first of the day: her part reaches the amount she chose. */
+  bigSale: z.boolean().optional(),
+  /** What the day's silent banner says when this sale joins it instead of ringing. */
+  grouped: z.object({ title: PushMessageSchema.shape.title, body: PushMessageSchema.shape.body }).optional(),
+  /** What a locked screen says instead when she asked for « Notifications discrètes »; a neutral line without it. */
+  discreet: z.object({ title: PushMessageSchema.shape.title, body: PushMessageSchema.shape.body }).optional(),
 });
 export type NotificationRequest = z.infer<typeof NotificationRequestSchema>;
 
@@ -223,15 +250,19 @@ export const NOTIFICATION_INBOX_MAX = 60;
 /**
  * One line of « Tes notifications » (trou 9 du 21/11): every notification asked for the account, rung or not. `quiet`
  * is true for the ones that never rang on their own (held for the quiet hours then recapped, or kept past the daily
- * cap): the recap says « t’attendent dans Impera », this is where they wait. Title and path only, as on the lock screen:
- * never a fan's name nor what he wrote (ADR 0020).
+ * cap): the recap says « t’attendent dans Impera », this is where they wait. The words sent, as on the lock screen: never
+ * a fan's name nor what he wrote (ADR 0020).
  */
 export const NotificationInboxItemSchema = z.object({
   id: z.uuid(),
   reason: NotificationReasonSchema,
   title: z.string().min(1).max(PUSH_TITLE_MAX),
+  /** Null for the ones kept before their text was. */
+  body: z.string().max(PUSH_BODY_MAX).nullable(),
   url: AppPathSchema,
   quiet: z.boolean(),
+  /** A sale that joined the day's banner without ringing: its words are the day's total. */
+  grouped: z.boolean(),
   at: z.iso.datetime({ offset: true }),
 });
 export type NotificationInboxItem = z.infer<typeof NotificationInboxItemSchema>;
@@ -242,8 +273,48 @@ export const NotificationInboxSchema = z.object({
 });
 export type NotificationInbox = z.infer<typeof NotificationInboxSchema>;
 
+/** Which of her sales ring: each one, the first of the day (the others update one silent banner), or none. */
+export const SALE_RINGS = ['all', 'first', 'none'] as const;
+export const SaleRingSchema = z.enum(SALE_RINGS);
+export type SaleRing = z.infer<typeof SaleRingSchema>;
+
+/** The highest « grosse vente » she may enter, in euro cents: a slip guard. */
+export const BIG_SALE_MAX_MINOR = 1_000_000;
+
+/** `PUT /v1/notifications/choices` (creator): what rings of her sales, and what a locked screen says. */
+export const NotificationChoicesSchema = z.strictObject({
+  sales: SaleRingSchema,
+  /** Her part from which a sale rings after the first of the day, in euro cents; null, none does. Hers to enter. */
+  bigSaleMinor: z.number().int().min(1).max(BIG_SALE_MAX_MINOR).nullable(),
+  /** « Notifications discrètes »: neither an amount nor a word of the trade on a locked screen. */
+  discreet: z.boolean(),
+});
+export type NotificationChoices = z.infer<typeof NotificationChoicesSchema>;
+
+export const DEFAULT_NOTIFICATION_CHOICES: NotificationChoices = {
+  sales: 'first',
+  bigSaleMinor: null,
+  discreet: false,
+};
+
+/** `GET /v1/notifications/choices`: with the end of her pause, null when none runs. */
+export const NotificationChoicesReadSchema = z.strictObject({
+  ...NotificationChoicesSchema.shape,
+  pausedUntil: z.iso.datetime().nullable(),
+});
+export type NotificationChoicesRead = z.infer<typeof NotificationChoicesReadSchema>;
+
+/** The longest pause: a longer silence is an absence, said to the agency. */
+export const NOTIFICATION_PAUSE_MAX_HOURS = 48;
+
+/** `PUT /v1/notifications/pause` (creator): until then only her appointments and her safety ring; null, « Reprendre ». */
+export const NotificationPauseBodySchema = z.strictObject({ until: z.iso.datetime().nullable() });
+export type NotificationPauseBody = z.infer<typeof NotificationPauseBodySchema>;
+
 export const NOTIFICATION_ERROR_CODES = [
   /** « Tester » with no device subscribed on this account. */
   'push_subscription_not_found',
+  /** A pause already over, or longer than {@link NOTIFICATION_PAUSE_MAX_HOURS}. */
+  'notification_pause_unprocessable',
 ] as const;
 export type NotificationErrorCode = (typeof NOTIFICATION_ERROR_CODES)[number];

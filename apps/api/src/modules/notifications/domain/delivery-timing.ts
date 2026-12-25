@@ -30,6 +30,8 @@ const BY_REASON: Partial<Record<NotificationReason, DeliveryTiming>> = {
   payout_change: URGENT,
   // A sale rings for the evening it is made; the next day its amount is in her figures.
   sale: { ttlSeconds: 6 * HOUR_S, urgency: 'normal' },
+  // Her morning, read in the morning: a phone turned on in the evening must not say « hier » so late.
+  creator_morning: { ttlSeconds: 6 * HOUR_S, urgency: 'normal' },
 };
 
 export function timingOf(reason: NotificationReason): DeliveryTiming {

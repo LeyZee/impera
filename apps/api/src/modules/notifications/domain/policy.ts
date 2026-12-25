@@ -1,4 +1,4 @@
-import type { NotificationReason } from '@impera/contracts';
+import type { NotificationReason, SaleRing } from '@impera/contracts';
 
 /**
  * When a push notification may ring (ADR 0042 § 7, CR-01), pure. The rules live here, never in a setting nor in a
@@ -6,7 +6,10 @@ import type { NotificationReason } from '@impera/contracts';
  * - heures calmes, chosen by each account (22 h – 8 h by default): nothing rings; what was held waits for a single
  *   recap at their end. The start of one's own shift, the first reminder of its report (ADR 0077) and a creator's
  *   safety relay (ADR 0150 § 6) are the only exceptions (glossary, « Heures calmes »), and none counts in the cap;
- * - a sale rings, one notification per sale, grouped only in a burst (more than 3 within 2 minutes);
+ * - a sale rings as she chose (`SaleRing`): each one, the first of the day, or none; one that does not ring joins the
+ *   day's banner without a sound, and so does a burst (more than 3 within 2 minutes). From the amount she entered, a
+ *   sale rings on its own, unless she wants none;
+ * - a pause she took silences everything but her appointments and what protects her;
  * - an alert of a creator's tab (ADR 0150) is never capped, and waits for the recap in the quiet hours;
  * - everything else (reminders, routine, streak, team) shares a daily cap, in the account's own day; past it, the
  *   notification stays in the app and does not ring.
@@ -23,7 +26,7 @@ export const DEFAULT_QUIET_HOURS: QuietHours = { startMinute: 22 * 60, endMinute
 /** Notifications other than sales and one's own shift start and end, per account and per local day. */
 export const DEFAULT_DAILY_CAP = 6;
 
-/** More sales than this within 2 minutes (the caller's count) ring as one grouped notification. */
+/** More sales than this within 2 minutes (the caller's count) join the banner instead of ringing. */
 const SALE_BURST_SIZE = 3;
 
 const MINUTE_MS = 60_000;
@@ -96,6 +99,14 @@ export interface NotificationContext {
   readonly cappedRungToday: number;
   /** Sales already rung for this account within the 2 minutes before `at`. */
   readonly salesInBurstWindow: number;
+  /** A sale already rang today, in the account's day. */
+  readonly saleRungToday: boolean;
+  /** Which of her sales ring. */
+  readonly saleRing: SaleRing;
+  /** This sale's part reaches the amount from which she wants to hear each one after the first. */
+  readonly bigSale: boolean;
+  /** She paused her notifications, and the pause still runs. */
+  readonly paused: boolean;
   /** Its sort is one she turned off (ADR 0150 § 16 ter): kept, never rung, not even at the recap. */
   readonly turnedOff?: boolean;
 }
@@ -105,7 +116,7 @@ export type NotificationDecision =
   | { readonly action: 'ring' }
   /** It waits for the recap at the end of the quiet hours. */
   | { readonly action: 'hold'; readonly until: Date }
-  /** A sale in a burst: added to the grouped notification of the window. */
+  /** A sale that does not ring: the day's banner is updated without a sound. */
   | { readonly action: 'group' }
   /** Over the daily cap: it stays in the app, silent. */
   | { readonly action: 'silent' };
@@ -129,6 +140,16 @@ const PASSES_QUIET_HOURS: ReadonlySet<NotificationReason> = new Set([
   'payout_change',
   // Her own paid cam about to start (« Rappel avant la cam », 18/12/2026): a cam is often at night, like a shift.
   'own_cam_start',
+  // « Ton matin » (ADR 0202, avenant): she chose its hour, so it rings then, whatever her quiet hours say.
+  'creator_morning',
+]);
+
+/** « Faire une pause » (Charles, 24/12/2026): only her appointments ring, and what protects her account or herself. */
+const PASSES_A_PAUSE: ReadonlySet<NotificationReason> = new Set([
+  'own_cam_start',
+  'safety_alert',
+  'owner_change',
+  'payout_change',
 ]);
 
 /**
@@ -144,12 +165,17 @@ export function isCapped(kind: NotificationReason): boolean {
 /** The decision for one notification, from facts the caller has read (counts, settings, time). */
 export function decideNotification(context: NotificationContext): NotificationDecision {
   if (context.turnedOff === true) return { action: 'silent' };
+  if (context.paused && !PASSES_A_PAUSE.has(context.kind)) return { action: 'silent' };
+  if (context.kind === 'sale' && context.saleRing === 'none') return { action: 'silent' };
   if (!PASSES_QUIET_HOURS.has(context.kind)) {
     const until = quietHoursEnd(context.at, context.timeZone, context.quiet);
     if (until !== null) return { action: 'hold', until };
   }
   if (context.kind === 'sale') {
-    return context.salesInBurstWindow >= SALE_BURST_SIZE ? { action: 'group' } : { action: 'ring' };
+    if (context.bigSale) return { action: 'ring' };
+    const joins =
+      context.saleRing === 'first' ? context.saleRungToday : context.salesInBurstWindow >= SALE_BURST_SIZE;
+    return joins ? { action: 'group' } : { action: 'ring' };
   }
   if (isCapped(context.kind) && context.cappedRungToday >= context.dailyCap) return { action: 'silent' };
   return { action: 'ring' };
