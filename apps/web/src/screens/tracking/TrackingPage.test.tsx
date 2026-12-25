@@ -1828,6 +1828,20 @@ describe('« Demander à Léa » in the conversation (ADR 0210)', () => {
     expect(send.classList.contains('nv-btn--neon')).toBe(true);
   });
 
+  it('dims « Répondre dans Reveal » too while it is open', async () => {
+    wide();
+    serve({
+      ...read,
+      detail: () => ({ status: 200, body: waiting({ state: 'idle', openDrafts: [], touched: true }) }),
+      questions: team(),
+    });
+    renderPage(OPEN, true, false, true);
+    const reply = await screen.findByRole('link', { name: /Répondre dans Reveal/u });
+    expect(reply.classList.contains('nv-btn--neon')).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Demander à Léa' }));
+    expect(reply.classList.contains('nv-btn--soft')).toBe(true);
+  });
+
   it('opens over the conversation on a narrower screen, and Escape closes it', async () => {
     serve({ ...read, questions: team() });
     renderPage(OPEN);

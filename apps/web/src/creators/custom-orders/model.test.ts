@@ -103,7 +103,8 @@ describe('a custom order as the screens say it', () => {
       '50 € · acompte 25 €',
     );
     const call = order({ state: 'creator_yes', format: 'call', priceMinor: 3000, depositMinor: 3000 });
-    expect(priceLine(call)).toBe('30 € payés d’avance');
+    expect(priceLine(call)).toBe('30 € à payer d’avance');
+    expect(priceLine({ ...call, state: 'deposit_paid' })).toBe('30 € payés d’avance');
     expect(stepsOf(call).map((step) => step.label)).toEqual(['Demande', 'Son oui', 'Payé', 'Faite']);
     expect(actionsOf(call)[0]).toMatchObject({ to: 'deposit_paid', label: 'Paiement reçu' });
   });

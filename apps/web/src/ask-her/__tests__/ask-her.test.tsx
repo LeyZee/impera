@@ -452,6 +452,10 @@ describe('« Tes demandes », on his « Aujourd’hui »', () => {
     expect(await screen.findByText('La réponse ira à qui a le fan.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+    // The server keeps her requests to his shift: they are not even asked for.
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => typeof url === 'string' && url.includes('/tickets')),
+    ).toEqual([]);
   });
 
   it('asks for no fan in particular, and closes what he read', async () => {
