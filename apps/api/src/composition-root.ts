@@ -1072,6 +1072,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...screenUsage.routes,
       ...creatorMessages.routes,
       ...creatorQuestions.routes,
+      creatorQuestions.module.extensionRoutes(extensionLinkUser),
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,

@@ -19,6 +19,7 @@ import {
   sendCardWrite,
   type CardWritten,
 } from '../lib/copilot/card-write';
+import { QuestionFromPanelSchema, sendQuestion, type QuestionSent } from '../lib/copilot/questions';
 import { FromPanelSchema, sendVerdict, type VerdictSent } from '../lib/copilot/verdict';
 import { storedOrigin } from '../lib/crm-origin-store';
 import { fetchSyncableAccounts, sendSession } from '../lib/reveal/api';
@@ -688,6 +689,19 @@ export default defineBackground(() => {
           return sent;
         })().then(respond, () => {
           respond(CARD_UNREACHABLE);
+        });
+        return true;
+      }
+      // « Demander » (ADR 0210): the same path, from the panel's page only.
+      const question = QuestionFromPanelSchema.safeParse(raw);
+      if (question.success && sender.url?.startsWith(browser.runtime.getURL('/sidepanel.html')) === true) {
+        void (async (): Promise<QuestionSent> => {
+          const token = await readLink();
+          const sent = await sendQuestion(await crmOrigin(), token, question.data);
+          if (sent.kind === 'unlinked' && token !== null) await markRevoked();
+          return sent;
+        })().then(respond, () => {
+          respond({ kind: 'unreachable' } satisfies QuestionSent);
         });
         return true;
       }

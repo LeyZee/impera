@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /* The panel's stylesheet, checked on what the DOM tests cannot see (« ok maquette » de Charles le 24/12). */
 const css = readFileSync(new URL('./sidepanel.css', import.meta.url), 'utf8');
-const view = ['./view.ts', './sheet.ts']
+const view = ['./view.ts', './sheet.ts', './ask-view.ts']
   .map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))
   .join('\n');
 

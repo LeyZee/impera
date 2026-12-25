@@ -1463,7 +1463,19 @@
   }
   .tr-layout .tr-reader__who h2 {
     flex: 1 1 0;
+    flex-wrap: wrap;
+    column-gap: var(--nv-space-2);
+    row-gap: 0;
     min-width: 0;
+  }
+  /* A long first name takes a second line, and what he spent goes under it: « Jean-… » says nobody. */
+  .tr-layout .tr-reader__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .tr-layout .tr-reader__who > :not(h2) {
     flex: 1 0 100%;

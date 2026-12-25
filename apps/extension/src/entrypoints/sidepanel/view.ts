@@ -47,6 +47,7 @@ import { hourOf } from '../../lib/hour';
 import { icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
+import { answerBlock, askButton, markAnswer, type AskActions, type AskPart } from './ask-view';
 import { isNew, newMark, notesFold, savingBar, sheetForm, sheetPart, type SheetScreen } from './sheet';
 
 /**
@@ -104,6 +105,8 @@ export type PanelScreen =
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
       readonly camsOpen?: boolean;
+      /** « Demander »: whom he asks, and her answer for this fan; null until her name is read. */
+      readonly ask?: AskPart | null;
       readonly now: Date;
     };
 
@@ -182,6 +185,8 @@ export interface PanelActions {
   readonly openFan: (platformConversationId: string) => void;
   /** « Doute sur son âge » (Charles 06/12): `ask` shows the confirmation, `confirm` cuts, `cancel` closes it. */
   readonly ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => void;
+  /** « Demander » and her answer (ADR 0210). */
+  readonly ask: AskActions;
 }
 
 /** Where « Doute sur son âge » stands: closed, asked to confirm, on its way, or its answer. */
@@ -304,15 +309,16 @@ const saidLine = (
 
 /**
  * Who he is (« ok maquette » of 25/12): his first name, large, or his name on the platform until it is known, his age
- * and his town under it, what he spent, then what forbids in red, what holds back in amber, and his desire. The signals
- * not to miss close it in one quiet line (ADR 0141 § 4).
+ * and his town under it. It never scrolls away, and « Demander » stands at its end, whatever the draft and however far
+ * his sheet is scrolled (Charles 24/12).
  */
-function header(
+function whoLine(
   screen: Extract<PanelScreen, { kind: 'conversation' }>,
-  { assist, cut, card, sheet }: Reading,
-  heat: Heat | null,
-): HTMLElement {
-  const { money, standing, newSince } = screen;
+  { card, sheet }: Reading,
+  actions: PanelActions,
+): HTMLElement | null {
+  const { newSince } = screen;
+  const ask = screen.ask ?? null;
   const called = sheet?.name ?? screen.fanName;
   const said = [sheet?.age ?? null, sheet?.city ?? null].filter((part) => part !== null).join(', ');
   const sub = said !== '' ? said : sheet !== null && sheet.name === null ? 'Prénom pas encore connu' : null;
@@ -321,23 +327,35 @@ function header(
     (['first_name', 'age', 'location'] as const).some((field) =>
       isNew(fanCardEntry(card.fields, field).current?.observedAt ?? null, newSince),
     );
+  if (called === null && sub === null && ask === null) return null;
+  return h(
+    'header',
+    { class: 'cp-who nv-fan__who' },
+    h(
+      'div',
+      {},
+      called === null ? null : h('h1', { class: 'nv-fan__name' }, called),
+      sub === null ? null : h('p', { class: 'nv-fan__sub nv-num' }, sub, fresh ? newMark() : null),
+    ),
+    ask === null ? null : askButton(ask, actions.ask),
+  );
+}
+
+/**
+ * Under his name: what he spent, then what forbids in red, what holds back in amber, and his desire. The signals not to
+ * miss close it in one quiet line (ADR 0141 § 4).
+ */
+function band(
+  screen: Extract<PanelScreen, { kind: 'conversation' }>,
+  { assist, cut }: Reading,
+  heat: Heat | null,
+): HTMLElement {
+  const { money, standing } = screen;
   const { stops, cares, signals } =
     standing === null ? { stops: [], cares: [], signals: [] } : bandLines(standing, assist, cut);
   return h(
-    'header',
+    'div',
     { class: 'cp-band nv-fan', 'aria-busy': standing === null ? 'true' : undefined },
-    called === null && sub === null
-      ? null
-      : h(
-          'div',
-          { class: 'nv-fan__who' },
-          h(
-            'div',
-            {},
-            called === null ? null : h('h1', { class: 'nv-fan__name' }, called),
-            sub === null ? null : h('p', { class: 'nv-fan__sub nv-num' }, sub, fresh ? newMark() : null),
-          ),
-        ),
     money === null ? null : h('p', { class: 'cp-band__money' }, moneyWords(money, screen.now)),
     stops.length === 0 ? null : saidLine('red', 'ban', h('b', {}, stops.join(' · '))),
     cares.length === 0 ? null : saidLine('amber', 'alert', h('b', {}, cares.join(' · '))),
@@ -1506,7 +1524,9 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   place(
     scroll,
     nodes(
-      drawn(header(screen, reading, heat)),
+      // Her answer comes right under his name, before what is known of him (Design, 25/12).
+      drawn(screen.ask == null ? null : answerBlock(screen.ask, screen.now, actions.ask)),
+      drawn(band(screen, reading, heat)),
       drawn(ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle')),
       drawn(camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions)),
       sheet,
@@ -1520,6 +1540,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     root,
     nodes(
       drawn(shiftEndBand(screen.shiftEnd)),
+      drawn(whoLine(screen, reading, actions)),
       scroll,
       screen.next == null ? null : drawn(nextFoot(screen.next, open)),
     ),
@@ -1527,6 +1548,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   // The panel draws over itself, without scrolling back up (§ 10).
   scroll.scrollTop = kept;
   for (const node of fresh) wire(node, actions);
+  markAnswer(root);
   refocus(root, focused, caret);
 }
 
