@@ -1,4 +1,5 @@
 import {
+  OF_HERSELF_FR,
   QUESTION_ANSWER_MAX,
   WAITING_PHRASE_MAX,
   WAITING_PHRASES_MAX,
@@ -141,7 +142,7 @@ export function TeamAsksCard({
           <dl className="ah-facts">
             {hers.latest.map((one) => (
               <div key={one.id}>
-                <dt>{one.question}</dt>
+                <dt>{one.answer === one.question ? OF_HERSELF_FR : one.question}</dt>
                 <dd>{one.refused ? 'Préfère ne pas répondre' : one.answer}</dd>
               </div>
             ))}

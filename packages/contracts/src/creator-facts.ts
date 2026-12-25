@@ -178,6 +178,9 @@ export function herSheetGroups(
 export const sheetLineOf = (fact: Pick<HerFact, 'label' | 'value'>): string =>
   `${fact.label} : ${fact.value}`.replace(/\s+/gu, ' ').slice(0, QUESTION_SHEET_MAX).trim();
 
+/** Over what she said without being asked. */
+export const OF_HERSELF_FR = 'D’elle-même';
+
 /** What she answered, the last first. */
 export const herSaidFacts = (questions: readonly TeamQuestion[]): HerFact[] =>
   questions
@@ -187,7 +190,8 @@ export const herSaidFacts = (questions: readonly TeamQuestion[]): HerFact[] =>
         : [
             {
               key: question.id,
-              label: question.question,
+              // Said unasked, she has no question over it: her words are never read twice.
+              label: question.herself ? OF_HERSELF_FR : question.question,
               value: question.answer,
               said: {
                 id: question.id,

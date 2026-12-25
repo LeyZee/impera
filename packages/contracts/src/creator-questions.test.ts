@@ -37,6 +37,14 @@ describe('the search in what is known of her', () => {
     expect(searchHer('CHATAIN', entries)[0]).toEqual(entries[1]);
   });
 
+  it('never answers on a small word of the question', () => {
+    const entries = [
+      { text: 'Son orthographe Majuscules comme tout le monde' },
+      { text: 'Métier Étudiante en design', also: 'études école' },
+    ];
+    expect(searchHer('Tu fais quoi comme études ?', entries)).toEqual([entries[1]]);
+  });
+
   it('finds nothing for a word it does not know, nor for an empty search', () => {
     expect(searchHer('tatouages', entries)).toEqual([]);
     expect(searchHer('tu as', entries)).toEqual([]);

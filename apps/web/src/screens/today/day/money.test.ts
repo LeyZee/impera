@@ -64,6 +64,14 @@ describe('her month on Aujourd’hui (« Le canal »)', () => {
     expect(read.names).toEqual({ now: 'décembre', before: 'novembre' });
   });
 
+  it('keeps one amount in large when she sold in two currencies (recette 25/12)', () => {
+    const euros = month('2026-12-01', '2026-12-31', [['2026-12-01', 500]]);
+    const dollars = euros.totals.map((total) => ({ ...total, currency: 'USD' as const, creatorMinor: 1200 }));
+    const read = herMonth({ ...euros, totals: [...euros.totals, ...dollars] }, november, '2026-12-03');
+    expect(plain(read.total)).toBe('5 €');
+    expect(plain(read.facts[0] ?? null)).toBe('et 12 $ ce mois-ci');
+  });
+
   it('holds a shorter month’s last total, and elides before a vowel', () => {
     const october = month('2026-10-01', '2026-10-31', [['2026-10-20', 700]]);
     expect(said(herMonth(november, october, '2026-11-30').against)).toContain('qu’octobre');
