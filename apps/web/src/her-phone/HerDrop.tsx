@@ -1,6 +1,5 @@
 import {
   ContentDropIdSchema,
-  DROP_CATEGORY_LABELS,
   DROP_FORMAT_RULES,
   type ContentDrop,
   type ContentRequest,
@@ -229,7 +228,6 @@ function Kind({ category }: { category: DropCategory }): JSX.Element {
     <button
       type="button"
       className="hp-kind"
-      aria-label={DROP_CATEGORY_LABELS[category]}
       onClick={() => {
         openDrop({ kind: 'drop', category, request: null });
       }}

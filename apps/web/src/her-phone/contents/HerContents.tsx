@@ -256,7 +256,7 @@ function OnTheWay({
             <Row
               key={drop.id}
               mark={<KindMark category={drop.category} />}
-              title={dropName(drop)}
+              title={dropName(drop, PHONE_NAMES)}
               detail={`${droppedOn(drop.createdAt, today, zone)} · ${contentsOf(drop.files)}`}
               end={stateWord(drop)}
               onOpen={() => {
@@ -268,7 +268,7 @@ function OnTheWay({
       )}
       {opened === undefined ? null : (
         <Dialog
-          title={dropName(opened)}
+          title={dropName(opened, PHONE_NAMES)}
           onClose={() => {
             setOpen(null);
           }}
@@ -310,7 +310,7 @@ function Out({ drops }: { drops: readonly ContentDrop[] }): JSX.Element {
         <Row
           key={drop.id}
           mark={<KindMark category={drop.category} />}
-          title={dropName(drop)}
+          title={dropName(drop, PHONE_NAMES)}
           detail={outLine(drop, today, zone)}
         />
       ))}
