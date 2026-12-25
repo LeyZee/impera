@@ -8,7 +8,7 @@ import { createArrivalRoutes, type RequireRole } from './infra/http/routes';
 
 export interface FanArrivalModule {
   readonly name: 'fan-arrival';
-  /** Mounted under `/v1`: `/creators/:creatorId/arrival` and its `/texts`. */
+  /** Mounted under `/v1`: `/creators/:creatorId/arrival` and its `/texts`, `/creator-space/arrival`. */
   readonly routes: FastifyPluginAsyncZod;
   readonly reads: {
     /** Her welcome's texts said pasted in the platform, the latest first; read by the poll, which checks nobody. */

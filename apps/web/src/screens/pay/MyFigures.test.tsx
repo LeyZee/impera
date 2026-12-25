@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { MyFiguresSchema, ShiftReportSchema, type MyFigures, type ShiftReport } from '@impera/contracts';
+import { MyFiguresSchema, type MyFigures } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -12,7 +12,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MyDaysCard, MyFiguresAside, MyFortnightCard } from './MyFigures';
+import { MyDaysCard, MyFiguresAside } from './MyFigures';
 
 /** The two columns of Commissions, as the page lays them. */
 const MyFiguresBoard = (): JSX.Element => (
@@ -22,7 +22,7 @@ const MyFiguresBoard = (): JSX.Element => (
   </>
 );
 
-import { NOV1, periodOf, SCHEDULING_SETTINGS, statementOf, THEO, tierSetOf } from '@/test/pay';
+import { NOV1, SCHEDULING_SETTINGS } from '@/test/pay';
 
 const NBSP = /[\u00a0\u202f]/gu;
 const text = (): string => document.body.textContent.replace(NBSP, ' ');
@@ -55,36 +55,6 @@ const figuresOf = (over: Record<string, unknown> = {}): MyFigures =>
 
 let figures: MyFigures;
 let period: unknown;
-let reports: ShiftReport[];
-/** The server's estimate of what waits; null when it cannot say. */
-let estimated: number | null = null;
-
-/** One of his reports of 1-15 November, sent and not validated yet. */
-const waitingReport = (amountMinor: number): ShiftReport =>
-  ShiftReportSchema.parse({
-    id: '01a17ff2-0000-7000-8000-0000000000d1',
-    shiftId: '01a17ff2-0000-7000-8000-00000000000d',
-    creatorId: '01a17ff2-0000-7000-8000-000000000001',
-    platformAccountId: '01a17ff2-0000-7000-8000-000000000002',
-    memberId: '01a17ff2-0000-7000-8000-000000000003',
-    period: NOV1,
-    correctsId: null,
-    amount: { amountMinor, currency: 'EUR' },
-    comment: null,
-    incident: null,
-    status: 'submitted',
-    version: 1,
-    byAgency: false,
-    reviewKind: null,
-    earningsSource: 'declared',
-    explanation: null,
-    check: null,
-    canReview: false,
-    submittedAt: '2026-11-04T10:00:00.000Z',
-    reviewedAt: null,
-    reviewNote: null,
-    createdAt: '2026-11-04T10:00:00.000Z',
-  });
 
 function serve(): void {
   vi.stubGlobal(
@@ -95,12 +65,7 @@ function serve(): void {
         Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.pathname === '/v1/payroll/my-figures') return json(figures);
       if (url.pathname === '/v1/scheduling/settings') return json(SCHEDULING_SETTINGS);
-      if (url.pathname === '/v1/scheduling/shift-reports')
-        return json({ reports, shifts: [], accounts: [], members: [] });
-      if (url.pathname.endsWith('/estimate') && estimated !== null)
-        return json({ commissionMinor: estimated });
-      if (url.pathname === `/v1/payroll/periods/${NOV1}`)
-        return period === null ? json({ error: { code: 'not_found' } }, 404) : json(period);
+      return period === null ? json({ error: { code: 'not_found' } }, 404) : json(period);
       return json({ items: [], nextCursor: null });
     }),
   );
@@ -135,8 +100,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-05T09:00:00Z'));
   figures = figuresOf();
   period = null;
-  reports = [];
-  estimated = null;
   serve();
 });
 
@@ -267,111 +230,6 @@ describe('Commissions › Mes chiffres (CHF-01, ADR 0104 § A)', () => {
     expect(text()).toContain('Celle-ci, en cours');
     expect(text()).not.toContain('pour battre ton meilleur jour');
   });
-});
-
-describe('Aujourd’hui › Ma quinzaine (CHF-01, ADR 0104 § 2 à § 4)', () => {
-  it('donne son net tant qu’aucun relevé n’existe, et mène à Commissions', async () => {
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(screen.getByText('Ma quinzaine')).toBeTruthy();
-    });
-    expect(text()).toContain('de net vendu à ce jour');
-    const more = screen.getByRole('link', { name: 'Mes chiffres' });
-    expect(more.getAttribute('href')).toBe('/commissions');
-    // A thumb's target around a line of small text (recette CHT-22).
-    expect(more.classList.contains('nv-hit')).toBe(true);
-    expect(document.querySelector('.mf-ring')).toBeNull();
-  });
-
-  it('donne ce qu’il touche et l’anneau du prochain palier dès que le relevé existe', async () => {
-    const tiers = tierSetOf(1, NOV1);
-    const plain = statementOf(THEO, NOV1);
-    const statement = statementOf(THEO, NOV1, {
-      netMinor: 75_000,
-      totalMinor: 30_000,
-      rules: { ...plain.rules, bonusTiers: tiers.tiers },
-    });
-    period = periodOf(NOV1, [statement], { bonusTiers: tiers });
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(text()).toContain('gagné à ce jour, avant validation');
-    });
-    expect(text()).toContain('Palier Argent');
-    expect(text()).toContain('encore 250,00 € de net');
-    expect(document.querySelector('.mf-ring')?.getAttribute('aria-label')?.replace(NBSP, ' ')).toBe(
-      'Palier Argent : encore 250,00 € de net',
-    );
-  });
-
-  it('dit sous le montant d’où il vient, net d’abord, comme « Mes relevés » (recette CHT-02, Design)', async () => {
-    period = periodOf(NOV1, [
-      statementOf(THEO, NOV1, { netMinor: 0, commissionMinor: 0, bonusesMinor: 3_000, totalMinor: 3_000 }),
-    ]);
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(text()).toContain('gagné à ce jour, avant validation');
-    });
-    expect(document.querySelector('.mf-figure__parts')?.textContent.replace(NBSP, ' ')).toBe(
-      '0,00 € de net vendu · prime +30,00 €',
-    );
-  });
-
-  it('dit à côté du gain les ventes en attente de validation, sans comparaison sur une quinzaine à moitié comptée (recette 27/11, G8)', async () => {
-    period = periodOf(NOV1, [statementOf(THEO, NOV1, { netMinor: 4_648, totalMinor: 930 })]);
-    reports = [waitingReport(46_916)];
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(document.querySelector('.mf-figure__waiting')?.textContent.replaceAll(NBSP, ' ')).toBe(
-        '+ 469,16 € de ventes déclarées (brut) en attente de validation : ton gain montera avec elles.',
-      );
-    });
-    expect(document.querySelector('.mf-change')).toBeNull();
-  });
-
-  it('dit ce qui attend en commission estimée quand le serveur sait la dire (audit du 21/12)', async () => {
-    period = periodOf(NOV1, [statementOf(THEO, NOV1, { netMinor: 4_648, totalMinor: 930 })]);
-    reports = [waitingReport(46_916)];
-    estimated = 6_255;
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(document.querySelector('.mf-figure__waiting')?.textContent.replaceAll(NBSP, ' ')).toBe(
-        '+ 62,55 € de commission estimée, en attente de validation.',
-      );
-    });
-  });
-
-  it('ne promet aucun palier à un manager : la paie ne lui en donne pas', async () => {
-    const tiers = tierSetOf(1, NOV1);
-    const plain = statementOf(THEO, NOV1);
-    const statement = statementOf(THEO, NOV1, {
-      netMinor: 75_000,
-      totalMinor: 30_000,
-      rules: { ...plain.rules, bonusTiers: tiers.tiers },
-    });
-    period = periodOf(NOV1, [statement], { bonusTiers: tiers });
-    renderIn(() => <MyFortnightCard manager />);
-    await waitFor(() => {
-      expect(text()).toContain('gagné à ce jour, avant validation');
-    });
-    expect(document.querySelector('.mf-ring')).toBeNull();
-    expect(text()).not.toContain('Palier');
-  });
-
-  it('avant tout rapport validé et toute vente relevée, dit d’où viendra le jour par jour, sans barres plates', async () => {
-    figures = figuresOf({
-      days: [],
-      nets: [],
-      previous: null,
-      hours: { since: '2026-09-10', sales: 0, enough: false, cells: [] },
-      records: { bestDay: null, bestPeriod: null },
-    });
-    period = periodOf(NOV1, [statementOf(THEO, NOV1, { netMinor: 75_000, totalMinor: 30_000 })]);
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(text()).toContain('Le jour par jour arrive avec tes rapports validés et tes ventes relevées.');
-    });
-    expect(document.querySelector('.mf-bar')).toBeNull();
-  });
 
   it('nomme les rapports validés pour ce qu’ils sont, à côté des ventes relevées (ADR 0118 § 10)', async () => {
     figures = figuresOf({
@@ -418,15 +276,5 @@ describe('Aujourd’hui › Ma quinzaine (CHF-01, ADR 0104 § 2 à § 4)', () =>
       expect(text()).toContain('80,00 € de net · 1 rapport validé');
     });
     expect(text()).not.toContain('vente');
-  });
-
-  it('ne s’affiche pas tant qu’il n’a rien sur la quinzaine', async () => {
-    figures = figuresOf({ days: [], nets: [] });
-    renderIn(() => <MyFortnightCard />);
-    await waitFor(() => {
-      expect(vi.mocked(fetch)).toHaveBeenCalled();
-    });
-    await vi.advanceTimersByTimeAsync(50);
-    expect(screen.queryByText('Ma quinzaine')).toBeNull();
   });
 });

@@ -270,6 +270,8 @@ export type CallRunner = <T>(
   buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
   schema: z.ZodType<T>,
   trace?: CallTrace,
+  /** The least room this answer needs, when it is longer than the role's usual one. */
+  leastOutputTokens?: number,
 ) => Promise<Result<LlmSuccess<T>, LlmFailure>>;
 
 /** What the runner does with one settled request, once it is journaled. */
@@ -300,6 +302,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
     schema: z.ZodType<T>,
     trace: CallTrace = {},
+    leastOutputTokens = 0,
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
     const roleConfig = deps.roleConfig?.(role) ?? deps.config.roles[role];
     const { fallback } = roleConfig;
@@ -307,7 +310,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       {
         ref: roleConfig,
         isFallback: false,
-        maxOutputTokens: roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: roleConfig.timeoutMs,
       },
     ];
@@ -316,7 +319,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       targets.push({
         ref: { provider: fallback.provider, model: fallback.model },
         isFallback: true,
-        maxOutputTokens: fallback.maxOutputTokens ?? roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(fallback.maxOutputTokens ?? roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
       });
     const attempts: LlmFailure['attempts'][number][] = [];

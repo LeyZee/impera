@@ -164,7 +164,8 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     // The days by chatter are one more call, counted with the first (ADR 0092 § 1).
     expect(chatterCalls()).toBe(1);
     // The tracking links and their days are two more (ADR 0177 § 6).
-    expect(await counted()).toBe(4);
+    // The four periods of « Son travail dans Reveal », once a day (ADR 0092, avenant du 24/12/2026).
+    expect(await counted()).toBe(8);
     const rows = await photo();
     expect(rows.map((row) => row.day)).toEqual([addDays(today, -10), today]);
     expect(rows[1]).toMatchObject({
@@ -256,7 +257,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     crm.sell({ id: 'sale_stats_06', createdAt: at(addDays(today, -10)) });
     await run();
     // One more reading ran in the test before (four calls).
-    expect(await counted()).toBe(12);
+    expect(await counted()).toBe(16);
     const rows = await photo();
     expect(rows.map((row) => [row.day, row.ppvPurchased])).toEqual([
       [addDays(today, -10), 1],
@@ -276,7 +277,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
       payload: { from: addDays(today, -2), to: addDays(today, -1), export: null },
     });
     expect(checked.statusCode).toBe(200);
-    expect(await counted()).toBe(14);
+    expect(await counted()).toBe(18);
   });
 
   it('keeps the days by account and leaves the feed alone when the call by chatter alone fails', async () => {
@@ -311,7 +312,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     await run();
     expect((await photo()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
     expect(await chatterPhoto()).toEqual(before);
-    expect(await counted()).toBe(16);
+    expect(await counted()).toBe(20);
     expect(await signals()).toBe(signalsBefore);
     expect(await feedState()).toEqual(stateBefore);
 
@@ -325,7 +326,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     // The next hour reads the same days again.
     await run();
     expect((await chatterPhoto()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
-    expect(await counted()).toBe(22);
+    expect(await counted()).toBe(26);
   });
 
   it('calls no more once fewer than 100 of the day’s 500 calls are left', async () => {

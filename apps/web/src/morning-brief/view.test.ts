@@ -60,13 +60,14 @@ const page = (lines: readonly (readonly [string, number, string | null])[]): Fan
               lastPurchase: null,
               hold: null,
               scripts: { played: 0, bought: 0 },
+              touched: false,
               states: [],
               creatorId,
             },
           ],
     ),
-    counts: { unanswered: lines.reduce((sum, [, n]) => sum + n, 0), noAi: 0 },
-    perCreator: lines.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0 })),
+    counts: { unanswered: lines.reduce((sum, [, n]) => sum + n, 0), noAi: 0, touched: 0 },
+    perCreator: lines.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0, touched: 0 })),
   });
 
 describe('yesterday, said', () => {

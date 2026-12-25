@@ -11,9 +11,10 @@ import { notWiredLine, nothingToReadLine, placeOf, toReadLine, troubleOf } from 
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { DaysSection, neverSet } from '@/screens/releases/DaysSection';
 import { ReleaseSection } from '@/screens/releases/ReleaseSection';
-import { useReleases } from '@/screens/releases/api';
-import { askOf } from '@/screens/releases/model';
+import { useReleaseDays, useReleases } from '@/screens/releases/api';
+import { askOf, isCurrent } from '@/screens/releases/model';
 import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -38,17 +39,28 @@ export function TodayPage(): JSX.Element {
   const releases = useReleases();
   const now = useNow();
   // Her releases first: they ask a hand in Reveal, where the networks' posts leave by themselves.
-  const asked = releases.data?.some((release) => askOf(release, now).kind !== 'none') ?? false;
+  const shown = (releases.data ?? []).filter((release) => isCurrent(release, readerZone(), now));
+  const asked = shown.some((release) => askOf(release, now).kind !== 'none');
+  const days = useReleaseDays();
+  // Under the release it follows, or first while nobody chose her days; otherwise after what leaves today.
+  const early = neverSet(days.data) || shown.length > 0;
+  const herDays = <DaysSection days={days} lit={!asked} />;
   return (
     <div className="pb-today">
       <ReleaseSection releases={releases} />
-      <NetworksToday quiet={asked} />
+      {early ? herDays : null}
+      <NetworksToday quiet={asked || neverSet(days.data)} below={shown.length > 0} />
+      {early ? null : herDays}
     </div>
   );
 }
 
-/** What the networks send by themselves; `quiet` when a release above already holds the screen's one neon. */
-function NetworksToday({ quiet }: { quiet: boolean }): JSX.Element {
+/**
+ * What the networks send by themselves; `quiet` when a release above already holds the screen's one neon. `below` a
+ * release, « Rien ne part d'ici demain soir » would deny what is read just above: nothing planned is then said by
+ * nothing.
+ */
+function NetworksToday({ quiet, below }: { quiet: boolean; below: boolean }): JSX.Element {
   const query = usePublicationsToday();
   const now = useNow();
   const zone = readerZone();
@@ -108,12 +120,15 @@ function NetworksToday({ quiet }: { quiet: boolean }): JSX.Element {
         </p>
       )}
       {toReview.length === 0 ? (
-        <Empty
-          plate
-          icon={<Icon name="calendar" size={20} />}
-          title={nothingToReadLine(view)}
-          action={week}
-        />
+        below && view.upcoming.length === 0 ? null : (
+          <Empty
+            plate
+            className="pb-nothing"
+            icon={<Icon name="calendar" size={20} />}
+            title={nothingToReadLine(view)}
+            action={week}
+          />
+        )
       ) : (
         <section className="nv-plate nv-plate--pad" aria-labelledby="pb-to-review">
           <header className="pb-head">

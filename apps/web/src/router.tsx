@@ -3,6 +3,7 @@ import {
   ContentDropIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
+  TrackingLinkPlacementSchema,
   type CreatorId,
   type CustomOrderId,
   type DropCategory,
@@ -10,6 +11,7 @@ import {
   ReleaseIdSchema,
   ReleasePartKindSchema,
   type ReleasePartKind,
+  type TrackingLinkPlacement,
 } from '@impera/contracts';
 import {
   createRootRouteWithContext,
@@ -104,6 +106,7 @@ import {
   SettingsNotFound,
   TelegramPage,
 } from './screens/settings/SettingsLayout';
+import { SourcesPage } from './screens/sources/SourcesPage';
 import { AnnouncementsPage } from './screens/team/AnnouncementsPage';
 import { MemberFilePage } from './screens/team/MemberFilePage';
 import { MembersPage } from './screens/team/MembersPage';
@@ -113,12 +116,12 @@ import { RevealPage } from './screens/team/RevealPage';
 import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
+import { HerArrivalPage } from './screens/today/arrival/HerArrivalPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
 import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
 import { AlertHistoryPage } from './screens/tracking/history/AlertHistoryPage';
 import { parseTrackingSearch } from './screens/tracking/view';
-import { TrafficPage } from './screens/traffic/TrafficPage';
 import { ChannelPostPage } from './screens/train/ChannelPostPage';
 import { CorrectionsPage } from './screens/train/CorrectionsPage';
 import { PlaygroundPage } from './screens/train/PlaygroundPage';
@@ -186,6 +189,14 @@ function useScopedCreator(enabled: boolean): string | null {
 const parseNamedCreator = (search: Record<string, unknown>): { readonly creatrice?: CreatorId } => {
   const creator = CreatorIdSchema.safeParse(search['creatrice']);
   return creator.success ? { creatrice: creator.data } : {};
+};
+
+/** Diffusion › Sources: her, and the source opened, so that « back » closes it. */
+const parseSources = (
+  search: Record<string, unknown>,
+): { readonly creatrice?: CreatorId; readonly source?: TrackingLinkPlacement } => {
+  const source = TrackingLinkPlacementSchema.safeParse(search['source']);
+  return { ...parseNamedCreator(search), ...(source.success && { source: source.data }) };
 };
 
 /**
@@ -289,7 +300,7 @@ const creators = createRoute({
   // the server would refuse.
   beforeLoad: ({ context, search, location }) => {
     // An address of the tabs before the seven (ADR 0149 § 5) leads to where its screen lives now, the creator kept:
-    // her links to Diffusion › Liens, the others to their tab, their view or their card of Compte.
+    // her links to Diffusion › Sources, the others to their tab, their view or their card of Compte.
     const raw: Record<string, unknown> = location.search;
     if (raw['onglet'] === 'liens') {
       const creatrice = search.creatrice;
@@ -378,24 +389,36 @@ const scriptStructures = createRoute({
   component: StructuresPage,
 });
 /**
- * Diffusion › Liens (ex Trafic, navigation validée le 06/12; ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator,
- * her redirect links first. The owner's, as Diffusion is; the root's guard sends anyone else to their first screen.
+ * Diffusion › Sources (ex Liens, ex Trafic; ADR 0134 § 5, ADR 0149 § 2, ADR 0206): what brings fans to a creator and what
+ * they bring. The owner's, as Diffusion is; the root's guard sends anyone else to their first screen.
  */
 const traffic = createRoute({
   getParentRoute: () => publications,
   path: '/liens',
-  validateSearch: parseNamedCreator,
+  validateSearch: parseSources,
   component: function Traffic() {
     const { user } = rootRoute.useRouteContext();
-    const { creatrice } = traffic.useSearch();
+    const { creatrice, source } = traffic.useSearch();
     const navigate = traffic.useNavigate();
     const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
       void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
     });
-    return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
+    return (
+      <SourcesPage
+        scoped={shown}
+        canEdit={user.role === 'owner'}
+        picksInMenu={scopesCreators(user)}
+        source={source ?? null}
+        onSource={(next) => {
+          void navigate({
+            search: { ...(creatrice !== undefined && { creatrice }), ...(next !== null && { source: next }) },
+          });
+        }}
+      />
+    );
   },
 });
-/** Trafic's old address (and every link to it) opens Diffusion › Liens, the creator it names kept. */
+/** Trafic's old address (and every link to it) opens Diffusion › Sources, the creator it names kept. */
 const trafficMoved = createRoute({
   getParentRoute: () => rootRoute,
   path: '/trafic',
@@ -459,7 +482,7 @@ const tracking = createRoute({
     }
   },
   component: function Tracking() {
-    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -478,7 +501,13 @@ const tracking = createRoute({
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
-    if (agencyTracking(user))
+    if (agencyTracking(user)) {
+      const only = CreatorIdSchema.safeParse(chez);
+      // Kept with the line open: its reload and « Précédent » find the same list again.
+      const narrowed = {
+        ...(chez === undefined ? {} : { chez }),
+        ...(filtre === undefined ? {} : { filtre }),
+      };
       return (
         <AnswerPage
           nav={<SuiviNav agency />}
@@ -486,11 +515,24 @@ const tracking = createRoute({
           opened={openedFan(fan, creatrice)}
           onOpen={(open) =>
             void navigate({
-              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+              search:
+                open === null
+                  ? narrowed
+                  : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
+            })
+          }
+          view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
+          onView={(view) =>
+            void navigate({
+              search: {
+                ...(view.creatorId === null ? {} : { chez: view.creatorId }),
+                ...(view.touched ? { filtre: 'phrase' } : {}),
+              },
             })
           }
         />
       );
+    }
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
@@ -511,7 +553,7 @@ const trackingConversations = createRoute({
     }
   },
   component: function TrackingConversations() {
-    const { conversation, creatrice } = trackingConversations.useSearch();
+    const { conversation, creatrice, alerte } = trackingConversations.useSearch();
     const navigate = trackingConversations.useNavigate();
     const chosen = useScopedCreator(true);
     const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
@@ -520,6 +562,7 @@ const trackingConversations = createRoute({
       <TrackingPage
         selected={conversation ?? null}
         selectedCreator={creatrice ?? null}
+        alertAt={alerte ?? null}
         onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide
         canAddCreator={user.role === 'owner'}
@@ -563,6 +606,16 @@ const trackingAlerts = createRoute({
   },
 });
 
+/** « Tes premiers messages », hers, opened from Aujourd'hui (Charles, 24/12): any other account goes home. */
+const herArrival = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/premiers-messages',
+  beforeLoad: ({ context }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (context.user.role !== 'creator') throw redirect({ to: '/aujourdhui', replace: true });
+  },
+  component: HerArrivalPage,
+});
 const today = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui',
@@ -1763,6 +1816,7 @@ const routeTree = rootRoute.addChildren([
   fansList,
   fansOld,
   today,
+  herArrival,
   agenda,
   agendaMoved,
   sales,

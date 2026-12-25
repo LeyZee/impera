@@ -95,6 +95,7 @@ function gateway(voice: VoiceOutput, control: GatewayControl = { hasKey: true })
     channelPost: () => Promise.reject(new Error('not used')),
     instagramComment: () => Promise.reject(new Error('not used')),
     proposeCaptions: () => Promise.reject(new Error('not used')),
+    writeRelease: () => Promise.reject(new Error('not used')),
     writeScriptTexts: () => Promise.reject(new Error('not used')),
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
@@ -345,6 +346,24 @@ describe('/v1/playground', () => {
     const back = stateOf(await post('/persona', { kind: 'invented' }));
     expect(back.scripts).toMatchObject({ source: 'trial', unavailable: null });
     expect(asked).toHaveLength(1);
+  });
+
+  it('never mixes the invented persona’s ratings with hers (audit du 25/12)', async () => {
+    const { post, app, headers } = await server({ creatorId: MIA });
+    const rateNow = async () =>
+      stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers })).rate.rated;
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(1);
+    await post('/persona', { kind: 'version', creatorId: MIA, versionId: DRAFT });
+    expect(await rateNow()).toBe(0);
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    await post('/messages', { text: 'Ça va ?' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(2);
+    await post('/persona', { kind: 'invented' });
+    expect(await rateNow()).toBe(1);
   });
 
   it('answers, rates once, and counts the rate', async () => {

@@ -68,11 +68,25 @@ function show(): void {
   );
 }
 
-/** The lines of « À faire », as she reads them: what, and when. */
-const todo = (): (readonly (string | null)[])[] =>
-  [...document.querySelectorAll('.hrd-line')].map((line) =>
-    [...line.querySelectorAll('.hrd-line__words > *')].map((word) => word.textContent),
-  );
+/** « Pour toi » as she reads it, its fold open: the first in large, then its lines; what, and when. */
+const todo = (): (readonly (string | null)[])[] => {
+  const card = document.querySelector('.inb');
+  const fold = card?.querySelector('.inb__more[aria-expanded="false"]');
+  if (fold !== null && fold !== undefined) fireEvent.click(fold);
+  const words = (box: Element): (string | null)[] => [...box.children].map((word) => word.textContent);
+  const lead = [...(card?.querySelectorAll('.inb__lead-words') ?? [])].map(words);
+  return [...lead, ...[...(card?.querySelectorAll('.wl-text') ?? [])].map(words)];
+};
+
+/** « Tes fans », in large, its sentence, then who follows. */
+const fans = (): { lead: string | null; note: string | null; next: (string | null)[] } => {
+  const card = document.querySelector('.next-card');
+  return {
+    lead: card?.querySelector('.next-card__lead')?.textContent ?? null,
+    note: card?.querySelector('.next-card__note')?.textContent ?? null,
+    next: [...(card?.querySelectorAll('.wl-text') ?? [])].map((line) => line.textContent),
+  };
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -97,21 +111,141 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    await screen.findByRole('heading', { level: 2, name: 'À faire' });
+    await screen.findByRole('heading', { level: 2, name: 'Pour toi' });
     await waitFor(() => {
       expect(todo()).toEqual([
         [DROP_CATEGORY_LABELS.feed_shoot, 'En retard depuis dim. 25 oct.'],
         [DROP_CATEGORY_LABELS.reveal_story, 'Pour aujourd’hui'],
       ]);
     });
-    expect(document.querySelector('.hrd-line__detail[data-late]')?.textContent).toBe(
+    expect(document.querySelector('.inb__lead-detail[data-late]')?.textContent).toBe(
       'En retard depuis dim. 25 oct.',
     );
-    // By the title on a computer, under her money on a phone: the same way, one of the two shown.
-    const [go, thumb] = screen.getAllByRole('link', { name: 'Déposer' });
+    // The page's one neon button is the first thing's.
+    const go = document.querySelector('.inb__lead-act');
+    expect(go?.textContent).toBe('Déposer');
     expect(go?.className).toContain('nv-btn--neon');
     expect(go?.getAttribute('href')).toMatch(/^\/contenu\?demande=/u);
-    expect(thumb?.getAttribute('href')).toBe(go?.getAttribute('href'));
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
+
+  it('asks her to reread what each new fan receives in her name, while she has not (24/12)', async () => {
+    const message = (n: number, read: boolean) => ({
+      id: `01936f00-0000-7000-8000-00000000000${String(n)}`,
+      slot: `welcome_${String(n)}`,
+      text: 'Un texte inventé',
+      media: 'none',
+      mediaSeconds: null,
+      delaySeconds: 60,
+      read,
+      inPlace: true,
+      since: '2026-10-20T10:00:00.000Z',
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/v1/creator-space/arrival'
+            ? Response.json({ messages: [message(1, true), message(2, false)] })
+            : url === '/v1/creator-space/on-duty'
+              ? Response.json({ current: [], next: [] })
+              : new Response('null', { status: 404 }),
+        ),
+      ),
+    );
+    show();
+    await waitFor(() => {
+      expect(todo()).toEqual([['Relis un de tes premiers messages', 'Chaque nouveau fan les reçoit']]);
+    });
+    const go = document.querySelector('.inb__lead-act');
+    expect(go?.textContent).toBe('Relire');
+    expect(go?.getAttribute('href')).toBe('/aujourdhui/premiers-messages');
+  });
+
+  it('keeps the voice her welcome lacks until she drops it, one line at a time (24/12)', async () => {
+    const voice = (read: boolean) => ({
+      id: '01936f00-0000-7000-8000-000000000002',
+      slot: 'welcome_2',
+      text: 'Un texte inventé',
+      media: 'voice',
+      mediaSeconds: 9,
+      delaySeconds: 60,
+      read,
+      inPlace: false,
+      since: '2026-10-20T10:00:00.000Z',
+    });
+    const dropped = (state: string, file: object) => ({
+      id: '01936f00-0000-4000-8000-0000000000d1',
+      category: 'mass_dm',
+      correctedFrom: null,
+      sentence: 'Mon vocal pour le deuxième message de bienvenue',
+      state,
+      blockedReason: null,
+      requestId: null,
+      files: [
+        {
+          id: '01936f00-0000-4000-8000-0000000000f1',
+          position: 0,
+          kind: 'audio',
+          mime: 'audio/mp4',
+          bytes: 9,
+          state: 'received',
+          refusal: null,
+          slotKey: null,
+          redo: null,
+          ...file,
+        },
+      ],
+      scriptNumber: null,
+      exportedAt: null,
+      createdAt: '2026-10-28T10:00:00.000Z',
+    });
+    const open = async (read: boolean, drops: readonly object[]): Promise<void> => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) =>
+          Promise.resolve(
+            url === '/v1/creator-space/arrival'
+              ? Response.json({ messages: [voice(read)] })
+              : url === '/v1/creator-space/content'
+                ? Response.json({ requests: [], drops, redone: [] })
+                : url === '/v1/creator-space/on-duty'
+                  ? Response.json({ current: [], next: [] })
+                  : url.startsWith('/v1/creator-space/agenda?')
+                    ? Response.json(agendaOf({ today: '2026-10-28', tasks: [], suggestions: [] }))
+                    : new Response('null', { status: 404 }),
+          ),
+        ),
+      );
+      show();
+      await screen.findByRole('heading', { level: 2, name: 'Pour toi' });
+    };
+    const missing = [['Il manque ton vocal de bienvenue', 'À enregistrer pour tes nouveaux fans']];
+
+    await open(false, []);
+    await waitFor(() => {
+      expect(todo()).toEqual([['Relis un de tes premiers messages', 'Chaque nouveau fan les reçoit']]);
+    });
+    // Reread, and nothing dropped, or what she dropped refused or cut: the way to the page stays.
+    for (const drops of [
+      [],
+      [dropped('received', { refusal: 'Fichier illisible' })],
+      [dropped('uploading', { state: 'awaiting' })],
+    ]) {
+      cleanup();
+      await open(true, drops);
+      await waitFor(() => {
+        expect(todo()).toEqual(missing);
+      });
+      const go = document.querySelector('.inb__lead-act');
+      expect(go?.textContent).toBe('Déposer');
+      expect(go?.getAttribute('href')).toBe('/aujourdhui/premiers-messages');
+    }
+    cleanup();
+    await open(true, [dropped('received', {})]);
+    // Every read has landed: the line does not come late.
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.getByText('Rien ne t’attend aujourd’hui')).toBeDefined();
   });
 
   it('puts what waits on her answer on top, and sends her answer (ADR 0164)', async () => {
@@ -165,12 +299,12 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    await screen.findByText('Personne ne répond à tes fans');
+    await screen.findByText('Personne en poste');
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/creator-space/content')).toBe(true);
     });
+    // Her agenda is not read either: « Rien ne t'attend » would be made up.
     expect(todo()).toEqual([]);
-    expect(screen.getAllByRole('link', { name: 'Déposer' })[0]?.getAttribute('href')).toBe('/contenu');
   });
 
   it('names tomorrow’s request the evening before, so she can shoot it in time (L04-03)', async () => {
@@ -184,13 +318,13 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     });
   });
 
-  it('says no network in « Qui répond », never an endless skeleton (L04-12)', async () => {
+  it('says no network in « Tes fans », never an endless skeleton (L04-12)', async () => {
     serve({ current: [], next: [] });
     const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     onlineManager.setOnline(false);
     try {
       show();
-      expect(await screen.findByText('Pas de réseau : tu le verras dès qu’il revient.')).toBeDefined();
+      expect(await screen.findByText('Tu verras qui leur répond dès qu’il revient.')).toBeDefined();
       expect(screen.queryByLabelText('Chargement de qui répond à tes fans…')).toBeNull();
     } finally {
       offline.mockRestore();
@@ -207,13 +341,12 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       ],
     });
     show();
-    expect(await screen.findByText('Iris répond à tes fans')).toBeDefined();
-    expect(document.querySelector('.nv-disclosure__sum')?.textContent).toBe(nb('jusqu’à 18 h'));
-    const lines = [...document.querySelectorAll('.sc-fans__line')].map((line) => line.textContent);
-    expect(lines).toEqual([
-      nb('En ce moment : Iris jusqu’à 18 h.'),
-      nb('Ensuite : Théo aujourd’hui 18 h – 0 h, Iris demain 0 h – 6 h.'),
-    ]);
+    expect(await screen.findByText('Iris leur répond')).toBeDefined();
+    expect(fans()).toEqual({
+      lead: 'Iris leur répond',
+      note: nb('Jusqu’à 18 h'),
+      next: [nb('ThéoAujourd’hui, 18 h – 0 h'), nb('IrisDemain, 0 h – 6 h')],
+    });
     // One account goes without saying; no gauge, no hero: the chatter is never the point of her day.
     expect(screen.queryByText(/@nora/u)).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -240,28 +373,25 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       ],
     });
     show();
-    await screen.findByText('Personne ne répond à tes fans');
-    expect(document.querySelector('.nv-disclosure__sum')?.textContent).toBe(nb('dès 15 h 30'));
-    const lines = [...document.querySelectorAll('.sc-fans__line')].map((line) => line.textContent);
-    // Théo is said once: the next line only has who comes after him.
-    expect(lines).toEqual([
-      nb('Théo à partir de 15 h 30 (dans 2 h 30), jusqu’à 21 h.'),
-      nb('Ensuite : Iris demain 0 h – 6 h.'),
-    ]);
+    await screen.findByText('Personne en poste');
+    // Théo is said once: the lines only have who comes after him.
+    expect(fans()).toEqual({
+      lead: 'Personne en poste',
+      note: nb('Théo arrive à 15 h 30 (dans 2 h 30), jusqu’à 21 h'),
+      next: [nb('IrisDemain, 0 h – 6 h')],
+    });
 
     cleanup();
     serve({ current: [], next: [shift('Théo', '2026-10-29T08:00:00.000Z', '2026-10-29T12:00:00.000Z')] });
     show();
-    await screen.findByText('Théo');
-    expect(document.querySelector('.sc-fans__line')?.textContent).toBe(
-      nb('Théo demain à partir de 9 h (dans 20 h), jusqu’à 13 h.'),
-    );
+    await screen.findByText('Personne en poste');
+    expect(fans().note).toBe(nb('Théo arrive demain à 9 h (dans 20 h), jusqu’à 13 h'));
 
     cleanup();
     serve({ current: [], next: [] });
     show();
     expect(await screen.findByText('Personne n’est prévu dans les prochaines 24 heures.')).toBeDefined();
-    expect(screen.queryByText(/Ensuite/u)).toBeNull();
+    expect(fans().next).toEqual([]);
   });
 
   it('says the planning does not load, with a way to try again', async () => {
@@ -281,7 +411,7 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
   it('lists what waits on her: her tasks, those with an hour first, then the agency’s proposals', async () => {
     serve({ current: [], next: [] }, 200, agendaOf());
     show();
-    await screen.findByText('Story du matin');
+    await screen.findByRole('heading', { level: 2, name: 'Pour toi' });
     const lines = todo();
     expect(lines.length).toBeGreaterThan(2);
     const titles = lines.map(([title]) => title);
@@ -297,22 +427,31 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     await waitFor(() => {
       expect(todo()[0]?.[1]).toBe('En retard depuis dim. 1 nov.');
     });
-    expect(screen.queryByText('Rien ne t’attend aujourd’hui.')).toBeNull();
+    expect(screen.queryByText('Rien ne t’attend aujourd’hui')).toBeNull();
   });
 
-  it('says nothing waits in one sentence, with the way into her week', async () => {
+  it('says nothing waits in one sentence, with « Déposer » for her advance', async () => {
     serve({ current: [], next: [] }, 200, agendaOf({ tasks: [], suggestions: [] }));
     show();
-    expect(await screen.findByText('Rien ne t’attend aujourd’hui.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe('/semaine');
+    expect(await screen.findByText('Rien ne t’attend aujourd’hui')).toBeDefined();
+    const drop = document.querySelector('.inb__lead-act');
+    expect([drop?.textContent, drop?.getAttribute('href')]).toEqual(['Déposer', '/contenu']);
   });
 
   it('ticks a task of her agenda from the list: it leaves it at once', async () => {
     serve({ current: [], next: [] }, 200, agendaOf());
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cocher Story du matin' }));
+    await screen.findByRole('heading', { level: 2, name: 'Pour toi' });
+    todo();
+    fireEvent.click(screen.getByRole('button', { name: 'Cocher Story du matin' }));
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Cocher Story du matin' })).toBeNull();
+      expect(todo().map(([title]) => title)).not.toContain('Story du matin');
+    });
+    // The first in large is settled the same way, by its button.
+    const [first] = todo().map(([title]) => title);
+    fireEvent.click(screen.getByRole('button', { name: `C’est fait : ${first ?? ''}` }));
+    await waitFor(() => {
+      expect(todo().map(([title]) => title)).not.toContain(first);
     });
   });
 
@@ -353,8 +492,11 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     show();
     expect((await screen.findAllByText('Ta vidéo du jour sur Reveal')).length).toBeGreaterThan(0);
     await waitFor(() => {
-      expect(screen.queryByText('Rien ne t’attend aujourd’hui.')).toBeNull();
+      expect(screen.queryByText('Rien ne t’attend aujourd’hui')).toBeNull();
     });
+    // Nothing else waits: her first essential leads, and opens its tile.
+    expect(todo()[0]?.[0]).toBe('Ta vidéo du jour sur Reveal');
+    expect(document.querySelector('.inb__lead-act')?.getAttribute('href')).toBe('/contenu?depot=feed_video');
     expect(screen.queryByText(/juste au-dessus/u)).toBeNull();
     expect(screen.queryByText(/puis tes chiffres/u)).toBeNull();
   });
@@ -362,8 +504,10 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
   it('counts what the agency proposes, and takes her to her week to answer', async () => {
     serve({ current: [], next: [] }, 200, agendaOf({ tasks: [] }));
     show();
-    const line = (await screen.findByText('2 propositions de l’agence')).closest('a');
-    expect(line?.textContent).toContain('dont 1 pour aujourd’hui');
+    await screen.findByText('2 propositions de l’agence');
+    expect(todo()[0]).toEqual(['2 propositions de l’agence', 'dont 1 pour aujourd’hui']);
+    const line = document.querySelector('.inb__lead-act');
+    expect(line?.textContent).toBe('Répondre');
     expect(line?.getAttribute('href')).toBe('/semaine?vue=semaine');
   });
 
@@ -396,7 +540,7 @@ describe('Aujourd’hui, her kept copy (CRE-02)', () => {
       ),
     );
     show();
-    expect(await screen.findByText('Rien ne t’attend aujourd’hui.')).toBeDefined();
+    expect(await screen.findByText('Rien ne t’attend aujourd’hui')).toBeDefined();
     expect(screen.getByText('Mise à jour…')).toBeDefined();
   });
 

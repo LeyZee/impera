@@ -284,17 +284,36 @@ describe('fan sources (ADR 0206)', () => {
     });
     expect((await read()).redirects[0]?.leadsTo).toBeNull();
     await store.recordTrail(nora, story, { direct: false, end: leadsTo, fed: false, relays: false });
-    const { redirects, sources } = await read();
+    const { redirects, lanes, sources, days } = await read();
     expect(redirects).toEqual([
-      { id: story, name: 'Story', enabled: true, leadsTo, read: { from: yesterday, clicks: 60 } },
+      {
+        id: story,
+        name: 'Story',
+        enabled: true,
+        placement: 'story_daily',
+        leadsTo,
+        read: { from: yesterday, visits: 90, clicks: 60 },
+      },
     ]);
-    expect(sources.map((one) => [one.source, one.redirect])).toEqual([
-      ['instagram', { from: yesterday, clicks: 60, platformClicks: 40 }],
-      ['x', null],
+    expect(
+      lanes.map((one) => [one.source, one.places, one.visits, one.clicks, one.arrivedSinceRead]),
+    ).toEqual([
+      ['instagram', ['story_daily'], 90, 60, 40],
+      ['x', [], null, null, null],
     ]);
+    // Ten in the morning, UTC: the day and the hour are the platform's.
+    const hour = Number(
+      new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' })
+        .formatToParts(new Date(`${yesterday}T10:00:00.000Z`))
+        .find((part) => part.type === 'hour')?.value,
+    );
+    expect(
+      sources[0]?.clicksByHour?.map((clicks, i) => (clicks > 0 ? i : null)).filter((i) => i !== null),
+    ).toEqual([hour]);
+    expect(days.at(-2)?.visits).toEqual([{ place: 'story_daily', visits: 90 }]);
     // A direct link has no button: its visits, robots left out, are its clicks.
     await store.recordTrail(nora, story, { direct: true, end: leadsTo, fed: false, relays: false });
-    expect((await read()).redirects[0]?.read).toEqual({ from: yesterday, clicks: 90 });
+    expect((await read()).redirects[0]?.read).toEqual({ from: yesterday, visits: 90, clicks: 90 });
     // Telegram stands between the two: nothing is compared.
     await store.recordTrail(nora, story, {
       direct: false,
@@ -304,7 +323,11 @@ describe('fan sources (ADR 0206)', () => {
     });
     const telegram = await read();
     expect(telegram.redirects[0]?.leadsTo).toEqual({ kind: 'telegram' });
-    expect(telegram.sources.map((one) => one.redirect)).toEqual([null, null]);
+    expect(telegram.lanes.map((one) => [one.end, one.visits])).toEqual([
+      ['platform', null],
+      ['platform', null],
+      ['telegram', 90],
+    ]);
     expect(codeOf((await call('PUT', '/links/reveal/link_ines', { placement: 'x' })).body)).toBe(
       'tracking_link_not_found',
     );

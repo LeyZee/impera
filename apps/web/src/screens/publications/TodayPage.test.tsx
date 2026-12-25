@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { CreatorIdSchema, type Publication, type PublicationsToday } from '@impera/contracts';
+import { CreatorIdSchema, type Publication, type PublicationsToday, type Release } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -12,6 +12,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TodayPage } from './TodayPage';
+
+import { release } from '@/screens/releases/fixture';
 
 /* Invented creators and posts (ADR 0010). */
 const LEA = '0199f2a0-0000-7000-8000-000000000001';
@@ -51,7 +53,7 @@ interface Call {
   readonly body: unknown;
 }
 
-function serve(views: PublicationsToday[]): Call[] {
+function serve(views: PublicationsToday[], releases: readonly Release[] = []): Call[] {
   const calls: Call[] = [];
   let read = 0;
   vi.stubGlobal(
@@ -60,11 +62,15 @@ function serve(views: PublicationsToday[]): Call[] {
       const method = init?.method ?? 'GET';
       const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
       calls.push({ method, url, body });
+      if (url === '/v1/release-days')
+        return Promise.resolve(new Response(JSON.stringify({ creators: [] }), { status: 200 }));
       if (url === '/v1/publications') {
         const view = views[Math.min(read, views.length - 1)];
         read += 1;
         return Promise.resolve(new Response(JSON.stringify(view), { status: 200 }));
       }
+      if (url === '/v1/releases')
+        return Promise.resolve(new Response(JSON.stringify({ releases }), { status: 200 }));
       if (url === `/v1/creators/${LEA}/telegram-channel/posts/${POST}` && method === 'POST') {
         return Promise.resolve(new Response(JSON.stringify({}), { status: 500 }));
       }
@@ -209,6 +215,25 @@ describe('Diffusion › À publier', () => {
     // Nothing planned is never said as all read (recette finale 12/12, RF-11).
     expect(await screen.findByText('Rien ne part d’ici demain soir')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Valider/u })).toBeNull();
+  });
+
+  it('does not say that nothing leaves under a release that does', async () => {
+    serve(
+      [
+        {
+          verdict: { tone: 'calm', reason: 'all_read', focusId: null, toReview: 0 },
+          toReview: [],
+          upcoming: [],
+          today: [],
+          networks: NETWORKS,
+        },
+      ],
+      [release()],
+    );
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Valider les trois' })).toBeTruthy();
+    expect(await screen.findByText(/^Instagram et X arrivent ici/u)).toBeTruthy();
+    expect(screen.queryByText('Rien ne part d’ici demain soir')).toBeNull();
   });
 
   it('says that no publication is wired yet', async () => {

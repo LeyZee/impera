@@ -188,7 +188,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Impera prépare tout, l’équipe recopie, et l’import reconnaît le script.',
         steps: [
           {
-            do: 'Sa fiche, onglet Scripts, « ＋ Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
+            do: 'Sa fiche, onglet Scripts, « Nouveau script » : nom, idée, moment (Jour, Nuit, ou Jour et nuit), puis « Créer le brouillon ».',
             see: 'le brouillon et ses étapes vides.',
           },
           {
@@ -258,7 +258,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'la structure enregistrée.',
           },
           {
-            do: 'Sa fiche, onglet Semaine, « Ce qu’on lui demande » : « Demander un contenu », puis « Demander ».',
+            do: 'Sa fiche, onglet Semaine : « Demander un contenu », puis « Demander ».',
             see: 'la demande chez elle, dans « À tourner ».',
           },
           {
@@ -295,7 +295,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Ouvre la notification de l’alerte, ou À répondre › Alertes.',
+            do: 'Ouvre la notification de l’alerte, ou Messages › Alertes.',
             see: 'la conversation et la raison de l’alerte.',
           },
           {
@@ -308,7 +308,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, sur sa carte en haut du Dashboard. Vois « Un fan à l’âge douteux ».',
+          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, dans sa conversation. Vois « Un fan à l’âge douteux ».',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
@@ -336,7 +336,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         rule: [
           'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
-          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
+          'Toutes tes créatrices d’un coup : Messages, « À répondre ». Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
           'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
@@ -359,7 +359,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'ni oui, ni non, ni prix, ni délai côté fan.',
           },
           {
-            do: 'Demande complète : sa fiche, onglet Scripts › Sur mesure, « Commandes en cours ». Demande-lui son accord.',
+            do: 'Demande complète : sa fiche, onglet Scripts › Sur mesure, « En cours ». Demande-lui son accord.',
             see: 'la demande du fan et ce que sa grille propose.',
           },
           {
@@ -649,7 +649,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         chips: [
           {
             tone: 'danger',
-            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
+            text: 'Forte suspicion de mineur : une notification, puis plus rien ne sonne',
           },
           {
             tone: 'warn',
@@ -658,12 +658,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            do: 'Créatrices, sa fiche, Fans, Autres filtres : « Âge à vérifier ». Ouvre un fan, puis « Vérifier ».',
             see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
           },
           {
-            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
-            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+            do: 'Lis sa conversation. C’est un adulte : « Réactiver ». Sinon : « Bloquer et signaler », ou « C’est un mineur » sur un simple doute.',
+            see: '« Réactiver » demande ta raison : sans elle, le bouton reste éteint.',
           },
           {
             do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',
@@ -777,7 +777,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     lead: 'Tu fais tourner l’équipe : le planning, les rapports, la qualité des réponses.',
     day: [
       { title: 'Le matin', text: 'Dashboard : urgences et objectif du jour, puis le planning.' },
-      { title: 'Pendant les shifts', text: 'À répondre : les fans qui attendent, et ceux sans Lyah.' },
+      {
+        title: 'Pendant les shifts',
+        text: 'Messages, « À répondre » : les fans qui attendent, et ceux sans Lyah.',
+      },
       { title: 'Le soir', text: 'Valider les rapports de fin de shift, en lot.' },
     ],
     guides: [
@@ -885,12 +888,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Lyah s’arrête d’elle-même sur un fan sensible et attend un humain.',
         steps: [
           {
-            do: 'Ouvre l’alerte depuis sa notification ou À répondre › Alertes.',
+            do: 'Ouvre l’alerte depuis sa notification ou Messages › Alertes.',
             see: 'la conversation et la raison.',
           },
           {
             do: '« Reprendre la main », ou confie-la à un chatteur en shift.',
-            see: '« Pris en main par … ».',
+            see: '« Tu as la main ».',
           },
         ],
         never: ['Doute sur l’âge : rendre la main ne suffit pas, vois « Un fan à l’âge douteux ».'],
@@ -919,7 +922,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         rule: [
           'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
-          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
+          'Toutes tes créatrices d’un coup : Messages, « À répondre ». Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
           'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
@@ -938,7 +941,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Tout le monde, ou les membres d’une créatrice.',
-            see: 'l’annonce en haut de leur Aujourd’hui jusqu’à ce qu’ils la lisent.',
+            see: 'l’annonce dans « À toi », sur leur Aujourd’hui, jusqu’à ce qu’ils la lisent.',
           },
         ],
       },
@@ -953,7 +956,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         chips: [
           {
             tone: 'danger',
-            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
+            text: 'Forte suspicion de mineur : une notification, puis plus rien ne sonne',
           },
           {
             tone: 'warn',
@@ -962,12 +965,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            do: 'Créatrices, sa fiche, Fans, Autres filtres : « Âge à vérifier ». Ouvre un fan, puis « Vérifier ».',
             see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
           },
           {
-            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
-            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+            do: 'Lis sa conversation. C’est un adulte : « Réactiver ». Sinon : « Bloquer et signaler », ou « C’est un mineur » sur un simple doute.',
+            see: '« Réactiver » demande ta raison : sans elle, le bouton reste éteint.',
           },
           {
             do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',
@@ -1046,7 +1049,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Je réponds à une demande sur mesure ?',
-        a: 'Non : tu la lis dans « Commandes en cours », le propriétaire répond.',
+        a: 'Non : tu la lis dans Sur mesure, « En cours », le propriétaire répond.',
       },
     ],
   },
@@ -1356,7 +1359,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         minutes: '1 min',
         steps: [
           {
-            do: 'Aujourd’hui, « Ma progression » : ton rang, la barre vers le suivant, ta série de shifts, « À ta portée ».',
+            do: 'Aujourd’hui, « Ton prochain trophée » : le plus proche, puis ton rang et ta série de shifts.',
             see: 'toute la carte mène à Moi › Trophées.',
           },
           {
@@ -1370,7 +1373,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         rule: [
           'Ton rang suit ton net cumulé depuis ton arrivée. Il est honorifique : ni ton taux ni ta paie n’en dépendent.',
-          '« Pas encore comptée par type » ne veut pas dire zéro.',
+          '« pas encore comptée par type » ne veut pas dire zéro.',
         ],
       },
       {
@@ -1463,7 +1466,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
   creator: {
     lead: 'Ton espace se lit en quelques secondes : ce qu’on te demande aujourd’hui, et ce que tu déposes.',
     day: [
-      { title: 'Ouvre Aujourd’hui', text: 'En haut, ce qu’on attend de toi aujourd’hui, puis ta journée.' },
+      { title: 'Ouvre Aujourd’hui', text: 'En haut, ta part du mois, puis ce qui t’attend et ta journée.' },
       {
         title: 'Dépose ton contenu',
         text: 'Contenu : « Déposer » sur une demande, ou « Déposer un contenu ».',
@@ -1498,7 +1501,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         essential: true,
         steps: [
           {
-            do: 'Contenu, « À tourner » : chaque demande avec son emoji et son jour.',
+            do: 'Contenu, « À tourner » : chaque demande avec son jour.',
             see: '« Pour aujourd’hui », « Pour demain ».',
           },
           {

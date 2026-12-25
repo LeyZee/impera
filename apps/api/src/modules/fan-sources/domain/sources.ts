@@ -6,6 +6,7 @@ import type {
   FanSourceAnswer,
   FanSourceLink,
   FanSourceRedirect,
+  LinkPlacement,
   Platform,
   RedirectLinkId,
   RedirectTrailEnd,
@@ -61,13 +62,17 @@ export interface RedirectTrail {
   readonly leadsTo: RedirectTrailEnd | null;
   /** It sends its visitors through another link of hers: its clicks are not those that reach the end. */
   readonly relays: boolean;
+  /** Another link of hers sends it its visitors: they were counted there. */
+  readonly fed: boolean;
+  readonly placement: LinkPlacement | null;
   readonly firstDay: string | null;
 }
 
-/** The clicks of a redirect link on a day, robots left out. */
+/** What a redirect link counted on a day, robots left out. */
 export interface RedirectDay {
   readonly id: RedirectLinkId;
   readonly day: string;
+  readonly visits: number;
   readonly clicks: number;
 }
 
@@ -76,16 +81,24 @@ export interface Redirects {
   readonly from: string;
   readonly trails: readonly RedirectTrail[];
   readonly days: readonly RedirectDay[];
+  readonly hours: readonly RedirectHour[];
+}
+
+/** The clicks of a redirect link at an hour of the day (0 to 23), over the span. */
+export interface RedirectHour {
+  readonly id: RedirectLinkId;
+  readonly hour: number;
+  readonly clicks: number;
 }
 
 export type SourceMinutes = ReadonlyMap<TrackingLinkPlacement, number>;
 
-const keyOf = (link: { readonly platform: string; readonly platformLinkId: string }): string =>
+export const keyOf = (link: { readonly platform: string; readonly platformLinkId: string }): string =>
   `${link.platform}:${link.platformLinkId}`;
 
-const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+export const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
-function groupedBy<T, K>(items: readonly T[], keyOfItem: (item: T) => K): Map<K, T[]> {
+export function groupedBy<T, K>(items: readonly T[], keyOfItem: (item: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
   for (const item of items) {
     const group = groups.get(keyOfItem(item));
@@ -96,7 +109,7 @@ function groupedBy<T, K>(items: readonly T[], keyOfItem: (item: T) => K): Map<K,
 }
 
 /** The net of several lines: unknown as soon as one with an amount has none. A line without an amount has a net of 0. */
-function netOf(
+export function netOf(
   lines: readonly { readonly revenueInclVat: number; readonly revenueNet: number | null }[],
 ): number | null {
   let total = 0;
@@ -107,60 +120,52 @@ function netOf(
   return total;
 }
 
-function perFan(net: number | null, fans: number): number | null {
+export function perFan(net: number | null, fans: number): number | null {
   return net === null || fans === 0 ? null : Math.round(net / fans);
 }
 
-const later = (a: string, b: string): string => (a > b ? a : b);
+export const later = (a: string, b: string): string => (a > b ? a : b);
 
-const trackingKeyOf = ({ leadsTo }: RedirectTrail): string | null =>
+/** The tracking link a redirect link leads to, by its key. */
+export const trackingKeyOf = ({ leadsTo }: RedirectTrail): string | null =>
   leadsTo?.kind === 'tracking_link' ? keyOf(leadsTo.link) : null;
-
-/**
- * The step before the tracking links of a source (ADR 0206 § 7). Both counts over the same days, those every redirect
- * link was read on; null as soon as one tracking link has none, or one is not read: a part would pass for the whole.
- * A link that goes through another of hers is left out: the same visitor clicks on both.
- */
-function redirectOf(
-  links: readonly SourceLink[],
-  days: readonly SourceLinkDay[],
-  { from, trails, days: redirectDays }: Redirects,
-): FanSource['redirect'] {
-  const keys = new Set(links.map(keyOf));
-  const its = trails.filter((trail) => {
-    const key = trackingKeyOf(trail);
-    return key !== null && keys.has(key) && !trail.relays;
-  });
-  const led = new Set(its.map(trackingKeyOf));
-  if (led.size < keys.size) return null;
-  let start = from;
-  for (const { firstDay } of its) {
-    if (firstDay === null) return null;
-    start = later(start, firstDay);
-  }
-  const ids = new Set(its.map((trail) => trail.id));
-  return {
-    from: start,
-    clicks: sum(redirectDays.filter((day) => ids.has(day.id) && day.day >= start).map((day) => day.clicks)),
-    platformClicks: sum(days.filter((day) => day.day >= start).map((day) => day.clicks)),
-  };
-}
 
 /** Her redirect links as the screen lists them. */
 export function redirectLines({ from, trails, days }: Redirects): FanSourceRedirect[] {
-  return trails.map(({ id, name, enabled, leadsTo, firstDay }) => ({
+  return trails.map(({ id, name, enabled, placement, leadsTo, firstDay }) => ({
     id,
     name,
     enabled,
+    placement,
     leadsTo,
     read:
       firstDay === null
         ? null
         : {
             from: later(from, firstDay),
+            visits: sum(days.filter((day) => day.id === id).map((day) => day.visits)),
             clicks: sum(days.filter((day) => day.id === id).map((day) => day.clicks)),
           },
   }));
+}
+
+/** When they click: the links whose clicks reach the source's tracking links, by hour of the day. */
+function clicksByHour(
+  links: readonly SourceLink[],
+  { trails, hours }: Pick<Redirects, 'trails' | 'hours'>,
+): number[] | null {
+  const keys = new Set(links.map(keyOf));
+  const ids = new Set(
+    trails.flatMap((trail) => {
+      const key = trackingKeyOf(trail);
+      return key !== null && keys.has(key) && !trail.relays && trail.firstDay !== null ? [trail.id] : [];
+    }),
+  );
+  if (ids.size === 0) return null;
+  const its = hours.filter((one) => ids.has(one.id));
+  return Array.from({ length: 24 }, (_, hour) =>
+    sum(its.filter((one) => one.hour === hour).map((one) => one.clicks)),
+  );
 }
 
 /** Each place that has a link of hers, most fans first. `covered` is how many days of the span were read. */
@@ -192,14 +197,7 @@ export function fanSources(
               ? null
               : Math.round(net / (((noted / 60) * covered) / 7)),
           life: { fans: lifeFans, netMinor: lifeNet, netPerFanMinor: perFan(lifeNet, lifeFans) },
-          days: [...groupedBy(its, (day) => day.day)]
-            .map(([day, of]) => ({
-              day,
-              fans: sum(of.map((one) => one.newSubscribers)),
-              clicks: sum(of.map((one) => one.clicks)),
-            }))
-            .sort((a, b) => a.day.localeCompare(b.day)),
-          redirect: redirectOf(hers, its, redirects),
+          clicksByHour: clicksByHour(hers, redirects),
         },
       ];
     })
@@ -255,14 +253,18 @@ export function netPerFan(links: readonly SourceLink[]): number | null {
   return perFan(netOf(placed), sum(placed.map((link) => link.newSubscribers)));
 }
 
-/** All her new subscribers over the days, and those no placed link explains. Null when no day was read. */
+/**
+ * All her new subscribers over the days, and those no placed link explains. Null when no day was read. A day the
+ * platform's own count misses leaves it under the fans of her links: the total is never below them (recette 24/12).
+ */
 export function totalFans(
   days: readonly SubscriberDay[],
   sources: readonly FanSource[],
 ): { readonly total: number; readonly unlinked: number } | null {
   if (days.length === 0) return null;
-  const total = sum(days.map((day) => day.newSubscribers));
-  return { total, unlinked: Math.max(0, total - sum(sources.map((one) => one.fans))) };
+  const linked = sum(sources.map((one) => one.fans));
+  const total = Math.max(linked, sum(days.map((day) => day.newSubscribers)));
+  return { total, unlinked: total - linked };
 }
 
 /** How many same days of the week before a boost it is compared with. */

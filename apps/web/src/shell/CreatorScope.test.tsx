@@ -165,7 +165,7 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(field().textContent).toContain('Toutes');
   });
 
-  it('names on Diffusion › Liens the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
+  it('names on Diffusion › Sources the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
     at.creators = [LEA, ANA];
     at.pathname = '/publications/liens';
     show(<CreatorScope place="rail" />);
