@@ -26,6 +26,7 @@
   gap: var(--nv-space-4);
   min-width: 0;
   --nv-donut-size: 72px;
+  --nv-donut-tube: 10px;
 }
 .cl-start > .nv-donut,
 .cl-start > .nv-btn {

@@ -1,0 +1,168 @@
+/*
+ * The brand's light on what is accomplished (« Enlacés »). Its colours are the design system's: the neon, its rose, the
+ * heart and the halo's strength of the theme. A tube off is glass; a tube on is glass, halo, tube and heart.
+ */
+.neon__glass,
+.neon__halo,
+.neon__tube,
+.neon__heart {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.neon__strand {
+  --_c: var(--nv-neon);
+}
+.neon__strand--rose {
+  --_c: var(--nv-tube-rose);
+  --_w: var(--_w-rose);
+}
+.neon__glass {
+  stroke: var(--nv-tube-glass);
+  stroke-width: var(--_w);
+}
+.neon__halo {
+  stroke: var(--_c);
+  stroke-width: calc(var(--_w) * var(--_k));
+  opacity: calc(var(--_o) * var(--nv-tube-halo));
+}
+.neon__tube {
+  stroke: var(--_c);
+  stroke-width: calc(var(--_w) * 1.25);
+}
+.neon__heart {
+  stroke: var(--nv-tube-heart);
+  stroke-width: calc(var(--_w) * 0.45);
+}
+
+/* ── The ring ── */
+.neon-ring {
+  /* In the box's units: thicker when the ring is small, so that two tubes still read as two. */
+  --_w: 4.2px;
+  --_w-rose: 2.9px;
+  --_w-leaf: 2.1px;
+  position: relative;
+  flex: none;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+/* Its size is the screen's: this one gives way, whatever the order of the sheets. */
+:where(.neon-ring) {
+  width: 200px;
+}
+.neon-ring > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@container (max-width: 140px) {
+  .neon-ring__pair {
+    --_w: 6px;
+    --_w-rose: 4.1px;
+  }
+  .neon-ring__laurel {
+    --_w-leaf: 3px;
+  }
+}
+/* Side by side, a ring under way is lit without shining: the halo says it is full, or that it was just fed. */
+.neon-ring:not([data-glow]) .neon__halo {
+  opacity: 0;
+}
+.neon-ring:not([data-glow]) .neon__heart {
+  opacity: 0.55;
+}
+.neon-ring__laurel {
+  --_c: var(--nv-neon);
+  --_w: var(--_w-leaf);
+}
+.neon-ring[data-full] .neon-ring__pair {
+  opacity: 0;
+}
+.neon-ring__middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  color: var(--nv-ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ── The braid ── */
+.neon-braid {
+  --_w: 3.6px;
+  --_w-rose: 2.5px;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.neon-braid[data-many] {
+  --_w: 2.4px;
+  --_w-rose: 1.7px;
+}
+.neon-braid__link[data-state='next'] .neon__glass {
+  stroke: var(--nv-tube-next);
+}
+/* A day of rest: never red, never a hole. A dotted line of ink. */
+.neon-braid__link[data-state='rest'] .neon__glass {
+  stroke: var(--nv-ink);
+  stroke-width: 1.9px;
+  stroke-dasharray: 0.5 5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .neon__halo,
+  .neon__tube,
+  .neon__heart {
+    transition:
+      stroke-dasharray var(--nv-dur-data) var(--nv-ease-out),
+      opacity 600ms;
+  }
+  .neon-ring__pair :is(.neon__halo, .neon__tube, .neon__heart) {
+    animation: neon-reach var(--nv-dur-data) var(--nv-ease-out) backwards;
+  }
+  .neon-ring__pair {
+    transition: opacity 800ms 250ms;
+  }
+  .neon-ring__laurel > g {
+    animation: neon-open 500ms calc(var(--_i) * 70ms + 650ms) var(--nv-ease-out) backwards;
+  }
+  /* A tube hesitates before it holds, once. */
+  .neon-braid__link :is(.neon__halo, .neon__tube, .neon__heart) {
+    animation: neon-strike 750ms calc(var(--_i) * 60ms) linear backwards;
+  }
+}
+@keyframes neon-reach {
+  from {
+    stroke-dasharray: 0 300;
+  }
+}
+@keyframes neon-open {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes neon-strike {
+  0% {
+    stroke-opacity: 0;
+  }
+  12% {
+    stroke-opacity: 0.75;
+  }
+  22% {
+    stroke-opacity: 0.15;
+  }
+  48% {
+    stroke-opacity: 0.2;
+  }
+  60% {
+    stroke-opacity: 1;
+  }
+  72% {
+    stroke-opacity: 0.7;
+  }
+}

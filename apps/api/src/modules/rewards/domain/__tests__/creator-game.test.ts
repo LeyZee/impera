@@ -19,8 +19,15 @@ const request = (dueOn: string, over: Partial<GameRequest> = {}): GameRequest =>
   ...over,
 });
 
+/** A day streak of hers, with what her screen draws of it. */
+const dayStreak = (current: number, best: number) => ({
+  current,
+  best,
+  run: { milestone: null, next: 7, pause: null },
+});
+
 const facts = (over: Partial<CreatorFacts> = {}): CreatorFacts => ({
-  dayStreak: { current: 0, best: 0 },
+  dayStreak: dayStreak(0, 0),
   perfectDay: false,
   requests: [],
   today: '2026-11-14',
@@ -91,9 +98,9 @@ describe('creatorGainsOf (ADR 0107 § 1 and § 3)', () => {
   });
 
   it('gives each streak medal her best day streak reached, kept when the streak falls back', () => {
-    const { gains, streaks } = creatorGainsOf(facts({ dayStreak: { current: 2, best: 31 } }));
+    const { gains, streaks } = creatorGainsOf(facts({ dayStreak: dayStreak(2, 31) }));
     expect(gains).toEqual(['day_streak_7', 'day_streak_14', 'day_streak_30']);
-    expect(streaks.day).toEqual({ current: 2, best: 31 });
+    expect(streaks.day).toEqual(dayStreak(2, 31));
   });
 
   it('gives the delivery trophies from the facts of her drops and requests', () => {
@@ -123,7 +130,7 @@ describe('creatorGainsOf (ADR 0107 § 1 and § 3)', () => {
 });
 
 describe('creatorTrophyCaseOf (ADR 0107 § 10)', () => {
-  const streaks = { day: { current: 9, best: 9 }, delivery: { current: 3, best: 4 } };
+  const streaks = { day: dayStreak(9, 9), delivery: { current: 3, best: 4 } };
 
   it('lists every medal and trophy of hers, in the shape of the shared case, with no level', () => {
     const empty = creatorTrophyCaseOf([], streaks);
@@ -134,7 +141,7 @@ describe('creatorTrophyCaseOf (ADR 0107 § 10)', () => {
     );
     expect(empty.level).toBeNull();
     expect(empty.streaks).toEqual([
-      { kind: 'day', current: 9, best: 9 },
+      { kind: 'day', ...dayStreak(9, 9) },
       { kind: 'delivery', current: 3, best: 4 },
     ]);
   });
@@ -175,7 +182,7 @@ describe('creatorTrophyCaseOf (ADR 0107 § 10)', () => {
 
   it('never shows a best day streak under the streak of now', () => {
     const trophyCase = creatorTrophyCaseOf([], {
-      day: { current: 12, best: 10 },
+      day: dayStreak(12, 10),
       delivery: { current: 0, best: 0 },
     });
     expect(trophyCase.streaks[0]).toEqual({ kind: 'day', current: 12, best: 12 });

@@ -19,9 +19,20 @@ import { useFloatingTip, type FloatingTip, type TipContent } from './tip';
  * drawing.
  */
 
-/** The donut's box: 132 units wide, a ring of radius 52 and 14 thick, as `nv-donut` draws it. */
+/** The donut's box: 132 units wide, a tube on a circle of radius 52, as `nv-donut` draws it. */
 const BOX = 132;
 const RADIUS = 52;
+const CIRCLE = { cx: BOX / 2, cy: BOX / 2, r: RADIUS } as const;
+/** Between two slices: their round ends, then a gap the eye sees. */
+const GAP = 9;
+/** The halo of the slice under the hand: how many times the tube's width, and how strong. */
+const HALO = [
+  [4.6, 0.05],
+  [3.8, 0.06],
+  [3.1, 0.08],
+  [2.4, 0.11],
+  [1.8, 0.16],
+] as const;
 
 export interface DonutSlice {
   readonly key: string;
@@ -79,7 +90,7 @@ export function Donut({
   const solo = of !== undefined;
   const geometry = solo
     ? donutArcs([...values, Math.max(0, of - sum)], RADIUS, 0)
-    : donutArcs(values, RADIUS);
+    : donutArcs(values, RADIUS, GAP);
   return (
     <div
       className={`nv-donut${solo ? ' nv-donut--solo' : ''}${lit === null ? '' : ' is-lit'}`}
@@ -88,18 +99,15 @@ export function Donut({
       aria-label={label}
     >
       <svg viewBox={`0 0 ${String(BOX)} ${String(BOX)}`} aria-hidden="true">
-        <circle className="nv-donut__track" cx={BOX / 2} cy={BOX / 2} r={RADIUS} />
+        <circle className="nv-donut__track" {...CIRCLE} />
         {slices.map((slice, i) => {
           const arc = geometry[i];
           if (arc === undefined || slice.value <= 0) return null;
           const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i), DONUT_TIP);
           return (
-            <circle
+            <g
               key={slice.key}
               className={lit === i ? 'nv-donut__arc is-on' : 'nv-donut__arc'}
-              cx={BOX / 2}
-              cy={BOX / 2}
-              r={RADIUS}
               style={{ '--_c': slice.colour, '--_dash': arc.dash, '--_i': i }}
               strokeDashoffset={arc.offset}
               onPointerEnter={(event) => {
@@ -114,7 +122,21 @@ export function Donut({
                 told?.onPointerLeave(event);
                 if (event.pointerType === 'mouse') onLit(null);
               }}
-            />
+            >
+              {lit === i
+                ? HALO.map(([times, strength]) => (
+                    <circle
+                      key={times}
+                      className="nv-donut__halo"
+                      {...CIRCLE}
+                      style={{ '--_k': times, '--_o': strength }}
+                    />
+                  ))
+                : null}
+              <circle className="nv-donut__tube" {...CIRCLE} />
+              {lit === i ? <circle className="nv-donut__heart" {...CIRCLE} /> : null}
+              <circle className="nv-donut__hit" {...CIRCLE} />
+            </g>
           );
         })}
       </svg>
