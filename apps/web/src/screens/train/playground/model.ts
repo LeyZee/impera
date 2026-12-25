@@ -144,7 +144,13 @@ const RISKS: Readonly<Record<string, string>> = {
   manipulation_attempt: 'Tentative de manipulation',
   dangerous_request: 'Demande dangereuse',
   real_abuse: 'Récit de violences réelles',
+  payment_help: 'Il n’arrive toujours pas à payer',
+  purchase_complaint: 'Il se plaint encore de son achat',
 };
+
+/** Her alert word he wrote (`alert_keyword:<word>`), as the server names it. */
+const ALERT_WORD = 'alert_keyword:';
+
 /** Safety flags of a media (MediaDescription.flags): any of them hands the fan over to a human. */
 export const MEDIA_FLAG_LABELS: Readonly<Record<string, string>> = {
   possible_minor: 'Mineur possible',
@@ -159,7 +165,10 @@ export const MEDIA_FLAG_LABELS: Readonly<Record<string, string>> = {
 export const intentLabel = (intent: BriefIntent): string => INTENTS[intent];
 export const sentimentLabel = (code: string): string => SENTIMENTS[code] ?? code;
 export const actionLabel = (code: string): string => ACTIONS[code] ?? code;
-export const riskLabel = (code: string): string => RISKS[code] ?? code;
+export const riskLabel = (code: string): string =>
+  code.startsWith(ALERT_WORD)
+    ? `mot d’alerte de sa fiche, « ${code.slice(ALERT_WORD.length)} »`
+    : (RISKS[code] ?? code);
 
 /**
  * Nothing was written because no model answered or the day's AI budget is spent, not because a guard stopped a
@@ -185,6 +194,19 @@ export function isHandoff(answer: PlaygroundAnswer | null): boolean {
 /** He said he would come back: as in production, she waits and writes nothing (AGE-01). */
 export function isWaiting(answer: PlaygroundAnswer | null): boolean {
   return answer?.hold?.kind === 'no_reply';
+}
+
+/** Why nothing is written: he hurt her and she stays quiet for a while, or he said he was coming back. */
+export function waitingReason(answer: PlaygroundAnswer): { readonly title: string; readonly body: string } {
+  return answer.hold?.detail.includes('short_silence') === true
+    ? {
+        title: 'Elle boude : il l’a blessée',
+        body: 'Comme en vrai, rien n’est écrit. Elle revient à la fin de son silence, ou dès qu’il s’excuse.',
+      }
+    : {
+        title: 'Elle attend : il a dit qu’il revenait',
+        body: 'Comme en vrai, rien n’est écrit. Elle lui redemande s’il est là plus tard s’il ne revient pas.',
+      };
 }
 
 /** She answers his distress with care, as in production: nothing sold, a human validates every word (ADR 0088). */
