@@ -116,8 +116,8 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
     return conversationId;
   }
 
-  const respond = (conversationId: ConversationId) =>
-    conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, NO_LOG);
+  const respond = (conversationId: ConversationId, more: { readonly mediaTries?: number } = {}) =>
+    conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test', ...more }, NO_LOG);
 
   async function state(conversationId: ConversationId) {
     const [row] = await test.admin.db
@@ -313,6 +313,23 @@ describe('conversation.respond with the engine (DraftComposer)', () => {
       text: 'regarde',
       media: [{ kind: 'image', platformMediaId: 'media-1', isLocked: false }],
     });
+    expect(await state(id)).toBe('human');
+  });
+
+  it('looks again at a media it could not read, and hands over only after the last look', async () => {
+    const id = await fanWrites('c-photo-later', 'regarde', [
+      { ref: { platform: 'reveal', id: 'media-2' }, kind: 'image', isLocked: false },
+    ]);
+    composer.next = {
+      kind: 'held',
+      reason: 'handoff',
+      detail: ['media_unscreened', 'sense_failed'],
+      costUsd: 0,
+      mediaRetry: true,
+    };
+    await respond(id);
+    expect(await state(id)).toBe('pending');
+    await respond(id, { mediaTries: 2 });
     expect(await state(id)).toBe('human');
   });
 

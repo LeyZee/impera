@@ -4,9 +4,11 @@ import {
   DomainError,
   DraftIdSchema,
   FanIdSchema,
+  MessageIdSchema,
   PlatformAccountIdSchema,
   UserIdSchema,
   type DraftStatus,
+  type ExternalMessage,
   type FanFlags,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
@@ -64,6 +66,9 @@ interface StatusChange {
 interface WorldOptions {
   readonly draft?: Draft;
   readonly scriptTexts?: SendDeps['scriptTexts'];
+  /** What the platform lists since the draft, and the ids our copy already has. */
+  readonly live?: OutboundSender['messagesSince'];
+  readonly known?: readonly string[];
 }
 
 function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, options: WorldOptions = {}) {
@@ -86,6 +91,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       idOfFan: unused,
       isHeldBy: unused,
       isHeldByRefusal: () => Promise.resolve(false),
+      isHeldByOutage: () => Promise.resolve(false),
       isAgeHoldCleared: unused,
       isAgentStopDue: unused,
     },
@@ -93,7 +99,21 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       insertIfNew: () => Promise.resolve(true),
       countForDraft: () => Promise.resolve(0),
       textsForDraft: unused,
-      history: unused,
+      history: () =>
+        Promise.resolve(
+          (options.known ?? []).map((platformMessageId) => ({
+            id: MessageIdSchema.parse('0199f2a0-0000-7000-8000-0000000000e1'),
+            direction: 'outbound' as const,
+            author: 'human' as const,
+            text: '',
+            at: now,
+            priceMinor: null,
+            isPaid: false,
+            platformMessageId,
+            media: [],
+            origin: null,
+          })),
+        ),
       forAgeWatch: unused,
       herRecent: unused,
       fanStats: unused,
@@ -160,6 +180,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     sendStep: () =>
       Promise.resolve({ messageRef: { platform: 'reveal', id: 'msg_step' }, sentAt: now.toISOString() }),
     verifySent: () => Promise.resolve({ status: 'not_found' }),
+    ...(options.live !== undefined && { messagesSince: options.live }),
   };
   const job = createSendJob({
     uow,
@@ -204,6 +225,57 @@ describe('conversation.send', () => {
     expect(changes).toEqual([{ status: 'failed', decision: undefined }]);
     expect(failures.at(-1)).toEqual({ error: 'connector_transient', isFinal: true });
     expect(failures.filter((failure) => failure.isFinal === true)).toHaveLength(1);
+  });
+
+  describe('someone wrote on the platform just before the send', () => {
+    const written = (over: Partial<ExternalMessage> = {}): ExternalMessage => ({
+      ref: { platform: 'reveal', id: 'msg_live' },
+      conversationRef: { platform: 'reveal', id: 'conv_01' },
+      direction: 'outbound',
+      author: 'human',
+      text: 'réponse inventée',
+      media: [],
+      priceMinor: null,
+      currency: null,
+      isPaid: false,
+      createdAt: '2026-11-20T20:59:30.000Z',
+      ...over,
+    });
+    const attempt = async (options: WorldOptions) => {
+      let sends = 0;
+      const { changes, run } = world(
+        () => {
+          sends += 1;
+          return Promise.resolve({
+            messageRef: { platform: 'reveal', id: 'msg_1' },
+            sentAt: now.toISOString(),
+          });
+        },
+        {},
+        options,
+      );
+      await run(1);
+      return { sends, status: changes.at(-1)?.status };
+    };
+
+    it.each([
+      ['a chatter answered him', written()],
+      ['the fan wrote again', written({ direction: 'inbound', author: 'fan' })],
+    ])('sends nothing when %s', async (_name, message) => {
+      expect(await attempt({ live: () => Promise.resolve([message]) })).toEqual({
+        sends: 0,
+        status: 'expired',
+      });
+    });
+
+    it.each<[string, WorldOptions]>([
+      ['nothing new is there', { live: () => Promise.resolve([]) }],
+      ['our copy already had it', { live: () => Promise.resolve([written()]), known: ['msg_live'] }],
+      ['it is one of ours', { live: () => Promise.resolve([written({ author: 'ai' })]) }],
+      ['the platform does not answer', { live: () => Promise.reject(new Error('down')) }],
+    ])('sends as before when %s', async (_name, options) => {
+      expect(await attempt(options)).toEqual({ sends: 1, status: 'sent' });
+    });
   });
 
   describe('the messages after a step of her script (ADR 0112 § 9 bis)', () => {

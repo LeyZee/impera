@@ -62,6 +62,7 @@ import {
   answersHisLastMessage,
   boundFanText,
   fanAwaitsAnswer,
+  GUARD_HISTORY_MESSAGES,
   respondAt,
   stepCutBy,
 } from '../domain/rules';
@@ -234,8 +235,6 @@ const UNREADABLE_ON_PLATFORM =
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
 /** The states in which his last message still waits for the agent's answer (ADR 0110 § 2). */
 const AWAITING_AGENT: readonly ConversationState[] = ['pending', 'drafting', 'awaiting_approval'];
-/** How far back the guards read what she already sent (P3-13): the conversation's last twenty messages. */
-const GUARD_HISTORY_MESSAGES = 20;
 
 /**
  * A draft placed from the copilot panel, decided by what left of it (ADR 0086 § 5): sent as it was, validated;
@@ -477,16 +476,18 @@ export function createConversationCommands({
           message.text.trim() !== ''
             ? placedDraftFor(await tx.drafts.openFor(conversation.id), new Date(message.createdAt))
             : null;
-        // He refused her draft and wrote his own answer (Charles 23/12): with a human deciding each message (Copilote),
-        // the hand comes back to Lyah, who drafts for the fan's next message. A takeover, a handoff, a conversation
-        // routed to someone or « Automatique » keep waiting for « Rendre la main ».
-        const answeredAfterRefusal =
+        // He refused her draft and wrote his own answer (Charles 23/12), or answered where she could not see a media or
+        // reach a model (Charles 25/12, ADR 0195): with a human deciding each message (Copilote), the hand comes back to
+        // Lyah, who drafts for the fan's next message. A takeover, any other handoff, a conversation routed to someone
+        // or « Automatique » keep waiting for « Rendre la main ».
+        const answeredForHer =
           author === 'human' &&
           conversation.state === 'human' &&
           conversation.mode === 'copilot' &&
           conversation.routedToUserId === null &&
           conversation.careSince === null &&
-          (await tx.conversations.isHeldByRefusal(conversation.id)) &&
+          ((await tx.conversations.isHeldByRefusal(conversation.id)) ||
+            (await tx.conversations.isHeldByOutage(conversation.id))) &&
           (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
         const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
@@ -523,7 +524,7 @@ export function createConversationCommands({
             byHand?.id ?? null,
           );
         // An expired draft already put him at rest; otherwise the message itself does.
-        const answersFan = answeredAfterRefusal || (answered && AWAITING_AGENT.includes(conversation.state));
+        const answersFan = answeredForHer || (answered && AWAITING_AGENT.includes(conversation.state));
         conversation = await appendEvent(
           tx,
           conversation,

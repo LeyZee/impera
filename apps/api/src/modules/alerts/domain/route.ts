@@ -89,7 +89,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
   agent_stopped:
-    'Une garde, une panne ou le plafond du jour l’a arrêtée sur une conversation : reprends-la, ou Lyah reprendra seule après le délai réglé.',
+    'Une garde, une panne, le plafond du jour ou un média qu’elle n’a pas pu voir l’a arrêtée : reprends la conversation. Sauf pour un média, elle reprendra seule après le délai réglé.',
   ai_budget: 'La dépense IA du jour franchit un seuil.',
   session_expired: 'Reconnecte la session pour que Lyah reprenne.',
   uncovered_account:

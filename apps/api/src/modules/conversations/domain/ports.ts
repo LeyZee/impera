@@ -45,6 +45,7 @@ import type {
   DraftStatus,
   EventBody,
   ExternalMedia,
+  ExternalMessage,
   ExternalRef,
   FactCategory,
   FactKind,
@@ -218,6 +219,12 @@ interface ConversationRepository {
    * handoff since (Charles 23/12: answered by the person who refused, it goes back to Lyah in Copilote).
    */
   isHeldByRefusal(id: ConversationId): Promise<boolean>;
+  /**
+   * Whether a media Lyah could not see, a model that did not answer or the day's cap is the last word on who holds the
+   * conversation, for a fan nothing bars (Charles 25/12, ADR 0195): answered by a person, it goes back to her in
+   * Copilote.
+   */
+  isHeldByOutage(id: ConversationId): Promise<boolean>;
   /**
    * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
@@ -851,6 +858,11 @@ export interface OutboundSender {
     idempotencyKey: string,
     ref: ExternalRef | null,
   ): Promise<VerifyResult>;
+  /**
+   * What the platform lists in the conversation after `since`, read live: the send looks once more before the first
+   * bubble leaves, since our own copy may be a poll behind. Absent, the send relies on that copy alone.
+   */
+  messagesSince?(conversation: ConversationKey, since: Date): Promise<readonly ExternalMessage[]>;
 }
 
 /** A media of a message, as the platform listed it. */
@@ -1188,6 +1200,8 @@ export type ComposeResult =
       readonly retryAt?: Date;
       /** Her short silence still holds (Charles 23/12/2026): the brain read nothing that ends it, his message waits. */
       readonly silenceHolds?: true;
+      /** A media of his could not be read for now: looked at again a little later before a human takes over. */
+      readonly mediaRetry?: true;
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];

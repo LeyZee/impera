@@ -16,6 +16,8 @@ export interface HistoryTurn {
   readonly text: string;
   readonly at?: Date;
   readonly originNote?: string;
+  /** A media of an earlier turn, whose description is gone (`past-media.ts`). */
+  readonly mediaNote?: string;
 }
 
 /**
@@ -107,10 +109,15 @@ export function describeMoment(situation: Situation, history: readonly HistoryTu
       turn.from === 'creator' && turn.originNote !== undefined ? [turn.originNote] : [],
     ),
   );
+  // What she sent just before his last words (« trop belle »): older ones would only weigh on the turn.
+  const hers = history.slice(0, history.findLastIndex((turn) => turn.from === 'creator') + 1);
+  const herLastRun = hers.slice(hers.findLastIndex((turn) => turn.from === 'fan') + 1);
+  const sent = new Set(herLastRun.flatMap((turn) => (turn.mediaNote === undefined ? [] : [turn.mediaNote])));
   return [
     describeSituation(situation),
     ...timingLines(history.map(datedOf), situation.now),
     ...automated,
+    ...sent,
   ].join('\n');
 }
 

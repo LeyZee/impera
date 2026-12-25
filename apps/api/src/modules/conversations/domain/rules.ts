@@ -75,6 +75,9 @@ export interface SendCheck {
   readonly lastInboundAt: Date | null;
 }
 
+/** How far back the guards read what she already sent (P3-13): the conversation's last twenty messages. */
+export const GUARD_HISTORY_MESSAGES = 20;
+
 /**
  * Invariant 3 of message-flow.md §8: a draft leaves only if it was approved, the conversation is sending it, and
  * no fan message arrived after it was written (the answer would ignore it).
@@ -299,4 +302,16 @@ export function ageMuted(flags: FanFlags | null): boolean {
     (flags.ageDisputed !== undefined && flags.ageDisputed.weak !== true) ||
     flags.minorReport !== undefined
   );
+}
+
+/**
+ * When a media of his that could not be read is looked at again, in seconds after each failure (ADR 0199): short, a fan
+ * waits. Past the last, a human answers him. A technical pace, not a rule of the agency.
+ */
+const MEDIA_RETRY_SECONDS = [30, 120] as const;
+
+/** The next look at his media after `tries` that failed, or null when a human takes over. */
+export function nextMediaLook(tries: number, now: Date): Date | null {
+  const wait = MEDIA_RETRY_SECONDS[tries];
+  return wait === undefined ? null : new Date(now.getTime() + wait * 1_000);
 }

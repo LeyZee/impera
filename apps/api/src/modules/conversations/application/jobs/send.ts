@@ -31,6 +31,7 @@ import {
   bubbleIdempotencyKey,
   canSend,
   fanAwaitsAnswer,
+  GUARD_HISTORY_MESSAGES,
   stepCutBy,
 } from '../../domain/rules';
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
@@ -60,6 +61,8 @@ interface Sendable {
 const SENDABLE: readonly DraftStatus[] = ['approved', 'edited'];
 /** Reveal sells in euros: a step's price is in cents (ADR 0098 § 5). */
 const STEP_CURRENCY = 'EUR';
+/** Why a draft falls when the live look finds a message our copy did not have yet. */
+const OVERTAKEN = 'Quelqu’un a écrit sur la plateforme juste avant l’envoi';
 
 /**
  * `conversation.send` (message-flow.md §3), on the conversation's serial queue. Sends the approved bubbles one by
@@ -122,6 +125,37 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     );
     await setDraftStatus(tx, draft, 'expired', { decidedBy: null, at: at.at });
     return null;
+  }
+
+  /**
+   * Whether someone wrote on the platform since the draft was made and our copy does not know it yet: a chatter who
+   * answered him there, or the fan himself. An automation is not an answer, and what we know was weighed at approval. A
+   * platform that does not answer keeps nothing back: the send right after says the same, and retries.
+   */
+  async function overtaken(
+    { conversation, draft }: Sendable,
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+  ): Promise<boolean> {
+    if (sender.messagesSince === undefined) return false;
+    try {
+      const live = (await sender.messagesSince(conversation, draft.createdAt)).filter(
+        (message) =>
+          message.direction === 'inbound' || (message.author === 'human' && message.origin === undefined),
+      );
+      if (live.length === 0) return false;
+      const known = await uow.inTenant(payload.creatorId, (tx) =>
+        tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES),
+      );
+      const ids = new Set(known.map((message) => message.platformMessageId));
+      return live.some((message) => !ids.has(message.ref.id));
+    } catch (error) {
+      logger.warn(
+        { draftId: payload.draftId, err: error instanceof Error ? error.name : 'unknown' },
+        'send: platform not read again before the send',
+      );
+      return false;
+    }
   }
 
   /** Expires the draft when his limits now keep its paid step; `true` when they do. */
@@ -240,6 +274,25 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     });
     if (start === null) {
       logger.info({ draftId: payload.draftId }, 'send: draft no longer sendable');
+      return;
+    }
+    if (start.alreadySent === 0 && (await overtaken(start, payload, logger))) {
+      await uow.inTenant(payload.creatorId, async (tx) => {
+        const sendable = await lockSendable(tx, payload);
+        if (sendable === null) return;
+        const at = meta(payload);
+        await appendEvent(
+          tx,
+          sendable.conversation,
+          {
+            type: 'draft_expired',
+            payload: { draftId: sendable.draft.id, status: 'expired', reason: OVERTAKEN },
+          },
+          at,
+        );
+        await setDraftStatus(tx, sendable.draft, 'expired', { decidedBy: null, at: at.at });
+      });
+      logger.info({ draftId: payload.draftId }, 'send: someone wrote on the platform meanwhile');
       return;
     }
     const bubbles = start.draft.finalBubbles ?? start.draft.bubbles;

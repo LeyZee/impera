@@ -28,6 +28,8 @@ const LlmRoleConfigSchema = ModelRefSchema.extend({
   maxOutputTokens: z.number().int().positive(),
   timeoutMs: z.number().int().positive(),
   fallback: FallbackRefSchema.optional(),
+  /** Asked when the fallback fails too: a role whose two models can be down or out of quota on the same day. */
+  lastFallback: FallbackRefSchema.optional(),
   /**
    * How long an xAI model thinks before it answers, for every xAI model the role calls, its fallback included: Grok 4.7
    * cannot stop thinking, and left at xAI's default (`high`) its answer took close to a minute on 11/11, past the
@@ -121,7 +123,8 @@ export const DEFAULT_LLM_CONFIG: LlmConfig = LlmConfigSchema.parse({
       fallback: MISTRAL_FALLBACK,
     },
     // Gemini reads photo, video and sound natively (Charles, 17/10 18h20); when it refuses or blocks, Grok 4.7
-    // reads the same media as keyframes plus a transcript. Next fallback: Qwen3-VL (modeles-ia/comparatif-modeles.md).
+    // reads the same media as keyframes plus a transcript, and Mistral Large 4 last, the same way: on 24/12 xAI was out of
+    // quota, and a refusal of Gemini alone would have left every photo of a fan unread.
     sense: {
       provider: 'google',
       model: 'gemini-3.8-flash',
@@ -129,6 +132,7 @@ export const DEFAULT_LLM_CONFIG: LlmConfig = LlmConfigSchema.parse({
       maxOutputTokens: 1_200,
       timeoutMs: 90_000,
       fallback: { provider: 'xai', model: 'grok-4.7' },
+      lastFallback: MISTRAL_FALLBACK,
       reasoningEffort: 'low',
     },
     judge: {

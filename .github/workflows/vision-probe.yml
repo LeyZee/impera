@@ -1,0 +1,39 @@
+---
+name: Essai de la vue
+
+# Does each vision model read what a fan sends (ADR 0199)? Synthetic media and two CC0 photos, about twenty calls, a few
+# cents (Charles, 25/12/2026: 1 € at most). Started by hand on `main` only: the AI keys live in the environment
+# `ai-keys`, open to `main` alone. The log is public, and holds nothing but these media.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  vision:
+    name: Essai de la vue
+    runs-on: ubuntu-latest
+    environment:
+      name: ai-keys
+      deployment: false
+    timeout-minutes: 45
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm probe:vision
+        env:
+          LLM_GOOGLE_API_KEY: ${{ secrets.LLM_GOOGLE_API_KEY }}
+          LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
+          LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}

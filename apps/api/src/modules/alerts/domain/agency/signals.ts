@@ -44,6 +44,8 @@ export type Signal =
       readonly conversationId: ConversationId | null;
       /** `null` for an event written before the cause existed (#54): it ranks as important. */
       readonly cause: HandoffCause | null;
+      /** He sent a media Lyah could not see (ADR 0199). */
+      readonly mediaUnseen?: true;
     }
   | {
       readonly kind: 'budget';

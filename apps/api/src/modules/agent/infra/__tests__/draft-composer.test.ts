@@ -1164,6 +1164,8 @@ describe('createDraftComposer', () => {
         reason: 'handoff',
         detail,
         costUsd: 0,
+        // Only what may work a moment later is worth another look.
+        ...(detail.includes('sense_failed') && { mediaRetry: true }),
       });
     }
     expect(seen.voiceCalls).toBe(0);
@@ -1239,6 +1241,37 @@ describe('createDraftComposer', () => {
     expect(seen.voiceInputs?.[0]?.situation).toContain('Ta bienvenue automatique');
   });
 
+  it('remembers that a media was there once it is answered, his and the one she just sent, never what it showed', async () => {
+    const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
+    const input: AgentComposeInput = {
+      ...INPUT,
+      history: [
+        {
+          direction: 'inbound',
+          text: '',
+          at: new Date('2026-10-17T09:50:00Z'),
+          platformMessageId: 'message-1',
+          media: [{ kind: 'image', platformMediaId: 'm-1', isLocked: false }],
+        },
+        {
+          direction: 'outbound',
+          text: 'Tiens, pour toi',
+          at: new Date('2026-10-17T09:52:00Z'),
+          platformMessageId: 'message-2',
+          media: [{ kind: 'video', platformMediaId: 'm-2', isLocked: false }],
+        },
+        { direction: 'inbound', text: 'trop belle', at: new Date('2026-10-17T09:59:00Z') },
+      ],
+    };
+    expect((await draftComposer.compose(input)).kind).toBe('draft');
+    const brain = seen.brainInputs?.[0];
+    expect(brain?.history[0]?.mediaNote).toContain('une photo');
+    expect(brain?.history[0]?.media).toBeUndefined();
+    expect(brain?.history[2]?.mediaNote).toBeUndefined();
+    expect(brain?.situation).toContain('Tu lui as envoyé une vidéo');
+    expect(seen.voiceInputs?.[0]?.situation).toContain('Tu lui as envoyé une vidéo');
+  });
+
   it('puts each description on the message that carried it', async () => {
     const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
     const input: AgentComposeInput = {
@@ -1312,6 +1345,23 @@ describe('createDraftComposer', () => {
       ).toEqual({ kind: 'held', reason: 'handoff', detail: ['media_unscreened', reason], costUsd: 0 });
     }
     expect(seen.voiceCalls).toBe(0);
+  });
+
+  it('ranks a sign on a media first, even seen without certainty or beside one that failed', async () => {
+    const unsure: MediaDescription = { ...PHOTO, confidenceLow: true, flags: ['possible_minor'] };
+    const { draftComposer } = composer({}, sightOf({ 'm-2': unsure }).sight);
+    const image = (platformMediaId: string) => ({
+      kind: 'image' as const,
+      platformMediaId,
+      isLocked: false,
+    });
+    for (const media of [[image('m-2')], [image('missing'), image('m-2')]]) {
+      expect(await draftComposer.compose(withMedia('', media))).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['possible_minor'],
+      });
+    }
   });
 
   it('ranks a flagged media as such even when no voice model has a key', async () => {

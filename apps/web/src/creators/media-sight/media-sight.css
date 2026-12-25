@@ -1,0 +1,22 @@
+/*
+ * Lyah › « Selon le fan » › « Photos et vidéos des fans » (ADR 0199): one switch, its row being the whole card. The rest
+ * is the copilot card's (`cc-`). Tokens only.
+ */
+.ms-skeleton {
+  min-height: 108px;
+}
+.ms-row,
+.ms-row:hover {
+  padding: 0;
+  background: none;
+}
+.ms-does {
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+}
+/* On a phone the switch stays on the title's line: the words below grow without moving it (Design 25/12). */
+@media (max-width: 720px) {
+  .ms-row .nv-switch {
+    align-self: flex-start;
+  }
+}
