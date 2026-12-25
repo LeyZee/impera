@@ -469,6 +469,8 @@ export interface DraftComposerDeps {
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
+  readonly plainTalk?: true;
   /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
   readonly guardConfirm?: true;
   /**
@@ -1687,6 +1689,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        ...(deps.plainTalk === true && { plainTalk: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),

@@ -282,6 +282,11 @@ export interface VoiceInput extends ConversationInput {
    * given to her, nor the passages of her prompt for a sale or a sexual turn. Absent, she follows the brief.
    */
   readonly speaksFreely?: true;
+  /**
+   * Plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026): the passages of her prompt for a sale or a sexual turn are left out,
+   * the brief is given as ever. Absent, the whole prompt.
+   */
+  readonly plainTalk?: true;
   /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
   readonly bubbleChars?: number;
   /**

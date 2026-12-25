@@ -26,6 +26,7 @@ import {
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NAMED_MEDIA_HINT,
+  LIGHT_TEASE_HINT,
   NO_OPENING_HINT,
   STEER_BACK_BRIEF,
   SUGGESTIVE_HINT,
@@ -111,9 +112,21 @@ describe('the brief as code reshapes it', () => {
     const flirt: TurnReading = { ...READ, intent: 'flirt' };
     expect(withinCursor(flirt, { kind: 'no_opening' }, false)).toMatchObject({
       replyBrief: COMPLIMENT_BRIEF,
-      toneHints: ['assurée', 'joueuse', 'chaleureuse', FLIRT_HINT, NO_OPENING_HINT],
+      toneHints: ['assurée', 'joueuse', 'chaleureuse', NO_OPENING_HINT],
+    });
+    // Never told to thank him: « merci » became the whole answer (audit du 25/12/2026).
+    expect(`${COMPLIMENT_BRIEF} ${FLIRT_HINT}`).not.toContain('remercie');
+    // « Je t'aime » is no compliment: the brain's brief stays.
+    const loves: TurnReading = { ...flirt, occasion: 'says_love' };
+    expect(withinCursor(loves, { kind: 'no_opening' }, false)).toMatchObject({
+      replyBrief: READ.replyBrief,
+      toneHints: ['légère', NO_OPENING_HINT],
     });
     expect(withinCursor(READ, { kind: 'no_opening' }, false).toneHints).toEqual(['légère', NO_OPENING_HINT]);
+    expect(withinCursor(READ, { kind: 'no_opening', mayTease: true }, false).toneHints).toEqual(['légère']);
+    expect(withinCursor(flirt, { kind: 'no_opening', mayTease: true }, false).toneHints).toContain(
+      LIGHT_TEASE_HINT,
+    );
     expect(withinCursor(READ, { kind: 'suggestive_only' }, false).toneHints).toEqual([
       'légère',
       SUGGESTIVE_HINT,

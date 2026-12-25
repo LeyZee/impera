@@ -116,6 +116,11 @@ export interface ComposeTurnInput {
    */
   readonly voiceLeads?: true;
   /**
+   * On plain talk her prompt leaves out its passages for a sale, a script or a sexual turn (`PLAIN_TALK_PROMPT`,
+   * 25/12/2026, `isOrdinaryTurn`); the brief stays. Absent, the whole prompt on every turn.
+   */
+  readonly plainTalk?: true;
+  /**
    * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
    * 10/12/2026 à l'ADR 0193). Absent, cut as before.
    */

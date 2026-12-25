@@ -56,7 +56,7 @@ import type {
   VideoKeyframes,
 } from './gateway-types';
 import { computeHealth } from './health';
-import { loadPrompt, renderPrompt, withLedPassages } from './prompts';
+import { loadPrompt, renderPrompt, withGeneralPassages, withLedPassages } from './prompts';
 import { effectiveConfig, effectiveRoleConfig } from './role-models';
 import {
   BriefFromModelSchema,
@@ -258,7 +258,10 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     voice(input) {
-      const system = renderPrompt(withLedPassages(prompts.voice, input.speaksFreely !== true), {
+      const ledTurn = input.speaksFreely !== true && input.plainTalk !== true;
+      // Her real exchanges shown: the general ways of answering leave her prompt.
+      const general = (input.examplePairs ?? []).length === 0;
+      const system = renderPrompt(withGeneralPassages(withLedPassages(prompts.voice, ledTurn), general), {
         creator_name: input.creatorName,
         agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,

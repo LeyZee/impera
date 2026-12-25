@@ -117,13 +117,28 @@ describe('checkEmojiUse, for another surface of hers', () => {
 describe('tidyEmojis: a slip of form put right by code (audit du 23/12/2026)', () => {
   const rules = { flirting: false, streakMax: 3 };
   it('moves an emoji to the end and leaves out one too many', () => {
-    expect(tidyEmojis(['oui 😅 c’était rapide'], rules)).toEqual(['oui c’était rapide 😅']);
+    expect(tidyEmojis(['oui 😅 c’était rapide'], rules)).toEqual(['oui, c’était rapide 😅']);
     expect(tidyEmojis(['ah 😅, bon', 'et voilà 😏'], rules)).toEqual(['ah, bon 😅', 'et voilà']);
     expect(tidyEmojis(['ah 😅', 'et voilà 😏'], { ...rules, flirting: true })).toEqual([
       'ah 😅',
       'et voilà 😏',
     ]);
     expect(tidyEmojis(['bien joué 👍🏽'], rules)).toEqual(['bien joué 👍🏽']);
+  });
+
+  it('writes the sign an emoji stood for, so two sentences are never glued (audit du 25/12/2026)', () => {
+    expect(tidyEmojis(['je viens de te lire 😅 ça va toi ?'], rules)).toEqual([
+      'je viens de te lire, ça va toi ? 😅',
+    ]);
+    expect(tidyEmojis(['je viens de te lire 😅😅 Ça va toi ?'], rules)).toEqual([
+      'je viens de te lire. Ça va toi ? 😅😅',
+    ]);
+    // A sign of hers is there already, or a line ends: nothing is added.
+    expect(tidyEmojis(['sérieux ? 😅 raconte'], rules)).toEqual(['sérieux ? raconte 😅']);
+    expect(tidyEmojis(['ah oui 😅\nraconte'], rules)).toEqual(['ah oui\nraconte 😅']);
+    // Left out after a streak, it leaves its sign too.
+    const previousTurns = [['a 😅'], ['b 😏'], ['c ✨']];
+    expect(tidyEmojis(['je te lis 😅 ça va ?'], { ...rules, previousTurns })).toEqual(['je te lis, ça va ?']);
   });
 
   it('leaves them all out after a streak, and a bubble of emojis alone to the guard', () => {

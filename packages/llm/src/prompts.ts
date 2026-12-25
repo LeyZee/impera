@@ -64,12 +64,26 @@ const LED_PASSAGE = /<!-- led -->\n([\s\S]*?)<!-- \/led -->\n/g;
 
 /**
  * The prompt as this turn reads it: the passages for a led turn kept, their marks removed, or left out when she answers
- * by herself (`VOICE_LEADS`). Same name, version and hash: the file is one.
+ * by herself (`VOICE_LEADS`) or on plain talk (`PLAIN_TALK_PROMPT`). Same name, version and hash: the file is one.
  */
 export function withLedPassages(template: PromptTemplate, kept: boolean): PromptTemplate {
   return {
     ...template,
     body: template.body.replace(LED_PASSAGE, kept ? '$1' : '').replace(/\n{3,}/g, '\n\n'),
+  };
+}
+
+/** General ways of answering, for a creator none of whose real exchanges are shown: `<!-- general -->`. */
+const GENERAL_PASSAGE = /<!-- general -->\n([\s\S]*?)<!-- \/general -->\n/g;
+
+/**
+ * The prompt with its general, invented examples kept, or left out once her own real exchanges are shown (Charles,
+ * 25/12/2026): hers say how she does it, a catalogue beside them only had her tick a trick off. Same name, version and hash.
+ */
+export function withGeneralPassages(template: PromptTemplate, kept: boolean): PromptTemplate {
+  return {
+    ...template,
+    body: template.body.replace(GENERAL_PASSAGE, kept ? '$1' : '').replace(/\n{3,}/g, '\n\n'),
   };
 }
 
