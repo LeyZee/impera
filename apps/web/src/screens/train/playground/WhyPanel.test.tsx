@@ -157,7 +157,7 @@ describe('WhyPanel', () => {
     });
     expect(screen.getByRole('meter', { name: 'Note de désir' }).getAttribute('aria-valuenow')).toBe('58');
     expect(screen.getByText('Script à 70')).toBeTruthy();
-    expect(screen.getByText('Pas encore assez chaud pour un script')).toBeTruthy();
+    expect(screen.getByText('Il manque 12 points pour un script')).toBeTruthy();
     expect(screen.getByText('+18')).toBeTruthy();
     // Two emojis are one line, their points added.
     expect(screen.getByText('emoji suggestif ×2')).toBeTruthy();

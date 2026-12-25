@@ -83,7 +83,8 @@ describe('desire in the playground', () => {
   });
 
   it('reads the score against her own script threshold', () => {
-    expect(desireVerdict(59, { script: 60 })).toBe('Pas encore assez chaud pour un script');
+    expect(desireVerdict(59, { script: 60 })).toBe('Il manque 1 point pour un script');
+    expect(desireVerdict(72, { script: 75 })).toBe('Il manque 3 points pour un script');
     expect(desireVerdict(60, { script: 60 })).toBe('Assez chaud pour un script');
     render(<DesireGauge desire={{ ...DESIRE, score: 69 }} thresholds={{ script: 70 }} />);
     expect(screen.getByText('69/100')).toBeTruthy();

@@ -49,7 +49,9 @@ export function signalLines(
 
 /** What the score allows her: it only holds her scripts, never her first hint. */
 export function desireVerdict(score: number, thresholds: Thresholds): string {
-  return score >= thresholds.script ? 'Assez chaud pour un script' : 'Pas encore assez chaud pour un script';
+  const short = thresholds.script - score;
+  if (short <= 0) return 'Assez chaud pour un script';
+  return `Il manque ${String(short)} ${short === 1 ? 'point' : 'points'} pour un script`;
 }
 
 /** « Disponible : confirmée / inconnue / non » (ADR 0103 § 14). */
@@ -239,7 +241,7 @@ export function DesireGauge({
   return (
     <div className="pg-desire">
       <p className="pg-desire__head">
-        <b>{band}</b>
+        <b>{band.charAt(0).toLocaleUpperCase('fr') + band.slice(1)}</b>
         <span>{desire.score}/100</span>
         <span className="pg-desire__move">{movementOf(desire)}</span>
       </p>

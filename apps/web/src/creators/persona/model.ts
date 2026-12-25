@@ -1,6 +1,7 @@
 import {
   ACTIVE_SELLING_FIELDS,
   BANKED_OBJECTION_KINDS,
+  DESIRE_BAND_FLOORS,
   desireBandOf,
   KycSlotSchema,
   PERSONA_SHEET,
@@ -536,15 +537,16 @@ export const appendPick = <V>(values: readonly V[], value: V): V[] =>
   values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
 /**
- * Under a desire threshold, in plain words (CREA-10): « À partir de 45 : dès qu'il devient joueur. », never « bande
+ * Under a desire threshold, in plain words (CREA-10): « À partir de 45. Il est joueur dès 40. », never « bande
  * joueur », which only makes sense to who knows the bands. An empty field takes the default and says it.
  */
 export function desireHint(value: number | undefined, fallback: number): string {
   const shown = value ?? fallback;
   const band = desireBandOf(shown);
-  const when =
-    band === 'neutral' ? 'même s’il reste neutre' : `dès qu’il devient ${DESIRE_BAND_LABELS[band]}`;
-  const line = `À partir de ${String(shown)} : ${when}.`;
+  const line =
+    band === 'neutral'
+      ? `À partir de ${String(shown)}, même s’il reste neutre.`
+      : `À partir de ${String(shown)}. Il est ${DESIRE_BAND_LABELS[band]} dès ${String(DESIRE_BAND_FLOORS[band])}.`;
   return value === undefined ? `Par défaut : ${String(fallback)}. ${line}` : line;
 }
 

@@ -44,7 +44,7 @@ describe('Stratégies › the desire threshold (P3-12)', () => {
     render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
     const script = screen.getByLabelText('Un script ne part qu’à partir d’une note de désir de');
     expect(script).toHaveProperty('value', '75');
-    expect(screen.getByText('À partir de 75 : dès qu’il devient chaud.')).toBeDefined();
+    expect(screen.getByText('À partir de 75. Il est chaud dès 70.')).toBeDefined();
     // Her switch asks for no score any more (Charles 25/12).
     expect(screen.queryByLabelText('Elle ne l’ouvre qu’à partir d’une note de désir de')).toBeNull();
 
@@ -118,7 +118,7 @@ describe('Stratégies › the desire threshold (P3-12)', () => {
       script_launch: { ...agent.strategies.script_launch, min_desire: 60 },
     };
     render(<StrategiesTab value={strategies} onChange={vi.fn()} issues={[]} />);
-    const hint = screen.getByText('À partir de 60 : dès qu’il devient joueur.');
+    const hint = screen.getByText('À partir de 60. Il est joueur dès 40.');
     expect(hint.textContent).not.toMatch(/bande/u);
     expect(hint.className).toBe('ps-hint');
   });

@@ -150,7 +150,7 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
         ? {
             when: 'Maintenant',
             movement: movementOf({ before: recorded, score: now }),
-            why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message : ${DESIRE_BAND_LABELS[desireBandOf(recorded)]} ${String(recorded)} → ${DESIRE_BAND_LABELS[desireBandOf(now)]} ${String(now)}`,
+            why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message\u00a0: ${DESIRE_BAND_LABELS[desireBandOf(recorded)]} ${String(recorded)} → ${DESIRE_BAND_LABELS[desireBandOf(now)]} ${String(now)}`,
           }
         : undefined;
     }
