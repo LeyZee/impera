@@ -57,7 +57,7 @@ describe('she answers an ordinary turn by herself (VOICE_LEADS)', () => {
     ).toBeUndefined();
     expect((await turn('je t’aime', on, { occasion: 'says_love' })).voice?.speaksFreely).toBeUndefined();
     expect((await turn('je file', { ...on, herDayEnds: true })).voice?.speaksFreely).toBeUndefined();
-    const limits = { initiateAfterHours: 1, minHoursBeforeFollowing: 1, minDesireToOpen: 1 };
+    const limits = { initiateAfterHours: 1, minHoursBeforeFollowing: 1 };
     const seenAs = (noExplicit: boolean) =>
       turn('je mate un film', { ...on, sexualization: { limits, ageConfirmed: true, noExplicit } });
     expect((await seenAs(false)).voice?.speaksFreely).toBe(true);

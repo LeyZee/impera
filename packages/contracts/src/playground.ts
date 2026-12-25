@@ -307,10 +307,9 @@ export const PlaygroundStateSchema = z.object({
   presets: z.array(PlaygroundPresetSchema),
   presetId: z.string().nullable(),
   /**
-   * Her two desire thresholds, from her persona: under `open` she never opens the intimate herself, under `script` no
-   * script goes out unless he asks for paid content himself.
+   * Her desire threshold, from her persona: under `script` no script goes out unless he asks for paid content himself.
    */
-  desireThresholds: z.object({ open: DesireScoreSchema, script: DesireScoreSchema }),
+  desireThresholds: z.object({ script: DesireScoreSchema }),
   situation: PlaygroundSituationSchema,
   fanNotes: z.array(z.string()),
   history: z.array(PlaygroundTurnSchema),

@@ -12,6 +12,7 @@ import {
   scriptChoices,
   scriptLanguageOf,
   scriptMayAct,
+  scriptsTurnOf,
   seenRun,
   stepSendsMedia,
   visibleStepSheet,
@@ -216,5 +217,41 @@ describe('her scripts at a turn', () => {
     expect(boughtOutNow({ ...ended, finale: true })).toBe(true);
     // Closed at this message, taken to its end earlier: no moment of now.
     expect(boughtOutNow(ended)).toBe(false);
+  });
+
+  it('goes on with a script the score of the moment opened under her desire threshold (ADR 0196, 25/12)', () => {
+    // Invented settings. Her teaser went and he opened it; his desire is under her threshold.
+    const activeSelling = {
+      threshold: 50,
+      weights: { desire: 1, sexting: 1, availability: 1, card: 1 },
+      unknownShare: 0.5,
+    };
+    const decide = (limits: OfferInput['limits'], open: boolean) =>
+      scriptsTurnOf({
+        situation: SITUATION,
+        scripts: {
+          conversationRef: 'conversation-demo',
+          catalogue: [SCRIPT],
+          history: { scripts: [{ scriptRef: 'script-a', sentStepIndexes: [0], boughtStepIndexes: [] }] },
+          latest: { ...RUN, steps: RUN.steps.slice(0, 1) },
+          countsHisMessage: true,
+        },
+        offer: { ...OFFER, limits },
+        language: 'french',
+        heat: 40,
+        choices: [],
+        brief: READING,
+        fanText: 'Continue',
+        care: false,
+        scriptStart: open ? { open: true } : { open: false, missing: ['desire_below_threshold'] },
+        gateRecord: undefined,
+        heCame: false,
+        hisMessagesAt: [NOW],
+        mayAct: true,
+      }).decision;
+    expect(decide({ ...OFFER.limits, activeSelling }, true)).toMatchObject({ kind: 'send_step' });
+    // The score fell back: she waits. Without active selling, his desire alone decides, as before.
+    expect(decide({ ...OFFER.limits, activeSelling }, false)).toMatchObject({ reason: 'cold_session' });
+    expect(decide(OFFER.limits, true)).toMatchObject({ reason: 'cold_session' });
   });
 });

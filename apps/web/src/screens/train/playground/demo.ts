@@ -467,7 +467,7 @@ export function createDemoClient(start: Date = new Date('2026-10-17T22:40:00+02:
       persona: { name: 'Elena', played: null },
       presets: [...PRESETS],
       presetId,
-      desireThresholds: { open: 40, script: 70 },
+      desireThresholds: { script: 70 },
       situation: {
         now: now.toISOString(),
         timeZone,

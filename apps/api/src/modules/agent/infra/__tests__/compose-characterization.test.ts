@@ -136,7 +136,7 @@ const READY: NonNullable<ComposeTurnInput['availability']> = {
 };
 
 const ADULT = {
-  limits: { initiateAfterHours: 2, minHoursBeforeFollowing: 1, minDesireToOpen: 40 },
+  limits: { initiateAfterHours: 2, minHoursBeforeFollowing: 1 },
   ageConfirmed: true,
   noExplicit: false,
 };

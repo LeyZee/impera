@@ -34,19 +34,17 @@ describe('activePersonaForModels (recette G4)', () => {
     expect((await activePersonaForModels(sourceOf(unnamed), 'creator-1', NOW))?.creatorName).toBe('Nora');
   });
 
-  it('never lets her open it herself later than she would sell (audit du 16/11, B3)', async () => {
+  it('still reads a sheet that set a desire score before her switch, and holds nothing on it (25/12)', async () => {
     const strategies = DEMO.strategies;
-    const crossed = {
+    const before = {
       ...DEMO,
-      strategies: {
-        ...strategies,
-        sexualization: { ...strategies.sexualization, min_desire_to_open: 70 },
-        script_launch: { ...strategies.script_launch, min_desire: 50 },
-      },
+      strategies: { ...strategies, sexualization: { ...strategies.sexualization, min_desire_to_open: 70 } },
     };
-    const read = await activePersonaForModels(sourceOf(crossed), 'creator-1', NOW);
-    expect(read?.sexualizationLimits.minDesireToOpen).toBe(50);
-    expect(read?.offerLimits.minDesire).toBe(50);
+    const read = await activePersonaForModels(sourceOf(before), 'creator-1', NOW);
+    expect(read?.sexualizationLimits).toMatchObject({
+      initiateAfterHours: strategies.sexualization.initiate_after_hours,
+    });
+    expect(JSON.stringify(read?.sexualizationLimits)).not.toContain('70');
   });
 
   it('names the version it was read from, for the draft to carry it', async () => {

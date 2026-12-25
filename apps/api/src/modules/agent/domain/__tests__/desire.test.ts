@@ -185,6 +185,22 @@ describe('measureDesire', () => {
     const cold = desireScore({ ...turn, measured: { ...measured, asksBack: false } });
     expect(cold.signals).toContain('short_reply');
   });
+
+  it('never takes points off a warm message for being short or late (Charles 25/12)', () => {
+    const measured = { ...NO_MEASURE, lengthRatio: 0.3, replySeconds: 7_200 };
+    const warm = desireScore({ ...turn, signals: ['states_desire'], measured });
+    expect(warm.signals).not.toContain('short_reply');
+    expect(warm.signals).not.toContain('slow_reply');
+    // « ok » an hour later, even alone at home, stays a cold answer.
+    const flat = desireScore({
+      ...turn,
+      signals: ['alone'],
+      intent: 'small_talk',
+      sentiment: 'neutral',
+      measured,
+    });
+    expect(flat.signals).toEqual(expect.arrayContaining(['short_reply', 'slow_reply']));
+  });
 });
 
 describe('recountDesire', () => {

@@ -441,24 +441,6 @@ export function StrategyFold({
             />
           </Field>
           <Field
-            label="Elle ne l’ouvre qu’à partir d’une note de désir de"
-            id={`${id}-sd`}
-            hint={desireHint(s.sexualization.min_desire_to_open, DESIRE_BAND_FLOORS.playful)}
-            path="strategies.sexualization.min_desire_to_open"
-          >
-            <NumberInput
-              id={`${id}-sd`}
-              unit="sur 100"
-              nullable
-              bounds={PERSONA_BOUNDS.sexualizationMinDesireToOpen}
-              value={s.sexualization.min_desire_to_open ?? null}
-              onChange={(v) => {
-                // Emptied, the default applies: an absent key, which the saved version leaves out.
-                set('sexualization', { ...s.sexualization, min_desire_to_open: v ?? undefined });
-              }}
-            />
-          </Field>
-          <Field
             label="Elle fait une pause après"
             id={`${id}-sp`}
             hint="Il esquive le sujet ce nombre de jours de suite, elle laisse reposer. Vide, elle retente chaque jour."

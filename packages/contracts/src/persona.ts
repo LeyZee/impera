@@ -282,7 +282,10 @@ export const PersonaStrategiesSchema = z.strictObject({
       ...strategyShape(STRATEGY_STYLES),
       /** Relationship time before the agent opens sexualization itself. */
       initiate_after_hours: intIn(PERSONA_BOUNDS.sexualizationInitiateAfterHours),
-      /** His desire score (P3-12) before she opens it herself; absent, 40 (`DEFAULT_MIN_DESIRE_TO_OPEN`). */
+      /**
+       * No longer read (Charles 25/12/2026): her switch asks for no desire score. Kept so that a sheet saved before
+       * still parses.
+       */
       min_desire_to_open: intIn(PERSONA_BOUNDS.sexualizationMinDesireToOpen).optional(),
       /**
        * Her switch spaced out (Charles, 04/12/2026): once he dodged it this many days in a row, she waits

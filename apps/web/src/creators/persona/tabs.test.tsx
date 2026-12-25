@@ -37,20 +37,21 @@ describe('Comportement › her short silence (Charles 23/12/2026)', () => {
   });
 });
 
-describe('Stratégies › the desire thresholds (P3-12)', () => {
-  it('says the band each threshold falls in, and empties to the default', async () => {
+describe('Stratégies › the desire threshold (P3-12)', () => {
+  it('says the band of her script threshold, and empties to the default', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
     render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
-    const opening = screen.getByLabelText('Elle ne l’ouvre qu’à partir d’une note de désir de');
-    expect(opening).toHaveProperty('value', '45');
-    expect(screen.getByText('À partir de 45 : dès qu’il devient joueur.')).toBeDefined();
+    const script = screen.getByLabelText('Un script ne part qu’à partir d’une note de désir de');
+    expect(script).toHaveProperty('value', '75');
     expect(screen.getByText('À partir de 75 : dès qu’il devient chaud.')).toBeDefined();
+    // Her switch asks for no score any more (Charles 25/12).
+    expect(screen.queryByLabelText('Elle ne l’ouvre qu’à partir d’une note de désir de')).toBeNull();
 
-    fireEvent.change(opening, { target: { value: '' } });
-    const [emptied] = onChange.mock.lastCall ?? [];
-    expect(emptied).toMatchObject({ sexualization: { initiate_after_hours: 36 } });
-    expect(JSON.stringify(emptied)).not.toContain('min_desire_to_open');
+    fireEvent.change(script, { target: { value: '80' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { min_desire: 80 } });
+    fireEvent.change(script, { target: { value: '' } });
+    expect(onChange.mock.lastCall?.[0].script_launch.min_desire).toBeUndefined();
   });
 
   it('sets her pause after his dodges, empty by default (switch spaced out, 04/12)', async () => {
