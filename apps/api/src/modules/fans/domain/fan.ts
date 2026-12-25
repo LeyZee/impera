@@ -100,7 +100,7 @@ export interface FanStore {
 }
 
 /** A note as copied, and its canvas lines a person settled since. */
-export interface CopiedNote {
+interface CopiedNote {
   readonly text: string;
   readonly setAside: Readonly<Partial<Record<KycSlot, string>>>;
 }
