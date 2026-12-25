@@ -1800,6 +1800,8 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
       const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
       expect(turn.kind).toBe('draft');
+      // Neutral, not care (Charles 10/12/2026): no care draft, no care episode opened for a number alone.
+      expect(turn).not.toHaveProperty('care');
       expect(kept.marks).toMatchObject([
         {
           strong: false,
