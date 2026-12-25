@@ -252,10 +252,13 @@ export function TrackingPage({
   const aiOutage = queue.data?.aiOutage ?? null;
   const flat = isSearching || chosenOrder !== 'recent';
   const outage = aiOutage !== null;
-  const tasks = groupByTask(narrowedLines, outage).map((group) => ({
-    ...group,
-    lines: group.task === 'touched' ? group.lines : nowFirst(group.lines, nowConversation),
-  }));
+  /** The groups of a list in the order it shows them, « Fan suivant » included. */
+  const tasksOf = (some: readonly Line[]) =>
+    groupByTask(some, outage).map((group) => ({
+      ...group,
+      lines: group.task === 'touched' ? group.lines : nowFirst(group.lines, nowConversation),
+    }));
+  const tasks = tasksOf(narrowedLines);
   const waitingTasks = tasks.filter((group) => isTodo(group.task));
   const waitingCount = groupByTask(lines, outage)
     .filter((group) => isTodo(group.task))
@@ -283,7 +286,7 @@ export function TrackingPage({
         todos.find((t) => t.conversationId === shownId)?.creatorId ??
         null);
   // « Fan suivant »: the next one a person must answer, in the order of the list; never one Lyah or someone else has.
-  const queueIds: string[] = groupByTask(shown, outage)
+  const queueIds: string[] = tasksOf(shown)
     .filter((group) => isTodo(group.task) && group.task !== 'mine')
     .flatMap((group) => group.lines.map((line) => line.conversation.id));
   const at = shownId === null ? -1 : queueIds.indexOf(shownId);
