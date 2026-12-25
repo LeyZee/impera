@@ -112,6 +112,9 @@ body {
   color: var(--nv-ink-muted);
   font-variant-numeric: tabular-nums;
 }
+.cp-band__money {
+  text-wrap: balance;
+}
 .cp-said {
   display: flex;
   align-items: flex-start;

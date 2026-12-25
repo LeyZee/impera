@@ -59,6 +59,8 @@ export function FanSheet({
     desire === null ? null : (
       <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
     );
+  // While he corrects, the form's buttons stand in the foot's place, as in the copilot panel (Design, 25/12).
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const over = onClose !== undefined;
   useEffect(() => {
@@ -114,6 +116,7 @@ export function FanSheet({
               fanId={fanId}
               fanName={fanName}
               side={standing === null ? null : <Money standing={standing} />}
+              bar={bar}
             />
           ) : null}
           {canDecide ? <Notes creatorId={creatorId} fanId={fanId} /> : null}
@@ -138,7 +141,8 @@ export function FanSheet({
           </section>
         </div>
       </div>
-      {foot}
+      <div className="fs-slot" ref={setBar} />
+      <div className="fs-under">{foot}</div>
       {tip.element}
     </>
   );

@@ -44,6 +44,7 @@ export function FanCard({
   fanId,
   fanName,
   side,
+  bar,
 }: {
   creatorId: string;
   fanId: string;
@@ -51,6 +52,8 @@ export function FanCard({
   fanName: string;
   /** What he is worth, facing his name. */
   side?: ReactNode;
+  /** The sheet's foot, where the form's buttons go while he corrects. */
+  bar: HTMLElement | null;
 }): JSX.Element {
   const card = useFanCard(creatorId, fanId, true);
   const flags = useFanFlags(creatorId, fanId);
@@ -149,6 +152,7 @@ export function FanCard({
           creatorId={creatorId}
           fanId={fanId}
           entries={view.fields}
+          bar={bar}
           onDone={(changed) => {
             setEditing(false);
             setSaved(changed);

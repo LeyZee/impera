@@ -110,7 +110,7 @@ afterEach(() => {
 function renderCard(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })): void {
   render(
     <QueryClientProvider client={client}>
-      <FanCard creatorId={creatorId} fanId={fanId} fanName="fan_17" />
+      <FanCard creatorId={creatorId} fanId={fanId} fanName="fan_17" bar={document.body} />
     </QueryClientProvider>,
   );
 }

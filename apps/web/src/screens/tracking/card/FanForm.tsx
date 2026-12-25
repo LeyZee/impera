@@ -10,23 +10,27 @@ import {
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type JSX } from 'react';
+import { createPortal } from 'react-dom';
 
 import { fanCardKey, setFanCardField } from './api';
 
 /**
  * « Corriger », and « Noter ce qu'il t'a dit »: his whole sheet in one form, only what changed is written, a field at a
  * time. What was refused stays in its field with why; what was written is not written twice. Taking away something he
- * does not want is asked once more, since Lyah goes by it.
+ * does not want is asked once more, since Lyah goes by it. Its buttons stand at the sheet's foot (`bar`), always in view.
  */
 export function FanForm({
   creatorId,
   fanId,
   entries,
+  bar,
   onDone,
 }: {
   creatorId: string;
   fanId: string;
   entries: readonly FanCardEntry[];
+  /** Where « Enregistrer » and « Annuler » go: the sheet's foot. */
+  bar: HTMLElement | null;
   onDone: (changed: boolean) => void;
 }): JSX.Element {
   const id = useId();
@@ -188,6 +192,7 @@ export function FanForm({
   const rest = whole ? form.rest : [];
   return (
     <form
+      id={id}
       className="nv-fan__form fs-form"
       aria-label="Corriger sa fiche"
       onSubmit={(event) => {
@@ -221,21 +226,26 @@ export function FanForm({
           Tout remplir
         </button>
       )}
-      <div className="nv-fan__do">
-        <button type="submit" className="nv-btn nv-btn--soft" disabled={busy}>
-          Enregistrer
-        </button>
-        <button
-          type="button"
-          className="nv-btn nv-btn--plain"
-          disabled={busy}
-          onClick={() => {
-            onDone(written.length > 0);
-          }}
-        >
-          Annuler
-        </button>
-      </div>
+      {bar === null
+        ? null
+        : createPortal(
+            <div className="nv-fan__do fs-saving">
+              <button type="submit" form={id} className="nv-btn nv-btn--soft" disabled={busy}>
+                Enregistrer
+              </button>
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                disabled={busy}
+                onClick={() => {
+                  onDone(written.length > 0);
+                }}
+              >
+                Annuler
+              </button>
+            </div>,
+            bar,
+          )}
     </form>
   );
 }

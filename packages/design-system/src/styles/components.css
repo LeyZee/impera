@@ -4827,6 +4827,8 @@ button.nv-tile:focus-visible {
   min-height: 40px;
   padding-block: var(--nv-space-2);
   padding-inline: var(--nv-space-3);
+  /* A field that grows starts its words at its top: one line fills it, so they stand in its middle as in the others. */
+  line-height: 24px;
 }
 .nv-fan__problem {
   color: var(--nv-warning);
@@ -4852,6 +4854,7 @@ button.nv-tile:focus-visible {
   .nv-fan__do > .nv-btn,
   .nv-fan__field > .nv-field__control {
     min-height: 44px;
+    padding-block: 10px;
   }
   /* Under 16 px a phone zooms on the field. */
   .nv-fan__field > .nv-field__control {
