@@ -16,3 +16,5 @@
 **Découvertes.** Aucune.
 
 **Candidats à suppression.** Aucun.
+
+**Après la fusion des notifications de la créatrice.** Sous la carte du matin, la ligne du mois dit elle aussi ses ventes dans une autre monnaie.
