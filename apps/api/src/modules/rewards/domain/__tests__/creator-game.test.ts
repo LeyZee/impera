@@ -181,10 +181,8 @@ describe('creatorTrophyCaseOf (ADR 0107 § 10)', () => {
   });
 
   it('never shows a best day streak under the streak of now', () => {
-    const trophyCase = creatorTrophyCaseOf([], {
-      day: dayStreak(12, 10),
-      delivery: { current: 0, best: 0 },
-    });
-    expect(trophyCase.streaks[0]).toEqual({ kind: 'day', current: 12, best: 12 });
+    const day = dayStreak(12, 10);
+    const trophyCase = creatorTrophyCaseOf([], { day, delivery: { current: 0, best: 0 } });
+    expect(trophyCase.streaks[0]).toEqual({ kind: 'day', current: 12, best: 12, run: day.run });
   });
 });
