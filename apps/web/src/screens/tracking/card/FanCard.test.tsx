@@ -10,6 +10,7 @@ import {
   type FanCardValue,
   type FanCardView,
   type FanFlagsView,
+  type FanPlatformNoteView,
 } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -48,6 +49,7 @@ function card(entries: Partial<Record<FanCardEntry['field'], Omit<FanCardEntry, 
 
 let view: FanCardView;
 let flagsView: FanFlagsView;
+let written: FanPlatformNoteView['canvas'];
 let puts: { path: string; body: unknown }[];
 /** A field whose value the server refuses. */
 let refused: string | null;
@@ -56,6 +58,7 @@ let answer: { status: number; body: unknown } | null;
 beforeEach(() => {
   flagsView = { fanId, flags: {}, mayConfirmDisputedAge: false };
   puts = [];
+  written = [];
   answer = null;
   refused = null;
   vi.stubGlobal(
@@ -96,6 +99,8 @@ beforeEach(() => {
           ),
         };
       }
+      if (input.includes('/platform-note'))
+        return Promise.resolve(new Response(JSON.stringify({ fanId, canvas: written, others: [] })));
       if (input.includes('/flags'))
         return Promise.resolve(new Response(JSON.stringify(flagsView), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify(view), { status: 200 }));
@@ -394,5 +399,42 @@ describe('his sheet in « Messages » (Charles, 25/12)', () => {
       );
       expect(within(row).getByText('Ne jamais parler de sa femme')).toBeTruthy();
     });
+  });
+
+  it('fills what is empty from the note written on the platform, and settles a gap for good', async () => {
+    view = card({
+      first_name: { current: value(['Marc']), toCheck: [] },
+      job: { current: value(['cuisinier']), toCheck: [] },
+      hobbies: { current: value(['la moto']), toCheck: [] },
+    });
+    written = [
+      { slot: 'job', value: 'serveur' },
+      { slot: 'hobbies', value: 'la pêche' },
+      { slot: 'situation', value: 'marié' },
+    ];
+    renderCard();
+    expect((await line('Situation')).textContent).toContain('Marié');
+    const job = await line('Métier');
+    expect(job.textContent).toContain('Cuisinier');
+    // One line until it is opened, and one open at a time.
+    expect(screen.queryByRole('button', { name: /^Garder/u })).toBeNull();
+    click(/^Reveal.*La pêche/u);
+    expect(screen.getByRole('button', { name: /^Ignorer/u })).toBeTruthy();
+    click(/^Reveal.*Serveur/u);
+    expect(screen.queryByRole('button', { name: /^Ignorer/u })).toBeNull();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    click('Garder Cuisinier');
+    vi.advanceTimersByTime(8_000);
+    vi.useRealTimers();
+    // The server still sends the line until its next read: settled here at once.
+    await waitFor(() => {
+      expect(puts).toEqual([
+        { path: `/v1/fans/${fanId}/card/job?creatorId=${creatorId}`, body: { items: ['cuisinier'] } },
+      ]);
+    });
+    await waitFor(async () => {
+      expect((await line('Métier')).textContent).toBe('MétierCuisinier');
+    });
+    expect((await line('Situation')).textContent).toContain('Marié');
   });
 });

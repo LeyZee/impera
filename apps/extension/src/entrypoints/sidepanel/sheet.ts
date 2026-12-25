@@ -1,6 +1,7 @@
 import {
   FAN_CARD_CHOICES,
   FAN_NOTE_MAX,
+  FAN_NOTE_UNREAD,
   FAN_SHEET_MASKED,
   fanFormOf,
   fanNoteLine,
@@ -96,7 +97,21 @@ function line(row: FanSheetRow, { state, newSince }: SheetScreen, actions: Sheet
       ),
     );
   else if (check !== null) {
-    const says = source(check.says);
+    const opened = state.gap === field;
+    const says = check.folded
+      ? press(
+          {
+            class: 'nv-fan__open nv-fan__gap',
+            'data-sheet': `gap-${field}`,
+            'aria-expanded': String(opened),
+          },
+          () => {
+            actions.toggleGap(field);
+          },
+          check.says,
+          icon('chevronDown', 16),
+        )
+      : source(check.says);
     const his = quoted(check.quote);
     if (his !== null) says.append(his);
     const soft = 'nv-btn nv-btn--soft nv-btn--sm';
@@ -106,34 +121,41 @@ function line(row: FanSheetRow, { state, newSince }: SheetScreen, actions: Sheet
         { class: 'nv-fan__check', role: 'group', 'aria-label': `${label} : à vérifier` },
         says,
         // His age is never written through the link: both readings are said, the CRM settles it.
-        field === 'age'
-          ? source('À trancher dans Messages, sur Impera.')
-          : h(
-              'span',
-              { class: 'nv-fan__do' },
-              press(
-                {
-                  class: soft,
-                  'data-sheet': `keep-${field}`,
-                  'aria-label': row.text === null ? `Laisser vide : ${label}` : `Garder ${row.text}`,
-                },
-                () => {
-                  actions.choose(field, check, false);
-                },
-                'Garder',
+        check.folded && !opened
+          ? null
+          : field === 'age'
+            ? source('À trancher dans Messages, sur Impera.')
+            : h(
+                'span',
+                { class: 'nv-fan__do' },
+                press(
+                  {
+                    class: soft,
+                    'data-sheet': `keep-${field}`,
+                    'aria-label':
+                      row.text === null
+                        ? `Laisser vide : ${label}`
+                        : check.keepWord === 'Garder'
+                          ? `Garder ${row.text}`
+                          : `${check.keepWord} : ${check.says}`,
+                  },
+                  () => {
+                    actions.choose(field, check, false);
+                  },
+                  check.keepWord,
+                ),
+                press(
+                  {
+                    class: soft,
+                    'data-sheet': `take-${field}`,
+                    'aria-label': `${check.takeWord} : ${check.says}`,
+                  },
+                  () => {
+                    actions.choose(field, check, true);
+                  },
+                  check.takeWord,
+                ),
               ),
-              press(
-                {
-                  class: soft,
-                  'data-sheet': `take-${field}`,
-                  'aria-label': `${check.takeWord} : ${check.says}`,
-                },
-                () => {
-                  actions.choose(field, check, true);
-                },
-                check.takeWord,
-              ),
-            ),
       ),
     );
   }
@@ -376,8 +398,8 @@ function noteField(note: SheetNote, actions: SheetActions): HTMLElement {
 
 /** What the team wrote on him, folded: how many, and how the latest begins (Design, 25/12). */
 export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActions): HTMLElement {
-  const { notes } = sheet;
-  const [latest] = notes;
+  const { notes, platformNote, platformUnread } = sheet;
+  const count = notes.length + (platformNote === null ? 0 : 1);
   const fold = h(
     'details',
     { class: 'cp-fold cp-notes nv-fan', 'data-group': 'notes', open: state.notesOpen },
@@ -388,19 +410,32 @@ export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActi
         'span',
         { class: 'cp-fold__title' },
         'Notes',
-        notes.length === 0 ? null : h('span', { class: 'cp-notes__count' }, ` ${String(notes.length)}`),
+        count === 0 ? null : h('span', { class: 'cp-notes__count' }, ` ${String(count)}`),
       ),
-      h('span', { class: 'cp-fold__sum' }, latest?.value ?? 'Aucune'),
+      h(
+        'span',
+        { class: 'cp-fold__sum' },
+        platformNote ?? notes[0]?.value ?? (platformUnread ? 'Note de Reveal pas lue' : 'Aucune'),
+      ),
       h('span', { class: 'cp-fold__chevron', 'aria-hidden': 'true' }, icon('chevronRight', 16)),
     ),
     h(
       'div',
       { class: 'cp-notes__body' },
-      notes.length === 0
+      platformUnread ? source(FAN_NOTE_UNREAD) : null,
+      count === 0
         ? null
         : h(
             'ul',
             { class: 'cp-lines' },
+            platformNote === null
+              ? null
+              : h(
+                  'li',
+                  {},
+                  h('span', { class: 'cp-lines__written' }, platformNote),
+                  source('Écrit dans Reveal'),
+                ),
             ...notes.map((note) => h('li', {}, note.value, source(fanNoteLine(note, now)))),
           ),
       state.note === null

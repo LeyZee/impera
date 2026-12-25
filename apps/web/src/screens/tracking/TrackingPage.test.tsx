@@ -29,6 +29,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Reader } from './Reader';
 import { TrackingPage } from './TrackingPage';
 import { THREE_COLUMNS } from './useThreeColumns';
 import { parseTrackingSearch } from './view';
@@ -1082,6 +1083,33 @@ describe('the reader of Suivi', () => {
     fireEvent.click(lyah);
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'takeover', body: {} }]);
+    });
+  });
+
+  it('tells the list beside once Lyah is cut off him, never before the server says yes', async () => {
+    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
+    const onTurned = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Reader
+          creatorId={LEA.id}
+          conversationId={conversation('1').id}
+          canDecide
+          onClose={vi.fn()}
+          onTurned={onTurned}
+          undoing={<p>Annuler la coupure</p>}
+        />
+      </QueryClientProvider>,
+    );
+    const lyah = await screen.findByRole('switch', { name: 'Lyah lui répond' });
+    // What can be undone is once, in his sheet, by the switch.
+    expect(
+      screen.getByRole('complementary', { name: 'Le fan' }).contains(screen.getByText('Annuler la coupure')),
+    ).toBe(true);
+    fireEvent.click(lyah);
+    expect(onTurned).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(onTurned).toHaveBeenCalledExactlyOnceWith('off', expect.any(String));
     });
   });
 
