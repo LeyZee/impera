@@ -1,4 +1,6 @@
 /** Public entry point of the `notifications` module (CR-01, ADR 0042 § 7). Other modules import this file only. */
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { NotificationOutcome, NotificationRequest } from '@impera/contracts';
 import type { Database, EncryptionKey } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -58,6 +60,7 @@ export function createNotificationsModule(deps: NotificationsDeps): Notification
           subscriptions: createSubscriptionStore(deps.db, deps.adminDb),
           preferences: createPreferencesStore(deps.db),
           sender: createPushSender(deps.webOrigin, deps.fetch),
+          sleep: (ms) => sleep(ms),
           registry: createDeliveryRegistry(deps.db),
         };
   const sales = createCreatorSaleSource(deps.adminDb);
