@@ -18,7 +18,7 @@ export interface HerMonth {
   readonly unsold: boolean;
   /** « 86 € de plus » « que novembre au même jour »; one sentence when her register covers only part of it. */
   readonly against: { readonly gap: string | null; readonly text: string; readonly up: boolean } | null;
-  /** « et 12 $ ce mois-ci » when she sold in another currency, « 24 € aujourd'hui », « 33 € hier »; none before the month's first sale. */
+  /** « 12 $ ce mois-ci » when she sold in another currency, « 24 € aujourd'hui », « 33 € hier »; none before the month's first sale. */
   readonly facts: readonly string[];
   readonly currency: Currency;
   readonly steps: readonly QuayStep[];
@@ -102,7 +102,7 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
     facts: none
       ? []
       : [
-          ...(others.length === 0 ? [] : [`et ${said(others)} ce mois-ci`]),
+          ...(others.length === 0 ? [] : [`${said(others)} ce mois-ci`]),
           `${partOf(today)} aujourd’hui`,
           // Yesterday was another month, not read: nothing is made up of it.
           ...(today > month.from || previous !== null ? [`${partOf(addDays(today, -1))} hier`] : []),
