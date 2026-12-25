@@ -396,7 +396,9 @@
 }
 .ag-glance__first {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  /* On the line of the words before it, whatever the icon's own baseline. */
+  vertical-align: bottom;
   max-width: 100%;
 }
 .ag-glance__risk {
