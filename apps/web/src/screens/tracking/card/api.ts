@@ -1,6 +1,7 @@
 import {
   fanCardAfter,
   fanCardError,
+  fanCardWithNote,
   FanCardViewSchema,
   FanPlatformNoteViewSchema,
   type FanCardField,
@@ -22,15 +23,19 @@ const cardPath = (creatorId: string, fanId: string, field?: FanCardField): strin
   `/v1/fans/${encodeURIComponent(fanId)}/card${field === undefined ? '' : `/${field}`}?${new URLSearchParams({ creatorId }).toString()}`;
 
 /**
- * What the team wrote on him on the platform (ADR 0018, avenant du 25/12); undefined when it could not be read: his card
- * is shown all the same.
+ * What the team wrote on him on the platform (ADR 0018, avenant du 25/12). Null when the server refuses or has no such
+ * route, undefined when it could not be read: his card is shown all the same.
  */
-async function fetchPlatformNote(creatorId: string, fanId: string): Promise<FanPlatformNoteView | undefined> {
+async function fetchPlatformNote(
+  creatorId: string,
+  fanId: string,
+): Promise<FanPlatformNoteView | null | undefined> {
   try {
     const response = await fetch(
       `/v1/fans/${encodeURIComponent(fanId)}/platform-note?${new URLSearchParams({ creatorId }).toString()}`,
       { credentials: 'include' },
     );
+    if (response.status === 403 || response.status === 404) return null;
     if (!response.ok) return undefined;
     return FanPlatformNoteViewSchema.safeParse(await response.json()).data;
   } catch {
@@ -72,8 +77,7 @@ export function useFanCard(creatorId: string, fanId: string, enabled: boolean): 
         fetchFanCard(creatorId, fanId),
         fetchPlatformNote(creatorId, fanId),
       ]);
-      // Not read this time: what was read before stays, so nothing of his sheet comes and goes.
-      return { ...view, note: note ?? client.getQueryData<FanSheetCard>(queryKey)?.note ?? null };
+      return fanCardWithNote(view, note, client.getQueryData<FanSheetCard>(queryKey));
     },
     enabled,
     retry: (failures, error) => !(error instanceof FanCardRefused) && failures < 3,

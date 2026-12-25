@@ -1,5 +1,6 @@
 import {
   FAN_NOTE_MAX,
+  FAN_NOTE_UNREAD,
   fanNoteLine,
   fanPlatformNoteOf,
   isFanNote,
@@ -62,6 +63,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
   // The card says itself, below, that it could not be read.
   if (card.data === undefined) return null;
   const fromPlatform = fanPlatformNoteOf(card.data.note);
+  const unread = card.data.noteUnread === true;
   const notes = card.data.others.filter((one) => isFanNote(one) && one.factId !== removed?.factId);
   const now = new Date();
 
@@ -178,9 +180,10 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
           </p>
         )}
       </div>
+      {unread ? <p className="fs-quiet">{FAN_NOTE_UNREAD}</p> : null}
       {fromPlatform === null ? null : <PlatformNote text={fromPlatform} />}
       {notes.length === 0 ? (
-        text === null && removed === null && fromPlatform === null ? (
+        text === null && removed === null && fromPlatform === null && !unread ? (
           <p className="fs-quiet">Aucune note de l’équipe</p>
         ) : null
       ) : (

@@ -37,7 +37,11 @@ export type DraftRead =
 
 export type CardRead =
   /** `note`: what the team wrote on him on the platform; undefined when it could not be read this time. */
-  | { readonly kind: 'card'; readonly card: FanCardView; readonly note: FanPlatformNoteView | undefined }
+  | {
+      readonly kind: 'card';
+      readonly card: FanCardView;
+      readonly note: FanPlatformNoteView | null | undefined;
+    }
   | { readonly kind: 'forbidden' }
   | { readonly kind: 'down' };
 
@@ -99,7 +103,9 @@ export async function readFanCard(
   if (!response.ok) return { kind: 'down' };
   const card = FanCardViewSchema.safeParse(await response.json().catch(() => null));
   if (!card.success) return { kind: 'down' };
-  // A server of before has no such route: his card is shown all the same.
+  // A server of before has no such route: there is no note to read, and his card is shown all the same.
+  if (noteAnswer?.status === 403 || noteAnswer?.status === 404)
+    return { kind: 'card', card: card.data, note: null };
   const note = FanPlatformNoteViewSchema.safeParse(
     noteAnswer?.ok === true ? await noteAnswer.json().catch(() => null) : null,
   );

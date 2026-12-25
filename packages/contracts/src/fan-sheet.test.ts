@@ -13,6 +13,7 @@ import {
   FAN_SHEET_LABELS,
   fanCardAfter,
   fanCardError,
+  fanCardWithNote,
   fanChecksCount,
   fanEntriesOf,
   fanFormOf,
@@ -272,6 +273,20 @@ describe('the note written on the platform (ADR 0018, avenant du 25/12/2026)', (
     // Something the AI read waited there and was asked first: the note's gap is asked next.
     const waited = { ...known('job', 'cuisinier'), toCheck: [value(['chef'])] };
     expect(fanCardAfter({ ...now, fields: [waited], note }, now, 'job').note).toEqual(note);
+  });
+
+  it('says a note never read, keeps the one read before, and is silent when there is none to read', () => {
+    const view = { fanId, fields: [], others: [] };
+    const note = written([{ slot: 'job', value: 'pompier' }]);
+    const failed = fanCardWithNote(view, undefined, undefined);
+    expect(fanSheetOf(failed, { flags: {}, now }).platformUnread).toBe(true);
+    // Still unread the next time, and after a change of his card; read at last, nothing is said.
+    expect(fanCardWithNote(view, undefined, failed).noteUnread).toBe(true);
+    expect(fanCardAfter(failed, view, 'job').noteUnread).toBe(true);
+    const read = fanCardWithNote(view, note, failed);
+    expect(read).toEqual({ ...view, note });
+    expect(fanCardWithNote(view, undefined, read)).toEqual(read);
+    expect(fanCardWithNote(view, null, undefined).noteUnread).toBeUndefined();
   });
 
   it('says nothing when his card already holds its words, case and accents aside', () => {

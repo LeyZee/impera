@@ -27,18 +27,22 @@ let others: FanCardOther[];
 let written: string[];
 let sent: { method: string; path: string; body: unknown }[];
 let status: number;
+let noteStatus: number;
 
 beforeEach(() => {
   others = [];
   written = [];
   sent = [];
   status = 200;
+  noteStatus = 200;
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
       if (input.includes('/platform-note'))
-        return Promise.resolve(new Response(JSON.stringify({ fanId, canvas: [], others: written })));
+        return Promise.resolve(
+          new Response(JSON.stringify({ fanId, canvas: [], others: written }), { status: noteStatus }),
+        );
       if (method !== 'GET') {
         const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
         sent.push({ method, path: input, body });
@@ -193,5 +197,26 @@ describe('the notes of a fan', () => {
     renderNotes();
     expect((await screen.findByText(/Timide au début/u)).dataset['short']).toBeUndefined();
     expect(screen.queryByRole('button', { name: /note de Reveal/u })).toBeNull();
+  });
+
+  it('says the note of Reveal could not be read, never that there is none', async () => {
+    noteStatus = 503;
+    renderNotes();
+    expect(await screen.findByText('La note de Reveal n’a pas pu être lue.')).toBeTruthy();
+    expect(screen.queryByText('Aucune note de l’équipe')).toBeNull();
+    cleanup();
+    // With notes of Impera, said first; a server of before has none to read.
+    others = [note(11, 'Préfère le soir')];
+    renderNotes();
+    const said = await screen.findByText('La note de Reveal n’a pas pu être lue.');
+    expect(
+      said.compareDocumentPosition(screen.getByText('Préfère le soir')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    cleanup();
+    others = [];
+    noteStatus = 404;
+    renderNotes();
+    expect(await screen.findByText('Aucune note de l’équipe')).toBeTruthy();
+    expect(screen.queryByText(/pas pu être lue/u)).toBeNull();
   });
 });

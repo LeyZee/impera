@@ -135,6 +135,7 @@ const onCard = (
     assist?: CopilotAssist | null;
     flags?: FanFlags | null;
     note?: FanPlatformNoteView;
+    noteUnread?: boolean;
     sheet?: Partial<SheetState>;
     saleOpen?: boolean;
     sold?: Sold | null;
@@ -152,7 +153,7 @@ const onCard = (
   standing: patch.standing === undefined ? standingOf({}, null) : patch.standing,
   cardOn: true,
   opensCreators: true,
-  card: { ...view, note: patch.note ?? null },
+  card: { ...view, note: patch.note ?? null, noteUnread: patch.noteUnread ?? false },
   flags: patch.flags === undefined ? {} : patch.flags,
   sheet: { ...SHEET_AT_REST, ...patch.sheet },
   newSince: patch.newSince ?? null,
@@ -380,6 +381,13 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     root.querySelector<HTMLButtonElement>('[data-sheet="note"]')?.click();
     expect(actions.sheet.startNote).toHaveBeenCalledOnce();
     expect(text(draw(onCard(marc)).root, '.cp-notes summary')).toBe('NotesAucune');
+  });
+
+  it('says the note of the platform could not be read, never that there is none', () => {
+    const none = draw(onCard(marc, { noteUnread: true })).root;
+    expect(text(none, '.cp-notes summary')).toBe('NotesNote de Reveal pas lue');
+    expect(text(none, '.cp-notes__body')).toContain('La note de Reveal n’a pas pu être lue.');
+    expect(text(draw(onCard(marc)).root, '.cp-notes__body')).not.toContain('pas pu être lue');
   });
 
   it('shows the note written on the platform: its lines in his sheet, a gap to settle, the rest in the notes', () => {

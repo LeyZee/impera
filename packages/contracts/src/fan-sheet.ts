@@ -165,6 +165,23 @@ export const isFanNote = (other: FanCardOther): boolean => other.source === 'not
 export interface FanSheetCard extends FanCardView {
   /** Null: none, or not read. */
   readonly note: FanPlatformNoteView | null;
+  /** The note could not be read, and never was since he is open: said, never taken for « none ». */
+  readonly noteUnread?: boolean;
+}
+
+/**
+ * His card with the note just read: null when there is none to read (a server of before has no such route), undefined
+ * when the reading failed. What was read before then stays, so nothing of his sheet comes and goes.
+ */
+export function fanCardWithNote(
+  view: FanCardView,
+  note: FanPlatformNoteView | null | undefined,
+  before: FanSheetCard | undefined,
+): FanSheetCard {
+  if (note !== undefined) return { ...view, note };
+  return before === undefined || before.noteUnread === true
+    ? { ...view, note: null, noteUnread: true }
+    : { ...view, note: before.note };
 }
 
 /** A field of his card, and what the platform's note says of it. */
@@ -241,6 +258,7 @@ export function fanCardAfter(
       note === null || !settled
         ? note
         : { ...note, canvas: note.canvas.filter(({ slot }) => slot !== field) },
+    ...(before?.noteUnread === true ? { noteUnread: true } : {}),
   };
 }
 
@@ -308,7 +326,11 @@ export interface FanSheet {
   readonly notes: readonly FanCardOther[];
   /** The rest of the note written on the platform, a line each. */
   readonly platformNote: string | null;
+  /** That note could not be read: `FAN_NOTE_UNREAD` in its place. */
+  readonly platformUnread: boolean;
 }
+
+export const FAN_NOTE_UNREAD = 'La note de Reveal n’a pas pu être lue.';
 
 /** Said in the place of what is intimate while his age is in doubt (ADR 0141 § 9). */
 export const FAN_SHEET_MASKED = 'Masqué tant que son âge n’est pas vérifié.';
@@ -400,7 +422,7 @@ const mayAsk = (flags: FanFlags | null): boolean =>
   flags.ageDisputed === undefined;
 
 export function fanSheetOf(
-  view: Pick<FanSheetCard, 'fields' | 'others' | 'note'>,
+  view: Pick<FanSheetCard, 'fields' | 'others' | 'note' | 'noteUnread'>,
   { flags, masked = false, now }: FanSheetContext,
 ): FanSheet {
   const entries = fanEntriesOf(view);
@@ -450,6 +472,7 @@ export function fanSheetOf(
     others: view.others.filter((other) => !isFanNote(other)),
     notes: view.others.filter(isFanNote),
     platformNote: fanPlatformNoteOf(view.note),
+    platformUnread: view.noteUnread === true,
   };
 }
 

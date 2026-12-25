@@ -1,6 +1,7 @@
 import {
   FAN_CARD_CHOICES,
   FAN_NOTE_MAX,
+  FAN_NOTE_UNREAD,
   FAN_SHEET_MASKED,
   fanFormOf,
   fanNoteLine,
@@ -397,7 +398,7 @@ function noteField(note: SheetNote, actions: SheetActions): HTMLElement {
 
 /** What the team wrote on him, folded: how many, and how the latest begins (Design, 25/12). */
 export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActions): HTMLElement {
-  const { notes, platformNote } = sheet;
+  const { notes, platformNote, platformUnread } = sheet;
   const count = notes.length + (platformNote === null ? 0 : 1);
   const fold = h(
     'details',
@@ -411,12 +412,17 @@ export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActi
         'Notes',
         count === 0 ? null : h('span', { class: 'cp-notes__count' }, ` ${String(count)}`),
       ),
-      h('span', { class: 'cp-fold__sum' }, platformNote ?? notes[0]?.value ?? 'Aucune'),
+      h(
+        'span',
+        { class: 'cp-fold__sum' },
+        platformNote ?? notes[0]?.value ?? (platformUnread ? 'Note de Reveal pas lue' : 'Aucune'),
+      ),
       h('span', { class: 'cp-fold__chevron', 'aria-hidden': 'true' }, icon('chevronRight', 16)),
     ),
     h(
       'div',
       { class: 'cp-notes__body' },
+      platformUnread ? source(FAN_NOTE_UNREAD) : null,
       count === 0
         ? null
         : h(

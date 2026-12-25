@@ -55,6 +55,14 @@ describe('what the panel reads with the CRM’s session (ADR 0086 § 8)', () => 
     const both: Fetch = (url) =>
       Promise.resolve(new Response(JSON.stringify(url.includes('/platform-note') ? note : card)));
     expect(await readFanCard(ORIGIN, id(1), id(3), both)).toEqual({ kind: 'card', card, note });
+    // A server of before has no such route: no note to read, not a reading that failed.
+    const before: Fetch = (url) =>
+      Promise.resolve(
+        url.includes('/platform-note')
+          ? new Response('null', { status: 404 })
+          : new Response(JSON.stringify(card)),
+      );
+    expect(await readFanCard(ORIGIN, id(1), id(3), before)).toEqual({ kind: 'card', card, note: null });
     expect(vi.mocked(fetchFn).mock.calls[0]?.[0]).toBe(`${ORIGIN}/v1/fans/${id(3)}/card?creatorId=${id(1)}`);
     expect((await readFanCard(ORIGIN, id(1), id(3), answer(403, error('x')))).kind).toBe('forbidden');
   });
