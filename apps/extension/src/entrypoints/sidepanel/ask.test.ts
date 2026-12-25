@@ -107,6 +107,7 @@ beforeEach(async () => {
         ...[part === null ? null : answerBlock(part, new Date(), ask.actions)].filter((one) => one !== null),
       );
     },
+    covers: vi.fn(),
   });
   await ask.follow(CREATOR, CONVERSATION);
 });
@@ -195,6 +196,63 @@ describe('« Demander » in the panel', () => {
     await settle();
     expect(copied).toHaveBeenCalledWith('Une petite vague');
     expect(sent.map(({ body }) => ('kind' in body ? body.kind : 'ask'))).toEqual(['used']);
+  });
+
+  it('keeps his place on « Copier », and on the page of a question read again', async () => {
+    const waiting = question(2, {
+      question: 'Ton plat préféré ?',
+      state: 'waiting',
+      answer: null,
+      mine: true,
+    });
+    read = { ...read, questions: [question(1), waiting], stories: [story(1), story(2)] };
+    ask.leave();
+    await ask.follow(CREATOR, CONVERSATION);
+    ask.actions.open();
+    await settle();
+    const on = (name: string): HTMLElement => {
+      const found = [...root.querySelectorAll<HTMLElement>('[data-focus]')].find(
+        (one) => one.dataset['focus'] === name,
+      );
+      if (found === undefined) throw new Error(name);
+      return found;
+    };
+    on(`copy:${uuid(1)}`).focus();
+    press('Copier');
+    await settle();
+    expect(words()).toContain('Copié, colle-le dans Reveal');
+    expect(document.activeElement).toBe(on(`copy:${uuid(1)}`));
+
+    ask.actions.show(uuid(2));
+    const scroller = (): Element | null => root.querySelector('.cp-ask__body');
+    const before = scroller();
+    if (before === null) throw new Error('no drawer');
+    before.scrollTop = 40;
+    on('say:Devine un peu').focus();
+    press('Copier : Devine un peu');
+    await settle();
+    expect(scroller()).not.toBe(before);
+    expect(scroller()?.scrollTop).toBe(40);
+    expect(document.activeElement).toBe(on('say:Devine un peu'));
+  });
+
+  it('gives the focus back once a gesture is over, and to the title when its line is gone', async () => {
+    ask.actions.open();
+    await settle();
+    const told = root.querySelector<HTMLButtonElement>('[data-focus="told"]');
+    told?.focus();
+    answer = { kind: 'unreachable' };
+    press('Je lui ai dit');
+    await settle();
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector('[data-focus="told"]'));
+    answer = { kind: 'done', id: uuid(1) };
+    read = { ...read, stories: [story(1, { saidAt: '2026-12-20T13:00:00.000Z' })] };
+    press('Je lui ai dit');
+    await settle();
+    await settle();
+    expect(root.querySelector('[data-focus="told"]')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h1'));
   });
 
   it('says a subject she closed, without a way to ask', async () => {

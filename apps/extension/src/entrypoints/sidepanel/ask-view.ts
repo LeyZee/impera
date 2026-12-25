@@ -21,7 +21,7 @@ import { icon } from '../../lib/icons';
 /**
  * « Demander » in the panel (ADR 0210; « ok maquette accès » de Charles le 24/12): the button of the header, her answer
  * over the draft, and the drawer that takes the panel's place. The same words and the same search as the CRM's drawer.
- * Pure: the same state draws the same nodes; ask.ts keeps the state. Every word goes in as text, never as markup.
+ * Pure: the same state draws the same nodes; ask.ts keeps the state, and finds by its `data-focus` where he was. Every word goes in as text, never as markup.
  */
 
 /** What was copied, or could not be and is selected instead, by the name of its line. */
@@ -152,7 +152,7 @@ const copyButton = (
     () => {
       actions.copyAnswer(question.id, question.answer ?? '');
     },
-    { 'data-action': 'copy-answer', 'aria-live': 'polite' },
+    { 'data-action': 'copy-answer', 'data-focus': `copy:${question.id}`, 'aria-live': 'polite' },
     icon(copied?.key === question.id && !copied.selected ? 'check' : 'copy', 16),
     copyWords(copied, question.id, words),
   );
@@ -199,7 +199,7 @@ export function answerBlock(
         () => {
           actions.told(question.id);
         },
-        { 'data-action': 'told', disabled: busy },
+        { 'data-action': 'told', 'data-focus': 'told', disabled: busy },
         toFans ? 'Je lui ai dit' : 'J’ai lu',
       ),
     ),
@@ -241,7 +241,7 @@ function factLine(fact: HerFact, group: string | null, state: AskState, actions:
             () => {
               actions.copyAnswer(said.id, fact.value);
             },
-            { 'aria-live': 'polite' },
+            { 'data-focus': `fact:${said.id}`, 'aria-live': 'polite' },
             copyWords(state.copied, said.id, 'Copier'),
           )
         : null,
@@ -260,7 +260,7 @@ function meanwhile(state: AskState, team: TeamQuestions, actions: AskActions): H
         () => {
           actions.copyPhrase(phrase);
         },
-        { 'aria-label': `Copier : ${phrase}` },
+        { 'data-focus': `say:${phrase}`, 'aria-label': `Copier : ${phrase}` },
         h(
           'span',
           { 'data-line': phrase },
@@ -293,7 +293,7 @@ function results(state: AskState, team: TeamQuestions, actions: AskActions): HTM
           () => {
             actions.write(text, sheetSays);
           },
-          { 'data-action': 'write' },
+          { 'data-action': 'write', 'data-focus': 'write' },
           words,
         )
       : muted('L’agence n’a pas encore ouvert les questions : on ne peut pas lui en poser pour l’instant.');
@@ -335,7 +335,7 @@ const groupFold = (group: HerFactGroup, open: boolean): HTMLElement =>
     { class: 'cp-ask__group', 'data-key': group.key, open },
     h(
       'summary',
-      {},
+      { 'data-focus': `group:${group.key}` },
       group.key === 'limits' ? icon('ban', 16) : null,
       h('span', {}, group.title),
       icon('chevronRight', 16),
@@ -369,7 +369,7 @@ function askedRow(question: TeamQuestion, state: AskState, actions: AskActions):
     () => {
       actions.show(question.id);
     },
-    {},
+    { 'data-focus': `show:${question.id}` },
     h('span', {}, question.question, h('small', { 'data-state': question.state }, where)),
     icon('chevronRight', 16),
   );
@@ -384,7 +384,12 @@ export function askFound(state: AskState, actions: AskActions): HTMLElement[] {
           section(
             title('Le CRM ne répond pas'),
             muted('Ce qu’on sait d’elle ne s’ouvre pas pour l’instant.'),
-            button('nv-btn nv-btn--soft', actions.retry, { 'data-action': 'retry' }, 'Réessayer'),
+            button(
+              'nv-btn nv-btn--soft',
+              actions.retry,
+              { 'data-action': 'retry', 'data-focus': 'retry' },
+              'Réessayer',
+            ),
           ),
         ]
       : [h('p', { class: 'cp-ask__muted', 'aria-busy': 'true' }, 'Un instant…')];
@@ -424,12 +429,17 @@ function head(words: string, back: boolean, actions: AskActions): HTMLElement {
       ? button(
           'cp-ask__icon',
           actions.home,
-          { 'aria-label': 'Revenir', 'data-turn': true },
+          { 'aria-label': 'Revenir', 'data-focus': 'back', 'data-turn': true },
           icon('chevronRight', 18),
         )
       : null,
-    h('h1', { tabindex: -1 }, words),
-    button('cp-ask__icon', actions.close, { 'aria-label': 'Fermer', title: 'Échap' }, icon('close', 18)),
+    h('h1', { tabindex: -1, 'data-focus': 'title' }, words),
+    button(
+      'cp-ask__icon',
+      actions.close,
+      { 'aria-label': 'Fermer', 'data-focus': 'close', title: 'Échap' },
+      icon('close', 18),
+    ),
   );
 }
 
@@ -465,7 +475,11 @@ export function askFoot(state: AskState, actions: AskActions): HTMLElement {
     button(
       'nv-btn nv-btn--neon cp-ask__wide',
       actions.send,
-      { 'data-action': 'send-question', disabled: state.busy || state.text.trim() === '' },
+      {
+        'data-action': 'send-question',
+        'data-focus': 'send',
+        disabled: state.busy || state.text.trim() === '',
+      },
       `Envoyer à ${creator.name}`,
     ),
   );
@@ -573,7 +587,7 @@ export function askDrawer(state: AskState, actions: AskActions): HTMLElement[] {
               () => {
                 actions.withdraw(question.id);
               },
-              { 'data-action': 'withdraw', disabled: state.busy },
+              { 'data-action': 'withdraw', 'data-focus': 'withdraw', disabled: state.busy },
               'Retirer ma question',
             ),
           )

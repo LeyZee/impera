@@ -28,7 +28,7 @@ import { kindOf } from '../../lib/who';
 
 import { createAsk } from './ask';
 import { markAnswer } from './ask-view';
-import { drawnKey, keepsDone } from './redraw';
+import { createPainter, keepsDone } from './redraw';
 import {
   panelTabs,
   render,
@@ -121,7 +121,6 @@ let shiftReadAt = 0;
 /** « Doute sur son âge » (Charles 06/12): closed, asked, on its way, or its answer; reset with the conversation. */
 let ageDoubt: AgeDoubtStep = 'idle';
 let screen: PanelScreen = { kind: 'loading' };
-let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
 let turn = 0;
 
@@ -137,7 +136,13 @@ const ask = createAsk({
   redraw: () => {
     redraw();
   },
+  covers: () => {
+    painter.forget();
+  },
 });
+const painter = createPainter((next) => {
+  render(root, next, actions);
+}, ask);
 root.addEventListener(
   'scroll',
   () => {
@@ -464,16 +469,7 @@ function draftPart(): DraftPart {
 /** Draws only what changed: an answer equal to the last one leaves the panel as it is, under his eyes (§ 10). */
 function show(next: PanelScreen): void {
   screen = next;
-  if (ask.isOpen()) {
-    // Behind the drawer the panel keeps up without drawing; a CRM that misses one answer never takes his words away.
-    drawn = '';
-    if (next.kind === 'conversation' || next.kind === 'down') return;
-    ask.leave();
-  }
-  const key = drawnKey(next);
-  if (key === drawn || root === null) return;
-  drawn = key;
-  render(root, screen, actions);
+  painter.show(next);
 }
 
 function cardScreen(cardOn: boolean): PanelScreen {
@@ -533,7 +529,7 @@ async function refresh(): Promise<void> {
     sold = null;
     ageDoubt = 'idle';
     ask.leave();
-    drawn = '';
+    painter.forget();
     // « Ensuite » leaves out the fan just opened: read again with him, or N would open him again (recette du 23/12).
     nextFan = null;
     nextReadAt = 0;

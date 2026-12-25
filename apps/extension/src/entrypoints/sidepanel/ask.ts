@@ -45,6 +45,8 @@ export interface AskDeps {
   readonly send: (message: QuestionFromPanel) => Promise<QuestionSent>;
   /** The panel draws itself again: her button, her answer, or the whole of it once the drawer closes. */
   readonly redraw: () => void;
+  /** The drawer has just taken the panel's place: what the panel had drawn is gone. */
+  readonly covers: () => void;
 }
 
 export interface Ask {
@@ -67,7 +69,7 @@ interface Followed {
 
 const HOME: AskView = { at: 'home' };
 
-export function createAsk({ root, origin, send, redraw }: AskDeps): Ask {
+export function createAsk({ root, origin, send, redraw, covers }: AskDeps): Ask {
   let followed: Followed | null = null;
   let creator: AskedCreator | null = null;
   let team: TeamQuestions | null = null;
@@ -89,6 +91,8 @@ export function createAsk({ root, origin, send, redraw }: AskDeps): Ask {
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   /** One id for a question being written: sent again after a lost answer, it is written once. */
   let writing = '';
+  /** The button he was on while it sleeps under a gesture: the focus comes back to it. */
+  let held: string | null = null;
   /** What the drawer shows, so that a read that brought nothing new leaves it as it is. */
   let drawnView: AskView | null = null;
   let drawn = '';
@@ -120,22 +124,30 @@ export function createAsk({ root, origin, send, redraw }: AskDeps): Ask {
       }
   };
 
-  /** The drawer: whole when the view changes, else only what a read or a gesture moved, never the field he types in. */
-  const draw = (): void => {
-    if (!open) {
-      redraw();
-      return;
-    }
-    const now = state();
-    if (now === null) return;
-    const key = JSON.stringify({ ...now, now: null });
-    if (drawnView === view && key === drawn) return;
-    const same = drawnView === view;
-    drawn = key;
-    drawnView = view;
+  const named = (name: string): HTMLElement | undefined =>
+    [...root.querySelectorAll<HTMLElement>('[data-focus]')].find((one) => one.dataset['focus'] === name);
+
+  /** Draws the same view again: the focus and the scroll stay where he left them. */
+  const keeping = (paint: () => void): void => {
+    const { activeElement: active } = root.ownerDocument;
+    const name = active instanceof HTMLElement && root.contains(active) ? active.dataset['focus'] : held;
+    const top = root.querySelector('.cp-ask__body')?.scrollTop ?? 0;
+    paint();
+    const body = root.querySelector('.cp-ask__body');
+    if (body !== null) body.scrollTop = top;
+    held = null;
+    if (name == null) return;
+    const target = named(name);
+    if (target instanceof HTMLButtonElement && target.disabled) held = name;
+    // A line that is done and gone leaves him at the head of the drawer, never out of it.
+    else (target ?? named('title'))?.focus({ preventScroll: true });
+  };
+
+  /** Only what a read or a gesture moved, never the field he types in. */
+  const drawAgain = (now: AskState): void => {
     const found = root.querySelector<HTMLElement>('.cp-ask__found');
     const told = root.querySelector<HTMLElement>('.cp-ask__told');
-    if (same && view.at === 'home' && found !== null && told !== null) {
+    if (view.at === 'home' && found !== null && told !== null) {
       const unfolded = new Map(
         [...found.querySelectorAll<HTMLDetailsElement>('.cp-ask__group')].map((one) => [
           one.dataset['key'],
@@ -149,13 +161,32 @@ export function createAsk({ root, origin, send, redraw }: AskDeps): Ask {
       told.replaceChildren(...(answer === null ? [] : [answer]));
       return;
     }
-    if (same && view.at === 'ask') {
-      // His words are under his fingers: only what is said under them changes.
-      root.querySelector('.cp-ask__foot')?.replaceWith(askFoot(now, actions));
+    // His words are under his fingers: only what is said under them changes.
+    if (view.at === 'ask') root.querySelector('.cp-ask__foot')?.replaceWith(askFoot(now, actions));
+    else root.replaceChildren(...askDrawer(now, actions));
+  };
+
+  /** The drawer: whole when the view changes, else what moved in it. */
+  const draw = (): void => {
+    if (!open) {
+      redraw();
       return;
     }
+    const now = state();
+    if (now === null) return;
+    const key = JSON.stringify({ ...now, now: null });
+    if (drawnView === view && key === drawn) return;
+    const same = drawnView === view;
+    drawn = key;
+    drawnView = view;
+    if (same) {
+      keeping(() => {
+        drawAgain(now);
+      });
+      return;
+    }
+    held = null;
     root.replaceChildren(...askDrawer(now, actions));
-    if (same) return;
     root
       .querySelector<HTMLElement>(
         view.at === 'home'
@@ -280,6 +311,7 @@ export function createAsk({ root, origin, send, redraw }: AskDeps): Ask {
     open: () => {
       if (creator === null || open) return;
       open = true;
+      covers();
       failed = null;
       drawnView = null;
       view = HOME;
