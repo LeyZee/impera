@@ -20,6 +20,7 @@ import {
   type DecideCustomOrderBody,
   infoWanted,
   TICKET_INFOS_MAX,
+  ticketStart,
   type TicketSlots,
   type UserId,
 } from '@impera/contracts';
@@ -207,7 +208,13 @@ function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined):
   const { instagram, ...rest } = parsed.success ? parsed.data : {};
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
   const quote = card?.success === true ? card.data.quote : null;
-  const deciding = state === 'awaiting_creator' || state === 'gathering';
+  const ticket = ticketOf(row.ticket);
+  // What she asked back waits on the chatter: she has no limit until she knows.
+  const deciding =
+    (state === 'awaiting_creator' || state === 'gathering') &&
+    (ticket === null || infoWanted(ticket) === null);
+  // An answer is of no use once the cam he asked for has started.
+  const start = ticket === null ? null : ticketStart(ticket);
   return CreatorCustomOrderSchema.parse({
     id: row.id,
     fanName: row.fanName,
@@ -222,7 +229,12 @@ function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined):
     fanSpentMinor: Math.max(0, row.spent),
     answerBy:
       deciding && answerHours !== null
-        ? new Date(row.updatedAt.getTime() + answerHours * HOUR_MS).toISOString()
+        ? new Date(
+            Math.min(
+              row.updatedAt.getTime() + answerHours * HOUR_MS,
+              start === null ? Infinity : Date.parse(start),
+            ),
+          ).toISOString()
         : null,
     payBy: payBy?.toISOString() ?? null,
     shareBps: row.shareBps,
@@ -232,7 +244,7 @@ function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined):
         : { startsAt: row.camStartsAt.toISOString(), endsAt: row.camEndsAt.toISOString() },
     deliverBy: deliverBy?.toISOString() ?? null,
     lateTold: row.lateTold,
-    ticket: ticketOf(row.ticket),
+    ticket,
     drop: answer?.drop ?? null,
     redo: answer?.redo ?? null,
     createdAt: row.createdAt.toISOString(),

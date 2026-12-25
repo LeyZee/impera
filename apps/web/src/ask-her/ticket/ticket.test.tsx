@@ -393,6 +393,35 @@ describe('a ticket, hers', () => {
     expect(sent[0]?.body).toEqual({ decision: 'yes', priceMinor: 5000, startsAt: TOMORROW });
   });
 
+  it('says why an hour she writes herself cannot be proposed', async () => {
+    serve(tickets());
+    hers();
+    press('Une autre heure');
+    press('Un autre jour');
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '04/03/2030' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '8 h' } });
+    fireEvent.blur(screen.getByLabelText('Heure'));
+    expect(await screen.findByText('Cette heure est déjà passée.')).toBeTruthy();
+    const propose = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Proposer/u });
+    expect(propose().disabled).toBe(true);
+    // « 21 h 15 » is seven signs long, and an hour half erased is never the one proposed.
+    const hour = screen.getByLabelText<HTMLInputElement>('Heure');
+    expect(hour.maxLength).toBe('21 h 15'.length);
+    fireEvent.change(hour, { target: { value: '21 h 15' } });
+    expect(propose().textContent).toMatch(/21\sh\s15/u);
+    fireEvent.change(hour, { target: { value: '21 h 1' } });
+    expect(await screen.findByText('Écris l’heure comme 21 h 30.')).toBeTruthy();
+    expect(propose().disabled).toBe(true);
+  });
+
+  it('asks for her price first where she has none', () => {
+    serve(tickets());
+    hers();
+    fireEvent.change(screen.getByLabelText(/Ton prix/u), { target: { value: '' } });
+    expect(screen.getByText('Écris ton prix pour dire oui')).toBeTruthy();
+    expect(screen.queryByText(/Il paie/u)).toBeNull();
+  });
+
   it('leads with another hour once his is taken', async () => {
     serve(tickets(), order());
     hers({ content: { ...CAM, startsAt: '2030-03-04T21:15:00.000Z' } });

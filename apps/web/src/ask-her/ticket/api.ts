@@ -67,8 +67,8 @@ const myTicketsQuery = (creatorId: CreatorId) =>
   });
 
 /** His own, on his « Aujourd'hui ». */
-export const useMyTickets = (creatorId: CreatorId): UseQueryResult<MyTickets> =>
-  useQuery(myTicketsQuery(creatorId));
+export const useMyTickets = (creatorId: CreatorId, enabled: boolean): UseQueryResult<MyTickets> =>
+  useQuery({ ...myTicketsQuery(creatorId), enabled });
 
 /** The same, of several creators at once, in their order. */
 export const useAllMyTickets = (creatorIds: readonly CreatorId[]): UseQueryResult<MyTickets>[] =>

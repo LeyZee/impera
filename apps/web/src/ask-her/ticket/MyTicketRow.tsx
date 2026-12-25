@@ -15,24 +15,21 @@ export function MyTicketRow({
   creatorName,
   one,
   zone,
-  reads,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   one: MyTicket;
   zone: string;
-  /** Off his shift, he reads where it stands and opens nothing. */
-  reads: boolean;
 }): JSX.Element {
   const now = useNow();
   const { content } = one.ticket;
-  const conversation = reads ? one.fan.conversationId : null;
+  const conversation = one.fan.conversationId;
   const body = (
     <OrderLine
       kind={content.kind}
       name={ticketName(content)}
       fan={one.fan.name}
-      stand={standOf(one, creatorName, zone, now, readerZone(), reads)}
+      stand={standOf(one, creatorName, zone, now, readerZone())}
       amount={one.priceMinor === null || one.state === 'expired' ? null : euros(one.priceMinor)}
     />
   );

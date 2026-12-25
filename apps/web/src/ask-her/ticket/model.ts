@@ -302,25 +302,12 @@ export function stageWords(one: TeamTicket, name: string, zone: string, now: Dat
 }
 
 /**
- * The same, on his « Aujourd'hui », as a list of orders says it: his to do in ink, and until when. Off his shift
- * (`reads` false) nothing is his to do: whoever has the fan does it.
+ * The same, on his « Aujourd'hui », as a list of orders says it: his to do in ink, and until when.
  */
-export function standOf(
-  one: TeamTicket,
-  name: string,
-  zone: string,
-  now: Date,
-  reader: string,
-  reads = true,
-): OrderStand {
+export function standOf(one: TeamTicket, name: string, zone: string, now: Date, reader: string): OrderStand {
   const before = (instant: string | null): string | null =>
     instant === null ? null : `avant ${limitWords(instant, zone, now)}`;
-  const stage = stageOf(one);
-  if (!reads && stage === 'hour')
-    return { lead: 'Payé', rest: 'l’équipe cale l’heure avec lui', look: 'soft' };
-  if (!reads && (stage === 'info' || stage === 'yes'))
-    return { lead: stageWords(one, name, zone, now, reader), rest: null, look: 'soft' };
-  switch (stage) {
+  switch (stageOf(one)) {
     case 'info':
       return { lead: 'Demande-lui une précision', rest: `${name} en a besoin`, look: 'full' };
     case 'yes':

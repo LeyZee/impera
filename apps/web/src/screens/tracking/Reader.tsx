@@ -502,7 +502,7 @@ function Loaded({
       >
         {canGiveBack ? (
           <div className="tr-hand__give">
-            {mine || nobody ? <OpenReveal lit label="Répondre dans Reveal" /> : null}
+            {mine || nobody ? <OpenReveal lit={her.drawer === null} label="Répondre dans Reveal" /> : null}
             {confirming && grave !== null ? (
               <div className="tr-hand__confirm" role="alert">
                 <p>
@@ -585,7 +585,7 @@ function Loaded({
               : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
         }
       >
-        <OpenReveal lit label="Répondre dans Reveal" />
+        <OpenReveal lit={her.drawer === null} label="Répondre dans Reveal" />
         {touched ? null : handButton}
       </Foot>
     ) : responder === 'lyah' || responder === 'lyah_proposes' ? (

@@ -9,7 +9,7 @@ import {
   type CustomTicket,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Noted } from './Noted';
 import { HisWords } from './OrderDetail';
@@ -76,6 +76,10 @@ export function TicketDecision({
   const [said, setSaid] = useState<Said | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const pick = useCallback((startsAt: string | null): void => {
+    setHour(startsAt);
+    setFailed(null);
+  }, []);
   const slots = useHerSlots(cam ? content.minutes : null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -182,20 +186,14 @@ export function TicketDecision({
               zone={zone}
               now={now}
               without={start}
-              onChange={(startsAt) => {
-                setHour(startsAt);
-                setFailed(null);
-              }}
+              onChange={pick}
             />
           )}
           <OtherDay
             zone={zone}
             now={now}
             open={slots.isError || slots.data?.days.length === 0}
-            onChange={(startsAt) => {
-              setHour(startsAt);
-              setFailed(null);
-            }}
+            onChange={pick}
           />
         </div>
         <div className="ah-flow__foot at-foot">
@@ -222,11 +220,13 @@ export function TicketDecision({
 
   const deposit = priceMinor === null ? null : customDepositMinor(ticketFormat(content), priceMinor);
   const pays =
-    deposit === null
-      ? 'Il paie à la livraison'
-      : deposit === priceMinor
-        ? 'Il paie tout avant que ce soit calé'
-        : `Il paie ${euros(deposit)} avant que tu commences`;
+    priceMinor === null
+      ? 'Écris ton prix pour dire oui'
+      : deposit === null
+        ? 'Il paie à la livraison'
+        : deposit === priceMinor
+          ? 'Il paie tout avant que ce soit calé'
+          : `Il paie ${euros(deposit)} avant que tu commences`;
   const no = (
     <button
       type="button"
@@ -418,13 +418,23 @@ function OtherDay({
   zone: string;
   now: Date;
   open: boolean;
+  /** Stable. */
   onChange: (startsAt: string | null) => void;
 }): JSX.Element {
   const id = useId();
   const [asked, setAsked] = useState(false);
   const [day, setDay] = useState('');
   const [minute, setMinute] = useState<number | null>(null);
+  const [past, setPast] = useState(false);
   const { unreadable, onUnreadable } = useUnreadableTimes();
+  // Never an hour other than the one on screen.
+  const onUnreadableHour = useCallback(
+    (field: string, is: boolean): void => {
+      onUnreadable(field, is);
+      if (is) onChange(null);
+    },
+    [onUnreadable, onChange],
+  );
   // Opened under the last hours, half behind her answer: brought up, ready to write in.
   useEffect(() => {
     if (!asked) return;
@@ -434,7 +444,9 @@ function OtherDay({
   }, [asked, id]);
   const tell = (nextDay: string, nextMinute: number | null): void => {
     const at = nextDay === '' || nextMinute === null ? null : zonedInstant(nextDay, nextMinute, zone);
-    onChange(at === null || at <= now ? null : at.toISOString());
+    const over = at !== null && at <= now;
+    setPast(over);
+    onChange(at === null || over ? null : at.toISOString());
   };
   if (!asked && !first)
     return (
@@ -453,6 +465,9 @@ function OtherDay({
     <div className="at-day">
       <p className="at-day__title">Un autre jour</p>
       <div className="at-pick">
+        <label className="sr-only" htmlFor={`${id}-day`}>
+          Jour
+        </label>
         <DayField
           id={`${id}-day`}
           value={day}
@@ -473,10 +488,16 @@ function OtherDay({
             setMinute(next);
             tell(day, next);
           }}
-          onUnreadable={onUnreadable}
+          onUnreadable={onUnreadableHour}
         />
       </div>
-      {unreadable ? <p className="ah-muted">Écris l’heure comme 21 h 30.</p> : null}
+      {unreadable ? (
+        <p className="ah-muted">Écris l’heure comme 21 h 30.</p>
+      ) : past ? (
+        <p className="ah-muted" role="status">
+          Cette heure est déjà passée.
+        </p>
+      ) : null}
     </div>
   );
 }

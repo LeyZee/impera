@@ -53,13 +53,14 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
   const { creatorName, reads, questions } = asked;
   const creatorId = CreatorIdSchema.parse(asked.creatorId);
   const title = useId();
-  const read = useMyTickets(creatorId).data;
+  // Off his shift her requests are the next chatter's to follow: the server gives him none (ADR 0211).
+  const read = useMyTickets(creatorId, reads).data;
   const now = useNow();
   const tickets = read?.tickets ?? [];
   const zone = read?.timeZone ?? readerZone();
   // A photo, a video or a cam: his to do first, then what goes on without him, what is over last.
   const looks = (look: OrderLook): MyTicket[] =>
-    tickets.filter((one) => standOf(one, creatorName, zone, now, readerZone(), reads).look === look);
+    tickets.filter((one) => standOf(one, creatorName, zone, now, readerZone()).look === look);
   const toDo = looks('full');
   const going = [...looks('soft'), ...looks('off')];
   const orders = (label: string, list: readonly MyTicket[], price: boolean): JSX.Element | null =>
@@ -71,14 +72,7 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
         </div>
         <ul className="fo-rows" aria-label={label}>
           {list.map((one) => (
-            <MyTicketRow
-              key={one.id}
-              creatorId={creatorId}
-              creatorName={creatorName}
-              one={one}
-              zone={zone}
-              reads={reads}
-            />
+            <MyTicketRow key={one.id} creatorId={creatorId} creatorName={creatorName} one={one} zone={zone} />
           ))}
         </ul>
       </div>

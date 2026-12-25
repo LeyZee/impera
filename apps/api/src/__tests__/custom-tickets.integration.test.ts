@@ -6,6 +6,7 @@ import {
   CreatorCustomOrderSchema,
   CreatorCustomOrdersSchema,
   CreatorIdSchema,
+  CustomOrderListSchema,
   CustomOrderViewSchema,
   CustomPriceGridViewSchema,
   CustomTicketSchema,
@@ -37,6 +38,7 @@ import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
 import { customOrderTurn } from '../modules/custom-orders';
+import { hourWords } from '../modules/custom-orders/domain/ticket';
 import { createDrizzleCustomOrderStore } from '../modules/custom-orders/infra/db/order-store';
 import { buildServer, type Server } from '../server';
 
@@ -293,7 +295,13 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
               ? { ...line, offered: false }
               : line,
         ),
-        delays: { ...empty.delays, camNoticeMinutes: 11, camMarginMinutes: 10, camSoonMinutes: 53 },
+        delays: {
+          ...empty.delays,
+          answerHours: 160,
+          camNoticeMinutes: 11,
+          camMarginMinutes: 10,
+          camSoonMinutes: 53,
+        },
         askHim: { story: 'Tu imagines quoi, au juste ?' },
       },
     });
@@ -435,7 +443,11 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
     const { id } = await sent(conversationId, PHOTO);
     const question = { question: 'Plutôt de jour ou de nuit ?' };
     expect((await her(id, 'info', question, 'ines')).statusCode).toBe(404);
+    const limit = async () => (await hers()).find((one) => one.id === id)?.answerBy;
+    expect(await limit()).not.toBeNull();
     expect((await her(id, 'info', question)).statusCode).toBe(204);
+    // Nothing presses her while she waits for what she asked.
+    expect(await limit()).toBeNull();
     // The same tap twice, then another before the first is answered.
     expect((await her(id, 'info', question)).statusCode).toBe(204);
     expect(codeOf(await her(id, 'info', { question: 'Et la robe ?' }))).toBe('ticket_moved_conflict');
@@ -534,6 +546,8 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
     const { id, readAt } = await sent(conversationId, cam(at('21:15'), { minutes: 30 }));
     // It reaches her at the next moment she chose, later that evening.
     expect(Date.parse(readAt ?? '')).toBeGreaterThan(now.getTime());
+    // Her answer is of no use once his cam has started, whatever the time she has to answer.
+    expect((await hers()).find((one) => one.id === id)?.answerBy).toBe(at('21:15'));
     const taken = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('20:30') });
     expect(taken.statusCode).toBe(409);
     const yes = await her(id, 'decision', { decision: 'yes', priceMinor: 4000, startsAt: at('22:15') });
@@ -544,6 +558,11 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
       priceMinor: 4000,
       ticket: { herStartsAt: at('22:15'), content: { startsAt: at('21:15') } },
     });
+    // The agency's card, which reads the order in short, says her hour too.
+    const [card] = CustomOrderListSchema.parse(
+      (await call('GET', `creators/${nora}/custom-orders?scope=active`, 'owner')).json(),
+    ).orders.filter((order) => order.id === id);
+    expect(card?.details.availability).toContain(hourWords(new Date(at('22:15')), 'Europe/Paris'));
     // Answered: nothing to ask nor to take back any more.
     expect(codeOf(await her(id, 'info', { question: 'Encore ?' }))).toBe('ticket_moved_conflict');
     expect(codeOf(await call('POST', `${base}/${id}/withdraw`, 'first', {}))).toBe('ticket_moved_conflict');
