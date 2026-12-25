@@ -212,6 +212,13 @@ describe('the hints of a turn', () => {
     ]);
   });
 
+  it('lets her worry, then reproach tenderly, a known fan back after a long absence (audit des règles, 25/12/2026)', () => {
+    for (const hint of Object.values(SPENDER_REGISTER_HINTS)) {
+      expect(hint).toContain('puis un reproche tendre');
+      expect(hint).not.toContain('jamais un reproche sur une absence');
+    }
+  });
+
   it('says what her media did not show yet only while her script runs', () => {
     const running = {
       scriptRef: 'script-a',
