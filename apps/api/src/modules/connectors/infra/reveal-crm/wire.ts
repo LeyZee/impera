@@ -124,6 +124,34 @@ export const RevealChatterDailyStatsSchema = z.object({
   ),
 });
 
+const chatterPeriodCounts = {
+  chatterId: text.nullable(),
+  fansContacted: laterCount,
+  fansBuyers: laterCount,
+  ppvSent: laterCount,
+  ppvUnlocked: laterCount,
+  messagesSent: laterCount,
+  scriptMessagesSent: laterCount,
+};
+const measure = z.number().min(0).nullable();
+
+/**
+ * `GET /v1/chatter-stats` (Reveal's doc, 24/12/2026): a whole period, each fan counted once. `chatters` for every model
+ * of the key together, with the reply time; `data` by chatter and model, without it.
+ */
+export const RevealChatterPeriodSchema = z.object({
+  timezone: text.optional(),
+  chatters: z.array(
+    z.object({
+      ...chatterPeriodCounts,
+      medianResponseTimeSeconds: measure,
+      responsesUnder5MinPct: measure.refine((value) => value === null || value <= 100),
+      responsesMeasured: laterCount,
+    }),
+  ),
+  data: z.array(z.object({ ...chatterPeriodCounts, modelId: text })),
+});
+
 /**
  * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once. The documentation does not give the rest of
  * the shape: only the two fields Impera keeps are read, at the top level or under `data`.
@@ -161,6 +189,8 @@ export const RevealTrackingLinksSchema = z.object({
       trackingLinkId: text,
       modelId: text,
       name: z.string(),
+      /** Its public address: what a redirect link leads to (ADR 0206 § 7). Without it the rest is still read. */
+      url: z.url().nullable().optional().catch(null),
       createdAt: z.iso.datetime({ offset: true }),
       clicks: cents,
       newSubscribers: cents,

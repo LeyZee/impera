@@ -1,4 +1,5 @@
 import {
+  AddFanNoteBodySchema,
   CreatorIdSchema,
   FanCardFieldSchema,
   FanCardViewSchema,
@@ -115,6 +116,31 @@ export function createCardRoutes(
           creatorId,
           fanId,
           await fans.editCard(creatorId, fanId, field, request.body, author),
+        );
+      },
+    );
+
+    // A note of the team (écran Messages, 24/12): the same readers as a field, the same author line.
+    app.post(
+      '/fans/:id/card/notes',
+      {
+        preValidation: requireRole('owner', 'operator'),
+        schema: {
+          params: CardParamsSchema,
+          querystring: CreatorQuerySchema,
+          body: AddFanNoteBodySchema,
+          response: { 200: FanCardViewSchema },
+        },
+      },
+      async (request) => {
+        const { creatorId } = request.query;
+        const fanId = request.params.id;
+        const author = await readerFor(request, creatorId, fanId, access, 'card');
+        return cardView(
+          access,
+          creatorId,
+          fanId,
+          await fans.addNote(creatorId, fanId, request.body.note, author),
         );
       },
     );

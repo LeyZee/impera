@@ -129,6 +129,8 @@ export const JOB_NAMES = [
   'content_drops.make_thumbnail',
   'content_drops.thumbnail_backlog',
   'instagram_captions.propose',
+  'releases.prepare',
+  'releases.watch',
   'scripts.ask_scripts',
   'scripts.import_platform_scripts',
   'scripts.settle_creations',
@@ -138,6 +140,7 @@ export const JOB_NAMES = [
   'connector.copy_avatar',
   'connector.read_daily_stats',
   'connector.read_link_hours',
+  'connector.read_instagram',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
   'telegram.channel_week',
@@ -234,6 +237,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'content_drops.summarize_script': 'Synthèse des scripts tournés',
   'content_drops.describe_backlog': 'Rattrapage des descriptions',
   'instagram_captions.propose': 'Légendes proposées pour ses Reels',
+  'releases.prepare': 'Sorties préparées depuis ses séances',
+  'releases.watch': 'Séances retirées et retraits de Reveal à faire',
   'content_drops.make_thumbnail': 'Vignettes des médias déposés',
   'content_drops.thumbnail_backlog': 'Rattrapage des vignettes',
   'scripts.ask_scripts': 'Demandes de scripts',
@@ -244,6 +249,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.check_sales': 'Contrôle des ventes Reveal',
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
+  'connector.read_instagram': 'Chiffres Instagram',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',
   'telegram.poll_updates': 'Réponses reçues sur Telegram',
@@ -747,6 +753,10 @@ export const JOB_PAYLOADS = {
     mediaAssetId: MediaAssetIdSchema,
     correlationId: z.string().min(1),
   }),
+  /** Every quarter of an hour: her next session described and validated becomes a release to read (ADR 0205 § 7). */
+  'releases.prepare': z.object({}),
+  /** Every minute: a session taken out of her drops takes its release back, and the owners hear of a removal nobody did (ADR 0205 § 4). */
+  'releases.watch': z.object({}),
   /**
    * A script she sent, told step by step with its synthesis once each of its media is described (ADR 0083 § 6).
    * Enqueued when she sends it and after each of its media is described, under `content_drops.summarize_script:<id>`;
@@ -824,6 +834,11 @@ export const JOB_PAYLOADS = {
    * hour, one creator at a time. Totals only; an hour once closed is never written again.
    */
   'connector.read_link_hours': z.object({}),
+  /**
+   * Each hour (ADR 0120 § 2): the recent media of every connected Instagram account, their numbers where a step is to
+   * fill, and the stories online. A step kept is never written again, so a run replayed adds nothing.
+   */
+  'connector.read_instagram': z.object({}),
   /**
    * The photo of a creator just imported from a platform (CRM-07 a2b, ADR 0069 § 3): read again from the platform's
    * model list, fetched, re-encoded and kept in the media bucket under `creators/<id>/avatar`. Replayable: the object
@@ -984,6 +999,9 @@ export const JOB_MAX_ATTEMPTS = {
   'content_drops.describe_file': 5,
   // Every model failed: a few tries; a spent budget is not a failure, the job puts itself off.
   'instagram_captions.propose': 5,
+  /** The next run finds the same session or the same removal: no retry of its own. */
+  'releases.prepare': 1,
+  'releases.watch': 1,
   // The same: every model failed, or its answer did not tell the script's steps; a spent budget puts it off.
   'content_drops.summarize_script': 5,
   // Each hour: the next run is the retry.
@@ -1010,6 +1028,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.
   'connector.read_link_hours': 1,
+  // Each hour: the next run is the retry, and a step kept is never written again.
+  'connector.read_instagram': 1,
   'telegram.dispatch_polls': 1,
   'telegram.poll_updates': 1,
   // Each hour (ADR 0162): plans, refreshes and writes; replayable by its keys, the next run is the retry.

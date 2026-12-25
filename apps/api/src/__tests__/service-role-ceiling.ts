@@ -15,7 +15,12 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +3 for the agency's key of the redirect service (INS-02): a table closed to the app role, read, kept and removed
   // through the owner's gesture; +1 for its re-sealing after a rotation of the encryption keys (ops command); +1 for
   // the hourly reading of the links' hours, which asks which creators have an attached link (identifiers only).
-  'modules/connectors': 40,
+  // +12 on 24/12/2026 (INS-01, ADR 0120 § 1) for her Instagram account read only: the Meta application's secret, the
+  // sealed tokens and the consent in progress live in tables closed to the app role (11: read and keep the
+  // application, keep and use a consent once, read, connect, disconnect, renew, expire, record a reading), and their
+  // re-sealing by the ops command after a rotation of the encryption keys (1). Her numbers and stories are written
+  // under the app role, never through it.
+  'modules/connectors': 52,
   // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
@@ -84,7 +89,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // accounts as the team list saw them, for no creator, and writes nothing but the outbox.
   'modules/team': 5,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
-  'modules/telegram': 6,
+  // +3 on 24/12/2026 (ADR 0206 § 9): the invitations to her channel and how many came in by each live in two tables
+  // closed to the app role, like the channel itself: find one, keep one, count them over a span. Each call is bounded
+  // by one channel, found from the creator the route has already checked; totals by hour, never who came in.
+  'modules/telegram': 9,
   // +1 for the extension version of each member in Équipe (ADR 0109, amendement du 06/12): the owner's screen reads,
   // across creators, each member's last extension version seen on a live link, versions and dates only.
   'modules/trends': 9,
@@ -129,6 +137,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * des workflows du 06/12, point 1), a job over every creator by nature that writes only its event to the outbox (+1),
  * then 288 with the same job reading which paid cams have a fan out of reach (Charles 18/12/2026), the pause itself
  * written under her tenant (+1), then 295 with our scripts created at the platform (ADR 0161 § 13), a job over every
- * creator that writes what the platform answered (+7).
+ * creator that writes what the platform answered (+7), then 307 with her Instagram account read only (INS-01), three
+ * tables closed to the app role (+12), then 310 with the invitations to her Telegram channel (ADR 0206 § 9), two tables
+ * closed to the app role (+3).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 295;
+export const SERVICE_ROLE_TOTAL_AT_START = 310;

@@ -5,12 +5,12 @@ import {
   ageOf,
   cardError,
   ESSENTIALS,
-  essentialSpecs,
-  fieldsOf,
-  groupLine,
+  isNote,
   itemsOf,
   itemsProblem,
+  sortedCard,
   sourceLine,
+  toLearnWords,
   valueText,
 } from './model';
 
@@ -27,25 +27,30 @@ const value = (patch: Partial<FanCardValue> = {}): FanCardValue => ({
 });
 
 describe('the fan card (ADR 0085, lot c)', () => {
-  it('puts six essentials on top and every other field once in its group, in the card’s order', () => {
-    expect(essentialSpecs().map((spec) => spec.field)).toEqual([...ESSENTIALS]);
-    expect(fieldsOf('him')).toHaveLength(9);
-    expect(fieldsOf('about_her').map((spec) => spec.field)).toEqual([
-      'likes_about_her',
-      'dislikes_about_her',
-      'outfits',
-    ]);
-    expect(fieldsOf('intimate').map((spec) => spec.field)).toEqual([
-      'words_that_work',
-      'cools_him',
-      'intensity',
-      'lead',
-    ]);
-    const shown = [
-      ...ESSENTIALS,
-      ...(['him', 'about_her', 'intimate'] as const).flatMap((g) => fieldsOf(g).map((spec) => spec.field)),
+  it('tells what is known from what is left, the six essentials first, every field once', () => {
+    const entries: FanCardEntry[] = [
+      { field: 'job', current: value({ items: ['menuisier'] }), toCheck: [] },
+      { field: 'first_name', current: value({ items: ['Marc'] }), toCheck: [] },
+      // Cleared by a chatter, but the AI read something since: it waits for him, so it shows.
+      { field: 'hobbies', current: null, toCheck: [value({ source: 'inferred' })] },
     ];
-    expect(shown.toSorted()).toEqual(FAN_CARD_FIELDS.map((spec) => spec.field).toSorted());
+    const { known, unknown } = sortedCard(entries, false);
+    expect(known.map(({ spec }) => spec.field)).toEqual(['first_name', 'job', 'hobbies']);
+    expect(unknown.slice(0, 5).map(({ spec }) => spec.field)).toEqual(
+      ESSENTIALS.filter((field) => field !== 'first_name'),
+    );
+    expect([...known, ...unknown].map(({ spec }) => spec.field).toSorted()).toEqual(
+      FAN_CARD_FIELDS.map((spec) => spec.field).toSorted(),
+    );
+    // His age confirmed by a person is known, with no number on the card (IA-12).
+    expect(sortedCard([], true).known.map(({ spec }) => spec.field)).toEqual(['age']);
+    expect([toLearnWords(1), toLearnWords(4)]).toEqual(['Une chose à apprendre', '4 choses à apprendre']);
+  });
+
+  it('tells a note of the team from what the AI kept outside the fields', () => {
+    const other = { factId: 'f', key: 'k', value: 'v', observedAt: '', notedBy: null, notedByName: null };
+    expect(isNote({ ...other, source: 'noted' })).toBe(true);
+    expect(isNote({ ...other, source: 'inferred' })).toBe(false);
   });
 
   it('says where a value comes from and how old it is, a guess as a guess', () => {
@@ -67,17 +72,6 @@ describe('the fan card (ADR 0085, lot c)', () => {
     expect(valueText('intensity', ['naughty'])).toBe('Coquin');
     expect(valueText('lead', ['she_leads'])).toBe('Qu’elle mène');
     expect(valueText('outfits', ['lingerie noire', 'cosplay'])).toBe('lingerie noire · cosplay');
-  });
-
-  it('counts a group’s known fields and those that wait for a chatter', () => {
-    const entries: FanCardEntry[] = [
-      { field: 'first_name', current: value({ items: ['Marc'] }), toCheck: [] },
-      { field: 'job', current: value({ source: 'noted' }), toCheck: [value({ source: 'inferred' })] },
-      { field: 'hobbies', current: value({ items: ['course'] }), toCheck: [] },
-    ];
-    // The first name shows on top among the essentials: the fold counts only what it holds (Design 21/11).
-    expect(groupLine(entries, 'him')).toEqual({ filled: '2 sur 9', toCheck: 1 });
-    expect(groupLine(entries, 'intimate')).toEqual({ filled: '0 sur 4', toCheck: 0 });
   });
 
   it('takes one line for a one-value field, one item per line for a list, and keeps the save shut when empty', () => {

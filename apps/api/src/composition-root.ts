@@ -53,13 +53,14 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import { outgoingMediaRefusalIn, type ContentDropsModule, type DropStorage } from './modules/content-drops';
+import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
+import type { FanSourcesModule } from './modules/fan-sources';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -70,7 +71,7 @@ import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
 import type { PlaygroundModule } from './modules/playground';
 import type { ProvidersModule } from './modules/providers';
-import { createReleasesModule, type ReleasesModule } from './modules/releases';
+import type { ReleasesModule } from './modules/releases';
 import type { RewardsModule } from './modules/rewards';
 import { createShiftAccessReader, type SchedulingModule } from './modules/scheduling';
 import type { ScriptsModule } from './modules/scripts';
@@ -112,6 +113,7 @@ import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
 import { wireFanArrival } from './wiring/fan-arrival';
+import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -126,6 +128,7 @@ import { wirePlayground } from './wiring/playground';
 import { wireProviders } from './wiring/providers';
 import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
+import { wireReleases } from './wiring/releases';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
 import { wireScreenUsage } from './wiring/screen-usage';
@@ -165,6 +168,7 @@ interface Modules {
   /** The owner's weekly review (ADR 0194): his settings and priorities. */
   readonly weeklyReview: WeeklyReviewModule;
   readonly morningBrief: MorningBriefModule;
+  readonly fanSources: FanSourcesModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -248,6 +252,8 @@ export interface AppOptions {
   readonly salesFeeds?: SalesFeedRegistry;
   /** Tests plug a redirect service in memory here; the service over HTTPS otherwise (ADR 0120 § 3). */
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
+  /** Tests plug Instagram's answers here; Meta's official API over HTTPS otherwise (ADR 0120 § 1). */
+  readonly instagramFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
   /**
@@ -267,6 +273,8 @@ export interface AppOptions {
   readonly channelVoice?: Pick<LlmGateway, 'channelPost'>;
   /** Tests only: another voice than the gateway's for the captions of her Reels (ADR 0164 § 9). */
   readonly captionVoice?: Pick<LlmGateway, 'proposeCaptions'>;
+  /** Tests only: another voice than the gateway's for the texts of her releases (ADR 0205 § 7). */
+  readonly releaseVoice?: Pick<LlmGateway, 'writeRelease'>;
   /** The worker serves no HTTP, so it starts no playground (its sessions live in the API's memory). */
   readonly withPlayground?: boolean;
   /** Tests plug the invoices' two buckets here, to read what the jobs wrote; the configuration's otherwise. */
@@ -434,6 +442,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.connectorRegistry !== undefined && { registry: options.connectorRegistry }),
     ...(options.salesFeeds !== undefined && { salesFeeds: options.salesFeeds }),
     ...(options.linkServiceReaderOf !== undefined && { linkServiceReaderOf: options.linkServiceReaderOf }),
+    ...(options.instagramFetch !== undefined && { instagramFetch: options.instagramFetch }),
     ...(options.connectorsClock !== undefined && { now: options.connectorsClock }),
     ...(options.creatorAvatars !== undefined && { avatars: options.creatorAvatars }),
   });
@@ -502,10 +511,24 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
-  const releases = createReleasesModule({
-    db: shared.db,
-    requireRole: shared.requireRole,
-    mediaRefusal: outgoingMediaRefusalIn,
+  const releases = wireReleases(shared, {
+    gateway: options.releaseVoice ?? llm.gateway,
+    contentDrops: () => contentDrops.module,
+    activePersona: persona.activePersona,
+    allCreatorIds: persona.allCreatorIds,
+    // The owners hear of a removal nobody did, by an Impera notification; nothing while push is off.
+    tellOwners: async (notice, at) => {
+      const notify = notifications.module.notify;
+      if (notify === null) return;
+      await createOwnersNotify({
+        adminDb: adminDb.db,
+        agencyTimeZone,
+        notify,
+        onFailure: (step, error) => {
+          logger.error({ err: error, step }, 'releases: an owner was not told');
+        },
+      })(notice, at);
+    },
     ...(options.releasesClock !== undefined && { clock: options.releasesClock }),
   });
   // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
@@ -696,6 +719,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
+  const fanSources = wireFanSources(shared, telegram.module);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
@@ -755,12 +779,13 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
-    releases,
+    releases: releases.module,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
     weeklyReview: weeklyReview.module,
     morningBrief: morningBrief.module,
+    fanSources: fanSources.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -802,6 +827,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...notifications.tasks,
     ...contentDrops.tasks,
     ...instagramCaptions.tasks,
+    ...releases.tasks,
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
@@ -1021,8 +1047,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...creatorWeek.routes,
       weeklyReview.module.routes,
       ...morningBrief.routes,
+      ...fanSources.routes,
       creatorDecisions.routes,
-      releases.routes,
+      releases.module.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
       ...contractors.routes,

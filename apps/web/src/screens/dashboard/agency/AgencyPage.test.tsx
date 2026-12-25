@@ -202,8 +202,10 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(await screen.findByRole('region', { name: HERO })).toBeTruthy();
     // The menu's word titles the page; the answer is the figure, in ink, and its change beside it (22/12).
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Dashboard');
-    expect(within(screen.getByRole('region', { name: HERO })).getByText('+18 %')).toBeTruthy();
-    expect(screen.getByText(/^sur la période du /u)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: HERO })).getByText('en hausse de')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: HERO })).getByText(/^sur la semaine passée/u),
+    ).toBeTruthy();
     // No chips of its own any more: one selector, in the menu.
     expect(screen.queryByRole('radio', { name: /Toute l’agence/u })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Ce que montre le Dashboard' })).toBeNull();
@@ -390,7 +392,12 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
         if (url.pathname === '/v1/dashboard/agency')
           return {
             status: 200,
-            body: { ...AGENCY_WEEK, span: { ...AGENCY_WEEK.span, unit: 'month' }, objectives },
+            body: {
+              ...AGENCY_WEEK,
+              span: { ...AGENCY_WEEK.span, unit: 'month' },
+              objectives,
+              trend: { ...AGENCY_WEEK.trend, aim: { ...AGENCY_WEEK.trend.aim, goalMinor: 600_000 } },
+            },
           };
         if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
         if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
@@ -492,10 +499,10 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
   it('opens on the fans who wait, a grave one on its own urgent line (ADR 0188)', async () => {
     const todo = {
       id: 'todo-demo-1',
-      kind: 'minor',
+      kind: 'distress',
       tone: 'bad',
       title: 'fan_demo_doute',
-      why: 'Doute sur son âge : Lyah n’écrit plus.',
+      why: 'Il ne va pas bien : Lyah n’écrit plus.',
       at: '2026-11-21T12:00:00.000Z',
       waitingMinutes: 14,
       conversationId: '00000000-0000-4000-8000-00000000c009',
@@ -514,6 +521,35 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     // A grave fan is never summed up with the others, and holds no « Plus tard ».
     expect(within(card).queryByText(/Réponds à/u)).toBeNull();
     expect(within(card).queryByRole('button', { name: 'Plus tard' })).toBeNull();
+  });
+
+  it('says nothing of a doubt on a fan’s age, which waits on his own conversation (Charles, 24/12)', async () => {
+    const todo = {
+      id: 'todo-demo-2',
+      kind: 'minor',
+      tone: 'bad',
+      title: 'fan_demo_age',
+      why: 'Doute sur son âge : Lyah n’écrit plus.',
+      at: '2026-11-21T12:00:00.000Z',
+      waitingMinutes: 14,
+      conversationId: '00000000-0000-4000-8000-00000000c010',
+      fanId: '00000000-0000-4000-8000-00000000d010',
+      creatorId: LINA,
+      creatorName: 'Lina Test',
+    };
+    const other = {
+      ...todo,
+      id: 'todo-demo-3',
+      kind: 'distress',
+      title: 'fan_demo_grave',
+      conversationId: '00000000-0000-4000-8000-00000000c011',
+      fanId: '00000000-0000-4000-8000-00000000d011',
+    };
+    serve([CREATOR], { todos: { items: [todo, other], creators: [] } });
+    show(agencyPage);
+    await screen.findByText('fan_demo_grave');
+    expect(screen.queryByText('fan_demo_age')).toBeNull();
+    expect(screen.queryByText(/Réponds à/u)).toBeNull();
   });
 
   it('says a failing server once, at the top, and never that nobody waits (recette L05-241)', async () => {

@@ -184,7 +184,7 @@ function WhoCard({
       <div className="au-answer" aria-live="polite">
         {isCut ? (
           <>
-            <h3 className="au-answer__big">{fansWords(view.held)} reviennent aux chatteurs</h3>
+            <p className="au-answer__big">{fansWords(view.held)} reviennent aux chatteurs</p>
             <p className="au-quiet">
               {view.everyone ? '' : 'Tes listes restent cochées. '}Rien ne part tant que tu ne rallumes pas
               Lyah.
@@ -193,14 +193,14 @@ function WhoCard({
           </>
         ) : waiting === null ? (
           <>
-            <h3 className="au-answer__big">{headline(held, next !== null)}</h3>
+            <p className="au-answer__big">{headline(held, next !== null)}</p>
             <p className="au-quiet">{restWords(held, total, view.excluded.length)}</p>
           </>
         ) : (
           <>
-            <h3 className="au-answer__big">
+            <p className="au-answer__big">
               {headline(held)} sur {(held + waiting).toLocaleString('fr-FR')}
-            </h3>
+            </p>
             <div className="au-part">
               <p className="au-quiet">
                 {waiting === 1

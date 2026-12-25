@@ -10,6 +10,7 @@ import {
 import { sql, withTenant, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
+import { ageMutedSql } from '../../../fans';
 import { unansweredSince } from '../../domain/dashboard';
 import type { DashboardFacts, DashboardReader, DashboardWindow } from '../../domain/dashboard-ports';
 import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking';
@@ -38,6 +39,11 @@ const FAN_WAITS = sql`case when c.last_inbound_at is not null
                            then coalesce((select max(m.platform_created_at) from messages m
                                           where m.conversation_id = c.id and m.direction = 'inbound'),
                                          c.last_inbound_at) end as fan_waiting_since`;
+/**
+ * A fan nobody may write to waits for no answer (ADR 0178 § 8): neither his draft, his failed send, his order nor his
+ * silence is « à traiter » until his age is settled. What the agent handed over for safety stays, whatever his age.
+ */
+const MAY_BE_ANSWERED = sql`not ${ageMutedSql(sql`f.flags`)}`;
 const waitRow = {
   conversation_id: z.string(),
   fan_id: z.string(),
@@ -212,9 +218,10 @@ async function facts(
     sql`select count(*) filter (where mode = 'auto' and state not in ('human', 'paused')) as auto,
                count(*) as total,
                count(*) filter (where state <> 'idle') as open,
-               count(*) filter (where last_inbound_at < ${now}::timestamptz - interval '10 minutes'
-                 and (last_outbound_at is null or last_outbound_at < last_inbound_at)) as waiting
-        from conversations`,
+               count(*) filter (where c.last_inbound_at < ${now}::timestamptz - interval '10 minutes'
+                 and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
+                 and ${MAY_BE_ANSWERED}) as waiting
+        from conversations c join fans f on f.id = c.fan_id`,
   );
   const [account] = await rows(
     tx,
@@ -315,7 +322,7 @@ async function facts(
           select seq, created_at from conversation_events e
           where e.conversation_id = c.id and e.type = 'custom_order_opened'
           order by e.seq desc limit 1) o on true
-        where c.state <> 'human'
+        where c.state <> 'human' and ${MAY_BE_ANSWERED}
           and not exists (select 1 from conversation_events t
                           where t.conversation_id = c.id and t.type = 'takeover_started' and t.seq > o.seq)`,
   );
@@ -328,7 +335,7 @@ async function facts(
         join conversations c on c.id = d.conversation_id
         join fans f on f.id = c.fan_id
         where d.status = 'pending' and d.created_at < ${now}::timestamptz - interval '10 minutes'
-          and c.state = 'awaiting_approval'
+          and c.state = 'awaiting_approval' and ${MAY_BE_ANSWERED}
         group by c.id, c.fan_id, f.display_name, c.last_inbound_at, c.last_outbound_at`,
   );
   // A send that failed for good leaves the conversation in `error`: nothing retries it, a human must look.
@@ -343,7 +350,7 @@ async function facts(
           select created_at from conversation_events e
           where e.conversation_id = c.id and e.type = 'send_failed'
           order by e.seq desc limit 1) s on true
-        where c.state = 'error'`,
+        where c.state = 'error' and ${MAY_BE_ANSWERED}`,
   );
   // The net under every other line (P3-11): his last message unanswered for 30 minutes, with no draft waiting, while
   // the conversation rests or a respond job that should have ended long ago has not. A respond put off after
@@ -357,7 +364,7 @@ async function facts(
                ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
-        where c.state in ('idle', 'pending', 'drafting')
+        where c.state in ('idle', 'pending', 'drafting') and ${MAY_BE_ANSWERED}
           and c.last_inbound_at < ${now}::timestamptz - interval '30 minutes'
           and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
           and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')

@@ -1,6 +1,7 @@
 import {
   CreatorSettingsSchema,
   fanTierOf,
+  FanIdSchema,
   type CreatorId,
   type FanId,
   type FanStanding,
@@ -9,7 +10,7 @@ import {
   type MeetingTierSettings,
   type TimeWasterSetting,
 } from '@impera/contracts';
-import { eq, schema, sql, type Transaction } from '@impera/db';
+import { eq, inArray, schema, sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
 import { resumedOf } from '../../domain/resumed';
@@ -23,6 +24,7 @@ import { resumedOf } from '../../domain/resumed';
 const RateRowsSchema = z.array(z.object({ rate_micros: z.coerce.number().int().positive() }));
 const PaidRowsSchema = z.array(
   z.object({
+    fan_id: FanIdSchema,
     eur_minor: z.coerce.number().int(),
     usd_minor: z.coerce.number().int(),
     first_seen_at: z.union([z.string(), z.date()]).transform((v) => (v instanceof Date ? v : new Date(v))),
@@ -114,32 +116,48 @@ export const paidTables = (creatorId: CreatorId): ReturnType<typeof sql> => sql`
            max(occurred_at) filter (where gross > 0) as last_purchase_at
       from net group by account, fan)`;
 
-/** One fan's standing: what he spent, his tier, his last purchase. `null` when she has no such fan. */
-export async function fanStanding(
+/** The standing of each of these fans: what he spent, his tier, his last purchase; one she does not have is left out. */
+export async function fanStandings(
   tx: Transaction,
   creatorId: CreatorId,
-  fanId: FanId,
+  fanIds: readonly FanId[],
   now: Date,
-): Promise<FanStanding | null> {
+): Promise<ReadonlyMap<FanId, FanStanding>> {
+  if (fanIds.length === 0) return new Map();
   const { tiers, rateMicros } = await tiersAndRate(tx, creatorId);
   const result = await tx.execute(sql`
     with ${paidTables(creatorId)}
-    select coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor,
+    select f.id as fan_id, coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor,
            -- A fan resumed (« fan repris »): never « new » since Impera first saw him; known long without a date.
            case when f.resumed is true then coalesce(least(f.platform_since, f.first_seen_at), 'epoch'::timestamptz)
                 else f.first_seen_at end as first_seen_at,
            p.last_purchase_at
       from fans f
       left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
-     where f.id = ${fanId}::uuid and f.creator_id = ${creatorId}::uuid`);
-  const [row] = PaidRowsSchema.parse(result.rows);
-  if (row === undefined) return null;
-  const spentMinor = spentOf(row.eur_minor, row.usd_minor, rateMicros);
-  return {
-    tier: fanTierOf({ spentMinor, fanSince: row.first_seen_at }, tiers, now),
-    spentMinor,
-    lastPurchaseAt: row.last_purchase_at?.toISOString() ?? null,
-  };
+     where ${inArray(sql`f.id`, [...fanIds])} and f.creator_id = ${creatorId}::uuid`);
+  return new Map(
+    PaidRowsSchema.parse(result.rows).map((row) => {
+      const spentMinor = spentOf(row.eur_minor, row.usd_minor, rateMicros);
+      return [
+        row.fan_id,
+        {
+          tier: fanTierOf({ spentMinor, fanSince: row.first_seen_at }, tiers, now),
+          spentMinor,
+          lastPurchaseAt: row.last_purchase_at?.toISOString() ?? null,
+        },
+      ];
+    }),
+  );
+}
+
+/** One fan's standing. `null` when she has no such fan. */
+export async function fanStanding(
+  tx: Transaction,
+  creatorId: CreatorId,
+  fanId: FanId,
+  now: Date,
+): Promise<FanStanding | null> {
+  return (await fanStandings(tx, creatorId, [fanId], now)).get(fanId) ?? null;
 }
 
 const BoughtRowsSchema = z.array(

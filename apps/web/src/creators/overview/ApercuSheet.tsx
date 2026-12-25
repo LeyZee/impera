@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
+import { ArrivalTile } from '../arrival/ArrivalTile';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { awaitingReveal, isPlaying } from '../scripts/prepared/creation';
 import { creatorsSearch } from '../search';
@@ -35,7 +36,6 @@ import {
   DEFAULT_SELECTION,
   type AgencySelection,
 } from '@/screens/dashboard/agency/period';
-import { MinorCases } from '@/screens/dashboard/minor/MinorCases';
 import { useWaiting } from '@/screens/fans/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
@@ -140,11 +140,8 @@ export function ApercuSheet({
             goTo(`creuser-${key}`);
           }),
         );
-  const who = [{ id: creator.id, displayName: creator.displayName }];
   return (
     <section className="ap-page" aria-label={`Aperçu de ${creator.displayName}`}>
-      {/* A fan whose age waits on a person comes before all (ADR 0178). */}
-      <MinorCases creators={who} enabled />
       {refused ? null : neverSold ? (
         <NoSaleYet setup={steps === null ? null : setupProgress(steps)} onSetup={setUp} />
       ) : data === undefined ? (
@@ -207,6 +204,7 @@ export function ApercuSheet({
                   canEdit: isOwner,
                   tip,
                 })}
+                door={<ArrivalTile creatorId={creator.id} />}
                 opened={opened}
                 onOpen={setOpened}
               />

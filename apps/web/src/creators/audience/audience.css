@@ -233,7 +233,3 @@
     text-transform: uppercase;
   }
 }
-/* On the fan's sheet: in line with its other rows. */
-.au-fan {
-  padding-inline: var(--nv-space-3);
-}

@@ -1,6 +1,7 @@
 import type {
   ConnectorConfig,
   CreatorId,
+  CreatorProfile,
   EventBody,
   ExternalMessage,
   Platform,
@@ -108,8 +109,16 @@ export interface AccountStore {
    * #1117): a fan's message read by that poll is then dated before it, and his first answer already knows him resumed.
    */
   recordFirstRead(creatorId: CreatorId, id: PlatformAccountId, at: Date): Promise<void>;
-  /** Her bio as just read on her profile (ADR 0154), and when: an empty one is kept as empty. */
-  recordProfileBio(creatorId: CreatorId, id: PlatformAccountId, bio: string, at: Date): Promise<void>;
+  /**
+   * Her bio as just read on her profile (ADR 0154), and when: an empty one is kept as empty; with it what a new
+   * subscriber receives by itself, the last one kept when this read does not say it.
+   */
+  recordProfile(
+    creatorId: CreatorId,
+    id: PlatformAccountId,
+    profile: CreatorProfile,
+    at: Date,
+  ): Promise<void>;
   /** Her bio last read on any of her accounts, the most recent read first (ADR 0154); `null`: none read or empty. */
   profileBioOf(creatorId: CreatorId): Promise<string | null>;
   recordFailure(creatorId: CreatorId, id: PlatformAccountId, state: BreakerState): Promise<void>;

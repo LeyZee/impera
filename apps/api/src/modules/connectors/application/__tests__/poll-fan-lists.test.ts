@@ -59,7 +59,7 @@ function setup({ due = true, kept = true } = {}) {
       return Promise.resolve();
     },
     recordFirstRead: () => Promise.resolve(),
-    recordProfileBio: unused,
+    recordProfile: unused,
     profileBioOf: unused,
     recordFailure: (_c, _i, state) => {
       failures.push(state);

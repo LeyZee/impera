@@ -77,12 +77,22 @@ export const ArrivalTextSchema = z.strictObject({
 });
 export type ArrivalText = z.infer<typeof ArrivalTextSchema>;
 
+/** What Impera itself last read on the platform, for the openers and the first welcome message. */
+export const ArrivalSeenSchema = z.strictObject({
+  texts: z.array(z.string()),
+  delaySeconds: z.number().int().positive().nullable(),
+  at: z.iso.datetime(),
+});
+export type ArrivalSeen = z.infer<typeof ArrivalSeenSchema>;
+
 export const ArrivalSlotViewSchema = z.strictObject({
   slot: ArrivalSlotSchema,
   /** What the platform sends, by what the agency said; `null`, never told here. */
   inPlace: ArrivalTextSchema.nullable(),
   /** Written since, waiting to be pasted. */
   toPaste: ArrivalTextSchema.nullable(),
+  /** `null`, a slot the platform does not give, or nothing read yet. */
+  seen: ArrivalSeenSchema.nullable(),
 });
 export type ArrivalSlotView = z.infer<typeof ArrivalSlotViewSchema>;
 
@@ -139,3 +149,28 @@ export const FanArrivalSchema = z.strictObject({
   slots: z.array(ArrivalSlotViewSchema),
 });
 export type FanArrival = z.infer<typeof FanArrivalSchema>;
+
+/** One message of her welcome as she rereads it: the latest version, pasted or about to be. */
+export const HerArrivalMessageSchema = z.strictObject({
+  id: z.uuid(),
+  slot: ArrivalSlotSchema,
+  text: z.string().min(1),
+  media: ArrivalMediaSchema,
+  mediaSeconds: z.number().int().positive().nullable(),
+  delaySeconds: z.number().int().nonnegative().nullable(),
+  /** She said she reread these very words. */
+  read: z.boolean(),
+  /** Said pasted: what it goes with is there too. */
+  inPlace: z.boolean(),
+  /** Since when it stands as it is, pasted or waiting to be: what she sent before says nothing of it. */
+  since: z.iso.datetime(),
+});
+export type HerArrivalMessage = z.infer<typeof HerArrivalMessageSchema>;
+
+/** `GET /v1/creator-space/arrival` (her): what each new subscriber receives in her name, never a figure. */
+export const HerArrivalSchema = z.strictObject({ messages: z.array(HerArrivalMessageSchema) });
+export type HerArrival = z.infer<typeof HerArrivalSchema>;
+
+/** `POST /v1/creator-space/arrival/read` → 200 `HerArrival`: the versions she had before her eyes. */
+export const ReadArrivalBodySchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(3) });
+export type ReadArrivalBody = z.infer<typeof ReadArrivalBodySchema>;

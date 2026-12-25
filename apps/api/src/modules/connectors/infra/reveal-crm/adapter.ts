@@ -18,6 +18,7 @@ import type { DateRange, PlatformSalesFeed, UnknownValue } from '../../domain/sa
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 import {
   RevealChatterDailyStatsSchema,
+  RevealChatterPeriodSchema,
   RevealCreatedWebhookSchema,
   RevealChattersSchema,
   RevealDailyStatsSchema,
@@ -258,6 +259,47 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
       };
     },
 
+    async chatterPeriod(range: DateRange) {
+      const path = '/v1/chatter-stats';
+      const stats = await get(path, { from: range.from, to: range.to }, RevealChatterPeriodSchema);
+      if (!stats.ok) return stats;
+      if (stats.value.timezone !== undefined && stats.value.timezone !== REVEAL_TIME_ZONE)
+        return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: timezone` } };
+      const counts = (row: z.output<typeof RevealChatterPeriodSchema>['data' | 'chatters'][number]) => ({
+        fansContacted: row.fansContacted,
+        fansBuyers: row.fansBuyers,
+        ppvSent: row.ppvSent,
+        ppvPurchased: row.ppvUnlocked,
+        messagesSent: row.messagesSent,
+        scriptMessagesSent: row.scriptMessagesSent,
+      });
+      const rounded = (value: number | null) => (value === null ? null : Math.round(value));
+      return {
+        ok: true,
+        value: {
+          // The line of nobody is no one's work, as in the days by chatter.
+          chatters: stats.value.chatters.flatMap((row) =>
+            row.chatterId === null
+              ? []
+              : [
+                  {
+                    platformChatterId: row.chatterId,
+                    ...counts(row),
+                    replySeconds: rounded(row.medianResponseTimeSeconds),
+                    repliesUnder5MinPct: rounded(row.responsesUnder5MinPct),
+                    repliesMeasured: row.responsesMeasured,
+                  },
+                ],
+          ),
+          byModel: stats.value.data.flatMap((row) =>
+            row.chatterId === null
+              ? []
+              : [{ platformChatterId: row.chatterId, platformModelId: row.modelId, ...counts(row) }],
+          ),
+        },
+      };
+    },
+
     async trackingLinks() {
       const links = await get('/v1/tracking-links', {}, RevealTrackingLinksSchema);
       if (!links.ok) return links;
@@ -271,6 +313,7 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
           platformLinkId: link.trackingLinkId,
           platformModelId: link.modelId,
           name: link.name,
+          url: link.url ?? null,
           createdAt: new Date(link.createdAt).toISOString(),
           clicks: link.clicks,
           newSubscribers: link.newSubscribers,

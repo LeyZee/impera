@@ -101,6 +101,15 @@ function placeOf(shift: Shift, zone: string, scale: Scale): { readonly from: num
 }
 
 /**
+ * Whether two shifts of a day share a half-hour line, and so the column: at the same time, or one right after the
+ * other inside the same half-hour.
+ */
+function sharesLine(one: Shift, other: Shift, zone: string, scale: Scale): boolean {
+  const [a, b] = [placeOf(one, zone, scale), placeOf(other, zone, scale)];
+  return a.from < b.to && b.from < a.to;
+}
+
+/**
  * A chatter's week in one card, a column a day on a computer and a line a day on a phone: his shifts, his leave, the
  * report each finished shift still asks for. A day with nothing keeps its place on a computer, so that the week reads
  * at a glance, and leaves the phone's list.
@@ -210,9 +219,7 @@ export function MyWeek({
                       key={shift.id}
                       shift={shift}
                       place={placeOf(shift, zone, scale)}
-                      beside={its.some(
-                        (one) => one !== shift && one.startsAt < shift.endsAt && shift.startsAt < one.endsAt,
-                      )}
+                      beside={its.some((one) => one !== shift && sharesLine(one, shift, zone, scale))}
                       offered={shift.id === offeredAbove}
                       account={accounts.get(shift.platformAccountId) ?? null}
                       accounts={planning.accounts}

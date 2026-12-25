@@ -37,10 +37,15 @@ async function* bytesOf(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   yield await Promise.resolve(bytes);
 }
 
-/** A drop of hers ready to go out: one photo, kept, described at this level. Invented (ADR 0010). */
+/** A drop of hers ready to go out: one photo, kept, described at this level, by a person unless said otherwise. Invented (ADR 0010). */
 export async function readyDrop(
   db: TestDb['admin']['db'],
-  { creatorId, by, level = 'soft' }: { creatorId: CreatorId; by: string; level?: 'soft' | 'explicit' },
+  {
+    creatorId,
+    by,
+    level = 'soft',
+    validated = true,
+  }: { creatorId: CreatorId; by: string; level?: 'soft' | 'explicit'; validated?: boolean },
 ): Promise<ContentDropId> {
   const dropId = newId(ContentDropIdSchema);
   const asset = newId(MediaAssetIdSchema);
@@ -96,8 +101,7 @@ export async function readyDrop(
     },
     model: 'test',
     promptHash: 'test',
-    validatedBy: by,
-    validatedAt: new Date(),
+    ...(validated && { validatedBy: by, validatedAt: new Date() }),
   });
   return dropId;
 }

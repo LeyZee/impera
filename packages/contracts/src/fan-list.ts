@@ -19,6 +19,8 @@ export const FanListFilterSchema = z.enum([
   'unanswered',
   // Écran des fans (27/11): the agent does not answer him, a human or the code holds his conversation.
   'no_ai',
+  // His age waits on a person, weak signals included (ADR 0178 § 8): looked at now and then, never on the Dashboard.
+  'age_check',
 ]);
 export type FanListFilter = z.infer<typeof FanListFilterSchema>;
 
@@ -65,8 +67,18 @@ export type FanPaid = z.infer<typeof FanPaidSchema>;
 export const FanHolderSchema = z.enum(['agent', 'copilot', 'human', 'chatters', 'none']);
 export type FanHolder = z.infer<typeof FanHolderSchema>;
 
-/** His states, with Suivi's words on the screen. */
-export const FanListStateSchema = z.enum(['age_disputed', 'do_not_contact', 'care', 'sales_frozen']);
+/**
+ * His states, with Suivi's words on the screen. His age (ADR 0178): `age_disputed`, a strong suspicion or a report;
+ * `age_doubt`, a real doubt; nobody writes to him for either. `age_hint`: a weak signal only, Lyah goes on neutral.
+ */
+export const FanListStateSchema = z.enum([
+  'age_disputed',
+  'age_doubt',
+  'age_hint',
+  'do_not_contact',
+  'care',
+  'sales_frozen',
+]);
 export type FanListState = z.infer<typeof FanListStateSchema>;
 
 /** One purchase in the platform's register. */
@@ -104,7 +116,7 @@ export const FanListItemSchema = z.strictObject({
   holderName: z.string().nullable(),
   /** Her latest conversation with him: the line opens it in Suivi. */
   conversationId: ConversationIdSchema.nullable(),
-  /** Whether his last message waits for an answer from us. */
+  /** Whether his last message waits for an answer from us; never for a fan nobody may write to because of his age. */
   unanswered: z.boolean(),
   /** Since when he waits: his last message's time while `unanswered`, `null` otherwise. */
   waitingSince: z.iso.datetime().nullable(),
@@ -118,6 +130,11 @@ export const FanListItemSchema = z.strictObject({
     bought: z.number().int().nonnegative(),
   }),
   states: z.array(FanListStateSchema),
+  /**
+   * He waits, only touched a ready-made phrase, and nobody is on it, the agent included (« 12 fans attendent une
+   * réponse », Charles 24/12/2026): the platform's welcome stopped there.
+   */
+  touched: z.boolean(),
 });
 export type FanListItem = z.infer<typeof FanListItemSchema>;
 
@@ -138,6 +155,10 @@ export const FanListPageSchema = z.strictObject({
   counts: z.strictObject({
     unanswered: z.number().int().nonnegative(),
     noAi: z.number().int().nonnegative(),
+    /** Those whose age waits on a person (`age_check`). */
+    ageCheck: z.number().int().nonnegative(),
+    /** Among `unanswered`, those who only touched a phrase and whom nobody answers. */
+    touched: z.number().int().nonnegative(),
   }),
 });
 export type FanListPage = z.infer<typeof FanListPageSchema>;
@@ -155,7 +176,7 @@ export const FAN_FOLD_FROM = 'àáâãäåāçćčèéêëēėęìíîïīįñń
 export const FAN_FOLD_TO = 'aaaaaaaccceeeeeeeiiiiiinnooooooouuuuuyyzzzssld';
 
 /** The most lines « À répondre » shows for one creator, each of its two lists: past it, her own tab holds the rest. */
-export const FAN_WAITING_PER_CREATOR_MAX = 50;
+export const FAN_WAITING_PER_CREATOR_MAX = 100;
 
 /** A line of « À répondre »: a fan of hers, with her id so that the screen names her and opens her tab. */
 export const FanWaitingItemSchema = FanListItemSchema.extend({ creatorId: CreatorIdSchema });
@@ -171,12 +192,15 @@ export const FanWaitingPageSchema = z.strictObject({
   counts: z.strictObject({
     unanswered: z.number().int().nonnegative(),
     noAi: z.number().int().nonnegative(),
+    /** Among `unanswered`, those who only touched a phrase and whom nobody answers. */
+    touched: z.number().int().nonnegative(),
   }),
   perCreator: z.array(
     z.strictObject({
       creatorId: CreatorIdSchema,
       unanswered: z.number().int().nonnegative(),
       noAi: z.number().int().nonnegative(),
+      touched: z.number().int().nonnegative(),
     }),
   ),
 });

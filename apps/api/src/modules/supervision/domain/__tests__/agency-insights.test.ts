@@ -67,6 +67,8 @@ function creator(
     name,
     totals: { from: RANGE.previousFrom, to: RANGE.to, rows: [...rows], refundsWithoutSale: 0 },
     hours: [],
+    previousHours: [],
+    firstPurchases: [],
     fans: [],
     refundsArrived: [],
     refundsWithoutSale: 0,
@@ -77,11 +79,14 @@ function creator(
   };
 }
 
+/** The curves are `agency-trend.test.ts`'s. */
+const NO_TREND = { trend: true } as const;
+
 const insights = (
   creators: readonly AgencyCreatorRead[],
   rate: { day: string; rateMicros: number } | null = null,
 ) =>
-  AgencyInsightsSchema.parse(
+  AgencyInsightsSchema.omit(NO_TREND).parse(
     agencyInsights({
       period: 'week',
       span: SPAN,
@@ -383,7 +388,7 @@ describe('agencyInsights', () => {
   });
 
   it('splits one day hour by hour, by creator and by kind', () => {
-    const result = AgencyInsightsSchema.parse(
+    const result = AgencyInsightsSchema.omit(NO_TREND).parse(
       agencyInsights({
         period: 'day',
         span: { ...SPAN, end: '2026-11-05', today: '2026-11-05' },
@@ -425,7 +430,7 @@ describe('agencyInsights', () => {
 
   it('takes a refund off its sale’s hour, and stops today’s chart at the hour under way (recette L02-01, L02-02)', () => {
     const today = (now: string, day = '2026-11-05') =>
-      AgencyInsightsSchema.parse(
+      AgencyInsightsSchema.omit(NO_TREND).parse(
         agencyInsights({
           period: 'day',
           span: { ...SPAN, end: '2026-11-05', today: day },
@@ -654,7 +659,7 @@ describe('subscribersOf (ADR 0081)', () => {
 
   it('passes the contract', () => {
     const result = insights([creator(LINA, 'Lina', [row()], { stats: every(4, 6) })]);
-    expect(AgencyInsightsSchema.parse(result).subscribers?.current.daysRead).toBe(3);
+    expect(AgencyInsightsSchema.omit(NO_TREND).parse(result).subscribers?.current.daysRead).toBe(3);
   });
 });
 
@@ -753,7 +758,7 @@ describe('the month’s revenue objectives (ADR 0092 § 6)', () => {
   it('reads them on a calendar month only', () => {
     const lines = [creator(LINA, 'Lina Test', [row()], { objectiveMinor: 50_000 })];
     expect(insights(lines).objectives).toBeNull();
-    const month = AgencyInsightsSchema.parse(
+    const month = AgencyInsightsSchema.omit(NO_TREND).parse(
       agencyInsights({
         period: null,
         span: { unit: 'month', partial: true, end: '2026-11-30', compare: 'previous', today: '2026-11-06' },

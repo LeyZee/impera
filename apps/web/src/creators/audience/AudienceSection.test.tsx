@@ -111,7 +111,7 @@ const ready = () =>
 describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
   it('says how many fans she has, what each list holds and what she sold there', async () => {
     show();
-    expect(await screen.findByRole('heading', { name: 'Lyah s’occupe de 12 fans' })).toBeDefined();
+    expect(await screen.findByText('Lyah s’occupe de 12 fans')).toBeDefined();
     expect(screen.getByText('Les 85 autres restent aux chatteurs')).toBeDefined();
     expect(screen.getByText('12 fans, automatique')).toBeDefined();
     expect(screen.getByText('80 fans, à la main')).toBeDefined();
@@ -122,7 +122,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
   it('counts a list as it is ticked, and asks before it saves', async () => {
     const onDirty = show();
     fireEvent.click(await group('Curieux'));
-    expect(await screen.findByRole('heading', { name: 'Lyah s’occupera de 92 fans' })).toBeDefined();
+    expect(await screen.findByText('Lyah s’occupera de 92 fans')).toBeDefined();
     expect(onDirty).toHaveBeenLastCalledWith(true);
     await ready();
     fireEvent.click(save());
@@ -187,7 +187,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     view = { ...VIEW, held: 4, waiting: 8 };
     preview = { held: 12, total: 97, in: 8, out: 0 };
     show();
-    expect(await screen.findByRole('heading', { name: 'Lyah s’occupe de 4 fans sur 12' })).toBeDefined();
+    expect(await screen.findByText('Lyah s’occupe de 4 fans sur 12')).toBeDefined();
     const rest = screen.getByRole('button', { name: 'Confier le reste' });
     await waitFor(() => {
       expect(rest).toHaveProperty('disabled', false);
@@ -224,7 +224,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
 
   it('says her fans are back with the chatters while she is cut', async () => {
     show({ kind: 'off', label: 'Lyah coupée', detail: null, tone: 'warn' });
-    expect(await screen.findByRole('heading', { name: '12 fans reviennent aux chatteurs' })).toBeDefined();
+    expect(await screen.findByText('12 fans reviennent aux chatteurs')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Couper maintenant' })).toBeNull();
   });
 

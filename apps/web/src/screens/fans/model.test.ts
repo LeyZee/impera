@@ -1,11 +1,17 @@
-import { ConversationIdSchema, type FanListItem, type FanListState } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  ConversationSummarySchema,
+  type ConversationSummary,
+  type FanListItem,
+  type FanListState,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   answerGroupOf,
   boughtWords,
   capsuleOf,
-  countLine,
+  answerOrder,
   lockWhy,
   paidLines,
   shortWhen,
@@ -16,6 +22,21 @@ import {
 
 const NOW = new Date('2026-11-16T12:00:00Z');
 const ago = (minutes: number): string => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+
+const SUMMARY = ConversationSummarySchema.parse({
+  id: '0192f3a0-0000-7000-8000-0000000000d1',
+  fanId: '0192f3a0-0000-7000-8000-0000000000f1',
+  fanDisplayName: 'Fan 1',
+  state: 'idle',
+  mode: 'copilot',
+  lastInboundAt: ago(22),
+  lastOutboundAt: null,
+  unreadCount: 1,
+  updatedAt: ago(22),
+  desire: null,
+  heldBy: null,
+  careSince: null,
+});
 
 describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
   it('says each currency as it is, and « — » for nothing', () => {
@@ -41,10 +62,16 @@ describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
     });
     expect(shownStates([])).toEqual({ shown: [], more: 0 });
   });
+});
 
-  it('counts the fans in words', () => {
-    expect(countLine(1)).toBe('1 fan');
-    expect(countLine(42)).toBe('42 fans');
+describe('a fan whose age stops everyone (ADR 0178 § 8)', () => {
+  it('is stopped, neither waiting nor answered; a weak signal still waits for his answer', () => {
+    const line = { waitingSince: null, holder: 'human', hold: null, touched: false } as const;
+    expect(waitOf({ ...line, states: ['age_disputed'] }, NOW)).toEqual({ text: 'À l’arrêt', tone: 'calm' });
+    expect(waitOf({ ...line, states: ['age_doubt'] }, NOW).text).toBe('À l’arrêt');
+    expect(waitOf({ ...line, states: [] }, NOW).text).toBe('Répondu');
+    const hint = { waitingSince: ago(12), holder: 'agent', hold: null, touched: false } as const;
+    expect(waitOf({ ...hint, states: ['age_hint'] }, NOW)).toEqual({ text: '12\u00a0min', tone: 'warn' });
   });
 });
 
@@ -52,13 +79,14 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
   const states: FanListState[] = [];
   const base: Pick<
     FanListItem,
-    'holder' | 'holderName' | 'hold' | 'waitingSince' | 'states' | 'conversationId'
+    'holder' | 'holderName' | 'hold' | 'waitingSince' | 'states' | 'conversationId' | 'touched'
   > = {
     holder: 'agent',
     holderName: null,
     hold: null,
     waitingSince: null,
     states,
+    touched: false,
     conversationId: ConversationIdSchema.parse('0192f3a0-0000-7000-8000-0000000000d1'),
   };
 
@@ -109,6 +137,37 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     ).toBe('warn');
   });
 
+  it('puts who touched a phrase with those nobody answers, whoever is said to be on it (24/12)', () => {
+    const waits = { ...base, waitingSince: ago(22), holder: 'copilot' as const };
+    expect(answerGroupOf(waits, NOW)).toBe('lyah');
+    expect(answerGroupOf({ ...waits, touched: true }, NOW)).toBe('nobody');
+  });
+
+  it('says of a line what his conversation says, whatever the list of who waits knew (Design, 24/12)', () => {
+    const waits = { ...base, waitingSince: ago(22) };
+    const of = (patch: Partial<ConversationSummary>, outage = false) =>
+      answerGroupOf(waits, NOW, { summary: { ...SUMMARY, ...patch }, todo: undefined, outage });
+    expect(of({ state: 'human', heldBy: 'you' })).toBe('mine');
+    expect(of({ state: 'human', heldBy: 'other' })).toBe('human');
+    expect(of({ state: 'error' })).toBe('failed');
+    expect(of({ state: 'idle' })).toBe('nobody');
+    expect(of({ state: 'awaiting_approval' })).toBe('ready');
+    expect(of({ state: 'drafting' })).toBe('lyah');
+    // No model answers: whoever Lyah was on waits for a person.
+    expect(of({ state: 'drafting' }, true)).toBe('nobody');
+    expect(of({ state: 'idle', touched: true })).toBe('nobody');
+  });
+
+  it('orders a group as a chatter’s list does: the last to write first, the longest wait among phrases (24/12)', () => {
+    const wait = (minutes: number) => ({ waitingSince: ago(minutes), lastMessageAt: ago(minutes) });
+    const minutes = (alone: boolean) =>
+      answerOrder([wait(8), wait(3), wait(40)], alone).map((item) =>
+        Math.round((NOW.getTime() - Date.parse(item.waitingSince)) / 60_000),
+      );
+    expect(minutes(false)).toEqual([3, 8, 40]);
+    expect(minutes(true)).toEqual([40, 8, 3]);
+  });
+
   it('says his last purchase and the scripts he bought', () => {
     expect(boughtWords({ lastPurchase: null, scripts: { played: 0, bought: 0 } }, NOW)).toBe(
       'N’a encore rien acheté',
@@ -138,6 +197,6 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     expect(lockWhy(chatters)).toContain('Avec qui elle parle');
     expect(waitOf(chatters, NOW).tone).toBe('bad');
     expect(answerGroupOf(chatters, NOW)).toBe('nobody');
-    expect(answerGroupOf(chatters, NOW, new Set([chatters.conversationId!]))).toBe('ready');
+    expect(answerGroupOf(chatters, NOW, { todo: 'awaiting_approval' })).toBe('ready');
   });
 });

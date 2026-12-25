@@ -79,13 +79,16 @@ const MODULE_DEPENDENCIES = {
   // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
   // plugs (`PublicationsSource`), so it imports no module.
   publications: [],
-  // ADR 0205: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root.
-  releases: [],
+  // ADR 0205: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root; its
+  // texts pass the drops' caption rules and its days are read with the scheduling helpers (their `pure.ts`).
+  releases: ['content-drops', 'scheduling'],
   // ADR 0194: the owner's weekly review; its settings and priorities are its own, the parts it reads are plugged by
   // the composition root, so it imports no module.
   'weekly-review': [],
   // ADR 0202: « Ton point du matin »; the figures it reads are plugged by the composition root.
   'morning-brief': [],
+  // ADR 0206: « D'où viennent les fans »; her tracking links and days are plugged by the composition root.
+  'fan-sources': [],
   // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
   inbox: [],
   // ADR 0201: what the owner opens, counted by screen and day; a leaf.

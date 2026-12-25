@@ -49,6 +49,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '15 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_link_hours'] },
   },
+  // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
+  // publishes. No backfill: the next hour reads what is still due.
+  {
+    task: 'connector.read_instagram',
+    match: '25 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_instagram'] },
+  },
   // The agency's percentage of each creator against her part read on the register (CRM-04 lot d3): the same days,
   // half an hour later, the fortnight just over in the agency's zone. No backfill: a missed run waits for the next
   // fortnight, and the event is published once per account and fortnight anyway.
@@ -304,6 +311,20 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'scheduling.remind_reports',
     match: '*/5 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.remind_reports'] },
+  },
+  // Her releases (ADR 0205 § 7): her next session, described and validated, becomes one to read. No backfill: the next
+  // run finds the same session.
+  {
+    task: 'releases.prepare',
+    match: '*/15 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.prepare'] },
+  },
+  // A session taken out of her drops takes its release back within the minute, and the owners hear of a part still in
+  // Reveal before its hour (ADR 0205 § 4). No backfill: the next minute reads everything again.
+  {
+    task: 'releases.watch',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.watch'] },
   },
   // The owners (ADR 0096): a removal whose 72 hours ended is applied within the minute, and each change among the
   // owners is told to them in the app. No backfill: the next minute reads everything again.

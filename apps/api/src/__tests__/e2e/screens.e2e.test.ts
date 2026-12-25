@@ -122,6 +122,7 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
   ],
   creator: [
     '/aujourdhui',
+    '/aujourdhui/premiers-messages',
     '/semaine',
     '/agenda/commandes',
     '/contenu',
@@ -149,6 +150,8 @@ const NOT_SCREENS: readonly string[] = [
   '/equipe/membres/$memberId/dossier',
   // The design system's own page.
   '/vitrine',
+  // The address Instagram sends back to: it needs a code from Instagram, and returns at once.
+  '/retour-instagram',
 ];
 
 /** What a screen says when it failed: the server silent, a page that did not draw, or one that is not theirs. */

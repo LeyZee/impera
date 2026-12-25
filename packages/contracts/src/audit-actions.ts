@@ -334,6 +334,18 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   'link_service_key.replaced': access('a remplacé la clé du service de redirection'),
   'link_service_key.disconnected': access('a débranché la clé du service de redirection'),
   'link_service_key.reencrypted': access('a rechiffré la clé du service de redirection'),
+  'instagram_app.saved': access('a enregistré l’application Meta d’Instagram'),
+  'instagram_account.connected': action(
+    'access',
+    none,
+    (_d, c) => `a branché l’Instagram de ${c.creator(c.entityId)} en lecture seule`,
+  ),
+  'instagram_account.disconnected': action(
+    'access',
+    none,
+    (_d, c) => `a débranché l’Instagram de ${c.creator(c.entityId)}`,
+  ),
+  'instagram_secrets.reencrypted': access('a rechiffré les secrets d’Instagram'),
   'sales_feed_key.connected': action(
     'access',
     platformOnly,
@@ -767,6 +779,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     d.set
       ? `a réglé le rythme de ${c.creator(c.entityId)}`
       : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
+  ),
+  // ADR 0205 § 7: the days and the hours her releases are prepared for.
+  'release_settings.save': action('agent', z.object({ days: z.number().int().min(0).max(7) }), (d, c) =>
+    d.days === 0
+      ? `a arrêté la préparation des sorties de ${c.creator(c.entityId)}`
+      : `a réglé les jours et les heures des sorties de ${c.creator(c.entityId)}`,
   ),
   // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
   'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>

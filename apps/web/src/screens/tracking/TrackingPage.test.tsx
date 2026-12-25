@@ -5,13 +5,16 @@ import {
   ConversationSummarySchema,
   DashboardSchema,
   DraftIdSchema,
+  FAN_CARD_FIELDS,
   GuardCodeSchema,
   MessageViewSchema,
   type ConversationDetail,
   type ConversationSummary,
   type DashboardTodo,
+  type FanCardEntry,
+  type FanCardOther,
   type FanFlags,
-  type KycSlot,
+  type FanSales,
 } from '@impera/contracts';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -25,6 +28,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TrackingPage } from './TrackingPage';
+import { THREE_COLUMNS } from './useThreeColumns';
 import { parseTrackingSearch } from './view';
 
 import { apiDashboard } from '@/test/fakes';
@@ -110,8 +114,12 @@ function serve(routes: {
   mayConfirmDisputedAge?: boolean;
   /** His desire curve (`/desire`), no point when not given. */
   desire?: Reply;
-  /** The canvas lines left to learn about him (`/kyc`), none when not given; `down` answers 500. */
-  kyc?: KycSlot[] | 'down';
+  /** What is known of him (`/card`), nothing when not given. */
+  card?: FanCardEntry[];
+  /** What the team or the AI noted outside the card's fields. */
+  others?: FanCardOther[];
+  /** What he buys (`/sales`); `null`, as for a fragile fan, when not given. */
+  sales?: FanSales;
   /** What happened to the conversation, newest first; none when not given. */
   events?: unknown[];
   /** `GET` of his limits answers 403: the server will not show them to this person. */
@@ -146,11 +154,13 @@ function serve(routes: {
         reply =
           routes.command?.(action) ??
           (init.method === 'PUT' ? flagsView(routes.flags?.after ?? routes.flags?.before) : { status: 204 });
-      } else if (path.startsWith('/v1/fans/') && path.endsWith('/kyc')) {
-        reply =
-          routes.kyc === 'down'
-            ? { status: 500 }
-            : { status: 200, body: { fanId: path.split('/')[3], toLearn: routes.kyc ?? [] } };
+      } else if (path.startsWith('/v1/fans/') && path.endsWith('/card')) {
+        reply = {
+          status: 200,
+          body: { fanId: path.split('/')[3], fields: routes.card ?? [], others: routes.others ?? [] },
+        };
+      } else if (path.startsWith('/v1/fans/') && path.endsWith('/sales')) {
+        reply = { status: 200, body: { fanId: path.split('/')[3], sales: routes.sales ?? null } };
       } else if (path.startsWith('/v1/fans/')) {
         reply = routes.flagsRefused === true ? { status: 403 } : flagsView(routes.flags?.before);
       } else if (path === '/v1/creators') {
@@ -197,10 +207,6 @@ function serve(routes: {
   return posted;
 }
 
-/** The calls the reader made for what is left to learn about the fan. */
-const kycCalls = (): unknown[] =>
-  vi.mocked(fetch).mock.calls.filter(([input]) => typeof input === 'string' && input.includes('/kyc?'));
-
 /** Suivi as the app mounts it: the open conversation lives in the address. */
 function renderPage(
   at = '/suivi',
@@ -209,6 +215,7 @@ function renderPage(
   selfScope = false,
   nothingListed?: string,
   only: string | null = null,
+  agency = false,
 ): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
@@ -229,6 +236,7 @@ function renderPage(
           only={only}
           selfScope={selfScope}
           nothingListed={nothingListed}
+          agency={agency}
         />
       );
     },
@@ -273,6 +281,19 @@ beforeEach(() => {
   );
   window.localStorage.clear();
 });
+
+/** A screen wide enough for his sheet beside the conversation; narrower, « Sa fiche » opens it. */
+function wide(): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === THREE_COLUMNS,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -366,17 +387,13 @@ describe('TrackingPage', () => {
     renderPage();
     const list = await screen.findByRole('group', { name: 'Conversations' });
     const rows = within(list).getAllByRole('listitem');
-    expect(rows.map((row) => row.querySelector('.tr-row__pseudo')?.textContent)).toEqual([
-      'Fan sans nom',
-      'Fan 1',
+    expect(rows.map((row) => row.querySelector('.ws-fan__name')?.textContent)).toEqual([
+      'Fan sans nom, chez Léa',
+      'Fan 1, chez Léa',
     ]);
-    expect(rows[0]?.textContent).toContain('Réponse prête');
-    // What it counts, never « non lus »: reading does not lower it (CHAT-13).
-    expect(rows[0]?.querySelector('.tr-unread')?.getAttribute('aria-label')).toBe('3 sans réponse');
-    expect(rows[0]?.textContent).not.toContain('non lu');
-    // One creator: her name heads the page, not every row.
-    expect(screen.getByText('Léa')).toBeDefined();
-    expect(rows[1]?.textContent).not.toContain('Léa');
+    // Who acts is the title of his group, said once (« ok maquette », 24/12).
+    expect(within(list).getByRole('heading', { name: 'À toi 1' })).toBeDefined();
+    expect(within(list).getByRole('heading', { name: 'Rien à faire 1' })).toBeDefined();
     expect(screen.getByText('Seules les plus récentes sont affichées.')).toBeDefined();
   });
 
@@ -390,12 +407,11 @@ describe('TrackingPage', () => {
     });
     renderPage();
     const list = await screen.findByRole('group', { name: 'Conversations' });
-    // Beside his pseudo, apart from the line a narrow row cuts.
+    // Her medallion opens the row; a screen reader hears her name.
     const names = within(list)
       .getAllByRole('listitem')
-      .map((row) => row.querySelector('.tr-row__creator')?.textContent.replace(' · ', ''));
-    expect(names).toContain('Léa');
-    expect(names).toContain('Nina');
+      .map((row) => row.textContent);
+    expect(names).toEqual([expect.stringContaining('Léa'), expect.stringContaining('Nina')]);
   });
 
   it('reads one creator alone when the menu’s selector is set on her, as an account that has only her (ADR 0134 § 3)', async () => {
@@ -409,8 +425,7 @@ describe('TrackingPage', () => {
     renderPage('/suivi', true, true, false, undefined, NINA.id);
     const list = await screen.findByRole('group', { name: 'Conversations' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
-    // One creator on screen: her name is not said again on the row.
-    expect(list.querySelector('.tr-row__creator')).toBeNull();
+    expect(list.textContent).toContain('Nina');
   });
 
   it('reads every creator when the one chosen is no longer listed', async () => {
@@ -680,16 +695,15 @@ describe('TrackingPage', () => {
       todos: { status: 200, body: { items, creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } },
     });
     renderPage();
-    expect(
-      await screen.findByText(/^Lyah indisponible depuis 14\sh\s05, un humain répond\.$/u),
-    ).toBeDefined();
+    expect(await screen.findByText(/^Lyah est en panne depuis 14\sh\s05$/u)).toBeDefined();
     const queue = await screen.findByRole('list', { name: 'À traiter' });
     expect(within(queue).getAllByRole('listitem')[0]?.textContent).toContain('Lyah indisponible · 2 fans');
     expect(screen.queryByText(/Lyah de retour/u)).toBeNull();
     expect(screen.queryByRole('button', { name: /Rendre la main à Lyah \(/u })).toBeNull();
     // Nothing under the title: the mode's promise would be false, and the banner says the outage once.
     expect(screen.queryByText(/En copilote/u)).toBeNull();
-    expect(screen.getAllByText(/Lyah indisponible depuis/u)).toHaveLength(1);
+    expect(screen.getAllByText(/Lyah est en panne depuis/u)).toHaveLength(1);
+    expect(screen.getByText('Ses fans attendent ta réponse.')).toBeDefined();
   });
 
   it('narrows the list to the fans of a group on a click, and gives it back whole (recette 27/11, G14, PRO-10)', async () => {
@@ -792,7 +806,7 @@ describe('the list of Suivi', () => {
     expect(screen.getByText('Aucun fan ne porte ce pseudo dans la liste.')).toBeDefined();
   });
 
-  it('puts a whole emoji in the avatar when the pseudo starts with one, in the list and the reader', async () => {
+  it('puts a whole emoji in the reader’s avatar when the pseudo starts with one', async () => {
     serve({
       ...ONE,
       conversations: {
@@ -801,8 +815,6 @@ describe('the list of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ fanDisplayName: '💋 Max' }) }),
     });
     renderPage(OPEN);
-    const list = await screen.findByRole('group', { name: 'Conversations' });
-    expect(list.querySelector('.nv-avatar')?.textContent).toBe('💋');
     await screen.findByRole('heading', { name: '💋 Max' });
     expect(document.querySelector('.tr-reader__head .nv-avatar')?.textContent).toBe('💋');
   });
@@ -822,6 +834,8 @@ describe('the list of Suivi', () => {
 });
 
 describe('the reader of Suivi', () => {
+  beforeEach(wide);
+
   const withDraft = {
     ...ONE,
     conversations: {
@@ -881,7 +895,8 @@ describe('the reader of Suivi', () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body }) });
     renderPage(OPEN);
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
-    expect(within(panel).getByText('Part avec : étape 2 de « Café inventé » · un média · 9 €')).toBeDefined();
+    expect(within(panel).getByRole('heading', { name: /Propose « Café inventé » à 9/u })).toBeDefined();
+    expect(within(panel).getByText('Café inventé, étape 2')).toBeDefined();
   });
 
   it('says nothing under a draft written at once', async () => {
@@ -891,7 +906,7 @@ describe('the reader of Suivi', () => {
     expect(within(panel).queryByText(/réponse écartée/u)).toBeNull();
   });
 
-  it('sends the draft as written on Valider, then reads the conversation again', async () => {
+  it('sends the draft as written on « Envoyer », then reads the conversation again', async () => {
     let approved = false;
     const posted = serve({
       ...withDraft,
@@ -907,7 +922,7 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     const queueReads = (): number =>
       vi.mocked(fetch).mock.calls.filter(([input]) => input === '/v1/dashboard/todos').length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     const before = queueReads();
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Brouillon à valider' })).toBeNull();
@@ -919,7 +934,7 @@ describe('the reader of Suivi', () => {
     });
   });
 
-  it('offers to copy the draft for Reveal when sending is off for the account, and says it was placed (L03-23)', async () => {
+  it('copies the draft bubble by bubble when sending is off for the account, and says it was placed (L03-23)', async () => {
     const posted = serve({
       ...withDraft,
       detail: () => ({ status: 200, body: waiting({ sendable: false }) }),
@@ -929,18 +944,22 @@ describe('the reader of Suivi', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPage(OPEN);
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
-    // « Valider » would only fail: it is not offered.
-    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
-    expect(within(panel).getByText(/L’envoi depuis Impera est coupé pour ce compte/u)).toBeDefined();
+    // « Envoyer » would only fail: it is not offered.
+    expect(within(panel).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     fireEvent.click(within(panel).getByRole('button', { name: 'Copier pour Reveal' }));
-    expect(await within(panel).findByText(/Copié : colle-le dans Reveal/u)).toBeDefined();
-    expect(writeText).toHaveBeenCalledWith('Coucou toi\nTu fais quoi ?');
+    expect(await within(panel).findByText('1 sur 2 copiée')).toBeDefined();
+    expect(writeText).toHaveBeenLastCalledWith('Coucou toi');
+    // Nothing is said placed before the last bubble.
+    expect(posted).toEqual([]);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Copier la bulle 2' }));
+    expect(await within(panel).findByText('Tout est copié')).toBeDefined();
+    expect(writeText).toHaveBeenLastCalledWith('Tu fais quoi ?');
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'placed', body: { edited: false } }]);
     });
   });
 
-  it('offers no copy for Reveal, nor Valider, to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
+  it('offers no copy for Reveal, nor « Envoyer », to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
     const posted = serve({
       ...withDraft,
       detail: () => ({ status: 200, body: waiting({ sendable: false, ageMuted: true }) }),
@@ -950,11 +969,11 @@ describe('the reader of Suivi', () => {
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
     expect(within(panel).getByText(/ce brouillon ne part pas, ni ici ni dans Reveal/u)).toBeDefined();
     expect(within(panel).queryByRole('button', { name: 'Copier pour Reveal' })).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     expect(posted).toEqual([]);
   });
 
-  it('says the emergency stop above the list, and keeps the draft from Valider while it holds (recette CHAT-07)', async () => {
+  it('says the emergency stop above the list, and keeps the draft from « Envoyer » while it holds (recette CHAT-07)', async () => {
     const posted = serve({ ...withDraft, stopped: true, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
     expect(
@@ -962,10 +981,10 @@ describe('the reader of Suivi', () => {
     ).toContain('Les envois sont en pause\u00a0: préviens ton responsable si ça dure.');
     const draft = await screen.findByRole('region', { name: 'Brouillon à valider' });
     expect(within(draft).getByText(/attend qu’il soit levé/u)).toBeDefined();
-    expect(within(draft).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(within(draft).queryByRole('button', { name: 'Envoyer' })).toBeNull();
     expect(screen.getAllByText('Arrêt actif')).toHaveLength(2);
     // Her line says the stop, never « Réponse prête »: nothing can be decided until it is lifted.
-    const list = screen.getByRole('list', { name: 'À toi' });
+    const list = screen.getByRole('region', { name: 'À toi' });
     expect(within(list).getByText('Arrêt actif')).toBeDefined();
     expect(within(list).queryByText('Réponse prête')).toBeNull();
     expect(posted).toEqual([]);
@@ -997,9 +1016,11 @@ describe('the reader of Suivi', () => {
     const posted = serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
     fireEvent.click(await screen.findByRole('button', { name: 'Retoucher' }));
-    fireEvent.change(screen.getByLabelText('Une bulle par ligne'), {
+    fireEvent.change(screen.getByLabelText('Ton texte, une bulle par ligne'), {
       target: { value: 'Coucou toi\nTu fais quoi ce soir ?' },
     });
+    // Kept first, then read again as it will leave.
+    fireEvent.click(screen.getByRole('button', { name: 'Garder ce texte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer la retouche' }));
     await waitFor(() => {
       expect(posted).toEqual([
@@ -1025,7 +1046,7 @@ describe('the reader of Suivi', () => {
       }),
     });
     renderPage(OPEN);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Ce message ne peut pas partir : une promesse de rencontre. Retouche-le ou refuse-le.',
     );
@@ -1036,46 +1057,34 @@ describe('the reader of Suivi', () => {
     const posted = serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
     fireEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
-    fireEvent.change(screen.getByLabelText(/Pourquoi/u), { target: { value: 'Trop froid' } });
+    // A reason in one touch; « Autre » opens a field.
+    expect(screen.getByRole('button', { name: 'Refuser le brouillon' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Autre' }));
+    fireEvent.change(screen.getByLabelText(/En un mot/u), { target: { value: 'Trop froid' } });
     fireEvent.click(screen.getByRole('button', { name: 'Refuser le brouillon' }));
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'reject', body: { reason: 'Trop froid' } }]);
     });
   });
 
-  it('takes the hand over: a person answers in Reveal from then on', async () => {
+  it('takes the hand over from the switch of his sheet: a person answers in Reveal from then on', async () => {
     const posted = serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reprendre la main' }));
+    const lyah = await screen.findByRole('switch', { name: 'Lyah lui répond' });
+    expect(lyah).toHaveProperty('checked', true);
+    fireEvent.click(lyah);
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'takeover', body: {} }]);
     });
   });
 
-  it('gives the hand back with what the chatter wants the agent to remember', async () => {
+  it('gives the hand back in one click', async () => {
     const posted = serve({
       ...withDraft,
       detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
     });
     renderPage(OPEN);
-    fireEvent.change(await screen.findByLabelText(/Note pour Lyah/u), {
-      target: { value: '  Il fête son anniversaire le 12 mars  ' },
-    });
-    // The button beside the note says it goes with it.
-    fireEvent.click(screen.getByRole('button', { name: 'Rendre la main (avec la note)' }));
-    await waitFor(() => {
-      expect(posted).toEqual([{ action: 'release', body: { note: 'Il fête son anniversaire le 12 mars' } }]);
-    });
-  });
-
-  it('gives the hand back with no note when none is written', async () => {
-    const posted = serve({
-      ...withDraft,
-      detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
-    });
-    renderPage(OPEN);
-    expect((await screen.findByLabelText(/Note pour Lyah/u)).getAttribute('maxlength')).toBe('300');
-    fireEvent.click(screen.getByRole('button', { name: 'Rendre la main à Lyah' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah' }));
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'release', body: {} }]);
     });
@@ -1129,7 +1138,9 @@ describe('the reader of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ mode: 'copilot', heldBy: null }) }),
     });
     renderPage(OPEN);
-    expect((await screen.findByText(/^Répond : /u)).getAttribute('data-who')).toBe('lyah_proposes');
+    expect((await screen.findByText('Lyah propose, tu valides')).getAttribute('data-who')).toBe(
+      'lyah_proposes',
+    );
   });
 
   it('shows a chatter the care mode without « Il va mieux », and a creator nothing of it', async () => {
@@ -1159,15 +1170,13 @@ describe('the reader of Suivi', () => {
     expect(line.className).toContain('tr-bad');
   });
 
-  it('says what is not known yet once, on his card, never in a second list (recette 04/12, L03-14)', async () => {
-    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }), kyc: ['job', 'location'] });
+  it('folds what is not known of him behind one line (recette 04/12, L03-14)', async () => {
+    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
-    await screen.findByText('Limites du fan');
-    await waitFor(() => {
-      expect(kycCalls()).toHaveLength(1);
-    });
-    expect(screen.queryByText('À apprendre')).toBeNull();
-    expect(screen.queryByText('Métier, Localisation')).toBeNull();
+    const fold = await screen.findByRole('button', { name: /choses à apprendre/u });
+    expect(screen.queryByRole('list', { name: 'À apprendre' })).toBeNull();
+    fireEvent.click(fold);
+    expect(screen.getByRole('list', { name: 'À apprendre' })).toBeDefined();
   });
 
   it('says a limit that forbids above the folded sheet, in red, and drops it once lifted (CHAT-23)', async () => {
@@ -1367,22 +1376,59 @@ describe('the reader of Suivi', () => {
       },
     });
     renderPage(OPEN);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Brouillon à valider' })).toBeNull();
     });
     expect(screen.getByText(/La conversation a changé entre-temps/u)).toBeDefined();
   });
 
+  it('names the tier of a chatter’s fan in his list, where no amount comes (Sécurité, 24/12)', async () => {
+    const priced = (id: string, tier: 'good' | 'new') =>
+      conversation(id, {
+        lastInboundAt: '2026-10-17T20:00:00.000Z',
+        standing: { tier, spentMinor: null, lastPurchaseAt: null },
+      });
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [priced('1', 'good'), priced('2', 'new')], nextCursor: null } },
+    });
+    renderPage(undefined, true, false, true);
+    const group = await screen.findByRole('region', { name: 'Personne ne répond' });
+    expect(
+      [...group.querySelectorAll('.ws-fan')].map((line) => line.querySelector('.ws-fan__spent')?.textContent),
+    ).toEqual(['Bon payeur', undefined]);
+  });
+
+  it('shows who only touched a phrase with the one gesture left, and never says somebody answers him (24/12)', async () => {
+    const touched = { touched: true, lastInboundAt: '2026-10-17T20:00:00.000Z' };
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1', touched)], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ state: 'idle', openDrafts: [], ...touched }) }),
+      messages: [{ ...FAN_MESSAGE, touched: true }],
+    });
+    renderPage(OPEN, true, false, true);
+    expect(await screen.findByRole('link', { name: /Répondre dans Reveal/u })).toBeDefined();
+    expect(screen.getByText('Phrase toute faite, touchée')).toBeDefined();
+    expect(screen.getByText('Il attend ta réponse')).toBeDefined();
+    expect(screen.queryByText(/^Répond : /u)).toBeNull();
+    // The mark stays with its last word on a phone.
+    expect(screen.getByText('Salut, ça va ?').textContent).toBe('Salut, ça va\u00a0?');
+    expect(screen.getByRole('heading', { name: /^Ont touché une phrase ?1$/u })).toBeDefined();
+  });
+
   it('says why a retouched text cannot be sent, under the field', async () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
     fireEvent.click(await screen.findByRole('button', { name: 'Retoucher' }));
-    fireEvent.change(screen.getByLabelText('Une bulle par ligne'), {
+    fireEvent.change(screen.getByLabelText('Ton texte, une bulle par ligne'), {
       target: { value: Array.from({ length: 11 }, (_, i) => `Bulle ${String(i)}`).join('\n') },
     });
     expect(screen.getByText('10 bulles au plus, une par ligne : il y en a 11.')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Envoyer la retouche' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Garder ce texte' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDefined();
   });
 
   it('shows what did not leave after a send failed for good, and why', async () => {
@@ -1422,9 +1468,9 @@ describe('the reader of Suivi', () => {
     });
     renderPage(OPEN);
     expect(await screen.findByText('Coucou toi, tu es là ?')).toBeDefined();
-    expect(screen.getByText('N’est pas parti : à envoyer dans Reveal')).toBeDefined();
-    // The reader's pill says what to do; the list keeps a short pill that fits a phone's row.
-    expect(screen.getByText('Pas parti : à envoyer dans Reveal')).toBeDefined();
+    expect(screen.getByText('N’est pas parti')).toBeDefined();
+    // What to do is at the foot of the conversation, with the gesture.
+    expect(screen.getByRole('heading', { name: 'La réponse n’est pas partie' })).toBeDefined();
     expect(
       screen.getByText('L’envoi a échoué, rien n’est parti : l’envoi est désactivé pour ce compte Reveal'),
     ).toBeDefined();
@@ -1570,12 +1616,10 @@ describe('the reader of Suivi', () => {
       mayConfirmDisputedAge: true,
     });
     renderPage(OPEN);
-    // Its band and its limits say his line's word for a doubt, « Âge à vérifier », in amber (Design, 04/12).
-    expect(await screen.findByText('Âge à vérifier', { selector: '.tr-alert--doubt strong' })).toBeDefined();
-    // On a phone its band waits in the folded sheet, under the reader's own « Ne lui écris pas. » (Design, 04/12).
+    // His limits say his line's word for a doubt, « Âge à vérifier », in amber (Design, 04/12).
+    expect(await screen.findByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
+    // « Ne lui écris pas. » says it above the thread: never a second band under it (Design, 04/12).
     expect(screen.queryByRole('list', { name: 'Avant de lui écrire' })).toBeNull();
-    expect(screen.getByRole('list', { name: 'Son âge' }).closest('details')).not.toBeNull();
-    expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
     expect(screen.getByText('Âge à vérifier', { selector: '.tr-limit__label' }).className).toContain(
       'tr-warn',
     );
@@ -1594,22 +1638,22 @@ describe('the reader of Suivi', () => {
     expect(
       await screen.findByText('Un humain a la main : rends-la à Lyah pour décider de ce brouillon.'),
     ).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
   });
 
-  it('puts a chatter’s « Signaler un doute sur l’âge » under the fan’s name, never in the thread (L03-24)', async () => {
+  it('puts a chatter’s « Signaler un doute sur l’âge » in the fan’s sheet, never in the thread (L03-24)', async () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }), flags: { before: {} } });
     renderPage(OPEN, true, true, true);
     const signal = await screen.findByRole('button', { name: 'Signaler un doute sur l’âge' });
-    expect(signal.closest('.tr-reader__top')).not.toBeNull();
-    expect(signal.closest('.tr-reader__body')).toBeNull();
+    expect(signal.closest('.tr-aside')).not.toBeNull();
+    expect(signal.closest('.tr-reader')).toBeNull();
   });
 
   it('lets a chatter decide his draft, and only read the fan’s limits', async () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     // His own Suivi, as ChatterTrackingPage mounts it (selfScope).
     renderPage(OPEN, true, true, true);
-    expect(await screen.findByRole('button', { name: 'Valider' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Envoyer' })).toBeDefined();
     expect(screen.queryByText('Tu lis seulement : l’équipe décide.')).toBeNull();
     // The fan's limits: read, changed by the owner and the managers only.
     expect(await screen.findByRole('switch', { name: /Ventes gelées/u })).toHaveProperty('disabled', true);
@@ -1621,11 +1665,109 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     // One retry first (a blip is not an outage), then the reader says so.
     expect(await screen.findByText('Le serveur ne répond pas', undefined, { timeout: 4_000 })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
+  });
+});
+
+describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)', () => {
+  const SALES: FanSales = {
+    count: 3,
+    prices: { min: 700, max: 2_100, average: 1_400 },
+    byType: [{ type: 'ppv', count: 3, amountMinor: 4_200 }],
+    latest: [2_100, 1_400, 700].map((amountMinor, index) => ({
+      at: `2026-10-1${String(5 - index)}T20:00:00.000Z`,
+      type: 'ppv',
+      amountMinor,
+    })),
+    offers: { offered: 4, bought: 3 },
+    missed: { at: '2026-10-16T20:00:00.000Z', amountMinor: 1_700, media: 'video' },
+    prefers: { media: 'video', bought: 3, of: 3 },
+    usualTime: null,
+  };
+  const read = {
+    ...ONE,
+    conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+    detail: (): Reply => ({
+      status: 200,
+      body: waiting({ standing: { spentMinor: 4_200, tier: null, lastPurchaseAt: null } }),
+    }),
+    sales: SALES,
+  };
+
+  it('says what he spent and what he buys, to a chatter too, every purchase behind one line', async () => {
+    wide();
+    serve(read);
+    renderPage(OPEN, true, false, true);
+    const sales = await screen.findByRole('region', { name: 'Ses ventes' });
+    expect(within(sales).getAllByRole('img')).toHaveLength(3);
+    expect(within(sales).getByText('des vidéos, 3 sur 3')).toBeDefined();
+    // What the server kept back is not said.
+    expect(within(sales).queryByText('Quand')).toBeNull();
+    fireEvent.click(within(sales).getByRole('button', { name: 'Voir ses 3 achats' }));
+    expect(within(sales).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('heading', { name: 'Notes' })).toBeDefined();
+    // The switch is the agency's: he takes the hand from the conversation.
+    expect(screen.queryByRole('switch', { name: 'Lyah lui répond' })).toBeNull();
+  });
+
+  it('reads nothing of his money nor his notes to a creator', async () => {
+    wide();
+    serve(read);
+    renderPage(OPEN, false);
+    await screen.findByText('Limites du fan');
+    expect(screen.queryByRole('region', { name: 'Ses ventes' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Notes' })).toBeNull();
+    const paths = vi.mocked(fetch).mock.calls.map(([input]) => input);
+    expect(paths.filter((path) => typeof path === 'string' && /\/(?:sales|card)\?/u.test(path))).toEqual([]);
+  });
+
+  it('opens over the conversation on a narrower screen; Escape closes it and gives the focus back', async () => {
+    serve(read);
+    renderPage(OPEN);
+    const button = await screen.findByRole('button', { name: /^Sa fiche/u });
+    expect(screen.queryByRole('complementary', { name: 'Le fan' })).toBeNull();
+    // What he spent is beside his name while his sheet is closed.
+    expect(document.querySelector('.tr-reader__spent')?.textContent).toContain('42');
+    fireEvent.click(button);
+    expect(screen.getByRole('complementary', { name: 'Le fan' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fermer sa fiche' }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('complementary', { name: 'Le fan' })).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it('says above the thread what he does not want, before anyone writes to him', async () => {
+    wide();
+    serve({
+      ...read,
+      card: FAN_CARD_FIELDS.map((spec) => ({
+        field: spec.field,
+        toCheck: [],
+        current:
+          spec.field === 'limits'
+            ? {
+                items: ['les surnoms'],
+                source: 'declared',
+                observedAt: '2026-10-10T10:00:00.000Z',
+                notedBy: null,
+                notedByName: null,
+                sourceMessageId: null,
+                sourceQuote: null,
+              }
+            : null,
+      })),
+    });
+    renderPage(OPEN);
+    const refused = await screen.findByText('Il ne veut pas');
+    expect(refused.closest('li')?.textContent).toContain('les surnoms');
   });
 });
 
 describe('his desire score in Suivi (P3-12)', () => {
+  beforeEach(wide);
+
   const hot = conversation('1', { fanDisplayName: 'Basile', desire: { score: 82, band: 'hot' } });
   const playful = conversation('2', {
     fanDisplayName: 'Théo',
@@ -1636,29 +1778,21 @@ describe('his desire score in Suivi (P3-12)', () => {
   const names = (list: HTMLElement): (string | null | undefined)[] =>
     within(list)
       .getAllByRole('listitem')
-      .map((row) => row.querySelector('.nv-convo__name')?.textContent);
-
-  it('says the band in a word, never a number, and nothing for a fan with no score yet', async () => {
-    serve({ ...ONE, conversations: { [LEA.id]: { items: [hot, unscored], nextCursor: null } } });
-    renderPage();
-    const list = await screen.findByRole('group', { name: 'Conversations' });
-    const [first, second] = within(list).getAllByRole('listitem');
-    expect(second?.querySelector('.nv-convo__preview')?.textContent).toBe('Pas encore écrit · 🔥 chaud');
-    expect(second?.textContent).not.toContain('82');
-    expect(first?.querySelector('.nv-convo__preview')?.textContent).toBe('Pas encore écrit');
-    expect(list.querySelector('[class*="neon"], [class*="danger"], [class*="amber"]')).toBeNull();
-  });
+      .map((row) => row.querySelector('.ws-fan__name')?.firstChild?.textContent);
 
   it('keeps the most recent first, and puts the hottest first only when asked, unscored last', async () => {
     serve({ ...ONE, conversations: { [LEA.id]: { items: [hot, playful, unscored], nextCursor: null } } });
     renderPage();
     const list = await screen.findByRole('group', { name: 'Conversations' });
     expect(names(list)).toEqual(['Noé', 'Théo', 'Basile']);
-    expect(screen.getByRole('radio', { name: 'Récents' }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Les plus chauds' }));
+    const order = screen.getByRole('combobox', { name: 'Ranger la liste' });
+    expect(order.textContent).toContain('Les plus récents');
+    fireEvent.click(order);
+    fireEvent.click(screen.getByRole('option', { name: 'Les plus chauds' }));
     expect(names(list)).toEqual(['Basile', 'Théo', 'Noé']);
     expect(window.localStorage.getItem('impera.suivi.order')).toBe('hot');
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Les plus chauds' }), { key: 'ArrowLeft' });
+    fireEvent.click(order);
+    fireEvent.click(screen.getByRole('option', { name: 'Les plus récents' }));
     expect(names(list)).toEqual(['Noé', 'Théo', 'Basile']);
   });
 
@@ -1680,17 +1814,26 @@ describe('his desire score in Suivi (P3-12)', () => {
     ).toBeDefined();
   });
 
-  it('offers no order while no fan has a score', async () => {
+  it('does not offer the hottest first while no fan has a score', async () => {
     serve({ ...ONE, conversations: { [LEA.id]: { items: [unscored], nextCursor: null } } });
     renderPage();
     await screen.findByRole('group', { name: 'Conversations' });
-    expect(screen.queryByRole('radiogroup', { name: 'Ordre de la liste' })).toBeNull();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Ranger la liste' }));
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
+    expect(screen.queryByRole('option', { name: 'Les plus chauds' })).toBeNull();
   });
 
   const reading = (desire: ConversationDetail['desire']): Reply => ({
     status: 200,
     body: ConversationDetailSchema.parse({ ...conversation('1'), desire, openDrafts: [], failedDraft: null }),
   });
+  /** The curve's own tip: his sheet has other live regions. */
+  const tipNow = (chart: HTMLElement): HTMLElement => {
+    const sheet = chart.closest('details');
+    if (sheet === null) throw new Error('no desire sheet');
+    return within(sheet).getByRole('status');
+  };
+  const tipOf = (chart: HTMLElement): Promise<HTMLElement> => waitFor(() => tipNow(chart));
   const listed = { [LEA.id]: { items: [conversation('1')], nextCursor: null } };
 
   it('shows no desire line in the reader before a first score', async () => {
@@ -1745,12 +1888,12 @@ describe('his desire score in Suivi (P3-12)', () => {
     fireEvent(sheet, new Event('toggle'));
     const chart = await screen.findByLabelText(/Note de désir au fil de ses messages/u);
     fireEvent.focus(chart);
-    const tip = await screen.findByRole('status');
+    const tip = await tipOf(chart);
     expect(tip.textContent).toContain('+14');
     expect(tip.textContent).toContain('Il ramène vers l’intime, réponse longue, emoji suggestif ×2');
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
-    expect(screen.getByRole('status').textContent).toContain('Première note : 46');
-    expect(screen.getByRole('status').textContent).toContain('Il flirte');
+    expect(tipNow(chart).textContent).toContain('Première note : 46');
+    expect(tipNow(chart).textContent).toContain('Il flirte');
   });
 
   it('ends the curve on the score the gauge shows, after a silence', async () => {
@@ -1775,13 +1918,13 @@ describe('his desire score in Suivi (P3-12)', () => {
     fireEvent(sheet, new Event('toggle'));
     const chart = await screen.findByLabelText(/Note de désir au fil de ses messages/u);
     fireEvent.focus(chart);
-    const tip = await screen.findByRole('status');
+    const tip = await tipOf(chart);
     expect(tip.textContent).toContain('Maintenant');
     expect(tip.textContent).toContain('−16');
     expect(tip.textContent).toContain('Retombée depuis son dernier message : 78 → 62');
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
-    expect(screen.getByRole('status').textContent).toContain('+32');
-    expect(screen.getByRole('status').textContent).toContain('Sexto');
+    expect(tipNow(chart).textContent).toContain('+32');
+    expect(tipNow(chart).textContent).toContain('Sexto');
   });
 
   it('leaves no empty line in the tip of a point with no signal', async () => {
@@ -1806,9 +1949,9 @@ describe('his desire score in Suivi (P3-12)', () => {
     fireEvent(sheet, new Event('toggle'));
     const chart = await screen.findByLabelText(/Note de désir au fil de ses messages/u);
     fireEvent.focus(chart);
-    expect((await screen.findByRole('status')).querySelector('.tr-desire__signals')).not.toBeNull();
+    expect((await tipOf(chart)).querySelector('.tr-desire__signals')).not.toBeNull();
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
-    const tip = screen.getByRole('status');
+    const tip = tipNow(chart);
     expect(tip.textContent).toContain('Première note : 10');
     expect(tip.querySelector('.tr-desire__signals')).toBeNull();
   });
@@ -1835,6 +1978,8 @@ describe('his desire score in Suivi (P3-12)', () => {
 });
 
 describe('Suivi says who acts, and a chatter reads what concerns him (recette 05/11)', () => {
+  beforeEach(wide);
+
   const waitsAt = { lastInboundAt: '2026-10-17T20:10:00Z', lastOutboundAt: '2026-10-17T20:00:00Z' };
   const fanWaiting = {
     ...ONE,
@@ -1853,12 +1998,12 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
   it('groups the list by who acts and never says « Rien à faire » while a fan waits (CHAT-22, PRO-03)', async () => {
     serve(fanWaiting);
     renderPage();
-    const mine = await screen.findByRole('list', { name: 'À toi' });
+    const mine = await screen.findByRole('region', { name: 'À toi' });
     expect(mine.textContent).toContain('Fan 1');
-    expect(mine.textContent).toContain('Sans réponse');
-    expect(mine.querySelector('.tr-unread')?.getAttribute('aria-label')).toBe('2 sans réponse');
-    expect(screen.getByRole('list', { name: 'Lyah s’en occupe' }).textContent).toContain('Fan 2');
-    const quiet = screen.getByRole('list', { name: 'Rien à faire' });
+    // How long he has waited, at the end of his line: nobody answers him.
+    expect(mine.querySelector('.ws-fan__when')?.getAttribute('data-tone')).toBe('strong');
+    expect(screen.getByRole('region', { name: 'Lyah s’en occupe' }).textContent).toContain('Fan 2');
+    const quiet = screen.getByRole('region', { name: 'Rien à faire' });
     expect(quiet.textContent).toContain('Fan 3');
     // The group says the state: no pill repeats it on its lines.
     expect(quiet.querySelector('.nv-status')).toBeNull();
@@ -1875,8 +2020,31 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage();
-    const pill = await screen.findByText('Âge contesté', { selector: '.nv-convo__side .nv-status' });
-    expect(pill.className).toContain('tr-status--danger');
+    const pill = await screen.findByText('Âge contesté', { selector: '.ws-fan__words--reason' });
+    expect(pill.dataset['tone']).toBe('danger');
+  });
+
+  it('says « À l’arrêt », never since when he waits, on the agency’s line of a fan nobody writes to (ADR 0178 § 8)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: {
+          items: [
+            conversation('1', {
+              state: 'human',
+              ageMuted: true,
+              ageState: 'doubt',
+              lastInboundAt: '2026-10-22T10:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    renderPage('/suivi', true, true, false, undefined, null, true);
+    const when = await screen.findByText('À l’arrêt', { selector: '.ws-fan__when' });
+    expect(when.getAttribute('data-tone')).toBeNull();
+    expect(screen.getByText('Âge à vérifier', { selector: '.ws-fan *' })).toBeDefined();
   });
 
   it('says in the reader that nobody will answer him, and offers to take the hand (CHAT-25, PRO-03)', async () => {
@@ -1885,8 +2053,10 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       detail: () => ({ status: 200, body: waiting({ state: 'idle', ...waitsAt, openDrafts: [] }) }),
     });
     renderPage(OPEN);
-    expect(await screen.findByText(/Personne n’a répondu à son dernier message/u)).toBeDefined();
-    expect(document.querySelector('.tr-reader__head .nv-status')?.textContent).toBe('Sans réponse');
+    expect(await screen.findByText(/Lyah n’écrira qu’à son prochain message/u)).toBeDefined();
+    expect(document.querySelector('.tr-reader__head .tr-reader__answers')?.textContent).toBe(
+      'Personne ne lui répond',
+    );
     expect(screen.getAllByRole('button', { name: 'Reprendre la main' })).toHaveLength(1);
   });
 
@@ -1900,13 +2070,13 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     });
     renderPage(OPEN);
     expect(await screen.findByText(/Il n’est pas confié à Lyah\./u)).toBeDefined();
-    expect(screen.getByText('Il attend ta réponse.')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Il attend ta réponse' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Répondre dans Reveal' }).getAttribute('href')).toBe(
       'https://reveal.me/',
     );
     expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
     expect(screen.queryByText(/Lyah n’écrira/u)).toBeNull();
-    expect(screen.queryByText(/^Répond :/u)).toBeNull();
+    expect(screen.queryByText(/un humain a la main/iu)).toBeNull();
   });
 
   it('closes the reader of a chatter off shift once he gave the hand back, and says it went through (CHAT-08)', async () => {
@@ -1956,14 +2126,14 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     });
     renderPage(OPEN, true, false, true);
     // His own hand is said to him.
-    expect(await screen.findByText(/Tu as la main\. Tu réponds dans Reveal/u)).toBeDefined();
+    expect(await screen.findByText('Tu as la main')).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah' }));
     expect(await screen.findByRole('button', { name: 'Reprendre la main' })).toBeDefined();
     expect(screen.queryByText(/Main rendue à Lyah pour/u)).toBeNull();
     expect(released).toBe(true);
   });
 
-  it('tells a chatter the hand he holds is his, under « À toi » (EQ-13)', async () => {
+  it('tells a chatter the hand he holds is his, in its own group (EQ-13)', async () => {
     serve({
       ...ONE,
       conversations: {
@@ -1971,28 +2141,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage('/suivi', true, false, true);
-    const yours = await screen.findByRole('list', { name: 'À toi' });
-    expect(yours.textContent).toContain('Tu as la main');
-  });
-
-  it('says a state all the lines of « À toi » share once, in its title, never on each line (PIL-10)', async () => {
-    serve({
-      ...ONE,
-      conversations: {
-        [LEA.id]: {
-          items: [
-            conversation('1', { state: 'human', heldBy: 'other' }),
-            conversation('2', { state: 'human', heldBy: 'other' }),
-          ],
-          nextCursor: null,
-        },
-      },
-    });
-    renderPage('/suivi');
-    const yours = await screen.findByRole('list', { name: 'À toi' });
-    expect(yours.textContent).not.toContain('Un humain répond');
-    const title = yours.closest('section')?.querySelector('.tr-group__title');
-    expect(title?.textContent).toBe('À toi2un humain répond');
+    expect((await screen.findByRole('region', { name: 'Tu as la main' })).textContent).toContain('Fan 1');
   });
 
   it('shows a chatter another person’s hand without a way to give it back (EQ-13)', async () => {
@@ -2004,13 +2153,14 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage(OPEN, true, false, true);
-    expect(await screen.findByText(/C’est à lui de la rendre\./u)).toBeDefined();
+    expect(await screen.findByText(/C’est à lui de rendre la main\./u)).toBeDefined();
     expect(screen.queryByRole('button', { name: /Rendre la main/u })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
-    // Nothing for him to do: with the quiet ones, still said beside the fan's name.
-    const quiet = screen.getByRole('list', { name: 'Rien à faire' });
-    expect(quiet.textContent).toContain('Un humain répond');
-    expect(screen.queryByRole('list', { name: 'À toi' })).toBeNull();
+    // Nothing for him to do: out of « Attendent », with the quiet ones in « Tous ».
+    expect(screen.getByRole('heading', { name: 'Personne n’attend' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Quelqu’un a la main' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Tous' }));
+    expect(screen.getByRole('region', { name: 'Quelqu’un a la main' }).textContent).toContain('Fan 1');
   });
 
   it('lets a chatter give back a handoff nobody took: he is the one on shift (EQ-13)', async () => {
@@ -2023,7 +2173,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     });
     renderPage(OPEN, true, false, true);
     expect(await screen.findByRole('button', { name: 'Rendre la main à Lyah' })).toBeDefined();
-    expect(screen.queryByText(/C’est à lui de la rendre/u)).toBeNull();
+    expect(screen.queryByText(/C’est à lui de rendre la main/u)).toBeNull();
   });
 
   it('says a conversation is no longer open to a chatter once his shift ended, and stops reading it (EQ-13)', async () => {
@@ -2055,7 +2205,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage(OPEN, true, false, true);
-    expect(await screen.findByRole('button', { name: 'Valider' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Envoyer' })).toBeDefined();
     expect(document.querySelector('.tr-is-reading')).not.toBeNull();
     // His shift ends: the next read of the conversation is refused.
     shiftOver = true;
@@ -2067,7 +2217,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       expect(document.querySelector('.tr-is-reading')).toBeNull();
     });
     expect(screen.getByRole('heading', { name: 'Messages' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).toBeNull();
   });
 
   it('says the emergency stop at the top, in a chatter’s words, and offers to try again (CHAT-07)', async () => {
@@ -2083,7 +2233,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       }),
     });
     renderPage(OPEN, true, false, true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
     expect(
       // The matcher reads the no-break space before « : » as a space.
       await screen.findByText(
@@ -2122,7 +2272,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     });
     renderPage(OPEN, true, false, true);
     expect(
-      await screen.findByText('Limites non lisibles', { selector: '.tr-sheet__sum .tr-warn' }),
+      await screen.findByText('Limites non lisibles', { selector: '.tr-alert--care strong' }),
     ).toBeDefined();
     expect(screen.queryByText('Rien à signaler')).toBeNull();
     expect(screen.getByRole('list', { name: 'Avant de lui écrire' }).textContent).toContain(

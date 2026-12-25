@@ -6,14 +6,15 @@ import { camTitleOf, ownTimed, type DayPlan } from '@/screens/agenda/model';
 import { dueOf, type ToShoot } from '@/screens/content/model';
 
 /*
- * « À faire » on her Aujourd'hui (maquette validée par Charles le 22/12): one list for all that waits on her today,
+ * « Pour toi » on her Aujourd'hui (maquettes validées par Charles les 22 et 23/12): one list for all that waits on her today,
  * wherever it lives. What is late first, then what has an hour, what she owes, her tasks, the agency's proposals. Pure.
  */
 
 export type TodoGo =
   | { readonly to: 'content'; readonly request: string | null }
   | { readonly to: 'script'; readonly drop: string }
-  | { readonly to: 'week'; readonly proposals: boolean };
+  | { readonly to: 'week'; readonly proposals: boolean }
+  | { readonly to: 'arrival'; readonly voice: boolean };
 
 export interface TodoLine {
   readonly key: string;
@@ -25,10 +26,7 @@ export interface TodoLine {
   readonly task: CreatorTask | null;
 }
 
-/** Lines shown at most: the rest is counted, her week lists it. */
-export const TODO_SHOWN = 5;
-
-export function goOf(item: ToShoot): TodoGo {
+function goOf(item: ToShoot): TodoGo {
   if (item.kind === 'script') return { to: 'script', drop: item.drop.id };
   const { request } = item;
   // A script asked with its structure is begun from Contenu, card by card.
@@ -42,6 +40,8 @@ export function todoOf({
   due,
   plan,
   proposals,
+  arrival = 0,
+  voiceMissing = false,
   today,
   minute,
 }: {
@@ -51,6 +51,10 @@ export function todoOf({
   plan: DayPlan | null;
   /** The agency's proposals of the week. */
   proposals: number;
+  /** The messages of her welcome she has not reread. */
+  arrival?: number;
+  /** Her voice for the welcome is asked and not there: said once she has reread, until she drops it. */
+  voiceMissing?: boolean;
   today: string;
   /** Her clock, in minutes from midnight. */
   minute: number;
@@ -127,6 +131,30 @@ export function todoOf({
             task: null,
           },
         ];
-  const all = [...sends, ...timed, ...tasks, ...proposed];
+  const reread: TodoLine[] =
+    arrival === 0
+      ? voiceMissing
+        ? [
+            {
+              key: 'arrival-voice',
+              title: 'Il manque ton vocal de bienvenue',
+              detail: 'À enregistrer pour tes nouveaux fans',
+              late: false,
+              go: { to: 'arrival', voice: true },
+              task: null,
+            },
+          ]
+        : []
+      : [
+          {
+            key: 'arrival',
+            title: arrival > 1 ? 'Relis tes premiers messages' : 'Relis un de tes premiers messages',
+            detail: 'Chaque nouveau fan les reçoit',
+            late: false,
+            go: { to: 'arrival', voice: false },
+            task: null,
+          },
+        ];
+  const all = [...sends, ...timed, ...tasks, ...proposed, ...reread];
   return [...all.filter((line) => line.late), ...all.filter((line) => !line.late)];
 }

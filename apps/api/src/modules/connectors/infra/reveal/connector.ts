@@ -652,10 +652,33 @@ export class RevealApiConnector implements PlatformConnector {
     return model.creatorNote.trim() === '' ? [] : [{ text: model.creatorNote }];
   }
 
-  /** Her bio as every subscriber reads it on her profile (ADR 0154): read only, never written. */
+  /**
+   * Her bio as every subscriber reads it on her profile (ADR 0154), and what Reveal sends a new one by itself: read
+   * only, never written. Openers that do not read leave the bio read all the same; an expired session stops all.
+   */
   async getCreatorProfile(): Promise<CreatorProfile> {
     const model = await this.session().get('models.get', REVEAL_ENDPOINTS['models.get'].shape, this.modelId);
-    return { bio: model.description.trim() };
+    const bio = model.description.trim();
+    try {
+      const hello = await this.session().get(
+        'models.sayHello',
+        REVEAL_ENDPOINTS['models.sayHello'].shape,
+        this.modelId,
+      );
+      // Reveal answers 0 where its own default applies: the delay is then not known.
+      const delay = model.welcomeMessageDelaySeconds ?? 0;
+      return {
+        bio,
+        arrival: {
+          welcome: model.welcomeMessage.trim(),
+          welcomeDelaySeconds: delay > 0 ? delay : null,
+          openers: hello.enabled ? hello.openers.map((opener) => opener.fanText) : [],
+        },
+      };
+    } catch (error) {
+      if (error instanceof ConnectorError && error.code === 'session_expired') throw error;
+      return { bio };
+    }
   }
 
   /**
@@ -940,7 +963,14 @@ export class RevealApiConnector implements PlatformConnector {
               .map((opener) => automationPattern(opener.fanText))
               .filter((pattern) => pattern !== null)
           : [],
-        welcomes: [model.welcomeMessage, ...told]
+        // The automatic reply to an opener greets a new fan as the welcome does: nobody wrote it either.
+        welcomes: [
+          model.welcomeMessage,
+          ...told,
+          ...(hello.enabled && hello.autoReplyEnabled
+            ? hello.openers.flatMap((opener) => opener.replyText ?? [])
+            : []),
+        ]
           .map(automationPattern)
           .filter((pattern) => pattern !== null),
         expirationReminder: automationPattern(model.expirationReminderMessage),

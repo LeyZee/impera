@@ -22,7 +22,6 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: center;
   gap: var(--nv-space-3);
 }
 .inb__lead-row {
@@ -48,6 +47,9 @@
 .inb__lead-detail {
   margin-top: var(--nv-space-1);
   color: var(--nv-ink-muted);
+}
+.inb__lead-detail[data-late] {
+  color: var(--nv-warning);
 }
 .inb__lead-act {
   flex: none;

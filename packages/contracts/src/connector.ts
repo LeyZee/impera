@@ -148,7 +148,20 @@ export type CreatorNote = z.infer<typeof CreatorNoteSchema>;
  * Her public profile on the platform (`getCreatorProfile`, ADR 0154): her bio as every subscriber could read it before
  * writing to her; empty when she has none. Read only: Impera never writes it.
  */
-export const CreatorProfileSchema = z.object({ bio: z.string() });
+export const CreatorProfileSchema = z.object({
+  bio: z.string(),
+  /** What the platform sends a new subscriber by itself; absent, not read this time. */
+  arrival: z
+    .object({
+      /** Her welcome's first message, the only one the platform gives; empty, none. */
+      welcome: z.string(),
+      /** `null`, the platform does not say. */
+      welcomeDelaySeconds: z.number().int().positive().nullable(),
+      /** The ready-made openers he may tap; none when she has them off. */
+      openers: z.array(z.string()),
+    })
+    .optional(),
+});
 export type CreatorProfile = z.infer<typeof CreatorProfileSchema>;
 
 /** One bundle the fan was offered in the conversation, bought or not. */

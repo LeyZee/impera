@@ -345,8 +345,11 @@ describe('RevealApiConnector: reading (spec §§ 4, 6)', () => {
     expect((await connector.getFanNote(fan('fan_02'))).text).toContain('Prénom : Prénom02');
     expect(await connector.getFanNote(fan('fan_01'))).toEqual({ text: '' });
     expect(await connector.getCreatorNotes()).toEqual([{ text: 'Note du modèle de test' }]);
-    // Her bio, read only (ADR 0154): the profile's own text.
-    expect(await connector.getCreatorProfile()).toEqual({ bio: 'Description de test' });
+    // Her bio, read only (ADR 0154), the profile's own text; with it what Reveal sends a new subscriber by itself.
+    expect(await connector.getCreatorProfile()).toMatchObject({
+      bio: 'Description de test',
+      arrival: { welcome: 'Bienvenue de test', welcomeDelaySeconds: null },
+    });
     // Her lists, every page of each read however few a page gives (ADR 0209).
     const lists = await connector.listFanLists();
     expect(lists.map((list) => [list.name, list.kind, list.fanIds.length])).toEqual([
@@ -588,6 +591,18 @@ describe('RevealApiConnector: her automations (ADR 0110)', () => {
     const all = await connector.fetchMessages(fan('conv_01'), {});
     const originOfId = (id: string) => all.find((m) => m.ref.id === id)?.origin;
     expect([first, second, third].map((m) => originOfId(m.id))).toEqual(['welcome', 'welcome', undefined]);
+  });
+
+  it('marks the automatic reply to an opener too: nobody wrote it', async () => {
+    const fake = world();
+    const state = fake.state();
+    state.model.hooks = ['Hello toi'];
+    state.model.hookReply = 'Ah te voilà %NAME%';
+    const reply = state.messages.find((m) => m.conversationId === 'conv_01' && m.direction === 'out');
+    if (reply === undefined) throw new Error('the default world has her messages in conv_01');
+    reply.content = 'Ah te voilà Max';
+    const all = await connect(fake).fetchMessages(fan('conv_01'), {});
+    expect(all.find((m) => m.ref.id === reply.id)?.origin).toBe('welcome');
   });
 
   it('reads the messages without marks when her automations cannot be read, and asks again 5 min later', async () => {
