@@ -40,7 +40,8 @@
 .tw-line__unit {
   min-width: 4.5em;
 }
-.tw-line__problem {
+.tw-line__problem,
+.tw-missing {
   flex: 1 1 100%;
 }
 .tw-input.nv-field__control {

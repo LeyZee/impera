@@ -2,6 +2,7 @@ import {
   AgencyQuestionsListSchema,
   HerQuestionsSchema,
   MyQuestionsSchema,
+  TeamQuestionSchema,
   TeamQuestionsSchema,
   type AgencyQuestions,
   type AnswerQuestionBody,
@@ -15,12 +16,13 @@ import {
   type QuestionSettings,
   type SayBody,
   type SettleQuestionBody,
+  type TeamQuestion,
   type TeamQuestions,
 } from '@impera/contracts';
 import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import type { Outcome } from '@/screens/agenda/api';
-import { send } from '@/screens/agenda/week-api';
+import { send, sendAndRead } from '@/screens/agenda/week-api';
 
 /*
  * « Demander à la modèle » (ADR 0210): her team's under `/v1/creators/:id/questions`, hers under
@@ -97,8 +99,11 @@ export const readAgencyAgain = again(AGENCY_KEY);
 
 const teamUrl = (creatorId: CreatorId, rest = ''): string => `/v1/creators/${creatorId}/questions${rest}`;
 
-export const askHer = (creatorId: CreatorId, body: AskQuestionBody): Promise<Outcome<null>> =>
-  send('POST', teamUrl(creatorId), body);
+/** The question she will read: his, or the one already asked on the same subject, that he joins. */
+export const askHer = (creatorId: CreatorId, body: AskQuestionBody): Promise<Outcome<TeamQuestion>> =>
+  sendAndRead('POST', teamUrl(creatorId), body, async (response) =>
+    TeamQuestionSchema.parse(await response.json()),
+  );
 export const withdrawQuestion = (creatorId: CreatorId, id: string): Promise<Outcome<null>> =>
   send('POST', teamUrl(creatorId, `/${id}/withdraw`), {});
 export const tellSaid = (

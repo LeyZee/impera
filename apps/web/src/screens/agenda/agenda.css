@@ -394,6 +394,13 @@
     box-shadow: 0 0 0 0 transparent;
   }
 }
+.ag-glance__first {
+  display: inline-flex;
+  align-items: center;
+  /* On the line of the words before it, whatever the icon's own baseline. */
+  vertical-align: bottom;
+  max-width: 100%;
+}
 .ag-glance__risk {
   margin: 0;
   font-size: var(--nv-text-footnote);

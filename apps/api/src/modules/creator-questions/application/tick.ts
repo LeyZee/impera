@@ -33,7 +33,7 @@ export async function tick(deps: TickDeps, now: Date): Promise<{ rang: number; l
       if (first !== undefined) {
         if (deps.notify !== null) {
           const { creatorName, phones } = await deps.phones.agency(creatorId);
-          const message = lateNotice(creatorName, round.late.length);
+          const message = lateNotice(creatorId, creatorName, round.late.length);
           for (const phone of phones)
             await deps.notify({ ...phone, reason: 'team', objectKey: lateKey(first), message }, now);
         }

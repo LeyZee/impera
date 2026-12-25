@@ -384,8 +384,11 @@ export function Glance({
               )
             ) : (
               <>
-                Commence par : <Kind category={first.task.category} />
-                <b>{first.task.title}</b>
+                Commence par : {/* The icon never stands alone at a line's end (recette 25/12). */}
+                <span className="ag-glance__first">
+                  <Kind category={first.task.category} />
+                  <b>{first.task.title}</b>
+                </span>
                 {first.late ? <span className="ag-late"> · en retard</span> : null}
               </>
             )}

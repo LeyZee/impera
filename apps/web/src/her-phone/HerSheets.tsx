@@ -24,7 +24,7 @@ export function HerSheets(): JSX.Element | null {
       {open === 'agency' ? (
         <ToAgencyCard bare />
       ) : (
-        <HerLimits key={open} bare today={today} first={open === 'absence' ? 'absence' : 'none'} />
+        <HerLimits key={open} today={today} only={open === 'absence' ? 'absence' : 'stop'} />
       )}
     </Dialog>
   );

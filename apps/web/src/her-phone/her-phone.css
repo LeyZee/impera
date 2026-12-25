@@ -164,6 +164,7 @@
     line-height: var(--nv-text-headline-leading);
     letter-spacing: var(--nv-text-headline-tracking);
     text-align: center;
+    text-wrap: balance;
   }
   .hp-round {
     appearance: none;
