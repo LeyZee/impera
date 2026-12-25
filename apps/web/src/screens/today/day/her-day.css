@@ -134,6 +134,10 @@
   display: grid;
   gap: var(--nv-space-4);
 }
+/* Neither of its two parts could be read: no empty card. */
+.hrd-team:empty {
+  display: none;
+}
 .hrd-fold + .hrd-fold {
   border-top: 1px solid var(--nv-hairline);
 }

@@ -12,8 +12,10 @@ const item = (
   id: `00000000-0000-4000-8000-00000000000${String(id)}`,
   reason,
   title: `n${String(id)}`,
+  body: null,
   url: '/agenda',
   quiet,
+  grouped: false,
   at,
 });
 
@@ -107,5 +109,29 @@ describe('« Tes notifications »', () => {
       title: 'Urgent · Sécurité',
     });
     expect(linesOf([urgent(1), urgent(2)]).map((line) => line.count)).toEqual([1, 1]);
+  });
+
+  it('says a creator’s sales of a day on one line, with the day’s total when the newest gives it', () => {
+    const sale = (id: number, title: string, body: string, grouped: boolean) => ({
+      ...item(id, `2026-11-21T1${String(9 - id)}:00:00Z`, grouped, 'sale'),
+      title,
+      body,
+      grouped,
+    });
+    const day = [
+      sale(1, '3 ventes aujourd’hui', '33 € pour toi', true),
+      sale(2, '2 ventes aujourd’hui', '21 € pour toi', true),
+      sale(3, 'Première vente du jour', '9 € pour toi', false),
+    ];
+    expect(linesOf(day, true)).toMatchObject([{ title: '3\u00a0ventes', body: '33 € pour toi', count: 1 }]);
+    // One that rang on its own speaks of itself, never of the three.
+    expect(linesOf([sale(0, 'Une nouvelle vente', '12 € pour toi', false), ...day], true)).toMatchObject([
+      { title: '4\u00a0ventes', body: null },
+    ]);
+    expect(linesOf(day.slice(2), true)).toMatchObject([
+      { title: 'Première vente du jour', body: '9 € pour toi' },
+    ]);
+    // The team's list keeps its lines as they are.
+    expect(linesOf(day)).toHaveLength(3);
   });
 });

@@ -49,6 +49,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/invoicing': 12,
   'modules/mcp': 1,
   'modules/media': 10,
+  // +1 (ADR 0202, « Ton matin »): the morning's job, run for no person, lists the accounts of the creators not archived,
+  // ids only, no data of a creator nor of a fan, read only; each morning is then read and kept under that account's own
+  // context.
+  'modules/morning-brief': 1,
   // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
   // accounts, across creators, a half-hour window, read only.
   // +1 (EQ-12, audit du 24/12/2026): what the team did in the last half hour and who is told of it, across creators and
@@ -141,6 +145,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * creator that writes what the platform answered (+7), then 307 with her Instagram account read only (INS-01), three
  * tables closed to the app role (+12), then 310 with the invitations to her Telegram channel (ADR 0206 § 9), two tables
  * closed to the app role (+3), then 311 with what the team is told on its phones (EQ-12, audit du 24/12/2026), a job over
- * every creator and member by nature, read only (+1).
+ * every creator and member by nature, read only (+1), then 312 with the creators' own morning (ADR 0202, « Ton matin »),
+ * whose job lists their accounts over every creator, ids only (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 311;
+export const SERVICE_ROLE_TOTAL_AT_START = 312;

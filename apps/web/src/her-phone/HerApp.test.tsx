@@ -9,6 +9,7 @@ import { createAppRouter, type AppRouter } from '../router';
 
 import { closeDrop, closeSheet, hush, say } from './store';
 
+import { morningOf } from '@/her-morning/fixtures';
 import { agendaOf } from '@/screens/agenda/fixtures';
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 import { phone } from '@/test/viewport';
@@ -40,6 +41,7 @@ function serve(
   content: object = { requests: [asked], drops: [onItsWay] },
   hers: object = {},
   orders: readonly object[] = [],
+  morning: object | null = null,
 ): void {
   const answers: readonly (readonly [string, unknown])[] = [
     ['/v1/creator-space/content', { redone: [], ...content }],
@@ -47,6 +49,7 @@ function serve(
     ['/v1/creator-space/custom-orders', { orders }],
     ['/v1/creator-space/stock', { asOf: '2026-11-05T11:00:00.000Z', categories: [], media: [] }],
     ['/v1/creator-space/agenda?', agendaOf({})],
+    ['/v1/creator-space/morning', { morning }],
     [
       '/v1/creator-space/trophy-case',
       { items: [], streaks: [{ kind: 'day', current: 5, best: 5 }], level: null },
@@ -286,6 +289,16 @@ describe('her pages', () => {
     open('/aujourdhui');
     expect(await screen.findByRole('heading', { level: 2, name: 'Pour toi' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Déposer' })).toBeTruthy();
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
+
+  it('opens on yesterday, above what waits on her, which keeps the one lit button', async () => {
+    serve(undefined, {}, [], morningOf());
+    open('/aujourdhui');
+    const morning = await screen.findByRole('region', { name: /^Hier, mardi 22/u });
+    const deck = await screen.findByRole('region', { name: 'Pour toi' });
+    expect(morning.compareDocumentPosition(deck) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(morning).getByRole('button', { name: 'C’est vu' })).toBeTruthy();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
   });
 
