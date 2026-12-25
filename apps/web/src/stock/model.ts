@@ -1,6 +1,7 @@
 import type {
   ContentStock,
   HerDay,
+  DropCategory,
   StockDropCategory,
   StockCategory,
   StockDescriptionState,
@@ -119,6 +120,10 @@ export const STOCK_ICONS: Readonly<Record<StockDropCategory, IconName>> = {
   instagram_story: 'story',
   telegram_post: 'message',
 };
+
+/** A drop's mark: its stock's, or the message of the fan it was ordered by. */
+export const dropIcon = (category: DropCategory): IconName =>
+  category === 'custom_order' ? 'message' : STOCK_ICONS[category];
 
 export const PLATFORM_NAMES: Readonly<Record<StockCategory['platform'], string>> = {
   reveal: 'Reveal',

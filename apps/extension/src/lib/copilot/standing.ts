@@ -1,4 +1,4 @@
-import type { AgeSignKind, DesireBand, FanFlags, RejectReason } from '@impera/contracts';
+import type { AgeSignKind, CopilotCut, DesireBand, FanFlags, RejectReason } from '@impera/contracts';
 
 /**
  * « Où on en est », in one line on top of the panel (ADR 0086 § 3.1): in red what forbids the sale, in amber what holds
@@ -49,10 +49,14 @@ export type Withheld = 'no_contact' | 'age_doubt' | 'unread';
  * « Âge contesté » withholds the text too (règle de Charles du 04/12, #1131 : au moindre doute, ni Lyah ni un chatteur
  * n'écrivent ; recette du 04/12, L11-01): a draft written before the doubt is never copied, only refused.
  */
-export function withheldOf(standing: Standing | null): Withheld | null {
-  if (standing === null || standing.unread) return 'unread';
-  if (standing.noContact) return 'no_contact';
-  return standing.ageDisputed ? 'age_doubt' : null;
+export function withheldOf(standing: Standing | null, cuts: readonly CopilotCut[] = []): Withheld | null {
+  if (standing === null) return 'unread';
+  // The server's cuts forbid it too, so the buttons never contradict what the panel says to do. It cuts on any doubt on
+  // his age; a weak one leaves the text to the chatter (Charles 10/12).
+  if (standing.noContact || cuts.includes('do_not_contact')) return 'no_contact';
+  if (standing.ageDisputed || (cuts.includes('age_doubt') && standing.ageCheck?.level !== 'weak'))
+    return 'age_doubt';
+  return standing.unread || cuts.includes('limits_unread') ? 'unread' : null;
 }
 
 export const DESIRE_WORDS: Readonly<Record<DesireBand, string>> = {

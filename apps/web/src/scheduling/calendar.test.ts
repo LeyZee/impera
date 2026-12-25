@@ -5,18 +5,14 @@ import type { z } from 'zod';
 import {
   myPlanningSearch,
   agentRowLabel,
-  agentSlotLabel,
   calendarRows,
   cellAgentWords,
   cellWho,
   cellWhoParts,
   dayWords,
-  monthMarks,
-  monthMarksKey,
   monthBounds,
   monthWindow,
   shownOn,
-  slotLinesOf,
 } from './calendar';
 import { zonedInstant } from './time';
 
@@ -93,17 +89,10 @@ describe('calendarRows', () => {
     expect(cells[0]?.agent).toBeNull();
     const [, morning, afternoon] = cells;
     expect(morning?.agent?.full).toBe(false);
-    expect(words(agentSlotLabel(morning?.agent ?? never(), morning ?? never(), PARIS))).toBe('Lyah dès 9 h');
     expect(afternoon?.agent?.full).toBe(true);
-    expect(agentSlotLabel(afternoon?.agent ?? never(), afternoon ?? never(), PARIS)).toBe('Lyah');
     expect(words(cellAgentWords(morning?.agent ?? null, morning ?? never(), PARIS))).toBe(
       ' ; Lyah en copilote dès 9 h',
     );
-  });
-
-  it('ends the agent part where he stops answering', () => {
-    const [night] = cellsOf(calendarOf({ agent: [agentOf('auto', [[0, 60]])] }), at(0, '2026-11-01'));
-    expect(words(agentSlotLabel(night?.agent ?? never(), night ?? never(), PARIS))).toBe('Lyah jusqu’à 1 h');
   });
 
   it('holds « Lyah seule » for a créneau with no chatter that the agent answers whole in Automatique', () => {
@@ -142,19 +131,6 @@ describe('calendarRows', () => {
     const cells = cellsOf(calendarOf(), at(0, '2027-03-20'), day);
     const hours = cells.map((cell) => (cell.to.getTime() - cell.from.getTime()) / 3_600_000);
     expect(hours).toEqual([5, 6, 6, 6]);
-  });
-});
-
-describe('slotLinesOf', () => {
-  it('takes the most créneaux of the week, a version adding one mid-week getting its line (ADR 0049 § 1)', () => {
-    const three = [0, 1, 2];
-    const four = [0, 1, 2, 3];
-    const row = new Map([
-      ['2026-10-28', three],
-      ['2026-10-29', four],
-    ]);
-    expect(slotLinesOf([null, row, new Map([['2026-10-28', three]])])).toBe(4);
-    expect(slotLinesOf([null])).toBe(0);
   });
 });
 
@@ -220,57 +196,7 @@ describe('monthBounds', () => {
   });
 });
 
-describe('monthMarksKey', () => {
-  it('says the hour each mark of a day stands for (GES-12)', () => {
-    expect(words(monthMarksKey(calendarOf(), [DAY, '2026-11-05']))).toBe(
-      'Un trait par créneau : 0 h, 6 h, 12 h et 18 h',
-    );
-    const two = calendarOf({ settings: settingsOf({ start: 480, length: 720 }) });
-    expect(words(monthMarksKey(two, [DAY]))).toBe('Un trait par créneau : 8 h et 20 h');
-  });
-
-  it('says no hours when a new version changes the créneaux within the days shown', () => {
-    const base = settingsOf();
-    const [first] = base.versions;
-    if (first === undefined) throw new Error('no version');
-    const changed = calendarOf({
-      settings: {
-        ...base,
-        versions: [
-          first,
-          {
-            ...first,
-            id: id(90),
-            effectiveAt: at(0, '2026-11-05'),
-            slots: settingsOf({ length: 720 }).versions[0]?.slots ?? [],
-          },
-        ],
-      },
-    });
-    expect(monthMarksKey(changed, [DAY, '2026-11-05'])).toBe(
-      'Un trait par créneau de la journée, dans l’ordre',
-    );
-  });
-});
-
-describe('monthMarks', () => {
-  it('marks each créneau with its member, the agent alone, or a gap ahead', () => {
-    const calendar = calendarOf({
-      shifts: [{ memberId: KOFI, creatorId: INES, startsAt: at(360), endsAt: at(720) }],
-      agent: [agentOf('auto', [[1080, 1440]])],
-    });
-    const now = at(0, '2026-11-01');
-    expect(monthMarks(cellsOf(calendar, now))).toEqual([
-      { kind: 'gap', ahead: true },
-      { kind: 'shift', memberId: KOFI },
-      { kind: 'gap', ahead: true },
-      { kind: 'ai' },
-    ]);
-    // Past créneaux are no longer gaps to fill.
-    const later = at(0, '2026-11-05');
-    expect(monthMarks(cellsOf(calendar, later))[0]).toEqual({ kind: 'gap', ahead: false });
-  });
-
+describe('an archived creator', () => {
   it('leaves nothing free on an archived creator, ahead or not: her row is her history (ADR 0071 § 2)', () => {
     const calendar = calendarOf({
       creators: [{ id: INES, name: 'Inès', archived: true }],
@@ -279,16 +205,11 @@ describe('monthMarks', () => {
     const now = new Date(at(0, '2026-11-01'));
     const cells = cellsOf(calendar, now.toISOString());
     expect(cells.map((cell) => cell.closed)).toEqual([true, true, true, true]);
-    expect(monthMarks(cells)).toEqual([
-      { kind: 'gap', ahead: false },
-      { kind: 'shift', memberId: KOFI },
-      { kind: 'gap', ahead: false },
-      { kind: 'gap', ahead: false },
-    ]);
+    expect(cells.map((cell) => cell.toFill)).toEqual([null, null, null, null]);
     const members = new Map(calendar.members.map((member) => [member.id, member]));
     expect(cells[0] === undefined ? null : cellWho(cells[0], members, null, PARIS, now)).toBe('personne');
     const rows = calendarRows(calendar, [DAY], now);
-    expect(dayWords(rows, DAY, null, true).said).toBe('1 shift');
+    expect(dayWords(rows, DAY, null, true)).toBe('1 shift');
   });
 
   it('shows an archived creator on the days of her shifts alone, any other creator every day (ADR 0071 § 2)', () => {
@@ -336,13 +257,13 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
     const members = new Map(calendar.members.map((member) => [member.id, member]));
     return {
       cells,
-      marks: monthMarks(cells),
+      free: cells.map((cell) => cell.toFill !== null),
       who: cells.map((cell) => words(cellWho(cell, members, null, PARIS, now, true))),
-      said: dayWords(calendarRows(calendar, [DAY], now), DAY, null, true).said,
+      said: dayWords(calendarRows(calendar, [DAY], now), DAY, null, true),
     };
   };
 
-  it('reads a suspended member’s shift « suspendu » and its créneau to fill, marks and words alike', () => {
+  it('reads a suspended member’s shift « suspendu » and its créneau to fill, in words too', () => {
     const calendar = agencyOf(
       {
         shifts: [{ memberId: KOFI, creatorId: INES, startsAt: at(720), endsAt: at(1080) }],
@@ -350,9 +271,9 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
       },
       wholeDay,
     );
-    const { cells, marks, who, said } = read(calendar);
+    const { cells, free, who, said } = read(calendar);
     expect(cells.map((cell) => cell.held)).toEqual([false, false, false, false]);
-    expect(marks).toEqual([0, 1, 2, 3].map(() => ({ kind: 'gap', ahead: true })));
+    expect(free).toEqual([true, true, true, true]);
     expect(who).toEqual([
       'à pourvoir',
       'à pourvoir',
@@ -370,8 +291,8 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
       },
       wholeDay,
     );
-    const { cells, marks, who } = read(calendar);
-    expect(marks[2]).toEqual({ kind: 'gap', ahead: true });
+    const { cells, free, who } = read(calendar);
+    expect(free[2]).toBe(true);
     expect(who[2]).toBe('Kofi, 12 h – 18 h, sans accès ; à pourvoir');
     // The day's detail marks the status alone, in amber as the week does (Design, 16/11).
     const members = new Map(calendar.members.map((member) => [member.id, member]));
@@ -398,10 +319,10 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
       },
       [slot(720, [[901, 1080]]), slot(1080, [[1080, 1440]])],
     );
-    const { cells, marks, who } = read(calendar, now);
+    const { cells, free, who } = read(calendar, now);
     expect(cells.map((cell) => cell.held)).toEqual([false, true, false, false]);
-    expect(marks[1]).toEqual({ kind: 'shift', memberId: KOFI });
-    expect(marks[2]).toEqual({ kind: 'gap', ahead: true });
+    expect(free[1]).toBe(false);
+    expect(free[2]).toBe(true);
     expect(who[1]).toBe('Kofi, 6 h – 12 h');
     expect(who[2]).toMatch(/^Kofi, 12 h – 18 h, suspendu ; à pourvoir/u);
   });
@@ -422,8 +343,8 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
         slot(1080, [[1080, 1440]], 2),
       ],
     );
-    const { marks, who, said } = read(calendar);
-    expect(marks.map((mark) => mark.kind)).toEqual(['gap', 'shift', 'shift', 'shift']);
+    const { free, who, said } = read(calendar);
+    expect(free).toEqual([true, true, true, true]);
     expect(who).toEqual([
       'à pourvoir, 2 places',
       'Ada, 8 h – 14 h ; à pourvoir de 6 h à 8 h',
@@ -459,9 +380,7 @@ describe('the agency’s month, as its week (recette EQU-01, EQU-02)', () => {
       'Kofi, 12 h – 18 h',
       'libre',
     ]);
-    expect(dayWords(calendarRows(calendar, [DAY], BEFORE), DAY, null).said).toBe(
-      '1 shift, 3 créneaux libres',
-    );
+    expect(dayWords(calendarRows(calendar, [DAY], BEFORE), DAY, null)).toBe('1 shift, 3 créneaux libres');
   });
 });
 

@@ -6,7 +6,7 @@ import './content.css';
 import { colorVars, useWeekColors, type ColorKind } from '@/screens/agenda/week-colors';
 import '@/screens/agenda/week-card.css';
 import { Icon } from '@/shell/Icon';
-import { STOCK_ICONS } from '@/stock/model';
+import { dropIcon } from '@/stock/model';
 
 /** The Agenda's colour of each category; one it has none for (a gift, a vocal, a sale video) stays in grey ink. */
 const KINDS: Readonly<Partial<Record<DropCategory, ColorKind>>> = {
@@ -43,7 +43,7 @@ export function CategoryIcon({
       style={kind === undefined ? undefined : colorVars([kind], colors)}
       aria-hidden="true"
     >
-      <Icon name={category === 'custom_order' ? 'message' : STOCK_ICONS[category]} />
+      <Icon name={dropIcon(category)} />
     </span>
   );
 }

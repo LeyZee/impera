@@ -46,7 +46,6 @@ import {
 } from '@/screens/agenda/AddDialog';
 import { CategoryMark } from '@/screens/agenda/category';
 import { taskProblems, type TaskDraft } from '@/screens/agenda/draft';
-import { CATEGORY_EMOJIS } from '@/screens/content/model';
 import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
@@ -515,7 +514,7 @@ function ProposeDialog({
                 { value: 'none', label: 'Rien de précis' },
                 ...IdeaDropCategorySchema.options.map((category) => ({
                   value: category,
-                  label: `${CATEGORY_EMOJIS[category]} ${DROP_CATEGORY_LABELS[category]}`,
+                  label: DROP_CATEGORY_LABELS[category],
                 })),
               ]}
               onChange={(picked) => {

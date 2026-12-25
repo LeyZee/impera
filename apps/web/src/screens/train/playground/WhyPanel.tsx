@@ -11,6 +11,7 @@ import {
   intentLabel,
   isHandoff,
   riskLabel,
+  waitingReason,
   risksBesideTrap,
   sentimentLabel,
   unansweredReason,
@@ -145,9 +146,7 @@ export function WhyPanel({
               Il va mal : elle lui répond avec soin, rien n’est vendu, et en vrai un humain valide chaque mot.
             </Sec>
           ) : null}
-          {isWaiting(answer) ? (
-            <Sec label="Décision du code">Elle attend : il a dit qu’il revenait.</Sec>
-          ) : null}
+          {isWaiting(answer) ? <Sec label="Décision du code">{waitingReason(answer).title}.</Sec> : null}
           {answer.cursor === undefined ? null : <Sec label="Curseur">{answer.cursor.label}</Sec>}
           {risks.length > 0 ? (
             <Sec label="Risques">

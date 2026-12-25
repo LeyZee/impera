@@ -39,7 +39,6 @@ import {
 } from './model';
 
 import { dayOf } from '@/scheduling/time';
-import { ScIcon } from '@/scripts/icons';
 import { Icon } from '@/shell/Icon';
 import { Steps } from '@/shell/figures/figures';
 
@@ -127,7 +126,7 @@ export function OrderCard({
       {cam === null ? null : (
         // When his cam happens, in her time: the slot booked with his payment (ADR 0159 § 5).
         <p className="cso-cam" data-booked={cam.booked ? 'true' : undefined}>
-          <ScIcon name="video" />
+          <Icon name="video" />
           <span className={cam.booked ? 'nv-num' : undefined}>{cam.text}</span>
         </p>
       )}
