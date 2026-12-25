@@ -87,7 +87,7 @@ describe('lastMessageAgo', () => {
   });
 
   it('says a wait in days past a day, as the list does: never « 49 h »', () => {
-    expect(duration(0)).toBe('0 min');
+    expect(duration(0)).toBe('à l’instant');
     expect(duration(59)).toBe('59 min');
     expect(duration(23 * 60 + 59)).toBe('23 h');
     expect(duration(49 * 60)).toBe('2 j');
