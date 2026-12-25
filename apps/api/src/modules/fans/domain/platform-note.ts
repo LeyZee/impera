@@ -1,4 +1,4 @@
-import { KYC_SLOT_LABELS, KycSlotSchema, type KycSlot } from '@impera/contracts';
+import { FAN_CARD_VALUE_MAX, KYC_SLOT_LABELS, KycSlotSchema, type KycSlot } from '@impera/contracts';
 
 import { neverKept } from './card';
 
@@ -41,7 +41,9 @@ export function platformNoteLines(note: string): PlatformNoteLines {
     if (line === '') continue;
     const [, label = '', value = ''] = /^([^:]+?)\s*:\s*(.*)$/u.exec(line) ?? [];
     const slot = slotOf(label);
-    if (slot === undefined || canvas.has(slot)) others.push(line);
+    // Longer than a field of his card may be: prose, whatever it starts with, so never for the voice.
+    const tooLong = value.length > FAN_CARD_VALUE_MAX;
+    if (slot === undefined || tooLong || canvas.has(slot)) others.push(line);
     else if (value !== '') canvas.set(slot, value);
   }
   return { canvas: [...canvas].map(([slot, value]) => ({ slot, value })), others };

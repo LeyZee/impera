@@ -1,3 +1,4 @@
+import { FAN_CARD_VALUE_MAX } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { keptNote, PLATFORM_NOTE_MAX, platformNoteLines } from '../platform-note';
@@ -19,5 +20,15 @@ describe('the team’s note about a fan on the platform', () => {
       ],
       others: ['Aime le vélo', 'Métier : barman', 'Humeur : 10/10'],
     });
+  });
+
+  it('keeps a canvas line longer than a field of his card away from the voice', () => {
+    const longest = 'a'.repeat(FAN_CARD_VALUE_MAX);
+    expect(platformNoteLines(`Passions : ${longest}`)).toEqual({
+      canvas: [{ slot: 'hobbies', value: longest }],
+      others: [],
+    });
+    const tooLong = `Passions : ${longest}a`;
+    expect(platformNoteLines(tooLong)).toEqual({ canvas: [], others: [tooLong] });
   });
 });
