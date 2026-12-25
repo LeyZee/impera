@@ -1,6 +1,6 @@
 {
-  "id": "50eb8c58-b0ea-4c86-8088-019a628cc6f3",
-  "prevId": "3121139c-25b4-4b29-8567-c8bf625f9826",
+  "id": "12029e7a-3a8a-49cd-b825-131ad0eff78d",
+  "prevId": "e8a6b739-c564-4aa5-a2d0-9a6817fe5a44",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27591,30 +27591,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ticket": {
-          "name": "ticket",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by_name": {
-          "name": "asked_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27716,24 +27692,6 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "custom_orders_conversation_id_conversations_id_fk": {
-          "name": "custom_orders_conversation_id_conversations_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "conversations",
-          "columnsFrom": ["conversation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "custom_orders_asked_by_user_id_fk": {
-          "name": "custom_orders_asked_by_user_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "custom_orders_fan_creator_fk": {
           "name": "custom_orders_fan_creator_fk",
           "tableFrom": "custom_orders",
@@ -27799,10 +27757,6 @@
         "custom_orders_card_check": {
           "name": "custom_orders_card_check",
           "value": "\"custom_orders\".\"card\" is null or jsonb_typeof(\"custom_orders\".\"card\") = 'object'"
-        },
-        "custom_orders_ticket_check": {
-          "name": "custom_orders_ticket_check",
-          "value": "(\"custom_orders\".\"ticket\" is null and \"custom_orders\".\"asked_by_name\" is null) or (\"custom_orders\".\"ticket\" is not null and jsonb_typeof(\"custom_orders\".\"ticket\") = 'object' and \"custom_orders\".\"asked_by_name\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -34074,6 +34028,18 @@
         },
         "last_poll_at": {
           "name": "last_poll_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_read_at": {
+          "name": "key_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_read_proved_at": {
+          "name": "key_read_proved_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

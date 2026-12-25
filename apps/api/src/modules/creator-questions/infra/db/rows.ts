@@ -30,7 +30,7 @@ const firstAsk = (column: 'asked_by' | 'asked_by_name') =>
   sql<
     string | null
   >`(select a.${sql.raw(column)} from ${asks} a where a.question_id = "creator_questions"."id" order by a.created_at, a.id limit 1)`;
-/** Her account reads no ask: the database counts them for her (migration 0369). */
+/** Her account reads no ask: the database counts them for her (migration 0373). */
 const FANS = {
   team: sql<number>`(select count(a.conversation_id)::int from ${asks} a where a.question_id = "creator_questions"."id")`,
   hers: sql<number>`public.creator_question_fans("creator_questions"."id")`,

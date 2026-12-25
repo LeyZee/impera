@@ -33,9 +33,9 @@ const PAID = { step: 'todo', state: 'deposit_paid' } as const;
 const camAt = (startsAt: string, endsAt: string) =>
   ({ ...PAID, format: 'call', cam: { startsAt, endsAt } }) as const;
 
-const linesOf = (orders: readonly CreatorCustomOrder[]) =>
+const linesOf = (orders: readonly CreatorCustomOrder[], questions = 0) =>
   todoOf({
-    questions: 0,
+    questions,
     due: [],
     orders,
     plan: null,
@@ -53,8 +53,8 @@ describe('her fans’ orders in « Pour toi » (audit du 24/12/2026)', () => {
       order(2, { ...PAID, fanName: 'Léo' }),
     ]);
     expect(lines.map(({ title, detail, go }) => [title, detail, go])).toEqual([
-      ['Tom · vidéo, 3 min', 'À répondre avant 22\u00a0h', { to: 'orders', answer: true }],
-      ['Léo · vidéo, 3 min', 'Payé, à faire', { to: 'orders', answer: false }],
+      ['Tom · vidéo, 3\u00a0min', 'À répondre avant 22\u00a0h', { to: 'orders', answer: true }],
+      ['Léo · vidéo, 3\u00a0min', 'Payé, à faire', { to: 'orders', answer: false }],
     ]);
   });
 
@@ -63,6 +63,18 @@ describe('her fans’ orders in « Pour toi » (audit du 24/12/2026)', () => {
     expect(lines.map(({ detail, late }) => [detail, late])).toEqual([
       ['En retard', true],
       ['Il attend ta réponse', false],
+    ]);
+  });
+
+  it('puts her team’s questions after a late order, before one that is not', () => {
+    const lines = linesOf(
+      [order(1, {}), order(2, { ...PAID, fanName: 'Léo', deliverBy: '2030-03-04T10:00:00.000Z' })],
+      1,
+    );
+    expect(lines.map(({ title }) => title)).toEqual([
+      'Léo · vidéo, 3\u00a0min',
+      'Ton équipe te demande une chose',
+      'Tom · vidéo, 3\u00a0min',
     ]);
   });
 

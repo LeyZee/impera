@@ -267,6 +267,7 @@ async function stillPending(
   tx: Transaction,
   conversation: Conversation | null,
   logger: JobLogger,
+  now: Date,
   waitedFor: Date | null = null,
 ) {
   if (conversation === null) {
@@ -284,7 +285,13 @@ async function stillPending(
     return false;
   }
   const blocked = await tx.gate.blockedReason(conversation);
-  if (blocked !== null) {
+  // Her session expired, his messages still come with the agency key (ADR 0050): in Copilote a person places the
+  // draft by hand at the platform, so it is written. Nothing else is, and no send leaves (`send` reads the same gate).
+  const drafted =
+    blocked === 'session_expired' &&
+    conversation.mode === 'copilot' &&
+    (await tx.gate.isReadByKey(conversation, now));
+  if (blocked !== null && !drafted) {
     logger.info({ blocked }, 'respond: blocked');
     return false;
   }
@@ -575,7 +582,8 @@ export function createRespondJob({
     const until = closedUntil(hours, clock.now());
     const read = await uow.inTenant(payload.creatorId, async (tx) => {
       const conversation = await tx.conversations.lock(payload.conversationId);
-      if (conversation === null || !(await stillPending(tx, conversation, logger, waitedFor))) return null;
+      if (conversation === null || !(await stillPending(tx, conversation, logger, clock.now(), waitedFor)))
+        return null;
       if (until !== null && !(await answersOutOfHours(tx, conversation))) {
         await deferReply(tx, conversation, until, payload, clock.now());
         logger.info({ until: until.toISOString() }, 'respond: out of her hours, deferred');
@@ -641,7 +649,7 @@ export function createRespondJob({
       const until = wait.until;
       await uow.inTenant(payload.creatorId, async (tx) => {
         const locked = await tx.conversations.lock(payload.conversationId);
-        if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
+        if (locked === null || !(await stillPending(tx, locked, logger, clock.now(), waitedFor))) return;
         const at = clock.now();
         const conversation =
           change === null
@@ -738,7 +746,7 @@ export function createRespondJob({
                 return (
                   current !== null &&
                   lastInboundKey(current) === read.lastInbound &&
-                  (await stillPending(tx, current, logger, waitedFor))
+                  (await stillPending(tx, current, logger, clock.now(), waitedFor))
                 );
               }),
             waitLeftMs: () => waitLeftMs(read.conversation.lastInboundAt, clock.now()),
@@ -751,7 +759,7 @@ export function createRespondJob({
 
     await uow.inTenant(payload.creatorId, async (tx) => {
       const locked = await tx.conversations.lock(payload.conversationId);
-      if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
+      if (locked === null || !(await stillPending(tx, locked, logger, clock.now(), waitedFor))) return;
       if (lastInboundKey(locked) !== read.lastInbound) {
         logger.info({ draftId }, 'respond: fan wrote again, result dropped');
         return;
