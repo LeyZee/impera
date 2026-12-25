@@ -630,17 +630,18 @@
   }
 }
 
-/* His name, then who answers him: one line each, cut at their end. */
+/* His name, then who answers him. */
 .tr-reader__who h2 {
   display: flex;
   align-items: baseline;
   gap: var(--nv-space-2);
 }
+/* Both read whole, on two lines rather than cut; a long name on the platform has no space to break at. */
 .tr-reader__name,
-/* Who answers him is read whole, on two lines rather than cut. */
 .tr-reader__answers {
   min-width: 0;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tr-reader__spent {
   flex: none;
@@ -1484,6 +1485,7 @@
   }
   .tr-layout .tr-reader__name {
     display: -webkit-box;
+    overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
