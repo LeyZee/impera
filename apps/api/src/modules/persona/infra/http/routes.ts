@@ -429,7 +429,7 @@ export function createCreatorRoutes(
       },
     );
 
-    // Créatrices › (elle) › Compte: whether Lyah looks at the photos and videos he sends (ADR 0199). The owner's alone;
+    // Créatrices › (elle) › Lyah › Selon le fan: whether Lyah looks at the photos and videos he sends (ADR 0199). The owner's alone;
     // off by default: his media then goes to a human.
     app.get(
       '/creators/:id/fan-media-sight',

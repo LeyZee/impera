@@ -19,7 +19,7 @@ La revue du 10/12 a constaté que Lyah ne voit ni les photos ni les vidéos que 
 
 ## Conséquences
 
-- Allumer l'interrupteur demande un écran (Créatrices › (elle) › Compte), à maquetter et à faire valider par Design dans un lot suivant ; d'ici là, seule la route existe.
+- L'interrupteur se règle dans Créatrices › (elle) › Lyah › « Selon le fan », carte « Photos et vidéos des fans » (maquette validée par Charles le 25/12/2026). Il est livré éteint.
 - Les gros fichiers (au-delà de ce que la vision lit en ligne) restent à un humain.
 
 ## Avenant du 25/12/2026 : un média déjà répondu laisse une trace
