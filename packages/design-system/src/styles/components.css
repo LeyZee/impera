@@ -4793,6 +4793,17 @@ button.nv-tile:focus-visible {
 .nv-fan__open[aria-expanded='true'] svg {
   rotate: 180deg;
 }
+/* A gap said in one line under its value, its two buttons once opened. */
+.nv-fan__gap {
+  min-height: 28px;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  text-align: start;
+}
+.nv-fan__check:has(> .nv-fan__gap) {
+  justify-items: start;
+  padding-top: 0;
+}
 .nv-fan__link {
   color: var(--nv-ink);
   text-align: start;

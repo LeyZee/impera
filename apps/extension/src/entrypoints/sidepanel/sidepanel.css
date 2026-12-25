@@ -267,6 +267,10 @@ form.cp-sheet {
   line-height: 22px;
   overflow-wrap: anywhere;
 }
+/* The note written on the platform: its lines as they were written. */
+.cp-lines__written {
+  white-space: pre-line;
+}
 /* How many, then how the latest begins: the count is never cut, the note is. */
 .cp-notes .cp-fold__title {
   flex: none;

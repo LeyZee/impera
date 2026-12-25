@@ -1,5 +1,6 @@
 import {
   FAN_SHEET_MASKED,
+  fanEntriesOf,
   fanSheetOf,
   fanSourceLine,
   fanValueText,
@@ -16,7 +17,7 @@ import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { useFanFlags } from '../FanLimits';
 
 import { FanForm } from './FanForm';
-import { FanCardRefused, fanCardKey, retractFanCardOther, setFanCardField, useFanCard } from './api';
+import { FanCardRefused, keepFanCard, retractFanCardOther, setFanCardField, useFanCard } from './api';
 
 import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
@@ -63,6 +64,8 @@ export function FanCard({
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
+  /** The one gap whose two ways out are open. */
+  const [gap, setGap] = useState<FanCardField | null>(null);
   const [refusal, setRefusal] = useState<{ field: FanCardField; message: string } | null>(null);
   const editRef = useRef<HTMLButtonElement>(null);
   const waiting = useRef<{ readonly choice: Choice; readonly timer: number } | null>(null);
@@ -70,7 +73,7 @@ export function FanCard({
   const write = async (made: Choice): Promise<void> => {
     waiting.current = null;
     const change = await setFanCardField(creatorId, fanId, made.field, made.body);
-    if (change.ok) client.setQueryData(fanCardKey(creatorId, fanId), change.view);
+    if (change.ok) keepFanCard(client, { creatorId, fanId }, change.view, made.field);
     else setRefusal({ field: made.field, message: change.message });
     setChoice((shown) => (shown === made ? null : shown));
   };
@@ -99,9 +102,10 @@ export function FanCard({
     const made = {
       field,
       body: take ? check.take : check.keep,
-      said: take ? check.takenWord : 'Gardé',
+      said: take ? check.takenWord : check.keptWord,
     };
     setRefusal(null);
+    setGap(null);
     setChoice(made);
     waiting.current = { choice: made, timer: window.setTimeout(() => void write(made), UNDO_MS) };
   };
@@ -141,6 +145,10 @@ export function FanCard({
       refusal={refusal?.field === one.field ? refusal.message : null}
       choose={choose}
       undo={undo}
+      opened={gap === one.field}
+      toggle={() => {
+        setGap(gap === one.field ? null : one.field);
+      }}
     />
   );
 
@@ -155,7 +163,7 @@ export function FanCard({
         <FanForm
           creatorId={creatorId}
           fanId={fanId}
-          entries={view.fields}
+          entries={fanEntriesOf(view)}
           masked={masked}
           bar={bar}
           onDone={(changed) => {
@@ -239,7 +247,7 @@ export function FanCard({
                             factId: other.factId,
                           });
                           if (!change.ok) return change.message;
-                          client.setQueryData(fanCardKey(creatorId, fanId), change.view);
+                          keepFanCard(client, { creatorId, fanId }, change.view);
                           return null;
                         }}
                       />
@@ -291,6 +299,8 @@ function Row({
   refusal,
   choose,
   undo,
+  opened,
+  toggle,
 }: {
   row: FanSheetRow;
   whole: boolean;
@@ -298,6 +308,9 @@ function Row({
   refusal: string | null;
   choose: (field: FanCardField, check: FanSheetCheck, take: boolean) => void;
   undo: () => void;
+  /** The gap the platform's note makes, said in one line until it is opened. */
+  opened: boolean;
+  toggle: () => void;
 }): JSX.Element {
   const { field, label, check } = row;
   const text =
@@ -330,32 +343,52 @@ function Row({
           </div>
         ) : check === null ? null : (
           <div className="nv-fan__check" role="group" aria-label={`${label} : à vérifier`}>
-            <span className="nv-fan__source">
-              {check.says}
-              <Quote text={check.quote} />
-            </span>
-            <span className="nv-fan__do">
+            {check.folded ? (
               <button
                 type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                aria-label={row.text === null ? `Laisser vide : ${label}` : `Garder ${row.text}`}
-                onClick={() => {
-                  choose(field, check, false);
-                }}
+                className="nv-fan__open nv-fan__gap"
+                aria-expanded={opened}
+                onClick={toggle}
               >
-                Garder
+                {check.says}
+                <Icon name="expand" />
               </button>
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                aria-label={`${check.takeWord} : ${check.says}`}
-                onClick={() => {
-                  choose(field, check, true);
-                }}
-              >
-                {check.takeWord}
-              </button>
-            </span>
+            ) : (
+              <span className="nv-fan__source">
+                {check.says}
+                <Quote text={check.quote} />
+              </span>
+            )}
+            {check.folded && !opened ? null : (
+              <span className="nv-fan__do">
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft nv-btn--sm"
+                  aria-label={
+                    row.text === null
+                      ? `Laisser vide : ${label}`
+                      : check.keepWord === 'Garder'
+                        ? `Garder ${row.text}`
+                        : `${check.keepWord} : ${check.says}`
+                  }
+                  onClick={() => {
+                    choose(field, check, false);
+                  }}
+                >
+                  {check.keepWord}
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft nv-btn--sm"
+                  aria-label={`${check.takeWord} : ${check.says}`}
+                  onClick={() => {
+                    choose(field, check, true);
+                  }}
+                >
+                  {check.takeWord}
+                </button>
+              </span>
+            )}
           </div>
         )}
         {refusal === null ? null : (

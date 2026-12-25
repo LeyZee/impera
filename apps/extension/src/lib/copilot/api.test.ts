@@ -50,7 +50,11 @@ describe('what the panel reads with the CRM’s session (ADR 0086 § 8)', () => 
   it('reads the fan’s card by his creator and his id', async () => {
     const card = { fanId: id(3), fields: [], others: [] };
     const fetchFn = answer(200, card);
-    expect(await readFanCard(ORIGIN, id(1), id(3), fetchFn)).toEqual({ kind: 'card', card });
+    expect(await readFanCard(ORIGIN, id(1), id(3), fetchFn)).toEqual({ kind: 'card', card, note: undefined });
+    const note = { fanId: id(3), canvas: [{ slot: 'job', value: 'pompier' }], others: [] };
+    const both: Fetch = (url) =>
+      Promise.resolve(new Response(JSON.stringify(url.includes('/platform-note') ? note : card)));
+    expect(await readFanCard(ORIGIN, id(1), id(3), both)).toEqual({ kind: 'card', card, note });
     expect(vi.mocked(fetchFn).mock.calls[0]?.[0]).toBe(`${ORIGIN}/v1/fans/${id(3)}/card?creatorId=${id(1)}`);
     expect((await readFanCard(ORIGIN, id(1), id(3), answer(403, error('x')))).kind).toBe('forbidden');
   });

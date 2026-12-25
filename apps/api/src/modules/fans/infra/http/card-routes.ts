@@ -4,6 +4,7 @@ import {
   FanCardFieldSchema,
   FanCardViewSchema,
   FanIdSchema,
+  FanPlatformNoteViewSchema,
   RetractFanCardOtherBodySchema,
   SetFanCardFieldBodySchema,
   type CreatorId,
@@ -93,6 +94,26 @@ export function createCardRoutes(
         const fanId = request.params.id;
         await readerFor(request, creatorId, fanId, access, 'card');
         return cardView(access, creatorId, fanId, await fans.card(creatorId, fanId));
+      },
+    );
+
+    // What the team wrote on him on the platform (ADR 0018, avenant du 25/12/2026): read here, changed there.
+    app.get(
+      '/fans/:id/platform-note',
+      {
+        preValidation: requireRole('owner', 'operator'),
+        schema: {
+          params: CardParamsSchema,
+          querystring: CreatorQuerySchema,
+          response: { 200: FanPlatformNoteViewSchema },
+        },
+      },
+      async (request) => {
+        const { creatorId } = request.query;
+        const fanId = request.params.id;
+        await readerFor(request, creatorId, fanId, access, 'card');
+        const note = await fans.platformNote(creatorId, fanId);
+        return { fanId, canvas: [...(note?.canvas ?? [])], others: [...(note?.others ?? [])] };
       },
     );
 

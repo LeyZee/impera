@@ -8,9 +8,9 @@ import {
   type CopilotAssist,
   type CopilotCam,
   type CopilotStepMedia,
-  type FanCardView,
   type FanFlags,
   type FanSheet,
+  type FanSheetCard,
   type FanStanding,
   type RejectReason,
 } from '@impera/contracts';
@@ -79,7 +79,7 @@ export type PanelScreen =
       /** Whether the reader has Créatrices, where that switch is: else his manager turns it on (EXT-17). */
       readonly opensCreators: boolean;
       /** Null while it is read the first time. */
-      readonly card: FanCardView | 'forbidden' | 'down' | null;
+      readonly card: FanSheetCard | 'forbidden' | 'down' | null;
       /** His limits as they were read; null until then, or when they could not be: nothing is then asked of him. */
       readonly flags: FanFlags | null;
       /** What the chatter opened or types on his sheet. */
@@ -812,7 +812,7 @@ interface Reading {
   /** While his age is in doubt, what is intimate is masked, by the panel itself too (§ 9). */
   readonly masked: boolean;
   /** His card when it is on and read; null otherwise (off, read the first time, refused, down). */
-  readonly card: FanCardView | null;
+  readonly card: FanSheetCard | null;
   readonly sheet: FanSheet | null;
 }
 
