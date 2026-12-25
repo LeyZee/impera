@@ -180,7 +180,11 @@ function Creators({
     </td>
   );
   return (
-    <Fold title="Par créatrice" sum={rows.map((row) => `${row.name ?? ''} ${said(row.buyers)}`).join(', ')}>
+    <Fold
+      long
+      title="Par créatrice"
+      sum={rows.map((row) => `${row.name ?? ''} ${said(row.buyers)}`).join(', ')}
+    >
       <table className="cwk-table nv-num">
         <thead>
           <tr>
