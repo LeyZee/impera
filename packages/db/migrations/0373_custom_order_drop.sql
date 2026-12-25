@@ -1,7 +1,6 @@
 -- ADR 0159, audit des workflows du 24/12/2026: a drop of hers may answer a fan's paid order (`custom_order`), bound to it
 -- for good. Additive: no drop has one yet. One live drop per order; withdrawn (« À refaire »), the order is hers again.
--- The guard of a drop's changes also holds its order, as it holds its request, for every role. Number provisional,
--- Bilan renumbers.
+-- The guard of a drop's changes also holds its order, as it holds its request, for every role.
 ALTER TABLE "content_drops" DROP CONSTRAINT "content_drops_category_check";--> statement-breakpoint
 ALTER TABLE "content_drops" DROP CONSTRAINT "content_drops_corrected_from_check";--> statement-breakpoint
 ALTER TABLE "content_drops" ADD COLUMN "custom_order_id" uuid;--> statement-breakpoint

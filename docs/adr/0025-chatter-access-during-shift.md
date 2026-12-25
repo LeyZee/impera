@@ -44,6 +44,10 @@ Il ne change jamais le mode de l'agent et n'ouvre ni la persona, ni Entraîner, 
 
 Le propriétaire et un manager actif ne sont pas bornés. Un manager qui n'est pas actif est traité comme un chatteur, comme le veut son scope.
 
+## Avenant du 24/12/2026 : ce que la liste dit d'un fan
+
+Le chatteur voit ce qu'un fan a dépensé, son palier, ses achats et les notes de l'équipe (Charles, 24/12, maquette de l'écran Messages). La liste, elle, se lit page après page sans une trace par fan : elle ne lui donne que le palier (« Bon payeur »), jamais le montant ni la date du dernier achat (Charles, 24/12 : « Le palier seul dans la liste »). Le montant est dans la conversation qu'il ouvre, et cette ouverture entre au journal d'audit. La règle est au serveur (`ConversationReads.list`) ; le propriétaire et un manager actif lisent la liste entière.
+
 ## Ce que Nirvana ne peut pas faire côté Reveal
 
 La borne du shift porte sur ce que Nirvana montre : le lecteur, les fiches et la mémoire des fans, le brief. Nirvana ne ferme pas la session Reveal d'un chatteur, et Reveal lui montre ce que son compte membre permet. Ce qui est réaliste :

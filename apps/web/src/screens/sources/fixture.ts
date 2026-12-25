@@ -136,6 +136,10 @@ export const MONTH: FanSourcesRead = FanSourcesReadSchema.parse({
     pouring({ places: ['threads'], visits: 360, clicks: 140 }),
   ],
   days,
+  channelArrivals: [
+    { place: 'x', address: 'https://t.me/+exemple-x', from: '2026-11-01', joined: 61 },
+    { place: 'threads', address: 'https://t.me/+exemple-threads', from: '2026-11-12', joined: 97 },
+  ],
   changes: { visits: 9, arrived: 12, fans: 14, net: -4 },
   totalFans: 868,
   unlinkedFans: 260,

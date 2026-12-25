@@ -1,5 +1,5 @@
 {
-  "id": "1d9d3b45-d87f-451d-9836-db4c254ba811",
+  "id": "a143ae72-c3e5-46e5-987c-41431537aa4f",
   "prevId": "a1f98bfd-fd8c-490d-8fc9-9152ccc2b5ac",
   "version": "7",
   "dialect": "postgresql",
@@ -2126,12 +2126,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "custom_order_id": {
-          "name": "custom_order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2182,22 +2176,6 @@
           ],
           "isUnique": true,
           "where": "\"content_drops\".\"request_id\" is not null and \"content_drops\".\"state\" <> 'withdrawn'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "content_drops_custom_order_live_unique": {
-          "name": "content_drops_custom_order_live_unique",
-          "columns": [
-            {
-              "expression": "custom_order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"content_drops\".\"custom_order_id\" is not null and \"content_drops\".\"state\" <> 'withdrawn'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2278,15 +2256,6 @@
           "columnsTo": ["id", "creator_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "content_drops_custom_order_fk": {
-          "name": "content_drops_custom_order_fk",
-          "tableFrom": "content_drops",
-          "tableTo": "custom_orders",
-          "columnsFrom": ["custom_order_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2360,19 +2329,15 @@
       "checkConstraints": {
         "content_drops_category_check": {
           "name": "content_drops_category_check",
-          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
+          "value": "\"content_drops\".\"category\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
         },
         "content_drops_corrected_from_check": {
           "name": "content_drops_corrected_from_check",
-          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video', 'custom_order')"
+          "value": "\"content_drops\".\"corrected_from\" in ('feed_shoot', 'feed_video', 'script', 'mass_dm', 'reveal_story', 'instagram_story', 'instagram_reel', 'instagram_post', 'telegram_post', 'whale_gift', 'voice_beep', 'voice_real', 'sale_video')"
         },
         "content_drops_ready_video_check": {
           "name": "content_drops_ready_video_check",
           "value": "\"content_drops\".\"ready_video_id\" is null or (\"content_drops\".\"category\" = 'sale_video' and \"content_drops\".\"ready_video_id\" ~ '^rv_[0-9a-f]{8}$')"
-        },
-        "content_drops_custom_order_check": {
-          "name": "content_drops_custom_order_check",
-          "value": "(\"content_drops\".\"category\" = 'custom_order') = (\"content_drops\".\"custom_order_id\" is not null)\n        and (\"content_drops\".\"custom_order_id\" is null or \"content_drops\".\"request_id\" is null)"
         },
         "content_drops_state_check": {
           "name": "content_drops_state_check",
@@ -26901,13 +26866,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "custom_orders_creator_unique": {
-          "name": "custom_orders_creator_unique",
-          "nullsNotDistinct": false,
-          "columns": ["id", "creator_id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
         "tenant_isolation": {
           "name": "tenant_isolation",
@@ -31552,6 +31511,57 @@
       },
       "isRLSEnabled": false
     },
+    "public.telegram_arrivals": {
+      "name": "telegram_arrivals",
+      "schema": "",
+      "columns": {
+        "invite_id": {
+          "name": "invite_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hour": {
+          "name": "hour",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "joined": {
+          "name": "joined",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "telegram_arrivals_invite_id_telegram_invites_id_fk": {
+          "name": "telegram_arrivals_invite_id_telegram_invites_id_fk",
+          "tableFrom": "telegram_arrivals",
+          "tableTo": "telegram_invites",
+          "columnsFrom": ["invite_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "telegram_arrivals_invite_id_hour_pk": {
+          "name": "telegram_arrivals_invite_id_hour_pk",
+          "columns": ["invite_id", "hour"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "telegram_arrivals_joined_check": {
+          "name": "telegram_arrivals_joined_check",
+          "value": "\"telegram_arrivals\".\"joined\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.telegram_bots": {
       "name": "telegram_bots",
       "schema": "",
@@ -32387,6 +32397,76 @@
         "telegram_deliveries_error_kind_check": {
           "name": "telegram_deliveries_error_kind_check",
           "value": "\"telegram_deliveries\".\"error_kind\" in ('token_shape', 'token_refused', 'bot_exists', 'bot_mismatch', 'bot_conflict', 'chat_unreachable', 'rate_limited', 'unreachable', 'routes_version_conflict', 'chat_removed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.telegram_invites": {
+      "name": "telegram_invites",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "telegram_invites_chat_id_telegram_chats_id_fk": {
+          "name": "telegram_invites_chat_id_telegram_chats_id_fk",
+          "tableFrom": "telegram_invites",
+          "tableTo": "telegram_chats",
+          "columnsFrom": ["chat_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "telegram_invites_chat_place_unique": {
+          "name": "telegram_invites_chat_place_unique",
+          "nullsNotDistinct": false,
+          "columns": ["chat_id", "place"]
+        },
+        "telegram_invites_address_unique": {
+          "name": "telegram_invites_address_unique",
+          "nullsNotDistinct": false,
+          "columns": ["address"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "telegram_invites_place_check": {
+          "name": "telegram_invites_place_check",
+          "value": "\"telegram_invites\".\"place\" in ('bio', 'story_highlight', 'story_daily', 'x', 'threads', 'tiktok', 'telegram_channel', 'other_network')"
         }
       },
       "isRLSEnabled": false

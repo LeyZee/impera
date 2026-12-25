@@ -45,7 +45,12 @@ import {
   createDrizzleDescriptionReview,
 } from './infra/db/description-review-store';
 import { orderAnswers } from './infra/db/order-drops';
-import { releasableSessions, withdrawnAmong, type ReleasableSession } from './infra/db/releasable';
+import {
+  releasableSessions,
+  sessionAsked,
+  withdrawnAmong,
+  type ReleasableSession,
+} from './infra/db/releasable';
 import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/reserved-media';
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
@@ -142,6 +147,11 @@ export interface ContentDropsModule {
    */
   readonly releasable: {
     sessions(creatorId: string): Promise<readonly ReleasableSession[]>;
+    /** Whether a session is asked of her for one of these days (`AAAA-MM-JJ`), and none is there yet. */
+    sessionAsked(
+      creatorId: string,
+      due: { readonly from: string; readonly before: string },
+    ): Promise<boolean>;
     withdrawnAmong(
       creatorId: string,
       dropIds: readonly string[],
@@ -372,6 +382,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
     orderAnswers: (creatorId, orderIds) => orderAnswers(deps.db, creatorId, orderIds),
     releasable: {
       sessions: (creatorId) => releasableSessions(deps.db, creatorId),
+      sessionAsked: (creatorId, due) => sessionAsked(deps.db, creatorId, due),
       withdrawnAmong: (creatorId, dropIds) => withdrawnAmong(deps.db, creatorId, dropIds),
     },
     describedDrops: async (creatorId, mediaAssetId) => {

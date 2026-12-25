@@ -289,7 +289,7 @@ describe('AgentPill', () => {
     expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
     expect(pill.getAttribute('aria-label')).toMatch(
-      /^Lyah : Lyah indisponible depuis 14\sh\s05, un humain répond\. Ouvrir le détail\.$/u,
+      /^Lyah : Lyah est en panne depuis 14\sh\s05\. Ouvrir le détail\.$/u,
     );
   });
 
