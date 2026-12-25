@@ -24,6 +24,7 @@ export type DraftCorrectionReason = z.infer<typeof DraftCorrectionReasonSchema>;
 /** The screen's words; the closed reasons as the copilot panel says them. */
 export const DRAFT_CORRECTION_REASON_LABELS: Readonly<Record<DraftCorrectionReason, string>> = {
   sounds_ai: 'Sonne IA',
+  too_cold: 'Trop froide',
   out_of_character: 'Hors personnage',
   too_long: 'Trop long',
   too_early_sexual: 'Trop tôt sexuel',

@@ -1,36 +1,31 @@
 import {
-  DestinationSchema,
   type CreatorId,
   type DesireMarkVerdict,
-  type Destination,
   type PlaygroundAnswer as Answer,
   type PlaygroundBrief,
   type PlaygroundComparison as Comparison,
   type PlaygroundMedia as Media,
   type PlaygroundState,
   type RejectReason,
-  type Verdict,
 } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { Bundle } from './Bundle';
 import { DesireTag } from './Desire';
+import { RateGestures, RejectReasons } from './RateGestures';
 import { ScriptStrip } from './ScriptStrip';
 import { MEDIA_KINDS } from './SetupPanel';
 import { bundleStepOf } from './bundle-step';
 import type { ScriptStepAnswer } from './client';
 import { bubblesOf } from './logic';
 import {
-  DESTINATION_HINTS,
-  DESTINATION_LABELS,
   handoffReasons,
   waitingReason,
   isWaiting,
   isHandoff,
   MEDIA_FLAG_LABELS,
   readingLine,
-  rejectedWords,
   type MediaKind,
   type Turn,
   unansweredReason,
@@ -39,7 +34,7 @@ import { useTrainsAsOwner } from './trainer';
 
 const KIND_LABELS: Readonly<Record<MediaKind, string>> = { image: 'Photo', video: 'Vidéo', audio: 'Vocal' };
 
-export type LocalMode = 'idle' | 'edit' | 'reject' | 'lesson' | 'compare';
+export type LocalMode = 'idle' | 'edit' | 'reject' | 'compare';
 
 export interface ConversationProps {
   readonly state: PlaygroundState;
@@ -55,8 +50,6 @@ export interface ConversationProps {
   readonly error: string | undefined;
   /** A missing setting (no key) is a warning, amber; a failure stays red. */
   readonly errorTone: 'warn' | 'bad';
-  /** The rating being filed as a lesson: the conversation shows what was decided while its destination is chosen. */
-  readonly lesson: Verdict | undefined;
   readonly comparison: Comparison | undefined;
   readonly onValidate: () => void;
   readonly onEdit: () => void;
@@ -486,7 +479,6 @@ function Draft({
       </div>
     );
   const blocking = answer.violations.filter((v) => v.severity === 'blocking');
-  const verdict = props.mode === 'lesson' ? props.lesson : undefined;
   const why = blocking.length > 0 ? blocking.map((v) => v.label).join(', ') : (answer.failure ?? 'relecture');
   const unanswered = unansweredReason(answer);
   const label =
@@ -494,11 +486,8 @@ function Draft({
       ? `Pas de réponse : ${unanswered}`
       : answer.isBlocked
         ? `Bloquée avant envoi : ${why}`
-        : verdict === undefined
-          ? 'Proposée, à noter'
-          : 'Proposée';
-  const bubbleState =
-    unanswered !== null ? '' : answer.isBlocked ? 'is-blocked' : verdict === undefined ? '' : 'is-set-aside';
+        : 'Proposée, à noter';
+  const bubbleState = unanswered === null && answer.isBlocked ? 'is-blocked' : '';
   return (
     <div className="pg-draft">
       <span className={`nv-draft-label ${answer.isBlocked ? 'pg-blockr' : ''}`}>{label}</span>
@@ -507,8 +496,7 @@ function Draft({
           {line}
         </div>
       ))}
-      {verdict === undefined ? null : <VerdictView verdict={verdict} state={props.state} />}
-      {verdict !== undefined ? null : answer.isBlocked ? (
+      {answer.isBlocked ? (
         <>
           <div className="pg-gest">
             <button
@@ -530,130 +518,19 @@ function Draft({
           </div>
         </>
       ) : props.mode === 'reject' ? (
-        <div className="pg-rej">
-          <p className="nv-eyebrow">Pourquoi ?</p>
-          <div className="pg-chips">
-            {props.state.rejectReasons.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="nv-chip"
-                onClick={() => {
-                  props.onReason(r.id);
-                }}
-              >
-                {r.label.charAt(0).toUpperCase() + r.label.slice(1)}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={props.onCancel}>
-            Annuler
-          </button>
-        </div>
+        <RejectReasons
+          reasons={props.state.rejectReasons}
+          onReason={props.onReason}
+          onCancel={props.onCancel}
+        />
       ) : (
-        <div className="pg-gest" role="group" aria-label="Ton avis sur sa réponse">
-          <p className="pg-gest__q">Tu l’aurais envoyée telle quelle ?</p>
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            disabled={props.busy}
-            onClick={props.onReject}
-          >
-            Rejeter <span className="nv-kbd">R</span>
-          </button>
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            disabled={props.busy}
-            onClick={props.onEdit}
-          >
-            Non, je corrige <span className="nv-kbd">E</span>
-          </button>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon nv-btn--sm"
-            disabled={props.busy}
-            onClick={props.onValidate}
-          >
-            Oui <span className="nv-kbd">A</span>
-          </button>
-        </div>
+        <RateGestures
+          busy={props.busy}
+          onReject={props.onReject}
+          onEdit={props.onEdit}
+          onValidate={props.onValidate}
+        />
       )}
-    </div>
-  );
-}
-
-/** What was decided, kept in view while its destination is chosen: her corrected version, or why it was rejected. */
-function VerdictView({ verdict, state }: { verdict: Verdict; state: PlaygroundState }): JSX.Element | null {
-  if (verdict.kind === 'corrected') {
-    return (
-      <>
-        <span className="nv-draft-label">Ta version</span>
-        {bubblesOf(verdict.text).map((line, i) => (
-          <div key={i} className="nv-bubble nv-bubble--draft">
-            {line}
-          </div>
-        ))}
-      </>
-    );
-  }
-  if (verdict.kind === 'rejected') {
-    const { reason, note } = rejectedWords(verdict, state.rejectReasons);
-    return (
-      <span className="pg-verdict">
-        Rejetée : {reason}
-        {note === null ? null : <span className="pg-verdict__note">{note}</span>}
-      </span>
-    );
-  }
-  return null;
-}
-
-/** After a correction or a rejection: where the lesson goes. One destination is proposed. */
-export function LessonCard({
-  destination,
-  destinations = DestinationSchema.options,
-  busy,
-  onDestination,
-  onConfirm,
-  onCancel,
-}: {
-  destination: Destination;
-  /** What this trainer may choose: a manager files nothing in her bank (ADR 0092 § 8). */
-  destinations?: readonly Destination[];
-  busy: boolean;
-  onDestination: (d: Destination) => void;
-  onConfirm: () => void;
-  onCancel: () => void;
-}): JSX.Element {
-  return (
-    <div className="pg-lesson nv-glass nv-glass--thin" role="group" aria-label="Ranger la leçon">
-      <span className="pg-lesson__q">
-        Cette leçon devient
-        <small>{DESTINATION_HINTS[destination]}</small>
-      </span>
-      <div className="pg-chips" role="radiogroup" aria-label="Destination">
-        {destinations.map((d) => (
-          <button
-            key={d}
-            type="button"
-            role="radio"
-            aria-checked={d === destination}
-            className="nv-chip"
-            onClick={() => {
-              onDestination(d);
-            }}
-          >
-            {DESTINATION_LABELS[d]}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onCancel}>
-        Annuler
-      </button>
-      <button type="button" className="nv-btn nv-btn--neon nv-btn--sm" disabled={busy} onClick={onConfirm}>
-        Confirmer
-      </button>
     </div>
   );
 }
