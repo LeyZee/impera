@@ -20,6 +20,8 @@ import {
 import { HerLimits } from './her-limits/HerLimits';
 import { ToAgencyCard } from './to-agency/ToAgencyCard';
 
+import { useHerQuestions } from '@/ask-her/api';
+import { KnownLine } from '@/ask-her/her/KnownLine';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, longDay, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -85,6 +87,7 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
         <section className="nv-plate hrd-team" aria-label="Ton équipe">
           <ToAgencyCard />
           <HerLimits today={today} />
+          <KnownLine />
         </section>
       </div>
     </Page>
@@ -149,6 +152,7 @@ function Todo({
   const read = useAgenda(monday, sunday);
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
+  const questions = useHerQuestions().data?.toAnswer.length ?? 0;
   const orders = useHerOrders();
   const welcome = useHerArrival().data;
   const drops = useContent().data?.drops;
@@ -162,6 +166,7 @@ function Todo({
     );
   const zone = agenda?.timeZone ?? readerZone();
   const lines = todoOf({
+    questions,
     due,
     orders: orders.data ?? [],
     plan: agenda === undefined ? null : planOf(agenda, agenda.today),
