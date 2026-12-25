@@ -564,7 +564,7 @@ agent_audiences           creator_id (clé), everyone, no_list, starters_only, s
                           updated_at (aucune ligne : Lyah ne répond à personne)
 agent_audience_starters   platform_account_id, platform_fan_id (clé), creator_id (le petit départ, figé)
 agent_audience_exclusions fan_id (clé), creator_id, excluded_by, created_at (« Jamais avec eux »)
-                          (les six : ADR 0209, migration 0380 ; RLS forcée de la créatrice, fermées à son compte)
+                          (les six : ADR 0209, migration 0376 ; RLS forcée de la créatrice, fermées à son compte)
 ```
 
 La règle 6 de l'ADR 0056 § 1 est tenue en base : la dernière version change sur place tant que `frozen_at` est nul, puis un enregistrement écrit la version suivante (SC-01, migration 0084).
