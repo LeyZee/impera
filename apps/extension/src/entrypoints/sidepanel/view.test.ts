@@ -338,7 +338,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     const fold = root.querySelector<HTMLDetailsElement>('[data-group="notes"]');
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector('summary')?.textContent).toBe('Notes 1Ne pas lui reparler de son ex');
-    expect(text(root, '.cp-notes li')).toBe('Ne pas lui reparler de son exNoté par Inès, hier');
+    expect(text(root, '.cp-notes li')).toBe('Ne pas lui reparler de son exInès, hier');
     root.querySelector<HTMLButtonElement>('[data-sheet="note"]')?.click();
     expect(actions.sheet.startNote).toHaveBeenCalledOnce();
     expect(text(draw(onCard(marc)).root, '.cp-notes summary')).toBe('NotesAucune');

@@ -421,6 +421,7 @@ form.cp-sheet {
   background: var(--nv-agent-soft);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  text-wrap: pretty;
   user-select: text;
   transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
 }

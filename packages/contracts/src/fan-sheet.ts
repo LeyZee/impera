@@ -150,6 +150,10 @@ export function fanSourceLine(
   return `${who}, ${agoWords(value.observedAt, now)}`;
 }
 
+/** « Inès, hier »: under « Notes » each line is a note, only its author and its age are left to say. */
+export const fanNoteLine = (note: FanCardOther, now: Date): string =>
+  fanSourceLine(note, now).replace(/^Noté par /u, '');
+
 /** A line of « Autres » a person wrote is a note of the team; the others are what the AI kept outside the fields. */
 export const isFanNote = (other: FanCardOther): boolean => other.source === 'noted';
 

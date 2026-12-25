@@ -2,6 +2,7 @@ import {
   FAN_CARD_CHOICES,
   FAN_NOTE_MAX,
   fanFormOf,
+  fanNoteLine,
   fanSourceLine,
   fanValueText,
   isClosedFanField,
@@ -379,7 +380,7 @@ export function notesFold({ sheet, state, now }: SheetScreen, actions: SheetActi
         : h(
             'ul',
             { class: 'cp-lines' },
-            ...notes.map((note) => h('li', {}, note.value, source(fanSourceLine(note, now)))),
+            ...notes.map((note) => h('li', {}, note.value, source(fanNoteLine(note, now)))),
           ),
       state.note === null
         ? press({ class: 'nv-fan__link', 'data-sheet': 'note' }, actions.startNote, 'Ajouter une note')

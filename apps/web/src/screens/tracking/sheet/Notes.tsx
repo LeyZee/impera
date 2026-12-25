@@ -1,4 +1,4 @@
-import { FAN_NOTE_MAX, fanSourceLine, isFanNote, type FanCardOther } from '@impera/contracts';
+import { FAN_NOTE_MAX, fanNoteLine, isFanNote, type FanCardOther } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
@@ -181,7 +181,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
             <li key={note.factId}>
               <span>
                 {note.value}
-                <small className="nv-num">{fanSourceLine(note, now).replace(/^Noté par /u, '')}</small>
+                <small className="nv-num">{fanNoteLine(note, now)}</small>
               </span>
               <button
                 type="button"
