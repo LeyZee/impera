@@ -8,6 +8,7 @@ import {
   jsonb,
   pgTable,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -98,6 +99,8 @@ export const customOrders = pgTable(
       .on(t.depositSaleId)
       .where(sql`${t.depositSaleId} is not null`),
     index('custom_orders_fan_message').on(t.creatorId, t.fanId, t.lastInboundMessageId),
+    // Named with its creator by her drop that answers it (`content_drops_custom_order_fk`).
+    unique('custom_orders_creator_unique').on(t.id, t.creatorId),
     // His creator's own fan, never another's: the RLS checks `creator_id`, this ties the fan to it.
     foreignKey({
       name: 'custom_orders_fan_creator_fk',

@@ -41,7 +41,7 @@ import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
-import { STOCK_ICONS } from '@/stock/model';
+import { dropIcon, STOCK_ICONS } from '@/stock/model';
 
 /** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
 const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
@@ -194,7 +194,7 @@ function CadencePlate({
     if (!valid) return;
     setBusy(true);
     setError(null);
-    const outcome = await setCadence(creatorId, value);
+    const outcome = await setCadence(creatorId, { days: value });
     setBusy(false);
     if (outcome.kind === 'ok') {
       client.setQueryData(cadenceKey(creatorId), outcome.value);
@@ -516,7 +516,7 @@ export function AskDialog({
                   set({ category });
                 }}
               >
-                <Icon name={STOCK_ICONS[category]} />
+                <Icon name={dropIcon(category)} />
                 {DROP_CATEGORY_LABELS[category]}
               </button>
             ))}

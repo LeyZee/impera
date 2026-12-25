@@ -5,6 +5,7 @@ import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import {
   cardRereadHasRoom,
   CreatorIdSchema,
+  CustomOrderIdSchema,
   JOB_PAYLOADS,
   type CreatorId,
   type FanId,
@@ -498,6 +499,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
     creatorLimits: creatorLimits.module,
+    contentDrops: () => contentDrops.module,
   });
   // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
   // wired below: one door for every reader.
@@ -572,6 +574,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     // The types of the videos she sells are the owner's lines of her grid (ADR 0163 § 7), read by their module.
     readyVideos: async (creatorId) =>
       (await customOrders.module.gridOf(CreatorIdSchema.parse(creatorId)))?.readyVideos ?? [],
+    orderTakesDrop: (creatorId, orderId) =>
+      customOrders.module.takesDrop(CreatorIdSchema.parse(creatorId), CustomOrderIdSchema.parse(orderId)),
     ...(options.dropStorage !== undefined && { storage: options.dropStorage }),
     // Late bound: the captions read her described drops, and her drops tell them of each description.
     onDescribed: (creatorId, mediaAssetId, correlationId) =>

@@ -32,6 +32,8 @@ type FromHer = Creator &
     | { readonly kind: 'stop'; readonly id: string }
     /** Her drops and her corrections ring once a day each: one evening of deposits is one notice. */
     | { readonly kind: 'drops'; readonly day: string }
+    /** What she made for a fan's order: its own notice, somebody waits for it. */
+    | { readonly kind: 'order_drop'; readonly id: string }
     | { readonly kind: 'corrections'; readonly day: string }
     | { readonly kind: 'request_refused'; readonly id: string }
   );
@@ -118,6 +120,7 @@ function teamNoticeKey(subject: TeamNoticeSubject): string {
     case 'absence':
     case 'absence_cancelled':
     case 'stop':
+    case 'order_drop':
     case 'request_refused':
     case 'swap_asked':
     case 'leave_asked':
@@ -177,6 +180,13 @@ function messageOf(subject: TeamNoticeSubject, reader: TeamReader): PushMessage 
         title: `${subject.creatorName} · Nouveau contenu`,
         body: 'Elle vient de déposer du contenu.',
         url: sheetOf(subject.creatorId, 'onglet=contenu&'),
+      };
+    case 'order_drop':
+      // Neither the fan's name nor what he ordered: that waits in the app, behind a sign-in.
+      return {
+        title: `${subject.creatorName} · Commande à envoyer`,
+        body: 'Elle a déposé ce qu’un fan a commandé : envoie-le-lui.',
+        url: sheetOf(subject.creatorId, 'onglet=contenu&vue=commandes&'),
       };
     case 'corrections':
       return {
