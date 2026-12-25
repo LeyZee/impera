@@ -23,7 +23,7 @@
 <rect class="c" x="993" y="40" width="169" height="150" rx="12"/>
 <rect x="1009" y="62" width="10" height="10" rx="2" fill="#1b1016"/><text x="1027" y="73" font-size="17">Code testé</text>
 <text x="1009" y="116" font-size="23" font-weight="600">Garder</text><text class="m" x="1009" y="146" font-size="17">relire, corriger</text><text class="m" x="1009" y="168" font-size="17">ou bloquer</text>
-<path class="l" d="M1077.5 198v22H312v16m-5 -5l5 5l5 -5M888 220v16m-5 -5l5 5l5 -5"/>
+<path class="l" d="M1077.5 190v30H312v16m-5 -5l5 5l5 -5M888 220v16m-5 -5l5 5l5 -5"/>
 <rect class="c" x="38" y="250" width="548" height="140" rx="12"/><text x="62" y="294" font-size="24" font-weight="600">Copilote</text><text class="m" x="62" y="330" font-size="19">Un chatteur relit le brouillon, le retouche ou le refuse,</text><text class="m" x="62" y="357" font-size="19">puis l’envoie lui-même.</text>
 <rect class="c" x="614" y="250" width="548" height="140" rx="12"/><text x="638" y="294" font-size="24" font-weight="600">Automatique</text><text class="m" x="638" y="330" font-size="19">Lyah envoie seule, au rythme d’une personne.</text><text class="m" x="638" y="357" font-size="19">Verrouillé tant qu’elle n’a pas fait ses preuves.</text>
 </svg>

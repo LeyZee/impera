@@ -43,7 +43,7 @@ Impera les réunit autour d'une règle : **l'IA prépare, le code décide, un hu
 | **Propriétaire** | Voit l'argent d'abord, puis ce qui l'attend. Règle Lyah, les accès et les clés. | Dashboard, Lyah, Messages, Créatrices, Diffusion, Équipe, Paie, Réglages |
 | **Manager** | Construit le planning, contrôle les rapports, prépare la paie. | Dashboard, Messages, Lyah, Équipe, Créatrices, Paie, Moi |
 | **Chatteur** | Tient les conversations de ses créatrices pendant son shift et suit ses commissions. | Aujourd'hui, Messages, Planning, Commissions, Moi |
-| **Créatrice** | Voit sa journée, dépose ses contenus, suit ses gains. Sur son téléphone. | Aujourd'hui, Semaine, Contenu, Gains, Moi |
+| **Créatrice** | Voit sa journée, dépose ses contenus, suit ses gains. Sur son téléphone. | Aujourd'hui, Semaine, +, Gains, Moi |
 
 Le rôle choisit le menu, et le serveur vérifie les droits à chaque demande : un écran caché n'est jamais la seule protection.
 
@@ -76,7 +76,7 @@ Le chatteur, lui, peut rester dans Reveal : l'**extension Chrome** ouvre un pann
   <tr>
     <td width="50%" valign="top">
       <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/ecrans/lyah-nuit.webp"><img src="docs/readme/ecrans/lyah-jour.webp" alt="L'aperçu de Lyah : ce qu'elle rapporte et ce qu'il reste à juger"></picture>
-      <br><b>Lyah › Aperçu</b><br>Ce qu'elle rapporte, son mode, et ce qu'il reste à juger.
+      <br><b>Lyah › Aperçu</b><br>Ce qu'elle rapporte, et ce qu'il reste à juger.
     </td>
     <td width="50%" valign="top">
       <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/ecrans/manager-nuit.webp"><img src="docs/readme/ecrans/manager-jour.webp" alt="Le Dashboard du manager : la journée de l'équipe"></picture>
@@ -101,6 +101,8 @@ Rien à télécharger sur un store : c'est une page web qui s'installe sur l'éc
 Lyah lit la conversation, comprend où en est le fan et écrit la réponse comme la créatrice l'écrirait. Elle n'invente pas les règles : vendre ou non, quoi, quand et à quel prix, c'est du code testé qui le décide avant qu'elle écrive, et du code testé qui relit après.
 
 <picture>
+  <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="docs/readme/flow-etroit-nuit.svg">
+  <source media="(max-width: 767px)" srcset="docs/readme/flow-etroit-jour.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/flow-nuit.svg">
   <img src="docs/readme/flow-jour.svg" alt="Le trajet d'un message : lire, comprendre, décider, écrire, garder, puis copilote ou automatique" width="100%">
 </picture>
@@ -129,9 +131,12 @@ Au **25 décembre 2026** :
 
 | État | Quoi |
 |---|---|
-| **En ligne** | Le CRM des quatre rôles, l'appli téléphone de la créatrice, l'extension copilote, « Demander à la modèle », les sources des fans, la publication sur Telegram et Reveal |
+| **En ligne** | Le CRM de l'agence, l'extension copilote, les sources des fans, la publication sur Telegram et Reveal |
+| **Prêt, à mettre en ligne** | L'écran Messages repensé, l'appli téléphone de la créatrice, « Demander à la modèle » |
 | **Codé, pas encore allumé** | Lyah sur les vraies conversations, et sa mémoire longue des fans |
 | **En préparation** | Une seule fiche du fan pour Messages et le copilote, « Demander » depuis le copilote, la publication sur Instagram et X |
+
+Les captures montrent la version prête, donc parfois une longueur d'avance sur la version en ligne.
 
 ## Toutes les fonctions
 
