@@ -104,7 +104,7 @@ const matches = (pattern: RegExp | null, text: string): boolean => pattern?.test
  * her reminder sent by Reveal on her side. Our own messages and a chatter's carry none.
  */
 export function originOf(
-  item: Pick<MessageItem, 'message' | 'storyReply'>,
+  item: { readonly message: Pick<MessageItem['message'], 'content'>; readonly storyReply: unknown },
   side: 'fan' | 'ai' | 'human',
   automations: Automations,
 ): MessageOrigin | undefined {

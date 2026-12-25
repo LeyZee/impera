@@ -50,7 +50,7 @@ describe('the daily reminder to reconnect (décision du 27/11/2026)', () => {
       clock({ state: 'expired', expiresAt: new Date('2026-11-27T09:00:00Z') }),
     ]);
     expect(expired[0]?.message.body).toMatch(
-      /^La session Reveal de Lyah a expiré : Lyah ne lit plus rien\./u,
+      /^La session Reveal de Lyah a expiré : Lyah ne répond plus aux fans\./u,
     );
     const unread = due('2026-11-27T17:00:00Z', [clock({ expiresAt: null })]);
     expect(unread[0]?.message.body).toMatch(/^La session Reveal de Lyah ne dit pas quand elle expire\./u);
