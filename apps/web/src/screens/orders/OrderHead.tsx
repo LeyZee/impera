@@ -5,11 +5,27 @@ import { awaitsDrop, isPressing, isRedo, kindOf, standOf, stepsOf, titleOf } fro
 
 import { OrderIcon, type OrderLook } from '@/fan-orders/OrderIcon';
 import { StandWords } from '@/fan-orders/OrderLine';
+import { useHerApp } from '@/her-phone/app-context';
 import { Icon } from '@/shell/Icon';
 import { UrgentTag } from '@/shell/WaitLine';
 
 /** How an opened order sits: alone on the page, or beside the list, whose page has its title already. */
 export type Place = 'page' | 'beside';
+
+/** The arrow of an opened order: the round one of her phone's pages there, the site's elsewhere. */
+export function OrderBack({ label, onClick }: { label: string; onClick: () => void }): JSX.Element {
+  const herApp = useHerApp();
+  return (
+    <button
+      type="button"
+      className={herApp ? 'hp-round' : 'nv-iconbtn ah-quiet'}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <Icon name="back" size={herApp ? 20 : 16} />
+    </button>
+  );
+}
 
 /** The way back, and « Urgent » while it is. Beside the list there is nothing to go back to. */
 export function OrderTop({
@@ -25,16 +41,7 @@ export function OrderTop({
   if (place === 'beside' && !urgent) return null;
   return (
     <div className="ah-flow__top at-top">
-      {place === 'beside' ? null : (
-        <button
-          type="button"
-          className="nv-iconbtn ah-quiet"
-          aria-label="Retour aux commandes"
-          onClick={onClose}
-        >
-          <Icon name="back" />
-        </button>
-      )}
+      {place === 'beside' ? null : <OrderBack label="Retour aux commandes" onClick={onClose} />}
       {urgent ? <UrgentTag /> : null}
     </div>
   );

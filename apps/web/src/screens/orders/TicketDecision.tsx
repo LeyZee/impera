@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 're
 
 import { Noted } from './Noted';
 import { HisWords } from './OrderDetail';
-import { OrderHead, OrderTop, type Place } from './OrderHead';
+import { OrderBack, OrderHead, OrderTop, type Place } from './OrderHead';
 import { PriceField, priceTyped } from './PriceField';
 import { ANSWER_REFUSED, AnswerRefused, askInfo, decideHerOrder, HER_ORDERS_KEY, useHerSlots } from './api';
 
@@ -158,17 +158,13 @@ export function TicketDecision({
     return (
       <div className="ah-flow at-hers" data-place={place}>
         <div className="ah-flow__top">
-          <button
-            type="button"
-            className="nv-iconbtn ah-quiet"
-            aria-label="Revenir"
+          <OrderBack
+            label="Revenir"
             onClick={() => {
               setView('ticket');
               setFailed(null);
             }}
-          >
-            <Icon name="back" />
-          </button>
+          />
         </div>
         <div className="ah-flow__ask">
           {heading(
