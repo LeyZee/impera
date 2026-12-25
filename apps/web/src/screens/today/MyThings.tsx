@@ -8,6 +8,7 @@ import type { ShiftReportState } from './MyShiftCard';
 import type { FirstFan } from './to-talk/view';
 import { standingOf, whenOf } from './to-talk/view';
 
+import type { OrderToDo } from '@/ask-her/ticket/useOrderToDo';
 import { useFileToDos } from '@/contractors/useFileToDos';
 import { useInvoices } from '@/invoices/api';
 import { deadlineText, kindLabel, periodText } from '@/invoices/model';
@@ -43,7 +44,7 @@ const lead =
 
 /**
  * « À toi » of a chatter: everything that waits on him, in the order he does it. The shift's own gesture first (his
- * report, his post), then what is urgent in Messages, then the fan to write to; off his shift, his reports, his
+ * report, his post), then what is urgent in Messages, his order to move on, then the fan to write to; off his shift, his reports, his
  * invoices, his extension, his file and what the agency wrote to him.
  */
 export function MyThings({
@@ -53,6 +54,7 @@ export function MyThings({
   report,
   toTake,
   urgent,
+  order,
   first,
   pending: talking,
   zone,
@@ -69,6 +71,8 @@ export function MyThings({
   toTake: boolean;
   /** The urgencies of Messages, while a creator is open to him. */
   urgent: number;
+  /** What he has to do of what he asked for a fan: the money of one waits on it. */
+  order: OrderToDo | null;
   /** The fan to write to now, when nothing goes before him. */
   first: FirstFan | null;
   /** What Messages holds is being read. */
@@ -132,6 +136,23 @@ export function MyThings({
       urgent: true,
       gesture: 'Ouvrir Messages',
       wrap: lead('/suivi'),
+    });
+  if (order !== null)
+    things.push({
+      key: order.key,
+      title: order.title,
+      detail: order.detail,
+      urgent: false,
+      gesture: 'Voir sa conversation',
+      wrap: (className, children) => (
+        <Link
+          to="/suivi"
+          search={{ conversation: order.conversationId, creatrice: order.creatorId }}
+          className={className}
+        >
+          {children}
+        </Link>
+      ),
     });
   if (first !== null) {
     const { fan, creatorId } = first;

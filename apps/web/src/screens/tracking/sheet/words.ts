@@ -23,12 +23,9 @@ const wholeEuros = (minor: number): string => euros(Math.round(minor / 100) * 10
 export const onDay = (at: string, timeZone?: string): string =>
   monthDay(dayOf(at, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone));
 
-/** « dépensés, très bon payeur »; before any purchase, « Nouveau » or nothing. */
-export function standingWords(standing: FanStanding): string | null {
-  const tier = standing.tier === null ? null : FAN_TIER_WORDS[standing.tier];
-  if (standing.spentMinor === 0) return tier;
-  return tier === null ? 'dépensés' : `dépensés, ${tier.toLocaleLowerCase('fr')}`;
-}
+/** « très bon payeur », « nouveau »; without a tier, what the amount over it counts. */
+export const standingWords = ({ tier }: FanStanding): string =>
+  tier === null ? 'dépensés' : FAN_TIER_WORDS[tier].toLocaleLowerCase('fr');
 
 /** « Passé sur Reveal il y a 3 j »: his last visit there, whether or not he read her. */
 export function lastVisitWords(at: string, now: Date): string {

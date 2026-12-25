@@ -101,6 +101,22 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     });
   });
 
+  it('tells her another hour is agreed, once an hour, generic, and at night only for tonight (ADR 0211 § 7)', () => {
+    const hour = (tonight: boolean): CreatorNoticeSubject => ({
+      kind: 'cam_hour',
+      orderId: 'o-2',
+      startsAt: '2026-12-03T21:00:00.000Z',
+      tonight,
+    });
+    expect(creatorNoticeKey(hour(false))).toBe('cam_hour:o-2:2026-12-03T21:00:00.000Z');
+    expect([hour(true), hour(false)].map(creatorNoticeReason)).toEqual(['own_cam_start', 'decision']);
+    expect(creatorNoticeMessage(hour(true))).toEqual({
+      title: 'Une heure a changé dans ta semaine',
+      body: 'Ouvre-la pour voir la nouvelle.',
+      url: '/agenda/commandes',
+    });
+  });
+
   it('reminds her of her paid cam once per slot, generic on the lock screen, through the night (18/12/2026)', () => {
     expect(creatorNoticeKey(CAM)).toBe('cam_reminder:o-2:2026-12-03T21:00:00.000Z');
     expect(creatorNoticeKind(CAM)).toBe('agency_request');

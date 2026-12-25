@@ -1,5 +1,5 @@
 {
-  "id": "eef928d8-a9bd-4c85-8bf0-d139a7e7d2ca",
+  "id": "7af09378-c5fe-448e-b3ad-3bd1a0d666c7",
   "prevId": "292550ab-b4fe-4a35-98b2-72b4ba39e09f",
   "version": "7",
   "dialect": "postgresql",
@@ -13874,6 +13874,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "set_aside": {
+          "name": "set_aside",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {},
@@ -13922,84 +13929,6 @@
           "value": "char_length(\"fan_platform_notes\".\"text\") <= 4000"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.fan_platform_presence": {
-      "name": "fan_platform_presence",
-      "schema": "",
-      "columns": {
-        "fan_id": {
-          "name": "fan_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked": {
-          "name": "blocked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_online_at": {
-          "name": "last_online_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "fan_platform_presence_creator_id_creators_id_fk": {
-          "name": "fan_platform_presence_creator_id_creators_id_fk",
-          "tableFrom": "fan_platform_presence",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fan_platform_presence_fan_fk": {
-          "name": "fan_platform_presence_fan_fk",
-          "tableFrom": "fan_platform_presence",
-          "tableTo": "fans",
-          "columnsFrom": ["fan_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "\"fan_platform_presence\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "\"fan_platform_presence\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "creator_closed": {
-          "name": "creator_closed",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
-        }
-      },
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.fan_summaries": {

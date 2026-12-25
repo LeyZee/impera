@@ -24,6 +24,8 @@ function order(id: number, patch: Partial<CreatorCustomOrder>): CreatorCustomOrd
     deliverBy: null,
     lateTold: false,
     ticket: null,
+    shareBps: null,
+    payBy: null,
     drop: null,
     redo: null,
     createdAt: NOW.toISOString(),
@@ -55,15 +57,15 @@ describe('her fans’ orders in « Pour toi » (audit du 24/12/2026)', () => {
       order(2, { ...PAID, fanName: 'Léo' }),
     ]);
     expect(lines.map(({ title, detail, go }) => [title, detail, go])).toEqual([
-      ['Tom · vidéo, 3\u00a0min', 'À répondre avant 22\u00a0h', { to: 'orders', answer: true }],
-      ['Léo · vidéo, 3\u00a0min', 'Payé, à faire', { to: 'orders', answer: false }],
+      ['Tom · Vidéo de\u00a03\u00a0min', 'À répondre avant 22\u00a0h', { to: 'orders', answer: true }],
+      ['Léo · Vidéo de\u00a03\u00a0min', 'À faire', { to: 'orders', answer: false }],
     ]);
   });
 
   it('puts what is late first', () => {
     const lines = linesOf([order(1, {}), order(2, { ...PAID, deliverBy: '2030-03-04T10:00:00.000Z' })]);
     expect(lines.map(({ detail, late }) => [detail, late])).toEqual([
-      ['En retard', true],
+      ['En retard, à déposer dès que tu peux', true],
       ['Il attend ta réponse', false],
     ]);
   });
@@ -74,9 +76,9 @@ describe('her fans’ orders in « Pour toi » (audit du 24/12/2026)', () => {
       1,
     );
     expect(lines.map(({ title }) => title)).toEqual([
-      'Léo · vidéo, 3\u00a0min',
+      'Léo · Vidéo de\u00a03\u00a0min',
       'Ton équipe te demande une chose',
-      'Tom · vidéo, 3\u00a0min',
+      'Tom · Vidéo de\u00a03\u00a0min',
     ]);
   });
 

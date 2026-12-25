@@ -187,27 +187,6 @@ export function boughtWords(item: Pick<FanListItem, 'lastPurchase' | 'scripts'>,
 }
 
 /**
- * What the capsule at the end of his line does: `on` (the agent answers him, a click cuts it), `off` (a member holds
- * him, a click gives him back), `locked` (the code cut it, or his age is in doubt: it is given back from his
- * conversation, after reading it), `none` (no conversation yet).
- */
-export type Capsule = 'on' | 'off' | 'locked' | 'none';
-
-export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
-  if (item.conversationId === null || item.holder === 'none') return 'none';
-  if (item.holder !== 'human') return 'on';
-  if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
-  return 'off';
-}
-
-/** Why a capsule is locked, as its tip says it. */
-export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return ageStops(item)
-    ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
-    : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
-}
-
-/**
  * « À répondre » in the order one acts (audit des dashboards, 21/12): those who wait and whom nobody answers, then
  * those Lyah or a human is on, then the others; inside each, the server's order, who waits longest first.
  */

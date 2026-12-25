@@ -1,4 +1,4 @@
-import { responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
+import { fanChecksCount, fanSheetOf, responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -29,7 +29,6 @@ import {
   type Decision,
 } from './api';
 import { useFanCard } from './card/api';
-import { toCheckCount, toCheckWords } from './card/model';
 import { ageStateOf } from './flags-model';
 import {
   draftsOf,
@@ -78,7 +77,8 @@ export function Reader({
   onClosedToYou,
   backLabel = 'Toutes les conversations',
   creatorLink,
-  aiSwitch,
+  onTurned,
+  undoing,
   creatorName,
   holderName = null,
   onNext,
@@ -109,8 +109,10 @@ export function Reader({
    * des fans). Nothing elsewhere.
    */
   creatorLink?: ReactNode;
-  /** Lyah on him, on or off, in place of « Reprendre la main » (« À répondre »): its cut can be undone from the list. */
-  aiSwitch?: ReactNode;
+  /** Lyah was just cut off him (named as shown here), or given back: the list beside follows, and offers to undo. */
+  onTurned?: ((to: 'off' | 'on', called: string) => void) | undefined;
+  /** What the list says of a cut just made: over Lyah's switch, else over what to do now. Never on a button. */
+  undoing?: ReactNode;
   /** Whose fan he is, before who answers him: only where the list mixes several creators. */
   creatorName?: ReactNode;
   /** Who holds him, when the list knows it: named instead of « un humain ». */
@@ -184,7 +186,8 @@ export function Reader({
         settle={settle}
         released={released}
         creatorLink={creatorLink}
-        aiSwitch={aiSwitch}
+        onTurned={onTurned}
+        undoing={undoing}
         creatorName={creatorName}
         holderName={holderName}
         onNext={onNext}
@@ -229,7 +232,8 @@ function Loaded({
   settle,
   released,
   creatorLink,
-  aiSwitch,
+  onTurned,
+  undoing,
   creatorName,
   holderName,
   onNext,
@@ -250,7 +254,8 @@ function Loaded({
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
   released: ((fan: string) => Promise<boolean>) | undefined;
   creatorLink: ReactNode;
-  aiSwitch: ReactNode;
+  onTurned: ((to: 'off' | 'on', called: string) => void) | undefined;
+  undoing: ReactNode;
   creatorName: ReactNode;
   holderName: string | null;
   onNext: (() => void) | undefined;
@@ -390,7 +395,15 @@ function Loaded({
     };
   }, [sheetOver, asksHer, closeAsk]);
   const card = useFanCard(creatorId, detail.fanId, canDecide);
-  const toCheck = card.data === undefined ? 0 : toCheckCount(card.data.fields);
+  // Who he is, as his sheet says it: his first name once known, then what a chatter must have in mind.
+  const known =
+    card.data === undefined ? null : fanSheetOf(card.data, { flags: flags.data?.flags ?? null, now });
+  const called = known?.name ?? name;
+  const pseudo = called.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr') ? null : name;
+  const facts = [known?.age, known?.city, known?.rows.find((row) => row.field === 'job')?.text]
+    .filter((fact) => fact != null)
+    .join(', ');
+  const toCheck = card.data === undefined ? 0 : fanChecksCount(card.data);
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
   const grave = isHuman ? graveHandoffOf(read) : null;
   const [confirming, setConfirming] = useState(false);
@@ -415,6 +428,7 @@ function Loaded({
     const result = await (isHuman ? giveBack(creatorId, detail.id) : takeOver(creatorId, detail.id));
     // His hand given back off shift, the conversation left his list: the reader closes, the list says it (CHAT-08).
     if (result.ok && isHuman && released !== undefined && (await released(name))) return;
+    if (result.ok) onTurned?.(isHuman ? 'on' : 'off', called);
     // A takeover or a release that came too late: what shows is read again at once, as after a success.
     if (result.ok || result.outdated) await settle();
     setHand({ pending: false, error: result.ok ? null : result.message });
@@ -616,11 +630,11 @@ function Loaded({
     </Foot>
   );
 
-  // Who answers him, at the foot of his sheet, with the switch: the agency's gesture, in one place where the list
-  // already carries its own (`aiSwitch`). A chatter takes and gives the hand from the conversation.
+  // Who answers him, at the foot of his sheet, with the switch: the agency's gesture. A chatter takes and gives the
+  // hand from the conversation.
   const lyahOn = responder === 'lyah' || responder === 'lyah_proposes';
   const lyahFoot =
-    !canDecide || selfScope || aiSwitch !== undefined ? null : (
+    !canDecide || selfScope ? null : (
       <LyahFoot
         on={lyahOn && !outage}
         says={
@@ -654,6 +668,14 @@ function Loaded({
       />
     );
 
+  // What he spent: beside his name, and on a phone under it, before his name on the platform. Beside his sheet, it says it.
+  const money = (told: boolean): JSX.Element | null =>
+    beside || !canDecide || spent === 0 ? null : (
+      <span className="tr-reader__spent nv-num" data-told={told ? 'true' : undefined}>
+        {spentWords(spent)}
+        <span className="sr-only"> dépensés</span>
+      </span>
+    );
   const reader = (
     <section
       className="tr-reader"
@@ -671,21 +693,16 @@ function Loaded({
             <Icon name="back" size={20} />
           </button>
           <span className="nv-avatar" aria-hidden="true">
-            {initialOf(name)}
+            {initialOf(called)}
           </span>
           <span className="tr-reader__who">
             <h2 className="nv-h3">
-              <span className="tr-reader__name">{name}</span>
-              {/* Beside his sheet, the sheet says it. */}
-              {beside || !canDecide || spent === 0 ? null : (
-                <span className="tr-reader__spent nv-num">
-                  {spentWords(spent)}
-                  <span className="sr-only"> dépensés</span>
-                </span>
-              )}
+              <span className="tr-reader__name">{called}</span>
+              {money(false)}
             </h2>
             {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
+              {money(pseudo !== null || creatorName !== undefined)}
               {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
               {ageBadge !== null || situation === STOP_SITUATION || situation.hand === 'care' ? (
                 <span className={`nv-status ${ageBadge === null ? situation.pill : ageBadge.pill}`}>
@@ -694,18 +711,24 @@ function Loaded({
                 </span>
               ) : (
                 <span className="tr-reader__answers" data-who={responder}>
-                  {creatorName === undefined ? (
-                    answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
-                  ) : (
+                  {/* Two fans of one first name are told apart, and found in Reveal, by their name there. */}
+                  {pseudo}
+                  {creatorName === undefined ? null : (
                     <>
-                      {creatorName}, {answers}
+                      {pseudo === null ? null : ', '}
+                      {creatorName}
                     </>
                   )}
+                  <span className="tr-reader__by" data-below={foot === null ? undefined : 'true'}>
+                    {pseudo === null && creatorName === undefined
+                      ? answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
+                      : `, ${answers}`}
+                  </span>
                 </span>
               )}
             </span>
+            {beside || facts === '' ? null : <span className="tr-reader__facts nv-num">{facts}</span>}
           </span>
-          {canDecide && !isHuman && !fanWaits && !muted && !blocked ? aiSwitch : null}
           {her.button}
           {beside ? null : (
             <button
@@ -721,7 +744,7 @@ function Loaded({
               {toCheck === 0 ? null : (
                 <>
                   <span className="tr-reader__check" aria-hidden="true" />
-                  <span className="sr-only">, {toCheckWords(toCheck)}</span>
+                  <span className="sr-only">, {`${String(toCheck)} à vérifier`}</span>
                 </>
               )}
             </button>
@@ -784,6 +807,7 @@ function Loaded({
         blocked={blocked}
         canDecide={canDecide}
         canSetLimits={canDecide && !selfScope}
+        sheetOpen={beside}
       />
       <div
         className="tr-reader__body"
@@ -876,6 +900,7 @@ function Loaded({
       {/* Nobody writes to him while his age waits: her words wait too. */}
       {silent ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
+      {(beside || sheetOver) && !her.open ? null : undoing}
       {foot === null ? null : (
         <div className="tr-reader__foot" ref={draftRef}>
           {foot}
@@ -902,15 +927,22 @@ function Loaded({
           <FanSheet
             creatorId={creatorId}
             fanId={detail.fanId}
+            fanName={name}
             conversationId={detail.id}
             standing={detail.standing}
             lastOnlineAt={detail.lastOnlineAt}
+            blocked={blocked}
             desire={detail.desire}
             canDecide={canDecide}
             canSetLimits={canDecide && !selfScope}
             // Said above the thread while he must not be written to.
             age={muted ? null : chatterAge}
-            foot={lyahFoot}
+            foot={
+              <>
+                {undoing}
+                {lyahFoot}
+              </>
+            }
             onClose={sheetOver ? closeSheet : undefined}
           />
         </aside>

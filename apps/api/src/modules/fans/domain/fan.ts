@@ -5,6 +5,7 @@ import type {
   FanFlagName,
   FanFlags,
   FanId,
+  KycSlot,
   PlatformAccountId,
   TeamScope,
   UserId,
@@ -98,6 +99,12 @@ export interface FanStore {
   ): Promise<KeptLanguage>;
 }
 
+/** A note as copied, and its canvas lines a person settled since. */
+interface CopiedNote {
+  readonly text: string;
+  readonly setAside: Readonly<Partial<Record<KycSlot, string>>>;
+}
+
 /** The team's notes about her fans on the platform, copied (ADR 0018, avenant du 25/12/2026), with `withTenant`. */
 export interface PlatformNoteStore {
   /** Replaces what changed, among the fans she knows seen since `seenSince`; returns how many were written. */
@@ -106,8 +113,10 @@ export interface PlatformNoteStore {
     notes: readonly { readonly platformFanId: string; readonly note: string }[],
     when: { readonly seenSince: Date; readonly at: Date },
   ): Promise<number>;
-  /** His note, `null` when there is none or it says nothing. */
-  of(creatorId: CreatorId, fanId: FanId): Promise<string | null>;
+  /** His note, `null` when there is none or it says nothing; 404 unknown. */
+  of(creatorId: CreatorId, fanId: FanId): Promise<CopiedNote | null>;
+  /** A person settled this field of his card: the line the note holds for it now is set aside. */
+  setAside(creatorId: CreatorId, fanId: FanId, slot: KycSlot, value: string): Promise<void>;
 }
 
 /** Where a fan stands on the platform, as last read there (ADR 0018, avenant « présence » du 25/12/2026). */

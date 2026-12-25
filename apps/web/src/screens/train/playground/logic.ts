@@ -82,11 +82,11 @@ export function needsAttention(answer: PlaygroundAnswer | null): boolean {
 }
 
 /** Where the screen stands: which keys answer and which gesture is expected. */
-type Step = 'busy' | 'handoff' | 'blocked' | 'rate' | 'edit' | 'reject' | 'lesson' | 'compare' | 'write';
+type Step = 'busy' | 'handoff' | 'blocked' | 'rate' | 'edit' | 'reject' | 'compare' | 'write';
 
 export function stepOf(
   state: PlaygroundState | undefined,
-  local: 'idle' | 'edit' | 'reject' | 'lesson' | 'compare',
+  local: 'idle' | 'edit' | 'reject' | 'compare',
   busy: boolean,
 ): Step {
   if (busy) return 'busy';

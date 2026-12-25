@@ -8,6 +8,7 @@ import {
   createDbCalibrationStore,
   createDbDesireMarkStore,
   createDbFanSimQuota,
+  createDbReplayStore,
   createDbVoiceBankStore,
   createDbVoiceExampleBank,
   startPlaygroundModule,
@@ -66,6 +67,7 @@ export async function wirePlayground(
         // The agency's base style, as her drafts read it (ADR 0173, audit du 27/11).
         baseStyleOf: () => deps.persona.agencyStyle.activeUnscoped(),
         bank: createDbVoiceBankStore(shared.db),
+        replays: createDbReplayStore(shared.db),
         // Her natural form, to compare before her real fans (Charles 10/12/2026).
         naturalForm: shared.config.NATURAL_FORM === 'on',
         voiceLeads: shared.config.VOICE_LEADS === 'on',
