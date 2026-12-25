@@ -121,7 +121,7 @@ describe('« Demander » in the panel', () => {
     expect(button?.getAttribute('aria-label')).toBe('Demander à Lina, elle a répondu');
     expect(button?.textContent).toContain('Demander');
     expect(words()).toContain('Une petite vague');
-    expect(words()).toContain('« Devine un peu »');
+    expect(words()).toContain('«\u00a0Devine un peu\u00a0»');
   });
 
   it('copies her answer, counts it once, and closes it for this fan', async () => {

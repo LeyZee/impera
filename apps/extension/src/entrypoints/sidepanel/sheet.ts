@@ -35,6 +35,8 @@ export interface SheetScreen {
   /** A value noted after this moment is marked « nouveau » (ADR 0086 § 10). */
   readonly newSince: string | null;
   readonly now: Date;
+  /** « Il ne veut pas » is said apart, above, and not twice. */
+  readonly limitsApart: boolean;
 }
 
 type Click = () => void;
@@ -212,11 +214,24 @@ function whole(screen: SheetScreen, actions: SheetActions): HTMLElement[] {
   ];
 }
 
+/**
+ * « Il ne veut pas », alone, under her answer: in a low panel the answer takes the sheet's room, and this line is the one
+ * that spares a mistake (Design, 25/12).
+ */
+export function limitsPart(screen: SheetScreen, actions: SheetActions): HTMLElement | null {
+  const row = screen.limitsApart ? screen.sheet.rows.find(({ field }) => field === 'limits') : undefined;
+  return row === undefined
+    ? null
+    : h('dl', { class: 'cp-limits nv-fan nv-fan__rows' }, line(row, screen, actions));
+}
+
 /** His sheet, read. */
 export function sheetPart(screen: SheetScreen, actions: SheetActions): HTMLElement {
   const { sheet, state, asks } = screen;
   const known = sheet.name !== null || sheet.rows.length + sheet.groups.length + sheet.others.length > 0;
-  const rows = sheet.rows.map((row) => line(row, screen, actions));
+  const rows = sheet.rows
+    .filter(({ field }) => !(screen.limitsApart && field === 'limits'))
+    .map((row) => line(row, screen, actions));
   if (asks && sheet.ask !== null) rows.push(quietLine('À lui demander', sheet.ask, 'ask'));
   return h(
     'section',

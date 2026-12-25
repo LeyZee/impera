@@ -171,8 +171,8 @@ export function answerBlock(
     ? []
     : [
         ['Demandé par', `${story.askedBy}, ${agoWords(story.askedAt, now)}`],
-        ...(story.fanSaid === null ? [] : [['Le fan disait', `« ${story.fanSaid} »`] as const]),
-        ...(story.toldSince === null ? [] : [['On lui a dit', `« ${story.toldSince} »`] as const]),
+        ...(story.fanSaid === null ? [] : [['Le fan disait', `«\u00a0${story.fanSaid}\u00a0»`] as const]),
+        ...(story.toldSince === null ? [] : [['On lui a dit', `«\u00a0${story.toldSince}\u00a0»`] as const]),
       ];
   const heading = words === null ? `${creator.name} n’en parle pas` : `${creator.name} a répondu`;
   return h(
@@ -302,7 +302,7 @@ function results(state: AskState, team: TeamQuestions, actions: AskActions): HTM
     return nodes(
       section(
         title(question.mine ? 'Tu l’as déjà demandé' : `${question.askedBy ?? 'L’agence'} l’a déjà demandé`),
-        h('p', {}, `« ${question.question} »`),
+        h('p', {}, `«\u00a0${question.question}\u00a0»`),
         muted(`${whenRead(creator.name, question.readAt, now)}.`),
       ),
       question.mine ? null : askLine(question.question, null, 'Le demander aussi pour ce fan', false),

@@ -650,6 +650,10 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+/* On a phone only: the name's line is for his name. */
+.tr-reader__state > .tr-reader__spent {
+  display: none;
+}
 .tr-reader__answers,
 .tr-reader__facts {
   color: var(--nv-ink-muted);
@@ -1463,12 +1467,22 @@
   }
   .tr-layout .tr-reader__who h2 {
     flex: 1 1 0;
-    flex-wrap: wrap;
-    column-gap: var(--nv-space-2);
-    row-gap: 0;
     min-width: 0;
   }
-  /* A long first name takes a second line, and what he spent goes under it: « Jean-… » says nobody. */
+  /* A long first name takes a second line (« Jean-… » says nobody): what he spent is under it, before his name
+   * on the platform. */
+  .tr-layout .tr-reader__who h2 > .tr-reader__spent {
+    display: none;
+  }
+  .tr-layout .tr-reader__state > .tr-reader__spent {
+    display: inline;
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers) {
+    margin-inline-end: calc(-1 * var(--nv-space-1));
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers)::after {
+    content: ',';
+  }
   .tr-layout .tr-reader__name {
     display: -webkit-box;
     -webkit-box-orient: vertical;

@@ -1648,7 +1648,7 @@ describe('« Demander » (Charles 24/12)', () => {
   });
 
   it('puts her answer right under his name, over his sheet and the draft', () => {
-    const screen = onCard(card({}));
+    const screen = onCard(card({ limits: { current: value(['les appels']), toCheck: [] } }));
     if (screen.kind !== 'conversation') throw new Error('not a conversation');
     const story: QuestionStory = {
       questionId: '30000000-0000-4000-8000-000000000001',
@@ -1673,7 +1673,9 @@ describe('« Demander » (Charles 24/12)', () => {
       answeredAt: '2026-12-25T09:30:00.000Z',
     };
     const { root } = draw({ ...screen, ask: { ...ask, answer: { story, question } } });
-    expect(sheet(root).slice(0, 3)).toEqual(['cp-ask__answer', 'cp-band', 'cp-sheet']);
+    // « Il ne veut pas » follows it, before the money, and is not said twice.
+    expect(sheet(root).slice(0, 4)).toEqual(['cp-ask__answer', 'cp-limits', 'cp-band', 'cp-sheet']);
+    expect(root.querySelectorAll('[data-field="limits"]')).toHaveLength(1);
   });
 });
 
