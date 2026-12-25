@@ -14,7 +14,9 @@ import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
 import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
-import { createExtensionAgeRoutes, type LinkUser } from './infra/http/extension-age-routes';
+import { createExtensionAgeRoutes } from './infra/http/extension-age-routes';
+import { createExtensionCardRoutes } from './infra/http/extension-card-routes';
+import type { LinkUser } from './infra/http/extension-link';
 import {
   createFlagRoutes,
   createKycRoutes,
@@ -66,7 +68,8 @@ export interface FansModule extends FansService, FanMemoryService {
   ): FastifyPluginAsyncZod;
   /**
    * The extension's door (Charles 06/12, « Oui aux trois »): `POST /fans/extension/:id/age-doubt`, the CRM's doubt on
-   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`.
+   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`; and
+   * `/fans/extension/:id/card/…`, his card corrected and a note of the team from the panel (ADR 0086, amendement du 25/12).
    */
   extensionRoutes(linkUser: LinkUser, fanAccess: FanAccess): FastifyPluginAsyncZod;
 }
@@ -127,7 +130,10 @@ export function createFansModule(deps: FansDeps): FansModule {
           ),
         );
       },
-    extensionRoutes: (linkUser, fanAccess) => createExtensionAgeRoutes(service, linkUser, fanAccess),
+    extensionRoutes: (linkUser, fanAccess) => async (app) => {
+      await app.register(createExtensionAgeRoutes(service, linkUser, fanAccess));
+      await app.register(createExtensionCardRoutes(service, linkUser, fanAccess));
+    },
     jobs: { purgeFacts: () => purge.dropFactsOfFansLastSeenBefore(factRetentionCutoff(new Date())) },
   };
 }

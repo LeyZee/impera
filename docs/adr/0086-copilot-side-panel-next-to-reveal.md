@@ -122,6 +122,19 @@ Le chatteur demande à la modèle depuis le panneau, sans quitter Reveal (ADR 02
 - **Sa réponse se pose au-dessus du brouillon**, avec qui avait demandé et ce qu'on avait dit au fan. Quand elle a défilé, un point vert sur le bouton y ramène. Une réponse « pour l'équipe » ne se copie jamais.
 - **Lire passe par la session du CRM, agir par le lien de l'extension**, envoyé par le service worker : deux portes, une pour demander, une pour les autres gestes, avec les droits et les refus du CRM, relus à chaque geste.
 
+## Amendement du 25/12/2026 : une seule fiche du fan, au-dessus du brouillon (accepté, « ok maquette » de Charles sur carte, 25/12/2026)
+
+Charles : « ça manque de clarté sur les notes clients, par rapport au prénom, métier, passion […] est-ce que c'est assez facile de s'y retrouver ? ». Le chatteur lit désormais la même fiche, avec les mêmes mots et dans le même ordre, dans Messages et dans le panneau. Cet amendement revient sur « Brouillon en haut » (16/11), sur les cinq onglets et sur l'en-tête qui ne défile jamais (24/12).
+
+- **La fiche est au-dessus du brouillon** : prénom, âge et ville, l'argent, le désir, puis « Il ne veut pas », métier, passions, situation, ce qu'il vit en ce moment et ses fantasmes. Le reste est sous « Toute sa fiche ». Ce que l'équipe a écrit est à part, sous « Notes ».
+- **Un seul modèle** : `fanSheetOf` et `planFanForm` (`packages/contracts/src/fan-sheet.ts`) disent quoi montrer et quoi écrire ; les deux écrans ne font que dessiner, avec la brique `nv-fan` du design system.
+- **Les cinq onglets et les touches 1 à 5 disparaissent.** La vente et le doute sur son âge sont deux plis sous le geste. Le geste reste toujours visible au bas de la fenêtre ; dans une fenêtre trop basse pour les deux, il défile avec la fiche.
+- **Sa ligne de nom ne défile jamais**, avec « Demander » au bout. L'argent, les refus et le désir défilent avec la fiche. La réponse de la modèle vient juste sous son nom, avant la fiche et le brouillon ; « Il ne veut pas » la suit, avant l'argent, pour rester lisible dans une fenêtre basse.
+- **Le panneau écrit la fiche** (§ 8 : la fiche était en lecture seule). « Corriger » et « Ajouter une note » passent par la liaison de la personne, jamais par la session du CRM : `PUT /v1/fans/extension/:id/card/:field` et `POST /v1/fans/extension/:id/card/notes`. Le serveur refait tous les contrôles de Messages (droit d'écrire à ce fan, en poste, valeurs bornées) et signe du nom de la personne liée. L'âge ne se corrige pas dans le panneau, et le serveur le refuse par cette porte (`fan_card_field_forbidden`) : il pèse sur ce que Lyah s'autorise, c'est un geste du CRM.
+- **Tant qu'il écrit, aucune lettre n'est un geste**, où que soit le curseur ; seule Échap agit. Ce qu'il n'a pas fini est gardé s'il change de fan, dans la mémoire du panneau seulement.
+- **Garder, Remplacer** : son choix s'affiche tout de suite et part huit secondes après, le temps d'« Annuler ».
+- **Effacer « Il ne veut pas »** demande un second oui, parce que Lyah s'y appuie ; l'historique garde qui l'a fait.
+
 ## Alternatives rejetées
 
 - **Un bouton qui envoie par le membre « bot »** : il faut ouvrir l'écriture sur un vrai compte, le message ne porte plus le nom du chatteur, et la paie doit alors trancher qui a vendu. Possible plus tard, par une ADR, quand l'agent écrira seul.
