@@ -280,10 +280,10 @@ export function OrderDetail({
         <OrderHead order={order} zone={zone} now={now} place={place} />
         <dl className="at-facts">
           {step === 'todo' && order.priceMinor !== null && order.depositMinor !== null ? (
-            <Fact label="Payé">
+            <Fact label={order.fanName}>
               {order.depositMinor === order.priceMinor
-                ? euros(order.priceMinor)
-                : `${euros(order.depositMinor)} sur ${euros(order.priceMinor)}`}
+                ? `${euros(order.priceMinor)} payés`
+                : `${euros(order.depositMinor)} payés sur ${euros(order.priceMinor)}`}
             </Fact>
           ) : order.priceMinor !== null ? (
             <Fact label="Ton prix">{euros(order.priceMinor)}</Fact>

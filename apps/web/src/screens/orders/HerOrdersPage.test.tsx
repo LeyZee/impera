@@ -247,7 +247,7 @@ describe('Semaine › Commandes de fans (maquette « Suivi »)', () => {
     const orders = [video];
     const posts = serve(orders);
     const { onDeposit } = show(DONE);
-    expect(await screen.findByText(named('25 € sur 50 €'))).toBeDefined();
+    expect(await screen.findByText(named('25 € payés sur 50 €'))).toBeDefined();
     press('Déposer la vidéo');
     expect(onDeposit).toHaveBeenCalledTimes(1);
     press('Je n’y arriverai pas à temps');

@@ -9,7 +9,8 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: var(--nv-radius-control);
+  /* On her phone, the corners of the other cards' marks: its buttons are round, a mark is not. */
+  border-radius: var(--hp-radius-mark, var(--nv-radius-control));
   background: var(--_tint);
   color: var(--nv-void);
 }
