@@ -184,6 +184,7 @@
 @media (max-width: 430px) {
   .hmo__rest[data-long] {
     font-size: 0;
+    line-height: 0;
   }
   .hmo__rest[data-long]::after {
     content: '.';
@@ -196,6 +197,7 @@
   }
   .hmo__rest {
     font-size: 0;
+    line-height: 0;
   }
   .hmo .hmo__rest::after {
     content: '.';

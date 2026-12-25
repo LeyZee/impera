@@ -263,6 +263,8 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     crm.sell({ id: 'sale_agent', createdAt: fresh, chatterId: 'bot_test_01', type: 'tip' });
     crm.sell({ id: 'sale_nobody', createdAt: fresh, chatterId: null });
     crm.sell({ id: 'sale_unlinked', createdAt: fresh, chatterId: 'chatter_test_02' });
+    // Reveal names who made the campaign; a Mass DM counts for nobody all the same (ADR 0101 § 29).
+    crm.sell({ id: 'sale_mass_dm', createdAt: fresh, type: 'mass_dm' });
     // Read late: a webhook missed, the cursor catching up. It counts, and rings nothing.
     crm.sell({ id: 'sale_late', createdAt: '2026-10-20T18:00:00.000Z' });
     crm.sell({ id: 'sale_quarantine', modelId: 'model_test_02', createdAt: fresh });
@@ -271,11 +273,12 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const first = await rung();
     expect(first.map((one) => [one.platform_sale_id, one.payload.seller])).toEqual([
       ['sale_agent', { kind: 'agent' }],
+      ['sale_mass_dm', { kind: 'none' }],
       ['sale_member', { kind: 'member', memberId }],
       ['sale_nobody', { kind: 'none' }],
       ['sale_unlinked', { kind: 'unlinked' }],
     ]);
-    expect(first[1]).toMatchObject({
+    expect(first[2]).toMatchObject({
       creator_id: creatorId,
       payload: {
         platform: 'reveal',
@@ -309,7 +312,9 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     expect(recalculations.rows).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
     // A step he bought or a tip wakes his conversation, by his member id, once per line (ADR 0156 § 2).
     const firstWoken = await woken();
-    expect(firstWoken.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));
+    expect(firstWoken.map((one) => one.platform_sale_id)).toEqual(
+      first.map((one) => one.platform_sale_id).filter((id) => id !== 'sale_mass_dm'),
+    );
     for (const one of firstWoken) {
       expect(one.key).toBe(`conversation.after_sale:${one.line_id}`);
       expect(one.payload).toMatchObject({
@@ -384,6 +389,8 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
       agencyRevenue: 600,
       modelRevenue: 1000,
     });
+    // Made by a member, as Reveal names it now: in the totals, sold by nobody.
+    crm.sell({ id: 'sale_oct_mass_dm', createdAt: '2026-10-12T16:00:00.000Z', type: 'mass_dm' });
     crm.sell({ id: 'sale_oct_refunded', createdAt: '2026-10-25T09:00:00.000Z' });
     // Refunded in November: taken off the 25th of October, as Reveal does.
     crm.refund('sale_oct_refunded', '2026-11-02T10:00:00.000Z');
@@ -406,6 +413,7 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
         .filter((row) => row.day === '2026-10-12')
         .map((row) => [row.saleType, row.seller.kind, row.grossInclVatMinor]),
     ).toEqual([
+      ['mass_dm', 'none', 1200],
       ['ppv', 'agent', 2400],
       ['tip', 'member', 600],
     ]);
@@ -526,13 +534,14 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const jobs = await told();
     expect(jobs.map((one) => one.platform_sale_id)).toEqual([
       'sale_agent',
+      'sale_mass_dm',
       'sale_member',
       'sale_nobody',
       'sale_unlinked',
     ]);
     const outcomes = [];
     for (const job of jobs) outcomes.push(await creatorSale(job.event_id, at));
-    expect(outcomes).toEqual([['rang'], ['grouped'], ['grouped'], ['grouped']]);
+    expect(outcomes).toEqual([['rang'], ['grouped'], ['grouped'], ['grouped'], ['grouped']]);
     // A job run again tells nobody twice.
     for (const job of jobs) expect(await creatorSale(job.event_id, at)).toEqual(['duplicate']);
 
