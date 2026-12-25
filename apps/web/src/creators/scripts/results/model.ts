@@ -4,6 +4,10 @@ import type { ScriptPerformanceDto, ScriptPerformanceList, ScriptStepPerformance
 export const bestOf = (list: ScriptPerformanceList): ScriptPerformanceDto | null =>
   list.scripts.find((script) => script.revenuePerFanMinor !== null && script.revenuePerFanMinor > 0) ?? null;
 
+/** Whether two at least say what they bring: one figure compares with nothing, whatever the others will bring. */
+export const compares = (list: ScriptPerformanceList): boolean =>
+  list.scripts.filter((script) => script.revenuePerFanMinor !== null).length > 1;
+
 /** « 19 € »: whole, as the Dashboard says money. */
 const amount = (minor: number, currency: ScriptPerformanceDto['currency']): string =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(
@@ -47,7 +51,7 @@ export function resultsState(list: ScriptPerformanceList): {
   return best === null
     ? { text: 'Pas encore assez de fans', warn: false }
     : {
-        text: `${best.name}${list.scripts.length === 1 ? '' : ' en tête'}, ${perFanText(best) ?? ''} par fan`,
+        text: `${best.name}${compares(list) ? ' en tête' : ''}, ${perFanText(best) ?? ''} par fan`,
         warn: false,
         long: true,
       };

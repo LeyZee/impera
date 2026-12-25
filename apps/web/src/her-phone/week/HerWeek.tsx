@@ -9,7 +9,7 @@ import { HerHead, Row, Rows } from '../parts';
 import { openDrop, openSheet, say } from '../store';
 
 import { Strip } from './Strip';
-import { endOf, isFree, isTickable, phoneDaysOf, type PhoneDay } from './lines';
+import { endOf, isFree, isTickable, orderOf, phoneDaysOf, type PhoneDay } from './lines';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { addDays, clockOf, dayOf, longDay, mondayOf, readerZone, weekLabel } from '@/scheduling/time';
@@ -43,6 +43,7 @@ import { hasWeek } from '@/screens/agenda/week-model';
 import '@/screens/agenda/agenda.css';
 import { useContent } from '@/screens/content/api';
 import { useHerOrders } from '@/screens/orders/api';
+import { withAgency } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -204,7 +205,7 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
     void navigate({ to: '/semaine', search: to === mondayOf(hers) ? {} : { jour: to }, replace: true });
   };
   const decide = orders?.filter((order) => order.step === 'decide').length ?? 0;
-  const todo = orders?.filter((order) => order.step === 'todo').length ?? 0;
+  const todo = orders?.filter((order) => order.step === 'todo' && !withAgency(order)).length ?? 0;
 
   return (
     <Page className="hp-page hp-week">
@@ -301,7 +302,10 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
                   icon="video"
                   title={camTitleOf(cam)}
                   end={clockOf(cam.start)}
-                  link={{ to: '/agenda/commandes' }}
+                  link={{
+                    to: '/agenda/commandes',
+                    search: orderOf(orders ?? [], cam, day.day, agenda.timeZone),
+                  }}
                 />
               ))}
               {day.refused.map((request) => (
@@ -609,7 +613,7 @@ function AddSheet({
         <Row
           icon="waiting"
           title="Une dispo"
-          detail="Quand elle peut te proposer un tournage"
+          detail="Quand l’agence peut te proposer un tournage"
           onOpen={() => {
             onAdd('dispo');
           }}

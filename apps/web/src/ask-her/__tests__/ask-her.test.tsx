@@ -113,6 +113,43 @@ describe('« Demander », the chatter’s', () => {
     });
   });
 
+  it('opens the question already asked when his joins it (recette 25/12)', async () => {
+    const asked = teamQuestion(1, {
+      question: 'Tu as des tatouages ?',
+      mine: false,
+      askedBy: 'Chatteur Deux',
+    });
+    serve({ [TEAM]: team({ questions: [asked] }) }, 200, asked);
+    drawer();
+    type(await screen.findByRole('textbox'), 'tatouages');
+    press('Le demander aussi pour ce fan');
+    press('Envoyer à Demo');
+    expect(await screen.findByText('C’est demandé')).toBeTruthy();
+    expect(screen.getByText(/Demandé par Chatteur Deux/u)).toBeTruthy();
+  });
+
+  it('says once what she told unasked (recette 25/12)', async () => {
+    const told = 'Je dors le matin';
+    serve({
+      [TEAM]: team({
+        questions: [
+          teamQuestion(1, {
+            question: told,
+            answer: told,
+            state: 'answered',
+            audience: 'team',
+            lasts: 'week',
+            herself: true,
+          }),
+        ],
+      }),
+    });
+    drawer();
+    type(await screen.findByRole('textbox'), 'le matin');
+    expect(screen.getAllByText((_, node) => node?.className === 'ah-value')).toHaveLength(1);
+    expect(screen.getByText('D’elle-même')).toBeTruthy();
+  });
+
   it('searches what the fan just asked in one touch', async () => {
     serve({ [TEAM]: team() });
     drawer('T’as des tatouages ?');

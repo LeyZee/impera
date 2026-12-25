@@ -95,6 +95,10 @@ export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
 export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
   order.step === 'todo' && order.drop === null && order.cam === null && !isLive(order);
 
+/** Hers is done: what she dropped has arrived, the agency sends it. One still going up is hers until it is there. */
+export const withAgency = (order: Pick<CreatorCustomOrder, 'step' | 'drop'>): boolean =>
+  order.step === 'todo' && order.drop?.ready === true;
+
 /** A made order past its time to deliver, nothing of it dropped yet. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
   awaitsDrop(order) && order.deliverBy !== null && Date.parse(order.deliverBy) <= now.getTime();
@@ -155,7 +159,7 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date, open
         );
       if (isLive(order)) return theirs('Payé', 'ton équipe cale l’heure avec lui');
       // Hers is done once it has arrived; one still going up is hers until it is there.
-      if (order.drop?.ready === true) return theirs('Déposée', 'l’agence la lui envoie');
+      if (withAgency(order)) return theirs('Déposée', 'l’agence la lui envoie');
       if (order.drop !== null) return hers('En route', 'vers l’agence');
       if (isLate(order, now)) return { ...hers('En retard', 'à déposer dès que tu peux'), warn: true };
       if (isRedo(order, now)) return { ...hers('À refaire', 'l’agence t’a laissé un mot'), warn: true };

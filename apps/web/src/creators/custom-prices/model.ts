@@ -71,8 +71,9 @@ export function eurosOfMinor(minor: number | null): string {
   return cents === 0 ? String(euros) : `${String(euros)},${String(cents).padStart(2, '0')}`;
 }
 
-/** A price for a sentence: « 40 € », « 40,50 € ». */
-export const euros = (minor: number): string => `${eurosOfMinor(minor)} €`;
+/** An amount for a sentence: « 40 € », « 40,50 € », « 12 365 € ». */
+export const euros = (minor: number): string =>
+  `${eurosOfMinor(minor).replace(/(?<=\d)(?=(?:\d{3})+(?:,|$))/gu, '\u202f')} €`;
 
 /**
  * What rounding the total to the euro added or took off the sum of its lines, so the detail adds up to the total

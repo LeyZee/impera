@@ -96,9 +96,17 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     const [row] = herDrops(content([twice]));
     expect(row?.duplicates).toBe(1);
     expect(row === undefined ? null : duplicatesLine(row)).toMatch(/^Déjà reçu/u);
-    expect(duplicatesLine({ duplicates: 1, photos: 2, videos: 0, vocals: 0 })).toMatch(
-      /^Un de ses fichiers/u,
-    );
-    expect(duplicatesLine({ duplicates: 0, photos: 2, videos: 0, vocals: 0 })).toBeNull();
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 1, photos: 2, videos: 0, vocals: 0 }),
+    ).toMatch(/^Un de ses fichiers/u);
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 0, photos: 2, videos: 0, vocals: 0 }),
+    ).toBeNull();
+  });
+
+  it('never speaks of publishing what is for one fan (recette 25/12)', () => {
+    const line = duplicatesLine({ category: 'custom_order', duplicates: 1, photos: 0, videos: 1, vocals: 0 });
+    expect(line).toMatch(/Vérifie que c’est bien pour lui/u);
+    expect(line).not.toMatch(/publier/u);
   });
 });

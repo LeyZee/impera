@@ -23,7 +23,7 @@ export function Fold({
   bare?: boolean;
   children: ReactNode;
 }): JSX.Element {
-  if (bare) return <div className="hrd-fold__body">{children}</div>;
+  if (bare) return <div className="hrd-alone">{children}</div>;
   return (
     <details
       ref={box}
