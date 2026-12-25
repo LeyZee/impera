@@ -25,7 +25,6 @@ import { useRefusals } from './playground/useRefusals';
 
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
-import { Icon } from '@/shell/Icon';
 
 /** The width under which the situation is a sheet over the conversation (playground.css). */
 const PHONE = '(max-width: 820px)';
@@ -102,7 +101,6 @@ export function PlaygroundPage(): JSX.Element {
   const [keptOut, setKeptOut] = useState<readonly string[] | null>(null);
   /** « Voir tes refus »: in place of the conversation, which waits as it was. */
   const [onRefusals, setOnRefusals] = useState(false);
-  const [readingRefusal, setReadingRefusal] = useState(false);
   const refusals = useRefusals(pg);
   /** On a phone the situation is a sheet over the conversation. */
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -323,25 +321,15 @@ export function PlaygroundPage(): JSX.Element {
   const see = seeRefusals(refusals.view);
   if (onRefusals)
     return (
-      <div className="pg-refusals" data-reading={readingRefusal || undefined}>
-        <button
-          type="button"
-          className="nv-btn nv-btn--plain nv-btn--sm pg-refusals__back"
-          onClick={() => {
-            setOnRefusals(false);
-          }}
-        >
-          <Icon name="back" />
-          Revenir à la conversation
-        </button>
-        <RefusalsView
-          query={refusals}
-          reasons={state.rejectReasons}
-          errorText={refusals.error === undefined ? undefined : ERRORS[refusals.error]}
-          mayFileExamples={asOwner}
-          onReading={setReadingRefusal}
-        />
-      </div>
+      <RefusalsView
+        query={refusals}
+        reasons={state.rejectReasons}
+        errorText={refusals.error === undefined ? undefined : ERRORS[refusals.error]}
+        mayFileExamples={asOwner}
+        onBack={() => {
+          setOnRefusals(false);
+        }}
+      />
     );
 
   return (

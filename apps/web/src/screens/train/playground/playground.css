@@ -1463,11 +1463,8 @@
   }
 }
 
-/* One refusal read alone: its own way back, nothing above it. */
+/* One refusal read alone: what he can do of it stays in view, over the end of the page. */
 @media (max-width: 899px) {
-  .pg-refusals[data-reading] > .pg-refusals__back {
-    display: none;
-  }
   .pg-refusals__back,
   .nv-btn.rj-back {
     min-height: 44px;
@@ -1478,6 +1475,22 @@
   .rj-run > .nv-btn {
     width: 100%;
     min-height: 44px;
+  }
+  .rj-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rj-act:has(> .pg-gest) {
+    position: sticky;
+    bottom: 0;
+    width: auto;
+    align-self: stretch;
+    margin: var(--nv-space-4) calc(-1 * var(--nv-plate-pad)) calc(-1 * var(--nv-plate-pad));
+    padding: var(--nv-space-3) var(--nv-plate-pad);
+    border-top: 1px solid var(--nv-hairline);
+    border-radius: 0 0 var(--nv-radius-card) var(--nv-radius-card);
+    background: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
   }
   .rj-act .pg-gest__q {
     width: 100%;

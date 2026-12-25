@@ -1,7 +1,7 @@
 import type { PlaygroundRefusal, PlaygroundState, Verdict } from '@impera/contracts';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 
-import { RateGestures, RejectReasons } from './RateGestures';
+import { OwnBubbles, RateGestures, RejectReasons } from './RateGestures';
 import { bubblesOf } from './logic';
 import { headOf, nextToJudge, reasonsFrom, reasonWords, stateWords, verdictWords } from './refusals-model';
 import type { RefusalsQuery } from './useRefusals';
@@ -24,15 +24,14 @@ export function RefusalsView({
   reasons,
   errorText,
   mayFileExamples,
-  onReading,
+  onBack,
 }: {
   query: RefusalsQuery;
   reasons: PlaygroundState['rejectReasons'];
   errorText: string | undefined;
   /** The owner alone fills her bank: a manager undoes nothing that entered it. */
   mayFileExamples: boolean;
-  /** On a phone, one refusal is read alone: the page's own way back leaves. */
-  onReading: (reading: boolean) => void;
+  onBack: () => void;
 }): JSX.Element {
   const refusals = query.view?.refusals ?? [];
   const [picked, setPicked] = useState<string | null>(null);
@@ -40,9 +39,13 @@ export function RefusalsView({
   const beside = useBesideList();
   const shown = refusals.find((r) => r.id === picked) ?? (beside ? refusals[0] : undefined);
   const isReading = !beside && shown !== undefined;
-  useEffect(() => {
-    onReading(isReading);
-  }, [isReading, onReading]);
+  // Each refusal opens at its top; the list, on a phone, where he left it.
+  const page = useRef<HTMLDivElement>(null);
+  const listTop = useRef(0);
+  const shownId = shown?.id;
+  useLayoutEffect(() => {
+    if (page.current !== null) page.current.scrollTop = shownId === undefined ? listTop.current : 0;
+  }, [shownId]);
 
   const open = (id: string | null): void => {
     setPicked(id);
@@ -79,75 +82,87 @@ export function RefusalsView({
     };
   });
 
-  if (query.view === undefined) return <div className="co-split" aria-busy="true" />;
+  if (query.view === undefined) return <div className="pg-refusals" aria-busy="true" />;
   const head = headOf(query.view);
   const { run } = head;
   return (
-    <div className="co-split" data-reading={isReading || undefined}>
-      <section className="nv-plate co-side-list" aria-label="Tes refus">
-        <header className="co-list__head">
-          <h2 className="nv-h2 co-list__title" aria-live="polite">
-            {head.title}
-            {head.isResult ? null : <span className="nv-num"> {String(refusals.length)}</span>}
-          </h2>
-          {head.note === null ? null : <p className="co-list__note">{head.note}</p>}
-          {run === null ? null : (
-            <div className="rj-run">
-              <button
-                type="button"
-                className={`nv-btn ${run.isRetry ? 'nv-btn--soft' : 'nv-btn--neon'} nv-btn--sm`}
-                disabled={query.busy}
-                onClick={() => void query.replay(run.ids)}
-              >
-                {run.label}
-              </button>
-              <span className="co-list__note">{run.cost}</span>
-            </div>
-          )}
-          {errorText === undefined ? null : (
-            <p className="rj-error" role="alert">
-              {errorText}
-            </p>
-          )}
-        </header>
-        <ul className="co-rows">
-          {refusals.map((refusal) => (
-            <li key={refusal.id}>
-              <button
-                type="button"
-                className="nv-convo co-row"
-                aria-current={shown?.id === refusal.id ? 'true' : undefined}
-                onClick={() => {
-                  open(refusal.id);
-                }}
-              >
-                <span className="nv-convo__main">
-                  <span className="nv-convo__name">{reasonWords(refusal.reason, reasons)}</span>
-                  <span className="nv-convo__preview">{lastWords(refusal)}</span>
-                </span>
-                <span className={`nv-convo__time rj-state${refusal.state === 'to_judge' ? ' is-open' : ''}`}>
-                  {stateWords(refusal.state) ?? DAY.format(new Date(refusal.refusedAt))}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {shown === undefined ? null : (
-        <Refusal
-          key={shown.id}
-          refusal={shown}
-          reasons={reasons}
-          mode={mode}
-          busy={query.busy}
-          mayUndo={mayFileExamples || !shown.isExample}
-          next={nextToJudge(refusals, shown.id)}
-          onMode={setMode}
-          onJudge={(verdict) => void judge(shown, verdict)}
-          onUndo={() => void query.undo(shown.id)}
-          onOpen={open}
-        />
+    <div className="pg-refusals" ref={page}>
+      {/* On a phone, one refusal is read alone, with its own way back. */}
+      {isReading ? null : (
+        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm pg-refusals__back" onClick={onBack}>
+          <Icon name="back" />
+          Revenir à la conversation
+        </button>
       )}
+      <div className="co-split" data-reading={isReading || undefined}>
+        <section className="nv-plate co-side-list" aria-label="Tes refus">
+          <header className="co-list__head">
+            <h2 className="nv-h2 co-list__title" aria-live="polite">
+              {head.title}
+              {head.isResult ? null : <span className="nv-num"> {String(refusals.length)}</span>}
+            </h2>
+            {head.note === null ? null : <p className="co-list__note">{head.note}</p>}
+            {run === null ? null : (
+              <div className="rj-run">
+                <button
+                  type="button"
+                  className={`nv-btn ${run.isRetry ? 'nv-btn--soft' : 'nv-btn--neon'} nv-btn--sm`}
+                  disabled={query.busy}
+                  onClick={() => void query.replay(run.ids)}
+                >
+                  {run.label}
+                </button>
+                <span className="co-list__note">{run.cost}</span>
+              </div>
+            )}
+            {errorText === undefined ? null : (
+              <p className="rj-error" role="alert">
+                {errorText}
+              </p>
+            )}
+          </header>
+          <ul className="co-rows">
+            {refusals.map((refusal) => (
+              <li key={refusal.id}>
+                <button
+                  type="button"
+                  className="nv-convo co-row"
+                  aria-current={shown?.id === refusal.id ? 'true' : undefined}
+                  onClick={() => {
+                    listTop.current = page.current?.scrollTop ?? 0;
+                    open(refusal.id);
+                  }}
+                >
+                  <span className="nv-convo__main">
+                    <span className="nv-convo__name">{reasonWords(refusal.reason, reasons)}</span>
+                    <span className="nv-convo__preview">{lastWords(refusal)}</span>
+                  </span>
+                  <span
+                    className={`nv-convo__time rj-state${refusal.state === 'to_judge' ? ' is-open' : ''}`}
+                  >
+                    {stateWords(refusal.state) ?? DAY.format(new Date(refusal.refusedAt))}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {shown === undefined ? null : (
+          <Refusal
+            key={shown.id}
+            refusal={shown}
+            reasons={reasons}
+            mode={mode}
+            busy={query.busy}
+            mayUndo={mayFileExamples || !shown.isExample}
+            next={nextToJudge(refusals, shown.id)}
+            onMode={setMode}
+            onJudge={(verdict) => void judge(shown, verdict)}
+            onUndo={() => void query.undo(shown.id)}
+            onOpen={open}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -184,17 +199,17 @@ function Refusal({
   const { state, answer, correction } = refusal;
   const isWriting = state === 'writing';
   const hasToday = isWriting || answer !== null;
-  // What he opens by a gesture (the reasons, his version, what it became) shows whole, never under the fold.
-  const acts = useRef<HTMLDivElement>(null);
+  // What he opens by a gesture (the reasons, his version once kept) ends the page: it comes into view.
+  const page = useRef<HTMLElement>(null);
   const step = `${state}-${mode}`;
   const seen = useRef(step);
   useEffect(() => {
     if (seen.current === step) return;
     seen.current = step;
-    acts.current?.scrollIntoView({ block: 'nearest' });
+    page.current?.scrollIntoView({ block: 'end' });
   }, [step]);
   return (
-    <section className="nv-plate co-detail" aria-label="Le refus">
+    <section className="nv-plate co-detail rj-detail" aria-label="Le refus" ref={page}>
       <button
         type="button"
         className="nv-btn nv-btn--plain nv-btn--sm co-detail__back rj-back"
@@ -233,7 +248,7 @@ function Refusal({
           </Side>
         ) : null}
       </div>
-      <div className="rj-act" ref={acts}>
+      <div className="rj-act">
         {state === 'failed' ? (
           <p className="rj-line">Aucun modèle n’a répondu pour celle-ci. Relance-la depuis la liste.</p>
         ) : state === 'settled' || state === 'refused' ? (
@@ -264,9 +279,12 @@ function Refusal({
             )}
           </div>
         ) : state !== 'to_judge' ? null : mode === 'edit' ? (
-          <OwnVersion
-            answer={answer ?? []}
+          <OwnBubbles
+            label="Ta version"
+            keepLabel="Garder ma version"
+            start={(answer ?? []).join('\n')}
             busy={busy}
+            isWhole
             onKeep={(text) => {
               onJudge({ kind: 'corrected', text });
             }}
@@ -336,57 +354,5 @@ function Words({ bubbles }: { bubbles: readonly string[] }): JSX.Element {
         </p>
       ))}
     </>
-  );
-}
-
-/** « Non, je corrige »: her answer of today to rewrite, one line per bubble as in the conversation. */
-function OwnVersion({
-  answer,
-  busy,
-  onKeep,
-  onCancel,
-}: {
-  answer: readonly string[];
-  busy: boolean;
-  onKeep: (text: string) => void;
-  onCancel: () => void;
-}): JSX.Element {
-  const [text, setText] = useState(answer.join('\n'));
-  const keep = (): void => {
-    if (text.trim() !== '' && !busy) onKeep(bubblesOf(text).join('\n'));
-  };
-  return (
-    <div className="pg-edit rj-edit">
-      <textarea
-        aria-label="Ta version, une ligne par bulle"
-        rows={Math.max(3, bubblesOf(text).length + 1)}
-        value={text}
-        autoFocus
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault();
-            if (!event.repeat) keep();
-          }
-          if (event.key === 'Escape') onCancel();
-        }}
-      />
-      <small>Une ligne par bulle · Entrée pour garder, Échap pour annuler</small>
-      <div className="pg-gest">
-        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onCancel}>
-          Annuler
-        </button>
-        <button
-          type="button"
-          className="nv-btn nv-btn--neon nv-btn--sm"
-          disabled={busy || text.trim() === ''}
-          onClick={keep}
-        >
-          Garder ma version
-        </button>
-      </div>
-    </div>
   );
 }

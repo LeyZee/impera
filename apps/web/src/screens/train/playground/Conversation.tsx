@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { Bundle } from './Bundle';
 import { DesireTag } from './Desire';
-import { RateGestures, RejectReasons } from './RateGestures';
+import { OwnBubbles, RateGestures, RejectReasons } from './RateGestures';
 import { ScriptStrip } from './ScriptStrip';
 import { MEDIA_KINDS } from './SetupPanel';
 import { bundleStepOf } from './bundle-step';
@@ -309,10 +309,6 @@ function Draft({
   text,
   ...props
 }: ConversationProps & { answer: Answer | null; text: string }): JSX.Element | null {
-  const [edit, setEdit] = useState(text);
-  useEffect(() => {
-    setEdit(text);
-  }, [text, props.mode]);
   if (answer === null) return null;
 
   if (isHandoff(answer)) {
@@ -422,47 +418,16 @@ function Draft({
     );
   }
 
-  if (props.mode === 'edit') {
+  if (props.mode === 'edit')
     return (
-      <div className="pg-edit">
-        <textarea
-          aria-label="Ce qu’elle aurait écrit, une ligne par bulle"
-          rows={Math.max(2, bubblesOf(edit).length + 1)}
-          value={edit}
-          autoFocus
-          onFocus={(event) => {
-            event.currentTarget.select();
-          }}
-          onChange={(event) => {
-            setEdit(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              if (edit.trim() !== '') props.onKeep(bubblesOf(edit).join('\n'));
-            }
-            if (event.key === 'Escape') props.onCancel();
-          }}
-        />
-        <small>Une ligne par bulle · Entrée pour garder, Échap pour annuler</small>
-        <div className="pg-gest">
-          <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={props.onCancel}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon nv-btn--sm"
-            disabled={edit.trim() === ''}
-            onClick={() => {
-              props.onKeep(bubblesOf(edit).join('\n'));
-            }}
-          >
-            Garder
-          </button>
-        </div>
-      </div>
+      <OwnBubbles
+        label="Ce qu’elle aurait écrit"
+        keepLabel="Garder"
+        start={text}
+        onKeep={props.onKeep}
+        onCancel={props.onCancel}
+      />
     );
-  }
 
   const all = answer.isBlocked ? answer.bubbles : bubblesOf(text);
   const revealing = answer.isBlocked ? undefined : props.revealing;
