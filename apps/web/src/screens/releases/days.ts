@@ -65,6 +65,12 @@ export function lineOf(creator: ReleaseDays, now: Date, alone: boolean): DaysWor
       detail,
       missing: true,
     };
+  if (next.lacks === 'session_asked')
+    return {
+      title: alone ? `Séance demandée pour ${day}` : `${name} : séance demandée pour ${day}`,
+      detail,
+      missing: false,
+    };
   if (next.lacks === 'persona')
     return {
       title: alone ? `La fiche de ${name} n’est pas active` : `${name} : sa fiche n’est pas active`,
@@ -75,16 +81,19 @@ export function lineOf(creator: ReleaseDays, now: Date, alone: boolean): DaysWor
   return { title: alone ? `${which} de ${name} : ${day}` : `${name} : ${day}`, detail, missing: false };
 }
 
+/** What the reader can still act on: a session already asked waits for her alone. */
+const isMissing = ({ next }: Pick<ReleaseDays, 'next'>): boolean =>
+  next !== null && next.lacks !== null && next.lacks !== 'session_asked';
+
 /** Those whose next day lacks something first, always in sight; then the soonest, folded past three rows. */
 export function rowsOf(creators: readonly ReleaseDays[]): {
   readonly shown: readonly ReleaseDays[];
   readonly folded: readonly ReleaseDays[];
 } {
-  const lacks = (one: ReleaseDays): boolean => (one.next?.lacks ?? null) !== null;
-  const missing = creators.filter(lacks);
+  const missing = creators.filter(isMissing);
   const soonest = (one: ReleaseDays): string => one.next?.day ?? 'none';
   const others = creators
-    .filter((one) => !lacks(one))
+    .filter((one) => !isMissing(one))
     .toSorted((a, b) => soonest(a).localeCompare(soonest(b)));
   const room = Math.max(0, ROWS - missing.length);
   return { shown: [...missing, ...others.slice(0, room)], folded: others.slice(room) };
