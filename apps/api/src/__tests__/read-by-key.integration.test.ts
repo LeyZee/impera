@@ -41,6 +41,9 @@ describe('reading by the agency key', () => {
   let server: Server;
   let crm: FakeCrm;
   let logger: ReturnType<typeof createLogger>;
+  /** What each app gave her brain, last: `FAN_PLATFORM_NOTE` off, as by default, then on. */
+  const received = { off: '', on: '' };
+  let noted: App;
   let now = new Date(LAST_POLL.getTime() + 60 * MINUTE);
   const sink = new LogSink();
 
@@ -119,11 +122,19 @@ describe('reading by the agency key', () => {
       CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
     });
     logger = createLogger(config, sink);
-    app = await createApp(config, logger, {
-      composer: fixedComposer,
-      salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
-      connectorsClock: () => now,
-    });
+    const appWith = (note: 'off' | 'on') =>
+      createApp({ ...config, FAN_PLATFORM_NOTE: note }, logger, {
+        composer: {
+          compose: (request) => {
+            received[note] = JSON.stringify(request);
+            return fixedComposer.compose(request);
+          },
+        },
+        salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
+        connectorsClock: () => now,
+      });
+    app = await appWith('off');
+    noted = await appWith('on');
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
     await createOwner(app.auth, app.db.db, OWNER);
     const connected = await server.inject({
@@ -138,6 +149,7 @@ describe('reading by the agency key', () => {
   afterAll(async () => {
     await server.close();
     await app.shutdown();
+    await noted.shutdown();
     await crm.app.close();
     await test.close();
   });
@@ -379,6 +391,29 @@ describe('reading by the agency key', () => {
     await readAt(new Date());
     await respond();
     expect(await drafts()).toBe(1);
+  });
+
+  it('gives Lyah the team’s note the key read only once the switch is on', async () => {
+    await activateDemoPersona(app, creatorId);
+    now = new Date();
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')], 'conv_1', 'fan_1', 'Métier : boulanger inventé');
+    await run();
+    expect(await keptNotes()).toEqual(['Métier : boulanger inventé']);
+    const respond = (by: App) =>
+      by.modules.conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, logger);
+    await respond(app);
+    expect(received.off).toContain('Tu es là ?');
+    expect(received.off).not.toContain('boulanger');
+    // He writes again: the same fan, answered by the server where the switch is on.
+    atReveal(
+      [...known, { id: 'm_6', from: 'member', content: 'Alors ?', createdAt: now.toISOString() }],
+      'conv_1',
+      'fan_1',
+      'Métier : boulanger inventé',
+    );
+    await run(1);
+    await respond(noted);
+    expect(received.on).toContain('boulanger inventé');
   });
 
   it('is asked each minute for an expired account only, and never for a creator who left', async () => {
