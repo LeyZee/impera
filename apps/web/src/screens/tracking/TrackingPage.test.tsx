@@ -1840,6 +1840,22 @@ describe('« Demander à Léa » in the conversation (ADR 0210)', () => {
     });
   });
 
+  it('keeps her answer behind « Demander » once he is blocked: nothing of it would reach him', async () => {
+    wide();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN);
+    expect(await screen.findByText('Une petite vague')).toBeDefined();
+    cleanup();
+    serve({
+      ...read,
+      detail: () => ({ status: 200, body: waiting({ blocked: true }) }),
+      questions: asked,
+    });
+    renderPage(OPEN);
+    expect(await screen.findByRole('button', { name: 'Demander à Léa' })).toBeDefined();
+    expect(screen.queryByText('Une petite vague')).toBeNull();
+  });
+
   it('keeps one lit button: the draft steps back while it is open', async () => {
     wide();
     serve({ ...read, questions: team() });

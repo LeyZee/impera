@@ -897,8 +897,8 @@ function Loaded({
           <div ref={endRef} />
         </div>
       </div>
-      {/* Nobody writes to him while his age waits: her words wait too. */}
-      {silent ? null : her.answer}
+      {/* Nobody writes to him while his age waits, nor once he is blocked: her words stay behind « Demander ». */}
+      {silent || blocked ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
       {(beside || sheetOver) && !her.open ? null : undoing}
       {foot === null ? null : (
