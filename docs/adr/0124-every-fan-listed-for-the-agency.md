@@ -46,4 +46,4 @@ Décision de Charles du 27/11/2026 (« ok maquette » sur la maquette de l'écra
 
 ## Avenant du 25/12/2026 : l'interrupteur de Lyah au pied de la fiche
 
-Relecture de Design : dans Créatrices › elle › Fans, l'interrupteur tenu dans l'en-tête de la conversation écrasait le prénom au téléphone et coupait l'état sur ordinateur. Il passe au pied de la fiche du fan, « Lyah lui répond », comme dans Messages, avec les mêmes mots et les mêmes droits. « Annuler » suit toujours une coupure pendant quelques secondes. La raison d'un verrou se lit au pied, sans survol.
+Relecture de Design : dans Créatrices › elle › Fans, l'interrupteur tenu dans l'en-tête de la conversation écrasait le prénom au téléphone et coupait l'état sur ordinateur. Il passe au pied de la fiche du fan, « Lyah lui répond », comme dans Messages, avec les mêmes mots et les mêmes droits. « Annuler » suit toujours une coupure pendant quelques secondes, juste au-dessus de l'interrupteur, ou au-dessus de ce qu'il y a à faire quand la fiche est fermée. La raison d'un verrou se lit au pied, sans survol.

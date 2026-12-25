@@ -22,7 +22,10 @@ interface Cut {
 export function useCuts(): {
   readonly cuts: readonly Cut[];
   readonly failure: string | null;
-  readonly turned: (creatorId: string, item: FanListItem, to: 'off' | 'on') => void;
+  readonly turned: (
+    fan: { readonly creatorId: string; readonly conversationId: string; readonly name: string },
+    to: 'off' | 'on',
+  ) => void;
   readonly undo: (conversationId: string) => Promise<void>;
 } {
   const client = useQueryClient();
@@ -55,16 +58,11 @@ export function useCuts(): {
   return {
     cuts,
     failure,
-    turned: (creatorId, item, to) => {
-      const { conversationId } = item;
-      if (conversationId === null) return;
+    turned: ({ creatorId, conversationId, name }, to) => {
       setFailure(null);
       forget(conversationId);
       if (to === 'off') {
-        setCuts((current) => [
-          ...current,
-          { name: nameOf(item), creatorId, conversationId, left: TAKEOVER_UNDO_SECONDS },
-        ]);
+        setCuts((current) => [...current, { name, creatorId, conversationId, left: TAKEOVER_UNDO_SECONDS }]);
       }
       refresh(creatorId);
     },

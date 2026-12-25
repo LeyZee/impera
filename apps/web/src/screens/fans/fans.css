@@ -93,8 +93,8 @@
   display: flex;
   justify-content: center;
 }
-/* « Annuler » after a cut, at the foot of the screen. */
-/* The cuts that can still be undone, stacked: each keeps its own « Annuler » (recette L08-C04). */
+/* The cuts that can still be undone, stacked: each keeps its own « Annuler » (recette L08-C04). Over the list, at the
+ * foot of the screen. */
 .fa-islands {
   position: fixed;
   left: 50%;
@@ -136,14 +136,7 @@
   .fa-islands {
     bottom: calc(var(--nv-above-tabbar) + 10px);
     width: calc(100% - 32px);
-    /* Over the conversation and his sheet, which fill the phone: a cut is made from there. */
-    z-index: 62;
   }
-}
-
-/* Who answers him is read whole: his purchases already share the header with « Demander ». */
-.fa-sheet .tr-reader__answers {
-  white-space: normal;
 }
 
 /* In the reader, under his name: the creator he writes to and the way to all her fans, or what he bought. */
@@ -160,4 +153,15 @@
 .fa-all:focus-visible {
   color: var(--nv-ink);
   text-decoration: underline;
+}
+
+/* In the open conversation they take their own room, by the switch just touched: never on a button. */
+.tr-layout .fa-islands {
+  position: static;
+  transform: none;
+  width: auto;
+  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-3);
+}
+.tr-layout .fa-island {
+  width: 100%;
 }

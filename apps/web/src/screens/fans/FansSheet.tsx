@@ -202,6 +202,9 @@ export function FansSheet({
     </Panel>
   );
 
+  // In the open conversation, by the switch just touched; over the list once he is closed.
+  const islands = <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />;
+
   return (
     <div className={open === null ? 'fa-sheet' : 'fa-sheet tr-is-reading'}>
       <div className="tr-layout ans-layout">
@@ -215,20 +218,17 @@ export function FansSheet({
             backLabel={`Tous les fans de ${creatorName}`}
             creatorLink={fan === undefined ? undefined : boughtWords(fan, now)}
             holderName={fan?.holderName ?? null}
-            onTurned={
-              fan === undefined
-                ? undefined
-                : (to) => {
-                    turned(creatorId, fan, to);
-                  }
-            }
+            onTurned={(to, name) => {
+              turned({ creatorId, conversationId: shown, name }, to);
+            }}
+            undoing={islands}
             onClose={() => {
               setOpen(null);
             }}
           />
         )}
       </div>
-      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
+      {shown === null ? islands : null}
     </div>
   );
 }

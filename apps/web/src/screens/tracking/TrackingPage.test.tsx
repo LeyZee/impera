@@ -1097,13 +1097,19 @@ describe('the reader of Suivi', () => {
           canDecide
           onClose={vi.fn()}
           onTurned={onTurned}
+          undoing={<p>Annuler la coupure</p>}
         />
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole('switch', { name: 'Lyah lui répond' }));
+    const lyah = await screen.findByRole('switch', { name: 'Lyah lui répond' });
+    // What can be undone is once, in his sheet, by the switch.
+    expect(
+      screen.getByRole('complementary', { name: 'Le fan' }).contains(screen.getByText('Annuler la coupure')),
+    ).toBe(true);
+    fireEvent.click(lyah);
     expect(onTurned).not.toHaveBeenCalled();
     await waitFor(() => {
-      expect(onTurned).toHaveBeenCalledExactlyOnceWith('off');
+      expect(onTurned).toHaveBeenCalledExactlyOnceWith('off', expect.any(String));
     });
   });
 

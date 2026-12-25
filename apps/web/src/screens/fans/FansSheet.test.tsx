@@ -9,20 +9,25 @@ import { FansSheet } from './FansSheet';
 /* The conversation beside the list has its own tests, Lyah's switch included: here, only what the list does after it. */
 vi.mock('@/screens/tracking/Reader', () => ({
   Reader: ({
+    conversationId,
     onTurned,
+    undoing,
     creatorLink,
     holderName,
   }: {
-    onTurned?: (to: 'off' | 'on') => void;
+    conversationId: string;
+    onTurned?: (to: 'off' | 'on', called: string) => void;
+    undoing?: ReactNode;
     creatorLink?: ReactNode;
     holderName?: string | null;
   }) => (
     <section aria-label="Conversation" data-holder={holderName}>
       {creatorLink}
-      <button type="button" onClick={() => onTurned?.('off')}>
+      {undoing}
+      <button type="button" onClick={() => onTurned?.('off', `Prénom ${conversationId.slice(-2)}`)}>
         coupée
       </button>
-      <button type="button" onClick={() => onTurned?.('on')}>
+      <button type="button" onClick={() => onTurned?.('on', `Prénom ${conversationId.slice(-2)}`)}>
         rendue
       </button>
     </section>
@@ -180,7 +185,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     expect(tom.textContent).toContain('1 script acheté sur 2');
     const reads = calls.length;
     fireEvent.click(within(tom).getByRole('button', { name: 'coupée' }));
-    expect(await screen.findByText('Lyah coupée sur tom_bzh.')).toBeDefined();
+    expect(await screen.findByText('Lyah coupée sur Prénom d1.')).toBeDefined();
     // The list beside is read again: his line follows.
     await waitFor(() => {
       expect(calls.slice(reads).some(({ url }) => url.startsWith('/v1/fans?'))).toBe(true);
@@ -192,7 +197,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
         method: 'POST',
       });
     });
-    expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
+    expect(screen.queryByText('Lyah coupée sur Prénom d1.')).toBeNull();
   });
 
   it('keeps each cut’s « Annuler »: a second cut never takes the first one’s away (L08-C04)', async () => {
@@ -204,12 +209,12 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     });
     renderSheet();
     fireEvent.click(within(await openedOn('tom_bzh')).getByRole('button', { name: 'coupée' }));
-    await screen.findByText('Lyah coupée sur tom_bzh.');
+    await screen.findByText('Lyah coupée sur Prénom d1.');
     fireEvent.click(within(await openedOn('luc')).getByRole('button', { name: 'coupée' }));
-    await screen.findByText('Lyah coupée sur luc.');
+    await screen.findByText('Lyah coupée sur Prénom d4.');
     // Both islands stay, each with its own « Annuler ».
-    expect(screen.getByText('Lyah coupée sur tom_bzh.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler la coupure sur tom_bzh' }));
+    expect(screen.getByText('Lyah coupée sur Prénom d1.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler la coupure sur Prénom d1' }));
     await waitFor(() => {
       expect(bodies).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
@@ -217,9 +222,9 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       });
     });
     await waitFor(() => {
-      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
+      expect(screen.queryByText('Lyah coupée sur Prénom d1.')).toBeNull();
     });
-    expect(screen.getByRole('button', { name: 'Annuler la coupure sur luc' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Annuler la coupure sur Prénom d4' })).toBeDefined();
   });
 
   it('names who holds him, and has nothing to undo once he is given back', async () => {
@@ -228,7 +233,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     const nico = await openedOn('nico.r');
     expect(nico.dataset['holder']).toBe('Hugo');
     fireEvent.click(within(nico).getByRole('button', { name: 'coupée' }));
-    await screen.findByText('Lyah coupée sur nico.r.');
+    await screen.findByText('Lyah coupée sur Prénom d2.');
     fireEvent.click(within(nico).getByRole('button', { name: 'rendue' }));
     await waitFor(() => {
       expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();

@@ -637,11 +637,10 @@
   gap: var(--nv-space-2);
 }
 .tr-reader__name,
+/* Who answers him is read whole, on two lines rather than cut. */
 .tr-reader__answers {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .tr-reader__spent {
   flex: none;

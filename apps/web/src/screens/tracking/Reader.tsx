@@ -78,6 +78,7 @@ export function Reader({
   backLabel = 'Toutes les conversations',
   creatorLink,
   onTurned,
+  undoing,
   creatorName,
   holderName = null,
   onNext,
@@ -108,8 +109,10 @@ export function Reader({
    * des fans). Nothing elsewhere.
    */
   creatorLink?: ReactNode;
-  /** Lyah was just cut off him, or given back, from here: the list beside follows, and offers to undo a cut. */
-  onTurned?: ((to: 'off' | 'on') => void) | undefined;
+  /** Lyah was just cut off him (named as shown here), or given back: the list beside follows, and offers to undo. */
+  onTurned?: ((to: 'off' | 'on', called: string) => void) | undefined;
+  /** What the list says of a cut just made: over Lyah's switch, else over what to do now. Never on a button. */
+  undoing?: ReactNode;
   /** Whose fan he is, before who answers him: only where the list mixes several creators. */
   creatorName?: ReactNode;
   /** Who holds him, when the list knows it: named instead of « un humain ». */
@@ -184,6 +187,7 @@ export function Reader({
         released={released}
         creatorLink={creatorLink}
         onTurned={onTurned}
+        undoing={undoing}
         creatorName={creatorName}
         holderName={holderName}
         onNext={onNext}
@@ -229,6 +233,7 @@ function Loaded({
   released,
   creatorLink,
   onTurned,
+  undoing,
   creatorName,
   holderName,
   onNext,
@@ -249,7 +254,8 @@ function Loaded({
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
   released: ((fan: string) => Promise<boolean>) | undefined;
   creatorLink: ReactNode;
-  onTurned: ((to: 'off' | 'on') => void) | undefined;
+  onTurned: ((to: 'off' | 'on', called: string) => void) | undefined;
+  undoing: ReactNode;
   creatorName: ReactNode;
   holderName: string | null;
   onNext: (() => void) | undefined;
@@ -418,7 +424,7 @@ function Loaded({
     const result = await (isHuman ? giveBack(creatorId, detail.id) : takeOver(creatorId, detail.id));
     // His hand given back off shift, the conversation left his list: the reader closes, the list says it (CHAT-08).
     if (result.ok && isHuman && released !== undefined && (await released(name))) return;
-    if (result.ok) onTurned?.(isHuman ? 'on' : 'off');
+    if (result.ok) onTurned?.(isHuman ? 'on' : 'off', called);
     // A takeover or a release that came too late: what shows is read again at once, as after a success.
     if (result.ok || result.outdated) await settle();
     setHand({ pending: false, error: result.ok ? null : result.message });
@@ -888,6 +894,7 @@ function Loaded({
       {/* Nobody writes to him while his age waits: her words wait too. */}
       {silent ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
+      {(beside || sheetOver) && !her.open ? null : undoing}
       {foot === null ? null : (
         <div className="tr-reader__foot" ref={draftRef}>
           {foot}
@@ -922,7 +929,12 @@ function Loaded({
             canSetLimits={canDecide && !selfScope}
             // Said above the thread while he must not be written to.
             age={muted ? null : chatterAge}
-            foot={lyahFoot}
+            foot={
+              <>
+                {undoing}
+                {lyahFoot}
+              </>
+            }
             onClose={sheetOver ? closeSheet : undefined}
           />
         </aside>
