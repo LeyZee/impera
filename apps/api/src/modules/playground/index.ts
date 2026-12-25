@@ -157,6 +157,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly ageTwoLevels?: boolean;
   /** The guards in two stages (`GUARD_CONFIRM`, Charles 10/12/2026), as her real drafts read them; absent, off. */
   readonly guardConfirm?: boolean;
+  /** His state tonight guides her gesture (`HIS_STATE`, 24/12/2026), as her real drafts read it; absent, off. */
+  readonly hisState?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 
@@ -218,6 +220,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
       ...(deps.voiceLeads === true && { voiceLeads: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       ...(deps.guardConfirm === true && { guardConfirm: true }),
+      ...(deps.hisState === true && { hisState: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
       ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
@@ -312,6 +315,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly voiceLeads?: boolean;
   readonly ageTwoLevels?: boolean;
   readonly guardConfirm?: boolean;
+  readonly hisState?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 
