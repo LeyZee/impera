@@ -193,6 +193,12 @@ export interface PrepareDeps {
   readonly tellOwners: TellOwners;
 }
 
+/** Whether a session is asked of her for one of these days of her calendar, and none is there yet. */
+export type SessionAsked = (
+  creatorId: CreatorId,
+  due: { readonly from: string; readonly before: string },
+) => Promise<boolean>;
+
 export interface WatchDeps {
   readonly book: Pick<ReleaseBook, 'dropsGoingOut' | 'dropGone' | 'dueRemovals'>;
   /** Of these drops, those withdrawn, and whether she did it herself. */
