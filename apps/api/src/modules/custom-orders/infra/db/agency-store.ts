@@ -5,6 +5,7 @@ import {
   CustomOrderCardSchema,
   CustomOrderViewSchema,
   customDepositMinor,
+  CustomDetailsSchema,
   CustomFormatSchema,
   CustomOrderStateSchema,
   CustomTicketSchema,
@@ -14,6 +15,7 @@ import {
   type AgreeCamTimeBody,
   type CamTimeRefusal,
   type CreatorId,
+  type CustomDetails,
   type CustomOrderId,
   type CustomOrderState,
   type CustomOrderView,
@@ -43,6 +45,7 @@ import {
   type CamSlotPorts,
 } from '../../domain/cam';
 import type { CustomPriceActor, OrderAnswer } from '../../domain/ports';
+import { hourWords } from '../../domain/ticket';
 
 type SQL = ReturnType<typeof sql>;
 
@@ -402,7 +405,7 @@ export async function decideOrder(
   if (current === undefined) return { kind: 'not_found' };
   const format = CustomFormatSchema.nullable().parse(current.format);
   const ticket = CustomTicketSchema.safeParse(current.ticket);
-  let moved: { ticket: CustomTicket } | Record<string, never> = {};
+  let moved: { ticket: CustomTicket; details: CustomDetails } | Record<string, never> = {};
   // Her yes is to one hour, his or « Une autre heure »: it is kept for him while he pays, so it must be free now. Two
   // answers of hers at once wait for each other: no two fans are ever told yes for the same hour (ADR 0211).
   const hour = ticket.success ? (body.startsAt ?? ticketStart(ticket.data)) : null;
@@ -415,8 +418,22 @@ export async function decideOrder(
     await lockCams(tx, creatorId);
     const agreed = await agreedHour(tx, agenda, creatorId, hour, current.minutes, new Date(), orderId);
     if ('refused' in agreed) return { kind: 'cam_refused', why: agreed.refused };
-    if (body.startsAt !== undefined)
-      moved = { ticket: { ...ticket.data, herStartsAt: agreed.cam.startsAt.toISOString() } };
+    if (body.startsAt !== undefined) {
+      const { startsAt } = agreed.cam;
+      const [creator] = await tx
+        .select({ timeZone: creators.timezone })
+        .from(creators)
+        .where(eq(creators.id, creatorId));
+      if (creator === undefined) return { kind: 'not_found' };
+      // Whoever reads the order in short reads her hour too, never the one she moved.
+      moved = {
+        ticket: { ...ticket.data, herStartsAt: startsAt.toISOString() },
+        details: {
+          ...CustomDetailsSchema.parse(current.details),
+          availability: hourWords(startsAt, creator.timeZone),
+        },
+      };
+    }
   }
   return moveOrder(
     tx,
