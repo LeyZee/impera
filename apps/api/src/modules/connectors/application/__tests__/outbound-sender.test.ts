@@ -111,6 +111,8 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
       ['setFanNote', () => sender.setFanNote(conversation, 'fan_01', 'Prénom : Prénom01', 'k4')],
       ['markRead', () => sender.markRead(conversation)],
       ['setTyping', () => sender.setTyping(conversation, true)],
+      // The look before a send: no send can follow, so the platform is not read either.
+      ['messagesSince', () => sender.messagesSince?.(conversation, new Date(0)) ?? Promise.resolve()],
     ];
     for (const [method, write] of writes) {
       const error: unknown = await write().catch((reason: unknown) => reason);
@@ -140,6 +142,15 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
     expect(calls.filter((call) => call.startsWith('POST /conversations/conv_01/messages'))).toHaveLength(
       posts,
     );
+  });
+
+  it('reads live, before a send, what was written since a date', async () => {
+    const { sender } = senderOn(true);
+    await sender.sendText(conversation, 'Coucou', 'k1');
+    const all = await sender.messagesSince?.(conversation, new Date(0));
+    expect(all?.length).toBeGreaterThan(0);
+    const last = new Date(all?.at(-1)?.createdAt ?? 0);
+    expect(await sender.messagesSince?.(conversation, last)).toEqual([]);
   });
 
   it('a step whose price changed on the platform since it was validated is refused, without a send', async () => {
