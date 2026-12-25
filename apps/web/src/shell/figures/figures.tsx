@@ -23,8 +23,12 @@ import { useFloatingTip, type FloatingTip, type TipContent } from './tip';
 const BOX = 132;
 const RADIUS = 52;
 const CIRCLE = { cx: BOX / 2, cy: BOX / 2, r: RADIUS } as const;
-/** Between two slices: their round ends, then a gap the eye sees. */
-const GAP = 9;
+/** The tube's width when the screen asks for none (`--nv-donut-tube`), in the box's units. */
+const TUBE = 6;
+/** What the eye sees between two slices, once their round ends have eaten a tube's width. */
+const AIR = 3;
+/** The shortest a slice is drawn beside others, its round ends aside. */
+const LEAST = 3;
 /** The halo of the slice under the hand: how many times the tube's width, and how strong. */
 const HALO = [
   [4.6, 0.05],
@@ -63,6 +67,7 @@ export function Donut({
   lit: held,
   onLit: hold,
   of,
+  tube = TUBE,
   tip,
   tipOf,
   children,
@@ -73,6 +78,8 @@ export function Donut({
   lit?: number | null;
   onLit?: (index: number | null) => void;
   of?: number;
+  /** The tube's width in the box's 132 units: a small donut asks for a wider one, and its gaps follow. */
+  tube?: number;
   /** The screen's floating tip, and what each slice says in it. */
   tip?: FloatingTip;
   tipOf?: (index: number) => TipContent;
@@ -90,10 +97,11 @@ export function Donut({
   const solo = of !== undefined;
   const geometry = solo
     ? donutArcs([...values, Math.max(0, of - sum)], RADIUS, 0)
-    : donutArcs(values, RADIUS, GAP);
+    : donutArcs(values, RADIUS, tube + AIR, LEAST);
   return (
     <div
       className={`nv-donut${solo ? ' nv-donut--solo' : ''}${lit === null ? '' : ' is-lit'}`}
+      style={tube === TUBE ? undefined : { '--nv-donut-tube': `${String(tube)}px` }}
       data-readout={tipOf === undefined ? undefined : ''}
       role="img"
       aria-label={label}
@@ -135,7 +143,12 @@ export function Donut({
                 : null}
               <circle className="nv-donut__tube" {...CIRCLE} />
               {lit === i ? <circle className="nv-donut__heart" {...CIRCLE} /> : null}
-              <circle className="nv-donut__hit" {...CIRCLE} />
+              <circle
+                className="nv-donut__hit"
+                {...CIRCLE}
+                strokeDasharray={arc.hit.dash}
+                strokeDashoffset={arc.hit.offset}
+              />
             </g>
           );
         })}

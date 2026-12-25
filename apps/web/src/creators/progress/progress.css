@@ -38,7 +38,6 @@
 }
 .pg-day {
   --nv-donut-size: 56px;
-  --nv-donut-tube: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -75,7 +75,7 @@ describe('donutArcs', () => {
   it('cuts the ring in arcs that follow each other, clockwise from the top', () => {
     const [first, second] = donutArcs([1, 3], 10, 0);
     const quarter = Math.round(((2 * Math.PI * 10) / 4) * 100) / 100;
-    expect(first).toEqual({ dash: `${String(quarter)} 62.83`, offset: 0 });
+    expect(first).toMatchObject({ dash: `${String(quarter)} 62.83`, offset: 0 });
     expect(second?.offset).toBe(-quarter);
   });
 
@@ -89,5 +89,19 @@ describe('donutArcs', () => {
   it('draws nothing for an empty whole and counts a negative value for nothing', () => {
     expect(donutArcs([0, 0], 10).map((arc) => arc.dash)).toEqual(['0 62.83', '0 62.83']);
     expect(donutArcs([-5, 10], 10)[1]?.offset).toBe(0);
+  });
+
+  it('keeps a tiny share seen and touched beside a large one, and still fills the ring', () => {
+    const lengthOf = (dash: string | undefined): number => Number(dash?.split(' ')[0]);
+    const arcs = donutArcs([990, 5, 0, 5], 52, 9, 3);
+    expect(arcs.map((arc) => lengthOf(arc.dash))).toEqual([293.73, 3, 0, 3]);
+    expect(arcs.map((arc) => lengthOf(arc.hit.dash))).toEqual([302.73, 12, 0, 12]);
+    // Half a gap before its arc: the hand meets the slice as soon as its round end shows.
+    expect(arcs[1]?.hit.offset).toBeCloseTo((arcs[1]?.offset ?? 0) + 4.5, 2);
+  });
+
+  it('shares the ring evenly when it has no room for every least length', () => {
+    const arcs = donutArcs([1, 1, 1, 97], 10, 20, 5);
+    expect(new Set(arcs.map((arc) => arc.hit.dash.split(' ')[0]))).toEqual(new Set(['15.71']));
   });
 });

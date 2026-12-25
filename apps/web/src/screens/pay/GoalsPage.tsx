@@ -313,7 +313,8 @@ function GoalRing({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal })
       <NeonRing
         className="py-goal__ring"
         share={reached / 10_000}
-        glow="always"
+        // A period that ended short of it is a miss: the light stays off (nuit-pro.md, « Le néon »).
+        glow={data.ended && reached < 10_000 ? 'never' : 'always'}
         label={`${share} de l’objectif ${data.ended ? 'atteint' : 'à ce jour'}`}
       >
         {share}
