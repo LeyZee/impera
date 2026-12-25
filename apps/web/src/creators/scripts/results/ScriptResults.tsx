@@ -9,7 +9,16 @@ import { useId, useState, type JSX } from 'react';
 import { MOMENT_LABELS } from '../model';
 
 import { useScriptResults } from './api';
-import { bestOf, perFanText, percentText, startOf, stepName, totalText, weakestStep } from './model';
+import {
+  bestOf,
+  compares,
+  perFanText,
+  percentText,
+  startOf,
+  stepName,
+  totalText,
+  weakestStep,
+} from './model';
 import './results.css';
 
 import { Segment } from '@/creators/persona/fields';
@@ -41,8 +50,8 @@ export function ScriptResults({
   const [period, setPeriod] = useState<`${ScriptPerformanceDays}`>('30');
   const read = useScriptResults(creatorId, DAYS[period]);
   const best = read.data === undefined ? null : bestOf(read.data);
-  // One script compares with nothing: it says what it brings, never that it leads.
-  const alone = read.data?.scripts.length === 1;
+  // The only one with a figure: it says what it brings, never that it leads.
+  const alone = read.data !== undefined && !compares(read.data);
   const tip = useFloatingTip();
   return (
     <section className="ps-page rs-page" aria-label={`Résultats des scripts de ${creatorName}`}>
@@ -123,7 +132,7 @@ function ScriptCard({
       {perFan === null ? (
         <p className="ps-muted">
           {script.fans === 0
-            ? 'Joué avec personne sur la période.'
+            ? 'Aucun fan ne l’a reçu sur la période.'
             : `Pas assez de données : ${String(script.fans)} sur ${String(minFans)} fans.`}
         </p>
       ) : paid.length === 0 ? null : (

@@ -10,6 +10,7 @@ import {
   MEASURE_KEYS,
   RULE_KEYS,
   daysText,
+  missingText,
   paceLine,
   provenText,
   ruleOf,
@@ -48,6 +49,7 @@ function RuleForm({
   const [failed, setFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
   const read = ruleOf(texts);
+  const missing = missingText(texts);
   const stopped = rule?.stoppedAt !== undefined;
   const dirty = [...RULE_KEYS, ...MEASURE_KEYS].some((key) => texts[key] !== initial[key]);
 
@@ -171,6 +173,11 @@ function RuleForm({
           </div>
         ) : (
           <div className="ft-actions">
+            {dirty && missing !== null ? (
+              <p className="ft-problem tw-missing" role="status">
+                {missing}
+              </p>
+            ) : null}
             <button
               type="submit"
               className="nv-btn nv-btn--neon"
@@ -203,7 +210,7 @@ function RuleForm({
   );
 }
 
-/** What a box says of what it holds; an empty one says nothing until the measure is begun. */
+/** What a box says of what it holds; what is still empty is said once, beside « Enregistrer ». */
 function problemOf(key: RuleKey, texts: RuleTexts, read: RuleRead): string | null {
   if (!('problems' in read)) return null;
   if (texts[key].trim() === '') return null;

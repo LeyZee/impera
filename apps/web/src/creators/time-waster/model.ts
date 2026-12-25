@@ -130,6 +130,17 @@ export function ruleOf(texts: RuleTexts): RuleRead {
   return { problems };
 }
 
+/** What is still to fill before the rule can be kept; null once every box needed holds something, or none is begun. */
+export function missingText(texts: RuleTexts): string | null {
+  const empty = (key: RuleKey): boolean => texts[key].trim() === '';
+  const measured = MEASURE_KEYS.some((key) => !empty(key));
+  if (RULE_KEYS.some(empty))
+    return RULE_KEYS.every(empty) && !measured ? null : 'Remplis toutes les cases de la règle.';
+  return measured && MEASURE_KEYS.some(empty)
+    ? 'Pour vérifier l’effet, remplis les quatre cases, ou aucune.'
+    : null;
+}
+
 /** « 45 min », « 2 h », « 1 h 30 ». */
 export function waitText(minutes: number): string {
   if (minutes < 60) return `${String(minutes)}\u00a0min`;
