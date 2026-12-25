@@ -58,10 +58,6 @@ export function FanEntrustment({
   ) : null;
   const turns = entrusted || why === 'excluded';
   const turn = () => void set(entrusted);
-  const lists = {
-    to: '/creatrices',
-    search: creatorsSearch('hours', CreatorIdSchema.parse(creatorId)),
-  } as const;
   if (atFoot)
     return (
       <div className="fs-foot">
@@ -75,7 +71,11 @@ export function FanEntrustment({
             {entrusted ? 'Ne plus lui confier' : 'Lui confier'}
           </button>
         ) : (
-          <Link {...lists} className="nv-btn nv-btn--soft">
+          <Link
+            to="/creatrices"
+            search={creatorsSearch('hours', CreatorIdSchema.parse(creatorId))}
+            className="nv-btn nv-btn--soft"
+          >
             Voir les listes
           </Link>
         )}
@@ -98,7 +98,11 @@ export function FanEntrustment({
             {entrusted ? 'Retirer' : 'Confier'}
           </button>
         ) : (
-          <Link {...lists} className="fs-link">
+          <Link
+            to="/creatrices"
+            search={creatorsSearch('hours', CreatorIdSchema.parse(creatorId))}
+            className="fs-link"
+          >
             Voir les listes
           </Link>
         )}
