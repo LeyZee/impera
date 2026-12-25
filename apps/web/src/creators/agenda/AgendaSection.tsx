@@ -46,6 +46,7 @@ import {
 } from '@/screens/agenda/AddDialog';
 import { CategoryMark } from '@/screens/agenda/category';
 import { taskProblems, type TaskDraft } from '@/screens/agenda/draft';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
@@ -115,6 +116,7 @@ export function AgendaSection({
 
   return (
     <section className="ps-page ag-scope aa-page" aria-label={`Agenda de ${creatorName}`}>
+      <HerTold creatorId={creatorId} creatorName={creatorName} />
       <section className="nv-plate nv-plate--pad aa-card" aria-label={`Semaine du ${weekLabel(week)}`}>
         <header className="aa-card__head">
           <div className="aa-week" role="group" aria-label="Semaine">
@@ -405,6 +407,7 @@ function ProposeDialog({
       onClose={onClose}
     >
       <form className="tm-dialog__body" noValidate onSubmit={submit}>
+        <HerTold creatorId={creatorId} creatorName={creatorName} />
         <Preview
           mark={<CategoryMark category={draft.category} size="lg" />}
           title={draft.title.trim()}
