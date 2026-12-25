@@ -217,6 +217,12 @@ interface ConversationRepository {
    */
   isHeldByRefusal(id: ConversationId): Promise<boolean>;
   /**
+   * Whether a media Lyah could not see, a model that did not answer or the day's cap is the last word on who holds the
+   * conversation, for a fan nothing bars (Charles 25/12, ADR 0195): answered by a person, it goes back to her in
+   * Copilote.
+   */
+  isHeldByOutage(id: ConversationId): Promise<boolean>;
+  /**
    * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
    */
