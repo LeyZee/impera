@@ -279,6 +279,8 @@ describe('« Voir comme » : l’écran d’un membre, en lecture seule (EQ-19)'
         'POST /v1/auth/two-factor/verify-totp',
         'POST /v1/connector/sessions',
         'POST /v1/copilot/drafts/:draftId/verdict',
+        'POST /v1/creators/:creatorId|:id/questions/extension',
+        'POST /v1/creators/:creatorId|:id/questions/extension/gestures',
         'POST /v1/fans/extension/:id/age-doubt',
         'POST /v1/invitation-links/inspect',
         'POST /v1/invitation-links/redeem',
