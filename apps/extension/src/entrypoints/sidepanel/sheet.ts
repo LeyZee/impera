@@ -1,6 +1,7 @@
 import {
   FAN_CARD_CHOICES,
   FAN_NOTE_MAX,
+  FAN_SHEET_MASKED,
   fanFormOf,
   fanNoteLine,
   fanSourceLine,
@@ -20,9 +21,6 @@ import { icon } from '../../lib/icons';
  * the CRM's « Messages » (`fanSheetOf`), drawn with the design system's `nv-fan`. Text goes in as text: his words and
  * the values of his card are data, never markup.
  */
-
-/** Said in the place of what is intimate while his age is in doubt (ADR 0141 § 9). */
-const MASKED = 'Masqué tant que son âge n’est pas vérifié.';
 
 const FORM_ID = 'cp-sheet-form';
 
@@ -161,7 +159,7 @@ function whole(screen: SheetScreen, actions: SheetActions): HTMLElement[] {
     ...sheet.groups.flatMap(({ title, rows }) =>
       group(title, ...rows.map((row) => line(row, screen, actions))),
     ),
-    ...(masked ? group('Intime', quietLine('Fantasmes', MASKED, 'masked')) : []),
+    ...(masked ? group('Intime', quietLine('Fantasmes', FAN_SHEET_MASKED, 'masked')) : []),
     ...(sheet.others.length === 0
       ? []
       : [

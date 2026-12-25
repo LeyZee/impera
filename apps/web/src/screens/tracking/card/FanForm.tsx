@@ -23,12 +23,15 @@ export function FanForm({
   creatorId,
   fanId,
   entries,
+  masked,
   bar,
   onDone,
 }: {
   creatorId: string;
   fanId: string;
   entries: readonly FanCardEntry[];
+  /** Nothing intimate but what he does not want, while his age is in doubt. */
+  masked: boolean;
   /** Where « Enregistrer » and « Annuler » go: the sheet's foot. */
   bar: HTMLElement | null;
   onDone: (changed: boolean) => void;
@@ -37,7 +40,7 @@ export function FanForm({
   const client = useQueryClient();
   // Read once: a card read again meanwhile never moves the fields under his fingers.
   const [kept] = useState(entries);
-  const [form] = useState(() => fanFormOf(entries, { age: true }));
+  const [form] = useState(() => fanFormOf(entries, { age: true, masked }));
   const [texts, setTexts] = useState<FanFormTexts>({});
   const [written, setWritten] = useState<readonly FanCardField[]>([]);
   const [whole, setWhole] = useState(false);

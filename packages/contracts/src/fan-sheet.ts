@@ -199,11 +199,14 @@ export interface FanSheet {
   readonly notes: readonly FanCardOther[];
 }
 
+/** Said in the place of what is intimate while his age is in doubt (ADR 0141 § 9). */
+export const FAN_SHEET_MASKED = 'Masqué tant que son âge n’est pas vérifié.';
+
 /** What the screen knows of him besides his card. */
 export interface FanSheetContext {
   /** Null while they are not read: nothing is then asked of him. */
   readonly flags: FanFlags | null;
-  /** While his age is in doubt, the copilot panel draws nothing intimate, but what he does not want. */
+  /** While his age is in doubt, nothing intimate is drawn, but what he does not want (ADR 0141 § 9). */
   readonly masked?: boolean;
   readonly now: Date;
 }
@@ -286,7 +289,8 @@ export function fanSheetOf(
   const age = said('age') ?? (adult ? 'Majeur' : null);
   return {
     name: said('first_name'),
-    age: !contested ? age : age === null ? 'Âge contesté' : `${age} (contesté)`,
+    // No number to contest: the alert over the thread says it, once.
+    age: contested && age !== null ? `${age} (contesté)` : age,
     city: said('location'),
     rows: lines([...ROWS.slice(0, 1), ...waiting, ...ROWS.slice(1)]),
     ask: mayAsk(flags)

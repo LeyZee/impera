@@ -1,4 +1,5 @@
 import {
+  FAN_SHEET_MASKED,
   fanSheetOf,
   fanSourceLine,
   fanValueText,
@@ -125,7 +126,10 @@ export function FanCard({
 
   const view = card.data;
   const now = new Date();
-  const sheet = fanSheetOf(view, { flags: flags.data?.flags ?? NO_FLAGS, now });
+  // Closed until his limits are read, as in the copilot panel: a doubt never shows what is intimate.
+  const doubted = flags.isError || flags.data?.flags.ageDisputed !== undefined;
+  const masked = doubted || flags.data === undefined;
+  const sheet = fanSheetOf(view, { flags: flags.data?.flags ?? NO_FLAGS, masked, now });
   const { name, age, city } = sheet;
   const sub = [age, city].filter((part) => part !== null).join(', ');
   const row = (one: FanSheetRow): JSX.Element => (
@@ -152,6 +156,7 @@ export function FanCard({
           creatorId={creatorId}
           fanId={fanId}
           entries={view.fields}
+          masked={masked}
           bar={bar}
           onDone={(changed) => {
             setEditing(false);
@@ -210,9 +215,19 @@ export function FanCard({
                   {group.rows.map(row)}
                 </Group>
               ))}
+              {doubted ? (
+                <Group title="Intime">
+                  <div className="nv-fan__row" data-field="masked">
+                    <dt className="nv-fan__label">Fantasmes</dt>
+                    <dd className="nv-fan__value" data-quiet="true">
+                      {FAN_SHEET_MASKED}
+                    </dd>
+                  </div>
+                </Group>
+              ) : null}
               {sheet.others.length === 0 ? null : (
                 <>
-                  <h3 className="nv-fan__group">Autres</h3>
+                  <h3 className="nv-h3 nv-fan__group">Autres</h3>
                   <ul>
                     {sheet.others.map((other) => (
                       <OtherRow
@@ -252,7 +267,7 @@ function Who({ name, sub, side }: { name: string; sub: string | null; side: Reac
   return (
     <div className="nv-fan__who">
       <div>
-        <h2 className="nv-fan__name">{name}</h2>
+        <h2 className="nv-h2 nv-fan__name">{name}</h2>
         {sub === null ? null : <p className="nv-fan__sub nv-num">{sub}</p>}
       </div>
       {side}
@@ -263,7 +278,7 @@ function Who({ name, sub, side }: { name: string; sub: string | null; side: Reac
 function Group({ title, children }: { title: string; children: ReactNode }): JSX.Element {
   return (
     <>
-      <h3 className="nv-fan__group">{title}</h3>
+      <h3 className="nv-h3 nv-fan__group">{title}</h3>
       <dl className="nv-fan__rows">{children}</dl>
     </>
   );

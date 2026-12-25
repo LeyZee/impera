@@ -169,6 +169,31 @@ describe('his sheet in « Messages » (Charles, 25/12)', () => {
     expect(await screen.findByText('Majeur')).toBeTruthy();
   });
 
+  it('hides what is intimate while his age is in doubt, but not what he does not want, and leaves the word to the alert', async () => {
+    view = card({
+      first_name: { current: value(['Théo']), toCheck: [] },
+      location: { current: value(['Nantes']), toCheck: [] },
+      limits: { current: value(['les surnoms']), toCheck: [] },
+      desires: { current: value(['les tenues rouges']), toCheck: [] },
+    });
+    flagsView = {
+      fanId,
+      flags: { ageDisputed: { since: '2026-12-24T10:00:00.000Z', by: 'human' } },
+      mayConfirmDisputedAge: true,
+    };
+    renderCard();
+    expect(await screen.findByText('Nantes')).toBeTruthy();
+    expect(screen.queryByText(/contesté/u)).toBeNull();
+    expect(labels()).toEqual(['Il ne veut pas']);
+    click('Toute sa fiche');
+    expect(await screen.findByText('Masqué tant que son âge n’est pas vérifié.')).toBeTruthy();
+    expect(screen.queryByText(/tenues rouges/iu)).toBeNull();
+    click('Corriger');
+    click('Tout remplir');
+    expect(screen.getByRole('textbox', { name: 'Il ne veut pas' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Fantasmes' })).toBeNull();
+  });
+
   it('asks nothing of a fan to spare', async () => {
     view = card({});
     flagsView = { fanId, flags: { fragile: true }, mayConfirmDisputedAge: false };

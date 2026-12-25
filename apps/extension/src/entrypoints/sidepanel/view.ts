@@ -314,12 +314,7 @@ function header(
 ): HTMLElement {
   const { money, standing, newSince } = screen;
   const called = sheet?.name ?? screen.fanName;
-  // A doubt on an age nobody knows is said by the alert under the header, once.
-  const age =
-    standing?.ageDisputed === true && card !== null && fanCardEntry(card.fields, 'age').current === null
-      ? null
-      : (sheet?.age ?? null);
-  const said = [age, sheet?.city ?? null].filter((part) => part !== null).join(', ');
+  const said = [sheet?.age ?? null, sheet?.city ?? null].filter((part) => part !== null).join(', ');
   const sub = said !== '' ? said : sheet !== null && sheet.name === null ? 'Prénom pas encore connu' : null;
   const fresh =
     card !== null &&

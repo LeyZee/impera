@@ -82,7 +82,8 @@ describe('the fan’s one sheet (Charles, 25/12)', () => {
     const doubt = { since: '2026-11-08T10:00:00.000Z', by: 'human' };
     const disputed = FanFlagsSchema.parse({ ageDisputed: doubt });
     expect(sheet([known('age', '38')], { flags: disputed }).age).toBe('38 ans (contesté)');
-    expect(sheet([], { flags: disputed }).age).toBe('Âge contesté');
+    // No number: the alert says it, not his title.
+    expect(sheet([], { flags: disputed }).age).toBeNull();
     const confirmed = FanFlagsSchema.parse({ ageConfirmedAt: '2026-10-23T10:00:00.000Z' });
     expect(sheet([], { flags: confirmed }).age).toBe('Majeur');
     expect(
