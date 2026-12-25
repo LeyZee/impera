@@ -86,7 +86,7 @@ export function RefusalsView({
     <div className="co-split" data-reading={isReading || undefined}>
       <section className="nv-plate co-side-list" aria-label="Tes refus">
         <header className="co-list__head">
-          <h2 className={`${head.isResult ? 'nv-h2' : 'nv-h3'} co-list__title`} aria-live="polite">
+          <h2 className="nv-h2 co-list__title" aria-live="polite">
             {head.title}
             {head.isResult ? null : <span className="nv-num"> {String(refusals.length)}</span>}
           </h2>
