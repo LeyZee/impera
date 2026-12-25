@@ -44,9 +44,28 @@ body {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--nv-hairline) transparent;
+  container-type: scroll-state;
 }
 .cp-scroll > * {
   flex-shrink: 0;
+}
+/* The line under his name, only while something has gone behind it. */
+.cp-scroll::before {
+  content: '';
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  flex: none;
+  height: 1px;
+  margin-bottom: -1px;
+  background: var(--nv-hairline);
+  opacity: 0;
+  pointer-events: none;
+}
+@container scroll-state(scrollable: top) {
+  .cp-scroll::before {
+    opacity: 1;
+  }
 }
 /* A folded line or a gesture's words may sit on small text; his, on the panel's. */
 .cp-band,
@@ -102,6 +121,24 @@ body {
   flex: none;
   padding: var(--nv-space-4) var(--cp-gutter) var(--nv-space-1);
 }
+/* In a narrow panel his age and his town take the whole width, under the button. */
+@media (max-width: 340px) {
+  .cp-who {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .cp-who > :first-child {
+    display: contents;
+  }
+  .cp-who .nv-fan__name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .cp-who .nv-fan__sub {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
 .cp-band {
   flex: none;
   display: grid;
@@ -111,6 +148,9 @@ body {
 }
 .cp-ask__answer + .cp-band {
   padding-top: var(--nv-space-3);
+}
+.cp-limits {
+  padding: var(--nv-space-1) var(--cp-gutter) 0;
 }
 .cp-band:empty {
   min-height: var(--nv-space-6);
@@ -919,6 +959,13 @@ button.cp-queue__row {
   padding: var(--nv-space-4) var(--cp-gutter);
   border-bottom: 1px solid var(--nv-hairline);
 }
+/* In a low panel her answer leaves room for « Il ne veut pas » under it. */
+@container cp (max-height: 720px) {
+  .cp-ask__answer {
+    gap: var(--nv-space-1);
+    padding-block: var(--nv-space-2);
+  }
+}
 .cp-ask__title {
   margin: 0;
   font-size: var(--nv-text-callout);
@@ -980,6 +1027,12 @@ button.cp-queue__row {
   display: grid;
   gap: var(--nv-space-2);
   margin: 0;
+}
+.cp-ask__story > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--nv-space-3);
+  align-items: baseline;
 }
 .cp-ask__story dd,
 .cp-ask__group dd {

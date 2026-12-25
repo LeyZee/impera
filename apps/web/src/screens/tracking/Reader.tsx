@@ -656,6 +656,14 @@ function Loaded({
       />
     );
 
+  // What he spent: beside his name, and on a phone under it, before his name on the platform. Beside his sheet, it says it.
+  const money = (told: boolean): JSX.Element | null =>
+    beside || !canDecide || spent === 0 ? null : (
+      <span className="tr-reader__spent nv-num" data-told={told ? 'true' : undefined}>
+        {spentWords(spent)}
+        <span className="sr-only"> dépensés</span>
+      </span>
+    );
   const reader = (
     <section
       className="tr-reader"
@@ -678,16 +686,11 @@ function Loaded({
           <span className="tr-reader__who">
             <h2 className="nv-h3">
               <span className="tr-reader__name">{called}</span>
-              {/* Beside his sheet, the sheet says it. */}
-              {beside || !canDecide || spent === 0 ? null : (
-                <span className="tr-reader__spent nv-num">
-                  {spentWords(spent)}
-                  <span className="sr-only"> dépensés</span>
-                </span>
-              )}
+              {money(false)}
             </h2>
             {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
+              {money(pseudo !== null || creatorName !== undefined)}
               {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
               {ageBadge !== null || situation === STOP_SITUATION || situation.hand === 'care' ? (
                 <span className={`nv-status ${ageBadge === null ? situation.pill : ageBadge.pill}`}>

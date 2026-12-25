@@ -48,7 +48,16 @@ import { icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 import { answerBlock, askButton, markAnswer, type AskActions, type AskPart } from './ask-view';
-import { isNew, newMark, notesFold, savingBar, sheetForm, sheetPart, type SheetScreen } from './sheet';
+import {
+  isNew,
+  limitsPart,
+  newMark,
+  notesFold,
+  savingBar,
+  sheetForm,
+  sheetPart,
+  type SheetScreen,
+} from './sheet';
 
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
@@ -1468,6 +1477,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
           masked: reading.masked,
           newSince: screen.newSince,
           now: screen.now,
+          limitsApart: screen.ask?.answer != null && form === null,
         };
   // The queue unfolded takes the sheet's room, rather than cut it in two (Design 24/12), unless he types in it.
   const folded = open && !typing;
@@ -1526,6 +1536,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     nodes(
       // Her answer comes right under his name, before what is known of him (Design, 25/12).
       drawn(screen.ask == null ? null : answerBlock(screen.ask, screen.now, actions.ask)),
+      drawn(sheetScreen === null ? null : limitsPart(sheetScreen, actions.sheet)),
       drawn(band(screen, reading, heat)),
       drawn(ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle')),
       drawn(camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions)),
