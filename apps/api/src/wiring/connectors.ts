@@ -160,6 +160,12 @@ export function wireConnectors(
         logger,
         (payload, context) => module.jobs.reconcile(payload, context.logger),
       ),
+      'connector.read_by_key': defineTask(
+        'connector.read_by_key',
+        JOB_PAYLOADS['connector.read_by_key'],
+        logger,
+        (payload, context) => module.jobs.readByKey(payload, context.logger),
+      ),
       'connector.read_conversation': defineTask(
         'connector.read_conversation',
         JOB_PAYLOADS['connector.read_conversation'],
