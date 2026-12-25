@@ -1,25 +1,34 @@
 import {
+  ContentRequestIdSchema,
   CreatorIdSchema,
   HerReleaseSchema,
   HerReleasesSchema,
+  mechanicAsks,
   newId,
+  ok,
   ReleaseSchema,
+  ReleaseDaysListSchema,
+  ReleaseSettingsSchema,
   ReleasesSchema,
   TeamMemberIdSchema,
   type NewRelease,
   type Release,
+  type ReleaseTexts,
 } from '@impera/contracts';
-import { eq, schema } from '@impera/db';
+import { and, eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
+import type { ReleaseTextsInput } from '@impera/llm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { addDays } from '../modules/scheduling/pure';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { readyDrop } from './support/content-drop';
+import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -38,6 +47,14 @@ describe('her releases (ADR 0205)', () => {
   const ines = newId(CreatorIdSchema);
   let ownerId = '';
   let now = new Date(at(8));
+  const asked: ReleaseTextsInput[] = [];
+  const texts: ReleaseTexts = {
+    title: 'le pull bleu',
+    context: 'Un pull bleu inventé.',
+    story: 'Pull bleu ou chemise blanche ?',
+    post: 'Tu devines ce que je lisais juste avant ?',
+    massDm: 'Coucou toi, j’ai ressorti le pull bleu. Tu le mettrais avec quoi ?',
+  };
   type Who = 'owner' | 'manager' | 'elsewhere' | 'chatter' | 'nora' | 'ines';
   const cookies: Record<Who, string> = {
     owner: '',
@@ -48,7 +65,7 @@ describe('her releases (ADR 0205)', () => {
     ines: '',
   };
 
-  const call = (method: 'GET' | 'POST' | 'PATCH', url: string, who: Who, body?: object) =>
+  const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, who: Who, body?: object) =>
     server.inject({
       method,
       url: `/v1${url}`,
@@ -119,7 +136,25 @@ describe('her releases (ADR 0205)', () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
     const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
     const logger = createLogger(config);
-    app = await createApp(config, logger, { releasesClock: () => now });
+    app = await createApp(config, logger, {
+      releasesClock: () => now,
+      releaseVoice: {
+        writeRelease: (input) => {
+          asked.push(input);
+          const meta = {
+            provider: 'xai',
+            model: 'voice-test',
+            isFallback: false,
+            latencyMs: 1,
+            promptHash: 'r-v1',
+          } as const;
+          // The hook is drawn: one that asks nothing takes no question mark.
+          const asks = input.story !== null && mechanicAsks(input.story.mechanic);
+          const story = asks ? texts.story : 'Le pull bleu est de retour.';
+          return Promise.resolve(ok({ output: { ...texts, story }, meta }));
+        },
+      },
+    });
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
     for (const [id, label] of [
       [nora, 'Nora'],
@@ -319,5 +354,111 @@ describe('her releases (ADR 0205)', () => {
       .set({ state: 'withdrawn', withdrawnBy: ownerId, withdrawnAt: new Date() })
       .where(eq(schema.contentDrops.id, dropId));
     expect((await say(forFans, 'post', 'scheduled')).statusCode).toBe(422);
+  });
+
+  it('the owner enters the days and hours, her manager reads them, nobody else', async () => {
+    const url = `/creators/${ines}/release-settings`;
+    const settings = { days: [7, 1], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
+    const read = async (who: Who) =>
+      ReleaseDaysListSchema.parse((await call('GET', '/release-days', who)).json()).creators;
+    // The releases of the test before already wait for a yes.
+    const none = { settings: null, next: null, prepared: true };
+    // By name, each with the creators in their reach alone.
+    expect(await read('owner')).toMatchObject([{ creatorId: ines, ...none }, { creatorId: nora }]);
+    expect((await read('manager')).map((one) => one.creatorId)).toEqual([nora]);
+    for (const who of ['elsewhere', 'manager', 'chatter', 'ines'] as const)
+      expect((await call('PUT', url, who, settings)).statusCode).toBe(403);
+    expect((await call('PUT', url, 'owner', { ...settings, massDmMinute: 1111 })).statusCode).toBe(400);
+    for (let twice = 0; twice < 2; twice += 1)
+      expect(ReleaseSettingsSchema.parse((await call('PUT', url, 'owner', settings)).json()).days).toEqual([
+        1, 7,
+      ]);
+    expect(await read('elsewhere')).toMatchObject([
+      { creatorId: ines, settings: { ...settings, days: [1, 7] }, next: { lacks: 'session' } },
+    ]);
+    // Asked of her once: nobody is told to ask it again, until its day has passed (recette 24/12).
+    const next = (await read('owner'))[0]?.next?.day ?? '';
+    const request = { creatorId: ines, category: 'feed_shoot' as const, reason: 'Pour la sortie' };
+    await test.admin.db.insert(schema.contentRequests).values({
+      ...request,
+      id: newId(ContentRequestIdSchema),
+      dueOn: '2020-01-01',
+      origin: 'agency',
+      createdBy: ownerId,
+    });
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
+    const [open] = await test.admin.db
+      .insert(schema.contentRequests)
+      .values({
+        ...request,
+        id: newId(ContentRequestIdSchema),
+        dueOn: addDays(next, -1),
+        origin: 'agency',
+        createdBy: ownerId,
+      })
+      .returning({ id: schema.contentRequests.id });
+    expect((await read('elsewhere'))[0]?.next?.lacks).toBe('session_asked');
+    await test.admin.db
+      .update(schema.contentRequests)
+      .set({ state: 'cancelled', decidedAt: new Date() })
+      .where(eq(schema.contentRequests.id, open?.id ?? ''));
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
+    for (const who of ['chatter', 'ines'] as const)
+      expect((await call('GET', '/release-days', who)).statusCode).toBe(403);
+    const lines = await test.admin.db
+      .select({ details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'release_settings.save'));
+    expect(lines).toEqual([{ details: { days: 2 } }]);
+  });
+
+  it('a session described and validated becomes a release, once, and leaves with the session', async () => {
+    const { jobs } = app.modules.releases;
+    await activateDemoPersona(app, ines);
+    const waiting = await readyDrop(test.admin.db, { creatorId: ines, by: ownerId, validated: false });
+    // Not read by a person yet: it waits, and costs nothing.
+    expect(await jobs.prepare(ines)).toBe('nothing');
+    expect(asked).toEqual([]);
+    await test.admin.db
+      .update(schema.mediaDescriptions)
+      .set({ validatedBy: ownerId, validatedAt: new Date() })
+      .where(
+        and(
+          eq(schema.mediaDescriptions.creatorId, ines),
+          sql`${schema.mediaDescriptions.validatedAt} is null`,
+        ),
+      );
+    expect(await jobs.prepare(ines)).toBe('prepared');
+    expect(await jobs.prepare(ines)).toBe('nothing');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ mediaDescriptions: ['Elle sourit.'], massDm: true });
+    const inList = async () => (await list('elsewhere')).find((one) => one.title === texts.title);
+    const release = await inList();
+    if (release === undefined) throw new Error('nothing was prepared');
+    // Saturday is over at the clock of this world: Sunday is the next day entered.
+    expect(release).toMatchObject({ title: texts.title, day: '2026-11-22', audience: 'fans' });
+    expect(release.parts.map((part) => [part.at, part.state])).toEqual([
+      ['2026-11-22T09:01:00.000Z', 'to_review'],
+      ['2026-11-22T17:31:00.000Z', 'to_review'],
+      ['2026-11-22T19:22:00.000Z', 'to_review'],
+    ]);
+
+    statesOf(await approve(release, ['story', 'post', 'mass_dm'], 'elsewhere'));
+    statesOf(await say(release, 'post', 'scheduled', 'elsewhere'));
+    expect(await jobs.watch(ines)).toEqual({ takenBack: 0, waiting: 0 });
+    const withdrawn = await call('DELETE', `/creator-space/drops/${waiting}`, 'ines');
+    expect(withdrawn.statusCode, withdrawn.body).toBeLessThan(300);
+    expect((await jobs.watch(ines)).takenBack).toBe(3);
+    expect((await jobs.watch(ines)).takenBack).toBe(0);
+    const after = await inList();
+    expect(after?.parts.map((part) => [part.kind, part.state, part.removalReason])).toEqual([
+      ['story', 'removed', 'withdrawn'],
+      ['post', 'removal_due', 'withdrawn'],
+      ['mass_dm', 'removed', 'withdrawn'],
+    ]);
+    // Its hour passed and nobody deleted it: the owners hear of it.
+    now = new Date('2026-11-22T17:32:00Z');
+    expect((await jobs.watch(ines)).waiting).toBe(1);
+    now = new Date(at(8));
   });
 });

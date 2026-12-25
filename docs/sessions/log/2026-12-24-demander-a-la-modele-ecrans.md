@@ -5,7 +5,7 @@ Après la relecture de Design : le bouton ouvre toujours la recherche (sa répon
 Après la relecture de Sécurité : les cinq tables sont dans la liste fermée au rôle de service, et la ligne de sa fiche jointe à une question est relue par le serveur, jamais crue du navigateur.
 
 Pas fait : le bouton du copilote attend le nouveau panneau (PR à part) ; le ticket de cam, de vidéo et de photo est un lot à part.
-Décisions : ADR 0207 § 7.
+Décisions : ADR 0210 § 7.
 Découvertes : aucune.
 Candidats à suppression : aucun.
 Vérifié : tests des écrans et de l'intégration verts, captures nuit et jour, ordinateur et téléphone.

@@ -3,6 +3,8 @@ import {
   type ContentDrop,
   type ContentDropFile,
   type ContentRequest,
+  type CreatorCustomOrder,
+  type CustomOrderId,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   type ContentDropId,
@@ -17,7 +19,6 @@ import { CategoryIcon } from './CategoryIcon';
 import { ContentNav } from './ContentNav';
 import { DropSheet } from './DropSheet';
 import {
-  CONTENT_KEY,
   Refused,
   refuseRequest,
   replaceDropFile,
@@ -26,6 +27,7 @@ import {
   useScriptDrop,
   withdrawDrop,
 } from './api';
+import { landDrop, rereadDrops, useSendsHeld } from './land';
 import {
   CATEGORY_HINTS,
   DROP_OUTPUTS,
@@ -57,12 +59,14 @@ import {
   type LiveSend,
 } from './model';
 import { progressOf, scriptCards } from './script-model';
-import { holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
+import { holds, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { PHONE_NAMES } from '@/her-phone/names';
 import { useGrowingArea } from '@/lib/growing-area';
-import { lookAgainAtHerCase } from '@/rewards/api';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useHerOrders } from '@/screens/orders/api';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
 import { StateWord } from '@/shell/StateWord';
@@ -75,6 +79,8 @@ import './content.css';
 interface Opened {
   readonly category: DropCategory;
   readonly request: ContentRequest | null;
+  /** The fan's order it is for: the agency receives it under that fan's name. */
+  readonly order?: CreatorCustomOrder;
 }
 
 /**
@@ -85,6 +91,7 @@ export function ContentPage({
   onOpenScript,
   asked: askedId = null,
   tile = null,
+  orderId = null,
   onAsked,
 }: {
   /** Her script, card by card (SC-02 lot b2). */
@@ -93,6 +100,8 @@ export function ContentPage({
   asked?: string | null;
   /** A tile to open the sheet on, from her coffre's or her day's « Déposer » (`?depot=`, recette MOD-06). */
   tile?: DropCategory | null;
+  /** A fan's paid order to open the sheet on, from « Commandes de fans » (`?commande=`). */
+  orderId?: CustomOrderId | null;
   /** The sheet opened on it: the address forgets it, so that « retour » does not open it again. */
   onAsked?: () => void;
 }): JSX.Element {
@@ -108,21 +117,9 @@ export function ContentPage({
   /** The drop she just sent from the sheet: the page goes to it, so that she sees it leave (recette CRE-09). */
   const [landed, setLanded] = useState<ContentDropId | null>(null);
 
-  // A send under way survives neither a reload nor leaving the page: the browser asks before.
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent): void => {
-      if (isSending()) event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, []);
-
+  useSendsHeld();
   const reread = (): void => {
-    void client.invalidateQueries({ queryKey: CONTENT_KEY });
-    // A drop arrived may earn her something: her case is read again once the game has looked (CRE-06).
-    lookAgainAtHerCase(client);
+    rereadDrops(client);
   };
 
   const asked = content.data === undefined ? [] : toShoot(content.data.requests, content.data.drops);
@@ -153,9 +150,18 @@ export function ContentPage({
     openedTile.current = tile;
     setOpened({ category: tile, request: null });
   }, [tile]);
+  // « Déposer la vidéo » of a fan's order: the sheet opens on it, never on a category she would have to choose.
+  const herOrders = useHerOrders();
+  const openedOrder = useRef<CustomOrderId | null>(null);
+  const order = herOrders.data?.find((one) => one.id === orderId && one.step === 'todo' && one.drop === null);
+  useEffect(() => {
+    if (order === undefined || openedOrder.current === order.id) return;
+    openedOrder.current = order.id;
+    setOpened({ category: 'custom_order', request: null, order });
+  }, [order]);
   const closeSheet = (): void => {
     setOpened(null);
-    if (askedId !== null || tile !== null) onAsked?.();
+    if (askedId !== null || tile !== null || orderId !== null) onAsked?.();
   };
   const moving =
     content.data === undefined ? [] : onTheirWay(content.data.drops).filter((drop) => !released.has(drop.id));
@@ -316,21 +322,12 @@ export function ContentPage({
         <DropSheet
           category={opened.category}
           request={opened.request}
+          order={opened.order ?? null}
           onClose={closeSheet}
           onDropped={(drop, files) => {
             closeSheet();
             setLanded(drop.id);
-            client.setQueryData(CONTENT_KEY, (old: typeof content.data) =>
-              old === undefined
-                ? old
-                : { ...old, drops: [drop, ...old.drops.filter((d) => d.id !== drop.id)] },
-            );
-            for (const sent of drop.files) {
-              const file = files.get(sent.id);
-              if (file !== undefined && sent.state === 'awaiting')
-                void queueSend(drop.id, sent.id, file, reread);
-            }
-            reread();
+            landDrop(client, drop, files);
           }}
         />
       )}
@@ -570,7 +567,7 @@ function StartedScriptCard({
   );
 }
 
-function DropCard({
+export function DropCard({
   drop,
   sends,
   landed,
@@ -584,6 +581,7 @@ function DropCard({
   when: string;
   onSettled: () => void;
 }): JSX.Element {
+  const herApp = useHerApp();
   const card = useRef<HTMLLIElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -658,7 +656,7 @@ function DropCard({
     <li ref={card} className="nv-plate ct-card">
       <div className="ct-card__head">
         <CategoryIcon category={drop.category} size="sm" />
-        <span className="ct-card__name">{dropName(drop)}</span>
+        <span className="ct-card__name">{dropName(drop, herApp ? PHONE_NAMES : undefined)}</span>
         <StateWord tone={tone === 'warn' ? 'warn' : 'quiet'}>{stateWord(drop)}</StateWord>
       </div>
       <p className="ct-card__meta nv-num">
@@ -899,7 +897,8 @@ function FileLine({
   );
 }
 
-function RefuseDialog({
+/** « Je ne peux pas », on her Contenu as on her phone's « + ». */
+export function RefuseDialog({
   request,
   onClose,
   onRefused,

@@ -101,6 +101,18 @@ La recette de bout en bout a montré qu'un brouillon refusé laissait la convers
 - Restent aux humains jusqu'à « Rendre la main » : une prise en main, une passation, une conversation confiée à quelqu'un, le mode soin et le mode Automatique.
 - Un brouillon collé puis retouché en autant de bulles ou plus attend un court silence avant d'être jugé, pour que toute la réponse du chatteur soit gardée comme correction, pas seulement ses premières bulles.
 
+## Amendement du 24/12/2026 : un en-tête qui reste, une chose à faire, sa fiche dessous (accepté, « ok maquette, code les deux » de Charles sur carte, 24/12/2026)
+
+Le panneau reprend le langage des autres écrans du CRM : tout à plat, des mots plutôt que des pastilles et des icônes, une seule chose en grand. Cet amendement change ce qui se voit, aucune règle de sécurité ; il vaut aussi pour l'ADR 0141 § 4, § 4 bis, § 11, § 12 et § 14.
+
+- **L'en-tête ne défile jamais** : son nom et son rang, ce qu'il a dépensé, ce qui interdit en rouge, ce qui retient et « Il ne veut pas » en ambre, puis son désir. Une coupure est nommée là, une seule fois ; le geste dit ce qu'il reste à faire (« Refuse ce brouillon », « Prends soin de lui »).
+- **Son désir** : une jauge en encre, un trait où l'on peut vendre, et des mots. Plus de flamme, d'étincelles ni de crans. Toujours aucun chiffre, et rien sous une coupure ni pendant un doute sur son âge.
+- **Le moment de vendre** se dit une fois, à côté de la jauge ; ses conditions sont dans l'onglet Vente. Sans jauge, il reste sous le geste.
+- **Un seul bouton plein**, « Copier pour Reveal ». Si la copie rate, « Réessayer » recopie la même bulle.
+- **Les onglets sont écrits en toutes lettres** ; leur touche se lit au survol. « À découvrir » et « Doute sur son âge » sont pliés en bas, quel que soit l'onglet.
+- **Un signe faible sur son âge** (le serveur coupe la vente) se dit « Reste neutre avec lui » : le brouillon reste au chatteur, la vente et l'intime sont coupés. Un vrai doute ne laisse que le refus.
+- **Aucun texte à copier dès que le serveur ou le panneau l'interdit** : les boutons ne contredisent plus la phrase au-dessus d'eux.
+
 ## Alternatives rejetées
 
 - **Un bouton qui envoie par le membre « bot »** : il faut ouvrir l'écriture sur un vrai compte, le message ne porte plus le nom du chatteur, et la paie doit alors trancher qui a vendu. Possible plus tard, par une ADR, quand l'agent écrira seul.

@@ -2,14 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type JSX } from 'react';
 
 import { NoCreator } from '../DashboardPage';
-import { MinorCases } from '../minor/MinorCases';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
 
 import { AgencyInsightsPanel, Comparable, Settled } from './AgencyInsights';
 import { AgencyNow } from './AgencyNow';
 import { CreatorRows } from './CreatorRows';
-import { DigTiles } from './Dig';
+import { anySpeaks, DigTiles } from './Dig';
 import { FigureCards } from './FigureCards';
 import { LyahBand } from './LyahBand';
 import { fromParts } from './MoneyParts';
@@ -146,6 +145,7 @@ export function AgencyPage({
   const from = ready === null ? [] : fromParts(ready, moved);
   const revenue = ready?.totals.current.revenueMinor ?? 0;
   const detail = digs?.find((item) => item.key === 'detail');
+  const toDig = digs?.filter((item) => item.key !== 'detail') ?? [];
   // Back to the chart from a card under it, when it has left the screen.
   const show = (key: MeasureKey): void => {
     setShown(key);
@@ -158,9 +158,6 @@ export function AgencyPage({
   };
   return (
     <div className="db own ovw ovw--grid" ref={page}>
-      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12): one red line, stuck to the top
-          while the page scrolls, that opens the cases (ADR 0178). */}
-      <MinorCases creators={creators.data ?? []} enabled part="banner" />
       <PageHeader
         title="Dashboard"
         actions={
@@ -182,10 +179,9 @@ export function AgencyPage({
         />
       ) : null}
 
-      {/* An urgency passes before everything, the page's whole width (maquette, état urgent): a fan whose age waits on
-          a person (ADR 0178), the read of Reveal cut. Nothing when nothing is urgent. */}
+      {/* An urgency passes before everything, the page's whole width (maquette, état urgent): the read of Reveal cut.
+          Nothing when nothing is urgent. A fan's age is said on his conversation, never here (ADR 0178 § 8). */}
       <div className="ovw-urgent">
-        <MinorCases creators={creators.data ?? []} enabled part="cards" />
         <RevealCutCard view={view} opensSettings={forOwner} />
       </div>
 
@@ -362,16 +358,13 @@ export function AgencyPage({
               ) : null}
             </div>
 
-            <div className="ovw-row__dig">
-              <Card title="Pour creuser">
-                <DigTiles
-                  items={digs.filter((item) => item.key !== 'detail')}
-                  opened={opened}
-                  onOpen={setOpened}
-                  columns={3}
-                />
-              </Card>
-            </div>
+            {anySpeaks(toDig) ? (
+              <div className="ovw-row__dig">
+                <Card title="Pour creuser">
+                  <DigTiles items={toDig} opened={opened} onOpen={setOpened} columns={3} />
+                </Card>
+              </div>
+            ) : null}
           </Settled.Provider>
         </Comparable.Provider>
       )}

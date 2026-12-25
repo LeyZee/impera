@@ -29,6 +29,7 @@ import {
 
 import { fortnightBefore, mismatchDays, type CheckedAccount } from '../domain/auto-check';
 import type { AvatarPorts } from '../domain/avatar';
+import { askedPeriods, chatterPeriodRows, chatterPeriodsDue } from '../domain/chatter-periods';
 import { isLastingOutage, nextUnreachableRun, type UnreachableRun } from '../domain/connection-outage';
 import {
   chatterStatsRows,
@@ -457,7 +458,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       return;
     }
     const range = dailyStatsRange(now, feed.timeZone, {
-      fullReadAt: await store.fullReadAt(platform),
+      fullReadAt: (await store.readingState(platform)).fullReadAt,
       keyVerifiedAt: stored.verifiedAt,
     });
     await store.countCall(platform, day);
@@ -497,18 +498,75 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         },
         'chatter statistics not read this time: the feed is left as it is',
       );
-      return;
+      // Asked to slow down, nothing more is asked; any other failure here says nothing of the links read next.
+      if (failure.kind === 'rate_limited') return;
+    } else {
+      const chatterRows = chatterStatsRows(platform, byChatter.value, links);
+      await store.recordChatters(chatterRows, clock.now());
+      logger.info(
+        { platform, from: range.from, to: range.to, rows: chatterRows.length },
+        'chatter statistics read',
+      );
     }
-    const chatterRows = chatterStatsRows(platform, byChatter.value, links);
-    await store.recordChatters(chatterRows, clock.now());
-    logger.info(
-      { platform, from: range.from, to: range.to, rows: chatterRows.length },
-      'chatter statistics read',
-    );
 
     // The tracking links and their days (ADR 0177 § 6): two more calls, counted and kept under the same reserve. They
     // only serve steering: missed, the rest of the reading stays, and the next hour reads the same days again.
     await readTrackingLinks(store, platform, feed, range, day, links, stored, logger, correlationId);
+  }
+
+  /**
+   * « Son travail dans Reveal » (ADR 0092, avenant du 24/12/2026): the four periods of the card, once a day up to
+   * yesterday, and again each hour while the platform has not finished counting. Kept only once all four are read. A
+   * refused key speaks for the whole feed; any other failure leaves the figures kept, dated as they are.
+   */
+  async function readChatterPeriods(
+    store: DailyStatsStore,
+    platform: Platform,
+    logger: JobLogger,
+    correlationId: string,
+  ): Promise<void> {
+    // The key as the reading before left it: refused or paused a moment ago, it is not asked again.
+    const stored = await deps.keys?.find(platform);
+    const { pausedUntil } = await ledger.cursorOf(platform);
+    const now = clock.now();
+    if (stored?.key == null || stored.state !== 'connected' || (pausedUntil !== null && pausedUntil > now))
+      return;
+    const feed = factoryOf(platform).create(stored.key);
+    const day = calendarDayAt(now, feed.timeZone);
+    const { chatterPeriods } = await store.readingState(platform);
+    const to = chatterPeriodsDue(now, day, chatterPeriods, stored.verifiedAt);
+    if (to === null) return;
+    const read = [];
+    for (const asked of askedPeriods(to)) {
+      if (!statsCallAllowed(await store.callsOn(platform, day))) {
+        logger.warn({ platform, day }, 'chatter periods not read: the day’s reserve of calls is reached');
+        return;
+      }
+      await store.countCall(platform, day);
+      const answer = await feed.chatterPeriod({ from: asked.from, to: asked.to });
+      if (!answer.ok) {
+        const { failure } = answer;
+        await store.chatterPeriodsFailed(platform, clock.now());
+        if (failure.kind === 'refused') {
+          await onFailure(platform, stored, failure, logger, correlationId);
+          return;
+        }
+        logger.warn(
+          {
+            platform,
+            reason: 'chatter_periods_unread',
+            kind: failure.kind,
+            ...(failure.kind === 'unexpected_answer' ? { detail: failure.detail } : {}),
+          },
+          'chatter periods not read this time: the feed is left as it is',
+        );
+        return;
+      }
+      read.push({ asked, answer: answer.value });
+    }
+    const rows = chatterPeriodRows(platform, to, read, await store.links(platform));
+    await store.recordChatterPeriods(platform, to, rows, clock.now());
+    logger.info({ platform, to, rows: rows.totals.length, complete: rows.complete }, 'chatter periods read');
   }
 
   /** The feed of the saved key, or `null` when there is none that works. */
@@ -1133,6 +1191,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       if (deps.keys === null || store === undefined) return;
       for (const stored of await deps.keys.list()) {
         await readStatsOne(store, stored, logger, correlationId);
+        await readChatterPeriods(store, stored.platform, logger, correlationId);
       }
     },
 

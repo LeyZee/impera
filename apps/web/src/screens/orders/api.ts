@@ -16,7 +16,10 @@ import { z } from 'zod';
 const BASE = '/v1/creator-space/custom-orders';
 export const HER_ORDERS_KEY = ['creator-space', 'custom-orders'] as const;
 
-/** `GET /v1/creator-space/custom-orders`: read again each minute, a request may arrive or be paid. */
+/**
+ * `GET /v1/creator-space/custom-orders`: read again each minute, a request may arrive or be paid; often while
+ * what she dropped for one is on its way, so that « En route » ends by itself.
+ */
 export function useHerOrders(): UseQueryResult<CreatorCustomOrder[]> {
   return useQuery({
     queryKey: HER_ORDERS_KEY,
@@ -25,7 +28,8 @@ export function useHerOrders(): UseQueryResult<CreatorCustomOrder[]> {
       if (!response.ok) throw new Error(`GET ${BASE}: ${String(response.status)}`);
       return CreatorCustomOrdersSchema.parse(await response.json()).orders;
     },
-    refetchInterval: 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.some((order) => order.drop?.ready === false) === true ? 5_000 : 60_000,
     retry: 1,
   });
 }
@@ -94,7 +98,7 @@ export async function sayTrouble(id: CustomOrderId, trouble: 'late' | 'away'): P
   return CreatorCustomOrderSchema.parse(await response.json());
 }
 
-/** Her days where a cam that long fits, for « Une autre heure » on a ticket (ADR 0208). */
+/** Her days where a cam that long fits, for « Une autre heure » on a ticket (ADR 0211). */
 export function useHerSlots(minutes: number | null): UseQueryResult<TicketSlots> {
   return useQuery({
     queryKey: [...HER_ORDERS_KEY, 'slots', minutes],

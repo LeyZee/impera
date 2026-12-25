@@ -356,6 +356,10 @@
 .ct-pick {
   width: 100%;
 }
+.ct-form .ct-words {
+  max-width: 100%;
+  margin: 0;
+}
 /* The types of a video to sell, as chips that wrap on a phone. */
 .ct-types {
   display: flex;
@@ -581,4 +585,23 @@
   height: 96px;
   border-radius: var(--nv-radius-lg);
   background: var(--nv-fill-soft);
+}
+
+/* What the fan asked, over the sheet that answers his order: she reads it once more before choosing the file. */
+.ct-order-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-callout);
+}
+.ct-order-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--nv-space-2);
+}
+.ct-order-facts dt {
+  color: var(--nv-ink-muted);
+}
+.ct-order-facts dd {
+  margin: 0;
 }

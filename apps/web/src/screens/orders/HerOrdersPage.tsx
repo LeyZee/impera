@@ -32,7 +32,7 @@ export function HerOrdersPage({
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
   /** « Déposer la vidéo »: her Contenu, where she drops it. */
-  onDeposit?: () => void;
+  onDeposit?: (id: CustomOrderId) => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -77,7 +77,9 @@ export function HerOrdersPage({
         onKeep={() => {
           setKept({ id: order.id, answered: false });
         }}
-        onDeposit={onDeposit}
+        onDeposit={() => {
+          onDeposit(order.id);
+        }}
       />
     );
   };

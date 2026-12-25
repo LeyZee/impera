@@ -64,13 +64,13 @@ export function titleOf(
   return order.cam === null ? what : `${what}, ${slotSaid(order.cam.startsAt, zone, now)}`;
 }
 
-/** What she asked is on its way to him: nothing is hers to answer yet. */
-const waitsInfo = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
-  order.step === 'decide' && order.ticket !== null && infoWanted(order.ticket) !== null;
+/** Whether an answer is hers to give: what she asked back waits on the chatter first. */
+export const asksHer = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  order.step === 'decide' && (order.ticket === null || infoWanted(order.ticket) === null);
 
 /** A cam of tonight he wants to pay now, while the answer is hers to give. */
 export const isPressing = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
-  order.step === 'decide' && order.ticket?.urgent === true && !waitsInfo(order);
+  asksHer(order) && order.ticket?.urgent === true;
 
 /** Her paid cam: not begun, going on, or over with nothing said of it. */
 export function camMoment(
@@ -82,9 +82,36 @@ export function camMoment(
   return Date.parse(order.cam.endsAt) > now.getTime() ? 'on' : 'over';
 }
 
-/** A made order past its time to deliver. */
+/**
+ * Whether the next gesture on it is hers now: an answer, something paid to make, or a cam over whose outcome she has
+ * not said. A cam to come is in her agenda; one paid with no hour yet waits on the agency.
+ */
+export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
+  if (order.step === 'decide') return asksHer(order);
+  return awaitsDrop(order) || camMoment(order, now) === 'over';
+}
+
+/** Paid, hers to make, and nothing of it dropped yet: a cam is lived, never dropped. */
+export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
+  order.step === 'todo' && order.drop === null && order.cam === null && !isLive(order);
+
+/** A made order past its time to deliver, nothing of it dropped yet. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
-  order.step === 'todo' && order.deliverBy !== null && Date.parse(order.deliverBy) <= now.getTime();
+  awaitsDrop(order) && order.deliverBy !== null && Date.parse(order.deliverBy) <= now.getTime();
+
+/** To make again, and still in time: once late, « En retard » is what it says. */
+export const isRedo = (order: CreatorCustomOrder, now: Date): boolean =>
+  awaitsDrop(order) && order.redo !== null && !isLate(order, now);
+
+/** How long is left before `instant`: « encore 2 jours », « encore 5 h », « moins d’une heure »; null once past. */
+export function leftWords(instant: string, now: Date): string | null {
+  const left = Date.parse(instant) - now.getTime();
+  if (left <= 0) return null;
+  const hours = Math.floor(left / 3_600_000);
+  if (hours >= 48) return `encore ${String(Math.floor(hours / 24))} jours`;
+  if (hours >= 1) return `encore ${String(hours)} h`;
+  return 'moins d’une heure';
+}
 
 /** « avant 22 h », « avant demain 10 h », « avant jeudi 7 mars à 10 h »: a limit, in her time. */
 export function beforeWords(instant: string, zone: string, now: Date): string {
@@ -107,7 +134,7 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date, open
     instant === null ? null : beforeWords(instant, zone, now);
   switch (order.step) {
     case 'decide': {
-      if (waitsInfo(order)) return theirs('On lui demande ce qu’il te manque', null);
+      if (!asksHer(order)) return theirs('On lui demande ce qu’il te manque', null);
       if (opened) return hers('À toi de répondre', until(order.answerBy));
       const start = order.ticket === null ? null : ticketStart(order.ticket);
       const evening = start === null ? null : `pour ${slotSaid(start, zone, now)}`;
@@ -127,7 +154,11 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date, open
             : slotSaid(order.cam.startsAt, zone, now),
         );
       if (isLive(order)) return theirs('Payé', 'ton équipe cale l’heure avec lui');
-      if (isLate(order, now)) return hers('En retard', 'à déposer dès que tu peux');
+      // Hers is done once it has arrived; one still going up is hers until it is there.
+      if (order.drop?.ready === true) return theirs('Déposée', 'l’agence la lui envoie');
+      if (order.drop !== null) return hers('En route', 'vers l’agence');
+      if (isLate(order, now)) return { ...hers('En retard', 'à déposer dès que tu peux'), warn: true };
+      if (isRedo(order, now)) return { ...hers('À refaire', 'l’agence t’a laissé un mot'), warn: true };
       return hers('À faire', order.lateTold ? 'l’agence est prévenue' : until(order.deliverBy));
     }
     case 'done':
@@ -138,6 +169,12 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date, open
       if (order.state === 'creator_no') return over('Fermée', 'tu as dit non');
       return over('Fermée', order.state === 'expired' ? 'il n’a pas payé' : null);
   }
+}
+
+/** The same in one line of plain words, for the lists that lead here: « À refaire, l’agence t’a laissé un mot ». */
+export function standLine(order: CreatorCustomOrder, zone: string, now: Date): string {
+  const { lead, rest } = standOf(order, zone, now);
+  return rest === null ? lead : `${lead}, ${rest}`;
 }
 
 /** The first comes first: what cannot wait, what is past its time, then by its limit or its hour. */
@@ -207,7 +244,7 @@ const paysFirst = (order: Pick<CreatorCustomOrder, 'format' | 'priceMinor' | 'de
 
 /** « Réponse, Paiement, La cam, Terminée », and where it is; `null` once closed: it has no steps any more. */
 export function stepsOf(
-  order: Pick<CreatorCustomOrder, 'format' | 'priceMinor' | 'depositMinor' | 'step' | 'state'>,
+  order: Pick<CreatorCustomOrder, 'format' | 'priceMinor' | 'depositMinor' | 'step' | 'state' | 'drop'>,
 ): OrderSteps | null {
   if (order.step === 'done' && order.state !== 'delivered') return null;
   const kind = kindOf(order);
@@ -217,6 +254,8 @@ export function stepsOf(
     kind === 'cam' ? 'La cam' : kind === 'call' ? 'L’appel' : 'Dépôt',
     'Terminée',
   ];
-  const at = { decide: 0, payment: 1, todo: names.length - 2, done: names.length }[order.step];
+  // What she dropped has arrived: her part is behind, the agency's is left.
+  const made = names.length - (order.drop?.ready === true ? 1 : 2);
+  const at = { decide: 0, payment: 1, todo: made, done: names.length }[order.step];
   return { names, at };
 }

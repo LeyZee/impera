@@ -31,6 +31,8 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
   const weeks = schema.creatorWeeks;
   const orders = schema.customOrders;
   const creators = schema.creators;
+  const drops = schema.contentDrops;
+  const files = schema.contentDropFiles;
   return {
     between: (from, to) =>
       withAdmin(adminDb, async (tx) => {
@@ -93,12 +95,60 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             and(
               open,
               eq(orders.state, 'awaiting_creator'),
-              // A ticket (ADR 0208) is told by whoever sends it, or at the moments she chose.
+              // A ticket (ADR 0211) is told by whoever sends it, or at the moments she chose.
               sql`${orders.ticket} is null`,
               sql`${orders.updatedAt} > ${after}::timestamptz and ${orders.updatedAt} <= ${until}::timestamptz`,
             ),
           )
           .orderBy(orders.updatedAt, orders.id);
+
+        // What a fan just paid (audit du 24/12/2026): hers to do. Never towards a fan out of reach, as her reminder.
+        const paid = await tx
+          .select({
+            id: orders.id,
+            creatorId: orders.creatorId,
+            timeZone: creators.timezone,
+            fanFlags: schema.fans.flags,
+          })
+          .from(orders)
+          .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .innerJoin(schema.fans, eq(schema.fans.id, orders.fanId))
+          .where(
+            and(
+              open,
+              eq(orders.state, 'deposit_paid'),
+              sql`${orders.updatedAt} > ${after}::timestamptz and ${orders.updatedAt} <= ${until}::timestamptz`,
+            ),
+          )
+          .orderBy(orders.updatedAt, orders.id);
+
+        // « À refaire »: a whole drop sent back, or files of one she can still replace.
+        const redo = await tx
+          .selectDistinct({
+            id: drops.id,
+            orderId: drops.customOrderId,
+            creatorId: drops.creatorId,
+            timeZone: creators.timezone,
+            day: sql<string>`(coalesce(${files.redoAt}, ${drops.withdrawnAt}) at time zone ${creators.timezone})::date::text`,
+          })
+          .from(drops)
+          .innerJoin(creators, eq(creators.id, drops.creatorId))
+          .leftJoin(
+            files,
+            and(
+              eq(files.dropId, drops.id),
+              sql`${files.redoSentence} is not null`,
+              sql`${files.replacedAt} is null`,
+            ),
+          )
+          .where(
+            and(
+              open,
+              sql`(${drops.redoSentence} is not null and ${drops.withdrawnAt} > ${after}::timestamptz and ${drops.withdrawnAt} <= ${until}::timestamptz
+                   or ${files.redoAt} > ${after}::timestamptz and ${files.redoAt} <= ${until}::timestamptz)`,
+            ),
+          )
+          .orderBy(drops.id);
 
         // Her paid cams about to start (« Rappel avant la cam », 18/12/2026): a slot booked with his payment, starting
         // after the window and at most the longest reminder away; her minutes are read from her grid in force.
@@ -178,6 +228,23 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             creatorId: row.creatorId,
             timeZone: row.timeZone,
             subject: { kind: 'fan_order' as const, orderId: row.id },
+          })),
+          ...paid
+            .filter((row) => !mutedFan(row.fanFlags))
+            .map((row) => ({
+              creatorId: row.creatorId,
+              timeZone: row.timeZone,
+              subject: { kind: 'order_paid' as const, orderId: row.id },
+            })),
+          ...redo.map((row) => ({
+            creatorId: row.creatorId,
+            timeZone: row.timeZone,
+            subject: {
+              kind: 'drop_redo' as const,
+              dropId: row.id,
+              day: row.day,
+              isOrder: row.orderId !== null,
+            },
           })),
           ...reminded.map((row) => ({
             creatorId: row.creatorId,

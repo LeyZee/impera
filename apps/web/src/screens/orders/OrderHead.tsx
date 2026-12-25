@@ -1,7 +1,7 @@
 import type { CreatorCustomOrder } from '@impera/contracts';
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 
-import { isPressing, kindOf, standOf, stepsOf, titleOf } from './model';
+import { awaitsDrop, isPressing, isRedo, kindOf, standOf, stepsOf, titleOf } from './model';
 
 import { OrderIcon, type OrderLook } from '@/fan-orders/OrderIcon';
 import { StandWords } from '@/fan-orders/OrderLine';
@@ -102,9 +102,18 @@ export function OrderHead({
           ))}
         </ol>
       )}
-      <p className="ho-stand">
-        <StandWords stand={stand} />
-      </p>
+      {isRedo(order, now) ? null : (
+        <p className="ho-stand">
+          <StandWords stand={stand} />
+        </p>
+      )}
+      {/* The agency's word is why she opens it: it leads, and says « À refaire » itself. */}
+      {awaitsDrop(order) && order.redo !== null ? (
+        <div className="nv-note nv-note--warn">
+          <p className="nv-note__title">À refaire</p>
+          <p>{order.redo}</p>
+        </div>
+      ) : null}
     </header>
   );
 }

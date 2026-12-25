@@ -1,10 +1,9 @@
 /*
- * The copilot side panel (ADR 0086). Design system tokens only; `cp-` is local to this page. Top to bottom, the order of
- * the chatter's questions (Design 16/11, lot 0141-3): who he is and whether one may write (the band), what to do and the
- * text (the core), then the tabs of his card and the sale, one at a time (Charles 21/11, piste C). Colour says something or is not there (Design
- * 16/11, lot 0141-5): red for a limit that forbids the sale, amber for what holds it back, the green of success for a
- * good moment and what is acquired (Design 21/11: red is an emergency to Charles), the neon for the step in progress and
- * the button, fire for his desire (cold to burning, never red). Nothing blinks: only the lit flame breathes.
+ * The copilot side panel (ADR 0086), « ok maquette » de Charles le 24/12. Design system tokens only; `cp-` is local to
+ * this page. The header says who he is and what forbids, the foot who waits next; both stay in view. Between them, in the
+ * order of the chatter's questions: what to do, the text, then his card, one tab at a time. Everything lies flat on the
+ * background, parted by hairlines. Colour says something or is not there: red forbids, amber holds back or is easily
+ * forgotten, the green of success for a sale, violet for Lyah, and the neon for the one button that copies.
  */
 
 html,
@@ -16,1469 +15,659 @@ body {
   background: var(--nv-void);
   color: var(--nv-ink);
   font-family: var(--nv-font-sans);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
   -webkit-font-smoothing: antialiased;
 }
 
-/* The band on top, the core under it, then the card that scrolls: only the card moves. */
 .cp {
-  /* The panel's one margin, written once (V-EXT-15): 12 px, the panel is narrow; the popup keeps its 16 px. */
-  --cp-gutter: var(--nv-space-3);
+  /* The panel's one margin, written once (V-EXT-15). */
+  --cp-gutter: var(--nv-space-4);
   box-sizing: border-box;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
+.cp :where(p, h1, h2, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .cp-scroll {
-  container: cp-panel / inline-size;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--nv-hairline) transparent;
-  padding: var(--cp-gutter) var(--cp-gutter) var(--nv-space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
+}
+.cp-scroll > * {
+  flex-shrink: 0;
+}
+/* A folded line or a gesture's words may sit on small text; his, on the panel's. */
+.cp-band,
+.cp-alert,
+.cp-cam__when,
+.cp-cam__insta,
+.cp-move__know,
+.cp-attach,
+.cp-draft__head,
+.cp-draft__next,
+.cp-draft__warn,
+.cp-field__label,
+.cp-field__quote,
+.cp-fold__sum,
+.cp-doubt,
+.cp-doubt__done,
+.cp-translation__lines,
+.cp-translation__note,
+.cp-while,
+.cp-shift-end,
+.cp-next__wait,
+.cp-next__more,
+.cp-queue__wait,
+.cp-queue__ready,
+.cp-tab {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.cp button {
+  font-family: inherit;
 }
 
-/* ───────────── The status band (Design 16/11, lot 0141-3) ───────────── */
+/* ───────────── The end of his shift, over everything ───────────── */
 
-/* Stuck on top, one line: his name on the left, at most three badges on the right; they wrap under it only if needed. */
+.cp-shift-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--cp-gutter);
+  border-bottom: 1px solid var(--nv-hairline);
+  color: var(--nv-warning);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cp-shift-end .nv-btn {
+  flex: none;
+}
+
+/* ───────────── The header: who he is, what forbids, his desire ───────────── */
+
 .cp-band {
   flex: none;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px var(--nv-space-2);
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 6px var(--cp-gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-4) var(--cp-gutter) var(--nv-space-3);
   border-bottom: 1px solid var(--nv-hairline);
 }
-/* The CRM's light above the page (`.nv-aura`), behind the band; gone as soon as something forbids or holds back. */
-.cp-band[data-halo='true']::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 -28px;
-  pointer-events: none;
-  background: radial-gradient(70% 120% at 50% -30%, var(--nv-aura-neon), transparent 72%);
-  opacity: 0.7;
-}
-/* His desire as fire, the whole width under his name (maquette v4, 27/11; `nv-heat` of the design system). */
-.cp-band__heat {
-  flex: 1 0 100%;
-}
-.cp-band__fan {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-right: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  font-weight: 500;
-}
-/* Who he is (avis Design, 26/11): his name and his tier on one line, the name cut first, never the tier; what he
-   spent right under. The badges keep the right of the first line and go under the block when the panel is narrow. */
-.cp-band__id {
-  flex: 1 1 160px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.cp-band:empty {
+  min-height: var(--nv-space-6);
 }
 .cp-band__who {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.cp-band__who .cp-band__fan {
-  margin-right: 0;
-}
-/* His tier, the same pills as in the CRM (Charles, 21/11). */
-.cp-band__tier {
-  --_tier: var(--nv-ink-muted);
-  flex: none;
-  padding: 1px 8px;
-  border-radius: var(--nv-radius-full);
-  background: color-mix(in srgb, var(--_tier) 16%, transparent);
-  color: color-mix(in srgb, var(--_tier) 80%, var(--nv-ink));
-  font-size: var(--nv-text-caption);
-  font-weight: 650;
-}
-.cp-band__tier[data-tier='new'] {
-  --_tier: var(--nv-series-2);
-}
-.cp-band__tier[data-tier='good'] {
-  --_tier: var(--nv-series-1);
-}
-.cp-band__tier[data-tier='very_good'] {
-  --_tier: var(--nv-series-3);
-}
-.cp-band__tier[data-tier='whale'] {
-  --_tier: var(--nv-data-2);
-}
-.cp-band__money {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-variant-numeric: tabular-nums;
-}
-.cp-badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-.cp-badges__wait {
-  color: var(--nv-ink-faint);
-  font-size: var(--nv-text-footnote);
-}
-/* The design system's status pill, its dot replaced by an icon; read without reading, never bold. */
-.cp-badge {
-  gap: 4px;
-  padding: 0 8px 0 6px;
-  font-weight: 500;
-}
-.cp-badge[data-tone='red'] {
-  --_c: var(--nv-danger);
-  color: var(--nv-danger);
-}
-.cp-badge[data-tone='amber'] {
-  --_c: var(--nv-warning);
-  color: var(--nv-warning);
-}
-.cp-badge[data-tone='neutral'] {
-  --_c: var(--nv-ink-faint);
-  color: var(--nv-ink);
-}
-.cp-badge svg {
-  flex: none;
-}
-.cp-badge[data-kind='desire'] svg:first-child {
-  color: var(--nv-ink-muted);
-}
-/*
- * His desire as a ramp of tints of the accent (Design 16/11, lot 0141-5): cold when neutral, a soft tint when he plays,
- * the full tint and a filled flame when he is hot. A surface, never the neon itself, never red or amber; the words
- * stay in ink.
- */
-.cp-badge[data-kind='desire'][data-band='playful'] {
-  background: var(--nv-neon-soft);
-}
-.cp-badge[data-kind='desire'][data-band='hot'] {
-  background: color-mix(in srgb, var(--nv-neon) 24%, transparent);
-}
-.cp-badge[data-kind='desire'][data-band='playful'] svg:first-child,
-.cp-badge[data-kind='desire'][data-band='hot'] svg:first-child {
-  color: var(--nv-neon-ink);
-}
-.cp-badge[data-kind='desire'][data-band='hot'] svg:first-child {
-  fill: currentColor;
-}
-/* « +N » (ADR 0141 § 14): a word of the band, its target grown to 44 px around it without moving the line. */
-.cp-badges__more {
-  position: relative;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--nv-text-caption);
-  font-weight: 500;
-  color: var(--nv-ink-muted);
-  cursor: pointer;
-}
-.cp-badges__more::before {
-  content: '';
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-.cp-badges__more:hover {
-  color: var(--nv-ink);
-}
-/* The same plate as a count on the moment line: read, not pressed (Design 16/11, lot 0141-6). */
-.cp-badges__more--count {
-  flex: none;
-  cursor: default;
-}
-.cp-badges__more--count::before {
-  content: none;
-}
-.cp-badges__more--count:hover {
-  color: var(--nv-ink-muted);
-}
-.cp-badges__more:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
-  border-radius: var(--nv-radius-xs);
-}
-
-/* A label read as an overline: small, muted, spaced capitals, never bold (Design 16/11, lot 0141-3). */
-.cp-overline {
-  margin: 0;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--nv-ink-muted);
-}
-
-/* ───────────── The core: quoi faire (ADR 0141 § 12) ───────────── */
-
-/* On the background, right under the band: the gesture is the largest text of the panel, why small and muted. */
-.cp-move {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--cp-gutter) var(--cp-gutter) var(--nv-space-1);
-}
-.cp-move__what {
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  letter-spacing: var(--nv-text-headline-tracking);
-  font-weight: 600;
-  color: var(--nv-ink);
-  text-wrap: pretty;
-}
-/* A cut takes the gesture's place, in its tone: a sentence, so a size under the gesture's. */
-.cp-move__cut {
-  margin: 0;
-  font-size: var(--nv-text-body);
-  line-height: var(--nv-text-body-leading);
-  font-weight: 600;
-  text-wrap: pretty;
-}
-.cp-move__why {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
-}
-/*
- * The moment to sell, in place of « pourquoi » (ADR 0141 § 4 bis; Design 16/11, lot 0141-5): one notch per condition,
- * filled in the neon when it is met, an outline otherwise, then the verdict and what is missing.
- */
-.cp-moment {
-  margin: 2px 0 0;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-.cp-moment[data-verdict='good'] {
-  color: var(--nv-ink);
-}
-/* One line, always: the first missing condition is named, the others counted; the ellipsis stays as a last guard. */
-.cp-moment__text {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cp-notches {
-  flex: none;
-  display: inline-flex;
-  gap: 3px;
-}
-.cp-notch {
-  flex: none;
-  width: 14px;
-  height: 6px;
-  box-sizing: border-box;
-  border-radius: var(--nv-radius-full);
-  border: 1px solid var(--nv-ink-faint);
-}
-/* A met notch takes the text's colour; a good moment takes the green of success, the same under the gesture and in the
-   sale's detail (Design 21/11). */
-.cp-notch[data-met='true'] {
-  border: 0;
-  background: currentColor;
-}
-.cp-moment[data-verdict='good'] .cp-notch[data-met='true'],
-.cp-condition[data-met='true'] .cp-notch {
-  background: var(--nv-trend-up);
-}
-/* « Ensuite » (maquette v4): who waits next, at the foot, on the plate; the wait in amber. */
-.cp-next {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--nv-hairline);
-  background: var(--nv-plate);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.cp-next__label {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-caption);
-}
-.cp-next__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-  color: var(--nv-ink);
-}
-.cp-next__wait {
-  flex: 1;
-  white-space: nowrap;
-  color: var(--nv-warning);
-}
-/* Unfolded, only the first says it in amber: all amber, amber no longer says who presses (Design 10/12). */
-.cp-next__wait--quiet {
-  color: var(--nv-ink-muted);
-}
-.cp-next__more {
-  color: var(--nv-ink-muted);
-}
-/* Folded on its first fan, unfolded on three (maquette du 06/12, Design): the whole line folds and unfolds. */
-.cp-next__toggle {
-  display: flex;
   align-items: baseline;
   gap: var(--nv-space-2);
-  width: 100%;
-  padding: var(--nv-space-2) var(--cp-gutter);
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
-.cp-next[data-open='true'] .cp-next__label {
-  flex: 1;
+/* The name is cut first, never the tier. */
+.cp-band__fan {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
 }
-.cp-next__chevron {
-  align-self: center;
-  display: flex;
+.cp-band__tier {
+  flex: none;
   color: var(--nv-ink-muted);
 }
-.cp-queue {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0 var(--nv-space-2) var(--nv-space-2);
-  list-style: none;
+.cp-band__money,
+.cp-band__signals {
+  color: var(--nv-ink-muted);
+  font-variant-numeric: tabular-nums;
 }
-.cp-queue__row {
+.cp-said {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nv-space-2);
-  width: 100%;
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border: 0;
-  border-radius: var(--nv-radius-card);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
+  padding-top: var(--nv-space-1);
+  color: var(--nv-warning);
 }
-button.cp-queue__row {
-  cursor: pointer;
+.cp-said[data-tone='red'] {
+  color: var(--nv-danger);
 }
-button.cp-queue__row:hover,
-.cp-queue li:first-child .cp-queue__row {
-  background: var(--nv-fill-soft);
+.cp-said b {
+  font-weight: 500;
 }
-.cp-queue__who {
-  flex: 1;
+.cp-said__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: var(--nv-text-footnote-leading);
+}
+.cp-said__words {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  overflow-wrap: anywhere;
 }
-.cp-queue__ready {
-  flex: none;
-  --_c: var(--nv-success);
+/* His words stay in ink: only what they mean for the sale is coloured. */
+.cp-limits__text {
+  color: var(--nv-ink);
 }
-/* While Lyah writes (maquette du 06/12): who to see meanwhile, on a soft plate, the same key as « Ensuite ». */
-.cp-while {
-  flex: none;
-  display: flex;
+.cp-limits__text b {
+  color: var(--nv-warning);
+}
+
+/* His desire: a track in ink and the line where it becomes the moment to sell. Never a figure. */
+.cp-heat {
+  display: grid;
+  grid-template-columns: auto minmax(var(--nv-space-12), 1fr) auto;
   align-items: center;
   gap: var(--nv-space-3);
-  margin: var(--nv-space-2) var(--cp-gutter) 0;
-  padding: var(--nv-space-3) var(--nv-space-3);
-  border: 0;
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink);
-  font: inherit;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-align: start;
-  cursor: pointer;
-}
-.cp-while__text {
-  flex: 1;
-}
-/* A sale paid (maquette v4, cadre 9): a few seconds under the band, in the colour of sale (Design 27/11), rising in. */
-.cp-sold {
-  flex: none;
-  margin: var(--nv-space-1) var(--cp-gutter) 0;
-  padding: var(--nv-space-2) 10px;
-  border-radius: var(--nv-radius-control);
-  background: color-mix(in srgb, var(--nv-sale) 16%, transparent);
-  animation: cp-rise var(--nv-dur-base) var(--nv-ease-out) both;
-}
-.cp-sold__title {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  font-weight: 600;
-  color: var(--nv-sale);
-}
-/* « 📹 Cam payée » (« ok maquette » de Charles le 03/12): a calm plate, no colour of sale nor of warning; today in strong
-   ink, his Instagram pseudo in mono, selectable at once, never a link; « à lui demander » pale, never amber. */
-.cp-cam {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: var(--nv-space-1) var(--cp-gutter) 0;
-  padding: var(--nv-space-2) 10px;
-  border-radius: var(--nv-radius-control);
-  background: color-mix(in srgb, var(--nv-ink) 6%, transparent);
-}
-.cp-cam p {
-  margin: 0;
-}
-.cp-cam__over {
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
+  padding-top: var(--nv-space-1);
   color: var(--nv-ink-muted);
 }
-.cp-cam__kind {
+.cp-heat__track {
+  position: relative;
+  height: 4px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-track);
+}
+.cp-heat__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--_w);
+  border-radius: inherit;
+  background: var(--nv-ink);
+}
+.cp-heat__fill[data-rest] {
+  background: var(--nv-ink-faint);
+}
+.cp-heat__mark {
+  position: absolute;
+  inset: -4px auto -4px var(--_m);
+  width: 2px;
+  background: var(--nv-ink);
+}
+/* A long reason goes under the track rather than crush it. */
+.cp-heat__word {
+  max-width: 24ch;
+  text-align: end;
+  text-wrap: balance;
+}
+
+/* ───────────── An alert on his age, over the gesture ───────────── */
+
+.cp-alert {
+  display: grid;
+  justify-items: start;
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-3) var(--cp-gutter) var(--nv-space-4);
+  border-bottom: 1px solid var(--nv-hairline);
+  background: color-mix(in srgb, var(--nv-warning) 9%, transparent);
+}
+.cp-alert[data-tone='red'] {
+  background: color-mix(in srgb, var(--nv-danger) 11%, transparent);
+}
+.cp-alert__title {
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
   font-weight: 600;
-  color: var(--nv-ink);
+  color: var(--nv-warning);
+}
+.cp-alert[data-tone='red'] .cp-alert__title {
+  color: var(--nv-danger);
+}
+.cp-alert > .nv-btn {
+  margin-top: var(--nv-space-2);
+}
+
+/* ───────────── A cam he paid ───────────── */
+
+.cp-cam {
+  padding: var(--nv-space-3) var(--cp-gutter);
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.cp-cam b {
+  font-weight: 500;
 }
 .cp-cam__when,
 .cp-cam__insta {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 .cp-cam__today {
-  font-weight: 600;
   color: var(--nv-ink);
 }
-.cp-cam__insta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-2);
-}
+/* Selected whole at the first click; never a link. */
 .cp-cam__handle {
-  font-family: var(--nv-font-mono);
   color: var(--nv-ink);
   user-select: all;
 }
-.cp-cam__missing {
-  color: var(--nv-ink-faint);
-}
-/* The fold weighs less than the cam it follows and keeps the plate's left edge (Design 03/12). */
 .cp-cam__others {
-  margin-top: var(--nv-space-1);
-}
-.cp-cam__others > summary {
-  min-height: 28px;
-  padding: 0;
-}
-.cp-cam__others .nv-disclosure__title {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 500;
-  color: var(--nv-ink-muted);
-}
-.cp-cam__others .nv-disclosure__body {
-  padding: 0;
+  margin: var(--nv-space-2) calc(-1 * var(--cp-gutter)) calc(-1 * var(--nv-space-3));
 }
 .cp-cam__other {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: var(--nv-space-2);
-  padding-top: var(--nv-space-2);
-  border-top: 1px solid var(--nv-hairline);
-}
-/* The moment to sell (maquette v4, 27/11): the step and its price as the title, on a soft plate of success, rising in. */
-.cp-move[data-tone='good'] {
-  margin: var(--nv-space-1) var(--cp-gutter) 0;
-  padding: var(--nv-space-2) 10px;
-  border-radius: var(--nv-radius-control);
-  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
-  animation: cp-rise var(--nv-dur-base) var(--nv-ease-out) both;
-}
-.cp-move[data-tone='good'] .cp-move__what {
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  color: var(--nv-success);
-}
-.cp-move[data-tone='good'] .cp-move__why {
-  color: var(--nv-ink);
-}
-@keyframes cp-rise {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cp-sold,
-  .cp-move[data-tone='good'] {
-    animation: none;
-  }
-}
-.cp-move[data-tone='amber'] .cp-move__what,
-.cp-move[data-tone='amber'] .cp-move__cut {
-  color: var(--nv-warning);
-}
-.cp-move[data-tone='red'] .cp-move__what,
-.cp-move[data-tone='red'] .cp-move__cut {
-  color: var(--nv-danger);
-}
-/* At a new message of his, only the core refreshes, in a short fade; the card under it stays still. */
-.cp-move[data-fresh],
-.cp-draft[data-fresh] {
-  animation: cp-fade var(--nv-dur-fast) var(--nv-ease-out);
-}
-@keyframes cp-fade {
-  from {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cp-move[data-fresh],
-  .cp-draft[data-fresh] {
-    animation: none;
-  }
+  padding: 0 var(--cp-gutter) var(--nv-space-3);
 }
 
-/* ───────────── The agent's draft ───────────── */
+/* ───────────── What to do ───────────── */
 
-/*
- * In the core, on the background, at most three fifths of the panel: past that the bubbles scroll inside it, so its
- * buttons are never pushed out of view (Design 16/11, lot 0141-3).
- */
-.cp-draft {
-  flex: none;
+.cp-move {
+  padding: var(--nv-space-5) var(--cp-gutter) 0;
+}
+.cp-move__what {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: var(--nv-text-title-2-tracking);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.cp-move__why {
+  margin-top: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.cp-move__know {
+  margin-top: var(--nv-space-3);
+}
+.cp-move__label {
+  color: var(--nv-ink-muted);
+}
+.cp-sold {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--nv-space-2);
-  max-height: 60%;
-  overflow-y: auto;
-  padding: var(--nv-space-2) var(--cp-gutter) var(--cp-gutter);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+  margin-bottom: var(--nv-space-2);
+  color: var(--nv-success);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
-.cp-band + .cp-draft {
-  padding-top: var(--cp-gutter);
+.cp-sold svg {
+  flex: none;
 }
-/* While the agent writes, the draft holds the room of a short one: a draft that arrives pushes the card little (§ 10). */
-.cp-draft[data-state='writing'] {
-  min-height: 11.5rem;
-  box-sizing: border-box;
+.cp-attach {
+  margin-top: var(--nv-space-3);
 }
-/* The core sits on the background; one hairline parts it from what scrolls under it. */
-.cp-move + .cp-scroll,
-.cp-draft + .cp-scroll {
-  border-top: 1px solid var(--nv-hairline);
+.cp-attach__title {
+  color: var(--nv-ink-muted);
+}
+
+/* ───────────── The draft ───────────── */
+
+.cp-draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-4) var(--cp-gutter) var(--nv-space-5);
 }
 .cp-draft__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--nv-space-2);
-}
-/* A note on the draft's text (« Réécrit une fois par une garde »): with the draft, small and faint. */
-.cp-draft__about {
-  min-width: 0;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink-faint);
-  text-align: right;
-  text-wrap: pretty;
-}
-.cp-draft__hint {
-  margin: 0;
-  color: var(--nv-ink-faint);
-}
-.cp-draft__writing {
-  margin: 0;
+  gap: var(--nv-space-3);
   color: var(--nv-ink-muted);
+}
+.cp-draft__about {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.cp-lyah {
+  font-family: var(--nv-font-serif);
+  font-size: 1.14em;
+  font-style: italic;
+  line-height: 1;
+  color: var(--nv-agent);
 }
 .cp-bubbles {
-  flex: 0 1 auto;
-  min-height: 3em;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: grid;
+  justify-items: end;
+  gap: var(--nv-space-1);
 }
-.cp-draft > :not(.cp-bubbles) {
-  flex: none;
-}
-/* Refusing or retouching, the draft is what he reads: it may take more room, and the bubbles are never squeezed
-   under one line; the whole draft scrolls instead (Design, lot -1). */
-.cp-draft[data-state='rejecting'],
-.cp-draft[data-state='editing'] {
-  max-height: 70%;
-}
-.cp-draft[data-state='rejecting'] .cp-bubbles {
-  flex: none;
-  overflow: visible;
-}
-/* The design system's draft bubble, held still: dashed, nothing sent yet (§ 10, nothing moves). */
 .cp-bubble {
   max-width: 88%;
-  padding: 7px 12px;
+  box-sizing: border-box;
+  padding: var(--nv-space-2) var(--nv-space-3);
   border-radius: var(--nv-radius-card);
   border-bottom-right-radius: var(--nv-radius-xs);
-  /* A light tint of her bubbles in the inbox (Design 16/11, lot 0141-5): hers, not yet sent. */
-  background: color-mix(in oklab, var(--nv-bubble-sent) 55%, transparent);
-  outline: 1px dashed var(--nv-ink-faint);
-  outline-offset: -1px;
-  color: var(--nv-ink);
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
+  background: var(--nv-agent-soft);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  text-wrap: pretty;
   user-select: text;
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
 }
-/* A bubble already placed for Reveal says so in words and steps back: the next one is the one to place (EXT-13). */
-.cp-bubble[data-copied='true'] {
-  outline: none;
-  background: var(--nv-plate);
-  color: var(--nv-ink-faint);
-}
-.cp-bubble__done {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
+/* Copied, or not to be used: it steps back, still readable. */
+.cp-bubble[data-copied='true'],
+.cp-bubbles[data-off='true'] .cp-bubble {
+  background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
 }
-/* A draft he may not or no longer use is put out: no dash that says « to send », the text in the disabled ink. */
-.cp-bubbles[data-off='true'] .cp-bubble {
-  outline: none;
-  background: var(--nv-plate);
-  color: var(--nv-ink-faint);
+/* Said to a screen reader; seen, the head counts them. */
+.cp-bubble__done {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-/* The main gesture on its own row, the two others sharing the next: nothing wraps alone at 320 px (EXT-21). */
-.cp-draft__actions {
+.cp-draft__next {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.cp-draft__warn {
+  display: flex;
+  gap: var(--nv-space-2);
+  color: var(--nv-warning);
+}
+.cp-draft__warn svg {
+  flex: none;
+  margin-top: 1px;
+}
+.cp-draft__all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nv-space-2);
+  min-height: var(--nv-target-min);
+  font-weight: 500;
+}
+.cp-draft__all svg {
+  color: var(--nv-success);
+}
+.cp-draft .nv-btn {
+  justify-content: center;
+  gap: var(--nv-space-2);
+}
+.cp-draft > .nv-btn {
+  width: 100%;
+  height: var(--nv-target-min);
+}
+.cp-draft__pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--nv-space-2);
 }
-.cp-draft__actions .nv-btn {
-  gap: 6px;
-  min-height: 44px;
-  justify-content: center;
-}
-.cp-draft__actions .cp-send,
-.cp-draft__actions .cp-place,
-.cp-draft__actions .nv-btn:only-child {
-  grid-column: 1 / -1;
-}
-/* The gesture of the panel, in ink like a ticked chip: red stays for a limit that forbids the sale (§ 10). */
-.cp-draft__actions .cp-send {
-  color: var(--nv-void);
-  background: var(--nv-ink);
-}
-.cp-draft__actions .cp-send:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--nv-ink) 88%, var(--nv-void));
-}
-/* Its key cap is a tint of the button, like the neon button's: a pale cap on ink read as a hole. */
-.cp-draft__actions .cp-send .nv-kbd {
-  background: color-mix(in oklab, var(--nv-void) 24%, transparent);
-  box-shadow: none;
-  opacity: 1;
-}
-/* The gesture under a stop: the secondary plate with a clear outline and full ink, never a dull fill read as off. */
-.cp-draft__actions .cp-place--quiet {
-  color: var(--nv-ink);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--nv-ink) 55%, transparent);
-}
-.cp-draft__actions .cp-place--quiet .nv-kbd {
-  opacity: 1;
-}
-/* Retouching or refusing: the gesture and « Annuler » share one line, no half-width orphan (EXT-21). */
-.cp-draft__actions--pair {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.cp-draft__actions--pair .cp-send {
-  grid-column: auto;
-}
-/* A quiet gesture keeps the secondary text's contrast, never paler. */
-.cp-draft__actions .nv-btn--plain {
-  color: var(--nv-ink-muted);
-}
-.cp-draft__actions .nv-btn--plain .nv-kbd {
-  opacity: 1;
-}
-.cp-draft__actions .cp-send:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-/* The retouched text grows with what he types, up to ten lines, then scrolls (EXT-20). */
 .cp-draft__area {
-  width: 100%;
   box-sizing: border-box;
+  width: 100%;
   resize: none;
   field-sizing: content;
-  min-height: 4.5em;
-  max-height: 15em;
-}
-/* A picked reason is a secondary plate with a marked edge: the one filled shape stays the gesture (Design, lot -2). */
-.cp-draft__reasons .nv-chip[aria-checked='true'] {
-  background: var(--nv-glass-fill-strong);
-  color: var(--nv-ink);
-  box-shadow: inset 0 0 0 1.5px var(--nv-ink);
-}
-.cp-draft__reasons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  min-height: 6lh;
 }
 .cp-draft__note {
+  box-sizing: border-box;
   width: 100%;
-  box-sizing: border-box;
 }
-/* A field being typed in keeps the input plate: the selection tint read as a disabled field in Jour. */
-.cp-draft__area:focus,
-.cp-draft__note:focus {
-  background: var(--nv-plate-hover);
-}
-.cp-draft__next,
-.cp-draft__stop,
-.cp-draft__warn,
-.cp-draft__hint {
-  text-wrap: pretty;
-}
-.cp-draft__next {
-  margin: 0;
-  color: var(--nv-ink-muted);
-}
-.cp-draft__stop {
-  margin: 0;
-  font-weight: 500;
-  color: var(--nv-danger);
-}
-.cp-draft__warn {
-  margin: 0;
-  font-weight: 500;
-  color: var(--nv-warning);
-}
-
-.cp-loading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-}
-
-/* ───────────── Notices ───────────── */
-
-.cp-notice {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  padding: var(--cp-gutter);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-}
-.cp-notice[data-tone='amber'] {
-  background: color-mix(in oklab, var(--nv-warning) 12%, transparent);
-}
-.cp-notice__icon {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: var(--nv-space-1);
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-glass-fill-strong);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  color: var(--nv-ink-muted);
-}
-.cp-notice[data-tone='amber'] .cp-notice__icon {
-  color: var(--nv-warning);
-  background: color-mix(in srgb, var(--nv-warning) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-warning) 30%, transparent);
-}
-.cp-notice__title {
-  margin: 0;
-  text-wrap: balance;
-  font-weight: 600;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-}
-.cp-notice[data-tone='amber'] .cp-notice__title {
-  color: var(--nv-warning);
-}
-.cp-notice__text {
-  margin: 0;
-  text-wrap: pretty;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.cp-notice .nv-btn {
-  align-self: stretch;
-  margin-top: var(--nv-space-2);
-}
-
-/* ───────────── Him, in brief (Design 16/11, lot 0141-3) ───────────── */
-
-/* One card level only: the brief and the folds are cards on the background, nothing nested in a card. */
-.cp-brief {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  padding: var(--nv-space-2) var(--nv-space-3) var(--nv-space-1);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-}
-.cp-brief__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+.cp-draft__reasons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--nv-space-2);
 }
-.cp-head__check {
-  color: var(--nv-warning);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
-}
-.cp-brief__none {
-  margin: 0;
-  padding-bottom: var(--nv-space-2);
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-
-.cp-fields {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cp-field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  overflow-wrap: anywhere;
-}
-/* A group's tab and the sale's detail on the same card as « L’essentiel ». */
-.cp-scroll > .cp-fields,
-.cp-sale > .cp-fields {
+.cp-reason {
+  min-height: 36px;
   padding: var(--nv-space-1) var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-}
-/* The label as an overline, where the value comes from on its right: one line, the value under it in ink. */
-.cp-field__top {
-  display: flex;
-  flex-wrap: wrap;
-  /* Centred, not on the baseline: the label's icon has none, and the source would drop under it. */
-  align-items: center;
-  column-gap: var(--nv-space-2);
-}
-/* The label in its group's colour, in a sentence's case: read at a glance, no squinting (Charles 21/11, piste C). */
-.cp-field__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 600;
-  color: var(--_tone, var(--nv-ink-muted));
-}
-/* One colour per group, the amber for what he does not want (Design 21/11). */
-.cp-field[data-tone='him'] {
-  --_tone: var(--nv-series-1);
-}
-.cp-field[data-tone='about_her'] {
-  --_tone: var(--nv-series-2);
-}
-.cp-field[data-tone='intimate'] {
-  --_tone: var(--nv-series-3);
-}
-.cp-field[data-tone='limit'] {
-  --_tone: var(--nv-warning);
-}
-/* « deviné », the only source said (Design 21/11): dashed, as the CRM's inferred tag. */
-.cp-field__source {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: var(--nv-radius-full);
-  outline: 1px dashed var(--nv-ink-faint);
-  outline-offset: -1px;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink-muted);
-}
-/* « nouveau » in ink on a quiet chip: neither red (forbids) nor amber (waits for him), it only says it changed. */
-.cp-field__new {
-  padding: 0 6px;
-  border-radius: var(--nv-radius-xs);
-  background: var(--nv-glass-fill-strong);
-  color: var(--nv-ink);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
-}
-.cp-field__value {
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  color: var(--nv-ink);
-}
-/* A long value, one bullet in the field's colour per item, at the body's size (Design 21/11). */
-.cp-items {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.cp-items > li {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-body);
-  line-height: var(--nv-text-body-leading);
-}
-.cp-items > li::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--_tone, var(--nv-ink-faint));
-  transform: translateY(-2px);
-}
-/* Short values, one pill each, tinted with the field's colour and its dot (Design 21/11), as the design system's tinted
-   tag will be at this size; a guess is dashed. */
-.cp-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.cp-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 3px 10px;
-  box-sizing: border-box;
-  border-radius: var(--nv-radius-full);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 500;
-  color: var(--nv-ink);
-  background: color-mix(in srgb, var(--_tone, var(--nv-ink-faint)) 16%, transparent);
-}
-.cp-chip::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--nv-radius-full);
-  background: var(--_tone, var(--nv-ink-faint));
-}
-.cp-chip[data-guess='true'] {
-  background: transparent;
-  box-shadow: none;
-  outline: 1px dashed color-mix(in srgb, var(--_tone, var(--nv-ink-faint)) 70%, transparent);
-  outline-offset: -1px;
-}
-/* Who he is, one line: the first name is the one value in bold. */
-.cp-ident__line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
-  min-width: 0;
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  color: var(--nv-ink);
-}
-/* The first name in the serif of the CRM's titles, not in colour (Design 16/11, lot 0141-5). */
-.cp-ident__name {
-  font-family: var(--nv-font-serif);
-  /* Read first, from a distance (Charles 21/11, piste C): twice the line it sits on, which is a headline. */
-  font-size: 2.1em;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0;
-}
-.cp-ident__part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.cp-ident__dot {
-  color: var(--nv-ink-faint);
-}
-/* An age in doubt says so where its source would be, in neutral ink: the red is the age band's alone (Design 10/12). */
-.cp-ident__contested {
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
-  color: var(--nv-ink-muted);
-}
-.cp-field__quote {
-  color: var(--nv-ink-muted);
-}
-.cp-field__quote q {
-  color: var(--nv-ink);
-  quotes: '«\00a0' '\00a0»';
-}
-.cp-field__check {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin-top: var(--nv-space-1);
-  padding: var(--nv-space-1) var(--nv-space-2);
+  border: 1px solid var(--nv-hairline);
   border-radius: var(--nv-radius-control);
-  color: var(--nv-warning);
-  background: color-mix(in oklab, var(--nv-warning) 12%, transparent);
-}
-.cp-field__masked {
+  background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
-}
-.cp-field--unknown {
-  padding: var(--nv-space-2) 0;
-  color: var(--nv-ink-faint);
-  text-wrap: pretty;
-}
-
-/* ───────────── À découvrir ───────────── */
-
-/* One muted line, no card: it opens what is not known of him yet. */
-.cp-discover > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 44px;
-  padding: 0 var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-align: start;
   cursor: pointer;
-  list-style: none;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
 }
-.cp-discover > summary::-webkit-details-marker {
-  display: none;
-}
-.cp-discover > summary:hover {
+.cp-reason[aria-checked='true'] {
+  border-color: var(--nv-ink-muted);
+  background: var(--nv-fill-track);
   color: var(--nv-ink);
 }
-.cp-discover > summary:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-  border-radius: var(--nv-radius-control);
+.cp-dots i {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-inline-start: var(--nv-space-1);
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-agent);
+  animation: cp-dot 1.2s infinite;
 }
-.cp-discover[open] .cp-group__chevron {
-  transform: rotate(90deg);
+.cp-dots i:nth-child(2) {
+  animation-delay: 0.15s;
 }
-.cp-discover__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: 0 var(--nv-space-1) var(--nv-space-2);
-  list-style: none;
+.cp-dots i:nth-child(3) {
+  animation-delay: 0.3s;
 }
-.cp-discover__list > li {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.cp-discover__labels {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
-}
-
-/* The chevron of « à découvrir », turned when it is open. */
-.cp-group__chevron {
-  flex: none;
-  margin-left: auto;
-  color: var(--nv-ink-faint);
-  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
-}
-@media (prefers-reduced-motion: reduce) {
-  .cp-group__chevron {
-    transition: none;
+@keyframes cp-dot {
+  50% {
+    opacity: 0.2;
   }
 }
-
-/* ───────────── The draft's French (ADR 0168 § 9) ───────────── */
-
-/* The same muted line as « à découvrir », under the bubbles: plain lines, never bubbles, nothing there is to place. */
-.cp-translation__lines {
+/* A new draft after his new message: the gesture and the draft only, in a short fade. */
+[data-fresh='true'] {
+  animation: cp-fresh var(--nv-dur-base) var(--nv-ease-out);
+}
+@keyframes cp-fresh {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.cp-while {
   display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  margin: 0;
-  padding: 0 var(--nv-space-1);
-  list-style: none;
-  color: var(--nv-ink);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: var(--nv-target-min);
+  padding: var(--nv-space-3) var(--cp-gutter);
+  border: 0;
+  border-top: 1px solid var(--nv-hairline);
+  background: none;
+  color: var(--nv-ink-muted);
+  text-align: start;
 }
-.cp-translation__note {
-  margin: var(--nv-space-1) 0 0;
-  padding: 0 var(--nv-space-1) var(--nv-space-2);
-  color: var(--nv-ink-faint);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
+button.cp-while {
+  cursor: pointer;
+}
+.cp-while__text {
+  flex: 1;
 }
 
-/* ───────────── The tabs (Charles 21/11, piste C; Design's corrections) ───────────── */
+/* ───────────── His card, one tab at a time ───────────── */
 
-/* Under the draft, they do not scroll: an icon and a count each, the word only on the open one, which takes more room. */
+/* Underlined text, as the CRM's tabs: always the word. */
 .cp-tabs {
-  flex: none;
   display: flex;
-  gap: 6px;
-  padding: var(--nv-space-2) var(--cp-gutter) 0;
+  justify-content: space-between;
+  padding: 0 var(--cp-gutter);
+  border-block: 1px solid var(--nv-hairline);
 }
 .cp-tab {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
   position: relative;
-  /* From its content: the open tab's word is never cut. */
-  flex: 1 1 auto;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 36px;
-  padding: 0 7px;
-  border-radius: var(--nv-radius-full);
-  cursor: pointer;
-  font-size: var(--nv-text-footnote);
-  line-height: 1;
-  font-weight: 600;
-  white-space: nowrap;
+  min-height: var(--nv-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
-  transition:
-    flex var(--nv-dur-base) var(--nv-ease-spring),
-    background var(--nv-dur-fast) var(--nv-ease-out),
-    color var(--nv-dur-fast) var(--nv-ease-out);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--nv-dur-fast) var(--nv-ease-out);
 }
-.cp-tab:hover {
-  color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
-}
-.cp-tab:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
+.cp-tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--nv-ink);
+  transform: scaleX(0);
 }
 .cp-tab[aria-selected='true'] {
-  flex: 2 0 auto;
-  background: var(--nv-ink);
-  color: var(--nv-void);
+  color: var(--nv-ink);
+  font-weight: 500;
 }
-/* Each group's icon in its colour, so a tab is found without reading; the open one in the tab's ink. */
-.cp-tab[data-tab='him'] > svg {
-  color: var(--nv-series-1);
+.cp-tab[aria-selected='true']::after {
+  transform: none;
 }
-.cp-tab[data-tab='about_her'] > svg {
-  color: var(--nv-series-2);
-}
-.cp-tab[data-tab='intimate'] > svg {
-  color: var(--nv-series-3);
-}
-.cp-tab > svg {
-  flex: none;
-}
-.cp-tab[aria-selected='true'] > svg {
-  color: currentColor;
-}
-.cp-tab__word {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cp-tab__count {
-  font-size: var(--nv-text-caption);
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-/* Something waits for a check behind this tab: an amber dot, as the count on top. */
+/* Something to check behind it: the dot, and its words for a screen reader. */
 .cp-tab__check {
-  flex: none;
+  position: absolute;
+  top: var(--nv-space-2);
+  right: calc(-1 * var(--nv-space-2));
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--nv-radius-full);
   background: var(--nv-warning);
 }
-/* Its key in a corner, 1 to 5, on every tab (Design, recette du 04/12, L11-14): an icon alone must be readable, so the
-   key no longer waits for a hover. The look is the system's `nv-kbd`; only its place is the tab's. */
-.cp-tab__key {
-  position: absolute;
-  top: calc(-1 * var(--nv-space-1));
-  right: calc(-1 * var(--nv-space-1));
-  z-index: 1;
-  color: var(--nv-ink-faint);
+.cp-pane {
+  padding: var(--nv-space-1) var(--cp-gutter) var(--nv-space-2);
 }
-/* The open tab's key comes inside its pill, after the word, in the pill's own ink (avis Design du 04/12): on the light
-   (Nuit) or dark (Jour) pill a corner key was not read. */
-.cp-tab[aria-selected='true'] .cp-tab__key {
-  position: static;
-  color: inherit;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  box-shadow: none;
+.cp-tabs + .cp-pane {
+  flex-grow: 1;
 }
-@media (prefers-reduced-motion: reduce) {
-  .cp-tab {
-    transition: none;
-  }
+.cp-pane:first-child,
+.cp-draft + .cp-pane,
+.cp-move + .cp-pane {
+  flex-grow: 1;
+  border-top: 1px solid var(--nv-hairline);
 }
-
-/* What he does not want, pinned in amber over every tab (Design 21/11). */
-.cp-limits {
-  flex: none;
-  display: flex;
-  gap: var(--nv-space-2);
-  align-items: flex-start;
-  margin: var(--nv-space-2) var(--cp-gutter) 0;
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-control);
-  background: color-mix(in srgb, var(--nv-warning) 14%, transparent);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+.cp-pane__none {
+  padding: var(--nv-space-3) 0;
+  color: var(--nv-ink-muted);
+}
+.cp-field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--nv-space-3);
+  padding: 10px 0;
+}
+.cp-field + .cp-field {
+  border-top: 1px solid var(--nv-hairline);
+}
+.cp-field__label {
+  color: var(--nv-ink-muted);
+}
+.cp-field__body {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.cp-limits__icon {
-  flex: none;
-  display: inline-flex;
-  margin-top: 1px;
-  color: var(--nv-warning);
+.cp-items {
+  display: grid;
+  gap: var(--nv-space-1);
 }
-.cp-limits__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+/* French quotes keep their thin air. */
+.cp q {
+  quotes: '«\00a0' '\00a0»';
 }
-.cp-limits__text {
-  margin: 0;
-  color: var(--nv-ink);
+.cp-field__quote {
+  display: block;
+  margin-top: 2px;
+  color: var(--nv-ink-muted);
 }
-.cp-limits__text b {
-  font-weight: 600;
-  color: var(--nv-warning);
+/* « nouveau », « deviné », « contesté »: a word beside the value, no pill. */
+.cp-field__new,
+.cp-field__source,
+.cp-field__masked,
+.cp-ident__contested {
+  color: var(--nv-ink-muted);
 }
-.cp-limits__text .cp-field__new,
-.cp-limits__text .cp-field__source {
-  margin-left: 6px;
-}
-/* An empty tab says so in one muted line. */
-.cp-pane__none {
-  margin: 0;
-  padding: var(--nv-space-2) var(--nv-space-1);
-  color: var(--nv-ink-faint);
+.cp-field__new,
+.cp-field__source {
+  margin-inline-start: var(--nv-space-2);
   font-size: var(--nv-text-footnote);
-  text-wrap: pretty;
 }
-
-/* ───────────── The sale line (ADR 0141 § 14; Design 16/11, lot 0141-3) ───────────── */
-
-/* The tab: its first line, then its detail on a card. */
-.cp-sale {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
+.cp-field__new {
+  font-style: italic;
 }
-/* Its first line: a dot per step, the script and its step, the next one with its price. */
-.cp-sale__head {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin: 0;
-  min-height: 36px;
-  padding: 0 var(--nv-space-1);
-}
-.cp-sale__line {
-  min-width: 0;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  color: var(--nv-ink);
-  text-wrap: pretty;
-}
-.cp-steps {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.cp-step {
-  /* Read beside the line's text (Design 21/11). */
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1px solid var(--nv-ink-faint);
-}
-/* Done: filled in the text's ink; in progress: the neon with a light halo; to come: an outline (Design, lot -5). */
-.cp-step[data-step='done'] {
-  border: 0;
-  background: var(--nv-ink);
-}
-.cp-step[data-step='now'] {
-  width: 10px;
-  height: 10px;
-  border: 0;
-  background: var(--nv-neon);
-  box-shadow:
-    0 0 0 3px var(--nv-neon-soft),
-    0 0 8px var(--nv-aura-neon);
-}
-
-/* The icon in front of a line of the card, in its field's colour (Design 21/11). */
-.cp-line-icon {
-  flex: none;
-  display: inline-flex;
-  color: var(--_tone, var(--nv-ink-faint));
-}
-
-/* The moment's conditions in the sale's detail, each with its state. */
-.cp-conditions {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
+.cp-field__check {
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-warning);
 }
 .cp-condition {
   display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink);
+  justify-content: space-between;
+  gap: var(--nv-space-3);
 }
 .cp-condition__state {
-  margin-left: auto;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink-faint);
-}
-/* « acquis »: a pill in the green of success (Design 21/11); « manque » stays a muted word. */
-.cp-acquired {
-  margin-left: auto;
-  background: color-mix(in srgb, var(--nv-trend-up) 16%, transparent);
-  color: var(--nv-trend-up-text);
-}
-/* Refused steps and objections served: one pill each. */
-.cp-pills {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-/* An offer that waits for his answer: the band's hourglass in front. */
-.cp-field__value[data-waiting='true'] {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-1);
+  color: var(--nv-ink-muted);
 }
-/* The end of his shift (maquette du 06/12): amber band at the top, link in ink (Design), then the plate of the report. */
-.cp-shift-end {
-  flex: none;
-  margin: var(--nv-space-2) var(--cp-gutter) 0;
+.cp-condition[data-met='true'] .cp-condition__state svg {
+  color: var(--nv-success);
 }
-.cp-wide {
-  width: 100%;
+
+/* ───────────── A line that opens ───────────── */
+
+.cp-fold {
+  border-top: 1px solid var(--nv-hairline);
 }
-.cp-shift-end__link {
-  justify-self: start;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--nv-ink);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.cp-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: var(--nv-target-min);
+  padding: 0 var(--cp-gutter);
+  list-style: none;
   cursor: pointer;
 }
-.cp-shift-done {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: var(--nv-space-2) var(--cp-gutter) 0;
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-fill-soft);
+.cp-fold > summary::-webkit-details-marker {
+  display: none;
 }
-.cp-shift-done__title {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
+.cp-fold__title {
+  flex: 1;
+  font-weight: 500;
 }
-.cp-shift-done__text {
-  margin: 0;
+.cp-fold__sum {
   color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
+  font-variant-numeric: tabular-nums;
 }
-/* « Doute sur son âge » (Charles 06/12): quiet until asked, then red and alone, no neon beside it (Design). */
-.cp-doubt__ask {
-  align-self: flex-start;
-  margin: var(--nv-space-3) 0 0;
+.cp-fold__chevron {
+  display: grid;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+.cp-fold[open] > summary .cp-fold__chevron {
+  transform: rotate(90deg);
+}
+.cp-fold > .cp-fields {
+  padding: 0 var(--cp-gutter) var(--nv-space-2);
+}
+/* Under the draft, it belongs to it: no line of its own. */
+.cp-translation {
+  margin: 0 calc(-1 * var(--cp-gutter)) calc(-1 * var(--nv-space-3));
+  border-top: 0;
+}
+.cp-translation .cp-fold__title {
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}
+.cp-translation__lines,
+.cp-translation__note {
+  padding: 0 var(--cp-gutter);
+}
+.cp-translation__lines {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.cp-translation__note {
+  margin: var(--nv-space-2) 0;
   color: var(--nv-ink-muted);
 }
 .cp-doubt {
-  margin: var(--nv-space-3) 0 0;
+  display: grid;
+  gap: var(--nv-space-3);
 }
-.cp-doubt__text,
-.cp-doubt__said {
-  margin: 0;
+.cp-fold > .cp-doubt {
+  padding: 0 var(--cp-gutter) var(--nv-space-4);
+}
+.cp-fold > .cp-doubt > p:first-child {
+  color: var(--nv-ink-muted);
 }
 .cp-doubt__said {
   color: var(--nv-warning);
@@ -1488,48 +677,162 @@ button.cp-queue__row:hover,
   gap: var(--nv-space-2);
 }
 .cp-doubt__done {
-  margin: var(--nv-space-3) 0 0;
-  color: var(--nv-danger);
-  font-size: var(--nv-text-footnote);
-}
-/* Lot 8 du plan bilan (10/12): a doubt on his age, on top, as soon as the server knows it. Never his words. */
-.cp-age__text {
-  margin: 0;
-}
-.cp-age__cut {
-  justify-self: start;
-  margin: var(--nv-space-2) 0 0;
-}
-/* « À joindre dans Reveal » (Charles 06/12): her vault's words on the block's own ground, under a hairline, the
-   reminder in grey (Design 06/12 and 10/12: no card in a card). */
-.cp-attach {
-  display: grid;
-  gap: 2px;
-  margin: var(--nv-space-2) 0 0;
-  padding: var(--nv-space-2) 0 0;
+  padding: var(--nv-space-3) var(--cp-gutter);
   border-top: 1px solid var(--nv-hairline);
+  color: var(--nv-danger);
 }
-.cp-attach p {
-  margin: 0;
+
+/* ───────────── Who waits next, at the foot ───────────── */
+
+.cp-next {
+  flex: none;
+  border-top: 1px solid var(--nv-hairline);
+  background: var(--nv-plate);
 }
-.cp-attach__what {
-  font-weight: 600;
-  white-space: nowrap;
+.cp-next__toggle,
+.cp-queue__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--cp-gutter);
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+  text-align: start;
 }
-.cp-attach__where,
-.cp-attach__desc,
-.cp-attach__mind {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+.cp-next__toggle {
+  min-height: 52px;
+  cursor: pointer;
 }
-.cp-attach__mind {
+.cp-next__label,
+.cp-next__more,
+.cp-queue__wait,
+.cp-queue__ready {
   color: var(--nv-ink-muted);
 }
-/* A step to offer now: the sale's colour on its title, on a neutral ground, so the block never reads as the orange of
-   his desire gauge just above (Design 10/12). */
-.cp-move[data-tone='good'][data-move='offer_step'] {
-  background: var(--nv-fill-soft);
+.cp-next__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
 }
-.cp-move[data-tone='good'][data-move='offer_step'] .cp-move__what {
-  color: var(--nv-sale);
+.cp-next__wait {
+  flex: none;
+  color: var(--nv-warning);
+}
+.cp-next__wait,
+.cp-next__more,
+.cp-queue__wait {
+  font-variant-numeric: tabular-nums;
+}
+.cp-next__chevron {
+  display: grid;
+  margin-inline-start: auto;
+  color: var(--nv-ink-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+.cp-next__more {
+  margin-inline-start: auto;
+}
+.cp-next__more + .cp-next__chevron {
+  margin-inline-start: 0;
+}
+.cp-next[data-open='true'] .cp-next__chevron {
+  transform: rotate(90deg);
+}
+.cp-queue__row {
+  justify-content: space-between;
+  min-height: 48px;
+  border-top: 1px solid var(--nv-hairline);
+}
+button.cp-queue__row {
+  cursor: pointer;
+}
+.cp-queue__who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-queue__ready {
+  flex: none;
+}
+
+/* ───────────── Alone in the panel ───────────── */
+
+.cp-notice {
+  display: grid;
+  justify-items: center;
+  gap: var(--nv-space-2);
+  margin: auto;
+  padding: var(--nv-space-6);
+  text-align: center;
+}
+.cp-pane > .cp-notice {
+  padding: var(--nv-space-5) 0;
+}
+.cp-notice__icon {
+  color: var(--nv-ink-muted);
+}
+.cp-notice[data-tone='amber'] .cp-notice__icon {
+  color: var(--nv-warning);
+}
+.cp-notice__title {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.cp-notice__text {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.cp-notice .nv-btn {
+  margin-top: var(--nv-space-2);
+}
+.cp-loading {
+  display: grid;
+  gap: var(--nv-space-3);
+  padding: var(--cp-gutter);
+}
+/* The panel is flat: the loading shapes are too, one hairline between them. */
+.cp-loading > .nv-skeleton__card {
+  border: 0;
+  border-bottom: 1px solid var(--nv-hairline);
+  border-radius: 0;
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ───────────── The keyboard, the pointer, less motion ───────────── */
+
+.cp :is(.cp-tab, .cp-reason, .cp-while, .cp-next__toggle, .cp-queue__row, summary):focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+  border-radius: var(--nv-radius-control);
+}
+@media (hover: hover) {
+  .cp-tab:hover,
+  .cp-reason:hover {
+    color: var(--nv-ink);
+  }
+  .cp-fold > summary:hover,
+  button.cp-while:hover,
+  .cp-next__toggle:hover,
+  button.cp-queue__row:hover {
+    background: var(--nv-fill-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp *,
+  .cp ::after {
+    animation: none;
+    transition: none;
+  }
 }

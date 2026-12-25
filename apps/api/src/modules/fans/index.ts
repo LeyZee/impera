@@ -26,12 +26,16 @@ import { createLanguageRoutes } from './infra/http/language-routes';
 import { createListRoutes } from './infra/http/list-routes';
 import { createSalesRoutes } from './infra/http/sales-routes';
 import { createDrizzleMemoryStore } from './infra/memory-store';
+import { createDrizzlePlatformNoteStore } from './infra/platform-note-store';
 
 /** @public The evals read his card on the path a real read takes (`pnpm evals`, `evals/card`). */
 export { proposalsOfRead, type ReadSource } from './domain/card-read';
 export type { FactProposal } from './domain/facts';
 export type { FlagBrake } from './domain/flags';
 export { FIGURE_KEYS, fanFigures, type FigureKey } from './domain/figures';
+export { checkedMemory, memoryLines, type MemorySource, type StoredMemory } from './domain/memories';
+export { ageMutedSql } from './infra/age-muted';
+export { touchedOnlySql } from './infra/touched';
 
 /** Public entry point of the `fans` module (ADR 0002). Other modules import this file only. */
 export interface FansModule extends FansService, FanMemoryService {
@@ -87,6 +91,7 @@ export function createFansModule(deps: FansDeps): FansModule {
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
     flags,
+    createDrizzlePlatformNoteStore(deps.db),
     undefined,
     createAgeCasesReader(deps.db),
   );

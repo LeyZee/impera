@@ -15,9 +15,9 @@ import { deadlineText, kindLabel, periodText } from '@/invoices/model';
 import { reportToDos, type MyReports } from '@/reports/MyReports';
 import { useSchedulingSettings } from '@/reports/api';
 import { amountText, signedAmountText } from '@/reports/model';
-import { checkIn, useRefreshPlanning } from '@/scheduling/api';
+import { checkIn, useRefreshPlanning, useSwaps } from '@/scheduling/api';
 import { ERROR_MESSAGES, platformName, swapShiftLine } from '@/scheduling/model';
-import { clockAt, rangeAt, untilOf } from '@/scheduling/time';
+import { clockAt, dayWordOf, rangeAt, untilOf } from '@/scheduling/time';
 import { useAnnouncements } from '@/screens/team/announcements-api';
 import { useMembers } from '@/screens/team/api';
 import { fetchExtensionLinks } from '@/security/extension-links';
@@ -35,7 +35,7 @@ const press =
   );
 
 const lead =
-  (to: '/commissions/factures' | '/moi/dossier' | '/aide/extension' | '/suivi'): Wrap =>
+  (to: '/commissions/factures' | '/moi/dossier' | '/aide/extension' | '/suivi' | '/planning'): Wrap =>
   (className: string, children: ReactNode) => (
     <Link to={to} className={className}>
       {children}
@@ -97,6 +97,7 @@ export function MyThings({
   const post = useCheckIn(shift?.id ?? '', onReport);
   const [reading, setReading] = useState(false);
 
+  const swaps = useSwaps();
   const { list } = reports;
   const accounts = new Map((list?.accounts ?? []).map((account) => [account.id, account]));
   const things: Thing[] = [];
@@ -177,7 +178,8 @@ export function MyThings({
   }
   for (const { shift: past, report: made } of list === undefined
     ? []
-    : reportToDos(list, shift?.id ?? null, now)) {
+    : // The shift under the eyes has its own line while its report is to make; once made, one sent back is said here.
+      reportToDos(list, report.kind === 'made' ? null : (shift?.id ?? null), now)) {
     const account = accounts.get(past.platformAccountId);
     // Neither to make nor sent back: its gap with the platform waits for him (ADR 0073 § 5).
     const gap =
@@ -198,6 +200,20 @@ export function MyThings({
       wrap: press(() => {
         onReport(past.id);
       }),
+    });
+  }
+  // A colleague waits for his answer, and the swap lapses without it.
+  for (const swap of me === null ? [] : (swaps.data?.swapRequests ?? [])) {
+    if (swap.status !== 'proposed' || swap.targetMemberId !== me?.id) continue;
+    const from = swaps.data?.members.find((member) => member.id === swap.requesterId)?.displayName;
+    things.push({
+      key: `swap-${swap.id}`,
+      title: from === undefined ? 'Réponds à un échange de shift' : `Réponds à l’échange de ${from}`,
+      detail: `${swapShiftLine(swap.shiftStartsAt, swap.shiftEndsAt, undefined, zone)}. À répondre avant ${dayWordOf(swap.shiftStartsAt, zone, today).toLocaleLowerCase('fr')} ${clockAt(swap.shiftStartsAt, zone)}`,
+      urgent: false,
+      due: true,
+      gesture: 'Répondre',
+      wrap: lead('/planning'),
     });
   }
   if (timeZone !== null)

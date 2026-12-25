@@ -48,6 +48,23 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     ]);
   });
 
+  it('says an order paid and a content to do again, never who nor a word of the agency (audit du 24/12/2026)', () => {
+    const paid: CreatorNoticeSubject = { kind: 'order_paid', orderId: 'o-3' };
+    const redo: CreatorNoticeSubject = {
+      kind: 'drop_redo',
+      dropId: 'd-1',
+      day: '2026-12-24',
+      isOrder: false,
+    };
+    // What she made for a fan is done again from his order.
+    expect(creatorNoticeMessage({ ...redo, isOrder: true }).url).toBe('/agenda/commandes');
+    expect([paid, redo].map(creatorNoticeKey)).toEqual(['order_paid:o-3', 'drop_redo:d-1:2026-12-24']);
+    expect([paid, redo].map((subject) => creatorNoticeMessage(subject).url)).toEqual([
+      '/agenda/commandes',
+      '/contenu',
+    ]);
+  });
+
   it('says what to do and by when, on the screen where she does it', () => {
     expect(creatorNoticeMessage(REQUEST)).toEqual({
       title: 'Nouvelle demande de l’agence',
@@ -75,7 +92,7 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     });
   });
 
-  it('tells her a detail she missed is there, apart from the order that already rang, as generic (ADR 0208)', () => {
+  it('tells her a detail she missed is there, apart from the order that already rang, as generic (ADR 0211)', () => {
     expect(creatorNoticeKey(INFO)).toBe('fan_order_info:o-1:2');
     expect(creatorNoticeMessage(INFO)).toEqual({
       title: 'Il te manquait une info, elle est là',
@@ -84,7 +101,7 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     });
   });
 
-  it('tells her another hour is agreed, once an hour, generic, and at night only for tonight (ADR 0208 § 7)', () => {
+  it('tells her another hour is agreed, once an hour, generic, and at night only for tonight (ADR 0211 § 7)', () => {
     const hour = (tonight: boolean): CreatorNoticeSubject => ({
       kind: 'cam_hour',
       orderId: 'o-2',

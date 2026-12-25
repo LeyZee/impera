@@ -26,7 +26,9 @@ export interface MorningBriefSources {
 }
 
 /** The registers that read, or did: without one there is no brief to give. */
-export async function connectedFeeds(sources: MorningBriefSources): Promise<readonly FeedReading[]> {
+export async function connectedFeeds(
+  sources: Pick<MorningBriefSources, 'feeds'>,
+): Promise<readonly FeedReading[]> {
   return (await sources.feeds()).filter((feed) => feed.state !== 'not_connected');
 }
 

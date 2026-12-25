@@ -111,14 +111,22 @@ export const ConversationSummarySchema = z.object({
   ageState: AgeStateSchema.nullable().default(null),
   /**
    * What he spent with her, his tier and his last purchase, for whoever answers him, a chatter included (Charles,
-   * 24/12): the inbox is the agency's, a creator never reads it. Null from an older server.
+   * 24/12): the inbox is the agency's, a creator never reads it. In a chatter's list, his tier alone (`spentMinor` and
+   * `lastPurchaseAt` null): the amounts are in the conversation he opens. Null from an older server.
    */
-  standing: FanStandingSchema.nullable().default(null),
+  standing: FanStandingSchema.extend({ spentMinor: FanStandingSchema.shape.spentMinor.nullable() })
+    .nullable()
+    .default(null),
   /**
    * The latest message either way; `null` before any, and while his age is in doubt (nothing of his is repeated outside
    * his conversation). Null from an older server.
    */
   lastMessage: LastMessageSchema.nullable().default(null),
+  /**
+   * He only touched a ready-made phrase and nobody wrote to him since, an automatic message set aside: he waits for a
+   * person. False from an older server.
+   */
+  touched: z.boolean().default(false),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 
@@ -159,6 +167,8 @@ export const DraftViewSchema = z.object({
 export type DraftView = z.infer<typeof DraftViewSchema>;
 
 export const ConversationDetailSchema = ConversationSummarySchema.extend({
+  /** Whole: opening him is written down (ADR 0025). */
+  standing: FanStandingSchema.nullable().default(null),
   /** Drafts still waiting for a decision or being sent, oldest first. */
   openDrafts: z.array(DraftViewSchema),
   /**
@@ -203,6 +213,8 @@ export const MessageViewSchema = z.object({
   isPaid: z.boolean(),
   draftId: DraftIdSchema.nullable(),
   platformCreatedAt: z.iso.datetime(),
+  /** A ready-made phrase he touched, not words of his own (ADR 0110). False from an older server. */
+  touched: z.boolean().default(false),
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 

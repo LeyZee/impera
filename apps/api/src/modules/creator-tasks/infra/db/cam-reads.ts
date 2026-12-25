@@ -93,7 +93,7 @@ export function createCamRoomReader(adminDb: Database): (
 }
 
 /**
- * Every free part of her dispos cam from `from`, two weeks ahead (ADR 0208): the same rules and the same door as the
+ * Every free part of her dispos cam from `from`, two weeks ahead (ADR 0211): the same rules and the same door as the
  * first room. Never what keeps her busy, only what is left.
  */
 export function createCamOpeningsReader(

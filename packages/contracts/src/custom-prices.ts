@@ -218,7 +218,7 @@ export const CustomPriceGridSchema = z
     supplements: z.array(CustomSupplementLineSchema).max(CUSTOM_SUPPLEMENTS_MAX),
     readyVideos: z.array(ReadyVideoLineSchema).max(READY_VIDEOS_MAX).default([]),
     delays: CustomOrderDelaysSchema.default(emptyCustomOrderDelays),
-    /** What a chatter may ask the fan for each box of a ticket (ADR 0208), typed by the owner; a box without any, none. */
+    /** What a chatter may ask the fan for each box of a ticket (ADR 0211), typed by the owner; a box without any, none. */
     askHim: z.partialRecord(TicketBoxSchema, z.string().trim().min(1).max(TICKET_ASK_MAX)).default({}),
   })
   .strict()

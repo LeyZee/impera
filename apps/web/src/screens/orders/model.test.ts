@@ -1,7 +1,19 @@
-import { CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
+import { ContentDropIdSchema, CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { beforeWords, groupsOf, listShareOf, nameOf, shareOf, standOf, stepsOf, titleOf } from './model';
+import {
+  beforeWords,
+  groupsOf,
+  isLate,
+  isPressing,
+  listShareOf,
+  nameOf,
+  shareOf,
+  standOf,
+  stepsOf,
+  titleOf,
+  waitsOnHer,
+} from './model';
 
 /* Invented fans, prices and hours, never a real creator's (ADR 0010). */
 const ZONE = 'Europe/Paris';
@@ -30,6 +42,8 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     deliverBy: null,
     lateTold: false,
     ticket: null,
+    drop: null,
+    redo: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -163,5 +177,33 @@ describe('her fans’ orders, as her app says them', () => {
     expect(stepsOf({ ...cam, step: 'done', state: 'expired' })).toBeNull();
     const photo = order({ format: 'photo', step: 'todo', state: 'creator_yes', priceMinor: 1000 });
     expect(stepsOf(photo)).toEqual({ names: ['Réponse', 'Dépôt', 'Terminée'], at: 1 });
+  });
+
+  it('follows what she drops: to make again, on its way, then with the agency', () => {
+    const paid = { step: 'todo', state: 'deposit_paid' } as const;
+    const id = ContentDropIdSchema.parse('00000000-0000-4000-8000-000000000009');
+    const at = NOW.toISOString();
+    const again = order({ ...paid, redo: 'Un mot' });
+    expect(stand(again)).toBe('full: À refaire, l’agence t’a laissé un mot');
+    expect(standOf(again, ZONE, NOW).warn).toBe(true);
+    // Late says more than to make again.
+    const late = order({ ...paid, redo: 'Un mot', deliverBy: '2030-03-04T10:00:00.000Z' });
+    expect(stand(late)).toBe('full: En retard, à déposer dès que tu peux');
+    const going = order({ ...paid, drop: { id, ready: false, at } });
+    expect(stand(going)).toBe('full: En route, vers l’agence');
+    expect(waitsOnHer(going, NOW)).toBe(false);
+    const there = order({ ...paid, drop: { id, ready: true, at }, deliverBy: '2030-03-04T10:00:00.000Z' });
+    expect(stand(there)).toBe('soft: Déposée, l’agence la lui envoie');
+    expect(isLate(there, NOW)).toBe(false);
+    const steps = stepsOf(there);
+    expect(steps?.names[steps.at]).toBe('Terminée');
+  });
+
+  it('waits on the chatter, not on her, once she asked something back', () => {
+    const urgent = { ...ticket, urgent: true };
+    const asked = { ...urgent, infos: [{ question: 'Laquelle ?', answer: null }] };
+    expect(isPressing(order({ ticket: urgent }))).toBe(true);
+    expect(isPressing(order({ ticket: asked }))).toBe(false);
+    expect(waitsOnHer(order({ ticket: asked }), NOW)).toBe(false);
   });
 });

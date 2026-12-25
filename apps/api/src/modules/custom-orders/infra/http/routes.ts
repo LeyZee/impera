@@ -316,7 +316,7 @@ export function createCreatorOrderRoutes(
       },
     );
 
-    // « Il me manque une info » (ADR 0208): one thing asked to whoever has the fan, before she answers a ticket.
+    // « Il me manque une info » (ADR 0211): one thing asked to whoever has the fan, before she answers a ticket.
     app.post(
       '/creator-space/custom-orders/:orderId/info',
       { ...creatorOnly, schema: { params: HerOrderParams, body: TicketInfoAskBodySchema } },

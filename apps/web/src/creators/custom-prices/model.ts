@@ -159,7 +159,7 @@ export const DELAY_FIELDS: readonly {
   {
     key: 'camSoonMinutes',
     label: '« Tout de suite »',
-    hint: 'Si elle peut commencer dans ce délai, Lyah propose « tout de suite ».',
+    hint: 'Si elle peut commencer dans ce délai, Lyah propose «\u00a0tout\u00a0de\u00a0suite\u00a0».',
     unit: 'min',
     min: 0,
     max: CUSTOM_DELAY_MINUTES_MAX,
@@ -219,7 +219,7 @@ export interface GridDraft {
   readonly supplements: readonly SupplementDraft[];
   readonly readyVideos: readonly ReadyVideoDraft[];
   readonly delays: Readonly<Record<DelayKey, string>>;
-  /** What a chatter asks the fan when he has not said it, box by box of a ticket (ADR 0208). */
+  /** What a chatter asks the fan when he has not said it, box by box of a ticket (ADR 0211). */
   readonly askHim: Readonly<Partial<Record<TicketBox, string>>>;
 }
 

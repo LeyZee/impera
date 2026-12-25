@@ -43,6 +43,8 @@ export type ThreadItem =
       readonly from: 'fan' | 'creator';
       /** Who wrote it: said once, under the last bubble of the run. */
       readonly author: MessageView['author'];
+      /** Inbound only: a ready-made phrase he touched, not words of his own. */
+      readonly touched: boolean;
       readonly text: string;
       /** Its media: what kind, and what it shows once the media module described it (SUIVI-26). */
       readonly media: readonly {
@@ -68,6 +70,8 @@ const MEDIA_LABELS: Readonly<Record<MessageView['media'][number]['kind'], string
   image: 'Photo',
   video: 'Vidéo',
   audio: 'Audio',
+  // Read with the agency key, which gives no kind: said once the session has read it.
+  unknown: 'Média',
 };
 
 const withReason = (text: string, reason: string | undefined): string =>
@@ -169,6 +173,7 @@ export function threadOf(
         id: message.id,
         from: message.direction === 'inbound' ? 'fan' : 'creator',
         author: message.author,
+        touched: message.touched,
         text: message.text,
         media: message.media.map((m) => ({
           kind: m.kind,
@@ -246,6 +251,21 @@ export function whyHuman(
   if (event?.type === 'takeover_started')
     return withReason(mine ? 'Tu as repris la main' : 'Un humain a repris la main', event.payload.reason);
   return null;
+}
+
+/**
+ * Whether a refused draft is the last word on who answers him, as the server reads it (ADR 0086, Charles 23/12): in
+ * Copilote, once a person answered him, Lyah prepares his next answers again without anyone giving her the hand back.
+ */
+export function heldByRefusal(read: { readonly events: readonly ConversationEventView[] }): boolean {
+  const event = read.events.find(
+    (e) =>
+      e.type === 'draft_rejected' ||
+      e.type === 'handoff_requested' ||
+      e.type === 'takeover_started' ||
+      e.type === 'takeover_ended',
+  );
+  return event?.type === 'draft_rejected';
 }
 
 /** The handoffs a person must have checked before the agent writes again: a minor, no consent, distress. */

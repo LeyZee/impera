@@ -1,5 +1,6 @@
 import type {
   Currency,
+  NotificationChoices,
   NotificationKinds,
   NotificationInboxItem,
   NotificationPreferences,
@@ -9,7 +10,9 @@ import type {
 } from '@impera/contracts';
 
 import type { CreatorNotice } from './creator-notices';
+import type { DeliveryTiming } from './delivery-timing';
 import type { NotificationDecision } from './policy';
+import type { TeamNotice } from './team-notices';
 
 /** The server's current VAPID key pair (CR-01): made once, sealed in base, never typed by anyone (ADR 0016). */
 export interface ServerKey {
@@ -24,7 +27,7 @@ export interface ServerKeyStore {
 }
 
 /** A device of the account, as stored. */
-interface StoredSubscription {
+export interface StoredSubscription {
   readonly id: string;
   readonly endpoint: string;
   readonly p256dh: string;
@@ -52,21 +55,50 @@ export interface PreferencesStore {
   putKinds(userId: string, kinds: NotificationKinds): Promise<void>;
 }
 
-export type DeliveryOutcome = 'sent' | 'gone' | 'retry' | 'refused';
+/** What she chose of her notifications, and her pause while it runs. */
+interface AccountChoices extends NotificationChoices {
+  readonly pausedUntil: Date | null;
+}
 
-/** Sends one encrypted message to one device; never throws (a network error is `retry`). */
+/** `notification_choices`, the account's own row; without one, the defaults. */
+export interface ChoicesStore {
+  get(userId: string): Promise<AccountChoices>;
+  put(userId: string, choices: NotificationChoices): Promise<void>;
+  pause(userId: string, until: Date | null): Promise<void>;
+  /** She read her list: the number on her icon starts again from here. */
+  inboxSeen(userId: string, at: Date): Promise<void>;
+  /**
+   * What she has not read since then, her sales and her morning apart; null for an account that never opened its list
+   * from the app: its icon carries no number.
+   */
+  unread(userId: string): Promise<number | null>;
+}
+
+/** `unknown`: no answer in time; the service may have taken it, so it is not sent again (at most once). */
+export type DeliveryOutcome = 'sent' | 'gone' | 'retry' | 'refused' | 'unknown';
+
+/** Sends one encrypted message to one device; never throws (a refused connection is `retry`). */
 export interface PushSender {
-  send(subscription: StoredSubscription, key: ServerKey, message: PushMessage): Promise<DeliveryOutcome>;
+  send(
+    subscription: StoredSubscription,
+    key: ServerKey,
+    message: PushMessage,
+    timing: DeliveryTiming,
+  ): Promise<DeliveryOutcome>;
 }
 
 /** What the rules count, read in the transaction that records the notification. */
 interface DeliveryFacts {
   readonly cappedRungToday: number;
   readonly salesInBurstWindow: number;
+  readonly saleRungToday: boolean;
 }
 
-/** A notification the registry kept, with the decision it took. */
-type RecordedDecision = NotificationDecision | { readonly action: 'duplicate' };
+/** What a notification becomes, with the very words sent: the registry keeps those, never others. */
+interface Resolved {
+  readonly decision: NotificationDecision;
+  readonly message: PushMessage;
+}
 
 /**
  * `notification_deliveries`: once per account, reason and object (CR-01). `record` writes the request and its decision
@@ -77,9 +109,12 @@ export interface DeliveryRegistry {
     request: NotificationRequest,
     at: Date,
     localDay: string,
-    decide: (facts: DeliveryFacts) => NotificationDecision,
-  ): Promise<RecordedDecision>;
-  /** Marks the account's notifications held until `at` or before as recapped; how many there were. */
+    resolve: (facts: DeliveryFacts) => Resolved,
+  ): Promise<Resolved | 'duplicate'>;
+  /**
+   * Marks the account's notifications held until `at` or before as recapped; how many there were, her sales apart: her
+   * morning tells those.
+   */
   takeHeld(userId: string, at: Date): Promise<number>;
 }
 
@@ -111,7 +146,12 @@ export interface CreatorSaleSource {
 export interface CreatorNoticeSource {
   /**
    * What the agency asked of the creators not archived between `from` and `to`, read by the job's role: requests for
-   * content still open, propositions of the agency still undecided, weeks validated. Each with her zone and accounts.
+   * content still open, propositions of the agency still undecided, weeks validated, orders to answer or paid, drops to do again. Each with her zone and accounts.
    */
   between(from: Date, to: Date): Promise<readonly CreatorNotice[]>;
+}
+
+export interface TeamNoticeSource {
+  /** What the team and its creators did between `from` and `to`, read by the job's role, with who is told of each. */
+  between(from: Date, to: Date): Promise<readonly TeamNotice[]>;
 }

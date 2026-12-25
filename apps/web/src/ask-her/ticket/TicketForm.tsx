@@ -68,7 +68,7 @@ export interface FanLine {
 }
 
 /**
- * « Pour lui seul » (ADR 0208; maquette validée par Charles le 24/12): what a fan wants for himself, filled box by box
+ * « Pour lui seul » (ADR 0211; maquette validée par Charles le 24/12): what a fan wants for himself, filled box by box
  * while he talks. One box open at a time, each with what to ask him; nothing goes to her with a hole in it, over one of
  * her limits, or at an hour that is not hers. Kept as it is when the drawer closes.
  */

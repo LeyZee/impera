@@ -42,7 +42,7 @@ type Said =
   | { readonly kind: 'asked'; readonly question: string };
 
 /**
- * « Pour lui seul », hers (ADR 0208; maquette validée par Charles le 24/12): what a fan wants, whole and on a page of
+ * « Pour lui seul », hers (ADR 0211; maquette validée par Charles le 24/12): what a fan wants, whole and on a page of
  * its own, her price and her answer always in sight. She says yes, no, proposes another hour, or asks for what she
  * misses. She never reads who wrote it.
  */

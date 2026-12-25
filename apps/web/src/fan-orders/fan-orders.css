@@ -156,3 +156,7 @@ button.fo-row {
   font-weight: 600;
   color: var(--nv-ink);
 }
+/* Past its time, or to make again: amber, in the list as on the order opened (`.ho-stand`). */
+.fo-row__stand strong[data-warn] {
+  color: var(--nv-warning);
+}

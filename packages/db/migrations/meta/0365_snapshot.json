@@ -1,6 +1,6 @@
 {
-  "id": "b423e902-eb95-43eb-8e62-40ba1b67931d",
-  "prevId": "deafda7c-50f9-48a2-b92c-ccbbb1d7ac53",
+  "id": "09062ce4-dc89-4e2b-9879-ee9761d01cbf",
+  "prevId": "3350cb1f-d016-48cb-999b-aea110c55dec",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4644,843 +4644,6 @@
         "creator_messages_answered_check": {
           "name": "creator_messages_answered_check",
           "value": "(\"creator_messages\".\"answer\" is null) = (\"creator_messages\".\"answered_by\" is null) and (\"creator_messages\".\"answer\" is null) = (\"creator_messages\".\"answered_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.creator_question_asks": {
-      "name": "creator_question_asks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "question_id": {
-          "name": "question_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_by_name": {
-          "name": "asked_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "said_at": {
-          "name": "said_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "said_by": {
-          "name": "said_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "creator_question_asks_fan_unique": {
-          "name": "creator_question_asks_fan_unique",
-          "columns": [
-            {
-              "expression": "question_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"creator_question_asks\".\"conversation_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "creator_question_asks_everybody_unique": {
-          "name": "creator_question_asks_everybody_unique",
-          "columns": [
-            {
-              "expression": "question_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "asked_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"creator_question_asks\".\"conversation_id\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "creator_question_asks_creator_idx": {
-          "name": "creator_question_asks_creator_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "creator_question_asks_question_id_creator_questions_id_fk": {
-          "name": "creator_question_asks_question_id_creator_questions_id_fk",
-          "tableFrom": "creator_question_asks",
-          "tableTo": "creator_questions",
-          "columnsFrom": ["question_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_asks_conversation_id_conversations_id_fk": {
-          "name": "creator_question_asks_conversation_id_conversations_id_fk",
-          "tableFrom": "creator_question_asks",
-          "tableTo": "conversations",
-          "columnsFrom": ["conversation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_asks_creator_id_creators_id_fk": {
-          "name": "creator_question_asks_creator_id_creators_id_fk",
-          "tableFrom": "creator_question_asks",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_asks_asked_by_user_id_fk": {
-          "name": "creator_question_asks_asked_by_user_id_fk",
-          "tableFrom": "creator_question_asks",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_asks_said_by_user_id_fk": {
-          "name": "creator_question_asks_said_by_user_id_fk",
-          "tableFrom": "creator_question_asks",
-          "tableTo": "user",
-          "columnsFrom": ["said_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_asks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "team_ask": {
-          "name": "team_ask",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_asks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_asks\".\"asked_by\" = nullif(current_setting('app.user_id', true), '') and \"creator_question_asks\".\"said_at\" is null"
-        },
-        "team_said": {
-          "name": "team_said",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_asks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_asks\".\"said_at\" is null",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_asks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_asks\".\"said_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "tick_read": {
-          "name": "tick_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"creator_question_asks\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions'"
-        }
-      },
-      "checkConstraints": {
-        "creator_question_asks_said_check": {
-          "name": "creator_question_asks_said_check",
-          "value": "(\"creator_question_asks\".\"said_at\" is null) = (\"creator_question_asks\".\"said_by\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.creator_question_moments": {
-      "name": "creator_question_moments",
-      "schema": "",
-      "columns": {
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "moments": {
-          "name": "moments",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "creator_question_moments_creator_id_creators_id_fk": {
-          "name": "creator_question_moments_creator_id_creators_id_fk",
-          "tableFrom": "creator_question_moments",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_moments_updated_by_user_id_fk": {
-          "name": "creator_question_moments_updated_by_user_id_fk",
-          "tableFrom": "creator_question_moments",
-          "tableTo": "user",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "hers_read": {
-          "name": "hers_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) = 'creator' and \"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "hers_insert": {
-          "name": "hers_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_moments\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "hers_update": {
-          "name": "hers_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) = 'creator' and \"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_moments\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "tick_read": {
-          "name": "tick_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"creator_question_moments\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions'"
-        }
-      },
-      "checkConstraints": {
-        "creator_question_moments_range_check": {
-          "name": "creator_question_moments_range_check",
-          "value": "cardinality(\"creator_question_moments\".\"moments\") <= 3 and 0 <= all(\"creator_question_moments\".\"moments\") and 1439 >= all(\"creator_question_moments\".\"moments\")"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.creator_question_settings": {
-      "name": "creator_question_settings",
-      "schema": "",
-      "columns": {
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "daily_max": {
-          "name": "daily_max",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "late_after_hours": {
-          "name": "late_after_hours",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "waiting_phrases": {
-          "name": "waiting_phrases",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "creator_question_settings_creator_id_creators_id_fk": {
-          "name": "creator_question_settings_creator_id_creators_id_fk",
-          "tableFrom": "creator_question_settings",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_settings_updated_by_user_id_fk": {
-          "name": "creator_question_settings_updated_by_user_id_fk",
-          "tableFrom": "creator_question_settings",
-          "tableTo": "user",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "hers_read": {
-          "name": "hers_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) = 'creator' and \"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "owner_insert": {
-          "name": "owner_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "owner_update": {
-          "name": "owner_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "tick_read": {
-          "name": "tick_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"creator_question_settings\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions'"
-        }
-      },
-      "checkConstraints": {
-        "creator_question_settings_range_check": {
-          "name": "creator_question_settings_range_check",
-          "value": "\"creator_question_settings\".\"daily_max\" between 1 and 20 and \"creator_question_settings\".\"late_after_hours\" between 1 and 168 and cardinality(\"creator_question_settings\".\"waiting_phrases\") <= 5"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.creator_question_uses": {
-      "name": "creator_question_uses",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "question_id": {
-          "name": "question_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "used_by": {
-          "name": "used_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "creator_question_uses_creator_idx": {
-          "name": "creator_question_uses_creator_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "creator_question_uses_creator_id_creators_id_fk": {
-          "name": "creator_question_uses_creator_id_creators_id_fk",
-          "tableFrom": "creator_question_uses",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_uses_question_id_creator_questions_id_fk": {
-          "name": "creator_question_uses_question_id_creator_questions_id_fk",
-          "tableFrom": "creator_question_uses",
-          "tableTo": "creator_questions",
-          "columnsFrom": ["question_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_question_uses_used_by_user_id_fk": {
-          "name": "creator_question_uses_used_by_user_id_fk",
-          "tableFrom": "creator_question_uses",
-          "tableTo": "user",
-          "columnsFrom": ["used_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_uses\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "team_use": {
-          "name": "team_use",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_question_uses\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_question_uses\".\"used_by\" = nullif(current_setting('app.user_id', true), '')"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.creator_questions": {
-      "name": "creator_questions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "question": {
-          "name": "question",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'waiting'"
-        },
-        "herself": {
-          "name": "herself",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "sheet_says": {
-          "name": "sheet_says",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "later_until": {
-          "name": "later_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "audience": {
-          "name": "audience",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lasts": {
-          "name": "lasts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valid_until": {
-          "name": "valid_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_by": {
-          "name": "answered_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_at": {
-          "name": "answered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "corrects_sheet": {
-          "name": "corrects_sheet",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "settled_at": {
-          "name": "settled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "late_told_at": {
-          "name": "late_told_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "creator_questions_subject_live_unique": {
-          "name": "creator_questions_subject_live_unique",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "subject",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"creator_questions\".\"state\" in ('waiting', 'answered', 'refused')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "creator_questions_creator_state_idx": {
-          "name": "creator_questions_creator_state_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "creator_questions_creator_id_creators_id_fk": {
-          "name": "creator_questions_creator_id_creators_id_fk",
-          "tableFrom": "creator_questions",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "creator_questions_answered_by_user_id_fk": {
-          "name": "creator_questions_answered_by_user_id_fk",
-          "tableFrom": "creator_questions",
-          "tableTo": "user",
-          "columnsFrom": ["answered_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "hers_read": {
-          "name": "hers_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) = 'creator' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "hers_say": {
-          "name": "hers_say",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_questions\".\"herself\" and \"creator_questions\".\"answered_by\" = nullif(current_setting('app.user_id', true), '')"
-        },
-        "hers_answer": {
-          "name": "hers_answer",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) = 'creator' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_questions\".\"state\" in ('waiting', 'answered', 'refused')",
-          "withCheck": "current_setting('app.account_role', true) = 'creator' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (\"creator_questions\".\"answered_by\" is null or \"creator_questions\".\"answered_by\" = nullif(current_setting('app.user_id', true), ''))"
-        },
-        "team_read": {
-          "name": "team_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "team_ask": {
-          "name": "team_ask",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and not \"creator_questions\".\"herself\" and \"creator_questions\".\"state\" = 'waiting' and \"creator_questions\".\"answer\" is null"
-        },
-        "team_withdraw": {
-          "name": "team_withdraw",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and exists (select 1 from creator_question_asks a where a.question_id = \"creator_questions\".\"id\" and a.asked_by = nullif(current_setting('app.user_id', true), '')) and not exists (select 1 from creator_question_asks a where a.question_id = \"creator_questions\".\"id\" and a.asked_by <> nullif(current_setting('app.user_id', true), '')) and \"creator_questions\".\"state\" = 'waiting'",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and exists (select 1 from creator_question_asks a where a.question_id = \"creator_questions\".\"id\" and a.asked_by = nullif(current_setting('app.user_id', true), '')) and not exists (select 1 from creator_question_asks a where a.question_id = \"creator_questions\".\"id\" and a.asked_by <> nullif(current_setting('app.user_id', true), '')) and \"creator_questions\".\"state\" = 'withdrawn' and \"creator_questions\".\"answer\" is null"
-        },
-        "team_end": {
-          "name": "team_end",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_questions\".\"state\" = 'answered' and \"creator_questions\".\"valid_until\" <= now()",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.user_id', true), '') is not null and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_questions\".\"state\" = 'ended' and \"creator_questions\".\"valid_until\" <= now()"
-        },
-        "owner_answer": {
-          "name": "owner_answer",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and \"creator_questions\".\"state\" in ('waiting', 'answered')",
-          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator' and nullif(current_setting('app.team_scope', true), '') = 'owner' and \"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "tick_read": {
-          "name": "tick_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions'"
-        },
-        "tick_late": {
-          "name": "tick_late",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions' and \"creator_questions\".\"state\" = 'waiting' and \"creator_questions\".\"late_told_at\" is null",
-          "withCheck": "\"creator_questions\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'creator_questions' and \"creator_questions\".\"state\" = 'waiting' and \"creator_questions\".\"late_told_at\" is not null"
-        }
-      },
-      "checkConstraints": {
-        "creator_questions_state_check": {
-          "name": "creator_questions_state_check",
-          "value": "\"creator_questions\".\"state\" in ('waiting', 'answered', 'refused', 'withdrawn', 'ended')"
-        },
-        "creator_questions_audience_check": {
-          "name": "creator_questions_audience_check",
-          "value": "\"creator_questions\".\"audience\" in ('fans', 'team')"
-        },
-        "creator_questions_lasts_check": {
-          "name": "creator_questions_lasts_check",
-          "value": "\"creator_questions\".\"lasts\" in ('always', 'week')"
-        },
-        "creator_questions_text_check": {
-          "name": "creator_questions_text_check",
-          "value": "char_length(\"creator_questions\".\"question\") between 1 and 140 and char_length(\"creator_questions\".\"subject\") between 1 and 140 and char_length(\"creator_questions\".\"answer\") between 1 and 300 and char_length(\"creator_questions\".\"sheet_says\") between 1 and 200"
-        },
-        "creator_questions_answered_check": {
-          "name": "creator_questions_answered_check",
-          "value": "(\"creator_questions\".\"answer\" is null) = (\"creator_questions\".\"audience\" is null) and (\"creator_questions\".\"answer\" is null) = (\"creator_questions\".\"lasts\" is null) and (\"creator_questions\".\"state\" <> 'answered' or \"creator_questions\".\"answer\" is not null) and (\"creator_questions\".\"state\" not in ('answered', 'refused') or (\"creator_questions\".\"answered_by\" is not null and \"creator_questions\".\"answered_at\" is not null))"
-        },
-        "creator_questions_week_check": {
-          "name": "creator_questions_week_check",
-          "value": "(\"creator_questions\".\"valid_until\" is not null) = (\"creator_questions\".\"lasts\" is not distinct from 'week')"
         }
       },
       "isRLSEnabled": false
@@ -21683,6 +20846,31 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "chatter_periods_to": {
+          "name": "chatter_periods_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chatter_periods_read_at": {
+          "name": "chatter_periods_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chatter_periods_complete": {
+          "name": "chatter_periods_complete",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "chatter_periods_failed_at": {
+          "name": "chatter_periods_failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -24021,6 +23209,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "chatter_work_min_count": {
+          "name": "chatter_work_min_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -24093,6 +23287,10 @@
         "scheduling_settings_report_gap_check": {
           "name": "scheduling_settings_report_gap_check",
           "value": "\"scheduling_settings\".\"report_gap_bps\" between 0 and 10000 and \"scheduling_settings\".\"report_gap_minor\" between 0 and 100000"
+        },
+        "scheduling_settings_chatter_work_check": {
+          "name": "scheduling_settings_chatter_work_check",
+          "value": "\"scheduling_settings\".\"chatter_work_min_count\" is null or \"scheduling_settings\".\"chatter_work_min_count\" between 1 and 10000"
         }
       },
       "isRLSEnabled": false
@@ -26963,30 +26161,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ticket": {
-          "name": "ticket",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by_name": {
-          "name": "asked_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27088,24 +26262,6 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "custom_orders_conversation_id_conversations_id_fk": {
-          "name": "custom_orders_conversation_id_conversations_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "conversations",
-          "columnsFrom": ["conversation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "custom_orders_asked_by_user_id_fk": {
-          "name": "custom_orders_asked_by_user_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "custom_orders_fan_creator_fk": {
           "name": "custom_orders_fan_creator_fk",
           "tableFrom": "custom_orders",
@@ -27171,10 +26327,6 @@
         "custom_orders_card_check": {
           "name": "custom_orders_card_check",
           "value": "\"custom_orders\".\"card\" is null or jsonb_typeof(\"custom_orders\".\"card\") = 'object'"
-        },
-        "custom_orders_ticket_check": {
-          "name": "custom_orders_ticket_check",
-          "value": "(\"custom_orders\".\"ticket\" is null and \"custom_orders\".\"asked_by_name\" is null) or (\"custom_orders\".\"ticket\" is not null and jsonb_typeof(\"custom_orders\".\"ticket\") = 'object' and \"custom_orders\".\"asked_by_name\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -34540,6 +33692,307 @@
         "view_as_settings_minutes_check": {
           "name": "view_as_settings_minutes_check",
           "value": "\"view_as_settings\".\"minutes\" between 5 and 60"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_chatter_account_periods": {
+      "name": "platform_chatter_account_periods",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_chatter_id": {
+          "name": "platform_chatter_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "days": {
+          "name": "days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before": {
+          "name": "before",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_day": {
+          "name": "to_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fans_contacted": {
+          "name": "fans_contacted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fans_buyers": {
+          "name": "fans_buyers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ppv_sent": {
+          "name": "ppv_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ppv_purchased": {
+          "name": "ppv_purchased",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "messages_sent": {
+          "name": "messages_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "script_messages_sent": {
+          "name": "script_messages_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "platform_account_id": {
+          "name": "platform_account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_chatter_account_periods_creator_idx": {
+          "name": "platform_chatter_account_periods_creator_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_chatter_account_periods_creator_id_creators_id_fk": {
+          "name": "platform_chatter_account_periods_creator_id_creators_id_fk",
+          "tableFrom": "platform_chatter_account_periods",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "platform_chatter_account_periods_account_creator_fk": {
+          "name": "platform_chatter_account_periods_account_creator_fk",
+          "tableFrom": "platform_chatter_account_periods",
+          "tableTo": "platform_accounts",
+          "columnsFrom": ["platform_account_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_chatter_account_periods_pk": {
+          "name": "platform_chatter_account_periods_pk",
+          "columns": ["platform_account_id", "platform_chatter_id", "days", "before"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "chatter_periods_read": {
+          "name": "chatter_periods_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and (nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from sales_feed_chatters l join team_members m on m.id = l.member_id where l.platform = \"platform_chatter_account_periods\".\"platform\" and l.platform_chatter_id = \"platform_chatter_account_periods\".\"platform_chatter_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"platform_chatter_account_periods\".\"creator_id\" = any(u.creator_ids))))"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_chatter_account_periods\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"platform_chatter_account_periods\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"platform_chatter_account_periods\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
+          "withCheck": "\"platform_chatter_account_periods\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        }
+      },
+      "checkConstraints": {
+        "platform_chatter_account_periods_platform_check": {
+          "name": "platform_chatter_account_periods_platform_check",
+          "value": "\"platform_chatter_account_periods\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_chatter_account_periods_days_check": {
+          "name": "platform_chatter_account_periods_days_check",
+          "value": "\"platform_chatter_account_periods\".\"days\" in (7, 30)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_chatter_periods": {
+      "name": "platform_chatter_periods",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_chatter_id": {
+          "name": "platform_chatter_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "days": {
+          "name": "days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before": {
+          "name": "before",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_day": {
+          "name": "to_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fans_contacted": {
+          "name": "fans_contacted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fans_buyers": {
+          "name": "fans_buyers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ppv_sent": {
+          "name": "ppv_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ppv_purchased": {
+          "name": "ppv_purchased",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "messages_sent": {
+          "name": "messages_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "script_messages_sent": {
+          "name": "script_messages_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reply_seconds": {
+          "name": "reply_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replies_under_5_min_pct": {
+          "name": "replies_under_5_min_pct",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replies_measured": {
+          "name": "replies_measured",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creator_ids": {
+          "name": "creator_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outside_agency": {
+          "name": "outside_agency",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "platform_chatter_periods_pk": {
+          "name": "platform_chatter_periods_pk",
+          "columns": ["platform", "platform_chatter_id", "days", "before"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "chatter_periods_read": {
+          "name": "chatter_periods_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and (nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from sales_feed_chatters l join team_members m on m.id = l.member_id where l.platform = \"platform_chatter_periods\".\"platform\" and l.platform_chatter_id = \"platform_chatter_periods\".\"platform_chatter_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and not \"platform_chatter_periods\".\"outside_agency\" and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"platform_chatter_periods\".\"creator_ids\" <@ u.creator_ids)))"
+        }
+      },
+      "checkConstraints": {
+        "platform_chatter_periods_platform_check": {
+          "name": "platform_chatter_periods_platform_check",
+          "value": "\"platform_chatter_periods\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_chatter_periods_days_check": {
+          "name": "platform_chatter_periods_days_check",
+          "value": "\"platform_chatter_periods\".\"days\" in (7, 30)"
         }
       },
       "isRLSEnabled": false

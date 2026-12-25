@@ -97,10 +97,10 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
   });
 
-  it('tells a relay for his age to who decides only, never to the chatter on shift (ADR 0178 § 2)', async () => {
+  it('tells a relay for his age to who decides and to the chatter on shift (Charles 24/12, ADR 0178 § 8)', async () => {
     const h = harness({ events: [safety], onShift: ['member-1'] });
-    expect(await h.run()).toBe(2);
-    expect(h.asked.map((r) => r.userId)).toEqual(['owner', 'manager']);
+    expect(await h.run()).toBe(3);
+    expect(h.asked.map((r) => r.userId)).toEqual(['owner', 'manager', 'user-of-member-1']);
   });
 
   it('rings « Lyah s’est arrêtée » to every role at night, without the fan (ADR 0195 § 1)', async () => {

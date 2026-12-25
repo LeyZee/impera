@@ -81,6 +81,17 @@
   gap: var(--nv-space-2);
   text-align: right;
 }
+.se-state {
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+}
+.se-state[data-tone='next'] {
+  color: var(--nv-ink);
+}
+.se-state[data-tone='fix'] {
+  color: var(--nv-warning);
+}
 .se-pill {
   display: inline-flex;
   align-items: center;
@@ -103,10 +114,6 @@
 }
 .se-pill--plain::before {
   display: none;
-}
-.se-pill--on {
-  color: var(--nv-success);
-  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
 }
 .se-pill--warn {
   color: var(--nv-warning);

@@ -201,6 +201,8 @@ function FieldRow({
         Effacer
       </button>
     );
+  // An adult confirmed without a number is known already: nothing to add, only to correct.
+  const gesture = current === null && !(ageConfirmed && spec.field === 'age') ? 'Ajouter' : 'Corriger';
   const cancel = (
     <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" disabled={pending} onClick={stop}>
       Annuler
@@ -221,14 +223,14 @@ function FieldRow({
           <button
             type="button"
             className="fs-link"
-            aria-label={`${current === null ? 'Ajouter' : 'Corriger'} : ${spec.label}`}
+            aria-label={`${gesture} : ${spec.label}`}
             disabled={pending}
             onClick={() => {
               setText(current === null ? '' : editText(current.items));
               setEditing(true);
             }}
           >
-            {current === null ? 'Ajouter' : 'Corriger'}
+            {gesture}
           </button>
         )}
       </div>

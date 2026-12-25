@@ -54,6 +54,9 @@
   font-weight: 600;
   color: var(--nv-ink);
 }
+.ho-stand strong[data-warn] {
+  color: var(--nv-warning);
+}
 .ho-track {
   display: flex;
   gap: var(--nv-space-1);

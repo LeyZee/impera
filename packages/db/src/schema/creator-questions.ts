@@ -28,7 +28,7 @@ import { conversations } from './conversations';
 import { creators } from './tenancy';
 
 /**
- * « Demander à la modèle » (ADR 0207): what her team asks her, once per subject, and what she answers. Written by a
+ * « Demander à la modèle » (ADR 0210): what her team asks her, once per subject, and what she answers. Written by a
  * member in her creator (`withTenantMember`, after the server checked his shift, as for her chatter sheet, ADR 0153) or
  * by her in her own account; answered by her, or by the owner in her place. Nothing is ever deleted.
  */
@@ -147,7 +147,7 @@ export const creatorQuestions = pgTable(
 
 /**
  * Which fan it was asked for, by whom: the story whoever holds him next reads. Closed to her own account, which counts
- * the fans of a question through `creator_question_fans` (migration 0364) and learns nothing else.
+ * the fans of a question through `creator_question_fans` (migration 0373) and learns nothing else.
  */
 export const creatorQuestionAsks = pgTable(
   'creator_question_asks',

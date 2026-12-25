@@ -11,7 +11,7 @@ const part = (from: string, to: string) => ({
 });
 const iso = (hour: string, day = '10') => `2030-01-${day}T${hour}:00.000Z`;
 
-describe('where a cam of a ticket fits (ADR 0208)', () => {
+describe('where a cam of a ticket fits (ADR 0211)', () => {
   it('starts every half hour, as long as it ends inside', () => {
     expect(startsIn([part('18:15', '20:00')], 60)).toEqual([
       { from: iso('18:15'), to: iso('20:00'), starts: [iso('18:15'), iso('18:45')] },

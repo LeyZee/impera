@@ -9,6 +9,8 @@ import type { CreatorMedia as CreatorMediaInput, MediaKind } from './model';
 import { useTrainsAsOwner } from './trainer';
 import type { Playground } from './usePlayground';
 
+import { Icon } from '@/shell/Icon';
+
 export const MEDIA_KINDS: readonly { kind: MediaKind; label: string }[] = [
   { kind: 'image', label: 'Photo' },
   { kind: 'video', label: 'Vidéo' },
@@ -89,7 +91,9 @@ export function SetupPanel({
                 <span>Chez elle</span>
                 <b>
                   {clockAt(situation.now, situation.timeZone)}
-                  <span className="pg-moon">{situation.isNight ? '🌙 Nuit' : '☀️ Jour'}</span>
+                  <span className="pg-moon">
+                    <Icon name={situation.isNight ? 'night' : 'day'} /> {situation.isNight ? 'Nuit' : 'Jour'}
+                  </span>
                 </b>
               </span>
               <span className="pg-clock__c">

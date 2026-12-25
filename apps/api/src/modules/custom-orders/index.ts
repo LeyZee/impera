@@ -1,5 +1,5 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
+import type { CreatorId, CustomOrderId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
 import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -21,8 +21,9 @@ import {
   bookedCamsBetween,
   createDrizzleCustomOrderAgencyStore,
   type CamAgenda,
+  type OrderDrops,
 } from './infra/db/agency-store';
-import { createCreatorOrderStore } from './infra/db/creator-store';
+import { createCreatorOrderStore, isMadeToDo } from './infra/db/creator-store';
 import { readDeposit, type DepositOutcome } from './infra/db/deposit';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
 import {
@@ -43,6 +44,8 @@ import { createTicketRoutes } from './infra/http/ticket-routes';
 
 /** @public What one tip of his did to his orders, for the job's log. */
 export type { DepositOutcome } from './infra/db/deposit';
+/** @public What answers an order, for whoever keeps her drops. */
+export type { OrderDrops } from './infra/db/agency-store';
 /** @public A cam's slot as the code proposes it. */
 export type { CamSlot } from './domain/cam';
 /** @public His orders for the agent's turn: read and written in the turn's own transaction, under her RLS. */
@@ -66,7 +69,7 @@ export interface CustomOrdersModule {
     fanId: FanId,
     now: Date,
   ) => Promise<{ readonly cam: AgreedCam; readonly slot: CamSlot | null } | null>;
-  /** How many tickets wait on her and did not ring at once (ADR 0208): told at the moments she chose. */
+  /** How many tickets wait on her and did not ring at once (ADR 0211): told at the moments she chose. */
   readonly ticketsWaiting: (creatorId: CreatorId) => Promise<number>;
   /** Her cams booked with fans that meet `[from, to)`, for her agenda: when and the fan's pseudo, under her tenant. */
   readonly bookedCamsOf: (
@@ -79,6 +82,8 @@ export interface CustomOrdersModule {
    * said yes to to « Acompte reçu » when it covers it; its refund is told to the agency. Under her RLS.
    */
   readonly deposit: (payload: JobPayload<'custom_orders.deposit'>, now: Date) => Promise<DepositOutcome>;
+  /** Whether this order of hers waits for her drop now: made (not a cam), paid or paid at delivery, not closed. */
+  readonly takesDrop: (creatorId: CreatorId, orderId: CustomOrderId) => Promise<boolean>;
   /**
    * `custom_orders.unanswered` (audit des workflows du 06/12, point 1): each fan's order past her « Temps pour répondre »
    * told to the agency once (`custom_order_unanswered`); how many were new. As the service role, outbox only.
@@ -103,6 +108,8 @@ export interface CustomOrdersDeps {
   readonly ringHer: RingHer;
   /** Tests only: another clock than the server's, for the tickets. */
   readonly clock?: () => Date;
+  /** What she dropped for each order, and that drop out with it (`content-drops`). */
+  readonly drops: OrderDrops;
 }
 
 export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersModule {
@@ -115,11 +122,11 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
   };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
-    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda),
+    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda, deps.drops),
     deps.requireRole,
   );
   const hers = createCreatorOrderRoutes(
-    createCreatorOrderStore(deps.db, camAgenda, gridOf),
+    createCreatorOrderStore(deps.db, camAgenda, gridOf, deps.drops),
     deps.requireRole,
   );
   const tickets = createTicketRoutes(
@@ -155,8 +162,10 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
         now,
         (await gridOf(payload.creatorId))?.delays.latePaymentDays ?? null,
       ),
+    takesDrop: (creatorId, orderId) =>
+      withTenant(deps.db, creatorId, (tx) => isMadeToDo(tx, creatorId, orderId)),
     checkUnanswered: (now, correlationId) =>
-      createUnansweredCheck(deps.adminDb, deps.db).run(now, correlationId),
+      createUnansweredCheck(deps.adminDb, deps.db, deps.drops).run(now, correlationId),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;

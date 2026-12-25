@@ -151,8 +151,12 @@ interface Data {
   sent?: boolean;
   /** A shift on Monday 2 November, 16 h – 22 h at the reader's hour: the week after this one (CHA-04). */
   nextWeek?: boolean;
+  /** The team's calendar without Lyah: her créneaux are free. */
+  withoutLyah?: boolean;
   /** Basile's Friday shift, offered to Théo: the server's planning carries it (recette 05/11, CHAT-05). */
   offered: boolean;
+  /** His night shifts, begun, were never taken: planned, not on post. */
+  untaken?: boolean;
   /** The zone of his record, when it is not the device's. */
   meZone: string | null;
 }
@@ -206,7 +210,7 @@ const weeks: string[] = [];
 const calendars: string[] = [];
 
 /** The team's calendar (CR-12): Théo's night, Basile on Wednesday morning, the agent in Automatique day and night. */
-const teamCalendar = (from: string, to: string): Record<string, unknown> => ({
+const teamCalendar = (from: string, to: string, withAgent: boolean): Record<string, unknown> => ({
   view: 'team',
   settings: settingsOf(),
   creators: [{ id: NORA, name: 'Nora Vidal', archived: false }],
@@ -215,15 +219,17 @@ const teamCalendar = (from: string, to: string): Record<string, unknown> => ({
     { memberId: THEO, creatorId: NORA, startsAt: '2026-10-27T22:00:00Z', endsAt: '2026-10-28T04:00:00Z' },
     { memberId: BASILE, creatorId: NORA, startsAt: '2026-10-28T07:00:00Z', endsAt: '2026-10-28T13:00:00Z' },
   ],
-  agent: [
-    {
-      creatorId: NORA,
-      timeZone: 'Europe/Paris',
-      mode: 'auto',
-      reply: { mode: 'always' },
-      answers: [{ startsAt: from, endsAt: to }],
-    },
-  ],
+  agent: withAgent
+    ? [
+        {
+          creatorId: NORA,
+          timeZone: 'Europe/Paris',
+          mode: 'auto',
+          reply: { mode: 'always' },
+          answers: [{ startsAt: from, endsAt: to }],
+        },
+      ]
+    : [],
   agency: null,
 });
 
@@ -249,6 +255,7 @@ function serve(
     offered: data.offered ?? false,
     meZone: data.meZone ?? null,
     nextWeek: data.nextWeek ?? false,
+    withoutLyah: data.withoutLyah ?? false,
   };
   const written: Written[] = [];
   vi.stubGlobal(
@@ -282,9 +289,19 @@ function serve(
             shifts: thisWeek
               ? [
                   ...(state.earlier ? EARLIER : []),
-                  shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
+                  {
+                    ...shift(101, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z'),
+                    checkedInAt: data.untaken === true ? null : '2026-10-27T22:01:00Z',
+                  },
                   shift(102, '2026-10-29T16:00:00Z', '2026-10-29T22:00:00Z'),
-                  ...(state.night ? [shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z')] : []),
+                  ...(state.night
+                    ? [
+                        {
+                          ...shift(105, '2026-10-28T19:00:00Z', '2026-10-29T01:00:00Z'),
+                          checkedInAt: '2026-10-28T19:01:00Z',
+                        },
+                      ]
+                    : []),
                   ...(state.beside ? [shift(109, '2026-10-29T18:00:00Z', '2026-10-29T23:00:00Z')] : []),
                   ...(state.chained
                     ? [
@@ -315,7 +332,11 @@ function serve(
         calendars.push(`${url.searchParams.get('from') ?? ''}/${url.searchParams.get('to') ?? ''}`);
         reply = {
           status: 200,
-          body: teamCalendar(url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? ''),
+          body: teamCalendar(
+            url.searchParams.get('from') ?? '',
+            url.searchParams.get('to') ?? '',
+            state.withoutLyah !== true,
+          ),
         };
       } else if (url.pathname === '/v1/scheduling/shift-reports') {
         state.reportsDown -= 1;
@@ -555,6 +576,18 @@ describe('the chatter’s Planning', () => {
     const chip = await within(tuesday).findByRole('button', { name: /Rapport du .* : écart à expliquer/u });
     expect(chip.textContent).toBe('Écart · À expliquer');
     expect(chip.querySelector('.state-word')?.getAttribute('data-tone')).toBe('warn');
+  });
+
+  it('says a shift begun and not taken as a post to take, never « En poste » (recette 25/12)', async () => {
+    serve({ untaken: true });
+    renderPage();
+    const today = await screen.findByRole('region', { name: 'Aujourd’hui' });
+    const night = within(today).getByRole('listitem');
+    expect(text(night)).toContain('Poste à prendre');
+    expect(night.querySelector('.state-word')?.getAttribute('data-tone')).toBe('warn');
+    expect(text(night)).not.toContain('En poste');
+    expect(text(screen.getByText('Ton poste est à prendre').closest('section'))).toContain('Jusqu’à 7 h');
+    expect(screen.queryByText('Tu es en poste')).toBeNull();
   });
 
   it('says a night shift begun yesterday under way, on the day it began', async () => {
@@ -1004,33 +1037,28 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(text(screen.getByText(/^À l’heure de l’agence/u))).toContain('Paris');
     const row = within(grid).getByRole('row', { name: /Nora Vidal/u });
     expect(text(row)).toContain('Lyah automatique · jour et nuit');
-    // His own shift reads « Toi », at the agency's hour, under way with what is left of it; a shift across two
-    // créneaux is drawn on both, its hours kept, after « … » on the second (ADR 0049 § 1).
+    // His own shift reads « Toi », at the agency's hour, under way with what is left of it, and stands out.
     expect(text(row)).toContain('Toi, 23 h – 5 h, en poste, reste 4 h ; Lyah en automatique');
-    expect(text(row)).toContain('Toi… 23 h – 5 hreste 4 h');
-    // Wednesday's first créneau reads it again, not as a copy: a phone shows that day alone, and its edge breathes.
     const live = [...row.querySelectorAll('.cal-chip[data-phase="live"]')];
-    expect(live.map((chip) => chip.getAttribute('data-carried'))).toEqual([null, null]);
-    expect(within(row).getAllByText('Basile')).toHaveLength(2);
-    // Across two créneaux of one day, it is read once: the second only says it goes on, greyed (CHAT-15).
-    expect(text(row)).not.toContain('Basile… 8 h – 14 h');
-    const cont = row.querySelector('.cal-chip--cont');
-    expect(text(cont)).toBe('Basilesuite');
-    expect(cont?.getAttribute('data-carried')).toBe('true');
-    // Nobody but the agent, in Automatique: « IA seule », said in words too.
+    expect(live.length).toBeGreaterThan(0);
+    expect(live.every((chip) => chip.getAttribute('data-mine') === 'true')).toBe(true);
+    // Across two créneaux of one day a shift is one block, as tall as it lasts: said once, no « suite ».
+    expect(within(row).getAllByText('Basile')).toHaveLength(1);
+    expect(text(row)).not.toContain('suite');
+    // Nobody but the agent, in Automatique: said in words, and « Lyah » in the block.
     expect(text(row)).toContain('18 h – 0 h, Lyah seule');
-    expect(within(row).getAllByText('Lyah seule').length).toBeGreaterThan(0);
-    // A chatter reads an empty créneau ahead « Libre », in the legend too.
-    expect(document.querySelector('.cal-legend__keys')?.textContent).toContain('Libre');
-    // Each member in a colour of his own, never one grey for all; the « suite » mark said once (L03-31).
-    const swatches = [...document.querySelectorAll<HTMLElement>('.cal-legend__member')].map((one) =>
-      one.style.getPropertyValue('--sc-color'),
-    );
-    expect(swatches.every((color) => color !== '')).toBe(true);
-    expect(new Set(swatches).size).toBe(swatches.length);
-    expect(document.querySelector('.cal-legend__keys')?.textContent).toContain(
-      'Suite d’un shift commencé avant',
-    );
+    expect(row.querySelectorAll('.cal-alone').length).toBeGreaterThan(0);
+  });
+
+  it('draws the free créneaux ahead as one quiet stretch, with nothing to press', async () => {
+    serve({ withoutLyah: true });
+    renderPage();
+    await screen.findByRole('region', { name: 'Aujourd’hui' });
+    fireEvent.click(screen.getByRole('radio', { name: 'L’équipe' }));
+    const grid = await screen.findByRole('table', { name: /^Planning de l’équipe/u });
+    expect(within(grid).getAllByText('Libre').length).toBeGreaterThan(0);
+    const row = within(grid).getByRole('row', { name: /Nora Vidal/u });
+    expect(within(row).queryAllByRole('button')).toEqual([]);
   });
 
   it('reads the month’s whole weeks, and opens a day touched in detail', async () => {
@@ -1050,6 +1078,9 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     );
     const tuesday = within(month).getByRole('button', { name: /^mardi 27 octobre/u });
     expect(tuesday.getAttribute('aria-label')).toContain('ton shift');
+    // One bar a day, his own hours first; its colours said once under the month.
+    expect(tuesday.querySelectorAll('.cal-day__bar > i').length).toBeGreaterThan(1);
+    expect(text(document.querySelector('.cal-legend__keys'))).toBe('ToiLe reste de l’équipeLyahPersonne');
     expect(within(month).getAllByRole('cell')).toHaveLength(35);
     fireEvent.click(wednesday);
     expect(wednesday.getAttribute('aria-pressed')).toBe('true');
@@ -1058,7 +1089,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(text(detail)).toContain('Lyah seule');
   });
 
-  it('brings a member’s shifts forward from the legend', async () => {
+  it('brings a member’s shifts forward from under the calendar', async () => {
     serve();
     renderPage();
     await screen.findByRole('region', { name: 'Aujourd’hui' });

@@ -89,7 +89,7 @@ export function Sales({
       </dl>
       {sales.count < 2 ? null : (
         <More
-          label={`Voir ses ${String(sales.count)} achats`}
+          label={open ? 'Voir moins' : `Voir ses ${String(sales.count)} achats`}
           open={open}
           onToggle={() => {
             setOpen(!open);

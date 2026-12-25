@@ -1,6 +1,8 @@
 import type { ConversationSummary } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
+import { OUTAGE_TODO, outageWords } from './view';
+
 import { Avatar } from '@/shell/Avatar';
 import { Icon } from '@/shell/Icon';
 
@@ -13,7 +15,7 @@ const WHOLE_EUROS = new Intl.NumberFormat('fr-FR', {
 /** What he spent, in whole euros: a list is read at a glance. */
 export const spentWords = (minor: number): string => WHOLE_EUROS.format(minor / 100);
 
-const MEDIA_WORDS = { image: 'Photo', video: 'Vidéo', audio: 'Audio' } as const;
+const MEDIA_WORDS = { image: 'Photo', video: 'Vidéo', audio: 'Audio', unknown: 'Média' } as const;
 
 /** « J'ai pensé à toi », « Nous : à demain », « Photo »; `null` when there is nothing to show of it. */
 export function lastWords(last: ConversationSummary['lastMessage']): string | null {
@@ -39,6 +41,8 @@ export interface FanLineView {
   readonly reasonTone?: 'warn' | 'danger' | null;
   readonly words: string | null;
   readonly spentMinor: number;
+  /** His tier, where the list does not price him (a chatter's). */
+  readonly tier?: string | null;
 }
 
 /** His name, his last words or why he is there; at the end, how long, then what he spent. */
@@ -55,28 +59,30 @@ function FanLine({
     <>
       <Avatar kind="creator" name={line.creator.displayName} tint={line.creator.tint} size={32} />
       <span className="ws-fan__main">
-        <span className="ws-fan__name">
-          {line.name}
-          <span className="sr-only">{`, chez ${line.creator.displayName}`}</span>
-        </span>
-        {line.reason === null ? (
-          <span className="ws-fan__words">{line.words ?? ''}</span>
-        ) : (
-          <span className="ws-fan__words ws-fan__words--reason" data-tone={line.reasonTone ?? undefined}>
-            {line.reason}
+        <span className="ws-fan__row">
+          <span className="ws-fan__name">
+            {line.name}
+            <span className="sr-only">{`, chez ${line.creator.displayName}`}</span>
           </span>
-        )}
-      </span>
-      <span className="ws-fan__side nv-num">
-        <span className="ws-fan__when" data-tone={line.tone ?? undefined}>
-          {line.when}
+          <span className="ws-fan__when nv-num" data-tone={line.tone ?? undefined}>
+            {line.when}
+          </span>
         </span>
-        <span className="ws-fan__spent">
-          {line.spentMinor === 0 ? null : (
-            <>
+        <span className="ws-fan__row">
+          {line.reason === null ? (
+            <span className="ws-fan__words">{line.words ?? ''}</span>
+          ) : (
+            <span className="ws-fan__words ws-fan__words--reason" data-tone={line.reasonTone ?? undefined}>
+              {line.reason}
+            </span>
+          )}
+          {line.spentMinor > 0 ? (
+            <span className="ws-fan__spent nv-num">
               {spentWords(line.spentMinor)}
               <span className="sr-only"> dépensés</span>
-            </>
+            </span>
+          ) : line.tier == null ? null : (
+            <span className="ws-fan__spent">{line.tier}</span>
           )}
         </span>
       </span>
@@ -169,4 +175,19 @@ export function focusLine(conversationId: string): void {
       .querySelector<HTMLElement>(`[data-conversation="${CSS.escape(conversationId)}"]`)
       ?.focus({ preventScroll: true });
   });
+}
+
+/** No model answers: said in the list, above the fans who now wait for a person, the same for everyone. */
+export function OutageBan({
+  outage,
+  zone,
+}: {
+  outage: { readonly since: string | null };
+  zone: string;
+}): JSX.Element {
+  return (
+    <p className="ws-ban" role="status">
+      <strong>{outageWords(outage, zone)}</strong> <span>{OUTAGE_TODO}</span>
+    </p>
+  );
 }

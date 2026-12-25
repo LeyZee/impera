@@ -52,10 +52,10 @@ const TOMORROW = new Date(Date.now() + 24 * 60 * MINUTE).toISOString().slice(0, 
 const at = (hour: string): string => `${TOMORROW}T${hour}:00.000Z`;
 
 /**
- * « Pour lui seul » (ADR 0208) through the real app: a chatter writes for her what a fan wants, she answers it as she
+ * « Pour lui seul » (ADR 0211) through the real app: a chatter writes for her what a fan wants, she answers it as she
  * does Lyah's, and the hour she agreed to is the one booked. Invented people, prices, words and delays only (ADR 0010).
  */
-describe('a ticket a chatter writes for her (ADR 0208)', () => {
+describe('a ticket a chatter writes for her (ADR 0211)', () => {
   let test: TestDb;
   let app: App;
   let server: Server;

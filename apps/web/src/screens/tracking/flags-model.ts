@@ -214,7 +214,10 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
       level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
       label: AGE_BADGES[ageTone(flags) === 'bad' ? 'disputed' : 'doubt'].label,
       age: true,
-      text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
+      text:
+        flags.ageDisputed?.weak === true
+          ? 'Un simple indice : Lyah reste neutre tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.'
+          : 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)
     alerts.push({

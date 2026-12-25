@@ -15,7 +15,7 @@ import {
 import { ConversationIdSchema, CreatorIdSchema, CustomOrderIdSchema } from './ids';
 import { TicketBoxSchema, TicketKindSchema, TicketToneSchema } from './ticket-boxes';
 
-/** The routes of a ticket « Pour lui seul » (ADR 0208): her team's, and hers. */
+/** The routes of a ticket « Pour lui seul » (ADR 0211): her team's, and hers. */
 
 /** `POST /v1/creators/:creatorId/tickets`. `id` is the order's: a replay writes nothing twice. */
 export const SendTicketBodySchema = z.strictObject({

@@ -10,12 +10,18 @@ export interface OrderStand {
   readonly lead: string;
   readonly rest: string | null;
   readonly look: OrderLook;
+  /** Past its time, or to make again: its first words in amber. */
+  readonly warn?: boolean;
 }
 
 export function StandWords({ stand }: { stand: OrderStand }): JSX.Element {
   return (
     <>
-      {stand.look === 'full' ? <strong>{stand.lead}</strong> : stand.lead}
+      {stand.look === 'full' ? (
+        <strong data-warn={stand.warn === true || undefined}>{stand.lead}</strong>
+      ) : (
+        stand.lead
+      )}
       {stand.rest === null ? null : `, ${stand.rest}`}
     </>
   );

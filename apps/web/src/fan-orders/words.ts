@@ -11,7 +11,7 @@ import type { IconName } from '@/shell/icons';
 /** Its icon; what has none of its own, a kind added later included, keeps a neutral one. */
 export const KIND_ICONS: Readonly<Record<CustomOrderKind, IconName>> = {
   photo: 'photo',
-  video: 'shoot',
+  video: 'film',
   cam: 'video',
   call: 'phone',
   other: 'message',

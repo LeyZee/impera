@@ -19,25 +19,21 @@ export function FanAlerts({
   fanId,
   canDecide,
   canSetLimits,
-  muted,
 }: {
   creatorId: string;
   fanId: string;
   /** A creator reads his limits, never what is known of him (ADR 0023). */
   canDecide: boolean;
   canSetLimits: boolean;
-  /** « Ne lui écris pas. » already says his age right here: never two red blocks one under the other (Design, 04/12). */
-  muted: boolean;
 }): JSX.Element | null {
   const flags = useFanFlags(creatorId, fanId);
   const card = useFanCard(creatorId, fanId, canDecide);
   // The AI's proposal to mark him « fragile » (ADR 0085 § 9, lot b2): never to a creator, who sees nothing of him.
   const fragile = useFragileTodo(creatorId, fanId);
   const proposal = canDecide ? fragile : undefined;
+  // His age has its own banner right above (`AgeStop`), a weak signal included: never said twice (Design, 04/12).
   const alerts =
-    flags.data === undefined
-      ? []
-      : alertsOf(flags.data.flags).filter((alert) => !(muted && alert.age === true));
+    flags.data === undefined ? [] : alertsOf(flags.data.flags).filter((alert) => alert.age !== true);
   const refuses = card.data === undefined ? null : entryOf(card.data.fields, 'limits').current;
   const unread =
     flags.data !== undefined || !flags.isError

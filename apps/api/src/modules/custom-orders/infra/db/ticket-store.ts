@@ -75,7 +75,7 @@ const MINE_SHOWN = 20;
 /** A refusal, or an order he has not paid in time, leaves his « Aujourd'hui » after a day: it stays in the conversation. */
 const REFUSED_SHOWN_MS = 24 * 3_600_000;
 
-/** « Pour lui seul » (ADR 0208), her team's side: whoever reads her chatter sheet, checked by the route before any. */
+/** « Pour lui seul » (ADR 0211), her team's side: whoever reads her chatter sheet, checked by the route before any. */
 export interface TicketStore {
   read(creatorId: CreatorId, userId: string, conversationId: ConversationId, now: Date): Promise<TeamTickets>;
   /** His own that still move, and those refused or closed unpaid this last day. */

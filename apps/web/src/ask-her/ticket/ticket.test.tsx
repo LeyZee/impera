@@ -339,6 +339,8 @@ describe('a ticket, hers', () => {
     shareBps: 5000,
     deliverBy: null,
     lateTold: false,
+    drop: null,
+    redo: null,
     ticket: ticket(over),
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),

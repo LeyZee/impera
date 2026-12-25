@@ -1,4 +1,11 @@
-import type { ConversationSummary, CreatorId, CreatorSummary, FanWaitingItem } from '@impera/contracts';
+import {
+  FAN_WAITING_PER_CREATOR_MAX,
+  type ConversationSummary,
+  type CreatorId,
+  type CreatorSummary,
+  type CreatorTodo,
+  type FanWaitingItem,
+} from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
@@ -8,22 +15,32 @@ import {
   ANSWER_GROUPS,
   STATE_WORDS,
   answerGroupOf,
-  byUrgency,
+  answerOrder,
   shownStates,
   waitOf,
   type AnswerGroup,
+  type AnswerView,
 } from './model';
 import { nameOf, useNow } from './parts';
 
 import { toneOf } from '@/agent/queue';
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
-import { FanGroup, focusLine, lastWords, waitingTitle, type FanLineView } from '@/screens/tracking/FanList';
+import { ViewChoice } from '@/scheduling/ViewChoice';
+import {
+  FanGroup,
+  OutageBan,
+  focusLine,
+  lastWords,
+  waitingTitle,
+  type FanLineView,
+} from '@/screens/tracking/FanList';
 import { Reader } from '@/screens/tracking/Reader';
+import { StopNotice, useStops } from '@/screens/tracking/StopNotice';
 import { fetchConversations, todosAcrossQuery } from '@/screens/tracking/api';
 import { todoLabel } from '@/screens/tracking/reader-model';
 import '@/screens/tracking/tracking.css';
-import { outageWords, outageZone } from '@/screens/tracking/view';
+import { STOP_SITUATION, outageZone } from '@/screens/tracking/view';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -37,10 +54,18 @@ export interface Open {
 }
 
 /** The groups whose fans wait for a person: « Fan suivant » never stops on one Lyah or someone else has. */
-const FOR_A_PERSON: ReadonlySet<AnswerGroup> = new Set(['nobody', 'ready']);
+const FOR_A_PERSON: ReadonlySet<AnswerGroup> = new Set(['failed', 'ready', 'nobody']);
 
 /** The causes the group of a line already says, or the banner of an outage. */
-const SAID_BY_GROUP: ReadonlySet<string> = new Set(['awaiting_approval', 'unanswered', 'llm_unavailable']);
+const SAID_BY_GROUP: ReadonlySet<string> = new Set([
+  'awaiting_approval',
+  'unanswered',
+  'send_failed',
+  'llm_unavailable',
+]);
+
+/** Everyone who waits, across every creator followed. */
+const EVERYONE: AnswerView = { creatorId: null, touched: false };
 
 /** How often the last words of the fans are read again, as « Toutes » does. */
 const REFRESH_MS = 30_000;
@@ -54,35 +79,44 @@ const REFRESH_MS = 30_000;
 export function AnswerPage({
   nav,
   canAddCreator,
+  liftsStop = false,
   opened,
   onOpen,
+  view,
+  onView,
 }: {
   nav: ReactNode;
   canAddCreator: boolean;
+  /** The owner lifts an emergency stop; a manager is told to warn him (recette CHAT-07). */
+  liftsStop?: boolean;
   /**
    * The line open, when the address holds it (recette 04/12, L07-11), with the way to change it; left out, the page
    * keeps it itself.
    */
   opened?: Open | null;
   onOpen?: (open: Open | null) => void;
+  /** What the list is narrowed to, when the address holds it, with the way to change it; else the page keeps it. */
+  view?: AnswerView;
+  onView?: (view: AnswerView) => void;
 }): JSX.Element {
   const waiting = useWaiting();
   const creators = useCreators();
+  // Her stop holds every draft of this list too: said above it, as « Toutes » does (recette du 25/12).
+  const stops = useStops(creators.data ?? []);
   const now = useNow();
   const [own, setOwn] = useState<Open | null>(null);
   const open = opened === undefined ? own : opened;
   const setOpen = onOpen ?? setOwn;
+  const [ownView, setOwnView] = useState<AnswerView>(EVERYONE);
+  const { creatorId: only, touched } = view ?? ownView;
+  const setView = onView ?? setOwnView;
   const page = waiting.data;
-  const items = byUrgency(page?.items ?? [], now);
+  const items = (page?.items ?? []).filter(
+    (item) => (only === null || item.creatorId === only) && (!touched || item.touched),
+  );
   const creatorOf = (creatorId: string): Creator =>
     creators.data?.find((one) => one.id === creatorId) ?? { displayName: 'Sa créatrice', tint: null };
-  // Lyah wrote and waits for a yes: these are one click from their answer.
   const todos = useQuery(todosAcrossQuery);
-  const ready = new Set(
-    (todos.data?.items ?? [])
-      .filter((todo) => todo.kind === 'awaiting_approval')
-      .map((todo) => todo.conversationId),
-  );
   // His last words are those of « Toutes », read creator by creator under the same key: the waiting list itself never
   // carries a message (ADR 0124).
   const conversations = useQueries({
@@ -95,20 +129,27 @@ export function AnswerPage({
   const summaries = new Map<string, ConversationSummary>(
     conversations.flatMap((query) => query.data?.items ?? []).map((one) => [one.id, one]),
   );
-  const waitingCount = page?.counts.unanswered ?? 0;
-  // An answer that did not leave waits for a person, whoever held him.
-  const failed = new Set(
-    (todos.data?.items ?? [])
-      .filter((todo) => todo.kind === 'send_failed')
-      .map((todo) => todo.conversationId),
-  );
+  const counts = only === null ? page?.counts : page?.perCreator.find((one) => one.creatorId === only);
+  const everyone = counts?.unanswered ?? 0;
+  const touchedCount = counts?.touched ?? 0;
+  const waitingCount = touched ? touchedCount : everyone;
+  const listedWaiting = items.filter((item) => item.waitingSince !== null).length;
+  const onlyName = only === null ? null : creatorOf(only).displayName;
+  const aiOutage = todos.data?.aiOutage ?? null;
+  const todoOf = (item: FanWaitingItem): CreatorTodo | undefined =>
+    todos.data?.items.find((one) => one.conversationId === item.conversationId);
   const groupOf = (item: FanWaitingItem): AnswerGroup =>
-    item.conversationId !== null && failed.has(item.conversationId)
-      ? 'nobody'
-      : answerGroupOf(item, now, ready);
+    answerGroupOf(item, now, {
+      summary: item.conversationId === null ? undefined : summaries.get(item.conversationId),
+      todo: todoOf(item)?.kind,
+      outage: aiOutage !== null,
+    });
   const groups = ANSWER_GROUPS.map((group) => ({
     ...group,
-    items: items.filter((item) => groupOf(item) === group.key),
+    items: answerOrder(
+      items.filter((item) => groupOf(item) === group.key),
+      touched,
+    ),
   })).filter((group) => group.items.length > 0);
   // Beside the list, the first of them is open already: nobody answers him, or he waits longest.
   const beside = useBesideList();
@@ -122,12 +163,11 @@ export function AnswerPage({
     .flatMap((group) => group.items.flatMap((item) => openOf(item) ?? []));
   const at = queue.findIndex((one) => one.conversationId === shown?.conversationId);
   const next = [...queue.slice(at + 1), ...queue.slice(0, Math.max(0, at))][0];
-  const aiOutage = todos.data?.aiOutage ?? null;
 
   const viewOf = (item: FanWaitingItem, group: AnswerGroup): FanLineView => {
     const summary = item.conversationId === null ? undefined : summaries.get(item.conversationId);
-    const todo = todos.data?.items.find((one) => one.conversationId === item.conversationId);
-    const isFailed = todo?.kind === 'send_failed';
+    const todo = todoOf(item);
+    const isFailed = group === 'failed';
     const [state] = shownStates(item.states).shown;
     const stateTone = state === undefined ? null : STATE_WORDS[state].tone;
     const creator = creatorOf(item.creatorId);
@@ -136,11 +176,11 @@ export function AnswerPage({
       conversationId: item.conversationId,
       name: nameOf(item),
       creator: { displayName: creator.displayName, tint: creator.tint ?? null },
-      when: item.waitingSince === null ? 'Répondu' : waitOf(item, now).text,
+      when: waitOf(item, now).text,
       tone:
         isFailed || (todo !== undefined && toneOf(todo) === 'bad')
           ? 'bad'
-          : group === 'nobody'
+          : group === 'nobody' || (group === 'human' && waitOf(item, now).tone === 'bad')
             ? 'strong'
             : null,
       reason:
@@ -148,9 +188,13 @@ export function AnswerPage({
           ? STATE_WORDS[state].label
           : isFailed
             ? 'Pas parti'
-            : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
-              ? todoLabel(todo)
-              : null,
+            : group === 'ready' && stops.isStopped(item.creatorId)
+              ? STOP_SITUATION.label
+              : item.touched && !touched
+                ? 'Phrase touchée'
+                : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
+                  ? todoLabel(todo)
+                  : null,
       reasonTone: stateTone === 'bad' ? 'danger' : stateTone === 'warn' ? 'warn' : null,
       words: lastWords(summary?.lastMessage ?? null),
       spentMinor: item.paidEver.eurMinor,
@@ -163,26 +207,44 @@ export function AnswerPage({
         <h2 className="nv-h2 ws-list__title nv-num" role="status">
           {page === undefined ? 'Fans qui attendent' : waitingTitle(waitingCount)}
         </h2>
+        {onlyName === null ? null : (
+          <button
+            type="button"
+            className="nv-chip ws-only"
+            aria-label={`Chez ${onlyName} : voir toutes les créatrices`}
+            onClick={() => {
+              setView({ creatorId: null, touched });
+            }}
+          >
+            Chez {onlyName}
+            <Icon name="close" size={16} />
+          </button>
+        )}
+        {page === undefined || (!touched && touchedCount === 0) ? null : (
+          <ViewChoice
+            label="Qui montrer"
+            options={[
+              { id: 'all', label: `Tous ${String(everyone)}` },
+              { id: 'touched', label: `Phrase touchée ${String(touchedCount)}` },
+            ]}
+            value={touched ? 'touched' : 'all'}
+            onChange={(id) => {
+              setView({ creatorId: only, touched: id === 'touched' });
+            }}
+          />
+        )}
       </div>
       <div className="ws-list__rows">
         {aiOutage === null ? null : (
-          <p className="ws-ban" role="status">
-            {outageWords(aiOutage, outageZone((creators.data ?? []).map((creator) => creator.timezone)))}
-          </p>
+          <OutageBan
+            outage={aiOutage}
+            zone={outageZone((creators.data ?? []).map((creator) => creator.timezone))}
+          />
         )}
         {waiting.isError && page === undefined ? (
-          fansErrorKind(waiting.error) === 'unavailable' ? (
-            <Failure
-              inline
-              onRetry={() => {
-                void waiting.refetch();
-              }}
-            />
-          ) : (
-            <p className="ws-none" role="alert">
-              {FANS_ERRORS[fansErrorKind(waiting.error)]}
-            </p>
-          )
+          <p className="ws-none" role="alert">
+            {FANS_ERRORS[fansErrorKind(waiting.error)]}
+          </p>
         ) : waiting.isPending ? (
           <Skeleton label="Chargement des fans qui attendent…">
             {[0, 1, 2].map((row) => (
@@ -203,6 +265,18 @@ export function AnswerPage({
             />
           ))
         )}
+        {page !== undefined && items.length === 0 ? (
+          <p className="ws-none">
+            {touched
+              ? 'Tous ceux qui ont touché une phrase ont leur réponse.'
+              : 'Tous ses fans ont leur réponse.'}
+          </p>
+        ) : null}
+        {listedWaiting < waitingCount ? (
+          <p className="ws-none">
+            {`Les ${String(FAN_WAITING_PER_CREATOR_MAX)} qui attendent depuis le plus longtemps${only === null && (creators.data?.length ?? 0) > 1 ? ' chez chaque créatrice' : ''}. Les autres viennent ensuite.`}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -210,6 +284,7 @@ export function AnswerPage({
   return (
     <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader title={screenLabel('/suivi')} tabs={nav} />
+      <StopNotice stops={stops} liftsStop={liftsStop} />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
           <Empty
@@ -227,7 +302,13 @@ export function AnswerPage({
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )
-      ) : page !== undefined && groups.length === 0 ? (
+      ) : waiting.isError && page === undefined && fansErrorKind(waiting.error) === 'unavailable' ? (
+        <Failure
+          onRetry={() => {
+            void waiting.refetch();
+          }}
+        />
+      ) : page !== undefined && groups.length === 0 && only === null && !touched ? (
         <Empty
           plate
           icon={<Icon name="done" size={20} />}

@@ -49,7 +49,7 @@ export function firstPlacement(
 
 /**
  * What stays free of her dispos from `from`, in order: overlapping dispos read as one, everything busy taken out,
- * each part starting on the quarter hour. What a chatter is shown of her hours (ADR 0208).
+ * each part starting on the quarter hour. What a chatter is shown of her hours (ADR 0211).
  */
 export function freeParts(windows: readonly Interval[], busy: readonly Interval[], from: Date): Interval[] {
   const earliest = Math.ceil(from.getTime() / QUARTER_MS) * QUARTER_MS;

@@ -6,6 +6,7 @@ import type {
   Platform,
   PlatformChatter,
   PlatformChatterDailyStat,
+  PlatformChatterPeriod,
   PlatformDailyStat,
   PlatformModel,
   PlatformSale,
@@ -20,6 +21,7 @@ import type {
   SalesFeedSignal,
 } from '@impera/contracts';
 
+import type { KeyConversationReader, KeyReadContext } from './key-reading';
 import type { ImportableCreator } from './model-import';
 import type { ModelSighting, SightingChanges } from './model-sightings';
 import type { PlatformScriptsWriter } from './platform-scripts-writer';
@@ -77,6 +79,8 @@ export interface PlatformSalesFeed {
   listChatters(): Promise<SalesFeedResult<readonly PlatformChatter[]>>;
   dailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformDailyStat[]>>;
   chatterDailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformChatterDailyStat[]>>;
+  /** A whole period by member of the platform's team, each fan counted once, 31 days at most; no amount. */
+  chatterPeriod(range: DateRange): Promise<SalesFeedResult<PlatformChatterPeriod>>;
   /** The tracking links of the key's models with their totals (ADR 0177 § 6); amounts in euros, minor units. */
   trackingLinks(): Promise<SalesFeedResult<readonly PlatformTrackingLink[]>>;
   /** The days of those links with activity, in the platform's zone (ADR 0177 § 6). */
@@ -116,6 +120,8 @@ export interface SalesFeedFactory {
   readDelivery(request: DeliveryRequest): DeliveryRead;
   /** Our scripts created there with the key (ADR 0161 § 9); absent for a platform whose key creates none. */
   readonly scripts?: (key: string) => PlatformScriptsWriter;
+  /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
+  readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */

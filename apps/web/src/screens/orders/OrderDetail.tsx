@@ -1,5 +1,6 @@
 import { customDepositMinor, type CreatorCustomOrder } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { Noted } from './Noted';
@@ -20,6 +21,7 @@ import { briefLines } from '@/ask-her/ticket/model';
 import { quoted } from '@/ask-her/words';
 import { detailLines } from '@/creators/custom-orders/model';
 import { euros, eurosOfMinor } from '@/creators/custom-prices/model';
+import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
 
 /** What she reads once her word is taken. */
 const SAID = {
@@ -213,6 +215,22 @@ export function OrderDetail({
           {twice('Non, pas venu', 'no_show')}
         </>
       );
+    if (step === 'todo' && order.drop !== null)
+      return order.drop.ready ? (
+        <p className="ah-muted" role="status">
+          {`Reçue ${dayWordOf(order.drop.at, zone, dayOf(now, zone)).toLowerCase()} à ${clockAt(order.drop.at, zone)}. Une erreur ? Dis-le à l’agence, elle te la redemandera.`}
+        </p>
+      ) : (
+        <>
+          <p className="ah-muted" role="status">
+            Garde l’appli ouverte jusqu’au bout.
+          </p>
+          {/* A send cut on the way is taken up again from her Contenu, never a dead end here. */}
+          <Link to="/contenu" className="nv-btn nv-btn--soft ah-wide">
+            Suivre l’envoi
+          </Link>
+        </>
+      );
     if (step === 'todo' && !live)
       return (
         <>
@@ -271,9 +289,12 @@ export function OrderDetail({
             <Fact label="Ton prix">{euros(order.priceMinor)}</Fact>
           ) : null}
           {share === null ? null : <Fact label="Pour toi">environ {share}</Fact>}
-          <Fact label={order.fanName}>
-            {order.fanSpentMinor === 0 ? 'Rien dépensé encore' : `${euros(order.fanSpentMinor)} dépensés`}
-          </Fact>
+          {/* What he spent helps her decide, not make it. */}
+          {step === 'todo' ? null : (
+            <Fact label={order.fanName}>
+              {order.fanSpentMinor === 0 ? 'Rien dépensé encore' : `${euros(order.fanSpentMinor)} dépensés`}
+            </Fact>
+          )}
           {step === 'todo' && order.cam !== null ? <Fact label="Où">Sur ton Instagram</Fact> : null}
           {lines
             .filter((line) => line.label !== 'Ce qu’il veut' && line.label !== 'Durée')

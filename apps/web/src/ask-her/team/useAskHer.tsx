@@ -12,7 +12,7 @@ import { HerAnswer } from './HerAnswer';
 import { useCreators } from '@/creators/api';
 
 /**
- * « Demander à Lina » in a conversation (ADR 0207): the button of its header, the drawer that takes the place of the
+ * « Demander à Lina » in a conversation (ADR 0210): the button of its header, the drawer that takes the place of the
  * fan's sheet, her answer at its foot. Nothing for whoever may not read what she said: a chatter off his shift, or
  * herself.
  */

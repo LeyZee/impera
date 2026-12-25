@@ -1,5 +1,5 @@
 import type { DraftView } from '@impera/contracts';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { approveDraft, placeDraft, rejectDraft, type Decision } from './api';
 import { offerOf, retriedLine } from './reader-model';
@@ -36,6 +36,7 @@ export function DraftPanel({
   stopped,
   decided,
   sendable,
+  quiet,
   onNext,
 }: {
   draft: DraftView;
@@ -54,10 +55,12 @@ export function DraftPanel({
   /** What follows a decision: the sentence to show here when it was refused, null when it went through or came late. */
   decided: (decision: Decision) => Promise<string | null>;
   /**
-   * Impera may send through her account (L03-23): when it may not, « Valider » would only fail, so the draft is
+   * Impera may send through her account (L03-23), the script's media right after the text: when it may not, the draft is
    * copied to be pasted in Reveal instead, one bubble after the other.
    */
   sendable: boolean;
+  /** « Demander » is open beside it: its button leads there, this one steps back (one lit button at a time). */
+  quiet: boolean;
   /** The next fan who waits for this person, once everything is copied. */
   onNext?: (() => void) | undefined;
 }): JSX.Element {
@@ -73,7 +76,9 @@ export function DraftPanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const whyId = useId();
   const editing = typed !== null;
+  const lead = quiet ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon';
 
   useEffect(() => {
     if (text === written && typed === null) retouches.delete(draft.id);
@@ -174,7 +179,7 @@ export function DraftPanel({
         <div className="tr-act__do">
           <button
             type="button"
-            className="nv-btn nv-btn--neon"
+            className={lead}
             disabled={problem !== null}
             onClick={() => {
               setText(typed);
@@ -196,7 +201,10 @@ export function DraftPanel({
         </div>
       ) : rejecting ? (
         <>
-          <div className="tr-act__reasons" role="radiogroup" aria-label="Pourquoi tu le refuses ?">
+          <p className="tr-act__why" id={whyId}>
+            Pourquoi ?
+          </p>
+          <div className="tr-act__reasons" role="radiogroup" aria-labelledby={whyId}>
             {REASONS.map((one) => (
               <button
                 key={one}
@@ -256,7 +264,7 @@ export function DraftPanel({
             {sendable ? (
               <button
                 type="button"
-                className="nv-btn nv-btn--neon"
+                className={lead}
                 disabled={pending}
                 onClick={() =>
                   void run(() =>
@@ -268,9 +276,11 @@ export function DraftPanel({
                   ? 'Envoi au serveur…'
                   : stopped
                     ? 'Réessayer'
-                    : isChanged
-                      ? 'Envoyer la retouche'
-                      : 'Valider'}
+                    : offer.media
+                      ? 'Envoyer avec le média'
+                      : isChanged
+                        ? 'Envoyer la retouche'
+                        : 'Envoyer'}
               </button>
             ) : allCopied ? (
               <>
@@ -290,12 +300,7 @@ export function DraftPanel({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={pending}
-                onClick={() => void copyNext()}
-              >
+              <button type="button" className={lead} disabled={pending} onClick={() => void copyNext()}>
                 <Icon name="copy" />
                 {copied === 0 ? 'Copier pour Reveal' : `Copier la bulle ${String(copied + 1)}`}
               </button>

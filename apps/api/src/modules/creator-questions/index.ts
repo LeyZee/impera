@@ -1,4 +1,4 @@
-/** Public entry point of the `creator-questions` module (ADR 0207). Other modules import this file only. */
+/** Public entry point of the `creator-questions` module (ADR 0210). Other modules import this file only. */
 import type { CreatorId } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -14,7 +14,7 @@ export interface CreatorQuestionsModule {
   readonly name: 'creator-questions';
   /** Mounted under `/v1`: her team's, hers, and the agency's eye. */
   readonly routes: FastifyPluginAsyncZod;
-  /** The first moment she chose after `at`, `null` while she chose none: a ticket (ADR 0208) waits for it too. */
+  /** The first moment she chose after `at`, `null` while she chose none: a ticket (ADR 0211) waits for it too. */
   readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
   /** The task of `creator_questions.tick`: her moments, and what drags. */
   readonly tick: (now: Date) => Promise<{ readonly rang: number; readonly late: number }>;
@@ -28,7 +28,7 @@ export interface CreatorQuestionsDeps {
   readonly away: AwayRead;
   /** What her sheet says to her team (`persona`, `creator-limits`). */
   readonly sheetLines: SheetLines;
-  /** How many tickets for one fan wait on her too (`custom-orders`, ADR 0208): they ring at the same moments. */
+  /** How many tickets for one fan wait on her too (`custom-orders`, ADR 0211): they ring at the same moments. */
   readonly ticketsWaiting: TicketsWaiting;
   /** Whose phone rings (`creator-messages`). */
   readonly phones: QuestionPhones;

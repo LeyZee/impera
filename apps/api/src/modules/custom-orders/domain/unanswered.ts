@@ -8,7 +8,7 @@ export interface WaitingOrder {
   readonly creatorId: string;
   /** Its last move: the card became ready for her, or was completed since. */
   readonly updatedAt: Date;
-  /** A cam of tonight he wants to pay now (ADR 0208): the agency hears of it at once, not after a delay. */
+  /** A cam of tonight he wants to pay now (ADR 0211): the agency hears of it at once, not after a delay. */
   readonly urgent?: boolean;
 }
 

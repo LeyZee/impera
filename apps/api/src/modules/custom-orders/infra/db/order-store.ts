@@ -75,7 +75,7 @@ export interface AgreedCam {
   /** A video call's kind; null for a voice call. */
   readonly camKind: CamKind | null;
   readonly minutes: number;
-  /** The hour a ticket already set with him (ADR 0208); null when the code still looks for one. */
+  /** The hour a ticket already set with him (ADR 0211); null when the code still looks for one. */
   readonly startsAt: string | null;
 }
 
@@ -204,7 +204,7 @@ export function createDrizzleCustomOrderStore(): CustomOrderStore {
       if (turn.kind === 'none') return;
       if (await alreadyRecorded(tx, record)) return;
       const open = await openRow(tx, record.creatorId, record.fanId);
-      // A chatter's ticket is written by people alone (ADR 0208): a turn never fills, moves nor closes it.
+      // A chatter's ticket is written by people alone (ADR 0211): a turn never fills, moves nor closes it.
       if (open?.ticket !== undefined && open.ticket !== null) return;
       const next = turn.order === null ? null : OpenCustomOrderSchema.parse(turn.order);
       const card =
