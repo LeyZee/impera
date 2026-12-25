@@ -258,6 +258,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     "creator space: custom-order-answers tests, another creator's order reads not found",
   'POST /v1/creator-space/custom-orders/:orderId/info':
     "creator space: custom-tickets tests, another creator's ticket reads not found",
+  'POST /v1/creator-space/custom-orders/:orderId/away':
+    "creator space: custom-tickets tests, another creator's order reads not found",
   'POST /v1/creator-space/custom-orders/:orderId/late':
     "creator space: custom-order-answers tests, another creator's order reads not found",
   'POST /v1/creator-space/questions/:id/answer':
