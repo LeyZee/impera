@@ -2188,6 +2188,45 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(screen.queryByText('Non, elle t’a passé la main')).toBeNull();
   });
 
+  it.each([
+    ['stopped', { stopped: true }, /Rien ne part tant|Ses envois sont en pause|Les envois sont en pause/u],
+    [
+      'down',
+      {
+        todos: {
+          status: 200,
+          body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } },
+        },
+      },
+      /Lyah est en panne depuis/u,
+    ],
+  ])('promises no new draft after a refusal while Lyah is %s (Design, 25/12)', async (_, state, banner) => {
+    serve({
+      ...ONE,
+      ...state,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'human', heldBy: null })], nextCursor: null },
+      },
+      detail: () => ({
+        status: 200,
+        body: waiting({ state: 'human', heldBy: null, openDrafts: [], mode: 'copilot' }),
+      }),
+      events: [
+        {
+          seq: 1,
+          actor: 'human:0192f3a0-0000-4000-8000-0000000000e1',
+          createdAt: '2026-10-17T19:05:00Z',
+          type: 'draft_rejected',
+          payload: { draftId: '0192f3a0-0000-7000-8000-0000000000d1', status: 'rejected' },
+        },
+      ],
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText(banner)).toBeDefined();
+    expect(await screen.findByText(/Lyah ne lui écrit plus/u)).toBeDefined();
+    expect(screen.queryByText(/Lyah proposera de nouveau/u)).toBeNull();
+  });
+
   it('keeps « Lyah ne lui écrit plus » after a refusal outside Copilote: only the hand given back brings her (ADR 0086)', async () => {
     serve({
       ...ONE,

@@ -263,13 +263,15 @@ function Loaded({
   // His own hand is said to him (EQ-13): routed to him, or his takeover not given back.
   const mine = detail.heldBy === 'you';
   const why = isHuman ? whyHuman(read, mine) : null;
-  // Her draft was refused: she did not step back, and in Copilote she proposes again once he is answered (ADR 0086).
+  // Her draft was refused: she did not step back.
   const refused = isHuman && detail.heldBy === null && heldByRefusal(read);
-  const proposesAgain = refused && detail.mode === 'copilot' && detail.careSince === null;
   // The same words as the list and « À traiter »: an idle conversation whose fan waits is « Sans réponse » (PRO-03).
   // A draft the stop holds says so, as its line does (recette CHAT-07, v2).
   // No model answers (A9): she prepares nothing, whatever the state still says.
   const outage = useQuery({ ...todosAcrossQuery, enabled: canDecide }).data?.aiOutage != null;
+  // In Copilote she proposes again once he is answered (ADR 0086); stopped or down, she prepares nothing.
+  const proposesAgain =
+    refused && detail.mode === 'copilot' && detail.careSince === null && !stopAhead && !outage;
   const situation =
     stopAhead && drafts.state === 'awaiting_approval'
       ? STOP_SITUATION
