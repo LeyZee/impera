@@ -56,9 +56,11 @@ function mostFrequent<T>(values: readonly T[]): { readonly value: T; readonly ti
   return first === undefined ? null : { value: first[0], times: first[1] };
 }
 
-/** The one kind a message sends; `null` when it mixes several, or says none. */
-const kindOf = (media: readonly MediaKind[]): MediaKind | null =>
-  new Set(media).size === 1 ? (media[0] ?? null) : null;
+/** The one kind a message sends; `null` when it mixes several, or says none (a media the key reads has no kind). */
+function kindOf(media: readonly MediaKind[]): Exclude<MediaKind, 'unknown'> | null {
+  const [first] = media;
+  return first === undefined || first === 'unknown' || new Set(media).size > 1 ? null : first;
+}
 
 /** What his sheet says of his purchases: what they are, never what to offer him. */
 export function fanSalesOf(purchases: readonly Purchase[], offers: readonly Offer[]): FanSales {

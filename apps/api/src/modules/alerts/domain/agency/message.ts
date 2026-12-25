@@ -45,7 +45,9 @@ export function agencyMessage(signal: Signal, notice: Notice, creatorName: strin
     (signal.kind === 'connection_down' || signal.kind === 'connection_back') &&
     signal.service === 'reveal_read'
       ? signal.kind === 'connection_down'
-        ? 'Lecture Reveal coupée'
+        ? signal.reason === 'session_expired'
+          ? 'Session Reveal expirée'
+          : 'Lecture Reveal coupée'
         : 'Lecture Reveal rétablie'
       : SUBJECTS[signal.kind];
   const title = [notice.topic === 'urgent' ? 'Urgent' : null, creatorName, subject]
