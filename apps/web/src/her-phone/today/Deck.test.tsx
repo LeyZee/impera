@@ -84,6 +84,7 @@ describe('her fans’ orders, one card each', () => {
     lateTold: false,
     drop: null,
     redo: null,
+    ticket: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,
@@ -114,6 +115,38 @@ describe('her fans’ orders, one card each', () => {
     expect(screen.getByText('En retard')).toBeTruthy();
     expect(screen.getByText('Payé, à faire')).toBeTruthy();
     expect(screen.getByText('La cam est passée')).toBeTruthy();
+  });
+
+  it('puts a cam of tonight he pays now first, and keeps quiet on what she asked back', () => {
+    const ticket = {
+      content: {
+        kind: 'cam',
+        minutes: 60,
+        startsAt: '2026-11-05T20:30:00.000Z',
+        tone: 'talk',
+        story: 'Une histoire inventée',
+        outfit: null,
+        main: null,
+      },
+      said: [],
+      hits: [],
+      urgent: true,
+      quoteMinor: null,
+      infos: [],
+      herStartsAt: null,
+    } satisfies CreatorCustomOrder['ticket'];
+    const cards = cardsFor([
+      order(1, {}),
+      order(2, { fanName: 'Max', ticket }),
+      order(3, { fanName: 'Léo', ticket: { ...ticket, infos: [{ question: 'Laquelle ?', answer: null }] } }),
+    ]);
+    render(deck(cards));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'Max te demande',
+      'Tom te demande',
+    ]);
+    expect(screen.getByText('Urgent')).toBeTruthy();
+    expect(screen.getByText(/^Une cam de 1.h, ce soir à/u)).toBeTruthy();
   });
 
   it('opens the drop of a paid order from its card, and says what the agency wants done again', () => {

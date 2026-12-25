@@ -20,6 +20,8 @@ export type CreatorNoticeSubject =
   | { readonly kind: 'proposition'; readonly suggestionId: string }
   /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
   | { readonly kind: 'fan_order'; readonly orderId: string }
+  /** What she missed of that order is answered (ADR 0211), the first time, the second…: she may say yes or no. */
+  | { readonly kind: 'fan_order_info'; readonly orderId: string; readonly answers: number }
   /** He paid what she said yes to (audit du 24/12/2026): it is hers to do now. */
   | { readonly kind: 'order_paid'; readonly orderId: string }
   /** « À refaire » on her drop, whole or some of its files: once per drop and day, however many files. */
@@ -109,6 +111,8 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `week:${subject.week}`;
     case 'fan_order':
       return `fan_order:${subject.orderId}`;
+    case 'fan_order_info':
+      return `fan_order_info:${subject.orderId}:${String(subject.answers)}`;
     case 'order_paid':
       return `order_paid:${subject.orderId}`;
     case 'drop_redo':
@@ -142,6 +146,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       // Generic on the lock screen (Charles 06/12/2026): neither his name, nor what he asks, nor an amount.
       return {
         title: 'Une commande d’un fan t’attend',
+        body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
+      };
+    case 'fan_order_info':
+      // As generic as the order itself: neither what she asked nor what he says.
+      return {
+        title: 'Il te manquait une info, elle est là',
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
         url: ORDERS_SCREEN,
       };
@@ -179,3 +190,21 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       };
   }
 }
+
+interface OrderNotice {
+  readonly reason: ReturnType<typeof creatorNoticeReason>;
+  readonly objectKey: string;
+  readonly message: PushMessage;
+}
+const noticeOf = (subject: CreatorNoticeSubject): OrderNotice => ({
+  reason: creatorNoticeReason(subject),
+  objectKey: creatorNoticeKey(subject),
+  message: creatorNoticeMessage(subject),
+});
+
+/** What rings her for one fan's order, whoever tells it first: one key, so that she is never told twice. */
+export const fanOrderNotice = (orderId: string): OrderNotice => noticeOf({ kind: 'fan_order', orderId });
+
+/** What rings her once a detail she missed is given: one key an answer, apart from the order's. */
+export const fanOrderInfoNotice = (orderId: string, answers: number): OrderNotice =>
+  noticeOf({ kind: 'fan_order_info', orderId, answers });

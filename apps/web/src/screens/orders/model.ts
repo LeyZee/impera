@@ -1,5 +1,12 @@
-import { type CreatorCustomOrder, type CreatorOrderStep, type CustomFormat } from '@impera/contracts';
+import {
+  infoWanted,
+  ticketStart,
+  type CreatorCustomOrder,
+  type CreatorOrderStep,
+  type CustomFormat,
+} from '@impera/contracts';
 
+import { minutesWords, slotSaid, ticketWhat } from '@/ask-her/ticket/model';
 import { euros } from '@/creators/custom-prices/model';
 import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
 
@@ -61,15 +68,25 @@ export const formatWords = (format: CustomFormat | null): string =>
 
 export function whatOf(order: Pick<CreatorCustomOrder, 'format' | 'minutes'>): string {
   const what = formatWords(order.format);
-  return order.minutes === null ? what : `${what}, ${String(order.minutes)} min`;
+  return order.minutes === null ? what : `${what}, ${minutesWords(order.minutes)}`;
 }
 
-/** « Nathan · cam habillée, 15 min ». */
-export const titleOf = (order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes'>): string =>
-  `${order.fanName} · ${whatOf(order)}`;
+/** « Nathan · cam habillée, 15 min »; a ticket as its own page says it, « Nathan · une cam de 1 h ». */
+export const titleOf = (
+  order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes' | 'ticket'>,
+): string => `${order.fanName} · ${order.ticket === null ? whatOf(order) : ticketWhat(order.ticket.content)}`;
+
+/** Whether an answer is hers to give: what she asked back waits on the chatter first. */
+export const asksHer = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  order.step === 'decide' && (order.ticket === null || infoWanted(order.ticket) === null);
+
+/** A cam of tonight he wants to pay now, while the answer is hers to give. */
+export const isPressing = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  asksHer(order) && order.ticket?.urgent === true;
 
 /** The instant that orders a group: her answer's limit, the cam's start; else the newest first. */
 function urgencyOf(order: CreatorCustomOrder): number {
+  if (isPressing(order)) return 0;
   if (order.step === 'decide' && order.answerBy !== null) return Date.parse(order.answerBy);
   if (order.step === 'todo' && order.cam !== null) return Date.parse(order.cam.startsAt);
   return Number.MAX_SAFE_INTEGER - Date.parse(order.updatedAt);
@@ -114,7 +131,7 @@ export function leftWords(instant: string, now: Date): string | null {
  * not said. A cam to come is in her agenda; one paid with no hour yet waits on the agency.
  */
 export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
-  if (order.step === 'decide') return true;
+  if (order.step === 'decide') return asksHer(order);
   if (order.step !== 'todo' || order.drop !== null) return false;
   return order.cam === null ? !isCam(order.format) : Date.parse(order.cam.endsAt) <= now.getTime();
 }
@@ -137,18 +154,18 @@ export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): st
   return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
+/** « À refaire » stands out where it is a row's line; why follows it, quietly. */
+export const REDO_WORD = 'À refaire';
+export const REDO_WHY = ' : l’agence t’a laissé un mot';
+
+/** To make again, and still in time: once late, « En retard » is what it says. */
+export const isRedo = (order: CreatorCustomOrder, now: Date): boolean =>
+  order.step === 'todo' && order.drop === null && order.redo !== null && !isLate(order, now);
+
 /** A made order of hers to do, in a line: late first, then why it is to make again, else its time left. */
 export function makeWords(order: CreatorCustomOrder, zone: string, now: Date): string {
-  if (order.redo !== null && !isLate(order, now)) return 'À refaire : l’agence t’a laissé un mot';
+  if (isRedo(order, now)) return `${REDO_WORD}${REDO_WHY}`;
   return dueWords(order, zone, now) ?? 'Payé, à faire';
-}
-
-/** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
-export function camWords(instant: string, zone: string, now: Date): string {
-  const word = dayWordOf(instant, zone, dayOf(now, zone));
-  const clock = clockAt(instant, zone);
-  if (word === 'Aujourd’hui') return `aujourd’hui ${clock}`;
-  return `${word.toLowerCase()} ${clock}`;
 }
 
 /** The sentence on top: how many answers to give and the first limit, then a cam of today, if any. */
@@ -157,8 +174,9 @@ export function leadOf(
   zone: string,
   now: Date,
 ): string {
-  const asks = groups.decide.length;
-  const first = groups.decide.find((order) => order.answerBy !== null)?.answerBy ?? null;
+  const waiting = groups.decide.filter(asksHer);
+  const asks = waiting.length;
+  const first = waiting.find((order) => order.answerBy !== null)?.answerBy ?? null;
   const answers =
     asks === 0
       ? 'Aucune réponse à donner.'
@@ -186,14 +204,19 @@ export function lateLeadOf(
 
 /** The second line of a row: what she must keep in mind for it. */
 export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
-  if (order.step === 'decide')
+  const agreed = order.ticket === null ? null : ticketStart(order.ticket);
+  if (order.step === 'decide') {
+    if (order.ticket !== null && infoWanted(order.ticket) !== null)
+      return 'On lui demande ce qu’il te manque';
+    if (agreed !== null) return `Il la voudrait ${slotSaid(agreed, zone, now)}`;
     return isCam(order.format) ? 'L’heure se fixe quand il paie' : 'Un prix, puis il paie';
+  }
   if (order.step === 'payment')
     return order.priceMinor === null
       ? 'L’heure se fixe quand il paie'
-      : `Tu as dit oui à ${euros(order.priceMinor)} · ${isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
+      : `Tu as dit oui à ${euros(order.priceMinor)} · ${agreed !== null ? slotSaid(agreed, zone, now) : isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
   if (order.step === 'todo') {
-    if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
+    if (order.cam !== null) return `Cam ${slotSaid(order.cam.startsAt, zone, now)} · sur ton Instagram`;
     if (isCam(order.format)) return 'Payée · l’heure se cale avec l’agence';
     if (order.drop !== null)
       return order.drop.ready ? 'Déposée, l’agence la lui envoie' : 'En route vers l’agence';

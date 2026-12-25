@@ -22,6 +22,9 @@ export interface Actor {
 /** She is away on `at`'s day: nothing is asked of her (`creator-limits`). */
 export type AwayRead = (creatorId: CreatorId, at: Date) => Promise<boolean>;
 
+/** How many tickets for one fan wait on her until her next moment (`custom-orders`). */
+export type TicketsWaiting = (creatorId: CreatorId) => Promise<number>;
+
 /** The lines of her sheet as her team reads them that day (`persona`, `creator-limits`). */
 export type SheetLines = (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
 
@@ -96,6 +99,8 @@ interface QuestionRound {
 
 export interface QuestionRounds {
   of(creatorId: CreatorId, now: Date): Promise<QuestionRound>;
+  /** The first moment she chose after `at`; `null` while she chose none. */
+  momentAfter(creatorId: CreatorId, at: Date): Promise<Date | null>;
   /** The agency heard: never told again. */
   toldLate(creatorId: CreatorId, ids: readonly string[], now: Date): Promise<void>;
 }

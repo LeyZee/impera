@@ -9,6 +9,7 @@ import {
   isPerMinute,
   type CustomFormat,
 } from './custom-prices';
+import { CustomTicketSchema } from './custom-tickets';
 import { ContentDropIdSchema, ConversationIdSchema, CustomOrderIdSchema, FanIdSchema } from './ids';
 
 /**
@@ -254,7 +255,12 @@ export const CustomOrderListQuerySchema = z.object({ scope: z.enum(['active', 'a
 
 /** Her answer, entered by the owner (ADR 0159 § A.3): yes at a price, or no. */
 export const DecideCustomOrderBodySchema = z.discriminatedUnion('decision', [
-  z.object({ decision: z.literal('yes'), priceMinor: z.number().int().min(100).max(CUSTOM_PRICE_MAX_MINOR) }),
+  z.object({
+    decision: z.literal('yes'),
+    priceMinor: z.number().int().min(100).max(CUSTOM_PRICE_MAX_MINOR),
+    /** « Une autre heure » for the cam of a ticket (ADR 0211): she says yes to that one. */
+    startsAt: z.iso.datetime().optional(),
+  }),
   z.object({ decision: z.literal('no') }),
 ]);
 export type DecideCustomOrderBody = z.infer<typeof DecideCustomOrderBodySchema>;
@@ -363,6 +369,8 @@ export const CreatorCustomOrderSchema = z.object({
   deliverBy: z.iso.datetime().nullable(),
   /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
   lateTold: z.boolean(),
+  /** What a chatter wrote for her, whole (ADR 0211); null for an order Lyah gathered. Never who wrote it. */
+  ticket: CustomTicketSchema.nullable().default(null),
   /** What she dropped for it: hers is done, the agency's is to send it; `null` before, or for a cam. */
   drop: CustomOrderDropSchema.nullable().default(null),
   /** Why it is hers to make again while nothing answers it: the agency's sentence, or that nothing could be kept. */

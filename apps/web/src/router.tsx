@@ -19,9 +19,10 @@ import {
   createRouter,
   Outlet,
   redirect,
+  useRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { useCallback, useEffect, useEffectEvent, type JSX } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
 import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
@@ -724,10 +725,23 @@ const herOrders = createRoute({
     const { commande } = herOrders.useSearch();
     const navigate = herOrders.useNavigate();
     const phone = usePhone();
+    const { history } = useRouter();
+    // Her phone's one arrow leads from an order to the list: back when she came from it, in its place when a card or a
+    // notification led her here, so that the next one leaves the page.
+    const fromList = useRef(false);
+    useEffect(() => {
+      if (commande === undefined) fromList.current = false;
+    }, [commande]);
     return (
       <HerOrdersPage
         selected={commande ?? null}
-        onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
+        onSelect={(id) => {
+          if (id !== null) {
+            fromList.current = commande === undefined;
+            void navigate({ search: { commande: id } });
+          } else if (phone && fromList.current) history.back();
+          else void navigate({ search: {}, replace: phone });
+        }}
         onDeposit={(id) => {
           // On her phone the sheet opens over the order: she never leaves her page to drop something.
           if (phone) openDrop({ kind: 'order', order: id });

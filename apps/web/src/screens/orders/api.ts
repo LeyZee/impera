@@ -1,12 +1,15 @@
 import {
   CreatorCustomOrderSchema,
   CreatorCustomOrdersSchema,
+  TicketSlotsSchema,
   type CamOutcomeBody,
   type CreatorCustomOrder,
   type CustomOrderId,
   type DecideCustomOrderBody,
+  type TicketSlots,
 } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { z } from 'zod';
 
 /* Her fans' orders in her app (maquette « Commandes de fans », Charles 06/12/2026). The server holds the truth. */
 
@@ -31,12 +34,14 @@ export function useHerOrders(): UseQueryResult<CreatorCustomOrder[]> {
   });
 }
 
-/** Why her answer did not go: already answered elsewhere (409), or anything else. */
+/** Why her answer did not go: already answered elsewhere, a cam's hour no longer free (both 409), or anything else. */
 export class AnswerRefused extends Error {
-  constructor(readonly kind: 'already' | 'failed') {
+  constructor(readonly kind: 'already' | 'hour' | 'failed') {
     super(kind);
   }
 }
+
+const RefusalSchema = z.object({ error: z.object({ code: z.string() }) });
 
 /** Her answer: yes at a price, or no; the order as it now stands. */
 export async function decideHerOrder(
@@ -49,7 +54,12 @@ export async function decideHerOrder(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (response.status === 409) throw new AnswerRefused('already');
+  if (response.status === 409) {
+    const said = RefusalSchema.safeParse(await response.json().catch(() => null));
+    throw new AnswerRefused(
+      said.success && said.data.error.code === 'custom_order_cam_time_conflict' ? 'hour' : 'already',
+    );
+  }
   if (!response.ok) throw new AnswerRefused('failed');
   return CreatorCustomOrderSchema.parse(await response.json());
 }
@@ -76,4 +86,30 @@ export async function sayLate(id: CustomOrderId): Promise<CreatorCustomOrder> {
   if (response.status === 409) throw new AnswerRefused('already');
   if (!response.ok) throw new AnswerRefused('failed');
   return CreatorCustomOrderSchema.parse(await response.json());
+}
+
+/** Her days where a cam that long fits, for « Une autre heure » on a ticket (ADR 0211). */
+export function useHerSlots(minutes: number | null): UseQueryResult<TicketSlots> {
+  return useQuery({
+    queryKey: [...HER_ORDERS_KEY, 'slots', minutes],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/slots?minutes=${String(minutes)}`, { credentials: 'include' });
+      if (!response.ok) throw new Error(`GET ${BASE}/slots: ${String(response.status)}`);
+      return TicketSlotsSchema.parse(await response.json());
+    },
+    enabled: minutes !== null,
+    retry: 1,
+  });
+}
+
+/** « Il me manque une info »: asked once to whoever has the fan. */
+export async function askInfo(id: CustomOrderId, question: string): Promise<void> {
+  const response = await fetch(`${BASE}/${id}/info`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ question }),
+  });
+  if (response.status === 409) throw new AnswerRefused('already');
+  if (!response.ok) throw new AnswerRefused('failed');
 }

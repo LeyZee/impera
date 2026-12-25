@@ -95,6 +95,8 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             and(
               open,
               eq(orders.state, 'awaiting_creator'),
+              // A ticket (ADR 0211) is told by whoever sends it, or at the moments she chose.
+              sql`${orders.ticket} is null`,
               sql`${orders.updatedAt} > ${after}::timestamptz and ${orders.updatedAt} <= ${until}::timestamptz`,
             ),
           )
