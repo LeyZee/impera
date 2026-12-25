@@ -14,6 +14,7 @@ import { EventBodySchema } from './events';
 import { GuardCodeSchema } from './guards';
 import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema } from './ids';
 import { CurrencySchema } from './money';
+import { FanStandingSchema } from './to-talk';
 
 /** DTOs of `/v1/conversations` (api.md): what the dashboard's inbox reads. Dates are ISO strings. */
 
@@ -60,6 +61,21 @@ export type AgeState = z.infer<typeof AgeStateSchema>;
 export const ConversationHolderSchema = z.enum(['you', 'other']);
 export type ConversationHolder = z.infer<typeof ConversationHolderSchema>;
 
+/** The longest preview of a message in the list: a line, never the message read outside its conversation. */
+export const LAST_MESSAGE_MAX = 120;
+
+/**
+ * The latest message of a conversation, as a line of the list shows it under his name (écran Messages, 24/12): who
+ * wrote it, its first words, and the kind of its first media for a message without text.
+ */
+export const LastMessageSchema = z.object({
+  from: z.enum(['fan', 'us']),
+  /** Cut by characters: an emoji counts for one there and two here. */
+  text: z.string().max(LAST_MESSAGE_MAX * 2),
+  media: ExternalMediaSchema.shape.kind.nullable(),
+});
+export type LastMessage = z.infer<typeof LastMessageSchema>;
+
 export const ConversationSummarySchema = z.object({
   id: ConversationIdSchema,
   fanId: FanIdSchema,
@@ -93,6 +109,19 @@ export const ConversationSummarySchema = z.object({
    * and reported); `null` when his age stops nobody. Null from an older server.
    */
   ageState: AgeStateSchema.nullable().default(null),
+  /**
+   * What he spent with her, his tier and his last purchase, for whoever answers him, a chatter included (Charles,
+   * 24/12): the inbox is the agency's, a creator never reads it. In a chatter's list, his tier alone (`spentMinor` and
+   * `lastPurchaseAt` null): the amounts are in the conversation he opens. Null from an older server.
+   */
+  standing: FanStandingSchema.extend({ spentMinor: FanStandingSchema.shape.spentMinor.nullable() })
+    .nullable()
+    .default(null),
+  /**
+   * The latest message either way; `null` before any, and while his age is in doubt (nothing of his is repeated outside
+   * his conversation). Null from an older server.
+   */
+  lastMessage: LastMessageSchema.nullable().default(null),
   /**
    * He only touched a ready-made phrase and nobody wrote to him since, an automatic message set aside: he waits for a
    * person. False from an older server.
@@ -138,6 +167,8 @@ export const DraftViewSchema = z.object({
 export type DraftView = z.infer<typeof DraftViewSchema>;
 
 export const ConversationDetailSchema = ConversationSummarySchema.extend({
+  /** Whole: opening him is written down (ADR 0025). */
+  standing: FanStandingSchema.nullable().default(null),
   /** Drafts still waiting for a decision or being sent, oldest first. */
   openDrafts: z.array(DraftViewSchema),
   /**
