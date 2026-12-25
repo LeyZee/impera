@@ -23,6 +23,7 @@ import {
 } from './model';
 import './her-orders.css';
 
+import { briefLines } from '@/ask-her/ticket/model';
 import { detailLines } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
 import { readerZone } from '@/scheduling/time';
@@ -223,7 +224,8 @@ function OrderDetail({
   const typed = minorOfEuros(price);
   const priceMinor = typeof typed === 'number' && typed >= 100 ? typed : null;
   const cam = isCam(order.format);
-  const lines = detailLines(order);
+  // A chatter's ticket keeps what he wants until it is done: she reads it again when she makes it.
+  const lines = order.ticket === null ? detailLines(order) : briefLines(order.ticket, zone, now, 'texts');
 
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
