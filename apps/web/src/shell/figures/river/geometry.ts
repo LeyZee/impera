@@ -57,7 +57,13 @@ export interface PlacedRiver {
   readonly start: number;
   readonly middle: number;
   readonly end: number;
-  readonly hub: { readonly across: number; readonly from: number; readonly to: number } | null;
+  readonly hub: {
+    readonly across: number;
+    readonly from: number;
+    readonly to: number;
+    /** No room for its note beside the lanes: its mark and its name only. */
+    readonly tight: boolean;
+  } | null;
 }
 
 const WIDE_BAND = 128;
@@ -67,6 +73,13 @@ const WIDE_GAP = 8;
 const NARROW_SLOT = 44;
 /** The channel's box, wide enough for how many click through to it. */
 const HUB_WIDTH = 176;
+/** The same without the room: its mark over its name. */
+const TIGHT_HUB_WIDTH = 72;
+/** Where the lanes start, right of their names, and the least those names need. */
+const WIDE_START = 172;
+const LEAST_START = 124;
+/** What a lane needs to bend, from its start to the channel or to the platform. */
+const BEND = 40;
 /** The line written over a bar, and its air. */
 const LEAK_ROOM = 26;
 /** What the counts and the money take past the last column. */
@@ -120,13 +133,18 @@ export function riverLayout(flows: readonly RiverFlow[], width: number, narrow: 
   // The money stands right of the last column, and needs its room whatever the width.
   const end = Math.min(width * 0.725, width - RIGHT_OF_END);
   const middle = Math.min(width * 0.56, end - 132);
-  const hubFrom = Math.min(width * 0.33, middle - HUB_WIDTH - 12);
+  // Short of room, the lanes start closer to their names; still short, the channel's box closes on its name. It never
+  // stands on the names nor before the start.
+  const roomy = Math.min(width * 0.33, middle - HUB_WIDTH - 12);
+  const tight = !narrow && hasHub && roomy - BEND < LEAST_START;
+  const start = Math.max(LEAST_START, Math.min(WIDE_START, (tight ? 0 : hasHub ? roomy : middle) - BEND));
+  const hubFrom = tight ? (start + middle - TIGHT_HUB_WIDTH) / 2 : roomy;
   const columns = narrow
     ? { start: 50, hubFrom: 142, hubTo: 178, middle: 252, end: 344 }
     : {
-        start: 172,
+        start,
         hubFrom,
-        hubTo: hubFrom + HUB_WIDTH,
+        hubTo: hubFrom + (tight ? TIGHT_HUB_WIDTH : HUB_WIDTH),
         middle,
         end,
       };
@@ -214,6 +232,6 @@ export function riverLayout(flows: readonly RiverFlow[], width: number, narrow: 
     start: columns.start,
     middle: columns.middle,
     end: columns.end,
-    hub: hasHub ? { across: hubAcross, from: columns.hubFrom, to: columns.hubTo } : null,
+    hub: hasHub ? { across: hubAcross, from: columns.hubFrom, to: columns.hubTo, tight } : null,
   };
 }
