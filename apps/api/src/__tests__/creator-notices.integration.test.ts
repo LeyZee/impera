@@ -266,7 +266,12 @@ describe('creator notices (trou 9 du 21/11)', () => {
     );
     expect(notices.map((notice) => notice.subject)).toEqual([
       { kind: 'order_paid', orderId: ids.answered },
-      ...[whole, byFiles].toSorted().map((dropId) => ({ kind: 'drop_redo', dropId, day: '2026-11-28' })),
+      ...[whole, byFiles].toSorted().map((dropId) => ({
+        kind: 'drop_redo',
+        dropId,
+        day: '2026-11-28',
+        isOrder: false,
+      })),
     ]);
   });
 

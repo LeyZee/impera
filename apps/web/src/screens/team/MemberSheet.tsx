@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 
 import { Icon } from '../../shell/Icon';
 
+import { PlannedDeparture } from './Departure';
 import { EditMemberPanel, RatePanel, StatusPanel } from './EditMember';
 import { MemberFigures } from './MemberFigures';
 import { RevealRemoved } from './RevealRemoved';
@@ -142,6 +143,7 @@ export function MemberSheet({
           </p>
         ))}
 
+        {canManage && !gone ? <PlannedDeparture memberId={member.id} name={member.displayName} /> : null}
         {canManage && gone ? <RevealRemoved memberId={member.id} name={member.displayName} /> : null}
 
         <MemberFigures member={member} sold={sold} preset={preset} ahead={ahead} reserved={reserved} />

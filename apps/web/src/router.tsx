@@ -712,7 +712,7 @@ const herOrders = createRoute({
       <HerOrdersPage
         selected={commande ?? null}
         onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
-        onDeposit={() => void navigate({ to: '/contenu' })}
+        onDeposit={(id) => void navigate({ to: '/contenu', search: { commande: id } })}
       />
     );
   },
@@ -776,25 +776,33 @@ const content = createRoute({
   // the coffre's and her day's, on a tile of hers (recette MOD-06).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { readonly demande?: string; readonly depot?: DropCategory } => {
+  ): { readonly demande?: string; readonly depot?: DropCategory; readonly commande?: CustomOrderId } => {
     const { demande, depot } = search;
+    const order = CustomOrderIdSchema.safeParse(search['commande']);
     const tile = DROP_TILES.find((category) => category === depot);
     return {
       ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
       ...(tile === undefined ? {} : { depot: tile }),
+      ...(order.success ? { commande: order.data } : {}),
     };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande, depot } = content.useSearch();
+    const { demande, depot, commande } = content.useSearch();
     return (
       <>
         <ContentPage
           onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
           asked={demande ?? null}
           tile={depot ?? null}
-          onAsked={() => void navigate({ to: '/contenu', replace: true })}
+          orderId={commande ?? null}
+          onAsked={() =>
+            // From a fan's order, back to it: it says at once what became of it.
+            void (commande === undefined
+              ? navigate({ to: '/contenu', replace: true })
+              : navigate({ to: '/agenda/commandes', search: { commande }, replace: true }))
+          }
         />
         <CreatorRewardRevealGate user={user} />
       </>

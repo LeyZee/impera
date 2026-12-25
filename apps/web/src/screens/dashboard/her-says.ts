@@ -15,7 +15,9 @@ import { herDrops } from '@/creators/drops/model';
 import { correctionsQuery } from '@/creators/persona/corrections';
 import { personaVersionsQuery } from '@/creators/persona/source';
 import { creatorContentQuery } from '@/creators/scripts/api';
+import { agencyCreatorWeekQuery } from '@/creators/week/api';
 import { usePendingSaleClaims } from '@/payroll/api';
+import { addDays, dayMonth, dayOf, mondayOf, readerZone } from '@/scheduling/time';
 import { creatorLimitsQuery } from '@/screens/today/her-limits/api';
 
 /**
@@ -33,6 +35,8 @@ export interface HerSay {
   readonly corrections: readonly PersonaCorrection[] | undefined;
   /** Her drops that wait to be put out by hand. */
   readonly toPublish: readonly ContentDropId[] | undefined;
+  /** Her weeks computed and not validated, by their Monday, the nearest first: she sees none of them yet. */
+  readonly draftWeeks: readonly string[];
 }
 
 const line = (
@@ -73,7 +77,23 @@ export function herSayItems(says: readonly HerSay[], forOwner: boolean): TodoIte
     const stops = forOwner ? unwrittenStops(say) : [];
     const corrections = (say.corrections ?? []).filter((one) => one.state === 'open').length;
     const drops = say.toPublish?.length ?? 0;
+    const [week] = forOwner ? say.draftWeeks : [];
     return [
+      ...(week === undefined
+        ? []
+        : [
+            {
+              ...line(
+                `week-${creatorId}-${week}`,
+                `Valide la semaine de ${name}`,
+                [`Semaine du ${dayMonth(week)} : elle ne la voit pas avant`],
+                'Semaine',
+                creatorId,
+                'agenda',
+              ),
+              day: week,
+            },
+          ]),
       ...(stops.length === 0
         ? []
         : [
@@ -155,6 +175,14 @@ export function useHerSays(enabled: boolean, forOwner: boolean, ownMemberId: str
   const corrections = useQueries({
     queries: mine.map((creator) => ({ ...correctionsQuery(creator.id), enabled: forOwner })),
   });
+  // This week's and the next one's, computed on Sunday evening: only the owner validates them.
+  const monday = mondayOf(dayOf(new Date(), readerZone()));
+  const mondays = [monday, addDays(monday, 7)];
+  const weeks = useQueries({
+    queries: mine.flatMap((creator) =>
+      mondays.map((week) => ({ ...agencyCreatorWeekQuery(creator.id, week), enabled: forOwner })),
+    ),
+  });
   const contents = useQueries({ queries: mine.map((creator) => creatorContentQuery(creator.id)) });
   const claim = saleClaimItem(usePendingSaleClaims(enabled).data, ownMemberId);
   return [
@@ -167,6 +195,7 @@ export function useHerSays(enabled: boolean, forOwner: boolean, ownMemberId: str
           limits: limits[index]?.data,
           versions: versions[index]?.data?.versions,
           corrections: corrections[index]?.data,
+          draftWeeks: mondays.filter((_, at) => weeks[index * mondays.length + at]?.data?.state === 'draft'),
           toPublish:
             content === undefined
               ? undefined

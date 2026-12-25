@@ -19,6 +19,7 @@ import {
   firstPayoutItem,
   lateItems,
   leaveItems,
+  orderDropItems,
   reportItems,
   quarantineItems,
   salesFeedItems,
@@ -105,17 +106,14 @@ export function useTodoLines(
       retry: 1,
     })),
   });
-  const cams = forOwner
-    ? camTimeItems(
-        (creators.data ?? []).map((creator, index) => ({
-          creatorId: creator.id,
-          name: creator.displayName,
-          zone: creator.timezone,
-          orders: orders[index]?.data,
-        })),
-        now,
-      )
-    : [];
+  const ordersOf = (creators.data ?? []).map((creator, index) => ({
+    creatorId: creator.id,
+    name: creator.displayName,
+    zone: creator.timezone,
+    orders: orders[index]?.data,
+  }));
+  const cams = forOwner ? camTimeItems(ordersOf, now) : [];
+  const orderDrops = forOwner ? orderDropItems(ordersOf) : [];
   // Her scripts that wait for Reveal for more than a day (audit métier 06/12): owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
@@ -170,7 +168,7 @@ export function useTodoLines(
         : []),
     ],
     copies,
-    cams,
+    [...cams, ...orderDrops],
     releaseItems(releases ?? [], readerZone(), now),
     // A manager's leaves are his own lines (`waitsOf`), never told twice.
     [...(forOwner ? leaveItems(leaves) : []), ...says],
@@ -262,7 +260,12 @@ export const wayOf = (
   readonly params?: { readonly releaseId: ReleaseId };
 } =>
   item.to === '/creatrices' && item.creatorId !== undefined
-    ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
+    ? {
+        search: {
+          ...creatorsSearch(item.sheet ?? 'rate', item.creatorId),
+          ...(item.day === undefined ? {} : { jour: item.day }),
+        },
+      }
     : item.releaseId === undefined
       ? {}
       : { params: { releaseId: item.releaseId } };

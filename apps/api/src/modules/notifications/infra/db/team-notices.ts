@@ -36,7 +36,7 @@ const spanRow = { starts_at: z.coerce.date(), ends_at: z.coerce.date() };
 
 const AbsenceRow = z.object({ id: z.uuid(), ...creatorRow, first: day, last: day, cancelled: z.boolean() });
 const FromHerRow = z.object({
-  kind: status(['stop', 'drops', 'corrections', 'request_refused']),
+  kind: status(['stop', 'drops', 'order_drop', 'corrections', 'request_refused']),
   id: z.uuid(),
   ...creatorRow,
   day,
@@ -199,8 +199,11 @@ export function createTeamNoticeSource(
                   select 'stop' as kind, id, creator_id, created_at as at from creator_stops
                    where ${within(sql`created_at`)} and withdrawn_at is null
                   union all
-                  select 'drops', id, creator_id, created_at from domain_events
-                   where ${within(sql`created_at`)} and type = 'content_drop_received'
+                  select case when d.custom_order_id is null then 'drops' else 'order_drop' end, e.id, e.creator_id,
+                         e.created_at
+                    from domain_events e
+                    left join content_drops d on d.id = (e.payload->>'dropId')::uuid
+                   where ${within(sql`e.created_at`)} and e.type = 'content_drop_received'
                   union all
                   select 'corrections', id, creator_id, created_at from persona_corrections
                    where ${within(sql`created_at`)} and state = 'open'
@@ -321,7 +324,7 @@ export function createTeamNoticeSource(
           ...fromHer.flatMap((row) => {
             const creator = { creatorId: row.creator_id, creatorName: row.creator_name };
             return tell(
-              row.kind === 'stop' || row.kind === 'request_refused'
+              row.kind === 'stop' || row.kind === 'request_refused' || row.kind === 'order_drop'
                 ? { kind: row.kind, id: row.id, ...creator }
                 : { kind: row.kind, day: row.day, ...creator },
               who.agency([row.creator_id]),

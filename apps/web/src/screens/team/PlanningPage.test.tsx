@@ -598,6 +598,29 @@ describe('Équipe › Planning', () => {
     ]);
   });
 
+  it('saves nothing for a shift still in the name of a member who left', async () => {
+    const thursday = {
+      ...night,
+      id: id(109),
+      startsAt: '2026-10-29T11:00:00Z',
+      endsAt: '2026-10-29T17:00:00Z',
+      templateId: null,
+    };
+    serve({
+      planning: planning([], [thursday], ACCOUNTS, 0, [{ memberId: THEO, status: 'left' }]),
+      members: [member({ status: 'left' })],
+    });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Théo, 12\sh – 18\sh, parti/u }, { timeout: 4_000 }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Théo' });
+    expect(within(sheet).getByRole('button', { name: 'Enregistrer' }).hasAttribute('disabled')).toBe(true);
+    expect(within(sheet).getByRole('button', { name: 'Annuler ce shift' }).hasAttribute('disabled')).toBe(
+      false,
+    );
+  });
+
   it('leaves a suspended member’s shifts to fill: marked on the grid, counted, and said in the sheet (EQP-03)', async () => {
     const thursday = {
       ...night,

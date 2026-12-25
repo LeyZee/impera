@@ -2,9 +2,14 @@
 import { CreatorIdSchema, CustomOrderViewSchema, type CustomOrderView } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CustomOrdersSection } from './CustomOrdersSection';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
+}));
 
 /* An invented creator, fan and neutral prices (ADR 0010). */
 const CREATOR = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
@@ -95,6 +100,42 @@ describe('Créatrices › Sur mesure › Commandes en cours', () => {
     expect(screen.getByRole('button', { name: 'Acompte reçu' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Rien n’attend, 1 commande avance' })).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Étapes de la commande : 2 sur 4' })).toBeDefined();
+  });
+
+  it('puts what is ready to send first, says it, and lights that one gesture alone', async () => {
+    const drop = { id: '0192f3a0-0000-7000-8000-0000000000d1', at: '2026-11-22T10:00:00.000Z', ready: true };
+    const paid = { ...ORDER, state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500, drop };
+    const orders = [
+      ORDER,
+      { ...paid, id: '0192f3a0-0000-7000-8000-0000000000a2', fanName: 'Côme' },
+      {
+        ...paid,
+        id: '0192f3a0-0000-7000-8000-0000000000a3',
+        fanName: 'Denis',
+        updatedAt: '2026-11-20T10:00:00.000Z',
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes('/custom-prices')
+            ? new Response('{}', { status: 403 })
+            : new Response(JSON.stringify({ orders }), { status: 200 }),
+        ),
+      ),
+    );
+    renderSection(true);
+    expect(await screen.findByRole('heading', { name: '2 commandes à envoyer aux fans' })).toBeTruthy();
+    const cards = screen.getAllByRole('article');
+    expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
+      'Côme',
+      'Denis',
+      'Basile',
+    ]);
+    const lit = screen.getAllByRole('button').filter((button) => button.classList.contains('nv-btn--neon'));
+    expect(lit.map((button) => button.textContent)).toEqual(['Marquer envoyée']);
+    expect(cards[0]?.contains(lit[0] ?? null)).toBe(true);
   });
 
   it('the owner notes the hour agreed for a paid cam, and reads why it is not kept', async () => {

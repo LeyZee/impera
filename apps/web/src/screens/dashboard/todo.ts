@@ -19,7 +19,8 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
-import { awaitsCamTime } from '@/creators/custom-orders/model';
+import { awaitsCamTime, isArrived, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
+import { euros } from '@/creators/custom-prices/model';
 import { sharesOffRate } from '@/creators/rate/model';
 import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
@@ -68,6 +69,8 @@ export interface TodoItem {
   readonly creatorId?: CreatorId;
   /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
   readonly sheet?: CreatorSheet;
+  /** With `sheet`: the day it opens on, for a sheet that has one. */
+  readonly day?: string;
   /** With `/sorties/$releaseId`: which one. */
   readonly releaseId?: ReleaseId;
 }
@@ -414,6 +417,49 @@ export function camTimeItems(
           waiting.length === 1
             ? untimedSince(first.updatedAt, zone, now)
             : `la plus ancienne ${untimedSince(first.updatedAt, zone, now)}`,
+        ],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
+/**
+ * What she dropped for a paid order and that its fan has not had yet (audit des workflows, 24/12): one line per creator,
+ * to her Commandes where « Marquer envoyée » closes it.
+ */
+export function orderDropItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, orders }) => {
+    const arrived = (orders ?? []).filter(isArrived);
+    const [first] = arrived;
+    if (first === undefined) return [];
+    const left = leftToAskMinor(first);
+    return [
+      {
+        key: `order-drop-${creatorId}`,
+        // He has paid and waits: before the agency's own accounts.
+        tone: 'warn',
+        title:
+          arrived.length === 1
+            ? `La ${pieceOf(first).toLowerCase()} de ${first.fanName} est prête à envoyer`
+            : `${String(arrived.length)} commandes de ${name} à envoyer`,
+        detail: [
+          arrived.length === 1
+            ? left === null
+              ? 'Tout est payé'
+              : `Reste ${euros(left)} à demander`
+            : arrived.map((order) => order.fanName).join(', '),
         ],
         to: '/creatrices',
         where: 'Commandes',
