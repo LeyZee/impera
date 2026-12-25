@@ -9,32 +9,35 @@ import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Icon } from '@/shell/Icon';
 
+const lowerFirst = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
+
 /** A photo, a video or a cam he asked for, on his « Aujourd'hui »: what she said of it, then the fan it is for. */
 export function MyTicketRow({
   creatorId,
   creatorName,
   one,
   zone,
-  reads,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   one: MyTicket;
   zone: string;
-  /** Off his shift, he reads where it stands and opens nothing. */
-  reads: boolean;
 }): JSX.Element {
   const now = useNow();
   const stage = stageOf(one);
   const words = stageWords(one, creatorName, zone, now, readerZone());
-  const conversation = reads ? one.fan.conversationId : null;
+  const conversation = one.fan.conversationId;
   const body = (
     <>
       <KindIcon kind={one.ticket.content.kind} />
       <span>
         <b>{ticketTitle(one.ticket, zone, now)}</b>
         {stage === 'waits' ? null : <em>{words}</em>}
-        <small>{stage === 'waits' ? `${one.fan.name}, ${words}` : one.fan.name}</small>
+        <small>
+          {stage === 'waits'
+            ? `${one.fan.name}, ${one.readAt === null ? lowerFirst(words) : words}`
+            : one.fan.name}
+        </small>
       </span>
       {conversation !== null ? <Icon name="next" /> : null}
     </>

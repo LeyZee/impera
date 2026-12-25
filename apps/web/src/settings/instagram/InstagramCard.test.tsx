@@ -126,7 +126,10 @@ describe('Réglages › Plateformes, Instagram read only (INS-01)', () => {
     serve(owner('configured', NOT_CONNECTED));
     render(<InstagramCard />);
     await screen.findByRole('button', { name: 'Connecter avec Instagram' });
-    expect(shown).toContain('instagram');
+    // The button is drawn before the page moves.
+    await waitFor(() => {
+      expect(shown).toContain('instagram');
+    });
     hash = '';
   });
 

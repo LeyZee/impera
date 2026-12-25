@@ -30,7 +30,7 @@ export const STEP_LABELS: Readonly<Record<HerGroup, string>> = {
 export const STEP_HINTS: Readonly<Record<HerGroup, string>> = {
   agency: 'Tu n’as plus rien à faire',
   decide: 'Le fan attend ta réponse',
-  payment: 'Rien n’est bloqué dans ton agenda',
+  payment: 'Rien à faire tant qu’il n’a pas payé',
   todo: 'C’est à toi',
   done: 'Cette semaine',
 };

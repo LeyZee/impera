@@ -52,7 +52,8 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
   const { creatorName, reads, questions } = asked;
   const creatorId = CreatorIdSchema.parse(asked.creatorId);
   const title = useId();
-  const read = useMyTickets(creatorId, true).data;
+  // Off his shift her requests are the next chatter's to follow: the server gives him none (ADR 0211).
+  const read = useMyTickets(creatorId, reads).data;
   // What she has just said of a photo, a video or a cam comes before what waits.
   const waits = (one: MyTicket): number => (stageOf(one) === 'waits' ? 1 : 0);
   const tickets = (read?.tickets ?? []).toSorted((a, b) => waits(a) - waits(b));
@@ -104,7 +105,6 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
               creatorName={creatorName}
               one={one}
               zone={read?.timeZone ?? readerZone()}
-              reads={reads}
             />
           ))}
           {questions.slice(0, first).map(line)}

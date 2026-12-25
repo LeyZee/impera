@@ -359,7 +359,10 @@ export const CreatorCustomOrderSchema = z.object({
   depositMinor: z.number().int().nullable(),
   /** What he has paid her in all on the platform, refunds taken off, in euros. */
   fanSpentMinor: z.number().int().min(0),
-  /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
+  /**
+   * Before when she answers, by her « Temps pour répondre », and never after the cam he asked for starts; null when no
+   * delay is typed, once answered, or while the agency owes her what she asked back.
+   */
   answerBy: z.iso.datetime().nullable(),
   cam: CustomOrderCamSchema.nullable(),
   /**
