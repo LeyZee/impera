@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX, type ReactNode, type SyntheticEvent } from 'react';
 
 import { AGENDA_KEY, createAvailability, createTask, NOT_SENT } from './api';
-import { CATEGORY_EMOJI, CategoryMark } from './category';
+import { CategoryMark, TASK_ICONS } from './category';
 import {
   availabilityBodiesOf,
   defaultStart,
@@ -30,6 +30,8 @@ import { DayField, NO_SUCH_DAY } from '@/scheduling/DayField';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { clockOf, dayOf, longDay, minuteOf, weekdayOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/icons';
 import '@/screens/team/team.css';
 
 /** Where « Ajouter » opens: the day shown, and the free time touched when it was one. */
@@ -320,10 +322,10 @@ type AddKind = 'task' | 'dispo' | 'cam';
 const CAM_START = 21 * 60;
 const CAM_END = 23 * 60;
 
-const KINDS: readonly (readonly [AddKind, string, string, string])[] = [
-  ['task', '✅', 'Une tâche', 'Ce que tu fais : un tournage, un live, un post…'],
-  ['dispo', '🕐', 'Une dispo', 'Le temps que tu ouvres à l’agence'],
-  ['cam', '📹', 'Une dispo cam', 'Quand tu acceptes une cam avec un fan'],
+const KINDS: readonly (readonly [AddKind, IconName, string, string])[] = [
+  ['task', 'done', 'Une tâche', 'Un tournage, un live, un post'],
+  ['dispo', 'waiting', 'Une dispo', 'Le temps que tu ouvres à l’agence'],
+  ['cam', 'video', 'Une dispo cam', 'Quand tu acceptes une cam avec un fan'],
 ];
 
 /** « Une tâche », « Une dispo » or « Une dispo cam », as cards: what each one is, said under it. */
@@ -331,7 +333,7 @@ function KindPicker({ value, onPick }: { value: AddKind; onPick: (value: AddKind
   const id = useId();
   return (
     <div className="ag-kinds" role="radiogroup" aria-label="Ce que tu ajoutes">
-      {KINDS.map(([kind, emoji, label, hint]) => (
+      {KINDS.map(([kind, icon, label, hint]) => (
         <button
           key={kind}
           type="button"
@@ -344,8 +346,8 @@ function KindPicker({ value, onPick }: { value: AddKind; onPick: (value: AddKind
             onPick(kind);
           }}
         >
-          <span className="ag-kind__emoji" aria-hidden="true">
-            {emoji}
+          <span className="ag-kind__icon" aria-hidden="true">
+            <Icon name={icon} size={20} />
           </span>
           <b>{label}</b>
           <span id={`${id}-${kind}`}>{hint}</span>
@@ -397,7 +399,7 @@ function dispoWhen(draft: AvailabilityDraft): string {
   return `${names.length === 7 ? 'Chaque jour' : `Chaque ${names.join(', ')}`}, ${hours}`;
 }
 
-/** Her six categories as tiles: the emoji on its colour, the name under it (« Ajouter », and the agency's « Proposer »). */
+/** Her six categories as tiles: the icon in its colour, the name under it (« Ajouter », and the agency's « Proposer »). */
 export function Categories({
   value,
   onPick,
@@ -424,8 +426,8 @@ export function Categories({
               onPick(category);
             }}
           >
-            <span className="ag-cat__emoji" aria-hidden="true">
-              {CATEGORY_EMOJI[category]}
+            <span className="ag-cat__icon" aria-hidden="true">
+              <Icon name={TASK_ICONS[category]} size={20} />
             </span>
             {CREATOR_TASK_CATEGORY_LABELS[category]}
           </button>
@@ -677,7 +679,7 @@ function DispoForm({
             data-size="lg"
             aria-hidden="true"
           >
-            {draft.opensTo === 'cam' ? '📹' : '🕐'}
+            <Icon name={draft.opensTo === 'cam' ? 'video' : 'waiting'} size={20} />
           </span>
         }
         title={DISPO_TITLES[draft.opensTo]}
