@@ -328,13 +328,23 @@ function ReadState({
     return (
       <div className="au-warn">
         <Icon name="warning" />
-        <p>Impera n’a pas encore lu tes listes Reveal.</p>
+        <p>
+          {view.unmatched
+            ? 'Impera ne reconnaît aucun de tes fans dans tes listes Reveal. Par sécurité, elles ne confient personne à Lyah.'
+            : 'Impera n’a pas encore lu tes listes Reveal.'}
+        </p>
         {act}
       </div>
     );
   return (
     <>
-      {isOld(view.readAt, new Date()) ? (
+      {view.unmatched ? (
+        <div className="au-warn">
+          <Icon name="warning" />
+          <p>La dernière lecture n’a reconnu aucun de tes fans : Impera garde tes listes d’avant.</p>
+          {act}
+        </div>
+      ) : isOld(view.readAt, new Date()) ? (
         <div className="au-warn">
           <Icon name="warning" />
           <p>Tes listes datent un peu. Un fan qui a changé de liste depuis n’est pas à jour.</p>

@@ -10,6 +10,8 @@ export interface AudienceFan {
   /** His platform account and his id there: a fan of a list may never have written. */
   readonly key: string;
   readonly listIds: readonly string[];
+  /** The lists of his account were read and believed: without them, « Dans aucune liste » says nothing. */
+  readonly listsRead: boolean;
   /** « Jamais avec eux ». */
   readonly excluded: boolean;
   /** One of the fans of a small start. */
@@ -43,7 +45,9 @@ export function entrustmentOf(fan: AudienceFan, audience: Audience): Decision {
       ? { entrusted: true, why: 'list', listId: ticked }
       : first !== undefined
         ? { entrusted: false, why: 'list_unticked', listId: first }
-        : { entrusted: audience.noList, why: audience.noList ? 'no_list' : 'no_list_unticked', listId: null };
+        : !audience.noList
+          ? { entrusted: false, why: 'no_list_unticked', listId: null }
+          : { entrusted: fan.listsRead, why: fan.listsRead ? 'no_list' : 'lists_unread', listId: null };
   if (chosen.entrusted && audience.startersOnly && !fan.starter)
     return { entrusted: false, why: 'not_started', listId: chosen.listId };
   return chosen;
@@ -99,3 +103,10 @@ export function startersOf(
  * her choice, and would move every fan to « Dans aucune liste »: the last read stays.
  */
 export const believable = (read: number, kept: number): boolean => read > 0 || kept === 0;
+
+/**
+ * Whether the fans of her lists are the ones Impera knows. Lists that hold people, and not one of her known fans, name
+ * them by another id: believed, they would move every fan to « Dans aucune liste ». Nobody known yet: nothing to tell.
+ */
+export const recognised = (members: ReadonlySet<string>, known: readonly string[]): boolean =>
+  members.size === 0 || known.length === 0 || known.some((id) => members.has(id));

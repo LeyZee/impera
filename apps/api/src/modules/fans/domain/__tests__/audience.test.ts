@@ -7,6 +7,7 @@ import {
   newcomersOf,
   NOBODY,
   previewOf,
+  recognised,
   startersOf,
   type Audience,
   type AudienceFan,
@@ -15,6 +16,7 @@ import {
 const fan = (key: string, over: Partial<AudienceFan> = {}): AudienceFan => ({
   key,
   listIds: [],
+  listsRead: true,
   excluded: false,
   starter: false,
   lastWroteAt: null,
@@ -33,6 +35,14 @@ describe('who the agent answers (ADR 0209)', () => {
     ['one ticked list is enough', { listIds: ['l1', 'l2'] }, { listIds: ['l2'] }, true, 'list', 'l2'],
     ['no ticked list', { listIds: ['l1'] }, { listIds: ['l2'], noList: true }, false, 'list_unticked', 'l1'],
     ['no list, ticked', {}, { noList: true }, true, 'no_list', null],
+    [
+      'no list, but the lists are not read',
+      { listsRead: false },
+      { noList: true },
+      false,
+      'lists_unread',
+      null,
+    ],
     ['no list, not ticked', {}, { listIds: ['l1'] }, false, 'no_list_unticked', null],
     ['everyone', { listIds: ['l1'] }, { everyone: true }, true, 'everyone', 'l1'],
     ['excluded wins over everyone', { excluded: true }, { everyone: true }, false, 'excluded', null],
@@ -100,5 +110,16 @@ describe('who the agent answers (ADR 0209)', () => {
 
   it('does not believe that every list went at once', () => {
     expect([believable(0, 3), believable(0, 0), believable(2, 3)]).toEqual([false, true, true]);
+  });
+});
+
+describe('whether the fans of her lists are the ones known here (ADR 0209)', () => {
+  it.each<[string, string[], string[], boolean]>([
+    ['one of them is enough', ['a', 'x'], ['a', 'b'], true],
+    ['none of them: another id', ['x', 'y'], ['a', 'b'], false],
+    ['lists that hold nobody', [], ['a'], true],
+    ['nobody known yet', ['x'], [], true],
+  ])('%s', (_, members, known, expected) => {
+    expect(recognised(new Set(members), known)).toBe(expected);
   });
 });

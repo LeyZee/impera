@@ -151,7 +151,7 @@ async function refreshFanLists(
     if (!(await store.recordFanLists(account, lists, now)))
       logger.warn(
         { platformAccountId: account.id },
-        'poll: no list of fans any more, the last ones are kept',
+        'poll: lists of fans not believed (none any more, or no known fan in them), the last ones are kept',
       );
   } catch (error) {
     if (error instanceof ConnectorError && error.code === 'session_expired') throw error;

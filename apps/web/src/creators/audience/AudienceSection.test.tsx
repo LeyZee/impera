@@ -24,6 +24,7 @@ const VIEW: AgentAudienceView = {
   readAt: new Date().toISOString(),
   sessionExpired: false,
   readAsked: false,
+  unmatched: false,
   everyone: false,
   lists: [
     {
@@ -209,6 +210,18 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
       expect(writes).toEqual([{ path: '/read', body: null }]);
     });
     expect(screen.getByRole('radio', { name: 'Tout le monde' })).toBeDefined();
+  });
+
+  it('says her lists were read and hold none of her fans, the ones before kept or not', async () => {
+    view = { ...VIEW, readAt: null, unmatched: true, held: 0 };
+    show();
+    expect(await screen.findByText(/ne reconnaît aucun de tes fans dans tes listes Reveal/)).toBeDefined();
+    expect(screen.queryByRole('switch', { name: /Dans aucune liste/ })).toBeNull();
+    cleanup();
+    view = { ...VIEW, unmatched: true };
+    show();
+    expect(await screen.findByText(/Impera garde tes listes d’avant/)).toBeDefined();
+    expect(await group('Dans aucune liste')).toBeDefined();
   });
 
   it('says a list gone from the platform and a read that is old', async () => {

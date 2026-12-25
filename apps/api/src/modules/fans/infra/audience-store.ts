@@ -33,6 +33,7 @@ import {
   newcomersOf,
   NOBODY,
   previewOf,
+  recognised,
   startersOf,
   type Audience,
   type AudienceFan,
@@ -87,6 +88,7 @@ const FanRowSchema = z.object({
   account: z.uuid(),
   fan: z.string(),
   list_ids: z.array(z.uuid()),
+  lists_read: z.boolean(),
   excluded: z.boolean(),
   starter: z.boolean(),
   last_inbound_at: z.coerce.date().nullable(),
@@ -117,6 +119,7 @@ async function fansOf(
         from member group by 1, 2)
     select k.platform_account_id as account, k.platform_fan_id as fan,
            coalesce(listed.list_ids, '{}') as list_ids,
+           r.read_at is not null as lists_read,
            x.fan_id is not null as excluded,
            s.platform_fan_id is not null as starter,
            (select max(c.last_inbound_at) from conversations c where c.fan_id = f.id) as last_inbound_at
@@ -125,6 +128,7 @@ async function fansOf(
                       and listed.platform_fan_id = k.platform_fan_id
       left join fans f on f.platform_account_id = k.platform_account_id and f.platform_fan_id = k.platform_fan_id
                       and f.creator_id = ${creatorId}::uuid
+      left join fan_list_reads r on r.platform_account_id = k.platform_account_id
       left join agent_audience_exclusions x on x.fan_id = f.id
       left join agent_audience_starters s on s.platform_account_id = k.platform_account_id
                       and s.platform_fan_id = k.platform_fan_id`);
@@ -134,6 +138,7 @@ async function fansOf(
     .map((row) => ({
       key: keyOf(row.account, row.fan),
       listIds: row.list_ids,
+      listsRead: row.lists_read,
       excluded: row.excluded,
       starter: row.starter,
       lastWroteAt: row.last_inbound_at,
@@ -290,11 +295,11 @@ export function createDrizzleAudienceStore(db: Database): AudienceStore {
     fanListsDue: (account, olderThan) =>
       withTenant(db, account.creatorId, async (tx) => {
         const [row] = await tx
-          .select({ readAt: fanListReads.readAt, askedAt: fanListReads.askedAt })
+          .select({ triedAt: fanListReads.triedAt, askedAt: fanListReads.askedAt })
           .from(fanListReads)
           .where(eq(fanListReads.platformAccountId, account.id));
-        if (row === undefined || row.readAt === null) return true;
-        return row.readAt <= olderThan || (row.askedAt !== null && row.askedAt > row.readAt);
+        if (row === undefined || row.triedAt === null) return true;
+        return row.triedAt <= olderThan || (row.askedAt !== null && row.askedAt > row.triedAt);
       }),
 
     recordFanLists: (account, lists, at) =>
@@ -305,8 +310,33 @@ export function createDrizzleAudienceStore(db: Database): AudienceStore {
           .from(fanLists)
           .where(eq(fanLists.platformAccountId, account.id))
           .for('update');
+        const tried = async (outcome: { readAt?: Date | null; unmatched?: boolean }): Promise<void> => {
+          const set = { triedAt: at, ...outcome };
+          await tx
+            .insert(fanListReads)
+            .values({ ...owner, ...set })
+            .onConflictDoUpdate({ target: fanListReads.platformAccountId, set });
+        };
         const read = lists.slice(0, FAN_LISTS_MAX);
-        if (!believable(read.length, kept.filter((list) => list.goneAt === null).length)) return false;
+        if (!believable(read.length, kept.filter((list) => list.goneAt === null).length)) {
+          await tried({});
+          return false;
+        }
+        const fans = await tx
+          .select({ id: schema.fans.platformFanId })
+          .from(schema.fans)
+          .where(eq(schema.fans.platformAccountId, account.id));
+        const known = fans.map((fan) => fan.id);
+        if (!recognised(new Set(read.flatMap((list) => list.fanIds)), known)) {
+          const members = await tx
+            .select({ id: fanListMembers.platformFanId })
+            .from(fanListMembers)
+            .where(eq(fanListMembers.platformAccountId, account.id));
+          // Read before any fan was known, the lists kept are no better: they no longer count as read.
+          const keeps = recognised(new Set(members.map((member) => member.id)), known);
+          await tried({ unmatched: true, ...(keeps ? {} : { readAt: null }) });
+          return false;
+        }
         const seen = new Set(read.map((list) => list.id));
         for (const list of read) {
           const name = list.name.trim().slice(0, FAN_LIST_NAME_MAX);
@@ -334,10 +364,7 @@ export function createDrizzleAudienceStore(db: Database): AudienceStore {
         for (const list of kept)
           if (list.goneAt === null && !seen.has(list.platformListId))
             await tx.update(fanLists).set({ goneAt: at, updatedAt: at }).where(eq(fanLists.id, list.id));
-        await tx
-          .insert(fanListReads)
-          .values({ ...owner, readAt: at })
-          .onConflictDoUpdate({ target: fanListReads.platformAccountId, set: { readAt: at } });
+        await tried({ readAt: at, unmatched: false });
         return true;
       }),
 
@@ -386,7 +413,12 @@ export function createDrizzleAudienceStore(db: Database): AudienceStore {
           // The platform's own lists first, in its order (their ids follow the read's), then those made by hand.
           .orderBy(sql`${fanLists.kind} = 'manual'`, fanLists.createdAt, fanLists.id);
         const reads = await tx
-          .select({ readAt: fanListReads.readAt, askedAt: fanListReads.askedAt })
+          .select({
+            readAt: fanListReads.readAt,
+            askedAt: fanListReads.askedAt,
+            triedAt: fanListReads.triedAt,
+            unmatched: fanListReads.unmatched,
+          })
           .from(fanListReads)
           .where(eq(fanListReads.creatorId, creatorId));
         const readAts = reads.flatMap((read) => (read.readAt === null ? [] : [read.readAt.getTime()]));
@@ -410,7 +442,8 @@ export function createDrizzleAudienceStore(db: Database): AudienceStore {
         );
         return {
           readAt: readAts.length === 0 ? null : new Date(Math.min(...readAts)).toISOString(),
-          readAsked: reads.some((r) => r.askedAt !== null && (r.readAt === null || r.askedAt > r.readAt)),
+          readAsked: reads.some((r) => r.askedAt !== null && (r.triedAt === null || r.askedAt > r.triedAt)),
+          unmatched: reads.some((r) => r.unmatched),
           sessionExpired: !accounts.some(
             ({ sessionState }) => sessionState === 'valid' || sessionState === 'warning',
           ),

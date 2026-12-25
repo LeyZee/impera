@@ -65,6 +65,8 @@ export const AgentAudienceViewSchema = z.object({
   sessionExpired: z.boolean(),
   /** « Relire » was asked and the next read has not come yet. */
   readAsked: z.boolean(),
+  /** The last read held none of her known fans: it was not believed. */
+  unmatched: z.boolean(),
   everyone: z.boolean(),
   lists: z.array(z.object({ id: z.uuid(), name: z.string(), kind: FanListKindSchema, ...groupFigures })),
   noList: z.object(groupFigures),
@@ -100,6 +102,7 @@ export const FAN_ENTRUSTMENTS = [
   'not_started',
   'list_unticked',
   'no_list_unticked',
+  'lists_unread',
 ] as const;
 export const FanEntrustmentSchema = z.object({
   entrusted: z.boolean(),

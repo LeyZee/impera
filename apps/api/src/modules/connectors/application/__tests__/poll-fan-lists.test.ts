@@ -119,7 +119,9 @@ describe('her lists of fans read at the poll (ADR 0209)', () => {
     const none = setup({ kept: false });
     none.connector.answer = [];
     await none.run();
-    expect(none.warned).toEqual(['poll: no list of fans any more, the last ones are kept']);
+    expect(none.warned).toEqual([
+      'poll: lists of fans not believed (none any more, or no known fan in them), the last ones are kept',
+    ]);
     expect(none.polls()).toBe(1);
   });
 

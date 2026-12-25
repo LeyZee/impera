@@ -42,7 +42,9 @@ CREATE TABLE "fan_list_reads" (
 	"platform_account_id" uuid PRIMARY KEY NOT NULL,
 	"creator_id" uuid NOT NULL,
 	"read_at" timestamp with time zone,
-	"asked_at" timestamp with time zone
+	"asked_at" timestamp with time zone,
+	"tried_at" timestamp with time zone,
+	"unmatched" boolean DEFAULT false NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "fan_list_reads" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

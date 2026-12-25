@@ -282,6 +282,44 @@ describe('« Avec qui elle parle » (ADR 0209)', () => {
     expect((await tick(['Favoris'])).goneLists).toEqual([]);
   });
 
+  it('believes no list that holds none of her known fans, and « Dans aucune liste » then entrusts nobody', async () => {
+    const strangers = LISTS.map((list) => ({ ...list, fanIds: list.fanIds.map((id) => `autre-${id}`) }));
+    const minute = (n: number) => new Date(Date.now() + n * 60_000);
+    const holderOf = async (name: string) => {
+      const page = await server.inject({
+        method: 'GET',
+        url: `/v1/fans?creatorId=${creatorId}`,
+        headers: { cookie: owner },
+      });
+      return FanListPageSchema.parse(page.json()).items.find((item) => item.displayName === name)?.holder;
+    };
+    // Read before anybody wrote, there was nothing to compare: the next read tells.
+    expect(await read(strangers)).toBe(true);
+    const { conversationId } = await writes('zoe');
+    await tick([], { noList: true });
+    expect(await holderOf('zoe')).toBe('copilot');
+    expect(await read(strangers, minute(1))).toBe(false);
+    expect(await view()).toMatchObject({ readAt: null, unmatched: true, held: 0 });
+    expect(await holderOf('zoe')).toBe('chatters');
+    const { fanId } = await stateOf(conversationId);
+    expect(FanEntrustmentSchema.parse((await call('GET', `/fans/${fanId}`)).json())).toMatchObject({
+      entrusted: false,
+      why: 'lists_unread',
+    });
+    // Not believed, it is not asked again at every poll.
+    expect(await app.modules.fans.audience.fanListsDue(account, minute(0))).toBe(false);
+
+    // One known fan recognised: the lists count again, and a later read that fails to match keeps them.
+    await writes('ana');
+    expect(await read(LISTS, minute(2))).toBe(true);
+    expect(await view()).toMatchObject({ unmatched: false, held: 1 });
+    expect(await read(strangers, minute(3))).toBe(false);
+    const kept = await view();
+    expect(kept).toMatchObject({ unmatched: true, held: 1 });
+    expect(kept.readAt).not.toBeNull();
+    expect(await holderOf('zoe')).toBe('copilot');
+  });
+
   it('answers nobody until fans are entrusted; those who come in and just wrote are then answered', async () => {
     await read();
     const { conversationId } = await writes('cyr');
@@ -364,8 +402,8 @@ describe('« Avec qui elle parle » (ADR 0209)', () => {
   describe('the conversations a missing persona left to a person (ADR 0209 § 5)', () => {
     const resume = () => app.modules.conversations.jobs.resumeStopped(NO_LOG);
     /** Stopped for want of a persona, for as many invented fans, then nobody is entrusted any more. */
-    const stopped = async (fans: readonly string[]) => {
-      await read([{ id: 'l-tous', name: 'Tous', kind: 'manual', fanIds: [...fans] }]);
+    const stopped = async (fans: readonly string[], known: readonly string[] = []) => {
+      await read([{ id: 'l-tous', name: 'Tous', kind: 'manual', fanIds: [...known, ...fans] }]);
       await tick([], { everyone: true });
       const ids: ConversationId[] = [];
       for (const fan of fans) {
@@ -437,7 +475,7 @@ describe('« Avec qui elle parle » (ADR 0209)', () => {
       await resume();
       expect(await statesOf(ids)).toEqual(fans.map(() => 'human'));
 
-      const [free] = await stopped(['libre']);
+      const [free] = await stopped(['libre'], fans);
       await tick(['Tous']);
       const personaIs = (isActive: boolean) =>
         test.admin.db

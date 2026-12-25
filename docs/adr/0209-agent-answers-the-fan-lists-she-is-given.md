@@ -14,6 +14,8 @@ Allumer Lyah, c'était l'allumer pour tous les fans d'une créatrice à la fois.
 
 - Impera lit les listes et leurs membres avec la session de la créatrice, et n'écrit jamais dedans. Il n'invente aucune liste. Un seul groupe s'ajoute : « Dans aucune liste », où tombent d'abord les nouveaux abonnés.
 - La lecture suit le relevé habituel, espacée, et « Relire » la demande tout de suite. Une lecture ratée ou vide garde la dernière : une panne ne déplace jamais les fans.
+- Des listes où aucun fan connu ne figure ne sont pas crues : leurs membres portent sans doute un autre identifiant, et tous les fans passeraient pour « Dans aucune liste ». La lecture d'avant reste si elle en reconnaît un ; sinon les listes comptent comme jamais lues, et l'écran le dit.
+- « Dans aucune liste » ne confie personne tant que les listes n'ont pas été lues.
 - Une liste cochée qui disparaît de Reveal rend ses fans aux chatteurs, et l'écran le dit jusqu'au prochain choix.
 
 ### 2. Personne tant que rien n'est coché
@@ -48,7 +50,7 @@ Allumer Lyah, c'était l'allumer pour tous les fans d'une créatrice à la fois.
 
 - « Qui répond » dit « un chatteur » pour un fan non confié, sauf si un brouillon de Lyah attend encore son oui.
 - Session expirée : les listes gardent leur dernière lecture et l'écran le dit.
-- À vérifier à la première vraie lecture : que l'identifiant d'un membre de liste est celui du fan dans ses conversations. S'il différait, ses fans tomberaient dans « Dans aucune liste ».
+- À vérifier à la première vraie lecture : que l'identifiant d'un membre de liste est celui du fan dans ses conversations. S'il différait, la lecture ne serait pas crue (§ 1). Un compte sans aucun fan connu n'a rien à comparer : sa première lecture est crue, la suivante la vérifie.
 - L'envoi sans validation n'est pas ouvert ici.
 
 ## Alternatives rejetées

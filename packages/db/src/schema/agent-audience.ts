@@ -21,7 +21,10 @@ import { creators, platformAccounts } from './tenancy';
  * agency entrusts to the agent. The agency's setting, like the agent's hours: closed to her own account.
  */
 
-/** Where the reading of an account's lists stands: read again when old, or when the owner asks (`asked_at`). */
+/**
+ * Where the reading of an account's lists stands: read again when old, or when the owner asks (`asked_at`). Without
+ * `read_at`, no list is believed, and « Dans aucune liste » entrusts nobody.
+ */
 export const fanListReads = pgTable(
   'fan_list_reads',
   {
@@ -33,6 +36,10 @@ export const fanListReads = pgTable(
       .references(() => creators.id, { onDelete: 'cascade' }),
     readAt: timestampTz('read_at'),
     askedAt: timestampTz('asked_at'),
+    /** The last read that answered, believed or not: a read not believed waits its turn like another. */
+    triedAt: timestampTz('tried_at'),
+    /** That read held none of her known fans: not believed, and the owner is told. */
+    unmatched: boolean('unmatched').notNull().default(false),
   },
   (t) => [index('fan_list_reads_creator_idx').on(t.creatorId), tenantPolicy(t.creatorId), closedToCreator()],
 );

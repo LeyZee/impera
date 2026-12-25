@@ -28,7 +28,7 @@ export function sameChoice(a: AgentAudienceChoice, b: AgentAudienceChoice): bool
   );
 }
 
-/** Her lists were never read, and nothing was chosen without them: there is nothing to tick yet. */
+/** Her lists were never read, or none could be believed, and nothing was chosen without them: there is nothing to tick yet. */
 export const neverRead = (view: AgentAudienceView): boolean => view.readAt === null;
 
 /** Under « Avec qui elle parle » in the list of her settings. */
@@ -37,7 +37,7 @@ export function audienceWords(view: AgentAudienceView): string {
   if (view.waiting !== null)
     return `${view.held.toLocaleString('fr-FR')} fans sur ${(view.held + view.waiting).toLocaleString('fr-FR')}`;
   if (view.everyone) return 'Tout le monde';
-  if (neverRead(view)) return 'Listes jamais lues';
+  if (neverRead(view)) return view.unmatched ? 'Listes à vérifier' : 'Listes jamais lues';
   if (groups === 0) return 'Personne pour l’instant';
   return `${String(groups)} groupe${groups > 1 ? 's' : ''}, ${fansWords(view.held)}`;
 }
@@ -99,5 +99,7 @@ export function whyWords({ why, listName }: FanEntrustment): string {
       return `Non, ${list} n’est pas cochée`;
     case 'no_list_unticked':
       return 'Non, il n’est dans aucune de tes listes';
+    case 'lists_unread':
+      return 'Non, tes listes ne sont pas encore lues';
   }
 }
