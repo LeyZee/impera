@@ -22,7 +22,7 @@ function seenNow(): readonly string[] {
 
 /**
  * What she said of a photo, a video or a cam, at the foot of the conversation it was asked in: a detail she misses
- * stays until it is given, her yes or her no until it is opened.
+ * or an hour to find stays until it is given, her yes or her no until it is opened.
  */
 export function TicketNews({
   creatorId,
@@ -41,7 +41,9 @@ export function TicketNews({
   const one = read?.tickets.find((ticket) => {
     const stage = stageOf(ticket);
     return (
-      stage === 'info' || ((stage === 'yes' || stage === 'no') && !seen.includes(`${ticket.id}:${stage}`))
+      stage === 'info' ||
+      stage === 'hour' ||
+      ((stage === 'yes' || stage === 'no') && !seen.includes(`${ticket.id}:${stage}`))
     );
   });
   if (read === undefined || one === undefined) return null;
@@ -51,15 +53,17 @@ export function TicketNews({
     <section className="ah-answer" data-strip="" aria-label={words}>
       <div className="ah-line at-news">
         <div>
-          {stage === 'info' ? (
+          {stage === 'info' || stage === 'hour' ? (
             <p className="ah-keep">
-              <Icon name="message" />
+              <Icon name={stage === 'info' ? 'message' : 'waiting'} />
               {words}
             </p>
           ) : (
             <p className="ah-answer__who">{words}</p>
           )}
-          <p className="ah-muted">{ticketTitle(one.ticket, read.timeZone, now)}</p>
+          <p className="ah-muted">
+            {stage === 'hour' ? 'Il a déjà payé sa cam' : ticketTitle(one.ticket, read.timeZone, now)}
+          </p>
         </div>
         <button
           type="button"
@@ -75,7 +79,7 @@ export function TicketNews({
             onOpen(one.id);
           }}
         >
-          {stage === 'info' ? 'Lui répondre' : 'Voir'}
+          {stage === 'info' ? 'Lui répondre' : stage === 'hour' ? 'Choisir l’heure' : 'Voir'}
         </button>
       </div>
     </section>

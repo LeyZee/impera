@@ -33,6 +33,16 @@ export type CreatorNoticeSubject =
       readonly isOrder: boolean;
     }
   /**
+   * Another hour agreed with him for a cam he has paid (ADR 0211 § 7): once per hour. Its start (ISO) is only in the
+   * key. `tonight`: it cannot wait for the morning.
+   */
+  | {
+      readonly kind: 'cam_hour';
+      readonly orderId: string;
+      readonly startsAt: string;
+      readonly tonight: boolean;
+    }
+  /**
    * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
    * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
    */
@@ -73,11 +83,14 @@ export function creatorNoticeKind(subject: CreatorNoticeSubject): NotificationKi
 }
 
 /**
- * The reason it rings for: her own cam about to start passes the quiet hours and the cap (a cam is often at night);
+ * The reason it rings for: her own cam about to start, or set for tonight, passes the quiet hours and the cap (a cam is
+ * often at night);
  * every other notice is a question of hers, held at night and capped.
  */
 export function creatorNoticeReason(subject: CreatorNoticeSubject): 'own_cam_start' | 'decision' {
-  return subject.kind === 'cam_reminder' ? 'own_cam_start' : 'decision';
+  return subject.kind === 'cam_reminder' || (subject.kind === 'cam_hour' && subject.tonight)
+    ? 'own_cam_start'
+    : 'decision';
 }
 
 /**
@@ -113,6 +126,8 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `fan_order:${subject.orderId}`;
     case 'fan_order_info':
       return `fan_order_info:${subject.orderId}:${String(subject.answers)}`;
+    case 'cam_hour':
+      return `cam_hour:${subject.orderId}:${subject.startsAt}`;
     case 'order_paid':
       return `order_paid:${subject.orderId}`;
     case 'drop_redo':
@@ -154,6 +169,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       return {
         title: 'Il te manquait une info, elle est là',
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
+      };
+    case 'cam_hour':
+      // Neither what it is, nor for whom, nor when: her orders say it.
+      return {
+        title: 'Une heure a changé dans ta semaine',
+        body: 'Ouvre-la pour voir la nouvelle.',
         url: ORDERS_SCREEN,
       };
     case 'order_paid':
@@ -208,3 +230,7 @@ export const fanOrderNotice = (orderId: string): OrderNotice => noticeOf({ kind:
 /** What rings her once a detail she missed is given: one key an answer, apart from the order's. */
 export const fanOrderInfoNotice = (orderId: string, answers: number): OrderNotice =>
   noticeOf({ kind: 'fan_order_info', orderId, answers });
+
+/** What rings her once another hour is agreed for a paid cam: one key an hour. */
+export const camHourNotice = (orderId: string, startsAt: string, tonight: boolean): OrderNotice =>
+  noticeOf({ kind: 'cam_hour', orderId, startsAt, tonight });

@@ -154,7 +154,14 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     ticketsWaiting: (creatorId) => withTenant(deps.db, creatorId, (tx) => ticketsWaiting(tx, creatorId)),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
-    deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
+    deposit: async (payload, now) =>
+      readDeposit(
+        deps.db,
+        camAgenda,
+        payload,
+        now,
+        (await gridOf(payload.creatorId))?.delays.latePaymentDays ?? null,
+      ),
     takesDrop: (creatorId, orderId) =>
       withTenant(deps.db, creatorId, (tx) => isMadeToDo(tx, creatorId, orderId)),
     checkUnanswered: (now, correlationId) =>

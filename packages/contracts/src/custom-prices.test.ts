@@ -155,9 +155,11 @@ describe('the videos already shot (ADR 0159 § C)', () => {
     const beforeTheReminder: Partial<CustomOrderDelays> = emptyCustomOrderDelays();
     delete beforeTheReminder.camReminderMinutes;
     delete beforeTheReminder.payMinutes;
+    delete beforeTheReminder.latePaymentDays;
     expect(StoredCustomPriceGridSchema.parse({ ...grid(), delays: beforeTheReminder }).delays).toMatchObject({
       camReminderMinutes: null,
       payMinutes: null,
+      latePaymentDays: null,
     });
     expect(
       CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, camReminderMinutes: 0 } })
