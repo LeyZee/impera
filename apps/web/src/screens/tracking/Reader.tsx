@@ -16,6 +16,7 @@ import { AgeStop, isAgeMuted } from './age/AgeStop';
 import { AlertContext } from './age/AlertContext';
 import { ChatterAge } from './age/ChatterAge';
 import { AGE_BADGES } from './age-badge';
+import { useAgeSettled } from './age-case/api';
 import {
   ConversationClosed,
   ConversationGone,
@@ -334,7 +335,7 @@ function Loaded({
     holderName,
     outage,
   });
-  const client = useQueryClient();
+  const ageSettled = useAgeSettled(creatorId);
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide right there (`AgeDecision`).
   const chatterAge =
     canDecide && selfScope && flags.data !== undefined ? (
@@ -342,9 +343,7 @@ function Loaded({
         creatorId={creatorId}
         fanId={detail.fanId}
         flags={flags.data.flags}
-        onChanged={(view) => {
-          client.setQueryData(['fan-flags', creatorId, detail.fanId], view);
-        }}
+        onChanged={ageSettled}
       />
     ) : null;
   // His sheet: its own column on a wide screen (Charles, 08/11), else over the conversation when asked for.
@@ -735,7 +734,9 @@ function Loaded({
       {flags.data === undefined ? null : (
         <AgeStop flags={flags.data.flags}>
           {muted ? chatterAge : null}
-          {canDecide ? <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} /> : null}
+          {canDecide && !selfScope ? (
+            <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} />
+          ) : null}
         </AgeStop>
       )}
       {alertAt === null ? null : (
