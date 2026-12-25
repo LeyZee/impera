@@ -15,6 +15,9 @@ import {
   shouldNudge,
 } from './install';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { Icon } from '@/shell/Icon';
+
 const INSTALL_GUIDE = '/aide/installer';
 
 const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/u, '') : path);
@@ -25,6 +28,8 @@ const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+
  * Chrome allows it; an iPhone gets the steps (/aide/installer).
  */
 export function InstallNudge({ home }: { home: string }): JSX.Element | null {
+  // In the creator's app, a cross: the narrowest phones hold the name and the button beside it (Design, 25/12).
+  const herApp = useHerApp();
   const [shown, setShown] = useState(() => {
     const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
     // A computer is never asked: nothing more to read.
@@ -84,12 +89,13 @@ export function InstallNudge({ home }: { home: string }): JSX.Element | null {
         <button
           type="button"
           className="nv-btn nv-btn--sm nv-btn--plain"
+          aria-label={herApp ? 'Plus tard' : undefined}
           onClick={() => {
             addRefusal();
             hide();
           }}
         >
-          Plus tard
+          {herApp ? <Icon name="close" size={20} /> : 'Plus tard'}
         </button>
         {canPrompt ? (
           <button

@@ -90,11 +90,12 @@
   .hp-page > .nv-install {
     margin: 0;
   }
-  .nv-install .nv-float__title {
+  .hp-page > .nv-install .nv-float__title {
     white-space: nowrap;
   }
-  .nv-install .nv-btn {
-    padding-inline: var(--nv-space-3);
+  .hp-page > .nv-install .nv-btn--plain {
+    width: 44px;
+    padding: 0;
   }
 
   /* ── The word that passes ── */
