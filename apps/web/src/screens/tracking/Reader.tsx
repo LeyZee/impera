@@ -13,6 +13,7 @@ import { AgeStop, isAgeMuted } from './age/AgeStop';
 import { AlertContext } from './age/AlertContext';
 import { ChatterAge } from './age/ChatterAge';
 import { AGE_BADGES } from './age-badge';
+import { useAgeSettled } from './age-case/api';
 import {
   approveDraft,
   placeDraft,
@@ -336,7 +337,7 @@ function Loaded({
     ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
   });
-  const client = useQueryClient();
+  const ageSettled = useAgeSettled(creatorId);
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide right there (`AgeDecision`).
   const chatterAge =
     canDecide && selfScope && flags.data !== undefined ? (
@@ -344,9 +345,7 @@ function Loaded({
         creatorId={creatorId}
         fanId={detail.fanId}
         flags={flags.data.flags}
-        onChanged={(view) => {
-          client.setQueryData(['fan-flags', creatorId, detail.fanId], view);
-        }}
+        onChanged={ageSettled}
       />
     ) : null;
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
@@ -515,7 +514,9 @@ function Loaded({
       {flags.data === undefined ? null : (
         <AgeStop flags={flags.data.flags}>
           {muted ? chatterAge : null}
-          {canDecide ? <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} /> : null}
+          {canDecide && !selfScope ? (
+            <AgeDecision key={detail.fanId} creatorId={creatorId} view={flags.data} />
+          ) : null}
         </AgeStop>
       )}
       {alertAt === null ? null : (
@@ -692,7 +693,10 @@ function Loaded({
       </div>
       {/* The draft waiting for a person, pinned under the thread with its buttons: never scrolled away with it. */}
       {pending === null ? null : (
-        <div className="tr-reader__foot" ref={draftRef}>
+        <div
+          className={`tr-reader__foot${muted || detail.ageMuted ? ' tr-reader__foot--cut' : ''}`}
+          ref={draftRef}
+        >
           <DraftPanel
             key={pending.id}
             draft={pending}

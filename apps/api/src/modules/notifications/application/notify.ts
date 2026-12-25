@@ -1,5 +1,6 @@
 import type { NotificationOutcome, NotificationRequest, PushMessage } from '@impera/contracts';
 
+import { timingOf } from '../domain/delivery-timing';
 import { decideNotification, localClock } from '../domain/policy';
 import type { DeliveryRegistry } from '../domain/ports';
 
@@ -49,9 +50,10 @@ export async function notify(
       ...facts,
     }),
   );
-  if (decision.action === 'ring') await deliver(deps, request.userId, request.message);
+  const timing = timingOf(request.reason);
+  if (decision.action === 'ring') await deliver(deps, request.userId, request.message, timing);
   if (decision.action === 'group')
-    await deliver(deps, request.userId, { ...SALES_BURST, url: request.message.url });
+    await deliver(deps, request.userId, { ...SALES_BURST, url: request.message.url }, timing);
   return OUTCOMES[decision.action];
 }
 
