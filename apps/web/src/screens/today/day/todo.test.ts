@@ -36,6 +36,7 @@ const camAt = (startsAt: string, endsAt: string) =>
 
 const linesOf = (orders: readonly CreatorCustomOrder[]) =>
   todoOf({
+    questions: 0,
     due: [],
     orders,
     plan: null,

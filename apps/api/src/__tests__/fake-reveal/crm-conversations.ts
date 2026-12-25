@@ -26,6 +26,8 @@ interface FakeExportConversation {
   readonly modelId: string;
   readonly memberId: string;
   readonly messages: readonly FakeExportMessage[];
+  /** « Note client »; none when absent. */
+  readonly note?: string;
 }
 
 export interface FakeConversations {
@@ -80,7 +82,7 @@ export function createFakeConversations(
         modelIsUnread: true,
         isBlockedByModel: false,
         assignedInbox: 0,
-        note: 'note inventée, jamais lue par Impera',
+        note: one.note ?? null,
         createdAt: one.messages[0]?.createdAt ?? null,
         lastMessageAt: lastOf(one),
       }));

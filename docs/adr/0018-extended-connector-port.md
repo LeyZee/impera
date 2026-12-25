@@ -83,3 +83,14 @@ Négatives :
 - **Un second port `PlatformCrm` à côté de `PlatformConnector`.** Il faudrait deux fabriques, deux sessions à résoudre et deux tests de contrat pour un même compte et une même session. Le gain de séparation est faible.
 - **Méthodes propres à Reveal exposées au cœur.** Cela contredit l'ADR 0003.
 - **Garde d'écriture dans les prompts ou dans le moteur de vente seulement.** Cela contredit la règle 3 (les règles métier vivent dans le code, au plus près de l'effet). La garde doit tenir même si un autre appelant écrit.
+
+## Avenant du 25/12/2026 : la note client est copiée, et Lyah la lit
+
+Charles, par une carte du 25/12/2026, « Oui, la garder à jour » : la note que l'équipe écrit sur un fan dans Reveal est copiée dans le CRM, et Lyah la lit avant de lui parler. Remplace, au § 1, « Son contenu n'est jamais stocké » ; le reste du § 1 tient : elle n'est jamais journalisée, ni dans les logs, ni dans `llm_calls` hors du prompt de l'appel.
+
+1. **Une copie par fan** (`fan_platform_notes`, module `fans`), remplacée quand la note change dans Reveal, vidée quand elle y est vidée. Reveal fait foi : personne ne modifie la copie dans le CRM.
+2. **D'où elle vient.** Des listes de conversations déjà lues à chaque relève, par la session ou par la clé : la note d'un fan qui écrit est à jour avant la réponse. Et une fois par jour, avec la clé, de toutes les conversations du modèle (`connector.read_fan_notes`), pour les fans qui se taisent et que Lyah relancera. Seulement pour un compte dont le modèle relié est celui de sa session.
+3. **Ce qui n'est pas gardé** : une ligne qui tient ce que la fiche ne garde jamais (adresse, e-mail, téléphone, compte ou messagerie, ADR 0085 § 8). La copie part avec les faits d'un fan absent depuis un an, et ne revient pas tant qu'il ne revient pas.
+4. **Qui la lit.** L'agence et le moteur ; jamais le compte de la créatrice (ADR 0063).
+5. **Comment Lyah la lit** (`fanNotesOf`). Une ligne du canevas (Prénom, Localisation, Âge, Métier, Passions, Envies, Situation) vaut comme la même case de la fiche, tant que la fiche ne dit rien ; sinon la fiche l'emporte et la ligne va au cerveau. Plus longue qu'une case de la fiche ne peut l'être, elle ne va qu'au cerveau aussi. Toute autre ligne est un texte libre, qui peut dire quand il a de l'argent : elle ne va qu'au cerveau, jamais à la voix (ADR 0085 § 9). Un âge écrit là est une supposition : il peut faire douter, il ne confirme jamais.
+6. **Elle ne remplit pas la fiche** : aucun fait n'en est tiré (ADR 0117 § 4). Le jour où l'agent écrira dans la note, ses propres lignes seront reconnues à leur marque et laissées de côté.

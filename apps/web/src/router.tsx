@@ -25,6 +25,8 @@ import { useEffect, useEffectEvent, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
 import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
+import { HerKnownPage } from './ask-her/her/HerKnownPage';
+import { HerQuestionsPage } from './ask-her/her/HerQuestionsPage';
 import { CreatorsPage } from './creators/CreatorsPage';
 import { useCreators } from './creators/api';
 import {
@@ -632,6 +634,24 @@ const today = createRoute({
       <TodayPage user={user} />
     );
   },
+});
+const hersOnly = ({ context }: { context: { user: Me } }): void => {
+  if (context.user.role === 'creator') return;
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+  throw redirect({ to: '/aujourdhui', replace: true, state: { notice: NOT_YOURS } });
+};
+/** What her team asks her, one question at a time (ADR 0210). */
+const herQuestions = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/questions',
+  beforeLoad: hersOnly,
+  component: HerQuestionsPage,
+});
+const herKnown = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/ce-que-ton-equipe-sait',
+  beforeLoad: hersOnly,
+  component: HerKnownPage,
 });
 /**
  * Agenda, the creator's alone (CR-05, ADR 0042 § 8): her day (`?jour=`), her week (`?vue=semaine`) or her month
@@ -1825,6 +1845,8 @@ const routeTree = rootRoute.addChildren([
   fansList,
   fansOld,
   today,
+  herQuestions,
+  herKnown,
   herArrival,
   agenda,
   agendaMoved,

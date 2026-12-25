@@ -1,9 +1,19 @@
-import { PlatformArrivalSchema, type ExternalMedia } from '@impera/contracts';
+import {
+  PlatformArrivalSchema,
+  type CreatorId,
+  type ExternalMedia,
+  type PlatformAccountId,
+} from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withTenant, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import type { KeyReadStore } from '../../application/read-by-key';
-import type { KeyReadAccount, KeyReadContext, StoredConversation } from '../../domain/key-reading';
+import type {
+  KeyLinkedAccount,
+  KeyReadAccount,
+  KeyReadContext,
+  StoredConversation,
+} from '../../domain/key-reading';
 import type { SendJournal } from '../../domain/ports';
 
 import { toAccount } from './account-store';
@@ -24,11 +34,11 @@ const columns = { account: accounts, platformModelId: links.platformModelId };
  * The key reads an account whose session is expired and whose linked model is the session's own (a link made by hand on
  * another model would bring in another creator's fans), never one whose creator left the agency (ADR 0071).
  */
-const readable = and(
-  eq(accounts.sessionState, 'expired'),
+const linked = and(
   eq(accounts.sessionOwner, links.platformModelId),
   sql`${schema.creators.archivedAt} is null`,
 );
+const readable = and(eq(accounts.sessionState, 'expired'), linked);
 
 function toReadable(row: { account: typeof accounts.$inferSelect; platformModelId: string }): KeyReadAccount {
   return {
@@ -40,20 +50,22 @@ function toReadable(row: { account: typeof accounts.$inferSelect; platformModelI
 }
 
 export function createKeyReadStore(db: Database): KeyReadStore {
+  const find = (creatorId: CreatorId, id: PlatformAccountId, when: typeof linked) =>
+    withTenant(db, creatorId, async (tx) => {
+      const [row] = await tx
+        .select(columns)
+        .from(accounts)
+        .innerJoin(
+          links,
+          and(eq(links.platformAccountId, accounts.id), eq(links.platform, accounts.platform)),
+        )
+        .innerJoin(schema.creators, eq(schema.creators.id, accounts.creatorId))
+        .where(and(eq(accounts.id, id), when));
+      return row === undefined ? null : toReadable(row);
+    });
   return {
-    readable: ({ creatorId, platformAccountId }) =>
-      withTenant(db, creatorId, async (tx) => {
-        const [row] = await tx
-          .select(columns)
-          .from(accounts)
-          .innerJoin(
-            links,
-            and(eq(links.platformAccountId, accounts.id), eq(links.platform, accounts.platform)),
-          )
-          .innerJoin(schema.creators, eq(schema.creators.id, accounts.creatorId))
-          .where(and(eq(accounts.id, platformAccountId), readable));
-        return row === undefined ? null : toReadable(row);
-      }),
+    linked: ({ creatorId, id }) => find(creatorId, id, linked),
+    readable: ({ creatorId, platformAccountId }) => find(creatorId, platformAccountId, readable),
 
     storedConversations: (account) =>
       withTenant(db, account.creatorId, async (tx) => {
@@ -107,7 +119,7 @@ export function createKeyReadStore(db: Database): KeyReadStore {
 /** What the export does not say, from what the session left behind. */
 export function createKeyReadContext(
   db: Database,
-  account: KeyReadAccount,
+  account: KeyLinkedAccount,
   deps: {
     readonly sends: Pick<SendJournal, 'ownIds'>;
     readonly welcomeTexts: () => Promise<readonly string[]>;

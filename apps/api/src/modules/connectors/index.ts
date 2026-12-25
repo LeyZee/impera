@@ -1,4 +1,5 @@
 import {
+  CreatorIdSchema,
   PlatformAccountIdSchema,
   PlatformSchema,
   type CreatorId,
@@ -18,6 +19,7 @@ import { createReadChatterWork } from './application/chatter-work';
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
 import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media-files';
+import { createReadFanNotesJob } from './application/fan-notes';
 import { createInstagramConnection } from './application/instagram-connection';
 import { createReadInstagramJob } from './application/instagram-reading';
 import { createReadLinkHoursJob } from './application/link-hours';
@@ -48,11 +50,13 @@ import {
 import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
+import type { KeyConversationReader, KeyLinkedAccount } from './domain/key-reading';
 import type { LinkServiceReader } from './domain/link-service';
 import type { PlatformScriptsWriter } from './domain/platform-scripts-writer';
 import type {
   Clock,
   ConnectorRegistry,
+  FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
@@ -299,6 +303,8 @@ export interface ConnectorsModule {
     readInstagram(logger: JobLogger): Promise<void>;
     /** The hours of every attached redirect link, one creator at a time (ADR 0120 § 3). */
     readLinkHours(logger: JobLogger): Promise<void>;
+    /** The team's note about every fan, read with the agency key once a day (ADR 0018, avenant du 25/12/2026). */
+    readFanNotes(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
   };
@@ -387,6 +393,8 @@ export interface ConnectorsDeps {
   readonly ingest: IngestMessage;
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
+  /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
+  readonly fanNotes?: FanNoteStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
   readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
@@ -499,7 +507,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         ]),
       ),
   });
-  const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
+  const accountJobs = {
+    accounts,
+    resolver,
+    ingest: deps.ingest,
+    clock,
+    ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
+  };
   // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
   const polled = {
     ...accountJobs,
@@ -567,6 +581,41 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
   const keyReads = createKeyReadStore(deps.db);
+  /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
+  const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
+    const conversations = deps.salesFeeds[account.platform]?.conversations;
+    const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+    if (conversations === undefined || key === null) return null;
+    return conversations(
+      key,
+      account.platformModelId,
+      createKeyReadContext(deps.db, account, {
+        sends: createSendJournal(deps.db, account),
+        welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
+      }),
+    );
+  };
+  const { fanNotes } = deps;
+  const readFanNotes =
+    fanNotes === undefined
+      ? null
+      : createReadFanNotesJob({
+          accounts: async () => {
+            const found: KeyLinkedAccount[] = [];
+            for (const platform of PlatformSchema.options)
+              for (const link of (await ledger.modelLinks(platform)).values()) {
+                const account = await keyReads.linked({
+                  creatorId: CreatorIdSchema.parse(link.creatorId),
+                  id: PlatformAccountIdSchema.parse(link.platformAccountId),
+                });
+                if (account !== null) found.push(account);
+              }
+            return found;
+          },
+          readerOf: keyReaderOf,
+          store: fanNotes,
+          clock,
+        });
   const vaultStore = createDrizzleVaultStore(deps.db);
   const vaultReads = createVaultReads(vaultStore);
   const askVaultSync = createAskVaultSync({
@@ -607,19 +656,8 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       reconcile: createReconcileJob(accountJobs),
       readByKey: createReadByKeyJob({
         store: keyReads,
-        readerOf: async (account) => {
-          const conversations = deps.salesFeeds[account.platform]?.conversations;
-          const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
-          if (conversations === undefined || key === null) return null;
-          return conversations(
-            key,
-            account.platformModelId,
-            createKeyReadContext(deps.db, account, {
-              sends: createSendJournal(deps.db, account),
-              welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
-            }),
-          );
-        },
+        readerOf: keyReaderOf,
+        ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
         ingest: deps.ingest,
         clock,
       }),
@@ -629,6 +667,9 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       readDailyStats: (logger, correlationId) => salesFeeds.readDailyStats(logger, correlationId),
       readLinkHours: async (logger) => {
         await readLinkHours(logger);
+      },
+      readFanNotes: async (logger) => {
+        await readFanNotes?.(logger);
       },
       readInstagram: async (logger) => {
         await readInstagram(logger);

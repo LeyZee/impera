@@ -23,6 +23,13 @@ export interface KeyReadContext {
 export interface KeyConversationReader {
   /** The conversations that moved since then, in no promised order. */
   listConversations(since: Date): Promise<SalesFeedResult<readonly ConversationSnapshot[]>>;
+  /** One page of the team's notes, every conversation of the model whatever its age; `next`: where the rest starts. */
+  notesPage(after: string | null): Promise<
+    SalesFeedResult<{
+      readonly notes: readonly Pick<ConversationSnapshot, 'fanRef' | 'note'>[];
+      readonly next: string | null;
+    }>
+  >;
   /** Its messages since then, oldest first; what was deleted or signed by nobody known is left out. */
   readMessages(
     conversation: ConversationSnapshot['ref'],
@@ -35,9 +42,13 @@ export interface KeyMessage extends ExternalMessage {
   readonly platformFanId: string | null;
 }
 
-/** An account the key may read: its session expired, its model linked in Réglages and the very one of its session. */
-export interface KeyReadAccount extends ConnectorAccount {
+/** An account whose linked model is the very one of its session. */
+export interface KeyLinkedAccount extends ConnectorAccount {
   readonly platformModelId: string;
+}
+
+/** An account the key may read: its session expired, its model linked in Réglages and the very one of its session. */
+export interface KeyReadAccount extends KeyLinkedAccount {
   readonly keyReadAt: Date | null;
   readonly keyReadProvedAt: Date | null;
 }

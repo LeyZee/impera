@@ -5,13 +5,15 @@ import {
   proofOf,
   readFrom,
   type KeyConversationReader,
+  type KeyLinkedAccount,
   type KeyReadAccount,
   type StoredConversation,
 } from '../domain/key-reading';
-import type { Clock, IngestMessage, JobLogger } from '../domain/ports';
+import type { Clock, FanNoteStore, IngestMessage, JobLogger } from '../domain/ports';
 import { CATCH_UP_AFTER_HOURS, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import type { SalesFeedFailure } from '../domain/sales-feed';
 
+import { keepNotes } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 
 /** Conversations opened in one run, a call each at least: the sales are read each minute with the same key. */
@@ -22,6 +24,8 @@ const RETRY_AFTER_REFUSAL_MS = 3_600_000;
 const FIRST_READ_LOOKBACK_MS = 24 * 3_600_000;
 
 export interface KeyReadStore {
+  /** The account when its linked model is its session's own, whatever its session's state. */
+  linked(account: Pick<KeyLinkedAccount, 'id' | 'creatorId'>): Promise<KeyLinkedAccount | null>;
   /** The account when the key may read it now, under her tenant. */
   readable(
     payload: Pick<JobPayload<'connector.read_by_key'>, 'creatorId' | 'platformAccountId'>,
@@ -51,6 +55,8 @@ export function createReadByKeyJob(deps: {
   /** The reader of this account; `null` when no key is kept or the platform's key reads no conversation. */
   readonly readerOf: (account: KeyReadAccount) => Promise<KeyConversationReader | null>;
   readonly ingest: IngestMessage;
+  /** The team's notes about her fans, kept as the list gives them. */
+  readonly fanNotes?: FanNoteStore;
   readonly clock: Clock;
 }) {
   // Kept in this process: a restart costs one call that is refused again, or conversations read once more.
@@ -120,6 +126,7 @@ export function createReadByKeyJob(deps: {
       );
       if (conversation.lastMessageAt !== null) done.set(conversation.ref.id, conversation.lastMessageAt);
     }
+    await keepNotes(deps.fanNotes, account, listed.value);
     const left = Math.max(0, moved.length - CONVERSATIONS_PER_KEY_READ);
     // The date moves only once every conversation was read: one left behind would lose its older messages.
     if (left === 0) await deps.store.recordRead(account, now);

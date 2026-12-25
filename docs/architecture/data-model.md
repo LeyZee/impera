@@ -52,6 +52,9 @@ fan_memories    id, creator_id, fan_id, conversation_id, from_message_id, throug
 fan_threads     id, creator_id, fan_id, memory_id, source_message_id, kind (his_life|her_promise), text, due_on date,
                 expires_at, closed_at, closed_by_memory_id, created_at
                 (un sujet à reprendre ; fermé par un souvenir suivant ou expiré, jamais modifié autrement ; ADR 0198)
+fan_platform_notes  fan_id (PK), creator_id, text, changed_at
+                (copie de la note que l'équipe écrit sur la plateforme ; remplacée, jamais modifiée ici ; fermée au compte
+                de la créatrice ; purgée avec les faits ; ADR 0018, avenant du 25/12/2026)
 ```
 
 `fans.flags` suit `FanFlagsSchema` (contracts, clés fermées ; chaque changement est un événement `fan_flag_set` ou `fan_flag_cleared` qui porte tout le jeu de drapeaux après le changement, son auteur étant l'acteur de l'événement, un humain ou la politique) : `ageConfirmedAt`, `salesFrozen` (`reason` : `money_trouble`, `spending_limit`, `distress`, `operator` ; `since`), `spendingLimitMinor`, `fragile`, `noExplicit`, `doNotContact`. Les slots KYC sont les clés `KycSlotSchema` (lignes du canevas de notes de Reveal) ; un slot est rempli par un fait actif de même clé.
@@ -604,6 +607,23 @@ creator_suggestions     id, creator_id → creators, origin (agency|ai ; agency 
 ```
 
 Les quatre tables ont `FORCE ROW LEVEL SECURITY`, et `nirvana_app` n'a sur elles que les droits ci-dessus (`GRANT` par colonne pour les mises à jour).
+
+## Demander à la modèle (module `creator-questions`, ADR 0210, migration 0369)
+
+```
+creator_questions        id (choisi par l'appareil), creator_id → creators, subject, question, state (waiting | answered |
+                         refused | withdrawn | ended), herself, sheet_says?, later_until?,
+                         answer? audience? (fans | team) lasts? (always | week) ensemble, valid_until?, answered_by?,
+                         answered_at?, corrects_sheet, settled_at?, late_told_at? ; un seul sujet vivant par créatrice
+creator_question_asks    (question_id, conversation_id), creator_id, asked_by → user, asked_by_name, said_at? said_by?
+creator_question_uses    id (celui du geste), creator_id, question_id, used_by → user
+                         ces deux-là fermées au compte de la créatrice : `creator_question_fans(question)` et
+                         `creator_question_served(since)` (SECURITY DEFINER) ne lui rendent qu'un nombre
+creator_question_settings creator_id, daily_max?, late_after_hours?, waiting_phrases (propriétaire seul ; sans maximum, rien ne se demande)
+creator_question_moments creator_id, moments (minutes de sa journée, trois au plus ; elle seule)
+```
+
+Les cinq tables ont `FORCE ROW LEVEL SECURITY` ; `nirvana_app` n'y efface rien et ne met à jour que les colonnes données par `GRANT`. Les mots écrits n'entrent jamais dans `audit_log`.
 
 ## Statistiques de la plateforme (module `connectors`, ADR 0081, migration 0138)
 

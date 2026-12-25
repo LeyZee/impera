@@ -87,6 +87,7 @@ export const JOB_NAMES = [
   'creator_tasks.remind',
   'custom_orders.deposit',
   'custom_orders.unanswered',
+  'creator_questions.tick',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'weekly_review.compute',
@@ -142,6 +143,7 @@ export const JOB_NAMES = [
   'connector.copy_avatar',
   'connector.read_daily_stats',
   'connector.read_link_hours',
+  'connector.read_fan_notes',
   'connector.read_instagram',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
@@ -199,6 +201,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'creator_tasks.remind': 'Rappels de l’agenda',
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'custom_orders.unanswered': 'Commandes de fans sans réponse de la créatrice',
+  'creator_questions.tick': 'Questions de l’équipe à la créatrice',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'weekly_review.compute': 'Bilan de la semaine du propriétaire',
@@ -253,6 +256,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.check_sales': 'Contrôle des ventes Reveal',
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
+  'connector.read_fan_notes': 'Notes des fans écrites dans Reveal',
   'connector.read_instagram': 'Chiffres Instagram',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',
@@ -508,6 +512,7 @@ export const JOB_PAYLOADS = {
    * « Temps pour répondre » is told to the agency once (`custom_order_unanswered`). Nothing while no delay is typed.
    */
   'custom_orders.unanswered': z.object({}),
+  'creator_questions.tick': z.object({}),
   'custom_orders.deposit': z.object({
     creatorId: CreatorIdSchema,
     platformAccountId: PlatformAccountIdSchema,
@@ -855,6 +860,12 @@ export const JOB_PAYLOADS = {
    */
   'connector.read_link_hours': z.object({}),
   /**
+   * Each hour (ADR 0018, avenant du 25/12/2026): the team's notes about every fan of each linked account, read with the
+   * agency key once a day; the hours between only finish what a stop of the platform left. A note unchanged is not
+   * written again.
+   */
+  'connector.read_fan_notes': z.object({}),
+  /**
    * Each hour (ADR 0120 § 2): the recent media of every connected Instagram account, their numbers where a step is to
    * fill, and the stories online. A step kept is never written again, so a run replayed adds nothing.
    */
@@ -949,6 +960,7 @@ export const JOB_MAX_ATTEMPTS = {
   'custom_orders.deposit': 5,
   // Each five minutes: the next run is the retry, and an order is told once (unique index on its event).
   'custom_orders.unanswered': 1,
+  'creator_questions.tick': 1,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
@@ -1052,6 +1064,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.
   'connector.read_link_hours': 1,
+  // Each hour: the next run is the retry, and reading a note again writes nothing.
+  'connector.read_fan_notes': 1,
   // Each hour: the next run is the retry, and a step kept is never written again.
   'connector.read_instagram': 1,
   'telegram.dispatch_polls': 1,
@@ -1140,6 +1154,7 @@ export const TenantJobSchema = z.enum([
   'drop_media',
   'telegram_channel',
   'creator_decisions',
+  'creator_questions',
   'ask_scripts',
   'releases',
 ]);

@@ -49,6 +49,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '15 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_link_hours'] },
   },
+  // The team's notes about the fans (ADR 0018, avenant du 25/12/2026): the job reads an account once a day, and tries
+  // again each hour until it went through. No backfill: the next hour does it.
+  {
+    task: 'connector.read_fan_notes',
+    match: '37 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_fan_notes'] },
+  },
   // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
   // publishes. No backfill: the next hour reads what is still due.
   {
@@ -304,6 +311,13 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'custom_orders.unanswered',
     match: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['custom_orders.unanswered'] },
+  },
+  // « Demander à la modèle » (ADR 0210): her phone once at each of her moments, the agency's once when a question drags.
+  // No backfill: a moment missed by the worker is left to her next one.
+  {
+    task: 'creator_questions.tick',
+    match: '0,5,10,15,20,25,30,35,40,45,50,55 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['creator_questions.tick'] },
   },
   // « Chatteur pas là » (ADR 0094 § 1): the shifts whose member has not taken them the agency's delay after their start,
   // one event per shift; nothing while no delay is set. No backfill: the next run looks back.

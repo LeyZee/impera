@@ -67,4 +67,27 @@ describe('her notes about the fan, split by who reads them (ADR 0085 § 9)', () 
       fanNotesOf([{ category: 'identity', key: 'age', value: '31', kind: 'declared' }]).cardAgeStated,
     ).toBe(false);
   });
+
+  it('completes his card with the team’s note, whose free lines reach the brain alone (ADR 0018)', () => {
+    const read = fanNotesOf([{ category: 'identity', key: 'location', value: 'Lyon' }], [], {
+      canvas: [
+        { slot: 'job', value: 'infirmier' },
+        { slot: 'location', value: 'Paris' },
+      ],
+      others: ['Reçoit sa paie le 5'],
+    });
+    // His card wins on his city; the team's line stays known to the brain.
+    expect(read.notes).toEqual(['location : Lyon', 'job : infirmier']);
+    expect(read.brainNotes).toEqual([
+      'Note de l’équipe : Localisation : Paris',
+      'Note de l’équipe : Reçoit sa paie le 5',
+    ]);
+    expect(read.kycKnown).toEqual(['location', 'job']);
+  });
+
+  it('takes an age of the team’s note for a guess: it raises a doubt, never settles one', () => {
+    const noted = (value: string) => fanNotesOf([], [], { canvas: [{ slot: 'age', value }], others: [] });
+    expect(noted('17 ans')).toMatchObject({ cardAge: 17, cardAgeStated: false });
+    expect(noted('35')).toMatchObject({ cardAge: 35, cardAgeStated: false });
+  });
 });

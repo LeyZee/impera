@@ -53,13 +53,14 @@ function serve(
   answers: {
     steering?: { status: number; body: unknown };
     todos?: unknown;
+    agency?: unknown;
     burned?: { status: number; body: unknown };
     lyah?: { status: number; body: unknown };
     onDuty?: unknown;
   } = {},
 ): void {
   serveDashboard((url) => {
-    if (url.pathname === '/v1/dashboard/agency') return { status: 200, body: AGENCY_WEEK };
+    if (url.pathname === '/v1/dashboard/agency') return { status: 200, body: answers.agency ?? AGENCY_WEEK };
     if (url.pathname === '/v1/dashboard/agency/burned-fans')
       return answers.burned ?? { status: 200, body: { from: '2026-12-01', to: '2026-12-07', creators: [] } };
     if (url.pathname === '/v1/dashboard/agency/steering')
@@ -298,6 +299,26 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     await screen.findByText('Pour creuser');
     expect(screen.queryByText(/fans brûlés/iu)).toBeNull();
     expect(screen.queryByText(/Se montreront/u)).toBeNull();
+  });
+
+  it('draws no « Pour creuser » when no analysis has an answer yet', async () => {
+    const { current } = AGENCY_WEEK.totals;
+    const nothing = { ...current, sales: 0, revenueMinor: 0, netMinor: 0, refunds: 0 };
+    serve([CREATOR], {
+      steering: { status: 500, body: { error: 'internal' } },
+      agency: {
+        ...AGENCY_WEEK,
+        totals: { ...AGENCY_WEEK.totals, current: nothing },
+        sellers: [],
+        refundsArrived: [],
+        subscribers: null,
+      },
+    });
+    show(agencyPage);
+    await vi.waitFor(() => {
+      expect(document.querySelector('.ovw-row__figures')).not.toBeNull();
+    });
+    expect(screen.queryByText('Pour creuser')).toBeNull();
   });
 
   it('never says « règle à saisir » when the fans brûlés could not be read (Design, #1176)', async () => {
