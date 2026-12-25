@@ -71,6 +71,10 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
+.stw-save__state[data-state='failed'] {
+  max-width: 48ch;
+  color: var(--nv-warning);
+}
 .stw-save__state button {
   min-height: 36px;
   padding: 0;
@@ -668,6 +672,7 @@
   .stw-save__state {
     grid-column: 1 / -1;
     min-height: 36px;
+    justify-self: center;
     justify-content: center;
     text-align: center;
   }
