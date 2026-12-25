@@ -154,8 +154,8 @@ export function waitOf(
   item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
-  // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
-  if (ageStops(item)) return { text: 'À l’arrêt', tone: 'calm' };
+  // Nobody writes to him, his age in doubt or blocked on the platform: neither waiting nor answered (ADR 0178 § 8).
+  if (ageStops(item) || item.states.includes('blocked')) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
   // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
