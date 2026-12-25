@@ -1,122 +1,9 @@
-/* Semaine › Commandes de fans, hers (maquette « Commandes de fans » v4): pipeline, groups, an order opened. */
+/* Semaine › Commandes de fans, hers (maquette « Suivi » validée par Charles le 25/12): the list, an order opened. */
 
 .ho-lead {
   margin: 0;
-  color: var(--nv-ink);
-}
-.ho-muted {
-  margin: 0;
   color: var(--nv-ink-muted);
 }
-.ho-fine {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.ho-num {
-  font-variant-numeric: tabular-nums;
-}
-.ho-cap::first-letter {
-  text-transform: uppercase;
-}
-
-/* The groups and their rows. */
-.ho-group__title {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
-  margin: 0 0 var(--nv-space-2);
-}
-.ho-group__title small {
-  font-weight: 400;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-muted);
-}
-.ho-rows {
-  margin: 0;
-  padding: var(--nv-space-1) 0;
-  list-style: none;
-}
-.ho-rows > li + li {
-  border-top: 1px solid var(--nv-hairline);
-}
-.ho-row {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  width: 100%;
-  min-height: var(--nv-target-min);
-  padding: var(--nv-space-3) var(--nv-plate-pad);
-  border: none;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ho-row:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
-}
-.ho-row:hover,
-.ho-row[aria-current='true'] {
-  background: var(--nv-fill-soft);
-}
-.ho-row__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-  min-width: 0;
-}
-.ho-row__text b {
-  color: var(--nv-ink);
-  font-weight: 600;
-}
-.ho-row__text small,
-.ho-row__side small {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.ho-row__side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--nv-space-1);
-  white-space: nowrap;
-}
-.ho-row__go {
-  flex: none;
-  color: var(--nv-ink-faint);
-}
-/* On a phone, its price and its limit go under its words, which keep the width. */
-@media (max-width: 559px) {
-  .ho-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--nv-space-1) var(--nv-space-3);
-  }
-  .ho-row__side {
-    grid-column: 1;
-    flex-flow: row wrap;
-    align-items: baseline;
-    gap: var(--nv-space-1) var(--nv-space-3);
-    white-space: normal;
-  }
-  .ho-row__side:empty {
-    display: none;
-  }
-  .ho-row__go {
-    grid-area: 1 / 2 / span 2;
-  }
-}
-/* What asks her an action now, in amber: a limit to answer, an order late to deliver. */
-.ho-page .ho-warn {
-  color: var(--nv-warning);
-}
-
-/* List and an order opened: side by side on a wide screen, the order alone on the phone. */
 .ho-md {
   display: grid;
   gap: var(--nv-space-5);
@@ -124,98 +11,161 @@
 .ho-list {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-4);
+  gap: var(--nv-space-6);
   min-width: 0;
+}
+.ho-over {
+  flex: 1;
+  font-weight: 500;
+  color: var(--nv-ink-muted);
 }
 @media (min-width: 1024px) {
   .ho-md[data-open='true'] {
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
     align-items: start;
   }
 }
-@media (max-width: 1023px) {
-  .ho-md[data-open='true'] .ho-list {
-    display: none;
-  }
-}
 
-.ho-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-4);
-  padding: var(--nv-plate-pad);
-}
-.ho-back {
-  align-self: flex-start;
-}
-@media (min-width: 1024px) {
-  .ho-detail > .ho-back {
-    display: none;
-  }
-}
-.ho-detail__head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.ho-detail__head h2 {
-  margin: 0;
-}
-.ho-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-}
-.ho-facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  margin: 0;
-}
-.ho-facts > div {
+/* An order opened: its icon, its title, its steps. */
+.ho-head {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-4);
 }
-.ho-facts dt {
-  color: var(--nv-ink-muted);
-}
-.ho-facts dd {
-  margin: 0;
-  color: var(--nv-ink);
-  overflow-wrap: anywhere;
-}
-.ho-price {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.ho-price label {
-  color: var(--nv-ink);
-  font-weight: 600;
-}
-.ho-price__box {
+.ho-title {
   display: flex;
   align-items: center;
-  gap: var(--nv-space-2);
-  max-width: 10rem;
+  gap: var(--nv-space-4);
 }
-.ho-price__input {
-  width: 100%;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.ho-title > :last-child {
+  min-width: 0;
 }
-.ho-acts {
+.ho-title h2:focus {
+  outline: none;
+}
+.ho-title.ho-title h1 {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+}
+.ho-stand {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.ho-stand strong {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ho-track {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-1);
+  margin: var(--nv-space-1) 0 0;
+  padding: 0;
+  list-style: none;
 }
-@media (max-width: 720px) {
-  .ho-acts > .nv-btn {
-    flex: 1 1 100%;
-  }
-  .ho-facts > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--nv-space-1);
-  }
+.ho-track li {
+  flex: 1;
+  font-size: var(--nv-text-footnote);
+  line-height: 18px;
+  color: var(--nv-ink-muted);
+}
+.ho-track li::before {
+  content: '';
+  display: block;
+  height: 5px;
+  margin-bottom: var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-track);
+}
+.ho-track li[data-done]::before {
+  background: var(--nv-ink);
+}
+.ho-track li[aria-current] {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ho-track li[aria-current]::before {
+  background: linear-gradient(90deg, var(--nv-ink) 50%, var(--nv-fill-track) 50%);
+}
+.ho-what {
+  margin: 0;
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Beside the list, it is a card (its foot: `at-hers[data-place]`). */
+.ho-beside {
+  padding: var(--nv-plate-pad);
+}
+.ho-beside h2 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* « C'est noté »: what comes next, one under the other. */
+.ho-next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-next li {
+  position: relative;
+  display: flex;
+  gap: var(--nv-space-4);
+  padding-bottom: var(--nv-space-5);
+}
+.ho-next li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: 4px;
+  left: 14px;
+  width: 2px;
+  background: var(--nv-fill-track);
+}
+.ho-next__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--nv-fill-track);
+  border-radius: var(--nv-radius-full);
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink-muted);
+}
+.ho-next li[data-done] .ho-next__mark {
+  border-color: var(--nv-ink);
+  background: var(--nv-ink);
+  color: var(--nv-void);
+}
+.ho-next li[aria-current] .ho-next__mark {
+  border-color: var(--nv-ink);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ho-next b {
+  font-weight: 600;
+  line-height: 30px;
+}
+.ho-next p {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+
+/* It is over: what it left her. */
+.ho-end {
+  display: grid;
+  justify-items: center;
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-6) 0 var(--nv-space-4);
+  color: var(--nv-ink-muted);
+}
+.ho-end strong {
+  font-size: var(--nv-text-large-title);
+  line-height: var(--nv-text-large-title-leading);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--nv-ink);
 }

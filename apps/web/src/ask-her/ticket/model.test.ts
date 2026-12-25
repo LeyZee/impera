@@ -13,6 +13,7 @@ import {
   slotSaid,
   slotWords,
   stageWords,
+  standOf,
   takenUp,
   ticketTitle,
   type TicketValues,
@@ -52,6 +53,9 @@ const one = (over: Partial<TeamTicket>): TeamTicket => ({
   readAt: '2030-03-04T18:00:00.000Z',
   decidedAt: null,
   cam: null,
+  payBy: null,
+  deliverBy: null,
+  needsHour: false,
   ...over,
 });
 
@@ -140,6 +144,30 @@ describe('a ticket once sent', () => {
       words({ state: 'creator_yes', ticket: { ...ticket, herStartsAt: '2030-03-05T20:00:00.000Z' } }),
     ).toBe('Demo propose demain à 21 h');
     expect(words({ state: 'creator_no' })).toBe('Demo dit non');
+  });
+
+  it('says on his day whose turn it is, and until when', () => {
+    const stand = (over: Partial<TeamTicket>): string => {
+      const { look, lead, rest } = standOf(one(over), 'Demo', ZONE, NOW, ZONE);
+      return plain(`${look}: ${lead}${rest === null ? '' : `, ${rest}`}`);
+    };
+    const tonight = { startsAt: '2030-03-04T20:30:00.000Z', endsAt: '2030-03-04T21:30:00.000Z' };
+    expect(stand({})).toBe('soft: Demo la reçoit à 19 h');
+    expect(stand({ state: 'creator_yes', payBy: '2030-03-04T19:30:00.000Z' })).toBe(
+      'full: Fais-le payer, avant 20 h 30',
+    );
+    expect(stand({ state: 'creator_yes', payBy: '2030-03-05T19:00:00.000Z' })).toBe(
+      'full: Fais-le payer, avant demain 20 h',
+    );
+    expect(stand({ state: 'deposit_paid', needsHour: true })).toBe(
+      'full: Trouve une autre heure avec lui, il a déjà payé',
+    );
+    expect(stand({ state: 'deposit_paid', cam: tonight })).toBe('soft: Payé, ce soir à 21 h 30');
+    expect(stand({ state: 'deposit_paid', deliverBy: '2030-03-07T17:00:00.000Z' })).toBe(
+      'soft: Payé, à déposer avant jeudi 7 mars à 18 h',
+    );
+    expect(stand({ state: 'expired' })).toBe('off: Fermée, il n’a pas payé');
+    expect(stand({ state: 'creator_no' })).toBe('off: Demo dit non, dis-le-lui avec tact');
   });
 
   it('tells what he pays before anything is made', () => {

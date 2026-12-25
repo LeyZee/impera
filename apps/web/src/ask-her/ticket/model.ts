@@ -22,6 +22,7 @@ import {
 import { momentWords } from '../words';
 
 import { euros } from '@/creators/custom-prices/model';
+import type { OrderStand } from '@/fan-orders/OrderLine';
 import { clockAt, dayOf, dayWordOf, lengthOf } from '@/scheduling/time';
 
 /*
@@ -239,9 +240,10 @@ export function briefLines(
 /* ---- Where it stands, for whoever has the fan ---- */
 
 /** What he must do next with it: answer her, sell, move on, or wait. */
-export type TicketStage = 'waits' | 'info' | 'yes' | 'no' | 'paid' | 'closed';
+export type TicketStage = 'waits' | 'info' | 'yes' | 'no' | 'hour' | 'paid' | 'closed';
 
-export function stageOf(one: Pick<TeamTicket, 'state' | 'ticket'>): TicketStage {
+export function stageOf(one: Pick<TeamTicket, 'state' | 'ticket' | 'needsHour'>): TicketStage {
+  if (one.needsHour) return 'hour';
   if (one.state === 'awaiting_creator')
     return one.ticket.infos.some((info) => info.answer === null) ? 'info' : 'waits';
   if (one.state === 'creator_yes') return 'yes';
@@ -273,10 +275,13 @@ export function stageWords(one: TeamTicket, name: string, zone: string, now: Dat
         : `${name} propose ${slotSaid(one.ticket.herStartsAt, zone, now)}`;
     case 'no':
       return `${name} dit non`;
+    case 'hour':
+      return 'Trouve une autre heure avec lui';
     case 'paid':
       return one.cam === null ? 'Payé' : `Calée ${slotSaid(one.cam.startsAt, zone, now)}`;
     case 'closed':
-      return one.state === 'delivered' ? 'C’est fait' : 'Fermée';
+      if (one.state === 'delivered') return 'C’est fait';
+      return one.state === 'expired' ? 'Fermée, il n’a pas payé' : 'Fermée';
     case 'waits':
       return one.readAt === null
         ? 'Son téléphone a sonné'
@@ -284,4 +289,37 @@ export function stageWords(one: TeamTicket, name: string, zone: string, now: Dat
           ? `${name} l’a reçue`
           : `${name} la reçoit ${momentWords(one.readAt, now, reader)}`;
   }
+}
+
+/** The same, on his « Aujourd'hui », as a list of orders says it: his to do in ink, and until when. */
+export function standOf(one: TeamTicket, name: string, zone: string, now: Date, reader: string): OrderStand {
+  const before = (instant: string | null): string | null =>
+    instant === null ? null : `avant ${limitWords(instant, zone, now)}`;
+  switch (stageOf(one)) {
+    case 'info':
+      return { lead: 'Demande-lui une précision', rest: `${name} en a besoin`, look: 'full' };
+    case 'yes':
+      return { lead: 'Fais-le payer', rest: before(one.payBy), look: 'full' };
+    case 'hour':
+      return { lead: 'Trouve une autre heure avec lui', rest: 'il a déjà payé', look: 'full' };
+    case 'waits':
+      return { lead: stageWords(one, name, zone, now, reader), rest: null, look: 'soft' };
+    case 'paid': {
+      const due = before(one.deliverBy);
+      if (one.cam !== null)
+        return { lead: 'Payé', rest: slotSaid(one.cam.startsAt, zone, now), look: 'soft' };
+      return { lead: 'Payé', rest: due === null ? null : `à déposer ${due}`, look: 'soft' };
+    }
+    case 'no':
+      return { lead: `${name} dit non`, rest: 'dis-le-lui avec tact', look: 'off' };
+    case 'closed':
+      return { lead: stageWords(one, name, zone, now, reader), rest: null, look: 'off' };
+  }
+}
+/** « 20 h 30 » today, « demain 20 h », « jeudi 7 mars à 10 h ». */
+export function limitWords(instant: string, zone: string, now: Date): string {
+  const word = dayWordOf(instant, zone, dayOf(now, zone));
+  const clock = clockAt(instant, zone);
+  if (word === 'Aujourd’hui') return clock;
+  return word === 'Demain' ? `demain ${clock}` : `${word.toLowerCase()} à ${clock}`;
 }

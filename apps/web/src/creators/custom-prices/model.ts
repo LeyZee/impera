@@ -165,8 +165,8 @@ export const DELAY_FIELDS: readonly {
   },
   {
     key: 'payMinutes',
-    label: 'Temps pour payer une cam',
-    hint: 'Après son oui, l’heure est gardée au fan ce temps-là. Vide : jusqu’à l’heure de la cam.',
+    label: 'Temps pour payer',
+    hint: 'Après son oui, pour une cam, une vidéo ou une photo. Passé ce délai, la commande se ferme et l’heure se libère. Vide : une cam attend jusqu’à son heure, le reste ne se ferme pas.',
     unit: 'min',
     min: 1,
     max: CUSTOM_DELAY_MINUTES_MAX,

@@ -251,7 +251,11 @@ span.at-take.at-take {
     min-height: 44px;
   }
 }
-svg.at-tint.at-tint {
+/* One tint for each kind, as on the orders themselves (`fan-orders`), never filled here: nothing is asked yet. */
+svg.at-tint-cam.at-tint-cam {
+  color: var(--nv-content-9);
+}
+svg.at-tint-video.at-tint-video {
   color: var(--nv-series-2);
 }
 svg.at-tint-photo.at-tint-photo {
@@ -308,6 +312,7 @@ svg.at-tint-photo.at-tint-photo {
   font-weight: 500;
 }
 .at-hers h2,
+.at-hers h3,
 .at-day p {
   margin: 0;
 }
@@ -380,6 +385,15 @@ svg.at-tint-photo.at-tint-photo {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--nv-space-2);
+}
+/* Beside her list, on a computer, it is a card: its answer closes it, nothing floats. */
+.at-hers[data-place='beside'] {
+  min-height: 0;
+}
+.at-hers[data-place='beside'] .at-foot {
+  position: static;
+  padding-bottom: 0;
+  background: none;
 }
 @media (pointer: coarse) {
   .at-hers .nv-btn {

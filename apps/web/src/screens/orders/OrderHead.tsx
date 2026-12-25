@@ -1,0 +1,110 @@
+import type { CreatorCustomOrder } from '@impera/contracts';
+import { useEffect, useRef, type JSX, type ReactNode } from 'react';
+
+import { isPressing, kindOf, standOf, stepsOf, titleOf } from './model';
+
+import { OrderIcon, type OrderLook } from '@/fan-orders/OrderIcon';
+import { StandWords } from '@/fan-orders/OrderLine';
+import { Icon } from '@/shell/Icon';
+import { UrgentTag } from '@/shell/WaitLine';
+
+/** How an opened order sits: alone on the page, or beside the list, whose page has its title already. */
+export type Place = 'page' | 'beside';
+
+/** The way back, and « Urgent » while it is. Beside the list there is nothing to go back to. */
+export function OrderTop({
+  order,
+  place,
+  onClose,
+}: {
+  order: CreatorCustomOrder;
+  place: Place;
+  onClose: () => void;
+}): JSX.Element | null {
+  const urgent = isPressing(order);
+  if (place === 'beside' && !urgent) return null;
+  return (
+    <div className="ah-flow__top at-top">
+      {place === 'beside' ? null : (
+        <button
+          type="button"
+          className="nv-iconbtn ah-quiet"
+          aria-label="Retour aux commandes"
+          onClick={onClose}
+        >
+          <Icon name="back" />
+        </button>
+      )}
+      {urgent ? <UrgentTag /> : null}
+    </div>
+  );
+}
+
+/** Its icon, large, and a title: read first, and where the keyboard starts once it opens. */
+export function OrderTitle({
+  order,
+  look,
+  place,
+  children,
+}: {
+  order: CreatorCustomOrder;
+  look: OrderLook;
+  place: Place;
+  children: ReactNode;
+}): JSX.Element {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (place === 'beside') return;
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [place]);
+  const Tag = place === 'beside' ? 'h2' : 'h1';
+  return (
+    <div className="ho-title">
+      <OrderIcon kind={kindOf(order)} look={look} size="lg" />
+      <Tag ref={title} tabIndex={-1} className={place === 'beside' ? 'nv-h2' : undefined}>
+        {children}
+      </Tag>
+    </div>
+  );
+}
+
+/** What it is, its four steps like a parcel's, and whose turn it is. */
+export function OrderHead({
+  order,
+  zone,
+  now,
+  place,
+}: {
+  order: CreatorCustomOrder;
+  zone: string;
+  now: Date;
+  place: Place;
+}): JSX.Element {
+  const stand = standOf(order, zone, now);
+  const steps = stepsOf(order);
+  return (
+    <header className="ho-head">
+      <OrderTitle order={order} look={stand.look} place={place}>
+        {titleOf(order, zone, now)}
+        {order.step === 'decide' && stand.look === 'full' ? '\u00a0?' : ''}
+      </OrderTitle>
+      {steps === null ? null : (
+        <ol className="ho-track" aria-label="Où ça en est">
+          {steps.names.map((name, index) => (
+            <li
+              key={name}
+              data-done={index < steps.at || undefined}
+              aria-current={index === steps.at ? 'step' : undefined}
+            >
+              {name}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="ho-stand">
+        <StandWords stand={stand} />
+      </p>
+    </header>
+  );
+}

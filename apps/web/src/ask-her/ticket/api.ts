@@ -164,5 +164,11 @@ export const answerInfo = (
   id: CustomOrderId,
   answer: string,
 ): Promise<TicketOutcome<TeamTicket>> => post(`${base(creatorId)}/${id}/info`, { answer }, ticket);
+/** Another hour, agreed with the fan, for a cam he has paid. */
+export const rebookTicket = (
+  creatorId: CreatorId,
+  id: CustomOrderId,
+  startsAt: string,
+): Promise<TicketOutcome<TeamTicket>> => post(`${base(creatorId)}/${id}/hour`, { startsAt }, ticket);
 export const withdrawTicket = (creatorId: CreatorId, id: CustomOrderId): Promise<TicketOutcome<null>> =>
   post(`${base(creatorId)}/${id}/withdraw`, {}, () => null);

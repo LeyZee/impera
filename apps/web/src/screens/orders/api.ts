@@ -37,6 +37,13 @@ export class AnswerRefused extends Error {
   }
 }
 
+/** What she reads then. */
+export const ANSWER_REFUSED: Readonly<Record<AnswerRefused['kind'], string>> = {
+  already: 'Cette demande a déjà eu sa réponse.',
+  hour: 'Cette heure n’est plus libre. Choisis-en une autre.',
+  failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
+};
+
 const RefusalSchema = z.object({ error: z.object({ code: z.string() }) });
 
 /** Her answer: yes at a price, or no; the order as it now stands. */
@@ -73,9 +80,12 @@ export async function sayCamOutcome(id: CustomOrderId, body: CamOutcomeBody): Pr
   return CreatorCustomOrderSchema.parse(await response.json());
 }
 
-/** « Je n'y arriverai pas à temps »: the agency is told once; said again, nothing more. */
-export async function sayLate(id: CustomOrderId): Promise<CreatorCustomOrder> {
-  const response = await fetch(`${BASE}/${id}/late`, {
+/**
+ * `late`, « Je n'y arriverai pas à temps »: the agency is told once; said again, nothing more. `away`, « J'ai un
+ * empêchement »: her cam's hour is freed and her team finds another one with him.
+ */
+export async function sayTrouble(id: CustomOrderId, trouble: 'late' | 'away'): Promise<CreatorCustomOrder> {
+  const response = await fetch(`${BASE}/${id}/${trouble}`, {
     method: 'POST',
     credentials: 'include',
   });

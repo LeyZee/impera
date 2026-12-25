@@ -672,6 +672,16 @@ button.ah-row {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.ah-mine__title {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+}
+.ah-mine > div + div {
+  margin-top: var(--nv-space-4);
+}
 .ah-mine__list {
   margin: 0;
   padding: 0;

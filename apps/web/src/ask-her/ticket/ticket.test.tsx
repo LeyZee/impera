@@ -15,6 +15,7 @@ import { CONVERSATION, CREATOR, team, uuid } from '../__tests__/fixtures';
 import { AskHerDrawer } from '../team/AskHerDrawer';
 
 import { TicketNews } from './TicketNews';
+import { TicketView } from './TicketView';
 import { forgetDraft } from './drafts';
 
 import { TicketDecision } from '@/screens/orders/TicketDecision';
@@ -61,6 +62,9 @@ const sentOne = (over: Partial<TeamTicket> = {}): TeamTicket => ({
   readAt: '2030-03-04T18:00:00.000Z',
   decidedAt: null,
   cam: null,
+  payBy: null,
+  deliverBy: null,
+  needsHour: false,
   ...over,
 });
 const tickets = (over: Partial<TeamTickets> = {}): TeamTickets => ({
@@ -283,6 +287,39 @@ describe('a ticket, the chatter’s', () => {
   });
 });
 
+describe('a cam he paid that has no hour any more', () => {
+  const lost = tickets({
+    tickets: [sentOne({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 5000, needsHour: true })],
+  });
+  it('stays at the foot of his conversation until another one is found', async () => {
+    serve(lost);
+    const onOpen = vi.fn();
+    show(<TicketNews creatorId={CREATOR} creatorName="Demo" conversationId={CONVERSATION} onOpen={onOpen} />);
+    fireEvent.click(await screen.findByRole('button', { name: named('Choisir l’heure') }));
+    expect(onOpen).toHaveBeenCalledWith(ORDER);
+    expect(screen.getByText('Trouve une autre heure avec lui')).toBeTruthy();
+  });
+
+  it('is put among her free hours by whoever has the fan', async () => {
+    serve(lost, sentOne({ state: 'deposit_paid' }));
+    show(
+      <TicketView
+        creatorId={CREATOR}
+        creatorName="Demo"
+        one={sentOne({ state: 'deposit_paid', needsHour: true })}
+        zone="Europe/Paris"
+        onWithdrawn={vi.fn()}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: named('21 h') }));
+    press('Caler demain à 21 h');
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toEqual({ url: `${BASE}/tickets/${ORDER}/hour`, body: { startsAt: TOMORROW } });
+  });
+});
+
 describe('a ticket, hers', () => {
   const order = (over: Partial<CustomTicket> = {}): CreatorCustomOrder => ({
     id: ORDER,
@@ -298,6 +335,8 @@ describe('a ticket, hers', () => {
     fanSpentMinor: 21000,
     answerBy: null,
     cam: null,
+    payBy: null,
+    shareBps: 5000,
     deliverBy: null,
     lateTold: false,
     ticket: ticket(over),
@@ -312,6 +351,7 @@ describe('a ticket, hers', () => {
         ticket={ticket(over)}
         zone="Europe/Paris"
         now={NOW}
+        place="page"
         onAnswered={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -319,12 +359,24 @@ describe('a ticket, hers', () => {
   };
 
   it('says yes at the price she sets', async () => {
-    serve(tickets(), order());
+    serve(tickets(), {
+      ...order(),
+      step: 'payment',
+      state: 'creator_yes',
+      priceMinor: 5500,
+      depositMinor: 5500,
+      payBy: '2030-03-04T19:30:00.000Z',
+    });
     hers();
     expect(await screen.findByText('Libre jusqu’à 23 h 30')).toBeTruthy();
+    expect(screen.getByText(named('Environ 25 € pour toi'))).toBeTruthy();
     press('Monter le prix');
     press('Oui, à 55 €');
     expect(await screen.findByRole('heading', { name: 'C’est noté' })).toBeTruthy();
+    // The steps to come, under the names the order keeps.
+    expect(screen.getByText(named('Oui, à 55 €. Environ 28 € pour toi.'))).toBeTruthy();
+    expect(screen.getByText(named('On lui garde ton heure jusqu’à 20 h 30.'))).toBeTruthy();
+    expect(screen.getByText(named('Ce soir à 21 h 30, posée toute seule dans ta semaine.'))).toBeTruthy();
     expect(sent[0]?.body).toEqual({ decision: 'yes', priceMinor: 5500 });
   });
 
