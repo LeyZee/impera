@@ -274,7 +274,7 @@ function Loaded({
   const proposesAgain =
     refused && detail.mode === 'copilot' && detail.careSince === null && !stopAhead && !outage;
   const situation =
-    stopAhead && drafts.state === 'awaiting_approval'
+    stopAhead && drafts.state === 'awaiting_approval' && !detail.blocked
       ? STOP_SITUATION
       : withCare(
           situationOf(
@@ -284,6 +284,7 @@ function Loaded({
               lastOutboundAt: detail.lastOutboundAt,
               heldBy: detail.heldBy,
               touched: detail.touched,
+              blocked: detail.blocked,
             },
             selfScope,
             outage,
@@ -323,7 +324,7 @@ function Loaded({
         : (detail.ageState ?? null);
   const ageBadge = ageState === null ? null : AGE_BADGES[ageState];
   // Blocked on the platform: nothing reaches him, so nothing is offered to be sent (ADR 0018, « présence »).
-  const blocked = detail.presence?.blocked === true;
+  const blocked = detail.blocked;
   // Her agent's state from the creators' cards; unknown (not read, or not the reader's to read): Lyah taken as running.
   const cards = useCreatorsOverview();
   const responder = responderOf({
@@ -336,8 +337,9 @@ function Loaded({
   });
   const spent = detail.standing?.spentMinor ?? 0;
   const answers = answersWords(responder, {
-    mine,
-    failed: drafts.failed !== null,
+    // Blocked on the platform, nobody writes to him, whoever had the hand before.
+    mine: mine && !blocked,
+    failed: !blocked && drafts.failed !== null,
     fanWaits: fanWaits || touched,
     holderName,
     outage,
@@ -902,7 +904,7 @@ function Loaded({
             fanId={detail.fanId}
             conversationId={detail.id}
             standing={detail.standing}
-            lastOnlineAt={detail.presence?.lastOnlineAt ?? null}
+            lastOnlineAt={detail.lastOnlineAt}
             desire={detail.desire}
             canDecide={canDecide}
             canSetLimits={canDecide && !selfScope}

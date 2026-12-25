@@ -1,4 +1,3 @@
-import type { ConversationDetail } from '@impera/contracts';
 import { eq, schema, type Transaction } from '@impera/db';
 
 interface PresenceRow {
@@ -18,15 +17,4 @@ export async function presenceOf(tx: Transaction, fanId: string): Promise<Presen
     .from(schema.fanPlatformPresence)
     .where(eq(schema.fanPlatformPresence.fanId, fanId));
   return row ?? null;
-}
-
-/** The same, for who opens his conversation. */
-export async function presenceViewOf(
-  tx: Transaction,
-  fanId: string,
-): Promise<ConversationDetail['presence']> {
-  const row = await presenceOf(tx, fanId);
-  return row === null
-    ? null
-    : { blocked: row.blocked, lastOnlineAt: row.lastOnlineAt?.toISOString() ?? null };
 }

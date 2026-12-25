@@ -11,7 +11,7 @@ import type {
   FanPurchase,
 } from '@impera/contracts';
 
-import { taskOf, type Task } from '@/screens/tracking/view';
+import { BLOCKED_LABEL, taskOf, type Task } from '@/screens/tracking/view';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
 export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
@@ -61,7 +61,7 @@ export const STATE_WORDS: Readonly<
   age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
   age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
-  blocked: { label: 'Bloqué sur Reveal', tone: 'bad' },
+  blocked: { label: BLOCKED_LABEL, tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };

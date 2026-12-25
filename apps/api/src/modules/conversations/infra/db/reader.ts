@@ -59,7 +59,7 @@ import type {
 } from '../../domain/ports';
 import type { ToTalkCandidate } from '../../domain/to-talk';
 
-import { presenceViewOf } from './fan-presence';
+import { presenceOf } from './fan-presence';
 import { fanStandings, paidTables, spentOf, tiersAndRate } from './fan-standing';
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
@@ -195,6 +195,7 @@ async function summaries(
         state: sql`${schema.conversations.state}`,
         flags: sql`${schema.fans.flags}`,
       })} and not ${blockedSql(sql`${schema.fans.id}`)}`,
+      blocked: sql<boolean>`${blockedSql(sql`${schema.fans.id}`)}`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -234,6 +235,7 @@ async function summaries(
       standing: standings.get(FanIdSchema.parse(row.fanId)) ?? null,
       lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
       touched: row.touched,
+      blocked: row.blocked,
     },
   }));
 }
@@ -673,7 +675,7 @@ export function createDrizzleConversationReader(
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
             sendable: guard.success && guard.data.writes,
-            presence: await presenceViewOf(tx, summary.fanId),
+            lastOnlineAt: (await presenceOf(tx, summary.fanId))?.lastOnlineAt?.toISOString() ?? null,
           };
         },
         SNAPSHOT_READ,

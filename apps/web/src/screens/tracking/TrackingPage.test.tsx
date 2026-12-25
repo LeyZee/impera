@@ -2476,14 +2476,30 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     serve({
       ...ONE,
       conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
-      detail: () => ({ status: 200, body: waiting({ presence: { blocked: true, lastOnlineAt: null } }) }),
+      detail: () => ({ status: 200, body: waiting({ blocked: true, state: 'human', heldBy: 'you' }) }),
     });
     renderPage(OPEN, true, false, true);
     const banner = await screen.findByRole('list', { name: 'Avant de lui écrire' });
     expect(banner.querySelector('.tr-alert--stop')?.textContent).toContain('Bloqué sur Reveal');
-    // A draft written before is not offered any more.
+    // The hand he had before is not said any more, and a draft written before is not offered.
+    expect(document.querySelector('.tr-reader__answers')?.textContent).toMatch(/personne ne lui répond$/iu);
+    expect(screen.queryByText(/a la main|as la main/u)).toBeNull();
     expect(screen.queryByText('Brouillon de')).toBeNull();
     expect(screen.queryByRole('button', { name: /Copier|Valider|Retoucher/u })).toBeNull();
+  });
+
+  it('says on his line that he is blocked, without a wait in bold', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'error', blocked: true })], nextCursor: null },
+      },
+    });
+    renderPage('/suivi');
+    const said = await screen.findByText('Bloqué sur Reveal');
+    expect(said.dataset['tone']).toBe('danger');
+    expect(said.closest('.ws-fan')?.querySelector('.ws-fan__when')?.getAttribute('data-tone')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Rien à faire' }).contains(said)).toBe(true);
   });
 
   it('never says « Rien à signaler » when his limits cannot be read (CHAT-03)', async () => {

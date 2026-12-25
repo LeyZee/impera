@@ -127,6 +127,11 @@ export const ConversationSummarySchema = z.object({
    * person. False from an older server.
    */
   touched: z.boolean().default(false),
+  /**
+   * Her side blocked him on the platform: nothing written reaches him, so his line waits for nobody. False for a
+   * creator, who never reads it, and from an older server.
+   */
+  blocked: z.boolean().default(false),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 
@@ -181,14 +186,8 @@ export const ConversationDetailSchema = ConversationSummarySchema.extend({
    * only fail, so Suivi offers to copy the draft for Reveal instead (recette 04/12, L03-23). True from an older server.
    */
   sendable: z.boolean().default(true),
-  /**
-   * Where he stands on the platform, as last read there: blocked by her side, and when he was last seen on it. `null`
-   * when it was never read, for a creator, or from an older server.
-   */
-  presence: z
-    .object({ blocked: z.boolean(), lastOnlineAt: z.iso.datetime().nullable() })
-    .nullable()
-    .default(null),
+  /** When he was last seen on the platform, as last read there; `null` when never read, or from an older server. */
+  lastOnlineAt: z.iso.datetime().nullable().default(null),
 });
 export type ConversationDetail = z.infer<typeof ConversationDetailSchema>;
 

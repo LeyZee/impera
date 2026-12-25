@@ -6,6 +6,7 @@ import { FanFlagsRefused } from './api';
 import { useFanCard } from './card/api';
 import { entryOf, valueText } from './card/model';
 import { alertsOf } from './flags-model';
+import { BLOCKED_LABEL } from './view';
 
 import { Icon } from '@/shell/Icon';
 
@@ -54,7 +55,7 @@ export function FanAlerts({
       {blocked ? (
         <li className="tr-alert tr-alert--stop">
           <Icon name="blocked" />
-          <strong>Bloqué sur Reveal</strong>
+          <strong>{BLOCKED_LABEL}</strong>
           <span>Aucun message ne lui arrive : Lyah ne lui écrit plus.</span>
         </li>
       ) : null}
