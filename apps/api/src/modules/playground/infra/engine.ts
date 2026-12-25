@@ -80,6 +80,8 @@ export interface EngineDeps {
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
+  readonly plainTalk?: true;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
   readonly ageTwoLevels?: true;
   /** The guards in two stages (`GUARD_CONFIRM`), as her real drafts read them; absent, off. */
@@ -264,6 +266,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     offerLimits: deps.persona.offerLimits,
     ...(deps.naturalForm === true && { naturalForm: true }),
     ...(deps.voiceLeads === true && { voiceLeads: true }),
+    ...(deps.plainTalk === true && { plainTalk: true }),
     ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
     ...(deps.guardConfirm === true && { guardConfirm: true }),
     sexualizationLimits: deps.persona.sexualizationLimits,

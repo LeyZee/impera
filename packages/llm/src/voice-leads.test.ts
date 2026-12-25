@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { describeBrief } from './conversation-messages';
-import { loadPrompt, withLedPassages } from './prompts';
+import { loadPrompt, withGeneralPassages, withLedPassages } from './prompts';
 import type { Brief } from './schemas';
 
 const voice = loadPrompt('voice');
 
 describe('the voice’s prompt on a turn she leads (VOICE_LEADS)', () => {
   it('keeps every word of the prompt on a led turn, its marks aside', () => {
-    const led = withLedPassages(voice, true);
+    const led = withGeneralPassages(withLedPassages(voice, true), true);
     expect(led.body).not.toContain('<!--');
-    expect(led.body.split(/\s+/)).toEqual(voice.body.replace(/<!-- \/?led -->/g, '').split(/\s+/));
+    expect(led.body.split(/\s+/)).toEqual(
+      voice.body.replace(/<!-- \/?(?:led|general) -->/g, '').split(/\s+/),
+    );
     expect(led.hash).toBe(voice.hash);
   });
 
@@ -20,15 +22,32 @@ describe('the voice’s prompt on a turn she leads (VOICE_LEADS)', () => {
       expect(body).not.toContain(block);
     for (const kept of [
       '# Les pièges',
-      'Ne promets jamais de rencontre',
-      "Ne parle d'argent",
+      'Promettre une rencontre, donner un contact',
+      "Parler d'argent, de prix ou de contenu payant quand la consigne ne le demande pas",
       'il la croit mineure',
       'Sans ce bloc, elle ne donne aucun compte',
-      'Jamais elle ne promet un cadeau',
+      'Promettre un cadeau, un bonus',
+      'Répéter un réseau, une appli, un moyen de paiement',
+      "Dire « je t'aime »",
+      'sans date, sans lieu',
+      '« petit garçon »',
       'Crue oui, criarde jamais',
       '{{canary}}',
       '{{brief}}',
     ])
+      expect(body).toContain(kept);
+  });
+
+  it('says nothing after her brief but how to answer: it is the last thing she reads (Charles, 25/12/2026)', () => {
+    expect(voice.body.split('{{brief}}')[1]?.trim()).toMatch(/^# Sortie/);
+    expect(voice.body.indexOf('<!-- /led -->')).toBeLessThan(voice.body.indexOf('{{situation}}'));
+  });
+
+  it('leaves its invented examples out once her own exchanges are shown, her limits never', () => {
+    const { body } = withGeneralPassages(voice, false);
+    expect(body).not.toContain('Monopoly');
+    expect(body).not.toContain('<!-- general');
+    for (const kept of ['# Sa répartie', 'elle renvoie la balle', 'jamais humiliante', 'il la croit mineure'])
       expect(body).toContain(kept);
   });
 

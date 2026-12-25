@@ -11,7 +11,7 @@ describe('checkVolume (Charles 04/12): no shouting', () => {
     for (const text of [
       'OUI vas-y',
       'AAAAH c’est trop bon',
-      'j’adore !!',
+      'j’adore !!!',
       'quoi ???',
       'sérieux ?!?',
       'tu fais QUOI',
@@ -19,10 +19,11 @@ describe('checkVolume (Charles 04/12): no shouting', () => {
       expect(codes(text), text).toEqual(['shouting']);
   });
 
-  it('lets her capital, a single « ! », a « ?! », a soft « mmh » and a short « OK » through', () => {
+  it('lets her capital, one « ! » or two, a « ?! », a soft « mmh » and a short « OK » through', () => {
     for (const text of [
       'Mmh, continue',
       'J’adore !',
+      'trop bien !!',
       'Sérieux ?!',
       'OK bébé',
       'Vas-y doucement… mmh',
@@ -36,7 +37,7 @@ describe('checkVolume (Charles 04/12): no shouting', () => {
       const settings = { ...DEFAULT_FORM_SETTINGS, capitalization };
       for (const calm of ['Mmh, continue', 'oui vas-y', 'OK bébé', 'J’adore !'])
         expect(codes(formBubble(calm, settings)), `${capitalization}: ${calm}`).toEqual([]);
-      for (const loud of ['OUI vas-y', 'tu fais QUOI', 'j’adore !!'])
+      for (const loud of ['OUI vas-y', 'tu fais QUOI', 'j’adore !!!'])
         expect(codes(formBubble(loud, settings)), `${capitalization}: ${loud}`).toEqual(['shouting']);
     }
   });

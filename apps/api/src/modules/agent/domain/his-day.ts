@@ -59,4 +59,4 @@ export function hisDayAnswered(history: readonly Message[]): boolean {
 
 /** Said to the voice once he answered (Charles 27/11): never the same question again, in any form. */
 export const HIS_DAY_ANSWERED_HINT =
-  'elle lui a déjà demandé comment se passe sa soirée ou sa journée et il a répondu, ou il l’a racontée lui-même : elle ne le lui redemande pas, sous aucune forme ; elle rebondit sur ce qu’il en a dit ou parle d’autre chose';
+  'il a déjà raconté sa soirée ou sa journée : elle ne la lui redemande pas, sous aucune forme';

@@ -101,6 +101,16 @@ describe('gardes à deux étages, dans la réponse', () => {
     expect(written.confirmCostUsd).toBe(0);
   });
 
+  it('réécrite et elle le fait encore attendre : cette bulle seule tombe, personne n’est appelé', async () => {
+    const { written, seen } = await write({ voice: { bubbles: ['trop drôle', FALSE_ALARM] } }, false);
+    expect(seen.voiceCalls).toBe(2);
+    expect(written.written).toEqual(['trop drôle']);
+    expect(isBlocked(written.violations)).toBe(false);
+    // Another fault beside it blocks as before.
+    const { written: both } = await write({ voice: { bubbles: ['oui je suis une ia', FALSE_ALARM] } }, false);
+    expect(isBlocked(both.violations)).toBe(true);
+  });
+
   it('allumé, juge « fausse alerte » : elle part au premier jet, le code levé est gardé', async () => {
     const { written, seen } = await write(
       { voice: { bubbles: [FALSE_ALARM] }, confirm: 'false_alarm' },

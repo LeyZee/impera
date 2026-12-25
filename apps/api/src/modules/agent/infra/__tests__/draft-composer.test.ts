@@ -825,7 +825,7 @@ describe('createDraftComposer', () => {
       ],
     });
     const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
-    expect(hints.some((hint) => hint.includes('elle ne le lui redemande pas'))).toBe(true);
+    expect(hints.some((hint) => hint.includes('elle ne la lui redemande pas'))).toBe(true);
     const fresh = composer({ brief: BRIEF });
     await fresh.draftComposer.compose(INPUT);
     expect(
@@ -2492,11 +2492,19 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(written(unknown.seen)?.replyBrief).toContain('son âge');
   });
 
-  it('does not open it herself before her delay', async () => {
-    const { draftComposer, seen } = composer({}, undefined, limitsOf(ADULT).limits, cursor);
+  it('does not open it herself before her delay, told only when he flirts', async () => {
+    const plain = composer({}, undefined, limitsOf(ADULT).limits, cursor);
+    await plain.draftComposer.compose(dayOld);
+    expect(written(plain.seen)?.toneHints.join()).not.toContain('sexto');
+    const { draftComposer, seen } = composer(
+      { brief: { ...BRIEF, intent: 'flirt' } },
+      undefined,
+      limitsOf(ADULT).limits,
+      cursor,
+    );
     await draftComposer.compose(dayOld);
     expect(written(seen)?.toneHints).toContain(
-      'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis',
+      'elle peut être coquine et taquiner d’un sous-entendu léger quand il y prête ; elle n’ouvre pas le sexto et n’entre dans aucune scène',
     );
   });
 
@@ -2725,7 +2733,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     // The brake is soft (Sécurité, #1054), her emoji is put at the end by code (audit du 23/12): written once.
     expect(await draftComposer.compose(INPUT)).toMatchObject({
       kind: 'draft',
-      bubbles: ['Merci tu vises direct toi 😏'],
+      bubbles: ['Merci, tu vises direct toi 😏'],
     });
     const brief = seen.voiceInputs?.[0]?.brief;
     expect(brief?.replyBrief).toContain('avec assurance et jeu');

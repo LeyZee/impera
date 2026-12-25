@@ -69,6 +69,7 @@ export async function wirePlayground(
         // Her natural form, to compare before her real fans (Charles 10/12/2026).
         naturalForm: shared.config.NATURAL_FORM === 'on',
         voiceLeads: shared.config.VOICE_LEADS === 'on',
+        plainTalk: shared.config.PLAIN_TALK_PROMPT === 'on',
         // The age doubt as her real drafts read it (Charles 10/12/2026): fan-sim and the evals test the same levels.
         ageTwoLevels: shared.config.AGE_TWO_LEVELS === 'on',
         guardConfirm: shared.config.GUARD_CONFIRM === 'on',

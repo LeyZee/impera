@@ -230,6 +230,8 @@ export interface PlaygroundDeps extends Omit<ComposerPersona, keyof PersonaLangu
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
+  readonly plainTalk?: true;
   /**
    * The age doubt in two levels, as her real drafts read it (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps
    * her writing neutral. Absent, a weak signal cuts everything, as a real doubt.
@@ -920,6 +922,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           }),
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        ...(deps.plainTalk === true && { plainTalk: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble }),

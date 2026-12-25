@@ -20,6 +20,12 @@ export const DEFAULT_FORM_SETTINGS: FormSettings = {
 
 /** One final « . » (spaces after it too), never one of « ... » nor « … ». */
 const FINAL_PERIOD = /(?<![.…])\.\s*$/u;
+/** One word, or one-word sentences (« Non. », « Ah. D'accord. »): the period is the joke and stays (Charles 25/12/2026). */
+const isDry = (bubble: string): boolean =>
+  bubble
+    .trim()
+    .split(/\.\s*/u)
+    .every((sentence) => !/\s/u.test(sentence.trim()));
 
 function capitalized(bubble: string, capitalization: Capitalization): string {
   if (capitalization === 'free') return bubble;
@@ -43,7 +49,7 @@ function spaced(bubble: string, markSpacing: MarkSpacing): string {
 /** One bubble in her form. */
 export function formBubble(bubble: string, settings: FormSettings): string {
   const marks = spaced(bubble, settings.markSpacing);
-  const period = settings.stripFinalPeriod ? marks.replace(FINAL_PERIOD, '') : marks;
+  const period = settings.stripFinalPeriod && !isDry(marks) ? marks.replace(FINAL_PERIOD, '') : marks;
   return capitalized(period, settings.capitalization);
 }
 

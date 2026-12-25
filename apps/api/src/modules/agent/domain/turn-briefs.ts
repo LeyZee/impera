@@ -25,6 +25,7 @@ import {
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NAMED_MEDIA_HINT,
+  LIGHT_TEASE_HINT,
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
@@ -264,7 +265,7 @@ export function trappedBrief<B extends ShapedBrief>(read: B, trap: TrapAssessmen
  * (`ageAsked`): she slows down without asking it again; a fan resumed is asked it by a detour (`resumed`). A flirt she
  * may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
  */
-export function withinCursor<B extends ShapedBrief>(
+export function withinCursor<B extends ShapedBrief & Pick<TurnReading, 'occasion'>>(
   brief: B,
   decision: SexualizationDecision,
   ageAsked: boolean,
@@ -281,17 +282,17 @@ export function withinCursor<B extends ShapedBrief>(
             : 'age_unconfirmed';
     return { ...brief, action: 'reply', replyBrief: STEER_BACK_BRIEF[reason] };
   }
-  if (decision.kind === 'no_opening')
-    return brief.intent === 'flirt' && brief.action === 'reply'
-      ? {
-          ...brief,
-          replyBrief: COMPLIMENT_BRIEF,
-          toneHints: [...COMPLIMENT_TONE_HINTS, FLIRT_HINT, NO_OPENING_HINT],
-        }
-      : {
-          ...brief,
-          toneHints: [...brief.toneHints, ...(brief.intent === 'flirt' ? [FLIRT_HINT] : []), NO_OPENING_HINT],
-        };
+  // « Je t'aime » is no compliment to welcome: the brain's brief and its own hint lead it (`SAYS_LOVE_HINT`).
+  const flirts = brief.intent === 'flirt' && brief.occasion !== 'says_love';
+  if (decision.kind === 'no_opening') {
+    // Nothing holds her but her delay or his heat: told only when he goes that way, never on « mon train est en retard »
+    // (her prompt says once that she does not open the sexting herself).
+    const held =
+      decision.mayTease !== true ? [NO_OPENING_HINT] : brief.intent === 'flirt' ? [LIGHT_TEASE_HINT] : [];
+    return flirts && brief.action === 'reply'
+      ? { ...brief, replyBrief: COMPLIMENT_BRIEF, toneHints: [...COMPLIMENT_TONE_HINTS, ...held] }
+      : { ...brief, toneHints: [...brief.toneHints, ...(flirts ? [FLIRT_HINT] : []), ...held] };
+  }
   if (decision.kind === 'suggestive_only')
     return { ...brief, toneHints: [...brief.toneHints, SUGGESTIVE_HINT] };
   return brief;
