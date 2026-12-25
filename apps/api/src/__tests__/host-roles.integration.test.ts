@@ -101,7 +101,7 @@ describe("the host's own roles reach nothing of Impera (ADR 0152 § 2)", () => {
       calendar_shifts: ['nirvana_app'],
       // A member checks in his own shift (0247).
       check_in_own_shift: ['nirvana_app'],
-      // Two counts for her, never who asked nor for which fan (0369).
+      // Two counts for her, never who asked nor for which fan (0373).
       creator_question_fans: ['nirvana_app'],
       creator_question_served: ['nirvana_app'],
       enqueue_job: ['impera_service', 'nirvana_app'],

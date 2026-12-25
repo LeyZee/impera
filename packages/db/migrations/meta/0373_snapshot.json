@@ -1,6 +1,6 @@
 {
-  "id": "3121139c-25b4-4b29-8567-c8bf625f9826",
-  "prevId": "a143ae72-c3e5-46e5-987c-41431537aa4f",
+  "id": "12029e7a-3a8a-49cd-b825-131ad0eff78d",
+  "prevId": "e8a6b739-c564-4aa5-a2d0-9a6817fe5a44",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -34028,6 +34028,18 @@
         },
         "last_poll_at": {
           "name": "last_poll_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_read_at": {
+          "name": "key_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_read_proved_at": {
+          "name": "key_read_proved_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

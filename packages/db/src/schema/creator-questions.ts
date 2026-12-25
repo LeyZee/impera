@@ -147,7 +147,7 @@ export const creatorQuestions = pgTable(
 
 /**
  * Which fan it was asked for, by whom: the story whoever holds him next reads. Closed to her own account, which counts
- * the fans of a question through `creator_question_fans` (migration 0369) and learns nothing else.
+ * the fans of a question through `creator_question_fans` (migration 0373) and learns nothing else.
  */
 export const creatorQuestionAsks = pgTable(
   'creator_question_asks',

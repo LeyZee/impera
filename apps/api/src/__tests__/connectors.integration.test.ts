@@ -7,6 +7,7 @@ import {
   CreatorIdSchema,
   DraftIdSchema,
   ExtensionLinkCreatedSchema,
+  JOB_PAYLOADS,
   newId,
   PlatformAccountIdSchema,
   TeamMemberIdSchema,
@@ -729,6 +730,34 @@ describe('connectors module (P0-06)', () => {
       },
     ]);
     expect(JSON.stringify(alerts)).not.toContain('reveal-session');
+  });
+
+  it('answers the fans the key read meanwhile once a session is back, and only then (ADR 0050)', async () => {
+    const id = await account('back', 'none');
+    const reopened = async () => {
+      const result = await test.admin.db.execute(
+        sql`select payload from graphile_worker._private_jobs where key = ${`session-back:${id}`}`,
+      );
+      return z.array(z.object({ payload: z.unknown() })).parse(result.rows);
+    };
+    const send = async () => {
+      const sent = await sync(id, revealSession('reveal-session-back', 'model-test-back'));
+      expect(sent.statusCode, sent.body).toBe(200);
+    };
+    await send();
+    await app.modules.connectors.sessions.markExpired(creatorId, id, 'test');
+    await send();
+    expect(await reopened()).toEqual([]);
+
+    await app.modules.connectors.sessions.markExpired(creatorId, id, 'test');
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ keyReadAt: new Date() })
+      .where(eq(schema.platformAccounts.id, id));
+    await send();
+    const [job] = await reopened();
+    expect(JOB_PAYLOADS['conversation.reopen'].parse(job?.payload)).toMatchObject({ creatorId });
+    expect(JSON.stringify(job?.payload)).toContain('writtenSince');
   });
 
   it("says at the « Sync » how long the token still lives: yesterday's login, an hour left, is not valid (16/11)", async () => {
