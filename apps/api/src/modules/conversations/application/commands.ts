@@ -62,6 +62,7 @@ import {
   answersHisLastMessage,
   boundFanText,
   fanAwaitsAnswer,
+  GUARD_HISTORY_MESSAGES,
   respondAt,
   stepCutBy,
 } from '../domain/rules';
@@ -234,8 +235,6 @@ const UNREADABLE_ON_PLATFORM =
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
 /** The states in which his last message still waits for the agent's answer (ADR 0110 § 2). */
 const AWAITING_AGENT: readonly ConversationState[] = ['pending', 'drafting', 'awaiting_approval'];
-/** How far back the guards read what she already sent (P3-13): the conversation's last twenty messages. */
-const GUARD_HISTORY_MESSAGES = 20;
 
 /**
  * A draft placed from the copilot panel, decided by what left of it (ADR 0086 § 5): sent as it was, validated;

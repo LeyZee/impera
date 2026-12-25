@@ -75,6 +75,9 @@ export interface SendCheck {
   readonly lastInboundAt: Date | null;
 }
 
+/** How far back the guards read what she already sent (P3-13): the conversation's last twenty messages. */
+export const GUARD_HISTORY_MESSAGES = 20;
+
 /**
  * Invariant 3 of message-flow.md §8: a draft leaves only if it was approved, the conversation is sending it, and
  * no fan message arrived after it was written (the answer would ignore it).

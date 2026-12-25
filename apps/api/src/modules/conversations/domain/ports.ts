@@ -45,6 +45,7 @@ import type {
   DraftStatus,
   EventBody,
   ExternalMedia,
+  ExternalMessage,
   ExternalRef,
   FactCategory,
   FactKind,
@@ -843,6 +844,11 @@ export interface OutboundSender {
     idempotencyKey: string,
     ref: ExternalRef | null,
   ): Promise<VerifyResult>;
+  /**
+   * What the platform lists in the conversation after `since`, read live: the send looks once more before the first
+   * bubble leaves, since our own copy may be a poll behind. Absent, the send relies on that copy alone.
+   */
+  messagesSince?(conversation: ConversationKey, since: Date): Promise<readonly ExternalMessage[]>;
 }
 
 /** A media of a message, as the platform listed it. */

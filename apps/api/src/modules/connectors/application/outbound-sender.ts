@@ -130,6 +130,8 @@ export function createOutboundSender(deps: {
     sendMedia: (conversation, media, key) =>
       run(conversation, (c, ref) => c.sendMedia(ref, media, key), true),
     verifySent: (conversation, key) => run(conversation, (c, ref) => c.verifySent(ref, key), false),
+    messagesSince: (conversation, since) =>
+      run(conversation, (c, ref) => c.fetchMessages(ref, { since }), false),
     // The send job's step (ADR 0098): the refs it keeps are the platform's, on the conversation's account.
     sendStep: (conversation, step, expectedPrice, key) =>
       run(
