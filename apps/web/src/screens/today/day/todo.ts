@@ -13,6 +13,7 @@ import { beforeWords, dueWords, isLate, titleOf, waitsOnHer } from '@/screens/or
  */
 
 export type TodoGo =
+  | { readonly to: 'questions' }
   | { readonly to: 'content'; readonly request: string | null }
   | { readonly to: 'script'; readonly drop: string }
   | { readonly to: 'orders'; readonly answer: boolean }
@@ -61,6 +62,7 @@ function orderLine(order: CreatorCustomOrder, zone: string, now: Date): TodoLine
 }
 
 export function todoOf({
+  questions,
   due,
   orders,
   plan,
@@ -72,6 +74,8 @@ export function todoOf({
   zone,
   now,
 }: {
+  /** How many things her team asks her (ADR 0210). */
+  questions: number;
   /** What the agency asked her to send, due by tomorrow. */
   due: readonly ToShoot[];
   /** Her fans' orders, as Commandes de fans reads them. */
@@ -162,7 +166,22 @@ export function todoOf({
             task: null,
           },
         ];
-  const asked = orders.filter((order) => waitsOnHer(order, now)).map((order) => orderLine(order, zone, now));
+  const asked: TodoLine[] =
+    questions === 0
+      ? []
+      : [
+          {
+            key: 'questions',
+            title: `Ton équipe te demande ${questions === 1 ? 'une chose' : `${String(questions)} choses`}`,
+            detail: questions === 1 ? 'quelques secondes' : 'quelques secondes chacune',
+            late: false,
+            go: { to: 'questions' },
+            task: null,
+          },
+        ];
+  const ordered = orders
+    .filter((order) => waitsOnHer(order, now))
+    .map((order) => orderLine(order, zone, now));
   const reread: TodoLine[] =
     arrival === 0
       ? voiceMissing
@@ -187,6 +206,6 @@ export function todoOf({
             task: null,
           },
         ];
-  const all = [...sends, ...asked, ...timed, ...tasks, ...proposed, ...reread];
+  const all = [...asked, ...sends, ...ordered, ...timed, ...tasks, ...proposed, ...reread];
   return [...all.filter((line) => line.late), ...all.filter((line) => !line.late)];
 }
