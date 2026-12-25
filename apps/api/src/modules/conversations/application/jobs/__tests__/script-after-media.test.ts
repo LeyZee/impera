@@ -149,7 +149,7 @@ function world(
   const job = createScriptAfterMediaJob({
     uow,
     clock: { now: () => now },
-    fans: { activeFacts: () => Promise.resolve([]) },
+    fans: { activeFacts: () => Promise.resolve([]), platformNote: () => Promise.resolve(null) },
     composer,
   });
   const logger = { info: () => undefined, warn: () => undefined };

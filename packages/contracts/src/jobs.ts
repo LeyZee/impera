@@ -143,6 +143,7 @@ export const JOB_NAMES = [
   'connector.copy_avatar',
   'connector.read_daily_stats',
   'connector.read_link_hours',
+  'connector.read_fan_notes',
   'connector.read_instagram',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
@@ -255,6 +256,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.check_sales': 'Contrôle des ventes Reveal',
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
+  'connector.read_fan_notes': 'Notes des fans écrites dans Reveal',
   'connector.read_instagram': 'Chiffres Instagram',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',
@@ -858,6 +860,12 @@ export const JOB_PAYLOADS = {
    */
   'connector.read_link_hours': z.object({}),
   /**
+   * Each hour (ADR 0018, avenant du 25/12/2026): the team's notes about every fan of each linked account, read with the
+   * agency key once a day; the hours between only finish what a stop of the platform left. A note unchanged is not
+   * written again.
+   */
+  'connector.read_fan_notes': z.object({}),
+  /**
    * Each hour (ADR 0120 § 2): the recent media of every connected Instagram account, their numbers where a step is to
    * fill, and the stories online. A step kept is never written again, so a run replayed adds nothing.
    */
@@ -1056,6 +1064,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.
   'connector.read_link_hours': 1,
+  // Each hour: the next run is the retry, and reading a note again writes nothing.
+  'connector.read_fan_notes': 1,
   // Each hour: the next run is the retry, and a step kept is never written again.
   'connector.read_instagram': 1,
   'telegram.dispatch_polls': 1,

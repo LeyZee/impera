@@ -1982,6 +1982,13 @@
       "when": 1798170749323,
       "tag": "0373_creator_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1798173335394,
+      "tag": "0374_fan_platform_notes",
+      "breakpoints": true
     }
   ]
 }

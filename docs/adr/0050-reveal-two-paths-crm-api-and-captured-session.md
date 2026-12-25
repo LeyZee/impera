@@ -117,6 +117,6 @@ Charles a retenu ce chantier le 24/12/2026 (« il faut appliquer tout ce que tu 
 4. **Personne n'est oublié au retour.** Un message lu par la clé est déjà connu à la relève suivante et ne déclencherait aucune réponse. Une session enregistrée sur un compte `expired` lu par la clé pose donc un `conversation.reopen` : les fans qui attendent et ont écrit depuis peu ont leur réponse.
 5. **En Copilote, le brouillon s'écrit encore** tant que la clé lit : une personne le pose à la main dans Reveal. En Automatique, rien n'est écrit. Aucun envoi ne part sans session, dans les deux cas.
 6. **Un auteur que l'export ne sait pas nommer, ou un message effacé, est laissé de côté** : la session le dira. Rien n'est deviné.
-7. **La note du fan chez Reveal n'est pas lue** : l'ADR 0018 interdit de la garder. Son changement serait une autre décision.
+7. **La note du fan chez Reveal n'est pas lue** : l'ADR 0018 interdit de la garder. Son changement serait une autre décision. *(Avenant du 25/12/2026 : Charles l'a prise, la note est lue et copiée, ADR 0018, avenant du 25/12/2026.)*
 
 Ne sont pas couverts : les fichiers des médias, les photos, la fiche et les listes du fan, qui demandent la session ; l'historique d'avant Impera ; une panne de la session qui n'est pas une expiration.

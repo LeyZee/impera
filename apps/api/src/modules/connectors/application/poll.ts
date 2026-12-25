@@ -16,6 +16,7 @@ import type {
   Clock,
   ConnectorAccount,
   EventMeta,
+  FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
@@ -26,6 +27,7 @@ import { CATCH_UP_AFTER_HOURS, isPaused, POLL_OVERLAP_SECONDS } from '../domain/
 import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
+import { keepNotes } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 import type { ConnectorResolver } from './resolver';
 
@@ -204,6 +206,8 @@ export interface AccountJobDeps {
   readonly readHealth?: ReadHealth;
   /** Each fan's seniority, read once (« fan repris »); absent, never read. */
   readonly seniority?: FanSeniorityStore;
+  /** The team's notes about her fans, kept as the lists give them; absent, never kept. */
+  readonly fanNotes?: FanNoteStore;
   /** A conversation the platform no longer lets read, held for a human (L09-07); absent, only told. */
   readonly handOffUnreadable?: HandOffUnreadable;
 }
@@ -295,6 +299,7 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
+      await keepNotes(deps.fanNotes, account, snapshots);
       const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
       const allUnreadable = [...issues.unreadable, ...unreadable];
       // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no
