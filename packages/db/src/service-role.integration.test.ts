@@ -128,6 +128,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   view_as_sessions: ['insert'],
   view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
+  // The owner's gestures, and the renewal of the tokens by the job that posts (ADR 0177 § 1).
+  x_accounts: ['insert', 'update', 'delete'],
+  x_apps: ['insert', 'update'],
+  x_connect_states: ['insert', 'delete'],
 };
 
 /**

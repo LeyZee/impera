@@ -48,6 +48,7 @@ import {
   type VaultSyncAsked,
 } from './application/vault';
 import { createVaultFiles, type VaultFiles } from './application/vault-files';
+import { createXConnection } from './application/x-connection';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { KeyConversationReader, KeyLinkedAccount } from './domain/key-reading';
@@ -84,6 +85,7 @@ import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
+import { createXAccountStore, resealXSecrets } from './infra/db/x-accounts';
 import { createAiSessionRoutes } from './infra/http/ai-session-routes';
 import { createAvatarRoutes } from './infra/http/avatar-routes';
 import { createChatterWorkRoutes } from './infra/http/chatter-work-routes';
@@ -101,6 +103,7 @@ import {
   type SalesFeedTeamRoutesOptions,
 } from './infra/http/sales-feed-team-routes';
 import { createVaultRoutes, type VaultRoutesOptions } from './infra/http/vault-routes';
+import { createXRoutes, type XRoutesOptions } from './infra/http/x-routes';
 import {
   createInstagramAuth,
   createInstagramReader,
@@ -114,6 +117,8 @@ import { readRevealDelivery } from './infra/reveal-crm/delivery';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
+import type { XFetch } from './infra/x/x-api';
+import { createXAuth } from './infra/x/x-auth';
 
 export type { AvatarPorts } from './domain/avatar';
 export { confinePinnedGets, createAvatarFetch } from './infra/avatar/fetch-avatar';
@@ -186,7 +191,7 @@ function allReports(...reports: readonly ResealReport[]): ResealReport {
 
 /**
  * `pnpm ops:reencrypt-credentials`: the sales feed keys, their webhooks' secrets, the key of the redirect service and
- * the secrets of Instagram re-sealed with the newest CREDENTIALS_ENCRYPTION_KEYS.
+ * the secrets of Instagram and of X re-sealed with the newest CREDENTIALS_ENCRYPTION_KEYS.
  */
 export async function resealSalesFeedCredentials(
   adminDb: Database,
@@ -197,6 +202,7 @@ export async function resealSalesFeedCredentials(
     await resealSalesFeedWebhookSecrets(adminDb, keys),
     await resealLinkServiceKey(adminDb, keys),
     await resealInstagramSecrets(adminDb, keys),
+    await resealXSecrets(adminDb, keys),
   );
 }
 
@@ -213,6 +219,7 @@ export async function checkSalesFeedKeys(
     await resealSalesFeedWebhookSecrets(adminDb, keys, true),
     await resealLinkServiceKey(adminDb, keys, true),
     await resealInstagramSecrets(adminDb, keys, true),
+    await resealXSecrets(adminDb, keys, true),
   );
   return { total: report.total, unreadable: report.unreadable };
 }
@@ -354,6 +361,8 @@ export interface ConnectorsModule {
   readonly detectedLinks: () => Promise<DetectedLinks>;
   /** The connection of her Instagram account read only (ADR 0120 § 1), behind the guards given here. */
   readonly instagramRoutes: (options: InstagramRoutesOptions) => FastifyPluginAsyncZod;
+  /** `/v1/settings/x`, behind the guards given here: the agency's X application and her account (ADR 0177 § 1). */
+  readonly xRoutes: (options: XRoutesOptions) => FastifyPluginAsyncZod;
   /** `/v1/settings/link-service`, behind the guards given here: the agency's key of the redirect service. */
   readonly linkServiceRoutes: (options: LinkServiceRoutesOptions) => FastifyPluginAsyncZod;
   /** `/v1/settings/sales-feeds`, behind the guards given here. */
@@ -421,6 +430,8 @@ export interface ConnectorsDeps {
   readonly linkServiceReaderOf?: ((key: string) => LinkServiceReader) | null;
   /** Instagram's API (ADR 0120 § 1): the hosts are the adapter's own; the tests give a fake `fetch`. */
   readonly instagram: { readonly redirectUri: string; readonly fetch: InstagramFetch };
+  /** X's API (ADR 0177 § 1), likewise. */
+  readonly x: { readonly redirectUri: string; readonly fetch: XFetch };
   /**
    * Impera's public HTTPS address (AUTH_BASE_URL), where a platform posts its deliveries; `null` (development over
    * HTTP) and no webhook can be registered: the minute's reading alone brings the sales.
@@ -573,6 +584,12 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     redirectUri: deps.instagram.redirectUri,
     now: () => clock.now(),
   });
+  const x = createXConnection({
+    store: deps.credentialKeys === null ? null : createXAccountStore(deps.adminDb, deps.credentialKeys),
+    auth: createXAuth(deps.x.fetch, () => clock.now()),
+    redirectUri: deps.x.redirectUri,
+    now: () => clock.now(),
+  });
   const readInstagram = createReadInstagramJob({
     accounts: instagramAccounts,
     auth: instagramAuth,
@@ -706,6 +723,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     creatorEarningsRoutes: (guard) =>
       createCreatorEarningsRoutes(createCreatorEarningsReader(deps.db), guard, () => clock.now()),
     instagramRoutes: (options) => createInstagramRoutes(instagram, deps.db, options),
+    xRoutes: (options) => createXRoutes(x, options),
     linkServiceRoutes: (options) => createLinkServiceRoutes(linkService, options),
     detectedLinks: () => linkService.detectedLinks(),
     salesFeedRoutes: (options) => createSalesFeedRoutes(salesFeeds, options),
