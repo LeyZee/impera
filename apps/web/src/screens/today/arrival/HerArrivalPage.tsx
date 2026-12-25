@@ -69,9 +69,12 @@ export function HerArrivalPage(): JSX.Element {
   );
 }
 
+const focused = (node: HTMLElement | null): void => node?.focus();
+
 function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX.Element {
   const [saying, setSaying] = useState<HerArrivalMessage | null>(null);
   const [dropping, setDropping] = useState<HerArrivalMessage | null>(null);
+  const [dropped, setDropped] = useState<string | null>(null);
   const client = useQueryClient();
   const drops = useContent().data?.drops ?? [];
   const sends = useLiveSends();
@@ -112,6 +115,8 @@ function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX
                         deposit.state === 'refused' || deposit.state === 'cut' ? 'har-failed' : undefined
                       }
                       role="status"
+                      tabIndex={-1}
+                      ref={dropped === message.id ? focused : undefined}
                     >
                       {deposit.words}
                     </p>
@@ -181,6 +186,8 @@ function Messages({ messages }: { messages: readonly HerArrivalMessage[] }): JSX
             setDropping(null);
           }}
           onDropped={(drop, files) => {
+            // Its button leaves with the drop: the keyboard waits on what became of it.
+            setDropped(dropping?.id ?? null);
             setDropping(null);
             landDrop(client, drop, files);
           }}
@@ -195,7 +202,14 @@ function Reread({ messages }: { messages: readonly HerArrivalMessage[] }): JSX.E
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  if (messages.every((one) => one.read)) return <p className="har-told">Tu les as relus.</p>;
+  const [said, setSaid] = useState(false);
+  if (messages.every((one) => one.read))
+    return (
+      // The button leaves with her answer: the keyboard waits on what it said.
+      <p className="har-told" role="status" tabIndex={-1} ref={said ? focused : undefined}>
+        Tu les as relus.
+      </p>
+    );
   return (
     <div className="har-end">
       <button
@@ -207,8 +221,10 @@ function Reread({ messages }: { messages: readonly HerArrivalMessage[] }): JSX.E
           setFailed(null);
           void sayReread(messages.map((one) => one.id))
             .then(async (outcome) => {
-              if (outcome.kind === 'ok') await client.invalidateQueries({ queryKey: HER_ARRIVAL_KEY });
-              else setFailed(outcome.kind === 'refused' ? NOT_SENT.failed : NOT_SENT[outcome.kind]);
+              if (outcome.kind === 'ok') {
+                setSaid(true);
+                await client.invalidateQueries({ queryKey: HER_ARRIVAL_KEY });
+              } else setFailed(outcome.kind === 'refused' ? NOT_SENT.failed : NOT_SENT[outcome.kind]);
             })
             .finally(() => {
               setBusy(false);
