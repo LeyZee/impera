@@ -250,6 +250,15 @@ export interface PlatformFanKey {
   readonly platformFanId: string;
 }
 
+/** What the `fans` module keeps of the team's notes on the platform (ADR 0018, avenant du 25/12/2026), injected. */
+export interface FanNoteStore {
+  /** Kept when changed, for the fans she already knows; returns how many were. */
+  keepPlatformNotes(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+  ): Promise<number>;
+}
+
 /**
  * The fans' seniority as read once on the platform (« fan repris », 03/12/2026), kept by the `fans` module and injected
  * by the composition root, as `ingest` is.

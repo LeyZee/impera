@@ -22,10 +22,20 @@ const failureOf = (outcome: Exclude<Outcome<null>, { kind: 'ok' }>): string =>
  * chose ». What she tells is seen at once by her team on shift; she can take it back, never by mistake: the row asks
  * once before it changes anything for the whole team (recette L04-14).
  */
-export function HerLimits({ today }: { today: string }): JSX.Element | null {
+export function HerLimits({
+  today,
+  bare = false,
+  first = 'none',
+}: {
+  today: string;
+  /** In a window of her phone, which names it. */
+  bare?: boolean;
+  /** The form she came for, open at once. */
+  first?: Open;
+}): JSX.Element | null {
   const client = useQueryClient();
   const read = useMyLimits();
-  const [open, setOpen] = useState<Open>('none');
+  const [open, setOpen] = useState<Open>(first);
   const [told, setTold] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // The row whose taking back waits on her « Oui »: one at a time.
@@ -47,7 +57,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   };
 
   return (
-    <Fold title="Signaler une absence ou une limite" sum={null}>
+    <Fold title="Signaler une absence ou une limite" sum={null} bare={bare}>
       <p className="hl-lead">Ton équipe le voit dans la minute.</p>
       {limits.absences.length + limits.stops.length === 0 ? null : (
         <ul className="hl-list">

@@ -76,9 +76,13 @@ export const titleOf = (
   order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes' | 'ticket'>,
 ): string => `${order.fanName} · ${order.ticket === null ? whatOf(order) : ticketWhat(order.ticket.content)}`;
 
+/** Whether an answer is hers to give: what she asked back waits on the chatter first. */
+export const asksHer = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
+  order.step === 'decide' && (order.ticket === null || infoWanted(order.ticket) === null);
+
 /** A cam of tonight he wants to pay now, while the answer is hers to give. */
 export const isPressing = (order: Pick<CreatorCustomOrder, 'step' | 'ticket'>): boolean =>
-  order.step === 'decide' && order.ticket?.urgent === true && infoWanted(order.ticket) === null;
+  asksHer(order) && order.ticket?.urgent === true;
 
 /** The instant that orders a group: her answer's limit, the cam's start; else the newest first. */
 function urgencyOf(order: CreatorCustomOrder): number {
@@ -127,10 +131,14 @@ export function leftWords(instant: string, now: Date): string | null {
  * not said. A cam to come is in her agenda; one paid with no hour yet waits on the agency.
  */
 export function waitsOnHer(order: CreatorCustomOrder, now: Date): boolean {
-  if (order.step === 'decide') return true;
+  if (order.step === 'decide') return asksHer(order);
   if (order.step !== 'todo' || order.drop !== null) return false;
   return order.cam === null ? !isCam(order.format) : Date.parse(order.cam.endsAt) <= now.getTime();
 }
+
+/** Paid, hers to make, and nothing of it dropped yet: a cam is lived, never dropped. */
+export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
+  order.step === 'todo' && order.drop === null && order.cam === null && !isCam(order.format);
 
 /** A made order past its time to deliver, nothing of it dropped yet. */
 export const isLate = (order: CreatorCustomOrder, now: Date): boolean =>
@@ -158,8 +166,9 @@ export function leadOf(
   zone: string,
   now: Date,
 ): string {
-  const asks = groups.decide.length;
-  const first = groups.decide.find((order) => order.answerBy !== null)?.answerBy ?? null;
+  const waiting = groups.decide.filter(asksHer);
+  const asks = waiting.length;
+  const first = waiting.find((order) => order.answerBy !== null)?.answerBy ?? null;
   const answers =
     asks === 0
       ? 'Aucune réponse à donner.'

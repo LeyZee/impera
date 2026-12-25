@@ -4,7 +4,7 @@
 
 **Écarts corrigés** :
 
-- Sources disait « Instagram n'est pas encore branché » même une fois branché, et promettait un chiffre qui n'existe pas. La carte mène maintenant à Réglages tant qu'il n'est pas branché, et disparaît ensuite.
+- Sources disait « Instagram n'est pas encore branché » même une fois branché, et promettait un chiffre qui n'existe pas. La carte mène maintenant à Réglages tant qu'il n'est pas branché, et disparaît ensuite. Elle ne s'affiche pas non plus quand le serveur ne sait pas brancher Instagram (« Indisponible » dans Réglages) : le bouton menait à une impasse.
 - La fenêtre d'un réseau qui convertit mal écrivait « 84, 1 sur 9 », qui se lit comme un nombre à virgule : « 84, soit 1 sur 9 ». Un ratio ne se coupe plus sur deux lignes.
 - L'heure de la dernière lecture d'Instagram s'écrivait « 03 h 00 » : « 3 h », comme ailleurs.
 - « Par créatrice » se cassait sur deux lignes au téléphone : sa réponse passe dessous.

@@ -39,6 +39,8 @@ export interface AddPreset {
   readonly day: string;
   readonly start?: number;
   readonly end?: number;
+  /** What she adds, when she said it already: the choice is then not asked again. */
+  readonly what?: AddKind;
 }
 
 const WEEKDAYS: readonly (readonly [number, string, string])[] = [
@@ -271,14 +273,18 @@ export function AddDialog({
   /** A task added on a day of its own: the agenda goes to that day, so that she sees it (recette MOD-13). */
   onAdded?: (day: string) => void;
 }): JSX.Element {
-  const [what, setWhat] = useState<AddKind>('task');
+  const [what, setWhat] = useState<AddKind>(preset.what ?? 'task');
   const [opened] = useState(() => new Date());
   const start = preset.start ?? defaultStart(preset.day, dayOf(opened, zone), minuteOf(opened, zone));
   const end = preset.end ?? (start + 60) % 1440;
   return (
-    <Dialog title="Ajouter" className="ag-scope" onClose={onClose}>
+    <Dialog
+      title={preset.what === undefined ? 'Ajouter' : ADD_TITLES[preset.what]}
+      className="ag-scope"
+      onClose={onClose}
+    >
       <div className="tm-dialog__body">
-        <KindPicker value={what} onPick={setWhat} />
+        {preset.what === undefined ? <KindPicker value={what} onPick={setWhat} /> : null}
         {what === 'task' ? (
           <TaskForm
             zone={zone}
@@ -317,7 +323,13 @@ export function AddDialog({
   );
 }
 
-type AddKind = 'task' | 'dispo' | 'cam';
+export type AddKind = 'task' | 'dispo' | 'cam';
+
+const ADD_TITLES: Readonly<Record<AddKind, string>> = {
+  task: 'Une tâche',
+  dispo: 'Une dispo',
+  cam: 'Un soir pour une cam',
+};
 
 const CAM_START = 21 * 60;
 const CAM_END = 23 * 60;

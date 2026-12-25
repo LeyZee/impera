@@ -1,5 +1,5 @@
 {
-  "id": "021ea928-f840-41e6-bb15-68c56645f472",
+  "id": "b40eff20-0509-4663-a36e-198ee93aaa05",
   "prevId": "12029e7a-3a8a-49cd-b825-131ad0eff78d",
   "version": "7",
   "dialect": "postgresql",
@@ -13812,6 +13812,83 @@
       },
       "isRLSEnabled": false
     },
+    "public.fan_platform_notes": {
+      "name": "fan_platform_notes",
+      "schema": "",
+      "columns": {
+        "fan_id": {
+          "name": "fan_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fan_platform_notes_creator_id_creators_id_fk": {
+          "name": "fan_platform_notes_creator_id_creators_id_fk",
+          "tableFrom": "fan_platform_notes",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_platform_notes_fan_fk": {
+          "name": "fan_platform_notes_fan_fk",
+          "tableFrom": "fan_platform_notes",
+          "tableTo": "fans",
+          "columnsFrom": ["fan_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"fan_platform_notes\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"fan_platform_notes\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "fan_platform_notes_text_check": {
+          "name": "fan_platform_notes_text_check",
+          "value": "char_length(\"fan_platform_notes\".\"text\") <= 4000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.fan_summaries": {
       "name": "fan_summaries",
       "schema": "",
@@ -27591,30 +27668,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ticket": {
-          "name": "ticket",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_by_name": {
-          "name": "asked_by_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27716,24 +27769,6 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "custom_orders_conversation_id_conversations_id_fk": {
-          "name": "custom_orders_conversation_id_conversations_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "conversations",
-          "columnsFrom": ["conversation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "custom_orders_asked_by_user_id_fk": {
-          "name": "custom_orders_asked_by_user_id_fk",
-          "tableFrom": "custom_orders",
-          "tableTo": "user",
-          "columnsFrom": ["asked_by"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "custom_orders_fan_creator_fk": {
           "name": "custom_orders_fan_creator_fk",
           "tableFrom": "custom_orders",
@@ -27799,10 +27834,6 @@
         "custom_orders_card_check": {
           "name": "custom_orders_card_check",
           "value": "\"custom_orders\".\"card\" is null or jsonb_typeof(\"custom_orders\".\"card\") = 'object'"
-        },
-        "custom_orders_ticket_check": {
-          "name": "custom_orders_ticket_check",
-          "value": "(\"custom_orders\".\"ticket\" is null and \"custom_orders\".\"asked_by_name\" is null) or (\"custom_orders\".\"ticket\" is not null and jsonb_typeof(\"custom_orders\".\"ticket\") = 'object' and \"custom_orders\".\"asked_by_name\" is not null)"
         }
       },
       "isRLSEnabled": false

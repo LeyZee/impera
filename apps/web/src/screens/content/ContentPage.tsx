@@ -61,6 +61,8 @@ import {
 import { progressOf, scriptCards } from './script-model';
 import { holds, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { PHONE_NAMES } from '@/her-phone/names';
 import { useGrowingArea } from '@/lib/growing-area';
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -565,7 +567,7 @@ function StartedScriptCard({
   );
 }
 
-function DropCard({
+export function DropCard({
   drop,
   sends,
   landed,
@@ -579,6 +581,7 @@ function DropCard({
   when: string;
   onSettled: () => void;
 }): JSX.Element {
+  const herApp = useHerApp();
   const card = useRef<HTMLLIElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -653,7 +656,7 @@ function DropCard({
     <li ref={card} className="nv-plate ct-card">
       <div className="ct-card__head">
         <CategoryIcon category={drop.category} size="sm" />
-        <span className="ct-card__name">{dropName(drop)}</span>
+        <span className="ct-card__name">{dropName(drop, herApp ? PHONE_NAMES : undefined)}</span>
         <StateWord tone={tone === 'warn' ? 'warn' : 'quiet'}>{stateWord(drop)}</StateWord>
       </div>
       <p className="ct-card__meta nv-num">
@@ -894,7 +897,8 @@ function FileLine({
   );
 }
 
-function RefuseDialog({
+/** « Je ne peux pas », on her Contenu as on her phone's « + ». */
+export function RefuseDialog({
   request,
   onClose,
   onRefused,

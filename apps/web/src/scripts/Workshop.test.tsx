@@ -230,6 +230,24 @@ describe('the workshop of a structure', () => {
     expect(sent.segments.at(-1)).toMatchObject({ kind: 'stage', name: 'Nouvelle étape' });
   });
 
+  it('says a refused save beside « Enregistrer », on a phone’s stage too, until the next change (recette du 25/12)', async () => {
+    serve();
+    renderWorkshop();
+    fireEvent.click(screen.getByRole('button', { name: /^Étape 1/u }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{}', { status: 500 }))),
+    );
+    const go = screen.getByRole('button', { name: 'Enregistrer' });
+    fireEvent.click(go);
+    const said = await screen.findByRole('alert');
+    expect(said.textContent).toContain('rien n’est perdu');
+    // The one zone a phone keeps on every view: `.stw-notes` leaves with the stack.
+    expect(said.closest('.stw-save')).toBe(go.closest('.stw-save'));
+    fireEvent.change(screen.getByLabelText('Nom de l’étape'), { target: { value: 'Un autre nom' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('marks a saved structure as a structure de départ at once, never a structure not yet written (ADR 0180)', async () => {
     serve();
     renderWorkshop();

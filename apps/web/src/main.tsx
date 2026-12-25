@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { watchOwnSwipe } from './her-phone/transition';
 import './index.css';
 import { UpdateNotice } from './pwa/UpdateNotice';
 import { captureInstallPrompt } from './pwa/install';
@@ -16,6 +17,7 @@ if (root === null) {
 startAppearance();
 startMediaBlur();
 captureInstallPrompt();
+watchOwnSwipe();
 registerServiceWorker();
 createRoot(root).render(
   <StrictMode>

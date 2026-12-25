@@ -25,7 +25,7 @@ const AFTERCARE_HANDOFFS: readonly HoldReason[] = ['guard_blocked', 'handoff'];
 export interface AfterSaleDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
-  readonly fans: Pick<FanDirectory, 'activeFacts'>;
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'platformNote'>;
   readonly composer?: DraftComposer;
   /** Her hours (P3-14): when her word may go out; without them, the defaults. */
   readonly replyHours?: ReplyHours;
@@ -109,6 +109,7 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
     if (read === null) return;
 
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
+    const platformNote = await fans.platformNote(read.conversation.creatorId, read.conversation.fanId);
     const hours = replyHours === undefined ? null : await replyHours.of(read.conversation.creatorId);
     const now = clock.now();
     const input: ComposeInput = {
@@ -121,7 +122,7 @@ export function createAfterSaleJob({ uow, clock, fans, composer, replyHours }: A
       platformAccountId: read.conversation.platformAccountId,
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
-      fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
+      fan: { ...read.stats, ...fanNotesOf(notes, read.history, platformNote) },
       aftercare: { saleType: payload.saleType, occurredAt: paidAt },
       // His run still open: the step he bought is not the end of it, her word stays in the moment (Charles, 20/11).
       scriptRun: read.scriptRun?.run ?? null,

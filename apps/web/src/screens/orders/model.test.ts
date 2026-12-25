@@ -107,6 +107,9 @@ describe('her fans’ orders, as her app says them', () => {
     const asked = { ...ticket, infos: [{ question: 'Laquelle ?', answer: null }] };
     expect(isPressing(cam)).toBe(true);
     expect(isPressing(order({ ticket: asked }))).toBe(false);
+    expect(waitsOnHer(cam, NOW)).toBe(true);
+    expect(waitsOnHer(order({ ticket: asked }), NOW)).toBe(false);
+    expect(leadOf(groupsOf([order({ ticket: asked })]), ZONE, NOW)).toBe('Aucune réponse à donner.');
   });
 
   it('says on each row what she must keep in mind', () => {

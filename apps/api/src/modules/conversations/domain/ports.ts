@@ -79,6 +79,7 @@ import type {
   VerifyResult,
   CopilotSwitches,
   Platform,
+  KycSlot,
 } from '@impera/contracts';
 
 import type { CustomOrderTurn } from '../../custom-orders/pure';
@@ -795,6 +796,16 @@ export interface FanDirectory {
   }>;
   /** What she reads of her memory before answering him (ADR 0198 § 4.1), one line each; none when there is none. */
   memoryLines(creatorId: CreatorId, fanId: FanId, now: Date): Promise<readonly string[]>;
+  /** The team's note about him on the platform (ADR 0018), its canvas lines apart; `null` when there is none. */
+  platformNote(
+    creatorId: CreatorId,
+    fanId: FanId,
+  ): Promise<{
+    readonly canvas: readonly { readonly slot: KycSlot; readonly value: string }[];
+    readonly others: readonly string[];
+    /** The only thing read of the note while `FAN_PLATFORM_NOTE` is off: an age under 18 written there. */
+    readonly doubtedAge?: number;
+  } | null>;
   /** Her active facts about this fan, as the engine reads them (sorted, 40 at most). */
   activeFacts(
     creatorId: CreatorId,
