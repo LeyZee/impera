@@ -30,6 +30,7 @@ import './sheet.css';
 
 import { isHeld } from '@/agent/state';
 import { useAgentState } from '@/agent/useAgentState';
+import { TeamAsksCard } from '@/ask-her/agency/TeamAsksCard';
 import { FansSheet } from '@/screens/fans/FansSheet';
 import { useWaiting } from '@/screens/fans/api';
 import { Avatar } from '@/shell/Avatar';
@@ -307,22 +308,27 @@ export function CreatorsPage({
         }}
       />
     ) : (
-      <PersonaSection
-        key={selected ?? 'none'}
-        part="sheet"
-        onElsewhere={() => {
-          // A versioned field of the onglet Lyah to fix: the owner finds it in Lyah; the others read it, nothing to open.
-          if (isOwner && current !== undefined)
-            void navigate({ to: '/creatrices', search: creatorsSearch('hours', current.id) });
-        }}
-        creatorId={selected}
-        canSave={isOwner}
-        isOwner={isOwner}
-        readsCorrections={user.teamScope === 'owner' || user.teamScope === 'agency'}
-        creatorName={current?.displayName ?? null}
-        timezone={current?.timezone ?? null}
-        onDirty={setDirty}
-      />
+      <>
+        {selected === null ? null : (
+          <TeamAsksCard key={`asks-${selected}`} creatorId={selected} isOwner={isOwner} />
+        )}
+        <PersonaSection
+          key={selected ?? 'none'}
+          part="sheet"
+          onElsewhere={() => {
+            // A versioned field of the onglet Lyah to fix: the owner finds it in Lyah; the others read it, nothing to open.
+            if (isOwner && current !== undefined)
+              void navigate({ to: '/creatrices', search: creatorsSearch('hours', current.id) });
+          }}
+          creatorId={selected}
+          canSave={isOwner}
+          isOwner={isOwner}
+          readsCorrections={user.teamScope === 'owner' || user.teamScope === 'agency'}
+          creatorName={current?.displayName ?? null}
+          timezone={current?.timezone ?? null}
+          onDirty={setDirty}
+        />
+      </>
     );
   };
   // The tabs of her sheet (her fans, then the seven), in the header like every section's sub-tabs (NAV-10); they say where one is. Each

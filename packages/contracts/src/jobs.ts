@@ -62,6 +62,7 @@ export const JOB_NAMES = [
   'connector.dispatch',
   'connector.poll',
   'connector.reconcile',
+  'connector.read_by_key',
   'connector.read_conversation',
   'connector.vault_sync',
   'fans.refresh_summary',
@@ -82,9 +83,11 @@ export const JOB_NAMES = [
   'alerts.remind_sessions',
   'notifications.creator_sale',
   'notifications.creator_notices',
+  'notifications.team_notices',
   'creator_tasks.remind',
   'custom_orders.deposit',
   'custom_orders.unanswered',
+  'creator_questions.tick',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'weekly_review.compute',
@@ -173,6 +176,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.dispatch': 'Lecture des comptes Reveal',
   'connector.poll': 'Lecture d’un compte Reveal',
   'connector.reconcile': 'Vérification des envois Reveal',
+  'connector.read_by_key': 'Lecture des conversations Reveal par la clé',
   'connector.read_conversation': 'Lecture d’une conversation ouverte dans le copilote',
   'connector.vault_sync': 'Synchronisation du coffre Reveal',
   'fans.refresh_summary': 'Souvenirs des fans écrits par l’IA',
@@ -193,9 +197,11 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'alerts.remind_sessions': 'Rappel de reconnexion des sessions',
   'notifications.creator_sale': 'Notification de vente à la créatrice',
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
+  'notifications.team_notices': 'Planning, réponses et demandes dites à l’équipe',
   'creator_tasks.remind': 'Rappels de l’agenda',
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'custom_orders.unanswered': 'Commandes de fans sans réponse de la créatrice',
+  'creator_questions.tick': 'Questions de l’équipe à la créatrice',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'weekly_review.compute': 'Bilan de la semaine du propriétaire',
@@ -347,7 +353,12 @@ export const JOB_PAYLOADS = {
    * Her next reply slot opened (P3-14): the fans who wrote while she was out of her hours are answered, the longest
    * wait first. One per creator (`reopenJobKey`): every deferral out of her hours points at it.
    */
-  'conversation.reopen': z.object({ creatorId: CreatorIdSchema, correlationId: z.string().min(1) }),
+  'conversation.reopen': z.object({
+    creatorId: CreatorIdSchema,
+    correlationId: z.string().min(1),
+    /** Only the fans who wrote since then are answered; absent, every fan who waits. */
+    writtenSince: z.iso.datetime().optional(),
+  }),
   /**
    * Her alert words read in what he wrote while the agent does not answer him: at once when a human holds him, her
    * agent is off or her session expired, five minutes later otherwise (what the agent's turn did not reach). The team
@@ -378,6 +389,12 @@ export const JOB_PAYLOADS = {
   'conversation.settle_placed': conversationJob.extend({ draftId: DraftIdSchema }),
   'connector.dispatch': z.object({}),
   'connector.poll': z.object({
+    creatorId: CreatorIdSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    correlationId: z.string().min(1),
+  }),
+  /** The conversations read with the agency key while the account's session is expired (ADR 0050, 24/12/2026). */
+  'connector.read_by_key': z.object({
     creatorId: CreatorIdSchema,
     platformAccountId: PlatformAccountIdSchema,
     correlationId: z.string().min(1),
@@ -474,6 +491,11 @@ export const JOB_PAYLOADS = {
    */
   'notifications.creator_notices': z.object({}),
   /**
+   * EQ-12 (audit du 24/12/2026): what the creators, the members and the agency did in the last half hour, told to
+   * whoever has the next gesture (`notifications` module), once per account and object.
+   */
+  'notifications.team_notices': z.object({}),
+  /**
    * The reminder she chose for a task at an hour (CR-05 lot b3): enqueued with the task's write under the key
    * `creator_tasks.remind:<taskId>`, at its start less her minutes. `startsAt` is the start it was scheduled for: a
    * move replaces the job, and a job left from before rings nothing.
@@ -490,6 +512,7 @@ export const JOB_PAYLOADS = {
    * « Temps pour répondre » is told to the agency once (`custom_order_unanswered`). Nothing while no delay is typed.
    */
   'custom_orders.unanswered': z.object({}),
+  'creator_questions.tick': z.object({}),
   'custom_orders.deposit': z.object({
     creatorId: CreatorIdSchema,
     platformAccountId: PlatformAccountIdSchema,
@@ -891,6 +914,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.dispatch': 1,
   'connector.poll': 3,
   'connector.reconcile': 3,
+  // The dispatcher asks again a minute later.
+  'connector.read_by_key': 1,
   // Asked again by the panel while it stays unknown: no retry of its own.
   'connector.read_conversation': 1,
   'connector.vault_sync': 3,
@@ -922,12 +947,15 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.creator_sale': 5,
   // Every five minutes, and each notification rings once: the next run is the retry.
   'notifications.creator_notices': 1,
+  // Every minute, and each notification rings once: the next run is the retry.
+  'notifications.team_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
   // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.
   'custom_orders.deposit': 5,
   // Each five minutes: the next run is the retry, and an order is told once (unique index on its event).
   'custom_orders.unanswered': 1,
+  'creator_questions.tick': 1,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
@@ -1120,6 +1148,7 @@ export const TenantJobSchema = z.enum([
   'drop_media',
   'telegram_channel',
   'creator_decisions',
+  'creator_questions',
   'ask_scripts',
   'releases',
 ]);

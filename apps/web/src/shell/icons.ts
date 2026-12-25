@@ -5,6 +5,7 @@ import {
   Ban,
   Bell,
   Calendar,
+  Camera,
   Check,
   ChartLine,
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   FileText,
   Flame,
   Gift,
+  Globe,
   Heart,
   HeartHandshake,
   CircleHelp,
@@ -33,9 +35,11 @@ import {
   Images,
   Inbox,
   Info,
+  Leaf,
   Link,
   Lock,
   LogOut,
+  MapPin,
   MessageCircle,
   Mic,
   Moon,
@@ -43,10 +47,12 @@ import {
   Phone,
   Plug,
   Plus,
+  Radio,
   ReceiptText,
   RotateCcw,
   ScanEye,
   Search,
+  Send,
   Settings,
   Shield,
   ShoppingBasket,
@@ -140,6 +146,12 @@ export const ICONS = {
   story: CircleFadingPlus, // gone in a day, the mark every network gives it
   gift: Gift, // offered, never sold
   forSale: Tag, // sold outside a script
+  shoot: Camera, // she shoots, with nothing said of what comes out of it
+  live: Radio, // on air, right now for everybody
+  publish: Send, // a publication that goes out
+  web: Globe, // her networks, outside Reveal
+  place: MapPin, // a rendez-vous: somewhere to be
+  personal: Leaf, // her own time
   calendar: Calendar,
   notifications: Bell,
   security: Shield,

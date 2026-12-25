@@ -108,10 +108,12 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   shift_templates: ['update'],
   shifts: ['insert'],
   team_members: ['update'],
+  telegram_arrivals: ['insert', 'update'],
   telegram_bots: ['insert', 'update'],
   telegram_channels: ['insert', 'update'],
   telegram_chats: ['insert', 'update', 'delete'],
   telegram_deliveries: ['insert', 'update'],
+  telegram_invites: ['insert'],
   telegram_link_codes: ['insert', 'delete'],
   telegram_private_links: ['insert', 'update', 'delete'],
   telegram_routes: ['insert', 'delete'],
@@ -139,12 +141,19 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  * What he notes beside a creator's tracking links (ADR 0206) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * What her team asks her and what she answers (ADR 0210) are read and written under a person's context, one creator at a
+ * time: the job that rings at her moments included.
  * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
   'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
+  'creator_question_asks',
+  'creator_question_moments',
+  'creator_question_settings',
+  'creator_question_uses',
+  'creator_questions',
   'creator_revenue_objectives',
   'cut_verdicts',
   'fan_boosts',

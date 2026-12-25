@@ -4,6 +4,7 @@ import {
   CurrentUserSchema,
   FanTiersSettingSchema,
   UserIdSchema,
+  ConversationSummarySchema,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -104,6 +105,34 @@ describe('conversation reads (ADR 0026 § 1)', () => {
     expect(calls).toEqual(['messages', 'list heldOnly=false']);
     await expect(reads.list(manager, OTHER, PAGE)).rejects.toMatchObject({ code: 'creator_forbidden' });
     await expect(reads.stopped(manager, OTHER)).rejects.toMatchObject({ code: 'creator_forbidden' });
+  });
+
+  it('gives a chatter’s list the tier of his fans, never what they spent nor when (Sécurité, 24/12)', async () => {
+    const line = ConversationSummarySchema.parse({
+      id: CONVERSATION,
+      fanId: '00000000-0000-4000-8000-0000000000f1',
+      fanDisplayName: 'Fan inventé',
+      state: 'idle',
+      mode: 'copilot',
+      lastInboundAt: null,
+      lastOutboundAt: null,
+      unreadCount: 0,
+      updatedAt: '2026-12-24T10:00:00.000Z',
+      desire: null,
+      heldBy: null,
+      careSince: null,
+      standing: { tier: 'good', spentMinor: 700, lastPurchaseAt: '2026-12-20T10:00:00.000Z' },
+    });
+    const reads = createConversationReads({
+      ...fakeReader().reader,
+      list: () => Promise.resolve({ items: [line, { ...line, standing: null }], nextCursor: null }),
+    });
+    const standings = async (who: ConversationViewer) =>
+      (await reads.list(who, HER, PAGE)).items.map((item) => item.standing);
+    const tierAlone = [{ tier: 'good', spentMinor: null, lastPurchaseAt: null }, null];
+    expect(await standings(viewer({ shiftCreators: [HER] }))).toEqual(tierAlone);
+    expect(await standings(viewer({ routedCreators: [HER] }))).toEqual(tierAlone);
+    expect(await standings(viewer({ wholeCreators: [HER] }))).toEqual([line.standing, null]);
   });
 
   it('traces a chatter’s opening in his window first, and answers 404 for a conversation she does not have', async () => {

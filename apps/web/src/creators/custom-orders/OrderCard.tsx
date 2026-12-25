@@ -5,7 +5,13 @@ import { useId, useState, type JSX } from 'react';
 import { euros, eurosOfMinor, minorOfEuros } from '../custom-prices/model';
 
 import { CamTime } from './CamTime';
-import { advanceCustomOrder, customOrdersProblem, customOrdersQueryKey, decideCustomOrder } from './api';
+import {
+  advanceCustomOrder,
+  customOrdersProblem,
+  customOrdersQueryKey,
+  decideCustomOrder,
+  undoDeposit,
+} from './api';
 import {
   actionsOf,
   camLine,
@@ -23,7 +29,7 @@ import {
 } from './model';
 
 import { dayOf } from '@/scheduling/time';
-import { ScIcon } from '@/scripts/icons';
+import { Icon } from '@/shell/Icon';
 import { Steps } from '@/shell/figures/figures';
 
 import '../custom-prices/custom-prices.css';
@@ -90,7 +96,7 @@ export function OrderCard({
       {cam === null ? null : (
         // When his cam happens, in her time: the slot booked with his payment (ADR 0159 § 5).
         <p className="cso-cam" data-booked={cam.booked ? 'true' : undefined}>
-          <ScIcon name="video" />
+          <Icon name="video" />
           <span className={cam.booked ? 'nv-num' : undefined}>{cam.text}</span>
         </p>
       )}
@@ -218,6 +224,19 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
               Elle refuse
             </button>
           </div>
+        ) : action.kind === 'undo' ? (
+          <button
+            key="undo"
+            type="button"
+            className="nv-btn nv-btn--sm nv-btn--plain"
+            disabled={busy}
+            aria-describedby={`${fieldId}-tip`}
+            onClick={() => {
+              void run(() => undoDeposit(creatorId, order.id));
+            }}
+          >
+            {action.label}
+          </button>
         ) : (
           <button
             key={action.to}
@@ -232,6 +251,12 @@ function Actions({ creatorId, order }: { creatorId: CreatorId; order: CustomOrde
           </button>
         ),
       )}
+      {actions.some((action) => action.kind === 'undo') ? (
+        <p className="cso-time__hint" id={`${fieldId}-tip`}>
+          Son pourboire a été pris pour ce paiement. Si ce n’était pas ça, la commande attend de nouveau le
+          sien.
+        </p>
+      ) : null}
       {problem === null ? null : (
         <p className="ps-error cso-problem" role="alert">
           {problem}

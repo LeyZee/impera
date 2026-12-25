@@ -14,7 +14,7 @@ import type { AddPreset } from './AddDialog';
 import { DayDispos } from './DayDispos';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { useWaiting } from './api';
-import { CATEGORY_EMOJI, CategoryMark } from './category';
+import { CategoryMark, TASK_ICONS } from './category';
 import { useCreatorDay } from './day-api';
 import { tallyOf } from './day-model';
 import { timedSuggestionsOf } from './grid';
@@ -44,6 +44,9 @@ import {
 } from '@/rewards/creator-art';
 import { addDays, clockOf, dayNumber, lengthOf, minuteOf, weekOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useHerOrders } from '@/screens/orders/api';
+import { waitsOnHer } from '@/screens/orders/model';
+import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
 import { useFloatingTip } from '@/shell/figures/tip';
 
@@ -276,7 +279,17 @@ export function Glance({
   const her = useCreatorDay().data;
   const essentials = her?.day !== plan.day ? null : tallyOf(her.lines.filter((line) => line.essential));
   const essentialLeft = essentials !== null && essentials.done < essentials.total;
-  const pending = essentialLeft;
+  // Her fans' orders that wait on her are not in her agenda: the day never says there is nothing over them either
+  // (audit du 24/12/2026).
+  const herOrders = useHerOrders().data ?? [];
+  const waiting = plan.day === agenda.today ? herOrders.filter((order) => waitsOnHer(order, now)).length : 0;
+  const ordersLine =
+    waiting === 0 ? null : (
+      <Link to="/agenda/commandes" className="nv-hit ag-glance__order">
+        {waiting === 1 ? 'Une commande de fan t’attend' : `${String(waiting)} commandes de fans t’attendent`}
+      </Link>
+    );
+  const pending = essentialLeft || waiting > 0;
   const essentialWords =
     essentials === null
       ? ''
@@ -343,7 +356,9 @@ export function Glance({
         <div className="ag-glance__text">
           <b>{title}</b>
           <span>
-            {total === 0 ? (
+            {ordersLine !== null && (total === 0 || left === 0) ? (
+              ordersLine
+            ) : total === 0 ? (
               proposed > 0 ? (
                 `Rien d’autre à faire ${nowMinute === null ? 'ce jour-là' : 'aujourd’hui'}.`
               ) : nowMinute === null ? (
@@ -369,7 +384,7 @@ export function Glance({
               )
             ) : (
               <>
-                Commence par : <Emoji category={first.task.category} />
+                Commence par : <Kind category={first.task.category} />
                 <b>{first.task.title}</b>
                 {first.late ? <span className="ag-late"> · en retard</span> : null}
               </>
@@ -413,7 +428,7 @@ export function Glance({
             <>
               <i className="ag-pulse" data-cat={moment.task.category} aria-hidden="true" />
               <span>
-                En cours : <Emoji category={moment.task.category} />
+                En cours : <Kind category={moment.task.category} />
                 <b>{moment.task.title}</b> · reste{' '}
                 <span className="nv-num">
                   {lengthOf(leftOf(moment.task, now) ?? moment.left * MINUTE_MS)}
@@ -422,7 +437,7 @@ export function Glance({
             </>
           ) : moment.kind === 'next' ? (
             <span>
-              Ensuite : <Emoji category={moment.task.category} />
+              Ensuite : <Kind category={moment.task.category} />
               <b>{moment.task.title}</b> à <span className="nv-num">{clockOf(moment.at)}</span> ·{' '}
               <span className="nv-num">dans {lengthOf(moment.in * MINUTE_MS)}</span>
             </span>
@@ -439,7 +454,7 @@ export function Glance({
           {missed.map((item, index) => (
             <span key={item.task.id}>
               {index === 0 ? null : ', '}
-              <Emoji category={item.task.category} />
+              <Kind category={item.task.category} />
               <b>{item.task.title}</b>
             </span>
           ))}
@@ -454,11 +469,11 @@ export function Glance({
   );
 }
 
-/** A category's emoji inside a sentence, decoration only. */
-function Emoji({ category }: { category: CreatorTask['category'] }): JSX.Element {
+/** A category's icon inside a sentence, decoration only. */
+function Kind({ category }: { category: CreatorTask['category'] }): JSX.Element {
   return (
-    <span className="ag-emoji" aria-hidden="true">
-      {CATEGORY_EMOJI[category]}
+    <span className="ag-inline" aria-hidden="true">
+      <Icon name={TASK_ICONS[category]} />
     </span>
   );
 }
@@ -629,7 +644,7 @@ function Program({
               </span>
               <div className="ag-slot ag-cam" data-opens-to="cam">
                 <span className="ag-mark" aria-hidden="true">
-                  📹
+                  <Icon name="video" size={20} />
                 </span>
                 <div className="ag-task__body">
                   <b>{camTitleOf(cam)}</b>
@@ -849,7 +864,7 @@ function Frieze({
                 onTask(item.task, plan.day);
               }}
             >
-              <span className="ag-frieze__emoji">{CATEGORY_EMOJI[item.task.category]}</span>
+              <Icon name={TASK_ICONS[item.task.category]} className="ag-frieze__icon" />
               <span className="ag-frieze__title">{item.task.title}</span>
             </button>
           );

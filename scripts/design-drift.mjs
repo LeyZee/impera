@@ -97,7 +97,9 @@ export const MARKUP_RULES = [
   {
     id: 'native-control',
     label: 'contrôle natif (case, bouton radio, date, heure, curseur)',
-    pattern: /<input\b[^>]*\btype=["'](checkbox|radio|date|time|datetime-local|range)["']/g,
+    // The system's own box and switch are bricks (`nv-check`, `nv-switch`), not the browser's.
+    pattern:
+      /<input\b(?![^>]*\bnv-(?:check|switch)\b)[^>]*\btype=["'](checkbox|radio|date|time|datetime-local|range)["']/g,
   },
 ];
 

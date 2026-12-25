@@ -528,6 +528,7 @@ const SHOWN_IN_A_VIEW: ReadonlySet<string> = new Set([
   'script-structures',
   'publications',
   'creator-messages',
+  'creator-questions',
   'search',
 ]);
 

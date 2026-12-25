@@ -1,12 +1,23 @@
-import type { FanSourcesRead, TrackingLinkPlacement } from '@impera/contracts';
+import type { CreatorId, FanSourcesRead, LinkPlacement, TrackingLinkPlacement } from '@impera/contracts';
 import { niceTicks } from '@impera/design-system';
 import type { JSX, ReactNode } from 'react';
 
 import { Glyph } from './Glyph';
-import { clickPeak, feedersOf, weekdayMeans, weekdayPeak } from './model';
-import { counted, exactEuros, frNumber, NET_COLOUR, SOURCE_NAME, wholeEuros } from './words';
+import { clickPeak, doorsOf, feedersOf, weekdayMeans, weekdayPeak } from './model';
+import {
+  counted,
+  exactEuros,
+  frNumber,
+  NET_COLOUR,
+  NET_OF,
+  PLACE_NAME,
+  plainDay,
+  SOURCE_NAME,
+  wholeEuros,
+} from './words';
 
 import { WEEKDAYS } from '@/screens/dashboard/agency/view';
+import { SetupLink } from '@/setup/SetupCard';
 import { Icon } from '@/shell/Icon';
 import { Answer } from '@/shell/answer/Answer';
 import { Columns } from '@/shell/figures/figures';
@@ -72,19 +83,84 @@ function Bars({
 
 const hour = (at: number): string => `${String(at)}\u00a0h`;
 
+/** Who comes into her channel, by network: each one its own address, or its gesture to get one (ADR 0206 § 9). */
+function Doors({
+  creatorId,
+  read,
+  onDoor,
+}: {
+  creatorId: CreatorId;
+  read: FanSourcesRead;
+  onDoor: (place: LinkPlacement) => void;
+}): JSX.Element {
+  return (
+    <section className="nv-plate nv-plate--pad src-card" aria-labelledby="src-doors">
+      <div>
+        <h2 className="nv-h3" id="src-doors">
+          D’où ils entrent dans le canal
+        </h2>
+        <p className="src-note">
+          {read.channelArrivals === null
+            ? 'Son canal n’est pas encore choisi.'
+            : 'Telegram compte ceux qui entrent par l’adresse de chaque réseau. Impera ne garde que le nombre.'}
+        </p>
+      </div>
+      {read.channelArrivals === null ? (
+        <p>
+          <SetupLink target={{ kind: 'sheet', sheet: 'telegram', creatorId }} className="src-quiet">
+            Choisir son canal
+          </SetupLink>
+        </p>
+      ) : (
+        <ul className="src-lines">
+          {doorsOf(read).map(({ place, entered, since }) => (
+            <li key={place}>
+              <button
+                type="button"
+                className="src-line"
+                onClick={() => {
+                  onDoor(place);
+                }}
+              >
+                <Glyph net={NET_OF[place]} />
+                <span>
+                  {PLACE_NAME[place]}
+                  {entered === null ? (
+                    <small>Pas encore compté</small>
+                  ) : since === null ? null : (
+                    <small>Compté depuis le {plainDay(since)}</small>
+                  )}
+                </span>
+                <b className="nv-num">
+                  {entered === null ? 'Compter' : counted(entered, 'entrée', 'entrées')}
+                </b>
+                <Icon name="next" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** One source opened: what a fan of it brings, when they click and come, his time there, and its links. */
 export function SourceView({
+  creatorId,
   read,
   source,
   period,
   onHours,
+  onDoor,
   onBack,
 }: {
+  creatorId: CreatorId;
   read: FanSourcesRead;
   source: TrackingLinkPlacement;
   /** The page's own period control, kept at its place. */
   period: ReactNode;
   onHours: () => void;
+  onDoor: (place: LinkPlacement) => void;
   onBack: () => void;
 }): JSX.Element {
   const its = read.sources.find((one) => one.source === source);
@@ -162,6 +238,7 @@ export function SourceView({
           }))}
         />
       </div>
+      {source === 'telegram' ? <Doors creatorId={creatorId} read={read} onDoor={onDoor} /> : null}
       <div className="src-pair">
         <section className="nv-plate nv-plate--pad src-card" aria-labelledby="src-time">
           <h2 className="nv-h3" id="src-time">

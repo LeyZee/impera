@@ -198,6 +198,62 @@ function through(lane: FanLane, key: string, read: FanSourcesRead): LaneView {
   };
 }
 
+/**
+ * Who came into her channel by the invitations of these places, as a row. None while one of them is not counted, or
+ * counted from another day than the others: a sum that misses a part is no sum.
+ */
+function enteredRow(
+  read: FanSourcesRead,
+  places: readonly LinkPlacement[],
+): readonly (readonly [string, string])[] {
+  const counts = (read.channelArrivals ?? []).filter(({ place }) => places.includes(place));
+  const [first] = counts;
+  if (
+    first === undefined ||
+    counts.length < new Set(places).size ||
+    counts.some(({ from }) => from !== first.from)
+  )
+    return [];
+  return [
+    [
+      first.from > read.span.from
+        ? `Entrés dans le canal depuis le ${plainDay(first.from)}`
+        : 'Entrés dans le canal',
+      frNumber(counts.reduce((sum, { joined }) => sum + joined, 0)),
+    ],
+  ];
+}
+
+/** The networks that can lead to her channel, whether a link of hers does yet or not. */
+const DOORS: readonly LinkPlacement[] = ['x', 'threads', 'tiktok'];
+
+/** A way into her channel; `entered` is null while it has no invitation of its own. */
+export interface Door {
+  readonly place: LinkPlacement;
+  readonly address: string | null;
+  readonly entered: number | null;
+  /** The first day counted, when it is not the span's. */
+  readonly since: string | null;
+}
+
+/** Every way into her channel, those counted first, the most entered at the top. */
+export function doorsOf(read: FanSourcesRead): Door[] {
+  const invited = (read.channelArrivals ?? []).map(({ place, address, from, joined }) => ({
+    place,
+    address,
+    entered: joined,
+    since: from > read.span.from ? from : null,
+  }));
+  const pouring = read.lanes.filter((lane) => lane.end === 'telegram').flatMap((lane) => lane.places);
+  const others = [...new Set([...pouring, ...DOORS])].filter(
+    (place) => !invited.some((one) => one.place === place),
+  );
+  return [
+    ...invited.sort((a, b) => b.entered - a.entered),
+    ...others.map((place) => ({ place, address: null, entered: null, since: null })),
+  ];
+}
+
 /** Her channel's way out: every one of its tracking links together, as nothing tells them apart further up. */
 function outOf(lanes: readonly FanLane[], pouring: readonly FanLane[], read: FanSourcesRead): LaneView {
   const arrived = total(lanes.map((lane) => lane.arrived)) ?? 0;
@@ -232,8 +288,14 @@ function outOf(lanes: readonly FanLane[], pouring: readonly FanLane[], read: Fan
       before: {
         title: name,
         text: `${counted(arrived, 'arrivée')} sur Reveal`,
-        ...(came !== null && { rows: [['Clics vers le canal', frNumber(came)]] }),
-        aside: 'Les anciens du canal cliquent aussi : il en sort plus de monde qu’il n’en entre.',
+        rows: [
+          ...(came === null ? [] : [['Clics vers le canal', frNumber(came)] as const]),
+          ...enteredRow(
+            read,
+            pouring.flatMap((lane) => lane.places),
+          ),
+        ],
+        aside: 'Les anciens du canal cliquent aussi : ce ne sont pas que des nouveaux.',
       },
       after: {
         title: name,
@@ -271,6 +333,7 @@ function short(lane: FanLane, key: string, read: FanSourcesRead, reachesHub: boo
       rows: [
         ['Visites', frNumber(visits)],
         [pours ? 'Clics vers le canal' : 'Clics', frNumber(clicks ?? 0)],
+        ...(pours ? enteredRow(read, lane.places) : []),
       ],
     }),
     aside: pours

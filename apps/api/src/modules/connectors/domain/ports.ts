@@ -92,7 +92,11 @@ type SessionMeta = EventMeta & { readonly userId: string | null; readonly trigge
 /** `platform_accounts` and the account-level events. Tenant methods run under RLS. */
 export interface AccountStore {
   /** Every account the dispatcher may poll, all creators (owner role). */
-  listPollable(platforms: readonly Platform[]): Promise<ConnectorAccount[]>;
+  listPollable(
+    platforms: readonly Platform[],
+    /** With those whose session is expired, for the key's reading (ADR 0050): never polled. */
+    options?: { readonly expiredToo: boolean },
+  ): Promise<ConnectorAccount[]>;
   /** Unscoped lookup of an account's creator and platform, for the extension's route (owner role). */
   creatorOf(
     id: PlatformAccountId,
@@ -196,6 +200,8 @@ interface SyncableAccount {
 export interface AccountJobs {
   enqueuePoll(account: ConnectorAccount, runAt: Date, correlationId: string): Promise<void>;
   enqueueReconcile(account: ConnectorAccount, correlationId: string): Promise<void>;
+  /** Its conversations read with the agency key; one already waiting is kept, never stacked. */
+  enqueueKeyRead(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** Her vault's sync on the account's queue (fiche vault-sync); a sync already waiting is kept, never stacked. */
   enqueueVaultSync(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** One conversation read by its id (recette du 16/11); the same one already waiting is kept, never stacked. */

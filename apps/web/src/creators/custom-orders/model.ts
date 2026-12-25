@@ -141,6 +141,8 @@ export function priceLine(order: Pick<CustomOrderView, 'priceMinor' | 'depositMi
 
 export type OrderAction =
   | { readonly kind: 'decide' }
+  /** « Ce n'était pas ça »: a payment the code read alone on his tip, set back to her yes (ADR 0159 § 5). */
+  | { readonly kind: 'undo'; readonly label: string }
   | {
       readonly kind: 'advance';
       readonly to: 'deposit_paid' | 'delivered' | 'cancelled';
@@ -168,7 +170,11 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
             cancel,
           ];
     case 'deposit_paid':
-      return [deliver, cancel];
+      return [
+        deliver,
+        ...(order.depositByTip ? [{ kind: 'undo', label: 'Ce n’était pas ça' } as const] : []),
+        cancel,
+      ];
     case 'creator_no':
     case 'delivered':
     case 'expired':

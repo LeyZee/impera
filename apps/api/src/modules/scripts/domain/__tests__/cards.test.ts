@@ -183,6 +183,24 @@ describe('cardSvg', () => {
     expect(cardSvg(pale, 'card')).toContain(`fill="${SCRIPT_CARD_INKS.dark}"`);
   });
 
+  it('keeps a bridge’s long title inside the card, and a stage’s at its full size', () => {
+    const bridge = cardContent(version, 'canape-lit');
+    const stage = cardContent(version, 'canape');
+    if (bridge === null || stage === null) throw new Error('no card');
+    const sizeOf = (svg: string, title: string): number =>
+      Number(new RegExp(`font-size="(\\d+)"[^>]*>${title}</text>`, 'u').exec(svg)?.[1]);
+    for (const format of ['card', 'folder'] as const) {
+      const size = sizeOf(cardSvg(bridge, format), bridge.title);
+      expect(size).toBeGreaterThan(48);
+      expect(size * 0.72 * bridge.title.length).toBeLessThanOrEqual(1080 - 2 * 96);
+    }
+    // The chatters' thumbnail writes it on two lines, as large as a stage's (Design, 24/12).
+    for (const line of ['PONT VERS', 'L’ÉTAPE 2'])
+      expect(sizeOf(cardSvg(bridge, 'thumbnail'), line)).toBe(120);
+    expect(sizeOf(cardSvg(stage, 'card'), stage.title)).toBe(116);
+    expect(sizeOf(cardSvg(stage, 'thumbnail'), stage.title)).toBe(120);
+  });
+
   it('writes the series at the foot of a stage, an arch for a bridge, an arrow for a series', () => {
     const stage = cardSvg(card, 'card');
     expect(stage).toContain('>Série A</text>');

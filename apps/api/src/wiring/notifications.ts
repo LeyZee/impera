@@ -15,7 +15,10 @@ export interface WiredNotifications {
 }
 
 /** Push notifications (CR-01): off, with a 503, while CREDENTIALS_ENCRYPTION_KEYS is unset. */
-export function wireNotifications(shared: Shared): WiredNotifications {
+export function wireNotifications(
+  shared: Shared,
+  deps: { readonly agencyTimeZone: () => Promise<string> },
+): WiredNotifications {
   const keys = secretOrNull(shared.config.CREDENTIALS_ENCRYPTION_KEYS);
   const salesOf = createCreatorSalesRange(shared.db);
   const module = createNotificationsModule({
@@ -35,6 +38,7 @@ export function wireNotifications(shared: Shared): WiredNotifications {
         creatorMinor: hers.reduce((sum, row) => sum + row.creatorMinor, 0),
       };
     },
+    agencyTimeZone: deps.agencyTimeZone,
   });
   return {
     module,
@@ -78,6 +82,19 @@ export function wireNotifications(shared: Shared): WiredNotifications {
           }
           const outcomes = await module.creatorNotices(new Date());
           if (outcomes.length > 0) context.logger.info({ outcomes }, 'notifications: creator notices');
+        },
+      ),
+      'notifications.team_notices': defineTask(
+        'notifications.team_notices',
+        JOB_PAYLOADS['notifications.team_notices'],
+        shared.logger,
+        async (_payload, context) => {
+          if (module.teamNotices === null) {
+            context.logger.warn('notifications: push is off, what the team did waits in the app');
+            return;
+          }
+          const outcomes = await module.teamNotices(new Date());
+          if (outcomes.length > 0) context.logger.info({ outcomes }, 'notifications: team notices');
         },
       ),
     },

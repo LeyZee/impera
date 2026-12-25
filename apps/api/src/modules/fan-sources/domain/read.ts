@@ -66,6 +66,8 @@ export interface FanSourceFacts {
   readonly redirectDays: readonly RedirectDay[];
   /** Of the span only. */
   readonly redirectHours: readonly RedirectHour[];
+  /** Null when she has no Telegram channel. */
+  readonly channelArrivals: readonly NonNullable<FanSourcesRead['channelArrivals']>[number][] | null;
   readonly firstLinkDay: string | null;
   readonly minutes: SourceMinutes;
   readonly boosts: readonly NotedBoost[];
@@ -101,6 +103,7 @@ export function fanSourcesRead(facts: FanSourceFacts): FanSourcesRead {
     sources,
     lanes: fanLanes({ from: span.from, links, linkDays: days, trails, redirectDays }),
     days: fanDays(span, { links, linkDays: days, trails, redirectDays, subscribers }),
+    channelArrivals: facts.channelArrivals === null ? null : [...facts.channelArrivals],
     changes: fanChanges(span, { ...facts, links }),
     totalFans: all?.total ?? null,
     unlinkedFans: all?.unlinked ?? null,
