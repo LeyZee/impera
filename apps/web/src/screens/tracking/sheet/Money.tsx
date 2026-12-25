@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 
 import { spentWords } from '../FanList';
 
-import { offersWords, standingWords } from './words';
+import { lastVisitWords, offersWords, standingWords } from './words';
 
 import { Ring } from '@/shell/figures/figures';
 import type { FloatingTip } from '@/shell/figures/tip';
@@ -11,10 +11,13 @@ import type { FloatingTip } from '@/shell/figures/tip';
 /** What he is worth, first: what he spent, his tier, and of the paid media offered to him how many he unlocked. */
 export function Money({
   standing,
+  lastOnlineAt,
   sales,
   tip,
 }: {
   standing: FanStanding;
+  /** When he was last seen on the platform; `null` when it does not say. */
+  lastOnlineAt: string | null;
   /** `null` while it is not read, or when nothing of his money may guide who writes to him. */
   sales: FanSales | null;
   tip: FloatingTip;
@@ -28,6 +31,9 @@ export function Money({
           {standing.spentMinor === 0 ? 'Rien dépensé' : spentWords(standing.spentMinor)}
         </p>
         {says === null ? null : <p className="fs-quiet">{says}</p>}
+        {lastOnlineAt === null ? null : (
+          <p className="fs-quiet">{lastVisitWords(lastOnlineAt, new Date())}</p>
+        )}
       </div>
       {sales === null || offers === null ? null : (
         <div

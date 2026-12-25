@@ -26,6 +26,7 @@ export function FanSheet({
   fanId,
   conversationId,
   standing,
+  lastOnlineAt,
   desire,
   canDecide,
   canSetLimits,
@@ -37,6 +38,8 @@ export function FanSheet({
   fanId: string;
   conversationId: string;
   standing: FanStanding | null;
+  /** When he was last seen on the platform; `null` when it does not say. */
+  lastOnlineAt: string | null;
   desire: ConversationDesire | null;
   /** A creator reads his limits, never what is known of him (ADR 0023). */
   canDecide: boolean;
@@ -103,7 +106,9 @@ export function FanSheet({
         <div className="fs-in">
           {standing === null && desire === null ? null : (
             <section className="fs-part" aria-label="Ce qu’il vaut">
-              {standing === null || !canDecide ? null : <Money standing={standing} sales={sales} tip={tip} />}
+              {standing === null || !canDecide ? null : (
+                <Money standing={standing} lastOnlineAt={lastOnlineAt} sales={sales} tip={tip} />
+              )}
               <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
             </section>
           )}

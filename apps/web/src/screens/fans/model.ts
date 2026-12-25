@@ -61,6 +61,7 @@ export const STATE_WORDS: Readonly<
   age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
   age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
+  blocked: { label: 'Bloqué sur Reveal', tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };

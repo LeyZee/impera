@@ -43,6 +43,7 @@ import type {
   KeptLanguage,
   LanguageActor,
   PlatformFanKey,
+  FanPresenceStore,
   PlatformNoteStore,
 } from '../domain/fan';
 import {
@@ -105,6 +106,11 @@ export interface FansService {
   ): Promise<number>;
   /** The team's note about him on the platform, by line; `null` when there is none. */
   platformNote(creatorId: CreatorId, fanId: FanId): Promise<PlatformNoteLines | null>;
+  /** Where these fans stand on the platform, as just read there; a fan Impera does not know is left out. */
+  keepPresence(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: Parameters<FanPresenceStore['keep']>[1],
+  ): Promise<void>;
   /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
   language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
   /** Code read his language on his message: kept unless a person set it. */
@@ -269,6 +275,7 @@ export function createFansService(
   facts: FactStore,
   flagStore: FlagStore,
   notes: PlatformNoteStore,
+  presence: FanPresenceStore,
   now: () => Date = () => new Date(),
   ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
@@ -330,6 +337,10 @@ export function createFansService(
         read.map((one) => ({ ...one, note: keptNote(one.note) })),
         { seenSince: factRetentionCutoff(at), at },
       );
+    },
+    keepPresence: (account, fans) => {
+      const at = now();
+      return presence.keep(account, fans, { seenSince: factRetentionCutoff(at), at });
     },
     platformNote: async (creatorId, fanId) => {
       const note = await notes.of(creatorId, fanId);

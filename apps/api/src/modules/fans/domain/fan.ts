@@ -110,6 +110,20 @@ export interface PlatformNoteStore {
   of(creatorId: CreatorId, fanId: FanId): Promise<string | null>;
 }
 
+/** Where a fan stands on the platform, as last read there (ADR 0018, avenant « présence » du 25/12/2026). */
+export interface FanPresenceStore {
+  /** Keeps it for the fans she knows seen since `seenSince`; a last visit is never moved back nor forgotten. */
+  keep(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: readonly {
+      readonly platformFanId: string;
+      readonly blocked: boolean;
+      readonly lastOnlineAt: Date | null;
+    }[],
+    when: { readonly seenSince: Date; readonly at: Date },
+  ): Promise<void>;
+}
+
 /** Storage of her facts about a fan, implemented in `infra/` with `withTenant`; append-only (data-model.md). */
 export interface FactStore {
   /** Facts not superseded yet; the caller filters what has expired. */

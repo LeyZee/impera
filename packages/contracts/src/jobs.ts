@@ -258,7 +258,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.check_sales': 'Contrôle des ventes Reveal',
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
-  'connector.read_fan_notes': 'Notes des fans écrites dans Reveal',
+  'connector.read_fan_notes': 'Notes et présence des fans dans Reveal',
   'connector.read_instagram': 'Chiffres Instagram',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',

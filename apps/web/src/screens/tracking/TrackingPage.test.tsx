@@ -24,6 +24,8 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useNavigate,
+  useSearch,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -230,13 +232,13 @@ function renderPage(
     path: '/suivi',
     validateSearch: parseTrackingSearch,
     component: function Tracking() {
-      const { conversation, creatrice } = tracking.useSearch();
-      const navigate = tracking.useNavigate();
+      const { conversation, creatrice } = useSearch({ strict: false });
+      const navigate = useNavigate();
       return (
         <TrackingPage
           selected={conversation ?? null}
           selectedCreator={creatrice ?? null}
-          onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
+          onSelect={(id) => void navigate({ to: '/suivi', search: id === null ? {} : { conversation: id } })}
           canDecide={canDecide}
           canAddCreator={canAddCreator}
           only={only}
@@ -2468,6 +2470,20 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(banner.textContent).toContain('Ne plus lui écrire');
     expect(banner.textContent).toContain('Fan fragile');
     expect(screen.getByRole('switch', { name: /Ne plus lui écrire/u })).toHaveProperty('disabled', true);
+  });
+
+  it('says before anything else that he is blocked on the platform', async () => {
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ presence: { blocked: true, lastOnlineAt: null } }) }),
+    });
+    renderPage(OPEN, true, false, true);
+    const banner = await screen.findByRole('list', { name: 'Avant de lui écrire' });
+    expect(banner.querySelector('.tr-alert--stop')?.textContent).toContain('Bloqué sur Reveal');
+    // A draft written before is not offered any more.
+    expect(screen.queryByText('Brouillon de')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Copier|Valider|Retoucher/u })).toBeNull();
   });
 
   it('never says « Rien à signaler » when his limits cannot be read (CHAT-03)', async () => {

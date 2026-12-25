@@ -17,11 +17,14 @@ import { Icon } from '@/shell/Icon';
 export function FanAlerts({
   creatorId,
   fanId,
+  blocked,
   canDecide,
   canSetLimits,
 }: {
   creatorId: string;
   fanId: string;
+  /** Blocked on the platform by her side: nothing reaches him. */
+  blocked: boolean;
   /** A creator reads his limits, never what is known of him (ADR 0023). */
   canDecide: boolean;
   canSetLimits: boolean;
@@ -44,9 +47,17 @@ export function FanAlerts({
             text: 'Demande à ton responsable avant de lui écrire dans Reveal.',
           }
         : { label: 'Limites non lues', text: 'Attends de les voir avant de lui écrire.' };
-  if (alerts.length === 0 && proposal === undefined && refuses === null && unread === null) return null;
+  if (!blocked && alerts.length === 0 && proposal === undefined && refuses === null && unread === null)
+    return null;
   return (
     <ul className="tr-alerts" aria-label="Avant de lui écrire">
+      {blocked ? (
+        <li className="tr-alert tr-alert--stop">
+          <Icon name="blocked" />
+          <strong>Bloqué sur Reveal</strong>
+          <span>Aucun message ne lui arrive : Lyah ne lui écrit plus.</span>
+        </li>
+      ) : null}
       {unread === null ? null : (
         <li className="tr-alert tr-alert--care">
           <Icon name="warning" />
