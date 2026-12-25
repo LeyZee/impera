@@ -309,6 +309,11 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* Under the decision on his age, taller than the column: the reader scrolls, his draft that cannot leave keeps its
+   * height instead of being crushed over its own words. */
+  .tr-reader__foot--cut {
+    flex-shrink: 0;
+  }
   .tr-reader__foot .tr-draft {
     min-height: 0;
     margin-top: 0;
