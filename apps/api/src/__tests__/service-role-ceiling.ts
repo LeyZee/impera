@@ -50,7 +50,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/mcp': 1,
   'modules/media': 10,
   // +1 (ADR 0202, « Ton matin »): the morning's job, run for no person, lists the accounts of the creators not archived,
-  // ids only, read only; each morning is then read and kept under that account's own context.
+  // ids only, no data of a creator nor of a fan, read only; each morning is then read and kept under that account's own
+  // context.
   'modules/morning-brief': 1,
   // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
   // accounts, across creators, a half-hour window, read only.
