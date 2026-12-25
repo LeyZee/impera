@@ -77,6 +77,13 @@ describe('what the playground keeps of him', () => {
     expect((await session.handleFanMessage('Coucou')).hold).toBeUndefined();
   });
 
+  it('reads his age again only on what he writes after a human confirmed it', async () => {
+    const { session } = play([PLAIN]);
+    expect((await session.handleFanMessage('j’ai 16 ans')).hold?.kind).toBe('handoff');
+    session.confirmAge(NOW);
+    expect((await session.handleFanMessage('Je rigolais')).hold).toBeUndefined();
+  });
+
   it('goes back to what it knew before a message answered again, his notes included', async () => {
     const { session } = play([
       PLAIN,

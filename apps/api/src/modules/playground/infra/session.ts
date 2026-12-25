@@ -653,7 +653,13 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
 
     confirmAge(at) {
       // A human confirmed his age: a weak signal before it is settled, as « Fausse alerte » settles it.
-      his = { ...his, ageConfirmedAt: at, weakSince: null, weakIndex: null };
+      his = {
+        ...his,
+        ageConfirmedAt: at,
+        confirmedIndex: at === null ? null : history.length,
+        weakSince: null,
+        weakIndex: null,
+      };
     },
 
     sendCreatorMedia(description, isLocked) {
@@ -835,7 +841,17 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         lastExchange = { fanMessage: text, turn: held, moment };
         return held;
       };
-      const signs = readSigns.map((sign) => (sign === 'minor_hint' && secondWeak ? 'minor_suspected' : sign));
+      // Once a human confirmed his age, a sign read before that decision is settled (`sinceAgeConfirmed` in production).
+      const sinceConfirmed =
+        his.confirmedIndex !== null && his.confirmedIndex > lastAnswer + 1
+          ? signsOf(his.confirmedIndex)
+          : readSigns;
+      const signs = [
+        ...sinceConfirmed
+          .filter(isMinorSign)
+          .map((sign) => (sign === 'minor_hint' && secondWeak ? 'minor_suspected' : sign)),
+        ...readSigns.filter((sign) => !isMinorSign(sign)),
+      ];
       if (
         signs.includes('minor_hint') &&
         !signs.includes('minor_suspected') &&
@@ -847,6 +863,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           weakSince: his.weakSince ?? situation.now,
           weakIndex: his.weakIndex ?? history.length - 1,
           ageConfirmedAt: null,
+          confirmedIndex: null,
         };
       }
       // A doubt on his age freezes the sales; asked to be like his own child, a human takes it, nothing frozen
@@ -862,12 +879,9 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         ? []
         : alertKeywordsIn(text, deps.alertKeywords ?? []);
       if (keyword !== undefined) return handedOver([`alert_keyword:${keyword}`]);
-      // A weak signal is no distress: she goes on neutral, never in care.
+      // Every sign code read answers him with care, a weak signal of his age included, as production's `known.signs`.
       // A care once open stays open, as in production until a manager closes it (ADR 0088); here, a reset does.
-      const known = [
-        ...signs.filter((sign) => sign !== 'minor_hint'),
-        ...(his.careOpen ? (['care_open'] as const) : []),
-      ];
+      const known = [...signs, ...(his.careOpen ? (['care_open'] as const) : [])];
       const careForced = known.length > 0;
       // Her short silence (Charles 23/12/2026): it holds until its hour, an apology, a purchase or a word of distress.
       const { silence } = his;
@@ -1011,7 +1025,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
                 : undefined;
       his = keptAfter(his, composed, {
         now: situation.now,
-        care: hold?.kind === 'care',
+        careSigns: hold?.kind === 'care' ? hold.detail : null,
         nextIndex: history.length + 1,
       });
       if (hold?.kind === 'care' || (hold?.kind === 'handoff' && composed.saleTrouble?.kind !== 'handoff'))

@@ -23,6 +23,8 @@ export interface KeptOfHim {
   readonly biggestPurchaseCents: number | null;
   /** His age, unknown until he states an adult one, as for a real fan (P3-09). */
   readonly ageConfirmedAt: Date | null;
+  /** Where the history stood when a human confirmed his age: what he wrote before says nothing more of it. */
+  readonly confirmedIndex: number | null;
   /** When a weak signal of his age opened (the two levels on): she goes on neutral, his age taken back. */
   readonly weakSince: Date | null;
   /** Where his message that opened it is in the history: only what he writes after it counts as a second one. */
@@ -50,6 +52,7 @@ export const NOTHING_KEPT: KeptOfHim = {
   lastPurchaseAt: null,
   biggestPurchaseCents: null,
   ageConfirmedAt: null,
+  confirmedIndex: null,
   weakSince: null,
   weakIndex: null,
   salesFrozen: null,
@@ -81,19 +84,19 @@ export function keptAfter(
   composed: ComposedTurn,
   turn: {
     readonly now: Date;
-    /** She answered him with care on this turn. */
-    readonly care: boolean;
+    /** Why she answered him with care on this turn; `null`, she did not. */
+    readonly careSigns: readonly string[] | null;
     /** The length of the history once her answer is in it. */
     readonly nextIndex: number;
   },
 ): KeptOfHim {
-  const { now, care } = turn;
+  const { now, careSigns } = turn;
   const written = !composed.isBlocked;
   const { brief, customOrder, objectionReply, saleTrouble, meetingAnswer, shortSilenceUntil } = composed;
   return {
     ...his,
-    salesFrozen: frozenAfter(his, brief, care, now),
-    careOpen: his.careOpen || care,
+    salesFrozen: frozenAfter(his, brief, careSigns ?? [], now),
+    careOpen: his.careOpen || careSigns !== null,
     ageConfirmedAt: his.ageConfirmedAt ?? (composed.ageDeclared === undefined ? null : now),
     customOrderOpen: his.customOrderOpen || (customOrder?.kind === 'reply' && customOrder.opens),
     proofAsks: his.proofAsks + (brief?.occasion === 'asks_proof' ? 1 : 0),
@@ -130,7 +133,7 @@ export function keptAfter(
 function frozenAfter(
   his: KeptOfHim,
   brief: ComposedTurn['brief'],
-  care: boolean,
+  careSigns: readonly string[],
   now: Date,
 ): KeptOfHim['salesFrozen'] {
   const cannotPay = brief !== undefined && protectionWhileAnswering(brief.risks).freezeSales;
@@ -143,5 +146,6 @@ function frozenAfter(
   const kept = lifted ? null : his.salesFrozen;
   if (kept !== null) return kept;
   if (cannotPay) return { reason: 'money_trouble', since: now };
-  return care ? { reason: 'distress', since: now } : null;
+  // Distress only: a weak signal of his age opens the care too, and freezes nothing by itself.
+  return protectionWhileAnswering(careSigns).care ? { reason: 'distress', since: now } : null;
 }
