@@ -879,9 +879,12 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         ? []
         : alertKeywordsIn(text, deps.alertKeywords ?? []);
       if (keyword !== undefined) return handedOver([`alert_keyword:${keyword}`]);
-      // Every sign code read answers him with care, a weak signal of his age included, as production's `known.signs`.
+      // A weak signal is no distress: she goes on neutral, never in care (ADR 0178 § 7).
       // A care once open stays open, as in production until a manager closes it (ADR 0088); here, a reset does.
-      const known = [...signs, ...(his.careOpen ? (['care_open'] as const) : [])];
+      const known = [
+        ...signs.filter((sign) => sign !== 'minor_hint'),
+        ...(his.careOpen ? (['care_open'] as const) : []),
+      ];
       const careForced = known.length > 0;
       // Her short silence (Charles 23/12/2026): it holds until its hour, an apology, a purchase or a word of distress.
       const { silence } = his;

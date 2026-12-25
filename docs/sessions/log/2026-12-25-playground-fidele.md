@@ -15,7 +15,7 @@
 
 **Décisions.** Tout champ de `ComposeTurnInput` est classé dans `FIELDS` (`parity.test.ts`) : donné, ou pas simulé avec sa raison. Un champ ajouté en prod ne compile pas sans ce choix. Un soin ouvert le reste jusqu'à « Recommencer ».
 
-**Découvertes.** En prod, un signal faible sur l’âge ouvre le mode soin (`known.signs` garde `minor_hint`), alors que la décision du 10/12 dit « neutre ». Le Playground suit la prod ; à trancher par les fils Agent et Sécurité.
+**Découvertes.** En prod, un signal faible sur l’âge ouvre le mode soin (`known.signs` garde `minor_hint`), alors que la décision du 10/12 dit « neutre ». Le Playground reste neutre ; le fil Agent corrige la prod dans sa propre PR.
 
 **Candidats à suppression.** Aucun.
 

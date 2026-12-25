@@ -146,6 +146,6 @@ function frozenAfter(
   const kept = lifted ? null : his.salesFrozen;
   if (kept !== null) return kept;
   if (cannotPay) return { reason: 'money_trouble', since: now };
-  // Distress only: a weak signal of his age opens the care too, and freezes nothing by itself.
+  // Only a sign of distress freezes, never the care merely still open.
   return protectionWhileAnswering(careSigns).care ? { reason: 'distress', since: now } : null;
 }

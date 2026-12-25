@@ -269,7 +269,7 @@ describe('playground session, the risk policy as production runs it (AGE-01)', (
     expect(turn.hold).toEqual({ kind: 'handoff', detail: ['safety_net', 'minor_suspected'] });
   });
 
-  it('answers a weak signal of his age with care, the two levels on, as production does (Charles 10/12/2026)', async () => {
+  it('keeps her neutral on a weak signal of his age, the two levels on (Charles 10/12/2026)', async () => {
     const voiceInputs: VoiceInput[] = [];
     const session = createPlaygroundSession({
       gateway: fakeGateway({ bubbles: ['Bon courage alors'] }, voiceInputs, [], BRIEF),
@@ -281,7 +281,7 @@ describe('playground session, the risk policy as production runs it (AGE-01)', (
     });
     session.confirmAge(new Date('2026-12-10T18:00:00Z'));
     const weak = await session.handleFanMessage('j’ai un contrôle de maths demain');
-    expect(weak.hold).toEqual({ kind: 'care', detail: ['safety_net', 'minor_hint'] });
+    expect(weak.hold).toBeUndefined();
     expect(weak.bubbles).toEqual(['Bon courage alors']);
     expect(voiceInputs).toHaveLength(1);
     // His age taken back: nothing sexual, no offer.
