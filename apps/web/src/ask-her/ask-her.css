@@ -1,0 +1,725 @@
+/*
+ * « Demander à la modèle » (maquette validée par Charles le 24/12). Colour rule « L'après »: titles and answers in ink,
+ * one highlighted block, amber for what must not be said. 24 px between the sections of the drawer.
+ */
+
+/* ───────────── What every piece shares ───────────── */
+.ah-muted,
+.ah small,
+.ah-card small,
+.ah-flow small,
+.ah-set small,
+.ah-label small {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}
+.ah-muted b {
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.ah-under {
+  margin-top: var(--nv-space-2);
+}
+.ah-label {
+  display: block;
+  margin-bottom: var(--nv-space-2);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.ah-label small,
+.ah-each {
+  display: block;
+}
+.ah-value {
+  margin: 0;
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ah-value mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--nv-ink-faint);
+}
+.ah-big {
+  margin: 0;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.ah-keep {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-warning);
+}
+.ah-keep svg {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+.ah-failed {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  color: var(--nv-danger);
+}
+/* A long name goes to the next line, never past the button. */
+.nv-btn.ah-wide {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-block: var(--nv-space-2);
+  white-space: normal;
+  text-wrap: balance;
+}
+.ah-start {
+  align-self: flex-start;
+}
+.nv-field__control.ah-area {
+  width: 100%;
+  min-height: 88px;
+}
+.ah-seg {
+  width: 100%;
+}
+.ah-seg .nv-seg__opt {
+  flex: 1;
+}
+
+/* Closing, going back, taking away: quiet, the one neon stays on what is sent. */
+.ah-quiet.nv-iconbtn {
+  background: none;
+  color: var(--nv-ink-muted);
+}
+.ah-quiet.nv-iconbtn:hover {
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+  filter: none;
+}
+
+/* A line to touch: its words start on the edge of what surrounds it, its tint overflows. */
+.ah-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: calc(100% + 2 * var(--nv-space-3));
+  min-height: 44px;
+  margin: 0 calc(-1 * var(--nv-space-3));
+  padding: var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-sm);
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+button.ah-row {
+  cursor: pointer;
+}
+.ah-row > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ah-row small {
+  display: block;
+}
+.ah-row svg {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+/* Its chevron ends where the folds' do, on the drawer's edge. */
+.ah button.ah-row > svg:last-child {
+  margin-inline-end: calc(-1 * var(--nv-space-1));
+}
+.ah-row .ah-row__end {
+  flex: none;
+  max-width: 45%;
+  text-align: end;
+}
+.ah [data-tone='keep'],
+.ah-card [data-tone='keep'] {
+  color: var(--nv-warning);
+}
+.ah [data-tone='said'] {
+  color: var(--nv-ink);
+}
+@media (hover: hover) {
+  button.ah-row:hover {
+    background: var(--nv-fill-soft);
+  }
+}
+.ah-row:focus-visible,
+.ah-now:focus-visible,
+.ah-back:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+
+.ah-facts {
+  margin: 0;
+}
+.ah-facts > div {
+  padding: var(--nv-space-2) 0;
+}
+.ah-facts dt {
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.ah-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ah-facts dd small {
+  display: block;
+}
+
+/* ───────────── The drawer, beside the conversation ───────────── */
+.ah {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+}
+.ah__head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 64px;
+  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-3) var(--nv-space-5);
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.ah__head > .nv-iconbtn:first-child {
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+}
+.ah__head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ah h2:focus,
+.ah-flow h1:focus {
+  outline: none;
+}
+.ah__form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.ah__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--nv-space-8);
+  min-height: 0;
+  padding: var(--nv-space-4) var(--nv-space-5) var(--nv-space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ah__body section {
+  display: grid;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.ah__body p {
+  margin: 0;
+}
+.ah__foot {
+  display: grid;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-4) var(--nv-space-5) max(var(--nv-space-5), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--nv-hairline);
+}
+.nv-field__control.ah-search {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding-block: 0;
+}
+.ah-search:focus-within {
+  border-color: var(--nv-ink);
+}
+.ah-search > svg {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+.ah-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.ah-search input::placeholder {
+  color: var(--nv-ink-muted);
+}
+.ah-search .ah-search__clear {
+  margin-inline-end: calc(-1 * var(--nv-space-2));
+}
+/* What the fan just asked: the one highlighted block of the drawer. */
+.ah-now {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--nv-space-1);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border: 0;
+  border-radius: var(--nv-radius-sm);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.ah-now span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ah-now svg {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+.ah-group .nv-disclosure__title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ah-group[data-key='limits'] .nv-disclosure__title {
+  color: var(--nv-warning);
+}
+.ah-fact {
+  display: grid;
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-3) 0;
+}
+.ah-fact:first-child {
+  padding-top: 0;
+}
+.ah-fact + .ah-fact {
+  border-top: 1px solid var(--nv-hairline);
+}
+.ah-fact__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 32px;
+}
+
+/* ───────────── In the conversation: the button, then her answer ───────────── */
+.ah-open {
+  gap: var(--nv-space-2);
+  flex: none;
+  max-width: 14rem;
+}
+.ah-open__words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On a phone her face says who: the fan's name keeps its room. */
+@media (max-width: 720px) {
+  .ah-open__who {
+    display: none;
+  }
+}
+.ah-answer {
+  display: grid;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-4) var(--nv-space-6);
+  border-top: 1px solid var(--nv-hairline);
+  background: var(--nv-fill-soft);
+}
+/* The margins of the foot it stands on, at each width (tracking.css). */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .ah-answer {
+    padding-inline: var(--nv-space-5);
+  }
+}
+@media (max-width: 720px) {
+  .ah-answer {
+    padding-inline: var(--nv-space-4);
+  }
+}
+.ah-answer p {
+  margin: 0;
+}
+.ah-answer__who {
+  font-size: var(--nv-text-body);
+  line-height: 24px;
+  font-weight: 600;
+}
+/* It stands between the messages and what he writes: tighter than a fold of a page, a finger's height on a phone. */
+.ah-told > summary {
+  min-height: 32px;
+}
+.ah-told > .ah-story {
+  gap: var(--nv-space-1);
+  padding-block: 0;
+}
+@media (pointer: coarse) {
+  .ah-told > summary,
+  .ah-answer .nv-btn {
+    min-height: 44px;
+  }
+}
+.ah-answer__line {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.ah-answer[data-tight] {
+  padding-block: var(--nv-space-3);
+}
+/* One line; the story, once opened, takes the whole width and the gestures go under it. */
+.ah-answer[data-tight] .ah-answer__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ah-answer[data-tight] .ah-told {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-end: 0;
+}
+.ah-answer[data-tight] .ah-told[open] {
+  flex-basis: 100%;
+}
+/* The hour he asked at fits beside « Copier » and « Je lui ai dit », whose words end on the strip's edge. */
+.ah-answer[data-tight] .ah-told > summary {
+  gap: var(--nv-space-1);
+}
+.ah-answer[data-tight] .ah-answer__acts {
+  gap: 0;
+  margin-top: 0;
+}
+.ah-answer[data-tight] .nv-btn--plain {
+  margin-inline-end: calc(-1 * var(--nv-space-3));
+}
+.ah-told .nv-disclosure__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-callout);
+  font-weight: 400;
+}
+.ah-answer__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-3);
+}
+.ah-answer__line > .ah-answer__acts {
+  margin-top: var(--nv-space-2);
+}
+.ah-story {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+}
+.ah-story > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--nv-space-3);
+}
+.ah-story dt {
+  color: var(--nv-ink-muted);
+}
+.ah-story dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── Hers: one question at a time ───────────── */
+.ah-flow,
+.ah-flow__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-6);
+}
+/* The page keeps its width; what she reads and writes holds in a phone's, everywhere. */
+.ah-flow > * {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+}
+.ah-flow {
+  min-height: min(640px, calc(100dvh - 190px));
+}
+.ah-flow__form {
+  flex: 1;
+}
+.ah-flow__top {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.ah-flow__top .nv-iconbtn {
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+}
+.ah-flow__steps {
+  display: flex;
+  flex: 1;
+  gap: var(--nv-space-1);
+}
+.ah-flow__steps i {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-soft);
+}
+.ah-flow__steps i[data-on] {
+  background: var(--nv-ink);
+}
+.ah-flow__ask {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--nv-space-5);
+}
+.ah-flow h1 {
+  margin: 0;
+  font-size: var(--nv-text-large-title);
+  line-height: var(--nv-text-large-title-leading);
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ah-flow__why {
+  margin: var(--nv-space-2) 0 0;
+  font-size: var(--nv-text-body);
+  line-height: 24px;
+  color: var(--nv-ink-muted);
+}
+.ah-flow .ah-area {
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+}
+.ah-flow__foot {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.ah-flow__two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--nv-space-2);
+}
+.ah-sheet {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+  cursor: pointer;
+}
+.ah-sheet small,
+.ah-said small,
+.ah-set small {
+  display: block;
+}
+.ah-said {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ah-said li {
+  padding: var(--nv-space-4) 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.ah-said b {
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── Cards: what her team knows, what the agency settles ───────────── */
+.ah-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.ah-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 32px;
+}
+.ah-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ah-known {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--nv-card-gap);
+}
+.ah-known__side {
+  display: grid;
+  gap: var(--nv-card-gap);
+}
+.ah-back {
+  color: inherit;
+}
+.ah-moment,
+.ah-set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.ah-moment .nv-field__control {
+  flex: 1;
+}
+.ah-set__field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ah-set__field .nv-field__control {
+  width: 104px;
+}
+/* The unit keeps its place where there is none: both fields stand in one column. */
+.ah-set__unit {
+  width: 12px;
+}
+
+.ah-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 56px;
+  border-top: 1px solid var(--nv-hairline);
+  color: var(--nv-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.ah-line:first-child {
+  border-top: 0;
+}
+.ah-line svg {
+  color: var(--nv-ink-muted);
+}
+
+@media (max-width: 1024px) {
+  .ah-known {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* « Tes demandes à Lina », on a chatter's « Aujourd'hui »: the whole width under « À toi » and his shift. */
+.ah-mine {
+  grid-column: 1 / -1;
+  order: 1;
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.ah-mine__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: 36px;
+}
+.ah-mine__head h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ah-mine__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ah-mine .ah-asked {
+  align-items: flex-start;
+  color: inherit;
+  text-decoration: none;
+}
+.ah-asked svg {
+  position: relative;
+  top: 2px;
+}
+.ah-asked b {
+  display: block;
+  font-weight: 500;
+}
+.ah-asked em {
+  display: block;
+  font-style: normal;
+}
+.ah-asked small {
+  margin-top: var(--nv-space-1);
+}
+@media (hover: hover) {
+  a.ah-row:hover {
+    background: var(--nv-fill-soft);
+  }
+}
+/* On a phone, it goes before his shift: « Demander » is on the first screen (Design, 24/12). */
+@media (max-width: 1180px) {
+  .ah-mine ~ * {
+    order: 2;
+  }
+}
+/* The drawer in a window of its own: its header is the window's. */
+.ah-dialog > div > header {
+  display: none;
+}
+.ah-dialog > div {
+  display: flex;
+  height: min(640px, 80dvh);
+  padding: 0;
+  overflow: hidden;
+}
+.ah-mine__rest .nv-disclosure__title {
+  flex: 1;
+  color: var(--nv-ink-muted);
+  font-weight: 500;
+}

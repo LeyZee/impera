@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
-import { ContentDropIdSchema, type DropCategory } from '@impera/contracts';
+import {
+  ContentDropIdSchema,
+  CustomOrderIdSchema,
+  type CreatorCustomOrder,
+  type DropCategory,
+} from '@impera/contracts';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Deck } from './Deck';
-import type { Card } from './cards';
+import { cardsOf, type Card } from './cards';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
+}));
 
 const again = (key: string, category: DropCategory): Card => ({
   kind: 'redo',
@@ -46,4 +56,70 @@ it('opens on its first card when an earlier one arrives after the others, until 
   list.scrollLeft = 300;
   rerender(deck(late));
   expect(list.scrollLeft).toBe(300);
+});
+
+describe('her fans’ orders, one card each', () => {
+  const NOW = new Date('2026-11-05T12:00:00Z');
+  const order = (id: number, patch: Partial<CreatorCustomOrder>): CreatorCustomOrder => ({
+    id: CustomOrderIdSchema.parse(`0192f3a0-0000-7000-8000-${String(id).padStart(12, '0')}`),
+    fanName: 'Tom',
+    step: 'decide',
+    state: 'awaiting_creator',
+    format: 'video',
+    minutes: 3,
+    details: {},
+    suggestedMinor: null,
+    priceMinor: null,
+    depositMinor: null,
+    fanSpentMinor: 0,
+    answerBy: null,
+    cam: null,
+    deliverBy: null,
+    lateTold: false,
+    createdAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
+    ...patch,
+  });
+  const PAID = { step: 'todo', state: 'deposit_paid' } as const;
+  const cardsFor = (orders: readonly CreatorCustomOrder[]): Card[] =>
+    cardsOf({ lines: [], requests: [], decisions: [], orders, redone: [], essential: undefined, now: NOW });
+
+  it('says the gesture each one waits for: late, then an answer, then what is paid or over', () => {
+    const cards = cardsFor([
+      order(1, { ...PAID, fanName: 'Léo' }),
+      order(2, {
+        ...PAID,
+        fanName: 'Max',
+        format: 'call',
+        cam: { startsAt: '2026-11-05T10:00:00.000Z', endsAt: '2026-11-05T10:20:00.000Z' },
+      }),
+      order(3, {}),
+      order(4, { ...PAID, fanName: 'Sam', deliverBy: '2026-11-04T10:00:00.000Z' }),
+    ]);
+    render(deck(cards));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'La commande de Sam',
+      'Tom te demande',
+      'La commande de Léo',
+      'Ta cam avec Max a eu lieu ?',
+    ]);
+    expect(screen.getByText('En retard')).toBeTruthy();
+    expect(screen.getByText('Payé, à faire')).toBeTruthy();
+    expect(screen.getByText('La cam est passée')).toBeTruthy();
+  });
+
+  it('keeps quiet on what waits for the fan, for the agency or for its hour', () => {
+    expect(
+      cardsFor([
+        order(1, { step: 'payment', state: 'creator_yes' }),
+        order(2, { ...PAID, format: 'call' }),
+        order(3, {
+          ...PAID,
+          format: 'call',
+          cam: { startsAt: '2026-11-05T20:00:00.000Z', endsAt: '2026-11-05T20:20:00.000Z' },
+        }),
+        order(4, { step: 'done', state: 'delivered' }),
+      ]),
+    ).toEqual([]);
+  });
 });

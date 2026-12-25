@@ -57,6 +57,7 @@ import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
+import type { CreatorQuestionsModule } from './modules/creator-questions';
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
@@ -109,6 +110,7 @@ import { wireConversations } from './wiring/conversations';
 import { wireCreatorArchive } from './wiring/creator-archive';
 import { wireCreatorLimits } from './wiring/creator-limits';
 import { wireCreatorMessages } from './wiring/creator-messages';
+import { wireCreatorQuestions } from './wiring/creator-questions';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
@@ -159,6 +161,7 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  readonly creatorQuestions: CreatorQuestionsModule;
   readonly releases: ReleasesModule;
   /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
   readonly customOrders: CustomOrdersModule;
@@ -291,6 +294,8 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the clock of « Demander à la modèle » (ADR 0210). */
+  readonly questionsClock?: () => Date;
   /** Tests only: the releases' clock. */
   readonly releasesClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
@@ -469,7 +474,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     logger,
     ...(sandbox !== null && { baseUrls: sdkBaseUrlsOf(sandbox) }),
   });
-  const persona = wirePersona(shared);
+  const creatorLimits = wireCreatorLimits(shared);
+  const persona = wirePersona(shared, { creatorLimits: creatorLimits.module });
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
   const team = wireTeam(shared, {
     persona: persona.module,
@@ -477,15 +483,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.teamClock !== undefined && { now: options.teamClock }),
   });
   // Before the planning: her calendar link's feed reads her agenda (CR-05 lot c2).
-  const notifications = wireNotifications(shared);
+  const notifications = wireNotifications(shared, { agencyTimeZone: () => agencyTimeZone() });
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     // Late bound: the orders look for a cam's room in her agenda, and her agenda shows the cams booked.
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
-  const creatorLimits = wireCreatorLimits(shared);
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
   const customOrders = wireCustomOrders(shared, {
@@ -500,6 +505,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     allCreatorIds: persona.allCreatorIds,
     notify: notifications.module.notify,
     agencyTimeZone,
+  });
+  const creatorQuestions = wireCreatorQuestions(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    persona: persona.module,
+    creatorLimits: creatorLimits.module,
+    creatorMessages: creatorMessages.module,
+    notify: notifications.module.notify,
+    ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
   const creatorDecisions = createCreatorDecisionsModule({
     db: shared.db,
@@ -598,6 +611,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const scripts = wireScripts(shared, {
     persona: persona.module,
+    activePersona: persona.activePersona,
     contentDrops: contentDrops.module,
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
@@ -632,6 +646,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     llm,
     persona: persona.module,
     activePersona: persona.activePersona,
+    personaVersion: persona.personaVersion,
     connectors: connectors.module,
     scripts: scripts.module,
     personaPath: fromRepoRoot(config.PLAYGROUND_PERSONA_PATH ?? 'personas/demo/v0.8.0.yaml'),
@@ -678,7 +693,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const aiUsage = wireAiUsage(shared, llm, () => providers.module.voiceQuota());
   const trends = wireTrends(shared, {
     gateway: options.trendVision ?? llm.gateway,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     agenda: creatorTasks.module,
     contentDrops: contentDrops.module,
   });
@@ -777,6 +792,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    creatorQuestions: creatorQuestions.module,
     releases: releases.module,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
@@ -830,6 +846,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...scripts.tasks,
     ...creatorTasks.tasks,
     ...customOrders.tasks,
+    ...creatorQuestions.tasks,
     ...creatorWeek.tasks,
     ...weeklyReview.tasks,
     ...morningBrief.tasks,
@@ -1039,6 +1056,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,
+      ...creatorQuestions.routes,
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,

@@ -70,6 +70,11 @@ export function HerMe({ user }: { user: Me }): JSX.Element {
       </Rows>
       <Rows label="Sur moi">
         <Row icon="care" title="Ce que l’agence sait de moi" link={{ to: '/moi/profil' }} />
+        <Row
+          icon="chatter"
+          title="Ce que mon équipe sait de moi"
+          link={{ to: '/aujourdhui/ce-que-ton-equipe-sait' }}
+        />
         <Row icon="link" title="Mes liens" link={{ to: '/moi/liens' }} />
       </Rows>
       <Rows label="Mon appli">

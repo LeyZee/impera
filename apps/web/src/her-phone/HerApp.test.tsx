@@ -36,9 +36,10 @@ const creator: Me = {
 const asked = requestOf({ dueOn: '2026-11-05', reason: 'La séance promise' });
 const onItsWay = dropOf({ category: 'feed_shoot', state: 'ready', files: [fileOf()] });
 
-function serve(content: object = { requests: [asked], drops: [onItsWay] }): void {
+function serve(content: object = { requests: [asked], drops: [onItsWay] }, hers: object = {}): void {
   const answers: readonly (readonly [string, unknown])[] = [
     ['/v1/creator-space/content', { redone: [], ...content }],
+    ['/v1/creator-space/questions', { toAnswer: [], known: [], closed: [], moments: [], served: 0, ...hers }],
     ['/v1/creator-space/stock', { asOf: '2026-11-05T11:00:00.000Z', categories: [], media: [] }],
     ['/v1/creator-space/agenda?', agendaOf({})],
     [
@@ -122,6 +123,25 @@ describe('her bar', () => {
   });
 });
 
+describe('Aujourd’hui', () => {
+  it('holds what her team asks her in one card, which opens the questions', async () => {
+    const question = {
+      id: '0192f3a0-0000-7000-8000-000000000009',
+      question: 'Tu as un animal ?',
+      fans: 1,
+      sheetSays: null,
+    };
+    serve(undefined, { toAnswer: [question, { ...question, id: crypto.randomUUID() }] });
+    const router = open('/aujourdhui');
+    const title = await screen.findByRole('heading', { name: 'Ton équipe te demande 2 choses' });
+    const card = title.closest('li');
+    if (card === null) throw new Error('not in the deck');
+    fireEvent.click(within(card).getByRole('link', { name: 'Répondre' }));
+    expect(await screen.findByRole('heading', { name: 'Tu as un animal ?' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/aujourdhui/questions');
+  });
+});
+
 describe('Moi', () => {
   it('leads everywhere about her, and opens what she tells the agency without leaving', async () => {
     const router = open('/moi');
@@ -131,6 +151,7 @@ describe('Moi', () => {
       '/moi/trophees',
       '/contenu',
       '/moi/profil',
+      '/aujourdhui/ce-que-ton-equipe-sait',
       '/moi/liens',
       '/notifications',
       '/moi/compte',
@@ -139,6 +160,16 @@ describe('Moi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Écrire à l’agence' }));
     expect(await screen.findByRole('dialog', { name: 'Écrire à l’agence' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/moi');
+  });
+
+  it('stays lit over what her team knows of her, and « Retour » comes back to it', async () => {
+    const router = open('/aujourdhui/ce-que-ton-equipe-sait');
+    await screen.findByRole('heading', { level: 1, name: 'Ce que mon équipe sait de moi' });
+    expect(within(bar()).getByRole('link', { name: 'Moi' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/moi');
+    });
   });
 
   it('gives each page it opens a way back and its name, without the computer’s tabs', async () => {

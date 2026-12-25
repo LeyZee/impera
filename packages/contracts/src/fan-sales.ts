@@ -28,7 +28,7 @@ export const DAY_PART_STARTS: Readonly<Record<DayPart, number>> = {
 
 const cents = z.number().int().positive();
 const count = z.number().int().nonnegative();
-const MediaKindSchema = ExternalMediaSchema.shape.kind;
+const MediaKindSchema = ExternalMediaSchema.shape.kind.exclude(['unknown']);
 
 export const FanPurchaseLineSchema = z.strictObject({
   at: z.iso.datetime(),

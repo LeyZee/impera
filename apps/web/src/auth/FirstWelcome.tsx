@@ -21,7 +21,7 @@ import { fetchOwnPasskeys } from '@/security/api';
  * The welcome of a first sign-in (recette 27/11, P1, maquette validée par Charles le 27/11): shown once, right after
  * the backup codes and the offer of Face ID, before the app. One page per role: the model's three settings of a minute,
  * the chatter's three steps before his first shift, the manager's places to look and what stays the owner's. Every
- * step opens its own page; « plus tard » opens the app, and what is not done waits in « À faire » or in Réglages. One
+ * step opens its own page; « plus tard » opens the app, and what is not done waits in « À toi » or in Réglages. One
  * big button calls, the steps' own stay soft (recette 04/12, L03-02).
  */
 export type WelcomeRole = 'creator' | 'chatter' | 'manager';
@@ -322,7 +322,7 @@ function ChatterWelcome({
         >
           Plus tard
         </button>
-        <p className="fw__note">Ces étapes restent dans « À faire » tant qu’elles ne sont pas faites.</p>
+        <p className="fw__note">Ces étapes restent dans « À toi » tant qu’elles ne sont pas faites.</p>
       </div>
     </>
   );

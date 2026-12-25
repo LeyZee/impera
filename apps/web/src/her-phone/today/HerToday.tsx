@@ -10,6 +10,7 @@ import { Deck } from './Deck';
 import { FansLine } from './FansLine';
 import { cardsOf } from './cards';
 
+import { useHerQuestions } from '@/ask-her/api';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
@@ -74,6 +75,7 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
   const day = useCreatorDay().data;
   const welcome = useHerArrival().data;
   const decisions = useDecisions().data ?? [];
+  const questions = useHerQuestions().data?.toAnswer.length ?? 0;
   const orders = useHerOrders().data ?? [];
   const sends = useLiveSends();
   const [open, setOpen] = useState(false);
@@ -85,11 +87,15 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
     openSheet('agency');
     void navigate({ to: '/aujourdhui', hash: '', replace: true });
   }, [answered, navigate]);
+  const zone = agenda?.timeZone ?? readerZone();
   const loading = agenda === undefined && !read.isError;
   const cards = cardsOf({
     lines: todoOf({
+      questions,
       // Tomorrow's too: she sees the evening before what to shoot (recette L04-03).
       due: content === undefined ? [] : dueNow(toShoot(content.requests, content.drops), addDays(today, 1)),
+      // Each has a card of its own below.
+      orders: [],
       plan: agenda === undefined ? null : planOf(agenda, agenda.today),
       proposals: agenda?.suggestions.length ?? 0,
       arrival: welcome?.messages.filter((one) => !one.read).length ?? 0,
@@ -98,7 +104,9 @@ export function HerToday({ name, viewed = false }: { name: string; viewed?: bool
         content !== undefined &&
         isVoiceMissing(welcome.messages, content.drops, sends),
       today,
-      minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
+      minute: minuteOf(now, zone),
+      zone,
+      now,
     }),
     requests: content?.requests ?? [],
     decisions,

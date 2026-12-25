@@ -42,6 +42,12 @@ const order = (over: Partial<CustomOrderView> = {}): CustomOrderView =>
   });
 
 describe('a custom order as the screens say it', () => {
+  it('undoes only a payment the code read alone', () => {
+    const paid = order({ state: 'deposit_paid', priceMinor: 5000, depositMinor: 2500 });
+    expect(actionsOf(paid).some((action) => action.kind === 'undo')).toBe(false);
+    expect(actionsOf({ ...paid, depositByTip: true }).some((action) => action.kind === 'undo')).toBe(true);
+  });
+
   it('a video waits on her: card done, then her yes, the deposit and delivery', () => {
     expect(stepsOf(order())).toEqual([
       { label: 'Demande', done: true },

@@ -6,7 +6,7 @@ import type {
   RedoneDrop,
 } from '@impera/contracts';
 
-import { isLate } from '@/screens/orders/model';
+import { isLate, waitsOnHer } from '@/screens/orders/model';
 import type { TodoLine } from '@/screens/today/day/todo';
 
 /*
@@ -48,7 +48,7 @@ export function cardsOf({
   essential,
   now,
 }: {
-  /** `todoOf`'s, the late first. */
+  /** `todoOf`'s, the late first, without the orders: they have their own cards. */
   lines: readonly TodoLine[];
   requests: readonly ContentRequest[];
   decisions: readonly CreatorDecision[];
@@ -66,7 +66,9 @@ export function cardsOf({
   };
   const ordered = (late: boolean): Card[] =>
     orders
-      .filter((order) => (late ? isLate(order, now) : order.step === 'decide'))
+      .filter((order) => waitsOnHer(order, now) && isLate(order, now) === late)
+      // Someone who waits for a yes comes before what is already hers to make.
+      .sort((a, b) => Number(b.step === 'decide') - Number(a.step === 'decide'))
       .map((order) => ({ kind: 'order', key: order.id, order, late }));
   const cards: Card[] = [
     ...lines.filter((line) => line.late).map(lineCard),

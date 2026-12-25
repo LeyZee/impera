@@ -1,4 +1,4 @@
-import type { CreatorDecision, CreatorTask, DayLine } from '@impera/contracts';
+import type { CreatorCustomOrder, CreatorDecision, CreatorTask, DayLine } from '@impera/contracts';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -12,7 +12,7 @@ import { TASK_ICONS } from '@/screens/agenda/category';
 import { DROP_FOR, firstSentence } from '@/screens/agenda/day-model';
 import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { dueOf } from '@/screens/content/model';
-import { beforeWords, dueWords, isCam, whatOf } from '@/screens/orders/model';
+import { beforeWords, isCam, isLate, leftWords, whatOf } from '@/screens/orders/model';
 import type { TodoGo, TodoLine } from '@/screens/today/day/todo';
 import { Icon } from '@/shell/Icon';
 import type { IconName } from '@/shell/icons';
@@ -168,28 +168,17 @@ function Shown({
     }
     case 'order': {
       const { order, late } = card;
+      const words = orderWords(order, now);
       return (
         <Face
           icon={isCam(order.format) ? 'video' : 'sales'}
-          when={
-            late
-              ? 'En retard'
-              : order.answerBy === null
-                ? 'Un fan attend ta réponse'
-                : `Réponds ${beforeWords(order.answerBy, readerZone(), now)}`
-          }
+          when={words.when}
           late={late}
-          title={late ? `La commande de ${order.fanName}` : `${order.fanName} te demande`}
-          detail={
-            late
-              ? dueWords(order, readerZone(), now) === null
-                ? null
-                : capital(whatOf(order))
-              : capital(whatOf(order))
-          }
+          title={words.title}
+          detail={capital(whatOf(order))}
         >
           <Link to="/agenda/commandes" search={{ commande: order.id }} className={button(lit)}>
-            {late ? 'Voir la commande' : 'Voir et répondre'}
+            {words.gesture}
           </Link>
         </Face>
       );
@@ -299,7 +288,7 @@ function Line({
       when={line.late ? 'Pas encore coché' : task === null ? 'Pour toi' : 'Aujourd’hui'}
       late={line.late}
       title={line.title}
-      detail={line.detail}
+      detail={line.detail === null ? null : capital(line.detail)}
     >
       {task === null ? (
         <Link {...wayOf(go)} className={button(lit)}>
@@ -320,19 +309,54 @@ function Line({
   );
 }
 
+/** What an order asks of her now: an answer, what he paid for, or whether the cam took place. */
+function orderWords(order: CreatorCustomOrder, now: Date): { when: string; title: string; gesture: string } {
+  if (order.step === 'decide')
+    return {
+      when:
+        order.answerBy === null
+          ? 'Un fan attend ta réponse'
+          : `Réponds ${beforeWords(order.answerBy, readerZone(), now)}`,
+      title: `${order.fanName} te demande`,
+      gesture: 'Voir et répondre',
+    };
+  if (order.cam !== null)
+    return {
+      when: 'La cam est passée',
+      title: `Ta cam avec ${order.fanName} a eu lieu ?`,
+      gesture: 'Répondre',
+    };
+  return {
+    when: isLate(order, now)
+      ? 'En retard'
+      : order.deliverBy === null
+        ? 'Payé, à faire'
+        : `Payé, ${leftWords(order.deliverBy, now) ?? 'à faire'}`,
+    title: `La commande de ${order.fanName}`,
+    gesture: 'Voir la commande',
+  };
+}
+
 const iconOf = (line: TodoLine): IconName =>
-  line.go.to === 'script'
-    ? 'document'
-    : line.go.to === 'arrival'
-      ? line.go.voice
-        ? 'voice'
-        : 'message'
-      : line.go.to === 'content'
-        ? 'document'
-        : 'calendar';
+  line.go.to === 'questions'
+    ? 'message'
+    : line.go.to === 'script'
+      ? 'document'
+      : line.go.to === 'arrival'
+        ? line.go.voice
+          ? 'voice'
+          : 'message'
+        : line.go.to === 'content'
+          ? 'document'
+          : 'calendar';
 
 function wayOf(go: TodoGo): LinkProps {
   switch (go.to) {
+    case 'questions':
+      return { to: '/aujourdhui/questions' };
+    // Never made on her phone: her fans' orders are cards of their own.
+    case 'orders':
+      return { to: '/agenda/commandes' };
     case 'script':
       return { to: '/contenu/script/$dropId', params: { dropId: go.drop } };
     // A script asked with its structure is begun from Mes contenus, card by card.
@@ -347,6 +371,10 @@ function wayOf(go: TodoGo): LinkProps {
 
 function gestureOf(go: TodoGo): string {
   switch (go.to) {
+    case 'questions':
+      return 'Répondre';
+    case 'orders':
+      return 'Voir les commandes';
     case 'script':
       return 'Ouvrir le script';
     case 'content':

@@ -46,6 +46,7 @@ import { HerDrop } from '@/her-phone/HerDrop';
 import { HerSheets } from '@/her-phone/HerSheets';
 import { HerWord } from '@/her-phone/HerWord';
 import { HerAppContext, useHerApp } from '@/her-phone/app-context';
+import { herParentOf } from '@/her-phone/pages';
 import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
@@ -238,7 +239,12 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
             <RailNav
               rail={rail}
               // On her phone Contenu is « + », and her contents are in Moi: their page lights it, as her notifications.
-              current={herPhone && (lit === '/contenu' || lit === '/notifications') ? '/moi' : lit}
+              current={
+                herPhone &&
+                (lit === '/contenu' || lit === '/notifications' || herParentOf(pathname) === '/moi')
+                  ? '/moi'
+                  : lit
+              }
               onSignOut={onSignOut}
               account={account}
               head={

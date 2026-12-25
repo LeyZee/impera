@@ -6,6 +6,7 @@ export type HerTab = '/aujourdhui' | '/semaine' | '/chiffres' | '/moi' | '/conte
 
 const TITLES: Readonly<Record<string, string>> = {
   '/moi/profil': 'Ce que l’agence sait de moi',
+  '/aujourdhui/ce-que-ton-equipe-sait': 'Ce que mon équipe sait de moi',
   '/moi/liens': 'Mes liens',
   '/moi/trophees': 'Trophées',
   '/moi/compte': 'Connexion et appareils',
@@ -17,6 +18,7 @@ const PARENTS: readonly (readonly [string, HerTab])[] = [
   ['/contenu/', '/contenu'],
   ['/contenu', '/moi'],
   ['/moi', '/moi'],
+  ['/aujourdhui/ce-que-ton-equipe-sait', '/moi'],
   ['/aide', '/moi'],
   ['/securite', '/moi'],
   ['/chiffres', '/chiffres'],

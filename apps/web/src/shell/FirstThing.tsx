@@ -12,6 +12,8 @@ export interface Thing {
   readonly urgent: boolean;
   /** Its hour is past: it stays in sight, its detail in amber. Never as loud as an urgency. */
   readonly late?: boolean;
+  /** It lapses without an answer: it folds like the rest, but the fold's head never says « rien ne presse ». */
+  readonly due?: boolean;
   /** The words of its button when it is the first. */
   readonly gesture: string;
   /** The link or the button around what it is given; null when it is settled elsewhere than in Impera. */
@@ -20,9 +22,12 @@ export interface Thing {
   readonly tick?: () => void;
 }
 
-/** « 2 autres, rien ne presse ». */
-export const restWords = (count: number): string =>
-  count === 1 ? 'Une autre, rien ne presse' : `${String(count)} autres, rien ne presse`;
+/** « 2 autres, rien ne presse », « 2 autres, dont 1 à répondre à temps »: `due`, those that lapse. */
+export function restWords(count: number, due = 0): string {
+  const head = count === 1 ? 'Une autre' : `${String(count)} autres`;
+  if (due === 0) return `${head}, rien ne presse`;
+  return count === 1 ? `${head}, à répondre à temps` : `${head}, dont ${String(due)} à répondre à temps`;
+}
 
 /**
  * « À toi » wherever a page asks something of its reader (« une chose à faire en grand », Charles, 23/12): the first
@@ -123,7 +128,9 @@ export function FirstThing({
               setOpen((was) => !was);
             }}
           >
-            <span className="nv-num">{open ? 'Replier' : restWords(rest.length)}</span>
+            <span className="nv-num">
+              {open ? 'Replier' : restWords(rest.length, rest.filter((one) => one.due === true).length)}
+            </span>
             <Icon name="expand" />
           </button>
           {open ? <Rows things={rest} /> : null}
