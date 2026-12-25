@@ -59,6 +59,8 @@ import { hourOf } from '../../lib/hour';
 import { icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
+import { answerBlock, askButton, markAnswer, type AskActions, type AskPart } from './ask-view';
+
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
  * and reads the CRM. Text always goes in as text: a value of the card, his words, are data, never markup.
@@ -118,6 +120,8 @@ export type PanelScreen =
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
       readonly camsOpen?: boolean;
+      /** « Demander »: whom he asks, and her answer for this fan; null until her name is read. */
+      readonly ask?: AskPart | null;
       readonly now: Date;
     };
 
@@ -195,6 +199,8 @@ export interface PanelActions {
   readonly openFan: (platformConversationId: string) => void;
   /** « Doute sur son âge » (Charles 06/12): `ask` shows the confirmation, `confirm` cuts, `cancel` closes it. */
   readonly ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => void;
+  /** « Demander » and her answer (ADR 0210). */
+  readonly ask: AskActions;
 }
 
 /** Where « Doute sur son âge » stands: closed, asked to confirm, on its way, or its answer. */
@@ -552,21 +558,25 @@ function header(
   screen: Extract<PanelScreen, { kind: 'conversation' }>,
   { assist, cut, card }: Reading,
   heat: Heat | null,
+  actions: PanelActions,
 ): HTMLElement {
   const { fanName, money, standing } = screen;
+  const ask = screen.ask ?? null;
   const tier = money?.tier ?? null;
   const { stops, cares, signals } =
     standing === null ? { stops: [], cares: [], signals: [] } : bandLines(standing, assist, cut);
   return h(
     'header',
     { class: 'cp-band', 'aria-busy': standing === null ? 'true' : undefined },
-    fanName === null && tier === null
+    fanName === null && tier === null && ask === null
       ? null
       : h(
           'div',
           { class: 'cp-band__who' },
           fanName === null ? null : h('h1', { class: 'cp-band__fan' }, fanName),
           tier === null ? null : h('span', { class: 'cp-band__tier' }, FAN_TIER_WORDS[tier]),
+          // Always there, whatever the draft and however far his card is scrolled (Charles 24/12).
+          ask === null ? null : askButton(ask, actions.ask),
         ),
     money === null ? null : h('p', { class: 'cp-band__money' }, moneyWords(money, screen.now)),
     stops.length === 0 ? null : saidLine('red', 'ban', h('b', {}, stops.join(' · '))),
@@ -1757,10 +1767,11 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     withheld,
     gauge: heat !== null,
   });
-  const top = nodes(shiftEndBand(screen.shiftEnd), header(screen, reading, heat));
+  const top = nodes(shiftEndBand(screen.shiftEnd), header(screen, reading, heat, actions));
   const over = nodes(
     ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle'),
     camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions),
+    screen.ask == null ? null : answerBlock(screen.ask, screen.now, actions.ask),
     move,
   );
   const under = nodes(
@@ -1783,6 +1794,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     scroller.dataset['fan'] = fan;
     scroller.scrollTop = kept;
     for (const node of [...top, ...over, ...under, ...foot]) wire(node, actions);
+    markAnswer(root);
     refocus(root, focused);
     return;
   }
@@ -1807,5 +1819,6 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   const typed = root.querySelector<HTMLInputElement>('.cp-draft__note');
   if (typed !== null) typed.value = note;
   wire(root, actions);
+  markAnswer(root);
   refocus(root, focused);
 }

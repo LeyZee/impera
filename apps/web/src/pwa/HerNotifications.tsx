@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type JSX } from 'react';
 
 import { NotificationInbox } from './NotificationInbox';
-import { markInboxSeen } from './inbox';
+import { inboxQuery, markInboxSeen } from './inbox';
 import {
   choicesQuery,
   kindsQuery,
@@ -34,6 +34,7 @@ import { hourLabel } from '@/screens/dashboard/agency/view';
 import { Select } from '@/shell/Select';
 import { Switch } from '@/shell/Switch';
 import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
+import { markNotificationsSeen } from '@/shell/unseen-notifications';
 
 /**
  * A creator's Notifications (maquette validée par Charles le 24/12): first her device, only when it receives nothing;
@@ -52,6 +53,11 @@ export function HerNotifications(): JSX.Element {
   useEffect(() => {
     void markInboxSeen();
   }, []);
+  // On her phone the menu lights Moi, never its bell, which marks them seen on a computer: her page does it itself.
+  const { data } = useQuery(inboxQuery);
+  useEffect(() => {
+    markNotificationsSeen();
+  }, [data]);
   return (
     <div className="hnt">
       <Silent device={device} />

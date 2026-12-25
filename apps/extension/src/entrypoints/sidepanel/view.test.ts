@@ -16,6 +16,9 @@ import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
+import { createAsk } from './ask';
+import type { AskActions, AskPart } from './ask-view';
+import { createPainter } from './redraw';
 import {
   lengthWords,
   moneyWords,
@@ -54,8 +57,24 @@ function card(entries: Partial<Record<FanCardEntry['field'], Omit<FanCardEntry, 
   };
 }
 
-function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions } {
-  const actions: PanelActions = {
+const askActions = (): AskActions => ({
+  open: vi.fn(),
+  close: vi.fn(),
+  home: vi.fn(),
+  search: vi.fn(),
+  copyAnswer: vi.fn(),
+  copyPhrase: vi.fn(),
+  told: vi.fn(),
+  write: vi.fn(),
+  typed: vi.fn(),
+  send: vi.fn(),
+  show: vi.fn(),
+  withdraw: vi.fn(),
+  retry: vi.fn(),
+});
+
+function panelActions(ask: AskActions): PanelActions {
+  return {
     openCrm: vi.fn(),
     pickTab: vi.fn(),
     toggleDiscover: vi.fn(),
@@ -74,7 +93,12 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     toggleNext: vi.fn(),
     openFan: vi.fn(),
     ageDoubt: vi.fn(),
+    ask,
   };
+}
+
+function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions } {
+  const actions = panelActions(askActions());
   const root = document.createElement('main');
   render(root, screen, actions);
   return { root, actions };
@@ -1594,5 +1618,91 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     const standing = { ...standingOf({}, null), ageDisputed: true };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     expect(root.querySelector('[data-doubt]')).toBeNull();
+  });
+});
+
+describe('« Demander » (Charles 24/12)', () => {
+  const ask: AskPart = {
+    creator: { id: '10000000-0000-4000-8000-000000000001', name: 'Lina', tint: 3 },
+    answer: null,
+    copied: null,
+    busy: false,
+    failed: null,
+  };
+
+  it('stands in the header that never scrolls, even before his name is read, with one neon at most', () => {
+    const screen = onCard(card({}), []);
+    if (screen.kind !== 'conversation') throw new Error('not a conversation');
+    const { root, actions } = draw({ ...screen, ask });
+    const button = root.querySelector<HTMLButtonElement>('.cp-band .cp-ask__open');
+    expect(button?.getAttribute('aria-label')).toBe('Demander à Lina');
+    expect(button?.className).not.toContain('neon');
+    button?.click();
+    expect(actions.ask.open).toHaveBeenCalledOnce();
+  });
+});
+
+// Design, 25/12: closed before the panel's next round, the drawer stayed on screen, and Échap did nothing more.
+describe('the drawer over the panel', () => {
+  const HER = '10000000-0000-4000-8000-000000000001';
+  const HIS = '20000000-0000-4000-8000-000000000001';
+
+  it('gives the panel back when it is closed at once, with the focus on « Demander »', async () => {
+    const answers: Readonly<Record<string, unknown>> = {
+      '/v1/creators': { creators: [{ id: HER, displayName: 'Lina', timezone: 'Europe/Paris', tint: 3 }] },
+      [`/v1/creators/${HER}/questions`]: {
+        creatorId: HER,
+        open: true,
+        nextReadAt: null,
+        waitingPhrases: [],
+        questions: [],
+        answeredFor: [],
+        stories: [],
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const body = answers[new URL(url).pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? {}), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    const root = document.createElement('main');
+    document.body.replaceChildren(root);
+    const seen = onCard(card({}), [], { fanName: 'fan_17', now: new Date('2026-12-25T10:00:00Z') });
+    if (seen.kind !== 'conversation') throw new Error('no conversation');
+    const ask = createAsk({
+      root,
+      origin: () => 'https://crm.example.test',
+      send: () => Promise.resolve({ kind: 'unreachable' }),
+      redraw: () => {
+        painter.show({ ...seen, ask: ask.part() });
+      },
+      covers: () => {
+        painter.forget();
+      },
+    });
+    const paint = vi.fn((next: PanelScreen) => {
+      render(root, next, panelActions(ask.actions));
+    });
+    const painter = createPainter(paint, ask);
+    await ask.follow(HER, HIS);
+    painter.show({ ...seen, ask: ask.part() });
+    const panel = root.textContent;
+    expect(panel).toContain('fan_17');
+    painter.show({ ...seen, ask: ask.part() });
+    const drawnOnce = paint.mock.calls.length;
+
+    for (const close of [ask.back, ask.actions.close]) {
+      ask.actions.open();
+      expect(root.querySelector('h1')?.textContent).toBe('Demander à Lina');
+      close();
+      expect(root.textContent).toBe(panel);
+      expect(document.activeElement).toBe(root.querySelector('.cp-ask__open'));
+    }
+    expect(paint).toHaveBeenCalledTimes(drawnOnce + 2);
+    vi.unstubAllGlobals();
   });
 });
