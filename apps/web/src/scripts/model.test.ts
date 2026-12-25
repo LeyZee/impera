@@ -16,11 +16,14 @@ import {
   issuesOf,
   move,
   nextLetter,
+  photo,
   presetOf,
   remove,
   segmentTitles,
+  slotsLine,
   slotsSummary,
   stackSummary,
+  video,
   type Draft,
 } from './model';
 
@@ -158,5 +161,14 @@ describe('the workshop draft', () => {
       },
     ];
     expect(stackSummary(series)).toBe('1 étape · 9 photos, 3 vidéos');
+  });
+});
+
+describe('slotsLine', () => {
+  it('counts what may be missing apart from what the stage asks', () => {
+    const spare = { ...photo(), optional: true };
+    expect(slotsLine([photo(), photo(), video()])).toBe('2 photos, 1 vidéo');
+    expect(slotsLine([photo(), photo(), spare])).toBe('2 photos + 1 photo en option');
+    expect(slotsLine([spare])).toBe('1 photo en option');
   });
 });

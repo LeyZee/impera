@@ -6,6 +6,16 @@
 .iv-day {
   min-width: 20ch;
 }
+/* The day between its two arrows, on one row at any width: the day wraps, never an arrow. */
+@media (max-width: 480px) {
+  .iv-page .aa-week {
+    flex-wrap: nowrap;
+  }
+  .iv-day {
+    flex: 1;
+    min-width: 0;
+  }
+}
 
 .iv-list {
   margin: 0;
