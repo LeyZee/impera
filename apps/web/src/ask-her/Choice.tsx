@@ -3,11 +3,14 @@ import { useRef, type JSX, type KeyboardEvent } from 'react';
 /** One of two, in a segmented field: arrows move it, like every choice of the app. `null` while nothing is chosen. */
 export function Choice<T extends string>({
   label,
+  bare = false,
   options,
   value,
   onChange,
 }: {
   label: string;
+  /** Its label is only heard: what it chooses says itself. */
+  bare?: boolean;
   options: readonly (readonly [T, string])[];
   value: T | null;
   onChange: (value: T) => void;
@@ -26,9 +29,11 @@ export function Choice<T extends string>({
   };
   return (
     <div className="ah-choice">
-      <span className="ah-label" aria-hidden="true">
-        {label}
-      </span>
+      {bare ? null : (
+        <span className="ah-label" aria-hidden="true">
+          {label}
+        </span>
+      )}
       <div
         ref={group}
         className="nv-seg ah-seg"

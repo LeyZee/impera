@@ -2,6 +2,8 @@ import { ConversationIdSchema, CreatorIdSchema } from '@impera/contracts';
 import { useCallback, useRef, useState, type JSX } from 'react';
 
 import { useTeamQuestions } from '../api';
+import type { FanLine } from '../ticket/TicketForm';
+import { TicketNews } from '../ticket/TicketNews';
 
 import { AskHerButton } from './AskHerButton';
 import { AskHerDrawer } from './AskHerDrawer';
@@ -19,12 +21,15 @@ export function useAskHer({
   conversationId,
   enabled,
   lastFanLine,
+  fanLines,
 }: {
   creatorId: string;
   conversationId: string;
   enabled: boolean;
   /** What the fan wrote last: searched in one touch when he asks something. */
   lastFanLine: string | null;
+  /** His last messages, joined to what is asked for him alone. */
+  fanLines: readonly FanLine[];
 }): {
   readonly open: boolean;
   readonly close: () => void;
@@ -37,9 +42,10 @@ export function useAskHer({
   const read = useTeamQuestions(her, conversation, enabled);
   const creator = useCreators().data?.find((one) => one.id === creatorId);
   const button = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState<{ readonly ticket: string | null } | null>(null);
+  const open = opened !== null;
   const close = useCallback((): void => {
-    setOpen(false);
+    setOpened(null);
     // On a phone the conversation is out of reach under it: the focus goes back once it is not.
     requestAnimationFrame(() => button.current?.focus());
   }, []);
@@ -57,20 +63,35 @@ export function useAskHer({
         open={open}
         onToggle={() => {
           if (open) close();
-          else setOpen(true);
+          else setOpened({ ticket: null });
         }}
       />
     ),
     drawer: open ? (
       <AskHerDrawer
+        key={opened.ticket}
         creatorId={her}
         creatorName={name}
         conversationId={conversation}
         lastFanLine={lastFanLine}
+        fanLines={fanLines}
+        openedTicket={opened.ticket}
         takesFocus
         onClose={close}
       />
     ) : null,
-    answer: <HerAnswer creatorId={her} creatorName={name} conversationId={conversation} />,
+    answer: (
+      <>
+        <HerAnswer creatorId={her} creatorName={name} conversationId={conversation} />
+        <TicketNews
+          creatorId={her}
+          creatorName={name}
+          conversationId={conversation}
+          onOpen={(ticket) => {
+            setOpened({ ticket });
+          }}
+        />
+      </>
+    ),
   };
 }

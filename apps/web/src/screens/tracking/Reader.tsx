@@ -1,4 +1,4 @@
-import { responderOf, type Responder } from '@impera/contracts';
+import { responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -360,6 +360,7 @@ function Loaded({
     conversationId: detail.id,
     enabled: canDecide,
     lastFanLine: lastFanLineOf(read),
+    fanLines: fanLinesOf(read),
   });
   const closeAsk = her.close;
   const asksHer = her.open;
@@ -561,6 +562,7 @@ function Loaded({
           stopped={stopped}
           decided={decided}
           sendable={detail.sendable}
+          quiet={her.drawer !== null}
           onNext={onNext}
         />
       </>
@@ -568,7 +570,7 @@ function Loaded({
       handFoot()
     ) : drafts.failed !== null ? (
       <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
-        <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
+        <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
         <OpenReveal />
         {handButton}
       </Foot>
@@ -922,6 +924,14 @@ function lastFanLineOf({ messages }: ConversationRead): string | null {
   return last?.direction !== 'inbound' || last.text.trim() === '' ? null : last.text;
 }
 
+/** His last messages, the last at the end: what a ticket for him alone joins. */
+const fanLinesOf = ({ messages }: ConversationRead): { readonly id: string; readonly text: string }[] =>
+  messages
+    .filter((message) => message.direction === 'inbound' && message.text.trim() !== '')
+    .toSorted((a, b) => Date.parse(a.platformCreatedAt) - Date.parse(b.platformCreatedAt))
+    .slice(-TICKET_SAID_MAX)
+    .map(({ id, text }) => ({ id, text }));
+
 /** What to do now, in one shape: what it is, a sentence when it adds something, the gestures. */
 function Foot({
   title,
@@ -996,7 +1006,7 @@ function answersWords(
 const COPIED_MS = 2_000;
 
 /** What did not leave, copied to paste in Reveal: one bubble per line, as the chatter sends them. */
-function CopyText({ bubbles }: { bubbles: readonly string[] }): JSX.Element {
+function CopyText({ bubbles, quiet }: { bubbles: readonly string[]; quiet: boolean }): JSX.Element {
   const [said, setSaid] = useState<'idle' | 'copied' | 'failed'>('idle');
   useEffect(() => {
     if (said === 'idle') return;
@@ -1018,7 +1028,7 @@ function CopyText({ bubbles }: { bubbles: readonly string[] }): JSX.Element {
   return (
     <button
       type="button"
-      className="nv-btn nv-btn--neon tr-copy"
+      className={`nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'} tr-copy`}
       aria-live="polite"
       onClick={() => void copy()}
     >

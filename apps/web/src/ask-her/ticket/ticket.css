@@ -1,0 +1,388 @@
+/*
+ * « Pour lui seul » (maquette validée par Charles le 24/12): a ticket filled box by box in the drawer, and what she
+ * reads of it. Colour rule « L'après »: ink for the values, amber for her limits alone.
+ */
+form .at-body.at-body {
+  gap: var(--nv-space-6);
+}
+.at-boxes {
+  margin: var(--nv-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.at-box {
+  border-top: 1px solid var(--nv-hairline);
+}
+.at-box:last-child {
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.at-box__head {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--nv-space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.at-box__head:focus-visible,
+.at-limit:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-sm);
+}
+.at-box__head > svg {
+  flex: none;
+  color: var(--nv-ink-muted);
+  transition: rotate var(--nv-dur-base) var(--nv-ease-out);
+}
+.at-box__head[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+.at-box__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--nv-radius-full);
+  border: 2px solid var(--nv-ink-faint);
+}
+.at-box__mark svg {
+  width: 12px;
+  height: 12px;
+}
+.at-box__mark[data-state='done'] {
+  background: var(--nv-ink);
+  border: 0;
+  color: var(--nv-void);
+}
+.at-box__mark[data-state='limit'] {
+  border: 0;
+  color: var(--nv-warning);
+}
+.at-box__mark[data-state='limit'] svg {
+  width: 18px;
+  height: 18px;
+}
+.at-box__words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.at-box__words small {
+  display: block;
+}
+.at-box__head[aria-expanded='false'] .at-box__value {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.at-box__body {
+  display: grid;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-1) 0 var(--nv-space-5);
+}
+.at-chips,
+.at-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.at-line {
+  justify-content: space-between;
+}
+.nv-chip.at-chip {
+  min-width: 64px;
+  height: 36px;
+  justify-content: center;
+  font-size: var(--nv-text-callout);
+}
+.at-numbers {
+  display: flex;
+  gap: var(--nv-space-2);
+}
+.nv-field__control.at-number {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  width: 84px;
+  padding-block: 0;
+  color: var(--nv-ink-muted);
+}
+.at-number:focus-within {
+  border-color: var(--nv-ink);
+}
+.at-number input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.nv-field__control.at-short {
+  min-height: 44px;
+}
+.at-take {
+  flex: none;
+  font-size: var(--nv-text-callout);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--nv-ink-faint);
+  text-underline-offset: 4px;
+}
+span.at-take.at-take {
+  flex: none;
+}
+.at-box__body .at-offer {
+  margin-top: 0;
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+}
+.at-day {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.at-day .at-day__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  font-weight: 500;
+}
+.at-day__title small {
+  font-size: var(--nv-text-callout);
+  font-weight: 400;
+  color: var(--nv-ink-muted);
+}
+.at-late {
+  margin: 0;
+  padding: 0 0 var(--nv-space-3) var(--nv-space-8);
+}
+.at-pay {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 56px;
+  padding: 0 0 var(--nv-space-3) var(--nv-space-8);
+  font-weight: 500;
+  cursor: pointer;
+}
+.at-pay > span {
+  flex: 1;
+}
+.at-pay small {
+  display: block;
+}
+.at-said {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding: var(--nv-space-2) 0;
+  overflow-wrap: anywhere;
+}
+.at-said + .at-said {
+  border-top: 1px solid var(--nv-hairline);
+}
+.at-said > span {
+  flex: 1;
+  min-width: 0;
+}
+.at-said[data-out] > span {
+  color: var(--nv-ink-muted);
+  text-decoration: line-through;
+}
+.at-said > .nv-btn {
+  margin-inline-end: calc(-1 * var(--nv-space-3));
+}
+.at-limit {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-warning);
+  font: inherit;
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.at-brief {
+  display: grid;
+  gap: var(--nv-space-4);
+  margin: var(--nv-space-1) 0 0;
+}
+.at-brief dt {
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.at-brief dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+@media (pointer: coarse) {
+  .nv-chip.at-chip,
+  .at-limit,
+  .at-box__body .nv-btn,
+  .at-said > .nv-btn {
+    min-height: 44px;
+  }
+}
+svg.at-tint.at-tint {
+  color: var(--nv-series-2);
+}
+svg.at-tint-photo.at-tint-photo {
+  color: var(--nv-series-3);
+}
+/* What he must do now, once she has said yes. */
+.at-do {
+  margin: 0;
+  text-wrap: pretty;
+}
+.at-do b {
+  font-weight: 600;
+}
+.at-news {
+  min-height: 0;
+  font-weight: 400;
+}
+.at-news .nv-btn {
+  flex: none;
+}
+
+/* ───────────── Hers: the ticket whole, then her answer always in sight ───────────── */
+.at-facts {
+  display: grid;
+  margin: 0;
+}
+.at-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-2) 0;
+}
+.at-facts > div + div {
+  border-top: 1px solid var(--nv-hairline);
+}
+.at-facts dt {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+.at-facts dd {
+  margin: 0;
+  min-width: 0;
+  font-weight: 500;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.at-hers section {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.at-hers .at-brief dd {
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  font-weight: 500;
+}
+.at-hers h2,
+.at-day p {
+  margin: 0;
+}
+/* The height of the bar on top, where nothing is left to press. */
+.at-hers .at-air {
+  min-height: 44px;
+}
+.at-hers .nv-btn--plain {
+  color: var(--nv-ink);
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
+}
+.at-hers .at-top {
+  justify-content: space-between;
+}
+.at-hers .at-foot {
+  position: sticky;
+  bottom: var(--at-under, 0px);
+  z-index: 1;
+  padding-block: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+  background: var(--nv-void);
+}
+/* On a phone it stands on the floating tabs, and nothing of the ticket shows under them. */
+@media (max-width: 820px) {
+  .at-hers .at-foot {
+    --at-under: var(--nv-above-tabbar, 0px);
+  }
+  .at-hers .at-foot::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--at-under);
+    background: var(--nv-void);
+  }
+}
+.at-foot p {
+  text-align: center;
+}
+.at-price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  font-weight: 600;
+}
+.at-price label small {
+  display: block;
+}
+.at-price__box {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.at-price__box .at-number {
+  width: 88px;
+}
+.at-price__box .at-number input {
+  text-align: end;
+}
+.at-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-space-2);
+}
+.at-two > :only-child {
+  grid-column: 1 / -1;
+}
+.at-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--nv-space-2);
+}
+@media (pointer: coarse) {
+  .at-hers .nv-btn {
+    min-height: 44px;
+  }
+}

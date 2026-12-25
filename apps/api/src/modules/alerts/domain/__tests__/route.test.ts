@@ -88,12 +88,13 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
       manager: 'deliver',
       chatter_on_shift: 'off',
     });
-    const said = (why: 'paused' | 'no_show' | 'lost') =>
+    const said = (why: 'paused' | 'no_show' | 'lost' | 'no_slot') =>
       alertMessage('custom_order_held', 'Nora', null, false, undefined, null, false, false, why);
     expect(said('paused')).toMatchObject({ title: 'Nora · Cam à reprendre', url: '/creatrices' });
     expect(said('paused').body).toContain('remboursement');
     expect(said('no_show').body).toContain('autre créneau');
     expect(said('lost').body).toContain('perdue');
+    expect(said('no_slot').body).toContain('autre heure');
   });
 
   it('tells the agency of a video that will be late, never a chatter by default', () => {

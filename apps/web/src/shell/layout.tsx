@@ -74,6 +74,7 @@ export function PageHeader({
   actions,
   controls,
   tabs,
+  onBack,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -88,6 +89,8 @@ export function PageHeader({
   controls?: ReactNode;
   /** The section's tabs: a `SubNav`. */
   tabs?: ReactNode;
+  /** On her phone alone: where the arrow leads while something is open over the page's own list. */
+  onBack?: (() => void) | undefined;
 }): JSX.Element {
   const section = useContext(SectionTitle);
   // A screen of a section with tabs that titles itself by its tab (« Planning » under « Équipe ») takes the section's
@@ -97,7 +100,8 @@ export function PageHeader({
   const heading = bySection ? section : title;
   const guides = useGuidesBeside();
   const above = bySection ? eyebrowBeside(eyebrow, section) : eyebrow;
-  if (useHerApp()) return <HerPageHead title={title} lead={lead} actions={actions} controls={controls} />;
+  if (useHerApp())
+    return <HerPageHead title={title} lead={lead} actions={actions} controls={controls} onBack={onBack} />;
   return (
     <header className="nv-page__head" data-tabs={tabs === undefined ? undefined : ''}>
       <div className="nv-page__title">

@@ -5,6 +5,7 @@ import {
   beforeWords,
   groupsOf,
   isLate,
+  isPressing,
   lateLeadOf,
   leadOf,
   leftWords,
@@ -17,6 +18,7 @@ import {
 const ZONE = 'Europe/Paris';
 const NOW = new Date('2030-03-04T18:00:00.000Z'); // 19 h in Paris.
 
+const plain = (words: string): string => words.replace(/\s/gu, ' ');
 let counter = 0;
 function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
   counter += 1;
@@ -36,6 +38,7 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
     cam: null,
     deliverBy: null,
     lateTold: false,
+    ticket: null,
     drop: null,
     redo: null,
     createdAt: NOW.toISOString(),
@@ -46,7 +49,7 @@ function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
 
 describe('her fans’ orders, as her app says them', () => {
   it('names an order by its fan and what he asks', () => {
-    expect(titleOf(order({ fanName: 'Nathan', format: 'video_call_dressed', minutes: 15 }))).toBe(
+    expect(plain(titleOf(order({ fanName: 'Nathan', format: 'video_call_dressed', minutes: 15 })))).toBe(
       'Nathan · cam habillée, 15 min',
     );
     expect(titleOf(order({ fanName: 'Tom', format: null, minutes: null }))).toBe('Tom · demande à préciser');
@@ -75,6 +78,38 @@ describe('her fans’ orders, as her app says them', () => {
       '2 réponses à donner, la première avant 22 h. Aujourd’hui : une cam à 21 h 15.',
     );
     expect(leadOf(groupsOf([]), ZONE, NOW)).toBe('Aucune réponse à donner.');
+  });
+
+  it('puts the cam of tonight he pays now first, in the words of its own page', () => {
+    const ticket = {
+      content: {
+        kind: 'cam',
+        minutes: 60,
+        startsAt: '2030-03-04T20:30:00.000Z',
+        tone: 'talk',
+        story: 'Une histoire inventée',
+        outfit: null,
+        main: null,
+      },
+      said: [],
+      hits: [],
+      urgent: true,
+      quoteMinor: null,
+      infos: [],
+      herStartsAt: null,
+    } satisfies CreatorCustomOrder['ticket'];
+    const cam = order({ fanName: 'C', minutes: 60, ticket });
+    const limit = order({ fanName: 'A', answerBy: '2030-03-04T18:10:00.000Z' });
+    expect(groupsOf([limit, cam]).decide.map((one) => one.fanName)).toEqual(['C', 'A']);
+    expect(plain(titleOf(cam))).toBe('C · une cam de 1 h');
+    expect(plain(rowLine(cam, ZONE, NOW))).toBe('Il la voudrait ce soir à 21 h 30');
+    // Once she asked something, the answer is no longer hers to give.
+    const asked = { ...ticket, infos: [{ question: 'Laquelle ?', answer: null }] };
+    expect(isPressing(cam)).toBe(true);
+    expect(isPressing(order({ ticket: asked }))).toBe(false);
+    expect(waitsOnHer(cam, NOW)).toBe(true);
+    expect(waitsOnHer(order({ ticket: asked }), NOW)).toBe(false);
+    expect(leadOf(groupsOf([order({ ticket: asked })]), ZONE, NOW)).toBe('Aucune réponse à donner.');
   });
 
   it('says on each row what she must keep in mind', () => {
