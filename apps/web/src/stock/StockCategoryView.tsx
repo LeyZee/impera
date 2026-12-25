@@ -21,6 +21,7 @@ import {
 } from './model';
 
 import { useHerApp } from '@/her-phone/app-context';
+import { Icon } from '@/shell/Icon';
 import { Meter } from '@/shell/figures/figures';
 import { Empty } from '@/shell/states';
 
@@ -94,7 +95,7 @@ export function StockCategoryView({
     <section className="st-cat nv-swap" style={{ '--st-c': colour }} aria-labelledby="st-cat-title">
       {app ? null : (
         <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-back" onClick={onBack}>
-          ← {her ? 'Mon coffre' : 'Coffre Impera'}
+          <Icon name="back" /> {her ? 'Mon coffre' : 'Coffre Impera'}
         </button>
       )}
       <header className="st-cat__head">

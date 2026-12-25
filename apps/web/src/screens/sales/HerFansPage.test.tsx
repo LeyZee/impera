@@ -168,9 +168,7 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
     ]);
     expect(reader.textContent).not.toMatch(/agent|humain|brouillon|IA/u);
     // Only the way back is a button: no field, no send, no take over.
-    expect([...reader.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
-      '← Tes fans',
-    ]);
+    expect([...reader.querySelectorAll('button')].map((button) => button.textContent)).toEqual([' Tes fans']);
     expect(reader.querySelector('input, textarea')).toBeNull();
     // Each opening is in the audit log: the conversation is read once, not again in the background.
     const opens = fetcher.mock.calls.filter(([url]) => url === `/v1/creator-space/conversations/${CONV_A}`);

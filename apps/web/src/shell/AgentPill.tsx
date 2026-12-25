@@ -124,7 +124,7 @@ function useLyahState(): {
         : reveal === 'cut'
           ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Ouvrir le détail.`
           : aiOutage !== null
-            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Ouvrir le détail.`
+            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)}. Ouvrir le détail.`
             : reveal === 'late'
               ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
               : stalled !== null && live?.mode !== 'stop'

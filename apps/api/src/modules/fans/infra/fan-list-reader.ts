@@ -22,6 +22,7 @@ import {
 import { sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
+import { ageMutedSql } from './age-muted';
 import { touchedOnlySql } from './touched';
 
 /**
@@ -122,8 +123,7 @@ const CountsSchema = z.array(
 );
 
 /** Nobody writes to him because of his age, as `ageMuted` (ADR 0178 § 2): never for a weak signal alone. */
-const AGE_MUTED: SQL = sql`((r.flags ? 'ageDisputed' and (r.flags->'ageDisputed'->>'weak') is distinct from 'true')
-  or r.flags ? 'minorReport')`;
+const AGE_MUTED: SQL = ageMutedSql(sql`r.flags`);
 
 /** His age waits on a person, a weak signal included, until « Bloquer et signaler » is done to its end. */
 const AGE_CHECK: SQL = sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`;

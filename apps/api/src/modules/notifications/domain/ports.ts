@@ -9,6 +9,7 @@ import type {
 } from '@impera/contracts';
 
 import type { CreatorNotice } from './creator-notices';
+import type { DeliveryTiming } from './delivery-timing';
 import type { NotificationDecision } from './policy';
 
 /** The server's current VAPID key pair (CR-01): made once, sealed in base, never typed by anyone (ADR 0016). */
@@ -24,7 +25,7 @@ export interface ServerKeyStore {
 }
 
 /** A device of the account, as stored. */
-interface StoredSubscription {
+export interface StoredSubscription {
   readonly id: string;
   readonly endpoint: string;
   readonly p256dh: string;
@@ -52,11 +53,17 @@ export interface PreferencesStore {
   putKinds(userId: string, kinds: NotificationKinds): Promise<void>;
 }
 
-export type DeliveryOutcome = 'sent' | 'gone' | 'retry' | 'refused';
+/** `unknown`: no answer in time; the service may have taken it, so it is not sent again (at most once). */
+export type DeliveryOutcome = 'sent' | 'gone' | 'retry' | 'refused' | 'unknown';
 
-/** Sends one encrypted message to one device; never throws (a network error is `retry`). */
+/** Sends one encrypted message to one device; never throws (a refused connection is `retry`). */
 export interface PushSender {
-  send(subscription: StoredSubscription, key: ServerKey, message: PushMessage): Promise<DeliveryOutcome>;
+  send(
+    subscription: StoredSubscription,
+    key: ServerKey,
+    message: PushMessage,
+    timing: DeliveryTiming,
+  ): Promise<DeliveryOutcome>;
 }
 
 /** What the rules count, read in the transaction that records the notification. */

@@ -8,6 +8,7 @@ import { openDrop } from '../store';
 import { answersOnCard, litOf, type Card } from './cards';
 
 import { readerZone } from '@/scheduling/time';
+import { TASK_ICONS } from '@/screens/agenda/category';
 import { DROP_FOR, firstSentence } from '@/screens/agenda/day-model';
 import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { dueOf } from '@/screens/content/model';
@@ -294,7 +295,7 @@ function Line({
   }
   return (
     <Face
-      icon={iconOf(line)}
+      icon={task === null ? iconOf(line) : TASK_ICONS[task.category]}
       when={line.late ? 'Pas encore coché' : task === null ? 'Pour toi' : 'Aujourd’hui'}
       late={line.late}
       title={line.title}
