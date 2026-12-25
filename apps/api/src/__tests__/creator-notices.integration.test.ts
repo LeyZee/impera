@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  ContentDropIdSchema,
   ContentRequestIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
@@ -11,7 +12,7 @@ import {
   SuggestionIdSchema,
   UserIdSchema,
 } from '@impera/contracts';
-import { schema, withAdmin } from '@impera/db';
+import { eq, schema, withAdmin } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -216,6 +217,57 @@ describe('creator notices (trou 9 du 21/11)', () => {
       expect(notice.timeZone).toBe('Europe/Paris');
       expect(notice.accounts).toEqual([noraPhone, noraTablet].sort());
     }
+  });
+
+  it('reads an order just paid and a drop to do again, whole or by files, once each (audit du 24/12/2026)', async () => {
+    const paid = '2026-11-28T10:50:00Z';
+    const whole = newId(ContentDropIdSchema);
+    const byFiles = newId(ContentDropIdSchema);
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .update(schema.customOrders)
+        .set({ state: 'deposit_paid', updatedAt: at(paid) })
+        .where(eq(schema.customOrders.id, ids.answered));
+      // The same day, for the fan out of reach: she is never pushed towards him.
+      await tx
+        .update(schema.customOrders)
+        .set({ updatedAt: at(paid) })
+        .where(eq(schema.customOrders.id, ids.camDisputed));
+      const drop = { creatorId: nora, category: 'feed_shoot', createdBy: noraPhone };
+      await tx.insert(schema.contentDrops).values([
+        {
+          ...drop,
+          id: whole,
+          state: 'withdrawn',
+          redoSentence: 'Un mot inventé',
+          withdrawnAt: at(paid),
+          withdrawnBy: owner,
+        },
+        { ...drop, id: byFiles, state: 'received' },
+      ]);
+      const file = (position: number) => ({
+        id: randomUUID(),
+        creatorId: nora,
+        dropId: byFiles,
+        position,
+        kind: 'image',
+        mime: 'image/jpeg',
+        bytes: 1000,
+        state: 'received',
+        redoSentence: 'Un mot inventé',
+        redoAt: at(paid),
+        redoBy: owner,
+      });
+      await tx.insert(schema.contentDropFiles).values([file(1), file(2)]);
+    });
+    const notices = await createCreatorNoticeSource(test.service.db).between(
+      at('2026-11-28T10:30:00Z'),
+      at('2026-11-28T11:00:00Z'),
+    );
+    expect(notices.map((notice) => notice.subject)).toEqual([
+      { kind: 'order_paid', orderId: ids.answered },
+      ...[whole, byFiles].toSorted().map((dropId) => ({ kind: 'drop_redo', dropId, day: '2026-11-28' })),
+    ]);
   });
 
   it('reads nothing outside the window', async () => {
