@@ -1,0 +1,218 @@
+/* « Ton matin » on her Aujourd'hui (maquette validée le 24/12): flat, tight enough for « Déposer » to stay on the screen. */
+.hmo {
+  --hmo-before: color-mix(in srgb, var(--nv-ink-faint) 45%, transparent);
+  display: grid;
+  gap: var(--nv-space-3);
+  padding: var(--nv-plate-pad);
+}
+.hmo p {
+  margin: 0;
+}
+.hmo__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+}
+.hmo__day {
+  min-width: 0;
+}
+.hmo__day a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  color: inherit;
+  text-decoration: none;
+}
+/* 44 px under the finger, the line as it is. */
+.hmo__day a::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.hmo__day a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hmo__day svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-muted);
+}
+.hmo__seen {
+  flex: none;
+}
+.hmo__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr);
+  align-items: end;
+  gap: var(--nv-space-4) var(--nv-space-6);
+}
+.hmo__body:not(:has(> .hmo__days)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hmo__total {
+  /* Over its columns when it is long: they stand lower. */
+  width: max-content;
+  max-width: calc(100% + 128px);
+  font-size: var(--nv-text-hero);
+  line-height: var(--nv-text-hero-leading);
+  letter-spacing: var(--nv-text-hero-tracking);
+  font-weight: 600;
+}
+.hmo__total small {
+  font-size: var(--nv-text-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--nv-ink-muted);
+}
+.hmo__calm {
+  font-size: var(--nv-text-large-title);
+  line-height: 44px;
+  letter-spacing: var(--nv-text-large-title-tracking);
+  font-weight: 600;
+}
+.hmo__beside {
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.hmo__beside b {
+  font-weight: 600;
+  color: var(--nv-success);
+}
+
+/* ── Eight small columns: the shared ones without their axis nor their labels. */
+.hmo__days .nv-cols {
+  height: 52px;
+  padding-left: 0;
+}
+.hmo__days .nv-cols__bars {
+  column-gap: var(--nv-space-1);
+}
+.hmo__days .nv-cols__grid,
+.hmo__days .nv-col:nth-child(n) .nv-col__label {
+  display: none;
+}
+.hmo__days .nv-col__part {
+  min-height: 3px;
+}
+.hmo__days .nv-col__stack,
+.hmo__days .nv-col__part:only-child {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/* A day without a sale keeps its place on the line. */
+.hmo__days .nv-col__stack:empty {
+  border-radius: 0;
+  border-bottom: 2px solid var(--hmo-before);
+}
+.hmo__days .nv-col:last-child .nv-col__stack:empty {
+  border-bottom-color: var(--nv-ink);
+}
+
+.hmo__facts {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: var(--nv-space-3) 0 0;
+  border-top: 1px solid var(--nv-hairline);
+  list-style: none;
+}
+.hmo__facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+  font-size: var(--nv-text-callout);
+  line-height: 22px;
+}
+.hmo__facts svg {
+  flex: none;
+  width: 18px;
+  height: 22px;
+  color: var(--nv-ink-muted);
+}
+.hmo__refusal {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-warning);
+}
+
+/* ── Her month in one line, while the card holds the top of the page. */
+.hmo-month {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 56px;
+  padding: 0 var(--nv-plate-pad);
+  color: var(--nv-ink);
+  text-decoration: none;
+}
+.hmo-month small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.hmo-month b {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+.hmo-month svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-muted);
+}
+.hmo-month.nv-plate:last-child {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .hmo__body {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: var(--nv-space-3);
+  }
+  .hmo__calm {
+    font-size: var(--nv-text-title-1);
+    line-height: var(--nv-text-title-1-leading);
+    letter-spacing: var(--nv-text-title-1-tracking);
+    white-space: nowrap;
+  }
+  .hmo__days .nv-cols {
+    height: 46px;
+  }
+  .hmo__days .nv-cols__bars {
+    column-gap: 4px;
+  }
+}
+@media (max-width: 430px) {
+  .hmo__rest[data-long] {
+    font-size: 0;
+    line-height: 0;
+  }
+  .hmo__rest[data-long]::after {
+    content: '.';
+    font-size: var(--nv-text-headline);
+  }
+}
+@media (max-width: 380px) {
+  .hmo__body {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .hmo__rest {
+    font-size: 0;
+    line-height: 0;
+  }
+  .hmo .hmo__rest::after {
+    content: '.';
+    font-size: var(--nv-text-headline);
+  }
+  .hmo .hmo__seen {
+    padding-inline: var(--nv-space-3);
+  }
+  .hmo__total small {
+    font-size: var(--nv-text-callout);
+  }
+}

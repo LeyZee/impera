@@ -1,19 +1,25 @@
-import {
-  CREATOR_TASK_CATEGORY_EMOJI,
-  CREATOR_TASK_CATEGORY_LABELS,
-  type CreatorTaskCategory,
-} from '@impera/contracts';
+import { CREATOR_TASK_CATEGORY_LABELS, type CreatorTaskCategory } from '@impera/contracts';
 import type { JSX } from 'react';
 
+import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/icons';
+
 /*
- * A category at a glance (Charles, 03/11, 18 h 25): a colour and an emoji in a tinted tile at the start of a row,
- * never a coloured bar on the edge of a card. The colour is `--ag-c` of `[data-cat]` (agenda.css); the emoji is
- * decoration, the label is what is read.
+ * A category at a glance (Charles, 03/11, 18 h 25): a colour and a drawn icon in a tinted tile at the start of a row,
+ * never a coloured bar on the edge of a card. The colour is `--ag-c` of `[data-cat]` (agenda.css); the icon is
+ * decoration, the label is what is read. The emojis stay in her phone's calendar alone, which draws no icon.
  */
 
-export const CATEGORY_EMOJI = CREATOR_TASK_CATEGORY_EMOJI;
+export const TASK_ICONS: Readonly<Record<CreatorTaskCategory, IconName>> = {
+  shoot: 'shoot',
+  live: 'live',
+  post: 'publish',
+  socials: 'web',
+  appointment: 'place',
+  personal: 'personal',
+};
 
-/** The tile of a category: its emoji on its colour, hidden from a screen reader (the label says it). */
+/** The tile of a category: its icon in its colour, hidden from a screen reader (the label says it). */
 export function CategoryMark({
   category,
   size = 'md',
@@ -23,7 +29,7 @@ export function CategoryMark({
 }): JSX.Element {
   return (
     <span className="ag-mark" data-cat={category} data-size={size} aria-hidden="true">
-      {CATEGORY_EMOJI[category]}
+      <Icon name={TASK_ICONS[category]} size={size === 'sm' ? 16 : 20} />
     </span>
   );
 }

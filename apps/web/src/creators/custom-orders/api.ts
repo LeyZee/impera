@@ -124,8 +124,8 @@ export function useCustomOrders(
 async function post(
   creatorId: CreatorId,
   orderId: CustomOrderId,
-  step: 'decision' | 'advance' | 'cam-time',
-  body: DecideCustomOrderBody | AdvanceCustomOrderBody | AgreeCamTimeBody,
+  step: 'decision' | 'advance' | 'cam-time' | 'undo-deposit',
+  body: DecideCustomOrderBody | AdvanceCustomOrderBody | AgreeCamTimeBody | Record<string, never>,
 ): Promise<CustomOrderView> {
   const what = `POST custom-orders/${step}`;
   const view = CustomOrderViewSchema.safeParse(
@@ -152,6 +152,10 @@ export const advanceCustomOrder = (
   orderId: CustomOrderId,
   body: AdvanceCustomOrderBody,
 ): Promise<CustomOrderView> => post(creatorId, orderId, 'advance', body);
+
+/** « Ce n'était pas ça »: the tip the code took for this order's payment was not; the order waits for it again. */
+export const undoDeposit = (creatorId: CreatorId, orderId: CustomOrderId): Promise<CustomOrderView> =>
+  post(creatorId, orderId, 'undo-deposit', {});
 
 /** « Heure convenue »: a paid cam set, or moved, to the hour agreed with him and with her. */
 export const agreeCamTime = (

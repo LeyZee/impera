@@ -157,6 +157,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly plainTalk?: boolean;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
   readonly ageTwoLevels?: boolean;
+  /** The guards in two stages (`GUARD_CONFIRM`, Charles 10/12/2026), as her real drafts read them; absent, off. */
+  readonly guardConfirm?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 
@@ -218,6 +220,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
       ...(deps.voiceLeads === true && { voiceLeads: true }),
       ...(deps.plainTalk === true && { plainTalk: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
+      ...(deps.guardConfirm === true && { guardConfirm: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
       ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
@@ -313,6 +316,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
   readonly plainTalk?: boolean;
   readonly ageTwoLevels?: boolean;
+  readonly guardConfirm?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 

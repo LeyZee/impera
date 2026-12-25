@@ -44,12 +44,17 @@ export {
 } from './domain/emojis';
 export type { TrapAssessment } from './domain/traps';
 /** @public The policy, read by `pnpm evals` on the same path as a real fan (and by the composer at P6-01). */
-export { holdDecision, type HoldDecision } from './domain/hold';
+export { holdDecision, protectionWhileAnswering, type HoldDecision } from './domain/hold';
 export type { SaleTroubleSeen } from './domain/sale-trouble';
 export { withoutOrders } from './domain/injection';
 /** The safety net in code, read by `conversation.respond` to answer a fan in distress out of her hours (ADR 0088). */
 export { safetySigns } from './domain/safety-net';
-export { silenceEnd } from './domain/short-silence';
+export { brainEndsSilence, silenceEnd } from './domain/short-silence';
+/** What the playground keeps of him between two messages as her real drafts do (audit du 25/12). */
+export { alertKeywordsIn } from './domain/alerts';
+export { secondLookAllowed } from './domain/guard-confirm';
+export type { MeetingReason } from './domain/meeting';
+export { NO_SALE_TROUBLE } from './domain/sale-trouble';
 export { declaredAdultAge } from './domain/sexualization';
 export { fanStanding, type FanStanding } from './domain/standing';
 export {
@@ -115,6 +120,7 @@ export {
   withExamples,
   type ComposedTurn,
   type ComposerPersona,
+  type ComposeTurnInput,
   type OfferInput,
   type ScriptsInput,
 } from './infra/compose';

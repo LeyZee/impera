@@ -11,3 +11,12 @@ export const READ_RETRIES = 1;
 export function createQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: READ_RETRIES } } });
 }
+
+/** A read several screens share, for `useQuery` or, one per creator, `useQueries`. */
+export interface Read<T> {
+  readonly queryKey: readonly unknown[];
+  readonly queryFn: () => Promise<T>;
+  readonly retry: number;
+  readonly retryDelay?: number;
+  readonly refetchInterval?: number;
+}

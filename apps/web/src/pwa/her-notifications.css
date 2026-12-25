@@ -1,0 +1,169 @@
+/* A creator's Notifications (maquette validée le 24/12): her device when it is silent, then what came or what rings. */
+.hnt,
+.hnt__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--nv-space-4);
+}
+.hnt__views {
+  max-width: 420px;
+}
+.hnt__rings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+/* The titles of her cards, as on Aujourd'hui: the page's own stays the largest. */
+.hnt .nv-h2 {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  letter-spacing: var(--nv-text-headline-tracking);
+}
+/* Her lines start where their day does. */
+.hnt .nv-inbox__list {
+  margin-inline: calc(-1 * var(--nv-space-3));
+}
+.hnt .nv-inbox__list li > * {
+  padding-inline: var(--nv-space-3);
+}
+.hnt__lead {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.hnt__hour {
+  width: 96px;
+}
+.hnt .hnt__hour .nv-field__control {
+  width: 100%;
+  text-align: left;
+}
+
+.hnt__both {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+
+.hnt-silent {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-6);
+}
+.hnt-silent__words {
+  display: grid;
+  flex: 1;
+  gap: var(--nv-space-1);
+}
+.hnt-silent__words p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--nv-ink-muted);
+}
+.hnt-silent > .nv-btn {
+  flex: none;
+}
+
+.hnt-pause {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.hnt-pause__choices {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-1);
+}
+.hnt-pause__choices .nv-btn {
+  min-width: 0;
+  padding-inline: var(--nv-space-2);
+}
+.hnt-pause__on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+.hnt-pause__on .nv-btn {
+  flex: none;
+}
+
+.hnt-choice {
+  display: grid;
+}
+.hnt-choice__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+  min-height: 60px;
+  padding: var(--nv-space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hnt-choice__ring {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--nv-ink-faint);
+  border-radius: var(--nv-radius-full);
+  transition: border-width var(--nv-dur-fast) var(--nv-ease-out);
+}
+.hnt-choice__line[aria-checked='true'] .hnt-choice__ring {
+  border: 7px solid var(--nv-ink);
+}
+.hnt-choice__line > span {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.hnt-choice__line strong {
+  font-weight: 600;
+}
+.hnt-choice__line small {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+
+.hnt-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.hnt-amount input {
+  width: 88px;
+  text-align: right;
+}
+
+@media (min-width: 1100px) {
+  .hnt__rings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .hnt__views {
+    max-width: none;
+  }
+  .hnt__views .nv-seg {
+    width: 100%;
+  }
+  .hnt-silent {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--nv-space-4);
+  }
+}
+/* A phone: this device's two gestures go under its words; an hour and its switch hold beside theirs. */
+@media (max-width: 639px) {
+  .hnt li > div:has(> .hnt__both[data-under]) {
+    grid-column: 1 / -1;
+    padding-top: var(--nv-space-2);
+  }
+  .hnt__both .hnt__hour {
+    width: 88px;
+  }
+}

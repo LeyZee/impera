@@ -146,7 +146,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           return {
             ...line(
               'La session Reveal de Lyah',
-              'Expirée : Lyah ne lit ni n’écrit plus rien pour elle. Resynchronise depuis la popup de l’extension.',
+              'Expirée : Lyah ne répond plus à ses fans. Resynchronise depuis la popup de l’extension.',
               { kind: 'page', to: '/aide/extension' },
               'Le guide',
             ),

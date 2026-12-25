@@ -7,7 +7,7 @@ import {
   type CreatorId,
   type WeekPlan,
 } from '@impera/contracts';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query';
 
 /*
  * `/v1/creators/:creatorId/weeks/:week` (ADR 0140), the owner's (an active manager reads): the week the code proposed,
@@ -18,23 +18,26 @@ export const creatorWeekKey = (creatorId: CreatorId, week: string) =>
   ['creators', creatorId, 'week', week] as const;
 
 /** Her week starting on `week`; `null` while it is not computed yet. */
-export function useAgencyCreatorWeek(
+export const agencyCreatorWeekQuery = (
   creatorId: CreatorId,
   week: string,
-): UseQueryResult<AgencyCreatorWeek | null> {
-  return useQuery({
-    queryKey: creatorWeekKey(creatorId, week),
-    queryFn: async () => {
-      const response = await fetch(`/v1/creators/${creatorId}/weeks/${week}`, { credentials: 'include' });
-      // 204 while it is not computed yet: an ordinary state (MAN-08, DS-14).
-      if (response.status === 204) return null;
-      if (!response.ok) throw new Error(`GET week: ${String(response.status)}`);
-      return AgencyCreatorWeekSchema.parse(await response.json());
-    },
-    retry: 1,
-    retryDelay: 400,
-  });
-}
+): Pick<UseQueryOptions<AgencyCreatorWeek | null>, 'queryKey' | 'queryFn' | 'retry' | 'retryDelay'> => ({
+  queryKey: creatorWeekKey(creatorId, week),
+  queryFn: async (): Promise<AgencyCreatorWeek | null> => {
+    const response = await fetch(`/v1/creators/${creatorId}/weeks/${week}`, { credentials: 'include' });
+    // 204 while it is not computed yet: an ordinary state (MAN-08, DS-14).
+    if (response.status === 204) return null;
+    if (!response.ok) throw new Error(`GET week: ${String(response.status)}`);
+    return AgencyCreatorWeekSchema.parse(await response.json());
+  },
+  retry: 1,
+  retryDelay: 400,
+});
+
+export const useAgencyCreatorWeek = (
+  creatorId: CreatorId,
+  week: string,
+): UseQueryResult<AgencyCreatorWeek | null> => useQuery(agencyCreatorWeekQuery(creatorId, week));
 
 export type ValidateOutcome =
   | { readonly kind: 'ok'; readonly week: AgencyCreatorWeek }

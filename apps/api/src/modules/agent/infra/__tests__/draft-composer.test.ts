@@ -1800,6 +1800,8 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
       const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
       expect(turn.kind).toBe('draft');
+      // Neutral, not care (Charles 10/12/2026): no care draft, no care episode opened for a number alone.
+      expect(turn).not.toHaveProperty('care');
       expect(kept.marks).toMatchObject([
         {
           strong: false,
@@ -3567,6 +3569,7 @@ describe('createDraftComposer, his custom order kept box by box (ADR 0159 § A.2
     ),
     supplements: [{ id: SUPPLEMENT, label: 'Supplément de test', offered: true, percent: 20 }],
     readyVideos: [],
+    askHim: {},
     delays: emptyCustomPriceGrid().delays,
   };
   const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00.000Z' };

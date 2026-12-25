@@ -1,8 +1,12 @@
-import type { ConversationMode, ConversationState, ConversationSummary } from '@impera/contracts';
+import {
+  FAN_TIER_RANK,
+  type ConversationMode,
+  type ConversationState,
+  type ConversationSummary,
+} from '@impera/contracts';
 
 import { AGE_BADGES } from './age-badge';
 
-import { DESIRE_BAND_LABELS } from '@/agent/desire';
 import { clockAt, readerZone } from '@/scheduling/time';
 
 /** The labels of `nv-status--<state>` (docs/design/README.md, « Pastilles d'état »). */
@@ -83,14 +87,16 @@ export function situationOf(
   conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
     Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched'>>,
   selfScope = false,
+  /** No model answers: a message she would have answered waits for a person. */
+  outage = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
   // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
-  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  // The owner and a manager have it to settle, until he is blocked and reported; a chatter has nothing to do but wait.
   // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
   const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
-  if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
+  if (age !== null) return { hand: selfScope || age === 'reported' ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (
     conversation.touched === true &&
@@ -106,6 +112,8 @@ export function situationOf(
   }
   if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
   if ((state === 'idle' || state === 'paused') && fanWaits(conversation))
+    return { hand: 'yours', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
+  if (outage && (state === 'pending' || state === 'drafting'))
     return { hand: 'yours', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
   if (state === 'pending' || state === 'drafting' || state === 'sending')
     return { hand: 'agent', label: STATE_LABELS[state], pill };
@@ -129,29 +137,12 @@ export function withCare(situation: Situation, care: boolean): Situation {
   return { hand: 'care', label: 'Mode soin', pill: 'tr-status--care' };
 }
 
-/** The states that agree with how many they are, as a title says them after its count: « À toi 4 réponses prêtes ». */
-const MANY_LABELS: Readonly<Record<string, string>> = {
-  [STATE_LABELS.awaiting_approval]: 'réponses prêtes',
-  [STATE_LABELS.error]: 'pas partis',
-};
-
-/**
- * The state every line of a group says alike, said once by the group's title instead (PIL-10: « Un humain répond » on
- * thirty lines): the label when two lines or more all say it, null when one differs.
- */
-export function sharedLabel(labels: readonly string[]): string | null {
-  const [first] = labels;
-  if (first === undefined || labels.length < 2) return null;
-  if (!labels.every((label) => label === first)) return null;
-  return MANY_LABELS[first] ?? `${first.charAt(0).toLowerCase()}${first.slice(1)}`;
-}
-
 /** Those who touched a phrase, who waits longest first, as « À répondre » lists them; the others stay as they came. */
 const inOrder = <T extends { readonly conversation: ConversationSummary }>(
-  hand: Hand,
+  group: Hand | Task,
   lines: readonly T[],
 ): readonly T[] =>
-  hand === 'touched'
+  group === 'touched'
     ? lines.toSorted((a, b) => lastMessageAt(a.conversation) - lastMessageAt(b.conversation))
     : lines;
 
@@ -164,9 +155,10 @@ export function groupByHand<T extends { readonly conversation: ConversationSumma
   lines: readonly T[],
   selfScope = false,
   care = true,
+  outage = false,
 ): { readonly hand: Hand; readonly lines: readonly T[] }[] {
   const handOf = (conversation: ConversationSummary): Hand =>
-    withCare(situationOf(conversation, selfScope), care && conversation.careSince !== null).hand;
+    withCare(situationOf(conversation, selfScope, outage), care && conversation.careSince !== null).hand;
   return HANDS.map((hand) => ({
     hand,
     lines: inOrder(
@@ -235,29 +227,6 @@ export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
   auto: 'En automatique : Lyah répond seule.',
 };
 
-/** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
-export const DESIRE_BAND_EMOJIS = { playful: '😏', hot: '🔥' } as const;
-
-/**
- * The line under the fan's name, short enough never to be cut: when he last wrote (« Il y a 14 min »), then the band of
- * his desire score, its emoji and its word, when it says something, « 😏 joueur » or « 🔥 chaud » (P3-12, D-03);
- * « neutre » goes without saying. Never its number, never a colour: the list is no heat map. The mode is said in the
- * reader, the creator beside his pseudo.
- */
-export function subline(
-  conversation: ConversationSummary,
-  now: Date,
-): { readonly text: string; readonly band: string | null } {
-  const ago = lastMessageAgo(conversation.lastInboundAt, now);
-  return {
-    text: ago === null ? 'Pas encore écrit' : `${ago.charAt(0).toUpperCase()}${ago.slice(1)}`,
-    band:
-      conversation.desire === null || conversation.desire.band === 'neutral'
-        ? null
-        : `${DESIRE_BAND_EMOJIS[conversation.desire.band]} ${DESIRE_BAND_LABELS[conversation.desire.band]}`,
-  };
-}
-
 /** A pseudo as the search compares it: without case nor accents. */
 const folded = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr-FR').trim();
@@ -288,14 +257,17 @@ export function onlyConversations<T extends { readonly conversation: Conversatio
 }
 
 /**
- * The outage said above « À traiter » (recette 27/11, A9, PARC-04): since when, in the zone given (hers, or the
- * reader's when her creators do not share one), and who answers meanwhile.
+ * The outage said above the list (recette 27/11, A9, PARC-04): since when, in the zone given (hers, or the reader's
+ * when her creators do not share one). Never that somebody answers meanwhile: her fans wait (Design, 24/12).
  */
 export function outageWords(outage: { readonly since: string | null }, timeZone: string): string {
   return outage.since === null
-    ? 'Lyah indisponible, un humain répond.'
-    : `Lyah indisponible depuis ${clockAt(outage.since, timeZone)}, un humain répond.`;
+    ? 'Lyah est en panne'
+    : `Lyah est en panne depuis ${clockAt(outage.since, timeZone)}`;
 }
+
+/** What the outage asks of whoever reads it, under it. */
+export const OUTAGE_TODO = 'Ses fans attendent ta réponse.';
 
 /** The clock an outage is said at: her creators' zone when they share one, the reader's otherwise (A9). */
 export function outageZone(timezones: readonly string[]): string {
@@ -304,27 +276,100 @@ export function outageZone(timezones: readonly string[]): string {
   return zones.size === 1 && only !== undefined ? only : readerZone();
 }
 
-/** How « Toutes les conversations » is ordered: the most recent first unless the reader asks for the hottest. */
-export const LIST_ORDERS = ['recent', 'hot'] as const;
+/** How the list is ordered: the most recent first unless the reader asks for something else. */
+export const LIST_ORDERS = ['recent', 'waiting', 'spent', 'hot'] as const;
 export type ListOrder = (typeof LIST_ORDERS)[number];
 
 export const LIST_ORDER_LABELS: Readonly<Record<ListOrder, string>> = {
-  recent: 'Récents',
+  recent: 'Les plus récents',
+  waiting: 'Attendent depuis longtemps',
+  spent: 'Plus gros dépensiers',
   hot: 'Les plus chauds',
 };
 
+/** What he spent; a chatter's list only has the tier (Sécurité, 24/12), which ranks the same way. */
+function bySpent(a: ConversationSummary, b: ConversationSummary): number {
+  const rank = ({ standing }: ConversationSummary): number =>
+    standing?.tier == null ? FAN_TIER_RANK.new + 1 : FAN_TIER_RANK[standing.tier];
+  return (b.standing?.spentMinor ?? 0) - (a.standing?.spentMinor ?? 0) || rank(a) - rank(b);
+}
+
 /**
- * The hottest first, then the most recent; a conversation without a score yet comes last. The lines arrive most
- * recent first and the sort is stable, so equal scores keep that order.
+ * The lines arrive most recent first and the sort is stable, so equal ones keep that order. `waiting`: who has waited
+ * the longest, those we answered last; `spent`: who spent the most; `hot`: the highest desire, without a score last.
  */
 export function orderLines<T extends { readonly conversation: ConversationSummary }>(
   lines: readonly T[],
   order: ListOrder,
 ): T[] {
   if (order === 'recent') return [...lines];
-  return lines.toSorted(
-    (a, b) => (b.conversation.desire?.score ?? -1) - (a.conversation.desire?.score ?? -1),
+  if (order === 'spent') return lines.toSorted((a, b) => bySpent(a.conversation, b.conversation));
+  if (order === 'hot')
+    return lines.toSorted(
+      (a, b) => (b.conversation.desire?.score ?? -1) - (a.conversation.desire?.score ?? -1),
+    );
+  const since = ({ conversation }: T): number =>
+    fanWaits(conversation) ? Date.parse(conversation.lastInboundAt ?? '') : Number.POSITIVE_INFINITY;
+  return lines.toSorted((a, b) => {
+    const [first, second] = [since(a), since(b)];
+    return first === second ? 0 : first - second;
+  });
+}
+
+/**
+ * What is to be done with a fan (« ok maquette », 24/12), in the order one takes it: the groups of a chatter's list and
+ * of « À répondre ». `theirs`: another person has the hand.
+ */
+export type Task = 'failed' | 'ready' | 'mine' | 'touched' | 'nobody' | 'lyah' | 'care' | 'theirs' | 'quiet';
+
+export const TASKS: readonly { readonly task: Task; readonly title: string }[] = [
+  { task: 'failed', title: 'Pas parti' },
+  { task: 'ready', title: 'Une réponse est prête' },
+  { task: 'mine', title: 'Tu as la main' },
+  { task: 'nobody', title: 'Personne ne répond' },
+  { task: 'touched', title: HAND_TITLES.touched },
+  { task: 'lyah', title: 'Lyah s’en occupe' },
+  { task: 'theirs', title: 'Quelqu’un a la main' },
+  { task: 'care', title: 'Mode soin' },
+  { task: 'quiet', title: 'Rien à faire' },
+];
+
+/** What a person has to do now, whoever they are: the rest waits for the fan or for Lyah. */
+export const isTodo = (task: Task): boolean =>
+  task === 'failed' || task === 'ready' || task === 'mine' || task === 'nobody' || task === 'touched';
+
+export function taskOf(conversation: ConversationSummary, outage = false): Task {
+  // A weak signal alone cuts nobody (ADR 0178 § 7): his answer waits like any other's, and his line says his age.
+  const hint = conversation.ageState === 'doubt' && !conversation.ageMuted;
+  const situation = withCare(
+    situationOf(hint ? { ...conversation, ageState: null } : conversation, true, outage),
+    conversation.careSince !== null,
   );
+  if (situation.hand === 'touched') return 'touched';
+  if (situation.hand === 'care') return 'care';
+  if (situation.hand === 'agent') return 'lyah';
+  if (situation.hand === 'quiet')
+    return conversation.state === 'human' && conversation.ageState === null && !conversation.ageMuted
+      ? 'theirs'
+      : 'quiet';
+  if (conversation.state === 'error') return 'failed';
+  if (conversation.state === 'awaiting_approval') return 'ready';
+  return conversation.state === 'human' && conversation.heldBy === 'you' ? 'mine' : 'nobody';
+}
+
+/** The lines under what is to be done with them, each group in the order it came; an empty one is left out. */
+export function groupByTask<T extends { readonly conversation: ConversationSummary }>(
+  lines: readonly T[],
+  outage = false,
+): { readonly task: Task; readonly title: string; readonly lines: readonly T[] }[] {
+  return TASKS.map(({ task, title }) => ({
+    task,
+    title,
+    lines: inOrder(
+      task,
+      lines.filter((line) => taskOf(line.conversation, outage) === task),
+    ),
+  })).filter((group) => group.lines.length > 0);
 }
 
 const ORDER_KEY = 'impera.suivi.order';

@@ -631,6 +631,12 @@ export function TrustDialog({
 
 const dash = (value: number | null): string => (value === null ? '–' : frNumber(value));
 
+/** « 84, soit 1 sur 9 »: never « 84, 1 sur 9 », which reads as a decimal. */
+const clickedWords = ({ clicks, visits }: LaneView): string => {
+  const ratio = ratioWords(clicks ?? 0, visits ?? 0);
+  return ratio === null ? dash(clicks) : `${dash(clicks)}, soit ${ratio}`;
+};
+
 /** The whole way as a table: what the drawing says, for whoever reads figures better. */
 export function TableDialog({
   lanes,
@@ -715,7 +721,7 @@ export function FindingDialog({
         <Facts
           rows={[
             ['Visites', dash(lane.visits)],
-            ['Cliquent', `${dash(lane.clicks)}, ${ratioWords(lane.clicks ?? 0, lane.visits ?? 0) ?? '–'}`],
+            ['Cliquent', clickedWords(lane)],
             [`Pour comparer, ${best.said}`, ratioWords(best.clicks ?? 0, best.visits ?? 0) ?? '–'],
           ]}
         />

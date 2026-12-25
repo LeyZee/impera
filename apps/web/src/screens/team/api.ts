@@ -7,6 +7,8 @@ import {
   ExtensionVersionsSchema,
   InvitationLinkCreatedSchema,
   MemberDepartureListSchema,
+  MEMBER_DEPARTURE_ERROR_CODES,
+  MemberDepartureSchema,
   REAUTHENTICATION_ERROR_CODE,
   TEAM_MEMBER_ERROR_CODES,
   TeamMemberListSchema,
@@ -22,6 +24,8 @@ import {
   type InvitationLinkCreated,
   type InvitationLinkPurpose,
   type MemberDeparture,
+  type MemberDepartureErrorCode,
+  type ScheduleDepartureBody,
   type SetCommissionRateBody,
   type TeamMember,
   type TeamMemberErrorCode,
@@ -154,8 +158,8 @@ export type Refusal =
 
 export type Outcome<T> = { readonly kind: 'ok'; readonly value: T } | Refusal;
 
-const isTeamCode = (code: string): code is TeamMemberErrorCode =>
-  TEAM_MEMBER_ERROR_CODES.some((known) => known === code);
+const isTeamCode = (code: string): code is TeamMemberErrorCode | MemberDepartureErrorCode =>
+  [...TEAM_MEMBER_ERROR_CODES, ...MEMBER_DEPARTURE_ERROR_CODES].some((known) => known === code);
 
 async function refusalOf(response: Response): Promise<Refusal> {
   const parsed = ApiErrorSchema.safeParse(await response.json().catch(() => null));
@@ -190,6 +194,21 @@ async function send<T>(
 /** `POST /v1/team/members` (owner): the account, the record and the first rate; the link comes next. */
 export const createMember = (body: CreateTeamMemberBody): Promise<Outcome<TeamMember>> =>
   send('/v1/team/members', body, (json) => TeamMemberSchema.parse(json));
+
+/** `POST /v1/team/members/:memberId/departure` (owner, recent sign-in): leaves now (`null`) or at that hour. */
+export const scheduleDeparture = (
+  memberId: string,
+  body: ScheduleDepartureBody,
+): Promise<Outcome<MemberDeparture>> =>
+  send(`/v1/team/members/${memberId}/departure`, body, (json) => MemberDepartureSchema.parse(json));
+
+/** `POST /v1/team/departures/:departureId/cancel` (owner, recent sign-in): the member stays. */
+export const cancelDeparture = (departureId: string): Promise<Outcome<MemberDeparture>> =>
+  send(`/v1/team/departures/${departureId}/cancel`, {}, (json) => MemberDepartureSchema.parse(json));
+
+/** `POST /v1/team/departures/:departureId/reveal-removed` (owner, recent sign-in): « Accès Reveal retiré ». */
+export const tickRevealRemoved = (departureId: string): Promise<Outcome<MemberDeparture>> =>
+  send(`/v1/team/departures/${departureId}/reveal-removed`, {}, (json) => MemberDepartureSchema.parse(json));
 
 /** `POST /v1/team/members/:memberId/invitation-link` (owner, recent sign-in): a new link cancels the one before. */
 export const createInvitationLink = (

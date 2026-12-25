@@ -86,3 +86,6 @@
     width: 100%;
   }
 }
+.set-line__below:empty {
+  display: none;
+}
