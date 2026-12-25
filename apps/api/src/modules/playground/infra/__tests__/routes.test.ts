@@ -185,7 +185,7 @@ async function server(
       forbiddenTerms: [],
       resumedKyc: { linesPerDay: 0 },
       offerLimits: { cooldownHours: 10, minDesire: 70 },
-      sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+      sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
       followUps: { delaysHours: [12, 24], spirit: null },
       splitMessages: true,
       playsJealous: false,
@@ -404,7 +404,7 @@ describe('/v1/playground', () => {
       answer.desire,
     ]);
     expect(state.history.find((turn) => turn.from === 'creator')?.desire).toBeUndefined();
-    expect(state.desireThresholds.script).toBeGreaterThan(state.desireThresholds.open);
+    expect(state.desireThresholds).toEqual({ script: 70 });
   });
 
   it('keeps the owner’s mark on his desire score for a version of hers, and reads it back with the weights now (ADR 0103 § 6)', async () => {

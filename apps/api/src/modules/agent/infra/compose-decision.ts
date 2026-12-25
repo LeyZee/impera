@@ -19,6 +19,8 @@ import { attachedToHer, maySuspectRival } from '../domain/jealous-play';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import {
+  hintFits,
+  openingDayOf,
   openingLightOf,
   openingReplyOf,
   openingTurnOf,
@@ -32,6 +34,7 @@ import type { SaleTroubleOutcome } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import {
   declaredAdultAge,
+  hintOnly,
   sexualizationDecision,
   type SexualizationDecision,
   type SexualizationLimits,
@@ -103,7 +106,6 @@ import { voiceStepOf } from './compose-voice';
 const NO_LIMITS: SexualizationLimits = {
   initiateAfterHours: Number.POSITIVE_INFINITY,
   minHoursBeforeFollowing: Number.POSITIVE_INFINITY,
-  minDesireToOpen: Number.POSITIVE_INFINITY,
 };
 
 /** His score after this message, or undefined when it was already counted. */
@@ -204,31 +206,21 @@ export function decideTurn(
     warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
     pause: input.sexualization?.limits.switchPause,
   });
-  const sexualization =
+  const fanSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
+  const mayOpen =
     brief === undefined
       ? undefined
       : sexualizationDecision({
           relationshipHours: knownHoursOf(situation),
           ageConfirmed,
           noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
-          desire: heat,
+          fanSexualizes,
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
           triedThisEvening: openingReply.triedToday,
           ...(light !== undefined && { light }),
         });
-  const within =
-    sexualization === undefined || trapped
-      ? read
-      : withinCursor(
-          read,
-          sexualization,
-          ageDeclared !== null || askedHisAge(input.history),
-          situation.resumed !== undefined,
-        );
-  const cursored = cameBackIfWaited(within, input.waited === true);
-  const steersBack = sexualization?.kind === 'steer_back';
+  const steersBack = mayOpen?.kind === 'steer_back';
   const standingFacts = standingFactsOf(situation, input.scripts?.history);
   // Where he stands, read once by `conversations` with her time-waster rule (ADR 0135): the same for the proof, his photo
   // and her rhythm. Computed here only where nobody read it (the playground).
@@ -283,21 +275,48 @@ export function decideTurn(
   const { availability, work, free, gateRecord, scriptStart } = moment;
   // She makes the switch herself, a notch on this message: the cursor free, he does not go there, has not this session
   // and asks for nothing of hers, nothing in the way.
+  const zone = situation.timeZone;
+  const today = openingDayOf(situation.now, zone);
   const opening: OpeningTurn = openingTurnOf({
     reply: openingReply,
     opens:
       brief !== undefined &&
-      sexualization?.kind === 'free' &&
-      !offerSignals(brief, input.fanText).fanSexualizes &&
+      mayOpen?.kind === 'free' &&
+      !fanSexualizes &&
       !offerSignals(brief, input.fanText).fanAsksForPaid &&
       brief.intent !== 'asks_for_media' &&
       (availability?.sexualizedAt ?? null) === null &&
+      (openingReply.going !== null ||
+        hintFits({
+          desire: heat,
+          // His words only: a question back (« coucou, ça va ? ») is no warmth here.
+          warm: warmAnswerOf(brief, undefined),
+          talkedToday: input.history.some(
+            (turn) =>
+              turn.from === 'creator' && turn.at !== undefined && openingDayOf(turn.at, zone) === today,
+          ),
+          intimateToday: moment.availabilityKept?.intimateDay === today,
+        })) &&
       !trapped &&
       !care,
     now: situation.now,
     timeZone: situation.timeZone,
     complimented: brief?.intent === 'flirt' || brief?.desireSignals?.includes('body_compliment') === true,
   });
+  const sexualization =
+    mayOpen === undefined
+      ? undefined
+      : hintOnly(mayOpen, { hints: opening.notch !== null, fanSexualizes, desire: heat });
+  const within =
+    sexualization === undefined || trapped
+      ? read
+      : withinCursor(
+          read,
+          sexualization,
+          ageDeclared !== null || askedHisAge(input.history),
+          situation.resumed !== undefined,
+        );
+  const cursored = cameBackIfWaited(within, input.waited === true);
   const noSale = free?.noSale === true;
   // A new fan before his first script (méthode § 10.35): what the policy weighs against her first-sale settings.
   const offer: OfferInput | undefined =

@@ -324,7 +324,6 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
       presets: FAN_PRESETS.map((p) => ({ id: p.id, label: p.label, tests: p.tests, opening: p.opening })),
       presetId,
       desireThresholds: {
-        open: deps.persona.sexualizationLimits.minDesireToOpen,
         script: deps.persona.offerLimits.minDesire,
       },
       situation: {

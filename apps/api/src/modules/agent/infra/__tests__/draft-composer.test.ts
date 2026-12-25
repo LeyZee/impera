@@ -2172,7 +2172,7 @@ describe('createDraftComposer, the offer policy', () => {
   };
   const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
   const policy = (lastOfferAt: Date | null) => ({
-    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
+    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
     offerLimits: { cooldownHours: 10, minDesire: 0 },
     lastOfferAt: () => Promise.resolve(lastOfferAt),
     scripts: PACK_SOURCE,
@@ -2362,7 +2362,7 @@ describe('createDraftComposer, his desire score (P3-12)', () => {
   };
   const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
   const policy = {
-    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 40 },
+    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
     offerLimits: { cooldownHours: 10, minDesire: 70 },
     lastOfferAt: () => Promise.resolve(null),
     scripts: PACK_SOURCE,
@@ -2384,7 +2384,7 @@ describe('createDraftComposer, his desire score (P3-12)', () => {
         before: 59,
         score: 93,
         signals: ['states_desire', 'intent:sexting', 'sentiment:aroused'],
-        weightsVersion: 'desire-4',
+        weightsVersion: 'desire-5',
       },
     });
     expect(written(seen)?.action).toBe('offer');
@@ -2466,7 +2466,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
   const HOT: Brief = { ...BRIEF, intent: 'sexting', sentiment: 'aroused', replyBrief: 'Le suivre.' };
   const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
   const cursor = {
-    sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 0 },
+    sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
   };
   // He wrote first a day ago: past the KYC minimum, before the delay for her to open it herself.
   const dayOld: AgentComposeInput = {
@@ -3226,7 +3226,7 @@ describe('createDraftComposer, her active persona (recette G4, ADR 0022)', () =>
     },
     followUpSpirit: null,
     offerLimits: { cooldownHours: 10, minDesire: 70 },
-    sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+    sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
     alertKeywords: ['rendez-vous'],
   };
 
@@ -3942,7 +3942,7 @@ describe('createDraftComposer, a custom order and a price objection (ADR 0090)',
           },
           followUpSpirit: null,
           offerLimits: { cooldownHours: 10, minDesire: 70 },
-          sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+          sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
           alertKeywords: [],
           objectionReplies: {
             too_expensive: [
@@ -3976,7 +3976,7 @@ describe('createDraftComposer, a custom order and a price objection (ADR 0090)',
             },
             followUpSpirit: null,
             offerLimits: { cooldownHours: 10, minDesire: 70 },
-            sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+            sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
             alertKeywords: [],
             objectionReplies: { asks_discount: [{ id: 'testcccccccc', text: 'Réplique de test C' }] },
           }),
@@ -4007,7 +4007,7 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
   };
   const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
   const deps = (scripts: ScriptSource | undefined, systemOn: AlertSettings['systemOn'] = new Set()) => ({
-    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
+    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
     offerLimits: { cooldownHours: 10, minDesire: 0 },
     lastOfferAt: () => Promise.resolve(null),
     alertsOf: () => Promise.resolve({ custom: [], systemOn }),
@@ -5133,7 +5133,7 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
   };
   const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
   const deps = (scripts: ScriptSource, random?: () => number) => ({
-    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
+    sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
     offerLimits: { cooldownHours: 10, minDesire: 0 },
     lastOfferAt: () => Promise.resolve(null),
     alertsOf: () => Promise.resolve({ custom: [], systemOn: new Set<never>() }),

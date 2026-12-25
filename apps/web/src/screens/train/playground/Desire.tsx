@@ -1,9 +1,9 @@
-import type {
-  DesireMarkVerdict,
-  FanAvailabilityState,
-  PlaygroundAvailability,
-  PlaygroundDesire,
-  PlaygroundState,
+import {
+  type DesireMarkVerdict,
+  type FanAvailabilityState,
+  type PlaygroundAvailability,
+  type PlaygroundDesire,
+  type PlaygroundState,
 } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
@@ -11,7 +11,7 @@ import { DESIRE_BAND_LABELS, DESIRE_SIGNAL_LABELS, movementOf } from '@/agent/de
 
 /*
  * His desire score in the playground (P3-12, glossary « Note de désir »), shown to calibrate it: under each of his
- * messages the score it left and what moved it, and in « Pourquoi » the gauge with her two thresholds. The server
+ * messages the score it left and what moved it, and in « Pourquoi » the gauge with her script threshold. The server
  * counts and gives each signal its points; the screen only says them.
  */
 
@@ -47,11 +47,11 @@ export function signalLines(
   }));
 }
 
-/** What the score allows her, in her thresholds' words. */
+/** What the score allows her: it only holds her scripts, never her first hint. */
 export function desireVerdict(score: number, thresholds: Thresholds): string {
-  if (score >= thresholds.script) return 'Assez chaud pour un script';
-  if (score >= thresholds.open) return 'Elle peut ouvrir l’intime, pas encore de script';
-  return 'Elle n’ouvre pas l’intime elle-même';
+  const short = thresholds.script - score;
+  if (short <= 0) return 'Assez chaud pour un script';
+  return `Il manque ${String(short)} ${short === 1 ? 'point' : 'points'} pour un script`;
 }
 
 /** « Disponible : confirmée / inconnue / non » (ADR 0103 § 14). */
@@ -190,7 +190,8 @@ export function DesireTag({
           setOpen((current) => !current);
         }}
       >
-        Désir <b>{desire.score}</b>
+        Désir <b>{DESIRE_BAND_LABELS[desire.band]}</b>
+        <span>{desire.score}/100</span>
         {/* His first score has nothing to move from: said in a word, never « Première note : 0 » after the 0. */}
         <span>
           {desire.before === null
@@ -227,7 +228,7 @@ export function DesireTag({
   );
 }
 
-/** « Désir » in « Pourquoi »: the gauge with her two thresholds marked, the band, what moved it. */
+/** « Désir » in « Pourquoi »: the gauge with her script threshold marked, the band, what moved it. */
 export function DesireGauge({
   desire,
   thresholds,
@@ -240,8 +241,8 @@ export function DesireGauge({
   return (
     <div className="pg-desire">
       <p className="pg-desire__head">
-        <b>{desire.score}</b>
-        <span>/ 100 · {band}</span>
+        <b>{band.charAt(0).toLocaleUpperCase('fr') + band.slice(1)}</b>
+        <span>{desire.score}/100</span>
         <span className="pg-desire__move">{movementOf(desire)}</span>
       </p>
       {/* Never amber nor neon: this gauge counts no budget, as in the fan's sheet. */}
@@ -252,16 +253,13 @@ export function DesireGauge({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={desire.score}
-        aria-valuetext={`${String(desire.score)} sur 100, ${band}`}
+        aria-valuetext={`${band}, ${String(desire.score)} sur 100`}
         style={{ '--nv-gauge-value': `${String(desire.score)}%` }}
       >
         <span className="nv-gauge__fill" />
-        <i className="pg-desire__mark" style={{ left: `${String(thresholds.open)}%` }} />
         <i className="pg-desire__mark" style={{ left: `${String(thresholds.script)}%` }} />
       </span>
-      <p className="pg-desire__scale">
-        Intime à {thresholds.open} · Script à {thresholds.script}
-      </p>
+      <p className="pg-desire__scale">Script à {thresholds.script}</p>
       <p className="pg-desire__verdict">{desireVerdict(desire.score, thresholds)}</p>
       {desire.availability === undefined ? null : <AvailabilityLines availability={desire.availability} />}
       {lines.length === 0 ? null : (

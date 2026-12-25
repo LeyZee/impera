@@ -8,7 +8,7 @@ import { WhyPanel } from './WhyPanel';
 const STATE: PlaygroundState = {
   presets: [],
   presetId: null,
-  desireThresholds: { open: 40, script: 70 },
+  desireThresholds: { script: 70 },
   situation: {
     now: '2026-10-28T20:40:00.000Z',
     timeZone: 'Europe/Paris',
@@ -137,7 +137,7 @@ describe('WhyPanel', () => {
     expect(screen.getByText('grok-4.7: unavailable, mistral-large-latest: unavailable')).toBeTruthy();
   });
 
-  it('shows his desire against her two thresholds, each signal with its points, and why an offer was refused', () => {
+  it('shows his desire against her script threshold, each signal with its points, and why an offer was refused', () => {
     why({
       ...ANSWER,
       bubbles: ['Mmh'],
@@ -156,8 +156,8 @@ describe('WhyPanel', () => {
       offerRefused: { code: 'low_desire', label: 'Désir sous le seuil du script' },
     });
     expect(screen.getByRole('meter', { name: 'Note de désir' }).getAttribute('aria-valuenow')).toBe('58');
-    expect(screen.getByText('Intime à 40 · Script à 70')).toBeTruthy();
-    expect(screen.getByText('Elle peut ouvrir l’intime, pas encore de script')).toBeTruthy();
+    expect(screen.getByText('Script à 70')).toBeTruthy();
+    expect(screen.getByText('Il manque 12 points pour un script')).toBeTruthy();
     expect(screen.getByText('+18')).toBeTruthy();
     // Two emojis are one line, their points added.
     expect(screen.getByText('emoji suggestif ×2')).toBeTruthy();

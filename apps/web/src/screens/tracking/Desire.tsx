@@ -1,4 +1,9 @@
-import { DESIRE_BAND_FLOORS, type ConversationDesire, type DesirePoint } from '@impera/contracts';
+import {
+  DESIRE_BAND_FLOORS,
+  desireBandOf,
+  type ConversationDesire,
+  type DesirePoint,
+} from '@impera/contracts';
 import { chartPoints, linePath, nearestIndex } from '@impera/design-system';
 import { useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -60,7 +65,7 @@ export function DesireSheet({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={desire.score}
-            aria-valuetext={`${String(desire.score)} sur 100, ${band}`}
+            aria-valuetext={`${band}, ${String(desire.score)} sur 100`}
             style={{ '--nv-gauge-value': `${String(desire.score)}%` }}
           >
             <span className="nv-gauge__fill" />
@@ -145,7 +150,7 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
         ? {
             when: 'Maintenant',
             movement: movementOf({ before: recorded, score: now }),
-            why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message : ${String(recorded)} → ${String(now)}`,
+            why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message\u00a0: ${DESIRE_BAND_LABELS[desireBandOf(recorded)]} ${String(recorded)} → ${DESIRE_BAND_LABELS[desireBandOf(now)]} ${String(now)}`,
           }
         : undefined;
     }

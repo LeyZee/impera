@@ -1758,7 +1758,7 @@ describe('his desire score in Suivi (P3-12)', () => {
     });
     renderPage(OPEN);
     const gauge = await screen.findByRole('meter', { name: 'Note de désir' });
-    expect(gauge.getAttribute('aria-valuetext')).toBe('60 sur 100, joueur');
+    expect(gauge.getAttribute('aria-valuetext')).toBe('joueur, 60 sur 100');
     const sheet = gauge.closest('details');
     if (sheet === null) throw new Error('no desire sheet');
     sheet.open = true;
@@ -1798,7 +1798,7 @@ describe('his desire score in Suivi (P3-12)', () => {
     const tip = await screen.findByRole('status');
     expect(tip.textContent).toContain('Maintenant');
     expect(tip.textContent).toContain('−16');
-    expect(tip.textContent).toContain('Retombée depuis son dernier message : 78 → 62');
+    expect(tip.textContent).toContain('Retombée depuis son dernier message\u00a0: chaud 78 → joueur 62');
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
     expect(screen.getByRole('status').textContent).toContain('+32');
     expect(screen.getByRole('status').textContent).toContain('Sexto');

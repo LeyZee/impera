@@ -130,6 +130,11 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       dodges: z.int().min(0).max(OPENING_DODGES_MAX).optional(),
     })
     .nullish(),
+  /**
+   * The last day, on her clock (`YYYY-MM-DD`), he went to the intimate himself. Kept once the hot session cooled: her
+   * switch leaves a calm fan in peace the day he had his moment. Absent or `null`: never.
+   */
+  intimateDay: z.iso.date().nullish(),
   /** Her doubts already said to him (`HER_DOUBTS`), so that none is said twice. */
   doubts: z.array(HerDoubtSchema).max(HER_DOUBTS.length).nullish(),
 });

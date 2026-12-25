@@ -1227,7 +1227,7 @@
 .pg-desire__gauge {
   overflow: visible;
 }
-/* Her two thresholds, ticks across the track: never a colour of their own. */
+/* Her script threshold, a tick across the track: never a colour of its own. */
 .pg-desire__mark {
   position: absolute;
   top: -3px;
