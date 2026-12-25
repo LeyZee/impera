@@ -1,4 +1,4 @@
--- « Demander à la modèle » (Charles, 24/12, ADR 0207): additive. What her team asks her once per subject, the fans it
+-- « Demander à la modèle » (Charles, 24/12, ADR 0210): additive. What her team asks her once per subject, the fans it
 -- was asked for, each use of an answer, the owner's settings and her moments. Nothing is ever deleted.
 CREATE TABLE "creator_question_asks" (
 	"id" uuid PRIMARY KEY NOT NULL,
@@ -144,7 +144,7 @@ GRANT UPDATE ("state", "later_until", "answer", "audience", "lasts", "valid_unti
 GRANT UPDATE ("said_at", "said_by") ON "creator_question_asks" TO nirvana_app;--> statement-breakpoint
 GRANT UPDATE ("daily_max", "late_after_hours", "waiting_phrases", "updated_by", "updated_at") ON "creator_question_settings" TO nirvana_app;--> statement-breakpoint
 GRANT UPDATE ("moments", "updated_by", "updated_at") ON "creator_question_moments" TO nirvana_app;--> statement-breakpoint
--- She never learns who asks nor which fan (ADR 0207): the asks and the uses are closed to her account, and these two
+-- She never learns who asks nor which fan (ADR 0210): the asks and the uses are closed to her account, and these two
 -- functions give her a number and nothing else. SECURITY DEFINER, run as the owner of the tables (the migration role,
 -- BYPASSRLS, ADR 0005): each applies the boundary itself, from the account and the creator the transaction names, never
 -- from a value the caller passes. `search_path` is pinned and every name qualified. Any other account counts nothing.

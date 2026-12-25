@@ -394,17 +394,20 @@ const EMPTY = (today: string): AskDraft => ({
   structureId: '',
 });
 
-/** « Demander un contenu »: what, for when, why; opened from her week (Semaine). */
+/** « Demander un contenu »: what, for when, why; opened from her week (Semaine), or from the releases when a session is missing. */
 export function AskDialog({
   creatorId,
   creatorName,
   today,
+  known,
   onClose,
   onAsked,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   today: string;
+  /** What the page it is opened from already knows; every field stays to change. */
+  known?: Partial<AskDraft>;
   onClose: () => void;
   onAsked: (notice: string) => void;
 }): JSX.Element {
@@ -413,7 +416,7 @@ export function AskDialog({
   const structures = useStructures();
   // One id for the dialog: a retry after a lost answer asks the same request once.
   const [requestId] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<AskDraft>(() => EMPTY(today));
+  const [draft, setDraft] = useState<AskDraft>(() => ({ ...EMPTY(today), ...known }));
   const [tried, setTried] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const [refused, setRefused] = useState<{

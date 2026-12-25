@@ -118,6 +118,7 @@ import { RevealPage } from './screens/team/RevealPage';
 import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
+import { HerArrivalPage } from './screens/today/arrival/HerArrivalPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
 import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
@@ -483,7 +484,7 @@ const tracking = createRoute({
     }
   },
   component: function Tracking() {
-    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -502,7 +503,13 @@ const tracking = createRoute({
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
-    if (agencyTracking(user))
+    if (agencyTracking(user)) {
+      const only = CreatorIdSchema.safeParse(chez);
+      // Kept with the line open: its reload and « Précédent » find the same list again.
+      const narrowed = {
+        ...(chez === undefined ? {} : { chez }),
+        ...(filtre === undefined ? {} : { filtre }),
+      };
       return (
         <AnswerPage
           nav={<SuiviNav agency />}
@@ -510,11 +517,24 @@ const tracking = createRoute({
           opened={openedFan(fan, creatrice)}
           onOpen={(open) =>
             void navigate({
-              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+              search:
+                open === null
+                  ? narrowed
+                  : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
+            })
+          }
+          view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
+          onView={(view) =>
+            void navigate({
+              search: {
+                ...(view.creatorId === null ? {} : { chez: view.creatorId }),
+                ...(view.touched ? { filtre: 'phrase' } : {}),
+              },
             })
           }
         />
       );
+    }
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
@@ -535,7 +555,7 @@ const trackingConversations = createRoute({
     }
   },
   component: function TrackingConversations() {
-    const { conversation, creatrice } = trackingConversations.useSearch();
+    const { conversation, creatrice, alerte } = trackingConversations.useSearch();
     const navigate = trackingConversations.useNavigate();
     const chosen = useScopedCreator(true);
     const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
@@ -544,6 +564,7 @@ const trackingConversations = createRoute({
       <TrackingPage
         selected={conversation ?? null}
         selectedCreator={creatrice ?? null}
+        alertAt={alerte ?? null}
         onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide
         canAddCreator={user.role === 'owner'}
@@ -587,6 +608,16 @@ const trackingAlerts = createRoute({
   },
 });
 
+/** « Tes premiers messages », hers, opened from Aujourd'hui (Charles, 24/12): any other account goes home. */
+const herArrival = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/premiers-messages',
+  beforeLoad: ({ context }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (context.user.role !== 'creator') throw redirect({ to: '/aujourdhui', replace: true });
+  },
+  component: HerArrivalPage,
+});
 const today = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui',
@@ -608,7 +639,7 @@ const hersOnly = ({ context }: { context: { user: Me } }): void => {
   // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
   throw redirect({ to: '/aujourdhui', replace: true, state: { notice: NOT_YOURS } });
 };
-/** What her team asks her, one question at a time (ADR 0207). */
+/** What her team asks her, one question at a time (ADR 0210). */
 const herQuestions = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui/questions',
@@ -1807,6 +1838,7 @@ const routeTree = rootRoute.addChildren([
   today,
   herQuestions,
   herKnown,
+  herArrival,
   agenda,
   agendaMoved,
   sales,

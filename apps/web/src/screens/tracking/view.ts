@@ -1,4 +1,9 @@
-import type { ConversationMode, ConversationState, ConversationSummary } from '@impera/contracts';
+import {
+  FAN_TIER_RANK,
+  type ConversationMode,
+  type ConversationState,
+  type ConversationSummary,
+} from '@impera/contracts';
 
 import { AGE_BADGES } from './age-badge';
 
@@ -43,13 +48,18 @@ export function fanWaits(
  * (a draft to decide, the hand a person holds, a send that failed, a fan nobody will answer), the agent while it is on
  * it, nothing to do otherwise.
  */
-export type Hand = 'yours' | 'agent' | 'care' | 'quiet';
+export type Hand = 'yours' | 'touched' | 'agent' | 'care' | 'quiet';
 
-/** `care`: nothing to do but he is in the care mode, grouped apart from the quiet ones (Design, recette du 21/11). */
-export const HANDS: readonly Hand[] = ['yours', 'agent', 'care', 'quiet'];
+/**
+ * `touched`: he only touched a ready-made phrase and waits for a person, under those who wrote (Charles, 24/12);
+ * `care`: nothing to do but he is in the care mode, grouped apart from the quiet ones (Design, recette du
+ * 21/11).
+ */
+export const HANDS: readonly Hand[] = ['yours', 'touched', 'agent', 'care', 'quiet'];
 
 export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   yours: 'À toi',
+  touched: 'Ont touché une phrase',
   agent: 'Lyah s’en occupe',
   care: 'Mode soin',
   quiet: 'Rien à faire',
@@ -75,8 +85,10 @@ export interface Situation {
  */
 export function situationOf(
   conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
-    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState'>>,
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched'>>,
   selfScope = false,
+  /** No model answers: a message she would have answered waits for a person. */
+  outage = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
@@ -86,6 +98,11 @@ export function situationOf(
   const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
   if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
+  if (
+    conversation.touched === true &&
+    (state === 'idle' || state === 'paused' || (state === 'human' && conversation.heldBy === null))
+  )
+    return { hand: 'touched', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
     // A handoff nobody took: no human answers him yet, never « Un humain répond » (recette L02-13).
@@ -95,6 +112,8 @@ export function situationOf(
   }
   if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
   if ((state === 'idle' || state === 'paused') && fanWaits(conversation))
+    return { hand: 'yours', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
+  if (outage && (state === 'pending' || state === 'drafting'))
     return { hand: 'yours', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
   if (state === 'pending' || state === 'drafting' || state === 'sending')
     return { hand: 'agent', label: STATE_LABELS[state], pill };
@@ -118,6 +137,15 @@ export function withCare(situation: Situation, care: boolean): Situation {
   return { hand: 'care', label: 'Mode soin', pill: 'tr-status--care' };
 }
 
+/** Those who touched a phrase, who waits longest first, as « À répondre » lists them; the others stay as they came. */
+const inOrder = <T extends { readonly conversation: ConversationSummary }>(
+  group: Hand | Task,
+  lines: readonly T[],
+): readonly T[] =>
+  group === 'touched'
+    ? lines.toSorted((a, b) => lastMessageAt(a.conversation) - lastMessageAt(b.conversation))
+    : lines;
+
 /**
  * The lines split by who acts, each group in the order it came; an empty group is left out. A fan in the care mode
  * with nothing to do goes under « Mode soin », never « Rien à faire » (Design 21/11), for whoever may read his care
@@ -127,12 +155,16 @@ export function groupByHand<T extends { readonly conversation: ConversationSumma
   lines: readonly T[],
   selfScope = false,
   care = true,
+  outage = false,
 ): { readonly hand: Hand; readonly lines: readonly T[] }[] {
   const handOf = (conversation: ConversationSummary): Hand =>
-    withCare(situationOf(conversation, selfScope), care && conversation.careSince !== null).hand;
+    withCare(situationOf(conversation, selfScope, outage), care && conversation.careSince !== null).hand;
   return HANDS.map((hand) => ({
     hand,
-    lines: lines.filter((l) => handOf(l.conversation) === hand),
+    lines: inOrder(
+      hand,
+      lines.filter((l) => handOf(l.conversation) === hand),
+    ),
   })).filter((group) => group.lines.length > 0);
 }
 
@@ -228,14 +260,17 @@ export function onlyConversations<T extends { readonly conversation: Conversatio
 }
 
 /**
- * The outage said above « À traiter » (recette 27/11, A9, PARC-04): since when, in the zone given (hers, or the
- * reader's when her creators do not share one), and who answers meanwhile.
+ * The outage said above the list (recette 27/11, A9, PARC-04): since when, in the zone given (hers, or the reader's
+ * when her creators do not share one). Never that somebody answers meanwhile: her fans wait (Design, 24/12).
  */
 export function outageWords(outage: { readonly since: string | null }, timeZone: string): string {
   return outage.since === null
-    ? 'Lyah indisponible, un humain répond.'
-    : `Lyah indisponible depuis ${clockAt(outage.since, timeZone)}, un humain répond.`;
+    ? 'Lyah est en panne'
+    : `Lyah est en panne depuis ${clockAt(outage.since, timeZone)}`;
 }
+
+/** What the outage asks of whoever reads it, under it. */
+export const OUTAGE_TODO = 'Ses fans attendent ta réponse.';
 
 /** The clock an outage is said at: her creators' zone when they share one, the reader's otherwise (A9). */
 export function outageZone(timezones: readonly string[]): string {
@@ -255,6 +290,13 @@ export const LIST_ORDER_LABELS: Readonly<Record<ListOrder, string>> = {
   hot: 'Les plus chauds',
 };
 
+/** What he spent; a chatter's list only has the tier (Sécurité, 24/12), which ranks the same way. */
+function bySpent(a: ConversationSummary, b: ConversationSummary): number {
+  const rank = ({ standing }: ConversationSummary): number =>
+    standing?.tier == null ? FAN_TIER_RANK.new + 1 : FAN_TIER_RANK[standing.tier];
+  return (b.standing?.spentMinor ?? 0) - (a.standing?.spentMinor ?? 0) || rank(a) - rank(b);
+}
+
 /**
  * The lines arrive most recent first and the sort is stable, so equal ones keep that order. `waiting`: who has waited
  * the longest, those we answered last; `spent`: who spent the most; `hot`: the highest desire, without a score last.
@@ -264,10 +306,7 @@ export function orderLines<T extends { readonly conversation: ConversationSummar
   order: ListOrder,
 ): T[] {
   if (order === 'recent') return [...lines];
-  if (order === 'spent')
-    return lines.toSorted(
-      (a, b) => (b.conversation.standing?.spentMinor ?? 0) - (a.conversation.standing?.spentMinor ?? 0),
-    );
+  if (order === 'spent') return lines.toSorted((a, b) => bySpent(a.conversation, b.conversation));
   if (order === 'hot')
     return lines.toSorted(
       (a, b) => (b.conversation.desire?.score ?? -1) - (a.conversation.desire?.score ?? -1),
@@ -280,28 +319,42 @@ export function orderLines<T extends { readonly conversation: ConversationSummar
   });
 }
 
-/** A chatter's list by what he has to do (« ok maquette », 24/12): his own queue first, in the order he takes it. */
-export type Task = 'failed' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'care' | 'quiet';
+/**
+ * What is to be done with a fan (« ok maquette », 24/12), in the order one takes it: the groups of a chatter's list and
+ * of « À répondre ». `theirs`: another person has the hand.
+ */
+export type Task = 'failed' | 'ready' | 'mine' | 'touched' | 'nobody' | 'lyah' | 'care' | 'theirs' | 'quiet';
 
-const TASKS: readonly { readonly task: Task; readonly title: string }[] = [
+export const TASKS: readonly { readonly task: Task; readonly title: string }[] = [
   { task: 'failed', title: 'Pas parti' },
   { task: 'ready', title: 'Une réponse est prête' },
   { task: 'mine', title: 'Tu as la main' },
   { task: 'nobody', title: 'Personne ne répond' },
+  { task: 'touched', title: HAND_TITLES.touched },
   { task: 'lyah', title: 'Lyah s’en occupe' },
+  { task: 'theirs', title: 'Quelqu’un a la main' },
   { task: 'care', title: 'Mode soin' },
   { task: 'quiet', title: 'Rien à faire' },
 ];
 
 /** What a person has to do now, whoever they are: the rest waits for the fan or for Lyah. */
 export const isTodo = (task: Task): boolean =>
-  task === 'failed' || task === 'ready' || task === 'mine' || task === 'nobody';
+  task === 'failed' || task === 'ready' || task === 'mine' || task === 'nobody' || task === 'touched';
 
-function taskOf(conversation: ConversationSummary): Task {
-  const situation = withCare(situationOf(conversation, true), conversation.careSince !== null);
+export function taskOf(conversation: ConversationSummary, outage = false): Task {
+  // A weak signal alone cuts nobody (ADR 0178 § 7): his answer waits like any other's, and his line says his age.
+  const hint = conversation.ageState === 'doubt' && !conversation.ageMuted;
+  const situation = withCare(
+    situationOf(hint ? { ...conversation, ageState: null } : conversation, true, outage),
+    conversation.careSince !== null,
+  );
+  if (situation.hand === 'touched') return 'touched';
   if (situation.hand === 'care') return 'care';
   if (situation.hand === 'agent') return 'lyah';
-  if (situation.hand === 'quiet') return 'quiet';
+  if (situation.hand === 'quiet')
+    return conversation.state === 'human' && conversation.ageState === null && !conversation.ageMuted
+      ? 'theirs'
+      : 'quiet';
   if (conversation.state === 'error') return 'failed';
   if (conversation.state === 'awaiting_approval') return 'ready';
   return conversation.state === 'human' && conversation.heldBy === 'you' ? 'mine' : 'nobody';
@@ -310,11 +363,15 @@ function taskOf(conversation: ConversationSummary): Task {
 /** The lines under what is to be done with them, each group in the order it came; an empty one is left out. */
 export function groupByTask<T extends { readonly conversation: ConversationSummary }>(
   lines: readonly T[],
+  outage = false,
 ): { readonly task: Task; readonly title: string; readonly lines: readonly T[] }[] {
   return TASKS.map(({ task, title }) => ({
     task,
     title,
-    lines: lines.filter((line) => taskOf(line.conversation) === task),
+    lines: inOrder(
+      task,
+      lines.filter((line) => taskOf(line.conversation, outage) === task),
+    ),
   })).filter((group) => group.lines.length > 0);
 }
 
@@ -353,6 +410,10 @@ export interface TrackingSearch {
    * with the messages around. Kept only with its creator, since the context is read under her.
    */
   readonly alerte?: string;
+  /** « À répondre » narrowed to one creator (her page « L'arrivée d'un fan »). */
+  readonly chez?: string;
+  /** « À répondre » narrowed to those who only touched a ready-made phrase. */
+  readonly filtre?: 'phrase';
 }
 
 const isId = (value: unknown): value is string =>
@@ -368,10 +429,15 @@ const isInstant = (value: unknown): value is string =>
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice, alerte, fan } = search;
+  const { conversation, creatrice, alerte, fan, chez, filtre } = search;
   // « À répondre » keeps the line it opened in its address (recette 04/12, L07-11): the reload, « Précédent » and a link
   // sent to someone find it again. Its conversation and her creator, both needed to read it.
-  if (!isId(conversation)) return isId(fan) && isId(creatrice) ? { fan, creatrice } : {};
+  if (!isId(conversation))
+    return {
+      ...(isId(fan) && isId(creatrice) ? { fan, creatrice } : {}),
+      ...(isId(chez) ? { chez } : {}),
+      ...(filtre === 'phrase' ? { filtre } : {}),
+    };
   if (!isId(creatrice)) return { conversation };
   return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }

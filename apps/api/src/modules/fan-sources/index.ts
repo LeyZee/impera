@@ -4,7 +4,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { VisibilityOf } from './domain/read';
 import { createFanSourcesStore, type FanSourceReads } from './infra/db/store';
-import { createFanSourcesRoutes, type RequireRole } from './infra/http/routes';
+import { createFanSourcesRoutes, type ChannelArrivals, type RequireRole } from './infra/http/routes';
 
 export interface FanSourcesModule {
   readonly name: 'fan-sources';
@@ -19,6 +19,8 @@ export interface FanSourcesDeps {
   readonly reads: FanSourceReads;
   /** The zone the platform counts its days in. */
   readonly timeZone: string;
+  /** Her Telegram channel's count, read outside the owner's transaction: its tables are the agency's (ADR 0206 § 9). */
+  readonly channelArrivals: ChannelArrivals;
   /** What the platform gives for the fans she brings; null where it has no such rule. */
   readonly visibility: VisibilityOf | null;
 }

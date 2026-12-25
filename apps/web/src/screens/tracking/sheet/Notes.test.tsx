@@ -102,16 +102,50 @@ describe('the notes of a fan', () => {
     });
   });
 
-  it('takes a note off in one gesture, undone where it was', async () => {
+  it('takes a note off in one gesture, undone where it was, with its author and its date', async () => {
     others = [note(11, 'Préfère le soir')];
     renderNotes();
-    fireEvent.click(await screen.findByRole('button', { name: 'Retirer la note : Préfère le soir' }));
-    expect(await screen.findByText('Note retirée, Lyah ne la lit plus.')).toBeTruthy();
+    const signed = (await screen.findByText(/^Zoé, /u)).textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la note : Préfère le soir' }));
+    expect(screen.getByText('Note retirée')).toBeTruthy();
     expect(screen.queryByText('Préfère le soir')).toBeNull();
-    expect(sent[0]?.body).toEqual({ factId: id(11) });
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(await screen.findByText('Préfère le soir')).toBeTruthy();
-    expect(screen.queryByText('Note retirée, Lyah ne la lit plus.')).toBeNull();
+    expect(screen.getByText('Préfère le soir')).toBeTruthy();
+    expect(screen.getByText(/^Zoé, /u).textContent).toBe(signed);
+    expect(screen.queryByText('Note retirée')).toBeNull();
+    cleanup();
+    expect(sent).toEqual([]);
+  });
+
+  it('takes the note off his card once the way back is gone, or at once when he is left', async () => {
+    others = [note(11, 'Préfère le soir'), note(12, 'Aime les énigmes')];
+    renderNotes();
+    await screen.findByText('Préfère le soir');
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la note : Préfère le soir' }));
+    expect(sent).toEqual([]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    expect(sent.map((one) => one.body)).toEqual([{ factId: id(11) }]);
+    await waitFor(() => {
+      expect(screen.queryByText('Note retirée')).toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la note : Aime les énigmes' }));
+    cleanup();
+    expect(sent.map((one) => one.body)).toEqual([{ factId: id(11) }, { factId: id(12) }]);
+  });
+
+  it('gives the note back and says so when the server refuses to take it off', async () => {
+    others = [note(11, 'Préfère le soir')];
+    renderNotes();
+    await screen.findByText('Préfère le soir');
+    status = 503;
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la note : Préfère le soir' }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Préfère le soir')).toBeTruthy();
   });
 
   it('keeps what was typed when the server refuses it', async () => {

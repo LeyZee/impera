@@ -23,7 +23,7 @@ import type { Outcome } from '@/screens/agenda/api';
 import { send } from '@/screens/agenda/week-api';
 
 /*
- * « Demander à la modèle » (ADR 0207): her team's under `/v1/creators/:id/questions`, hers under
+ * « Demander à la modèle » (ADR 0210): her team's under `/v1/creators/:id/questions`, hers under
  * `/v1/creator-space/questions`, the agency's under `/v1/creator-questions/agency`. Parsed with the contract; a gesture
  * waits for the network and says so.
  */

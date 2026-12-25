@@ -168,16 +168,17 @@ describe('the fans and the reports of a manager', () => {
     lastPurchase: null,
     hold: { by: 'member', since: at(18), away },
     scripts: { played: 0, bought: 0 },
+    touched: false,
     states: [],
     creatorId: MAYA,
   });
   const page = (away: boolean): FanWaitingPage =>
     FanWaitingPageSchema.parse({
       items: [fan(1, away)],
-      counts: { unanswered: 5, noAi: 5 },
+      counts: { unanswered: 5, noAi: 5, touched: 0 },
       perCreator: [
-        { creatorId: LINA, unanswered: 1, noAi: 1 },
-        { creatorId: MAYA, unanswered: 4, noAi: 4 },
+        { creatorId: LINA, unanswered: 1, noAi: 1, touched: 0 },
+        { creatorId: MAYA, unanswered: 4, noAi: 4, touched: 0 },
       ],
     });
   const creators = [

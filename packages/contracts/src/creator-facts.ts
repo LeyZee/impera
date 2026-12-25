@@ -10,7 +10,7 @@ import { LANGUAGE_LABELS_FR, LANGUAGES } from './persona';
 import type { ChatterPersonaSheet } from './persona-api';
 
 /**
- * What is known of her, searched the same way in the CRM's drawer and in the copilot's panel (ADR 0207): her chatter
+ * What is known of her, searched the same way in the CRM's drawer and in the copilot's panel (ADR 0210): her chatter
  * sheet, then what she answered. Pure, no model.
  */
 

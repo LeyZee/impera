@@ -130,6 +130,8 @@ export const JOB_NAMES = [
   'content_drops.make_thumbnail',
   'content_drops.thumbnail_backlog',
   'instagram_captions.propose',
+  'releases.prepare',
+  'releases.watch',
   'scripts.ask_scripts',
   'scripts.import_platform_scripts',
   'scripts.settle_creations',
@@ -237,6 +239,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'content_drops.summarize_script': 'Synthèse des scripts tournés',
   'content_drops.describe_backlog': 'Rattrapage des descriptions',
   'instagram_captions.propose': 'Légendes proposées pour ses Reels',
+  'releases.prepare': 'Sorties préparées depuis ses séances',
+  'releases.watch': 'Séances retirées et retraits de Reveal à faire',
   'content_drops.make_thumbnail': 'Vignettes des médias déposés',
   'content_drops.thumbnail_backlog': 'Rattrapage des vignettes',
   'scripts.ask_scripts': 'Demandes de scripts',
@@ -752,6 +756,10 @@ export const JOB_PAYLOADS = {
     mediaAssetId: MediaAssetIdSchema,
     correlationId: z.string().min(1),
   }),
+  /** Every quarter of an hour: her next session described and validated becomes a release to read (ADR 0205 § 7). */
+  'releases.prepare': z.object({}),
+  /** Every minute: a session taken out of her drops takes its release back, and the owners hear of a removal nobody did (ADR 0205 § 4). */
+  'releases.watch': z.object({}),
   /**
    * A script she sent, told step by step with its synthesis once each of its media is described (ADR 0083 § 6).
    * Enqueued when she sends it and after each of its media is described, under `content_drops.summarize_script:<id>`;
@@ -995,6 +1003,9 @@ export const JOB_MAX_ATTEMPTS = {
   'content_drops.describe_file': 5,
   // Every model failed: a few tries; a spent budget is not a failure, the job puts itself off.
   'instagram_captions.propose': 5,
+  /** The next run finds the same session or the same removal: no retry of its own. */
+  'releases.prepare': 1,
+  'releases.watch': 1,
   // The same: every model failed, or its answer did not tell the script's steps; a spent budget puts it off.
   'content_drops.summarize_script': 5,
   // Each hour: the next run is the retry.

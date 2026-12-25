@@ -1,6 +1,6 @@
-# 0207. Demander à la modèle : une question posée une fois, sa réponse sert à toute l'équipe
+# 0210. Demander à la modèle : une question posée une fois, sa réponse sert à toute l'équipe
 
-Statut : accepted (décisions de Charles, 24/12/2026, 18 h 57 heure de Paris, puis « OK maquette, code-la », 19 h 15 ; numéro provisoire)
+Statut : accepted (décisions de Charles, 24/12/2026, 18 h 57 heure de Paris, puis « OK maquette, code-la », 19 h 15)
 Date : 2026-12-24
 Complète : l'ADR 0153 (sa fiche, version chatteur) ; à côté de « Écrire à l'agence », qui va dans l'autre sens.
 

@@ -71,6 +71,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   password_reset_links: ['insert', 'update'],
   pay_period_blocks: ['insert', 'update', 'delete'],
   pay_periods: ['insert'],
+  /* The periods of a chatter over every creator, written with the reading's cursor (ADR 0092, avenant du 24/12/2026). */
+  platform_chatter_periods: ['insert', 'update'],
   platform_script_step_media: ['insert', 'delete'],
   // The import keeps the platform's totals of a step each day, the same day written over (ADR 0129 § 12).
   platform_script_step_daily: ['insert', 'update'],
@@ -106,10 +108,12 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   shift_templates: ['update'],
   shifts: ['insert'],
   team_members: ['update'],
+  telegram_arrivals: ['insert', 'update'],
   telegram_bots: ['insert', 'update'],
   telegram_channels: ['insert', 'update'],
   telegram_chats: ['insert', 'update', 'delete'],
   telegram_deliveries: ['insert', 'update'],
+  telegram_invites: ['insert'],
   telegram_link_codes: ['insert', 'delete'],
   telegram_private_links: ['insert', 'update', 'delete'],
   telegram_routes: ['insert', 'delete'],
@@ -137,7 +141,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  * What he notes beside a creator's tracking links (ADR 0206) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
- * What her team asks her and what she answers (ADR 0207) are read and written under a person's context, one creator at a
+ * What her team asks her and what she answers (ADR 0210) are read and written under a person's context, one creator at a
  * time: the job that rings at her moments included.
  * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
@@ -163,7 +167,9 @@ const CLOSED: readonly string[] = [
   'owner_weekly_review_settings',
   'owner_weekly_reviews',
   'payout_destinations',
+  'release_attempts',
   'release_parts',
+  'release_settings',
   'releases',
   'screen_opens',
   'screen_usage_settings',

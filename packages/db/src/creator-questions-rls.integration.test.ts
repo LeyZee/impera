@@ -34,7 +34,7 @@ async function failure(promise: Promise<unknown>): Promise<string> {
   return 'no error';
 }
 
-/** « Demander à la modèle » (ADR 0207): what each side may write, whatever the code does. Invented data (ADR 0010). */
+/** « Demander à la modèle » (ADR 0210): what each side may write, whatever the code does. Invented data (ADR 0010). */
 describe('what her team asks her: the policies', () => {
   let test: TestDb;
   const owner = newId(UserIdSchema);

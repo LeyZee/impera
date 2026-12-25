@@ -1,4 +1,4 @@
-/** Public entry point of the `creator-questions` module (ADR 0207). Other modules import this file only. */
+/** Public entry point of the `creator-questions` module (ADR 0210). Other modules import this file only. */
 import type { CreatorId } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';

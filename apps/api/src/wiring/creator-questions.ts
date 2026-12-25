@@ -10,7 +10,7 @@ import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 import type { Routes, Shared, TasksNamed } from './shared';
 
 /**
- * « Demander à la modèle » (ADR 0207): nothing is asked while she is away (`creator-limits`), and her phone and the
+ * « Demander à la modèle » (ADR 0210): nothing is asked while she is away (`creator-limits`), and her phone and the
  * agency's are those of « Écrire à l'agence » (`creator-messages`). What her sheet says under a question is read again
  * here, from her active version and what she no longer does.
  */

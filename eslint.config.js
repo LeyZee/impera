@@ -64,7 +64,7 @@ const MODULE_DEPENDENCIES = {
   // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
   'fan-arrival': ['scheduling'],
   'creator-messages': [],
-  // ADR 0207: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
+  // ADR 0210: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
   'creator-questions': ['scheduling'],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
@@ -81,8 +81,9 @@ const MODULE_DEPENDENCIES = {
   // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
   // plugs (`PublicationsSource`), so it imports no module.
   publications: [],
-  // ADR 0205: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root.
-  releases: [],
+  // ADR 0205: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root; its
+  // texts pass the drops' caption rules and its days are read with the scheduling helpers (their `pure.ts`).
+  releases: ['content-drops', 'scheduling'],
   // ADR 0194: the owner's weekly review; its settings and priorities are its own, the parts it reads are plugged by
   // the composition root, so it imports no module.
   'weekly-review': [],

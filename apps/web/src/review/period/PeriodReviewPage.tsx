@@ -798,7 +798,16 @@ function Shown({
 }
 
 /** « Mon bilan », Moi's tab of a team member. */
-export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: string }): JSX.Element {
+export function PeriodReviewPage({
+  tabs,
+  today,
+  work,
+}: {
+  tabs: ReactNode;
+  today: string;
+  /** What the platform counted of his work, above the review and there without one. */
+  work?: ReactNode;
+}): JSX.Element {
   const read = useMyPeriodReviews();
   const creators = useCreators();
   const sent = useReviewedShifts(creators.data ?? []);
@@ -810,10 +819,6 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
   const [picked, setPicked] = useState<string | null>(null);
   const zone = readerZone();
   const review = reviews?.find((r) => r.id === picked) ?? reviews?.[0];
-  const lead =
-    review === undefined
-      ? 'Ce qui marche dans tes conversations, et quoi travailler ensuite.'
-      : `${review.creatorName} · ${periodText(review.from, review.to).replace(/^du /u, 'Du ')}`;
   // The points sent to him shift by shift, beside the review of a period or alone until the first one.
   const shiftsFailed = creators.isError || sent.isError ? <Failure onRetry={retryShifts} /> : null;
   let content: ReactNode;
@@ -854,6 +859,10 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
             ))}
           </div>
         ) : null}
+        {/* The dates belong to the review, not to the page: what stands above it counts another stretch of time. */}
+        <h2 className="nv-h2">
+          Ton bilan {periodText(review.from, review.to)} · {review.creatorName}
+        </h2>
         <Shown
           review={review}
           today={today}
@@ -871,7 +880,13 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
   return (
     // Two columns only once there is a review to read beside its benchmarks (maquette « mon-bilan »).
     <Page width={review === undefined ? 'narrow' : 'wide'} className="mb-page">
-      <PageHeader eyebrow="Moi" title={screenLabel('/moi/bilan')} lead={lead} tabs={tabs} />
+      <PageHeader
+        eyebrow="Moi"
+        title={screenLabel('/moi/bilan')}
+        lead="Ce qui marche dans tes conversations, et quoi travailler ensuite."
+        tabs={tabs}
+      />
+      {work}
       {content}
     </Page>
   );

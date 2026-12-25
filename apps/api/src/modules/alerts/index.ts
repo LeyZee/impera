@@ -113,6 +113,8 @@ export function createOwnersNotify(deps: OwnersNotifyWiring): (
     readonly message: PushMessage;
     /** Only the owners it keeps, by their own setting; every owner without it. */
     readonly to?: (userId: string) => Promise<boolean>;
+    /** Heard through the quiet hours (`agency_urgent`): it would be too late in the morning. */
+    readonly urgent?: boolean;
   },
   at: Date,
 ) => Promise<number> {
@@ -125,7 +127,7 @@ export function createOwnersNotify(deps: OwnersNotifyWiring): (
         await deps.notify(
           {
             userId: owner.userId,
-            reason: 'agency_alert',
+            reason: notice.urgent === true ? 'agency_urgent' : 'agency_alert',
             objectKey: notice.objectKey,
             timeZone: owner.timeZone,
             message: notice.message,

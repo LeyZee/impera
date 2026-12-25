@@ -42,6 +42,8 @@ const POLICY_EXCEPTIONS: Readonly<Record<string, string>> = {
     'agency-level, the owner alone (app.team_scope), last use and revocation only: creator_id is the creator an agent access is bound to, not a tenant (migration 0193)',
   'kill_switches.global_read':
     'creator_id IS NULL: the global switch, read by every creator (migration 0010)',
+  'platform_chatter_account_periods.chatter_periods_read':
+    "agency-level, the owner (app.team_scope), a manager for the creators of his own list, or the member himself (app.user_id): one member's figures span his creators, never open to a creator's account (ADR 0092, avenant du 24/12/2026)",
   'shift_swap_requests.requester_withdraw':
     'USING binds the creator; WITH CHECK names the member through team_members, under RLS',
   'shift_swap_requests.target_answer':
@@ -60,7 +62,9 @@ const CLOSED_TABLES = [
   'owner_removals',
   'password_reset_links',
   'sales_feed_stats_calls',
+  'telegram_arrivals',
   'telegram_channels',
+  'telegram_invites',
   'telegram_link_codes',
   'telegram_private_links',
   'view_as_sessions',

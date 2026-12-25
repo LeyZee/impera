@@ -472,12 +472,21 @@
   border-radius: var(--nv-radius-card);
   line-height: 22px;
 }
+.tr-thread {
+  --tr-fan: var(--nv-glass-fill);
+  --tr-human: var(--nv-glass-fill-strong);
+}
+/* On white, a white veil is nothing: the ink itself, light. */
+[data-theme='light'] .tr-thread {
+  --tr-fan: color-mix(in srgb, var(--nv-ink) 6%, transparent);
+  --tr-human: color-mix(in srgb, var(--nv-ink) 12%, transparent);
+}
 .tr-thread .nv-bubble--fan {
-  background: var(--nv-glass-fill);
+  background: var(--tr-fan);
   box-shadow: none;
 }
 .tr-thread .nv-bubble[data-author='human'] {
-  background: var(--nv-glass-fill-strong);
+  background: var(--tr-human);
 }
 .tr-thread .nv-bubble[data-author='ai'] {
   background: color-mix(in srgb, var(--nv-agent) 13%, transparent);
@@ -517,6 +526,7 @@
 }
 .tr-act__title {
   --lyah-name: 23px;
+  text-wrap: balance;
 }
 .tr-act__by,
 .tr-act__why,
@@ -581,6 +591,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
+}
+/* Three gestures stay on one line beside each other. */
+.tr-act__do:has(> :nth-child(3)) > .nv-btn {
+  padding-inline: var(--nv-space-3);
 }
 .tr-act__do:empty {
   display: none;
@@ -1097,7 +1111,7 @@
 }
 .ws-fan {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr);
   align-items: center;
   gap: 0 var(--nv-space-3);
   width: 100%;
@@ -1122,14 +1136,19 @@
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
-.ws-fan__main,
-.ws-fan__side {
+.ws-fan__main {
   display: grid;
   min-width: 0;
 }
-.ws-fan__side {
-  justify-items: end;
-  align-self: start;
+.ws-fan__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-width: 0;
+}
+.ws-fan__when,
+.ws-fan__spent {
+  flex: none;
   font-size: var(--nv-text-footnote);
   line-height: 20px;
   color: var(--nv-ink-muted);
@@ -1197,7 +1216,13 @@
   color: var(--nv-warning);
   font-size: var(--nv-text-footnote);
   line-height: 20px;
-  font-weight: 600;
+}
+.ws-ban > span {
+  display: block;
+  color: var(--nv-ink-muted);
+}
+.ws-only {
+  justify-self: start;
 }
 
 /* ── The conversation ── */
@@ -1233,6 +1258,10 @@
   scrollbar-width: thin;
   scrollbar-color: var(--nv-hairline) transparent;
 }
+/* The thread starts, and fades, under what must be known of him: it never touches it. */
+.tr-layout .tr-alerts + .tr-reader__body {
+  margin-top: var(--nv-space-3);
+}
 .tr-layout .tr-reader__body[data-faded] {
   mask-image: linear-gradient(transparent, black 20px);
 }
@@ -1247,6 +1276,10 @@
   border-top: 1px solid var(--nv-hairline);
   --ws-foot-end: 20px;
   padding: var(--nv-space-4) 24px var(--ws-foot-end);
+}
+/* « Vérifier » unfolded on a fan nobody writes to: his draft cannot leave, so the guide takes its place until folded. */
+.tr-layout > .tr-reader > [role='alert']:has([aria-expanded='true']) ~ .tr-reader__foot {
+  display: none;
 }
 /* On a short screen the draft scrolls under its buttons: what to do is never out of sight. */
 .tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty) {
@@ -1311,6 +1344,10 @@
   .tr-layout .tr-act__do {
     gap: var(--nv-space-1);
   }
+  /* Two filled buttons keep the usual space between them. */
+  .tr-layout .tr-act__do > .tr-copy {
+    margin-inline-end: var(--nv-space-1);
+  }
   .tr-layout .tr-act__do > .nv-btn {
     padding-inline: var(--nv-space-3);
   }
@@ -1344,6 +1381,31 @@
 @media (min-width: 1440px) {
   .tr-layout.ws {
     grid-template-columns: 304px minmax(0, 1fr) 336px;
+  }
+}
+
+/* A short screen (1280 by 720): the room goes to the conversation, never around it. */
+@media (min-width: 900px) and (max-height: 799px) {
+  .nv-stage:has(> .tr-page) {
+    padding-block: 20px;
+  }
+  .nv-page.tr-page {
+    gap: var(--nv-space-4);
+  }
+  .tr-page > .nv-page__head > .nv-page__title:not(:has(> .nv-eyebrow)) {
+    padding-top: 0;
+  }
+  .tr-layout .tr-reader__body {
+    padding-block: 0;
+  }
+  .tr-layout .tr-alerts + .tr-reader__body {
+    margin-top: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__body[data-faded] {
+    mask-image: linear-gradient(transparent, black 12px);
+  }
+  .tr-layout .tr-time {
+    margin-bottom: var(--nv-space-2);
   }
 }
 
@@ -1406,6 +1468,9 @@
   .tr-layout .tr-reader__foot {
     padding-inline: var(--nv-space-4);
   }
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+    margin-inline: var(--nv-space-4);
+  }
   .tr-layout .tr-reader__foot {
     --ws-foot-end: calc(var(--nv-space-4) + env(safe-area-inset-bottom));
   }
@@ -1415,6 +1480,32 @@
   /* The tab bar is behind the conversation: nothing of it answers a finger nor the keyboard. */
   body:has(.tr-is-reading > .tr-layout > .tr-reader) .nv-tabbar {
     visibility: hidden;
+  }
+}
+
+/* A small phone: the room of a message goes to the thread. */
+@media (max-width: 720px) and (max-height: 699px) {
+  .tr-layout .tr-act__title {
+    --nv-text-title-2: var(--nv-text-headline);
+    --nv-text-title-2-leading: 24px;
+    --nv-text-title-2-tracking: var(--nv-text-headline-tracking);
+  }
+  .tr-layout .tr-act {
+    gap: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__body {
+    padding-block: 0;
+  }
+  .tr-layout .tr-alerts + .tr-reader__body {
+    margin-top: var(--nv-space-2);
+  }
+  .tr-layout .tr-time {
+    margin-bottom: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__foot {
+    --ws-foot-end: calc(var(--nv-space-2) + env(safe-area-inset-bottom));
+    max-height: 72%;
+    padding-top: var(--nv-space-3);
   }
 }
 
