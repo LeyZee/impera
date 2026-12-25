@@ -77,7 +77,7 @@ export function Reader({
   onClosedToYou,
   backLabel = 'Toutes les conversations',
   creatorLink,
-  aiSwitch,
+  onTurned,
   creatorName,
   holderName = null,
   onNext,
@@ -108,8 +108,8 @@ export function Reader({
    * des fans). Nothing elsewhere.
    */
   creatorLink?: ReactNode;
-  /** Lyah on him, on or off, in place of « Reprendre la main » (« À répondre »): its cut can be undone from the list. */
-  aiSwitch?: ReactNode;
+  /** Lyah was just cut off him, or given back, from here: the list beside follows, and offers to undo a cut. */
+  onTurned?: ((to: 'off' | 'on') => void) | undefined;
   /** Whose fan he is, before who answers him: only where the list mixes several creators. */
   creatorName?: ReactNode;
   /** Who holds him, when the list knows it: named instead of « un humain ». */
@@ -183,7 +183,7 @@ export function Reader({
         settle={settle}
         released={released}
         creatorLink={creatorLink}
-        aiSwitch={aiSwitch}
+        onTurned={onTurned}
         creatorName={creatorName}
         holderName={holderName}
         onNext={onNext}
@@ -228,7 +228,7 @@ function Loaded({
   settle,
   released,
   creatorLink,
-  aiSwitch,
+  onTurned,
   creatorName,
   holderName,
   onNext,
@@ -249,7 +249,7 @@ function Loaded({
   /** Set for a member whose scope is `self`: a hand given back closes the reader if the conversation left his list. */
   released: ((fan: string) => Promise<boolean>) | undefined;
   creatorLink: ReactNode;
-  aiSwitch: ReactNode;
+  onTurned: ((to: 'off' | 'on') => void) | undefined;
   creatorName: ReactNode;
   holderName: string | null;
   onNext: (() => void) | undefined;
@@ -418,6 +418,7 @@ function Loaded({
     const result = await (isHuman ? giveBack(creatorId, detail.id) : takeOver(creatorId, detail.id));
     // His hand given back off shift, the conversation left his list: the reader closes, the list says it (CHAT-08).
     if (result.ok && isHuman && released !== undefined && (await released(name))) return;
+    if (result.ok) onTurned?.(isHuman ? 'on' : 'off');
     // A takeover or a release that came too late: what shows is read again at once, as after a success.
     if (result.ok || result.outdated) await settle();
     setHand({ pending: false, error: result.ok ? null : result.message });
@@ -622,11 +623,11 @@ function Loaded({
       </Foot>
     );
 
-  // Who answers him, at the foot of his sheet, with the switch: the agency's gesture, in one place where the list
-  // already carries its own (`aiSwitch`). A chatter takes and gives the hand from the conversation.
+  // Who answers him, at the foot of his sheet, with the switch: the agency's gesture. A chatter takes and gives the
+  // hand from the conversation.
   const lyahOn = responder === 'lyah' || responder === 'lyah_proposes';
   const lyahFoot =
-    !canDecide || selfScope || aiSwitch !== undefined ? null : (
+    !canDecide || selfScope ? null : (
       <LyahFoot
         on={lyahOn && !outage}
         says={
@@ -717,7 +718,6 @@ function Loaded({
             </span>
             {beside || facts === '' ? null : <span className="tr-reader__facts nv-num">{facts}</span>}
           </span>
-          {canDecide && !isHuman && !fanWaits && !muted ? aiSwitch : null}
           {her.button}
           {beside ? null : (
             <button

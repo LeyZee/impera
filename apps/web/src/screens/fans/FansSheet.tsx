@@ -9,17 +9,8 @@ import { useDeferredValue, useId, useState, type JSX } from 'react';
 import { FANS_ERRORS, fansErrorKind, useFans } from './api';
 import './answer-page.css';
 import './fans.css';
-import {
-  EMPTY_LINES,
-  PERIOD_LABELS,
-  SORT_LABELS,
-  boughtWords,
-  byUrgency,
-  capsuleOf,
-  filterLabel,
-  lockWhy,
-} from './model';
-import { AiCapsule, CutIslands, Line, nameOf, useAiSwitch, useNow } from './parts';
+import { EMPTY_LINES, PERIOD_LABELS, SORT_LABELS, boughtWords, byUrgency, filterLabel } from './model';
+import { CutIslands, Line, useCuts, useNow } from './parts';
 
 import { Segment } from '@/creators/persona/fields';
 import { Reader } from '@/screens/tracking/Reader';
@@ -59,7 +50,7 @@ export function FansSheet({
   const [period, setPeriod] = useState<AgencyPeriod>('month');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const { cuts, failure, switchAi, undo } = useAiSwitch();
+  const { cuts, failure, turned, undo } = useCuts();
   const now = useNow();
   const q = useDeferredValue(search);
   const fans = useFans({ creatorId, filter, sort, period, q });
@@ -223,18 +214,13 @@ export function FansSheet({
             canDecide
             backLabel={`Tous les fans de ${creatorName}`}
             creatorLink={fan === undefined ? undefined : boughtWords(fan, now)}
-            aiSwitch={
-              fan === undefined ? undefined : (
-                <span className="ans-ai">
-                  Lyah
-                  <AiCapsule
-                    capsule={capsuleOf(fan)}
-                    name={nameOf(fan)}
-                    why={lockWhy(fan)}
-                    onSwitch={(to) => void switchAi(creatorId, fan, to)}
-                  />
-                </span>
-              )
+            holderName={fan?.holderName ?? null}
+            onTurned={
+              fan === undefined
+                ? undefined
+                : (to) => {
+                    turned(creatorId, fan, to);
+                  }
             }
             onClose={() => {
               setOpen(null);

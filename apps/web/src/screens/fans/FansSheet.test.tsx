@@ -6,12 +6,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FansSheet } from './FansSheet';
 
-/* The conversation beside the list has its own tests: here, only the switch it is given. */
+/* The conversation beside the list has its own tests, Lyah's switch included: here, only what the list does after it. */
 vi.mock('@/screens/tracking/Reader', () => ({
-  Reader: ({ aiSwitch, creatorLink }: { aiSwitch?: ReactNode; creatorLink?: ReactNode }) => (
-    <section aria-label="Conversation">
+  Reader: ({
+    onTurned,
+    creatorLink,
+    holderName,
+  }: {
+    onTurned?: (to: 'off' | 'on') => void;
+    creatorLink?: ReactNode;
+    holderName?: string | null;
+  }) => (
+    <section aria-label="Conversation" data-holder={holderName}>
       {creatorLink}
-      {aiSwitch}
+      <button type="button" onClick={() => onTurned?.('off')}>
+        coupée
+      </button>
+      <button type="button" onClick={() => onTurned?.('on')}>
+        rendue
+      </button>
     </section>
   ),
 }));
@@ -81,22 +94,12 @@ interface Call {
   readonly method: string;
 }
 
-/** Holds the server's answer to the POSTs until `open()` is called: what the screen shows before it answers. */
-let gate: Promise<void> = Promise.resolve();
-let open: () => void = () => undefined;
-const holdPosts = (): void => {
-  gate = new Promise((resolve) => {
-    open = resolve;
-  });
-};
-
 /** The bodies of the POSTs, by URL, for the tests that read them. */
 let bodies: { readonly url: string; readonly body: unknown }[] = [];
 
 function serve(page: unknown = PAGE): Call[] {
   const calls: Call[] = [];
   bodies = [];
-  gate = Promise.resolve();
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -106,7 +109,7 @@ function serve(page: unknown = PAGE): Call[] {
         bodies.push({ url, body });
       }
       if (url.startsWith('/v1/fans?')) return Promise.resolve(new Response(JSON.stringify(page)));
-      if (init?.method === 'POST') return gate.then(() => new Response(null, { status: 204 }));
+      if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 204 }));
       return Promise.resolve(new Response('{}', { status: 404 }));
     }),
   );
@@ -129,7 +132,7 @@ const lineOf = async (name: string): Promise<HTMLElement> => {
   return line;
 };
 
-/** His conversation open beside the list, where Lyah's switch on him is. */
+/** His conversation open beside the list, where Lyah's switch on him is, at the foot of his sheet. */
 const openedOn = async (name: string): Promise<HTMLElement> => {
   fireEvent.click(await screen.findByRole('button', { name: `${name} : ouvrir sa conversation` }));
   return screen.getByRole('region', { name: 'Conversation' });
@@ -170,36 +173,26 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     expect(screen.getByLabelText('Autres filtres')).toBeDefined();
   });
 
-  it('cuts the agent off with the capsule, and « Annuler » gives him back', async () => {
+  it('reads the list again after a cut, and « Annuler » gives him back', async () => {
     const calls = serve();
     renderSheet();
     const tom = await openedOn('tom_bzh');
     expect(tom.textContent).toContain('1 script acheté sur 2');
-    const capsule = within(tom).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' });
-    expect(capsule).toHaveProperty('checked', true);
-    holdPosts();
-    fireEvent.click(capsule);
-    // His line says it at once, before the server answers.
-    expect(await within(await lineOf('tom_bzh')).findByText('Toi, à l’instant')).toBeDefined();
-    open();
-    await screen.findByText('Lyah coupée sur tom_bzh.');
-    expect(calls).toContainEqual({
-      url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
-      method: 'POST',
+    const reads = calls.length;
+    fireEvent.click(within(tom).getByRole('button', { name: 'coupée' }));
+    expect(await screen.findByText('Lyah coupée sur tom_bzh.')).toBeDefined();
+    // The list beside is read again: his line follows.
+    await waitFor(() => {
+      expect(calls.slice(reads).some(({ url }) => url.startsWith('/v1/fans?'))).toBe(true);
     });
-    const undo = screen.getByRole('button', {
-      name: /^Annuler/u,
-    });
-    fireEvent.click(undo);
+    fireEvent.click(screen.getByRole('button', { name: /^Annuler/u }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
         method: 'POST',
       });
     });
-    await waitFor(() => {
-      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
-    });
+    expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
   });
 
   it('keeps each cut’s « Annuler »: a second cut never takes the first one’s away (L08-C04)', async () => {
@@ -210,13 +203,9 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       total: 4,
     });
     renderSheet();
-    fireEvent.click(
-      within(await openedOn('tom_bzh')).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' }),
-    );
+    fireEvent.click(within(await openedOn('tom_bzh')).getByRole('button', { name: 'coupée' }));
     await screen.findByText('Lyah coupée sur tom_bzh.');
-    fireEvent.click(
-      within(await openedOn('luc')).getByRole('switch', { name: 'Lyah répond à luc : la couper' }),
-    );
+    fireEvent.click(within(await openedOn('luc')).getByRole('button', { name: 'coupée' }));
     await screen.findByText('Lyah coupée sur luc.');
     // Both islands stay, each with its own « Annuler ».
     expect(screen.getByText('Lyah coupée sur tom_bzh.')).toBeDefined();
@@ -233,27 +222,16 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     expect(screen.getByRole('button', { name: 'Annuler la coupure sur luc' })).toBeDefined();
   });
 
-  it('gives back a fan a member holds, and locks the one the code cut', async () => {
-    const calls = serve();
+  it('names who holds him, and has nothing to undo once he is given back', async () => {
+    serve();
     renderSheet();
-    fireEvent.click(
-      within(await openedOn('nico.r')).getByRole('switch', {
-        name: 'Lyah ne répond pas à nico.r : la lui rendre',
-      }),
-    );
+    const nico = await openedOn('nico.r');
+    expect(nico.dataset['holder']).toBe('Hugo');
+    fireEvent.click(within(nico).getByRole('button', { name: 'coupée' }));
+    await screen.findByText('Lyah coupée sur nico.r.');
+    fireEvent.click(within(nico).getByRole('button', { name: 'rendue' }));
     await waitFor(() => {
-      expect(calls).toContainEqual({
-        url: `/v1/conversations/${NICO_CONVERSATION}/release?creatorId=${LEA}`,
-        method: 'POST',
-      });
+      expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();
     });
-    // Given back: nothing to undo.
-    expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();
-
-    const mathis = await openedOn('mathis');
-    expect(within(mathis).queryByRole('switch')).toBeNull();
-    const lock = within(mathis).getByRole('img', { name: 'Lyah coupée par le code pour mathis' });
-    expect(within(mathis).getByRole('tooltip').textContent).toContain('Son âge est à vérifier');
-    expect(lock.getAttribute('aria-describedby')).toBe(within(mathis).getByRole('tooltip').id);
   });
 });

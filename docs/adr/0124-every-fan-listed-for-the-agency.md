@@ -43,3 +43,7 @@ Décision de Charles du 27/11/2026 (« ok maquette » sur la maquette de l'écra
 - Chaque ligne dit en plus depuis quand il attend, son dernier achat (montant et date), qui a coupé l'IA (un membre ou le code) et depuis quand, si ce membre n'est plus en poste, et les scripts achetés sur les scripts joués. Le filtre « Sans IA » et le tri « Qui attend d'abord » s'ajoutent ; « Sans réponse de nous » devient « Sans réponse ».
 - Une ligne ouvre toute la conversation à côté de la liste, en lecture : on répond dans Reveal.
 - L'ancienne adresse `/suivi/fans` (et `/fans`) mène à l'onglet Fans de la créatrice choisie.
+
+## Avenant du 25/12/2026 : l'interrupteur de Lyah au pied de la fiche
+
+Relecture de Design : dans Créatrices › elle › Fans, l'interrupteur tenu dans l'en-tête de la conversation écrasait le prénom au téléphone et coupait l'état sur ordinateur. Il passe au pied de la fiche du fan, « Lyah lui répond », comme dans Messages, avec les mêmes mots et les mêmes droits. « Annuler » suit toujours une coupure pendant quelques secondes. La raison d'un verrou se lit au pied, sans survol.
