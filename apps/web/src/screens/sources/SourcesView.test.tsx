@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { CreatorIdSchema, type FanSourcesRead } from '@impera/contracts';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -32,6 +32,8 @@ const sent = vi.fn<(method: string, path: string, body: unknown) => void>();
 
 /** Her Instagram account as Réglages reads it; unread unless a test says where it stands. */
 let instagram: 'not_connected' | 'connected' | null = null;
+/** Whether the server can connect Instagram at all. */
+let instagramApp: 'off' | 'not_configured' = 'not_configured';
 
 function serve(read: FanSourcesRead | null): void {
   const answer = (input: string, init?: RequestInit): Response => {
@@ -41,6 +43,14 @@ function serve(read: FanSourcesRead | null): void {
     }
     if (input.includes('/fan-sources'))
       return read === null ? new Response(null, { status: 503 }) : Response.json(read);
+    if (input.endsWith('/settings/instagram')) {
+      sent('GET', input, null);
+      return Response.json({
+        state: instagramApp,
+        appId: null,
+        redirectUri: 'https://crm.example.test/retour-instagram',
+      });
+    }
     if (input.includes('/settings/instagram/') && instagram !== null)
       return Response.json({
         ready: true,
@@ -71,6 +81,7 @@ beforeEach(() => {
   onlineManager.setOnline(true);
   sent.mockClear();
   instagram = null;
+  instagramApp = 'not_configured';
   // jsdom has no matchMedia: a wide page, its motion reduced, so that every figure is there at once.
   vi.stubGlobal(
     'matchMedia',
@@ -126,6 +137,19 @@ describe('SourcesView', () => {
     await waitFor(() => {
       expect(screen.queryByText('Ce qui a attiré du monde')).toBeNull();
     });
+  });
+
+  it('does not lead to her Instagram where the server cannot connect it', async () => {
+    instagram = 'not_connected';
+    instagramApp = 'off';
+    serve(MONTH);
+    show();
+    await screen.findByRole('region', { name: 'Instagram rapporte le plus' });
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledWith('GET', '/v1/settings/instagram', null);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole('link', { name: 'Brancher Instagram' })).toBeNull();
   });
 
   it('opens a network from its lane', async () => {
