@@ -1,9 +1,12 @@
 import type { AgendaView } from './AgendaPage';
 
-/** `/semaine?jour=YYYY-MM-DD&vue=semaine|mois`: the day shown (today without it) and the view (Jour without it). */
+/**
+ * `/semaine?jour=YYYY-MM-DD&vue=jour|semaine|mois`: the day shown (today without it) and the view. Without `vue`, a
+ * computer shows Jour; her phone shows her week, and one day hour by hour only when `vue=jour` asks for it.
+ */
 export interface AgendaSearch {
   readonly jour?: string;
-  readonly vue?: 'semaine' | 'mois';
+  readonly vue?: 'jour' | 'semaine' | 'mois';
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
@@ -12,7 +15,7 @@ export function parseAgendaSearch(search: Record<string, unknown>): AgendaSearch
   const { jour, vue } = search;
   return {
     ...(typeof jour === 'string' && DAY.test(jour) && !Number.isNaN(Date.parse(jour)) ? { jour } : {}),
-    ...(vue === 'semaine' || vue === 'mois' ? { vue } : {}),
+    ...(vue === 'jour' || vue === 'semaine' || vue === 'mois' ? { vue } : {}),
   };
 }
 
