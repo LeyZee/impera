@@ -12,7 +12,7 @@ import { slotSaid, ticketTitle } from '@/ask-her/ticket/model';
 import { euros } from '@/creators/custom-prices/model';
 import type { OrderStand } from '@/fan-orders/OrderLine';
 import { orderName } from '@/fan-orders/words';
-import { clockAt, dayOf, dayWordOf, lengthOf } from '@/scheduling/time';
+import { clockAt, dayOf, dayWordOf, lengthOf, untilOf } from '@/scheduling/time';
 
 /*
  * Her fans' orders as her app says them (maquette « Suivi » validée par Charles le 25/12): what is hers to do, what
@@ -46,12 +46,13 @@ export const nameOf = (order: Pick<CreatorCustomOrder, 'format' | 'minutes' | 't
 
 /** « Une cam de 1 h, ce soir à 21 h 30 », « Une vidéo de 5 min, rien que pour lui »: its title once opened. */
 export function titleOf(
-  order: Pick<CreatorCustomOrder, 'format' | 'minutes' | 'ticket' | 'cam'>,
+  order: Pick<CreatorCustomOrder, 'format' | 'minutes' | 'ticket' | 'cam' | 'state'>,
   zone: string,
   now: Date,
 ): string {
-  // Once booked, the hour of the agenda is the true one.
-  if (order.ticket !== null && order.cam === null) return ticketTitle(order.ticket, zone, now);
+  // Once booked, the hour of the agenda is the true one; paid and freed since, the ticket's is no longer hers.
+  const freed = order.state === 'deposit_paid' || order.state === 'cancelled';
+  if (order.ticket !== null && order.cam === null) return ticketTitle(order.ticket, zone, now, freed);
   if (order.format === 'rating') return 'Une note sur sa photo';
   if (order.format === 'reaction_video') return 'Une vidéo de réaction';
   const kind = kindOf(order);
@@ -91,11 +92,14 @@ export function beforeWords(instant: string, zone: string, now: Date): string {
   const clock = clockAt(instant, zone);
   if (word === 'Aujourd’hui') return `avant ${clock}`;
   if (word === 'Demain') return `avant demain ${clock}`;
-  return `avant ${word.toLowerCase()} à ${clock}`;
+  return `avant ${word.toLowerCase()} à\u00a0${clock}`;
 }
 
-/** Where it stands, whose turn it is, and until when. */
-export function standOf(order: CreatorCustomOrder, zone: string, now: Date): OrderStand {
+/**
+ * Where it stands, whose turn it is, and until when. `opened`: its title says the hour of the cam already, so the line
+ * under it says how long she has to answer, then how far the cam is.
+ */
+export function standOf(order: CreatorCustomOrder, zone: string, now: Date, opened = false): OrderStand {
   const hers = (lead: string, rest: string | null): OrderStand => ({ lead, rest, look: 'full' });
   const theirs = (lead: string, rest: string | null): OrderStand => ({ lead, rest, look: 'soft' });
   const over = (lead: string, rest: string | null): OrderStand => ({ lead, rest, look: 'off' });
@@ -104,6 +108,7 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date): Ord
   switch (order.step) {
     case 'decide': {
       if (waitsInfo(order)) return theirs('On lui demande ce qu’il te manque', null);
+      if (opened) return hers('À toi de répondre', until(order.answerBy));
       const start = order.ticket === null ? null : ticketStart(order.ticket);
       const evening = start === null ? null : `pour ${slotSaid(start, zone, now)}`;
       return hers('À toi de répondre', isPressing(order) ? evening : (until(order.answerBy) ?? evening));
@@ -114,7 +119,13 @@ export function standOf(order: CreatorCustomOrder, zone: string, now: Date): Ord
       const moment = camMoment(order, now);
       if (moment === 'over') return hers('À toi de dire', 'elle est finie');
       if (moment === 'on') return hers('C’est maintenant', null);
-      if (order.cam !== null) return hers('À faire', slotSaid(order.cam.startsAt, zone, now));
+      if (order.cam !== null)
+        return hers(
+          'À faire',
+          opened
+            ? untilOf(Date.parse(order.cam.startsAt) - now.getTime())
+            : slotSaid(order.cam.startsAt, zone, now),
+        );
       if (isLive(order)) return theirs('Payé', 'ton équipe cale l’heure avec lui');
       if (isLate(order, now)) return hers('En retard', 'à déposer dès que tu peux');
       return hers('À faire', order.lateTold ? 'l’agence est prévenue' : until(order.deliverBy));

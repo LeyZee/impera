@@ -46,7 +46,7 @@ export function TicketRows({
             >
               <KindIcon kind={one.ticket.content.kind} />
               <span>
-                {ticketTitle(one.ticket, tickets.timeZone, now)}
+                {ticketTitle(one.ticket, tickets.timeZone, now, one.needsHour)}
                 <small
                   data-tone={
                     stage === 'info' || stage === 'hour' ? 'keep' : stage === 'yes' ? 'said' : undefined

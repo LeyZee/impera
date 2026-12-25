@@ -208,6 +208,73 @@ describe('Aujourd’hui', () => {
     expect(await screen.findByText('Rien ne t’attend')).toBeTruthy();
   });
 
+  it('puts first the order whose money waits on him, never « Rien ne t’attend » above it', async () => {
+    const order = {
+      id: '30000000-0000-4000-8000-000000000001',
+      state: 'creator_yes',
+      ticket: {
+        content: {
+          kind: 'video',
+          minutes: 5,
+          tone: 'soft',
+          story: 'Une histoire inventée',
+          outfit: null,
+          words: null,
+          place: null,
+          when: 'week',
+        },
+        said: [],
+        hits: [],
+        urgent: false,
+        quoteMinor: null,
+        infos: [],
+        herStartsAt: null,
+      },
+      priceMinor: 5000,
+      depositMinor: 2500,
+      askedBy: 'Théo',
+      mine: true,
+      askedAt: '2026-10-27T22:00:00.000Z',
+      readAt: null,
+      decidedAt: '2026-10-27T23:00:00.000Z',
+      cam: null,
+      payBy: '2026-10-28T01:30:00.000Z',
+      deliverBy: null,
+      needsHour: false,
+      fan: { conversationId: '20000000-0000-4000-8000-000000000001', name: 'Fan demo' },
+    };
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': {
+        current: taken(mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z')),
+        next: null,
+        ended: null,
+      },
+      '/v1/creator-questions/mine': {
+        creators: [{ creatorId: id(1), creatorName: 'Nora Vidal', reads: true, questions: [] }],
+      },
+      [`/v1/creators/${id(1)}/tickets/mine`]: { timeZone: 'Europe/Paris', tickets: [order] },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? null), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Fais payer Fan demo');
+    });
+    expect(words(card.querySelector('.inb__lead-detail'))).toBe('Vidéo de 5 min, avant 2 h 30');
+    expect(within(card).getByRole('link', { name: 'Voir sa conversation' }).getAttribute('href')).toContain(
+      order.fan.conversationId,
+    );
+    expect(screen.queryByText('Rien ne t’attend')).toBeNull();
+  });
+
   it('tells an account without a team record that it awaits it, without his reports (recette finale 12/12, RF-50)', async () => {
     serve({ current: null, next: null, ended: null });
     renderPage({ ...THEO_ME, team: null });

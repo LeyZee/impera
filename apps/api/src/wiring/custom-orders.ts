@@ -1,11 +1,16 @@
-import { herLimitLines, herSheetGroups, JOB_PAYLOADS, type CreatorId } from '@impera/contracts';
+import { herLimitLines, herSheetGroups, isTonight, JOB_PAYLOADS, type CreatorId } from '@impera/contracts';
 
 import { defineTask } from '../jobs';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
-import { fanOrderInfoNotice, fanOrderNotice, type NotificationsModule } from '../modules/notifications';
+import {
+  camHourNotice,
+  fanOrderInfoNotice,
+  fanOrderNotice,
+  type NotificationsModule,
+} from '../modules/notifications';
 import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
 import type { Routes, Shared, TasksNamed } from './shared';
@@ -49,12 +54,19 @@ export function wireCustomOrders(
     },
     momentAfter: deps.momentAfter,
     // A ticket under the key of her usual notice of an order, each answer under its own: never twice.
-    ringHer: async (creatorId, { orderId, answers }, at) => {
+    ringHer: async (creatorId, { orderId, about }, at) => {
       const { notify } = deps;
       if (notify === null) return;
       for (const phone of await deps.phones.hers(creatorId))
         await notify(
-          { ...phone, ...(answers === 0 ? fanOrderNotice(orderId) : fanOrderInfoNotice(orderId, answers)) },
+          {
+            ...phone,
+            ...('hour' in about
+              ? camHourNotice(orderId, about.hour, isTonight(new Date(about.hour), at, phone.timeZone))
+              : about.answers === 0
+                ? fanOrderNotice(orderId)
+                : fanOrderInfoNotice(orderId, about.answers)),
+          },
           at,
         );
     },

@@ -53,7 +53,7 @@ export function TicketView({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const stage = stageOf(one);
-  const title = ticketTitle(one.ticket, zone, now);
+  const title = ticketTitle(one.ticket, zone, now, one.needsHour);
   const wanted = infoWanted(one.ticket);
   if (stage === 'info' && wanted !== null)
     return <Info creatorId={creatorId} creatorName={creatorName} one={one} question={wanted} title={title} />;

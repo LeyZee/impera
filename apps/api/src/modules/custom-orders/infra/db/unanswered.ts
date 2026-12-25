@@ -7,8 +7,8 @@ import {
   EVENT_PAYLOADS,
   EventIdSchema,
   newId,
-  type CustomOrderDelays,
   StoredCustomPriceGridSchema,
+  type CustomOrderDelays,
 } from '@impera/contracts';
 import {
   and,
@@ -118,7 +118,14 @@ async function closeUnpaid(adminDb: Database, db: Database, now: Date): Promise<
         ticket: orders.ticket,
       })
       .from(orders)
-      .where(and(eq(orders.state, 'creator_yes'), sql`${orders.depositMinor} is not null`));
+      .innerJoin(schema.creators, eq(schema.creators.id, orders.creatorId))
+      .where(
+        and(
+          eq(orders.state, 'creator_yes'),
+          sql`${schema.creators.archivedAt} is null`,
+          sql`${orders.depositMinor} is not null`,
+        ),
+      );
     const delays = await delaysIn(tx, [...new Set(waiting.map((order) => order.creatorId))]);
     return waiting.filter((order) => {
       const hour = ticketHour(order.ticket);
@@ -161,51 +168,66 @@ async function closeUnpaid(adminDb: Database, db: Database, now: Date): Promise<
 
 /**
  * A paid cam that is over and of which she has said nothing past her « Temps pour répondre »: the agency is told once
- * (`custom_order_held`, why `unsaid`). Nothing moves: she, or a person of the agency, says how it went.
+ * (`custom_order_held`, why `unsaid`). Nothing moves: she, or a person of the agency, says how it went. The admin
+ * connection only reads which; each is told under its creator's tenant.
  */
-async function unsaidCams(adminDb: Database, now: Date, correlationId: string): Promise<number> {
+async function unsaidCams(
+  adminDb: Database,
+  db: Database,
+  now: Date,
+  correlationId: string,
+): Promise<number> {
   const orders = schema.customOrders;
   const { domainEvents } = schema;
-  return withAdmin(adminDb, async (tx) => {
+  // Told once for that hour: one agreed since, and over too, is told in its turn.
+  const unsaid = and(
+    eq(orders.state, 'deposit_paid'),
+    sql`${orders.camEndsAt} <= ${now.toISOString()}::timestamptz`,
+    sql`not exists (
+      select 1 from ${domainEvents} e
+      where e.type = 'custom_order_held' and e.payload->>'orderId' = ${orders.id}::text
+        and e.payload->>'why' = 'unsaid' and e.created_at >= ${orders.camEndsAt}
+    )`,
+  );
+  const late = await withAdmin(adminDb, async (tx) => {
     const over = await tx
       .select({ id: orders.id, creatorId: orders.creatorId, endsAt: orders.camEndsAt })
       .from(orders)
       .innerJoin(schema.creators, eq(schema.creators.id, orders.creatorId))
-      .where(
-        and(
-          eq(orders.state, 'deposit_paid'),
-          sql`${schema.creators.archivedAt} is null`,
-          sql`${orders.camEndsAt} <= ${now.toISOString()}::timestamptz`,
-          // Told once for that hour: one agreed since, and over too, is told in its turn.
-          sql`not exists (
-            select 1 from ${domainEvents} e
-            where e.type = 'custom_order_held' and e.payload->>'orderId' = ${orders.id}::text
-              and e.payload->>'why' = 'unsaid' and e.created_at >= ${orders.camEndsAt}
-          )`,
-        ),
-      );
+      .where(and(unsaid, sql`${schema.creators.archivedAt} is null`));
     const delays = await delaysIn(tx, [...new Set(over.map((order) => order.creatorId))]);
-    const late = over.filter(({ creatorId, endsAt }) => {
+    return over.filter(({ creatorId, endsAt }) => {
       const hours = delays.get(creatorId)?.answerHours ?? null;
       return endsAt !== null && hours !== null && endsAt.getTime() + hours * 3_600_000 <= now.getTime();
     });
-    if (late.length > 0)
-      await tx.insert(domainEvents).values(
-        late.map((order) => ({
-          id: newId(EventIdSchema),
-          creatorId: order.creatorId,
-          type: 'custom_order_held' as const,
-          payload: EVENT_PAYLOADS.custom_order_held.parse({
-            orderId: CustomOrderIdSchema.parse(order.id),
-            why: 'unsaid',
-          }),
-          actor: 'system' as const,
-          correlationId,
-          createdAt: now,
-        })),
-      );
-    return late.length;
   });
+  let told = 0;
+  for (const order of late) {
+    const creatorId = CreatorIdSchema.parse(order.creatorId);
+    told += await withTenant(db, creatorId, async (tx) => {
+      // Read again under her tenant: she may have said it, or the hour have moved, since.
+      const [current] = await tx
+        .select({ endsAt: orders.camEndsAt })
+        .from(orders)
+        .where(and(eq(orders.id, order.id), eq(orders.creatorId, creatorId), unsaid))
+        .for('update');
+      if (current?.endsAt?.getTime() !== order.endsAt?.getTime()) return 0;
+      await tx.insert(domainEvents).values({
+        id: newId(EventIdSchema),
+        creatorId,
+        type: 'custom_order_held',
+        payload: EVENT_PAYLOADS.custom_order_held.parse({
+          orderId: CustomOrderIdSchema.parse(order.id),
+          why: 'unsaid',
+        }),
+        actor: 'system',
+        correlationId,
+        createdAt: now,
+      });
+      return 1;
+    });
+  }
+  return told;
 }
 
 /**
@@ -234,7 +256,7 @@ export function createUnansweredCheck(
     run: async (now, correlationId) =>
       (await closeUnpaid(adminDb, db, now)) +
       (await pauseCams(adminDb, db, now, correlationId)) +
-      (await unsaidCams(adminDb, now, correlationId)) +
+      (await unsaidCams(adminDb, db, now, correlationId)) +
       (await withAdmin(adminDb, async (tx) => {
         const waiting = await tx
           .select({

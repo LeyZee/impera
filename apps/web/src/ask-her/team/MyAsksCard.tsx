@@ -53,13 +53,13 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
   const { creatorName, reads, questions } = asked;
   const creatorId = CreatorIdSchema.parse(asked.creatorId);
   const title = useId();
-  const read = useMyTickets(creatorId, true).data;
+  const read = useMyTickets(creatorId).data;
   const now = useNow();
   const tickets = read?.tickets ?? [];
   const zone = read?.timeZone ?? readerZone();
   // A photo, a video or a cam: his to do first, then what goes on without him, what is over last.
   const looks = (look: OrderLook): MyTicket[] =>
-    tickets.filter((one) => standOf(one, creatorName, zone, now, readerZone()).look === look);
+    tickets.filter((one) => standOf(one, creatorName, zone, now, readerZone(), reads).look === look);
   const toDo = looks('full');
   const going = [...looks('soft'), ...looks('off')];
   const orders = (label: string, list: readonly MyTicket[], price: boolean): JSX.Element | null =>

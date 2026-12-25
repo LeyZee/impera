@@ -71,6 +71,10 @@ describe('her fans’ orders, as her app says them', () => {
     expect(title(order({ format: 'video_call_talk', minutes: 60, ticket }))).toBe(
       'Une cam de 1 h, ce soir à 21 h 30',
     );
+    // Paid, then freed (« J'ai un empêchement », or he did not come): the old hour is no longer said.
+    expect(
+      title(order({ format: 'video_call_talk', minutes: 60, ticket, step: 'todo', state: 'deposit_paid' })),
+    ).toBe('Une cam de 1 h');
     expect(nameOf(order({ format: 'photo', minutes: null }))).toBe('Photo');
     // What has no kind of its own is still named.
     expect(nameOf(order({ format: 'rating', minutes: null }))).toBe('Note de sa photo');
@@ -110,6 +114,18 @@ describe('her fans’ orders, as her app says them', () => {
     expect(stand(order({ step: 'done', state: 'delivered' }))).toBe('off: Terminée, aujourd’hui');
     expect(stand(order({ step: 'done', state: 'creator_no' }))).toBe('off: Fermée, tu as dit non');
     expect(stand(order({ step: 'done', state: 'expired' }))).toBe('off: Fermée, il n’a pas payé');
+  });
+
+  it('does not say twice, once opened, the hour its title says', () => {
+    const opened = (one: CreatorCustomOrder): string | null => {
+      const { rest } = standOf(one, ZONE, NOW, true);
+      return rest === null ? null : plain(rest);
+    };
+    expect(opened(order({ ticket, answerBy: '2030-03-04T19:00:00.000Z' }))).toBe('avant 20 h');
+    expect(opened(order({ ticket }))).toBeNull();
+    expect(
+      opened(order({ step: 'todo', state: 'deposit_paid', format: 'video_call_talk', cam: TONIGHT })),
+    ).toMatch(/^dans \d/u);
   });
 
   it('puts what is hers first, tonight’s cam then what is late, and what is over last', () => {

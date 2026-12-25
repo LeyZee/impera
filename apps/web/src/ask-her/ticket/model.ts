@@ -23,6 +23,7 @@ import { momentWords } from '../words';
 
 import { euros } from '@/creators/custom-prices/model';
 import type { OrderStand } from '@/fan-orders/OrderLine';
+import { orderName } from '@/fan-orders/words';
 import { clockAt, dayOf, dayWordOf, lengthOf } from '@/scheduling/time';
 
 /*
@@ -174,7 +175,7 @@ export const slotWords = (instant: string, zone: string, now: Date): string =>
 /** « ce soir à 21 h 30 », inside a sentence. */
 export const slotSaid = (instant: string, zone: string, now: Date): string => {
   const day = dayWords(instant, zone, now);
-  return `${day.charAt(0).toLowerCase()}${day.slice(1)} à ${clockAt(instant, zone)}`;
+  return `${day.charAt(0).toLowerCase()}${day.slice(1)} à\u00a0${clockAt(instant, zone)}`;
 };
 
 /** The box as it reads once filled. */
@@ -202,17 +203,26 @@ export function ticketWhat(content: TicketContent): string {
   return `${content.kind === 'cam' ? 'une cam' : 'une vidéo'} de ${minutesWords(content.minutes)}`;
 }
 
+/** « Cam de 1 h », « 2 photos »: its name in a list. */
+export const ticketName = (content: TicketContent): string =>
+  content.kind === 'photo'
+    ? orderName('photo', null, content.count)
+    : orderName(content.kind, content.minutes, 1);
+
 /** « Une cam de 1 h, ce soir à 21 h 30 », « 3 photos rien que pour lui ». */
 export function ticketTitle(
   ticket: Pick<CustomTicket, 'content' | 'herStartsAt'>,
   zone: string,
   now: Date,
+  /** Paid, and its hour is no longer kept: only another one will be told. */
+  hourGone = false,
 ): string {
   const { content } = ticket;
   if (content.kind === 'photo')
     return `${content.count === 1 ? 'Une photo' : photosWords(content.count)} rien que pour lui`;
   const length = minutesWords(content.minutes);
   if (content.kind === 'video') return `Une vidéo de ${length} rien que pour lui`;
+  if (hourGone) return `Une cam de ${length}`;
   return `Une cam de ${length}, ${slotSaid(ticketStart(ticket) ?? content.startsAt, zone, now)}`;
 }
 
@@ -291,11 +301,26 @@ export function stageWords(one: TeamTicket, name: string, zone: string, now: Dat
   }
 }
 
-/** The same, on his « Aujourd'hui », as a list of orders says it: his to do in ink, and until when. */
-export function standOf(one: TeamTicket, name: string, zone: string, now: Date, reader: string): OrderStand {
+/**
+ * The same, on his « Aujourd'hui », as a list of orders says it: his to do in ink, and until when. Off his shift
+ * (`reads` false) nothing is his to do: whoever has the fan does it.
+ */
+export function standOf(
+  one: TeamTicket,
+  name: string,
+  zone: string,
+  now: Date,
+  reader: string,
+  reads = true,
+): OrderStand {
   const before = (instant: string | null): string | null =>
     instant === null ? null : `avant ${limitWords(instant, zone, now)}`;
-  switch (stageOf(one)) {
+  const stage = stageOf(one);
+  if (!reads && stage === 'hour')
+    return { lead: 'Payé', rest: 'l’équipe cale l’heure avec lui', look: 'soft' };
+  if (!reads && (stage === 'info' || stage === 'yes'))
+    return { lead: stageWords(one, name, zone, now, reader), rest: null, look: 'soft' };
+  switch (stage) {
     case 'info':
       return { lead: 'Demande-lui une précision', rest: `${name} en a besoin`, look: 'full' };
     case 'yes':
@@ -321,5 +346,5 @@ export function limitWords(instant: string, zone: string, now: Date): string {
   const word = dayWordOf(instant, zone, dayOf(now, zone));
   const clock = clockAt(instant, zone);
   if (word === 'Aujourd’hui') return clock;
-  return word === 'Demain' ? `demain ${clock}` : `${word.toLowerCase()} à ${clock}`;
+  return word === 'Demain' ? `demain ${clock}` : `${word.toLowerCase()} à\u00a0${clock}`;
 }

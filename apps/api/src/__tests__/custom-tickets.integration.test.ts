@@ -7,6 +7,7 @@ import {
   CreatorCustomOrdersSchema,
   CreatorIdSchema,
   CustomOrderViewSchema,
+  CustomPriceGridViewSchema,
   CustomTicketSchema,
   emptyCustomPriceGrid,
   EVENT_PAYLOADS,
@@ -683,6 +684,8 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
       cam: { startsAt: later },
     });
     expect((await rebook(later)).statusCode).toBe(200);
+    // She did not choose it: her phone says so, once.
+    expect(await rung(`cam_hour:${other.id}`)).toBe(1);
 
     // « J'ai un empêchement »: the hour is freed, the order stays paid, the agency is told; not twice.
     const away = await her(other.id, 'away', {});
@@ -690,6 +693,41 @@ describe('a ticket a chatter writes for her (ADR 0208)', () => {
     expect((await her(other.id, 'away', {})).statusCode).toBe(409);
     expect(await held(other.id)).toEqual(['no_slot', 'her_away']);
     expect((await her(won.id, 'away', {}, 'ines')).statusCode).toBe(404);
+
+    // A cam he pays once it closed: paid, without its past hour, so nobody is told it went unsaid.
+    const closed = await fan();
+    const past = await sent(closed.conversationId, cam(later));
+    const [pastRow] = await ordersOf(closed.fanId);
+    await test.admin.db
+      .update(schema.customOrders)
+      .set({
+        state: 'expired',
+        priceMinor: 5000,
+        depositMinor: 5000,
+        decidedAt: new Date(Date.now() - 90 * MINUTE),
+        ticket: {
+          ...CustomTicketSchema.parse(pastRow?.ticket),
+          herStartsAt: new Date(Date.now() - 60 * MINUTE).toISOString(),
+        },
+      })
+      .where(eq(schema.customOrders.id, past.id));
+    // While « Paiement en retard » is empty, his payment opens nothing again.
+    expect(await tip(closed.fanId, 5000)).toBe('no_order');
+    const { grid: typed, version } = CustomPriceGridViewSchema.parse(
+      (await call('GET', `creators/${nora}/custom-prices`, 'owner')).json(),
+    );
+    const saved = await call('PUT', `creators/${nora}/custom-prices`, 'owner', {
+      baseVersion: version,
+      grid: { ...typed, delays: { ...typed.delays, latePaymentDays: 13 } },
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(await tip(closed.fanId, 5000)).toBe('recognized');
+    expect((await ordersOf(closed.fanId))[0]).toMatchObject({
+      state: 'deposit_paid',
+      camStartsAt: null,
+      camEndsAt: null,
+    });
+    expect(await held(past.id)).toEqual(['no_slot']);
 
     // A video he pays once it closed by itself is still his: hers to do.
     const late = await fan();

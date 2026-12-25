@@ -99,6 +99,8 @@ export const CUSTOM_DELAY_MINUTES_MAX = 10_080;
 export const CUSTOM_DELIVERY_DAYS_MAX = 60;
 /** Highest time she has to answer a request, in hours (a week). */
 export const CUSTOM_ANSWER_HOURS_MAX = 168;
+/** Highest time a closed order can still be paid, in days. */
+export const CUSTOM_LATE_PAYMENT_DAYS_MAX = 60;
 /** Highest number of times a cam a fan missed is put off. */
 export const CUSTOM_RESCHEDULES_MAX = 20;
 
@@ -112,7 +114,9 @@ const DelayMinutesSchema = z.number().int().min(0).max(CUSTOM_DELAY_MINUTES_MAX)
  * request, `camReschedules` how often a cam the fan missed is put off (never refunded, Charles 06/12/2026).
  * `camReminderMinutes` before a paid cam starts, she is told on her phone (Charles, « ok maquette rappel cam »,
  * 18/12/2026); empty, no reminder. `payMinutes` after her yes for the fan to pay (cam, video or photo): past it the
- * order closes and its hour is free again; empty, a cam's hour is kept until the hour itself. Missing from a grid saved before them: empty.
+ * order closes and its hour is free again; empty, a cam's hour is kept until the hour itself.
+ * `latePaymentDays` after that closing, his payment still opens it again; empty, a person records it by hand (Sécurité,
+ * 25/12/2026). Missing from a grid saved before them: empty.
  */
 export const CustomOrderDelaysSchema = z
   .object({
@@ -124,6 +128,7 @@ export const CustomOrderDelaysSchema = z
     camReschedules: z.number().int().min(0).max(CUSTOM_RESCHEDULES_MAX).nullable(),
     camReminderMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
     payMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
+    latePaymentDays: z.number().int().min(1).max(CUSTOM_LATE_PAYMENT_DAYS_MAX).nullable().default(null),
   })
   .strict();
 export type CustomOrderDelays = z.infer<typeof CustomOrderDelaysSchema>;
@@ -138,6 +143,7 @@ export const emptyCustomOrderDelays = (): CustomOrderDelays => ({
   camReschedules: null,
   camReminderMinutes: null,
   payMinutes: null,
+  latePaymentDays: null,
 });
 
 /** A supplement's id: `sup_` and eight lowercase hex digits, drawn once by the screen and never reused. */

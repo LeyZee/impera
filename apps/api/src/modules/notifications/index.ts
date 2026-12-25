@@ -27,7 +27,7 @@ export interface NotificationsDeps {
 }
 
 /** @public A fan's order told to her at once (`custom-orders`). */
-export { fanOrderInfoNotice, fanOrderNotice } from './domain/creator-notices';
+export { camHourNotice, fanOrderInfoNotice, fanOrderNotice } from './domain/creator-notices';
 
 export interface NotificationsModule {
   readonly name: 'notifications';

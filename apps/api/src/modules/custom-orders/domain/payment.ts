@@ -14,6 +14,7 @@ export interface ToPay {
 }
 
 const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 3_600_000;
 
 /** Before when he pays; null when nothing is awaited of him, or while no delay is typed and no hour is agreed. */
 export function payByOf(order: ToPay, payMinutes: number | null): Date | null {
@@ -25,5 +26,10 @@ export function payByOf(order: ToPay, payMinutes: number | null): Date | null {
   return ends.length === 0 ? null : new Date(Math.min(...ends));
 }
 
-/** A closed order he pays after all is still his for this long: later, a tip of his is about something else. */
-export const LATE_PAYMENT_MS = 7 * 24 * 3_600_000;
+/**
+ * Whether what he pays at `paidAt` still opens again an order closed at `closedAt`: within the « Paiement en retard »
+ * Charles typed (`latePaymentDays`), and never while it is empty.
+ */
+export function stillHis(closedAt: Date, paidAt: Date, latePaymentDays: number | null): boolean {
+  return latePaymentDays !== null && paidAt.getTime() < closedAt.getTime() + latePaymentDays * DAY_MS;
+}

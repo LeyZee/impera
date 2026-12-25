@@ -39,7 +39,7 @@ Le même passage sort de l'agenda une cam payée dont le fan est devenu injoigna
 
 Le même passage tient deux autres promesses (ADR 0208 § 7) :
 
-- **pas payée à temps** (`domain/payment.ts`, `payByOf`) : passé « Temps pour payer » (`delays.payMinutes`) ou l'heure convenue d'un ticket, la commande passe à `expired`, sous la RLS de sa créatrice, avec un audit (`by: 'unpaid'`). Un pourboire reçu dans les sept jours qui suivent la fermeture est encore reconnu par `custom_orders.deposit` ;
+- **pas payée à temps** (`domain/payment.ts`, `payByOf`) : passé « Temps pour payer » (`delays.payMinutes`) ou l'heure convenue d'un ticket, la commande passe à `expired`, sous la RLS de sa créatrice, avec un audit (`by: 'unpaid'`). Un pourboire reçu dans le délai « Paiement en retard » (`delays.latePaymentDays`) après la fermeture est encore reconnu par `custom_orders.deposit` ;
 - **cam finie, rien de dit** : `custom_order_held` (`why: 'unsaid'`) part une fois, « Temps pour répondre » après la fin du créneau.
 
 ## Le soir de la cam (`infra/db/creator-store.ts`, maquette « Commandes de fans » v4, § 3)

@@ -107,7 +107,11 @@
   background: none;
   color: var(--nv-ink-muted);
 }
-.ah-quiet.nv-iconbtn:hover {
+.ah-quiet.nv-iconbtn:disabled {
+  background: none;
+  color: var(--nv-ink-faint);
+}
+.ah-quiet.nv-iconbtn:hover:not(:disabled) {
   background: var(--nv-fill-soft);
   color: var(--nv-ink);
   filter: none;

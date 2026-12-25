@@ -170,6 +170,25 @@ describe('a ticket once sent', () => {
     expect(stand({ state: 'creator_no' })).toBe('off: Demo dit non, dis-le-lui avec tact');
   });
 
+  it('leaves the gesture to whoever has the fan once his shift is over', () => {
+    const stand = (over: Partial<TeamTicket>): string => {
+      const { look, lead, rest } = standOf(one(over), 'Demo', ZONE, NOW, ZONE, false);
+      return plain(`${look}: ${lead}${rest === null ? '' : `, ${rest}`}`);
+    };
+    expect(stand({ state: 'creator_yes', priceMinor: 5000 })).toBe('soft: Demo dit oui, 50 €');
+    expect(stand({ state: 'deposit_paid', needsHour: true })).toBe(
+      'soft: Payé, l’équipe cale l’heure avec lui',
+    );
+  });
+
+  it('forgets the hour of a paid cam that lost it', () => {
+    expect(plain(ticketTitle(ticket, ZONE, NOW, true))).toBe('Une cam de 1 h');
+  });
+
+  it('never cuts the line between « à » and the hour', () => {
+    expect(slotSaid('2030-03-05T20:00:00.000Z', ZONE, NOW)).toContain('demain à\u00a021');
+  });
+
   it('tells what he pays before anything is made', () => {
     const said = (depositMinor: number | null): string =>
       payWords({ priceMinor: 5000, depositMinor })

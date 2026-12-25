@@ -2,11 +2,10 @@ import type { CreatorId, MyTicket } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { standOf } from './model';
+import { standOf, ticketName } from './model';
 
 import { euros } from '@/creators/custom-prices/model';
 import { OrderLine } from '@/fan-orders/OrderLine';
-import { orderName } from '@/fan-orders/words';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 
@@ -31,13 +30,9 @@ export function MyTicketRow({
   const body = (
     <OrderLine
       kind={content.kind}
-      name={orderName(
-        content.kind,
-        content.kind === 'photo' ? null : content.minutes,
-        content.kind === 'photo' ? content.count : 1,
-      )}
+      name={ticketName(content)}
       fan={one.fan.name}
-      stand={standOf(one, creatorName, zone, now, readerZone())}
+      stand={standOf(one, creatorName, zone, now, readerZone(), reads)}
       amount={one.priceMinor === null || one.state === 'expired' ? null : euros(one.priceMinor)}
     />
   );

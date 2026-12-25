@@ -81,7 +81,7 @@ export function OrderHead({
   now: Date;
   place: Place;
 }): JSX.Element {
-  const stand = standOf(order, zone, now);
+  const stand = standOf(order, zone, now, true);
   const steps = stepsOf(order);
   return (
     <header className="ho-head">

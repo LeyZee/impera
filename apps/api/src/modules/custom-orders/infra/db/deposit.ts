@@ -12,7 +12,7 @@ import {
 import { and, eq, inArray, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
 
 import { needsCamSlot } from '../../domain/cam';
-import { LATE_PAYMENT_MS } from '../../domain/payment';
+import { stillHis } from '../../domain/payment';
 
 import { bookCam, ticketHour, type CamAgenda } from './agency-store';
 
@@ -194,6 +194,8 @@ export async function readDeposit(
   agenda: CamAgenda,
   payload: JobPayload<'custom_orders.deposit'>,
   now: Date,
+  /** « Paiement en retard », from her grid, out of reach of a tenant's path. */
+  latePaymentDays: number | null,
 ): Promise<DepositOutcome> {
   return withTenant(db, payload.creatorId, async (tx): Promise<DepositOutcome> => {
     const line = await lineOf(tx, payload);
@@ -224,7 +226,7 @@ export async function readDeposit(
     if (await heldForAge(tx, fan.id)) return 'age_hold';
 
     // Two tips of his at once wait for each other: the second sees the order already paid.
-    // An order that closed because he had not paid is still his for a while: he pays late, nothing is lost in silence.
+    // An order that closed because he had not paid is still his for as long as Charles typed.
     const found = await tx
       .select({
         id: customOrders.id,
@@ -249,7 +251,7 @@ export async function readDeposit(
     const open =
       agreedTo.length > 0
         ? agreedTo
-        : found.filter((order) => order.updatedAt.getTime() + LATE_PAYMENT_MS > line.occurredAt.getTime());
+        : found.filter((order) => stillHis(order.updatedAt, line.occurredAt, latePaymentDays));
     const [order] = open;
     if (order === undefined) return 'no_order';
     if (open.length > 1) return 'several_orders';

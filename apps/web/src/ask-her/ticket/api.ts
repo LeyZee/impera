@@ -19,7 +19,13 @@ import {
   type TicketQuoteQuery,
   type TicketSlots,
 } from '@impera/contracts';
-import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useQueries,
+  useQuery,
+  type QueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { NOT_SENT } from '@/screens/agenda/api';
 
@@ -52,16 +58,21 @@ export function useTickets(
   });
 }
 
-/** His own, on his « Aujourd'hui ». */
-export function useMyTickets(creatorId: CreatorId, enabled: boolean): UseQueryResult<MyTickets> {
-  return useQuery({
+const myTicketsQuery = (creatorId: CreatorId) =>
+  queryOptions({
     queryKey: [...TICKETS_KEY, creatorId, 'mine'],
     queryFn: () => read(`${base(creatorId)}/mine`, (json) => MyTicketsSchema.parse(json)),
-    enabled,
     retry: 1,
     refetchInterval: 60_000,
   });
-}
+
+/** His own, on his « Aujourd'hui ». */
+export const useMyTickets = (creatorId: CreatorId): UseQueryResult<MyTickets> =>
+  useQuery(myTicketsQuery(creatorId));
+
+/** The same, of several creators at once, in their order. */
+export const useAllMyTickets = (creatorIds: readonly CreatorId[]): UseQueryResult<MyTickets>[] =>
+  useQueries({ queries: creatorIds.map(myTicketsQuery) });
 
 /** Where a cam that long really fits, read again each minute: another one may take it. */
 export function useTicketSlots(

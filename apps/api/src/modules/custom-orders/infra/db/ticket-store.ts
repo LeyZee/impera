@@ -103,10 +103,16 @@ export interface TicketStore {
   withdraw(creatorId: CreatorId, actor: CustomPriceActor, orderId: CustomOrderId, now: Date): Promise<void>;
 }
 
-/** Her phone, for a ticket, then for each answer to what she missed (`answers`, 0 for the ticket): once each. */
+/**
+ * Her phone, once each: for a ticket, for each answer to what she missed (`answers`, 0 for the ticket), and for another
+ * hour agreed for a paid cam.
+ */
 export type RingHer = (
   creatorId: CreatorId,
-  of: { readonly orderId: CustomOrderId; readonly answers: number },
+  of: {
+    readonly orderId: CustomOrderId;
+    readonly about: { readonly answers: number } | { readonly hour: string };
+  },
   at: Date,
 ) => Promise<void>;
 
@@ -497,7 +503,7 @@ export function createTicketStore({
         return viewOrThrow(row, userId, readAt, { flags, delays: null });
       });
       // Every other ticket waits for the moments she chose; while she chose none, it rings like Lyah's orders.
-      if (sent.readAt === null) await ringHer(creatorId, { orderId: sent.id, answers: 0 }, now);
+      if (sent.readAt === null) await ringHer(creatorId, { orderId: sent.id, about: { answers: 0 } }, now);
       return sent;
     },
 
@@ -523,7 +529,8 @@ export function createTicketStore({
         delays: null,
       });
       // She asked, he answered: what rang for the ticket rings for the answer too.
-      if (view.readAt === null) await ringHer(creatorId, { orderId, answers: view.ticket.infos.length }, now);
+      if (view.readAt === null)
+        await ringHer(creatorId, { orderId, about: { answers: view.ticket.infos.length } }, now);
       return view;
     },
 
@@ -548,10 +555,10 @@ export function createTicketStore({
       if (before.row.state !== 'deposit_paid' || before.row.camStartsAt !== null) throw new TicketMoved();
       // Only where a cam that long really fits in what she opened: she said yes to the cam, not to any hour.
       await slotOrThrow(creatorId, userId, { ...content, startsAt }, now);
-      return withTenantMember(db, creatorId, userId, async (tx) => {
+      const hour = new Date(startsAt).toISOString();
+      const view = await withTenantMember(db, creatorId, userId, async (tx) => {
         const { row, ticket } = await lockedTicket(tx, creatorId, orderId);
         if (row.state !== 'deposit_paid' || row.camStartsAt !== null) throw new TicketMoved();
-        const hour = new Date(startsAt).toISOString();
         const cam = await bookCam(tx, agenda, creatorId, orderId, content.minutes, now, hour);
         if (!('camStartsAt' in cam)) throw new TicketSlotGone();
         const [after] = await tx
@@ -562,6 +569,9 @@ export function createTicketStore({
         await audit(tx, actor, 'custom_order.cam_time', orderId, { by: 'team' });
         return viewOrThrow(after, userId, readAt, { flags: before.flags, delays });
       });
+      // She did not choose this hour: she knows it now, not at her reminder.
+      await ringHer(creatorId, { orderId, about: { hour } }, now);
+      return view;
     },
 
     withdraw: (creatorId, actor, orderId, now) =>
